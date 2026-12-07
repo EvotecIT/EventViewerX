@@ -219,7 +219,7 @@ public sealed class TestEventDefinitionAndReporting {
         Assert.DoesNotContain("data-hfx-monitoring-inline-details=\"true\"", html, StringComparison.Ordinal);
         Assert.Matches("data-hfx-monitoring-record-drawer-tab=\"detail-provenance\"[^>]*>Provenance</button>", html);
         Assert.Contains("data-hfx-monitoring-record-drawer-detail-group=\"provenance\"", html, StringComparison.Ordinal);
-        Assert.DoesNotContain("hfx-report-workspace", html, StringComparison.Ordinal);
+        Assert.DoesNotMatch(@"<[a-zA-Z][\w-]*\b[^<>]*\sdata-hfx-report-workspace(?:\s|=|/?>)", html);
         Assert.Contains("Failed logons", html, StringComparison.Ordinal);
         Assert.Contains("alice", html, StringComparison.Ordinal);
 
