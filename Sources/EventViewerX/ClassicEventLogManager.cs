@@ -11,6 +11,8 @@ namespace EventViewerX;
 public static class ClassicEventLogManager {
     private const int LogRemovalAttemptCount = 20;
     private const int LogRemovalDelayMilliseconds = 100;
+    private const int NewLogAvailabilityAttemptCount = 100;
+    private const int NewLogAvailabilityDelayMilliseconds = 100;
 
     /// <summary>Returns whether a classic log exists. Operational failures are not converted to false.</summary>
     public static bool LogExists(
@@ -194,6 +196,9 @@ public static class ClassicEventLogManager {
             data.CategoryResourceFile =
                 configuration.CategoryResourceFile;
         }
+        bool logExisted = LogExists(
+            configuration.LogName,
+            configuration.MachineName);
         try {
             EventLog.CreateEventSource(data);
         } catch (Win32Exception exception)
@@ -211,7 +216,58 @@ public static class ClassicEventLogManager {
             throw new InvalidOperationException(
                 $"Windows did not retain event source '{configuration.SourceName}' on log '{configuration.LogName}'.");
         }
+        if (!logExisted) {
+            WaitUntilLogIsAvailable(
+                configuration.LogName,
+                () => IsLogAvailable(
+                    configuration.LogName,
+                    configuration.MachineName),
+                static () => Thread.Sleep(
+                    NewLogAvailabilityDelayMilliseconds));
+        }
         return true;
+    }
+
+    // Creating a source registers a new log in the registry, and the Event Log service loads it on its own shortly after.
+    // Until then writes to it can be refused and subscriptions to it see nothing, so a new log is returned only once the
+    // service can open it.
+    internal static void WaitUntilLogIsAvailable(
+        string logName,
+        Func<bool> isAvailable,
+        Action wait) {
+
+        for (int attempt = 0;
+             attempt < NewLogAvailabilityAttemptCount;
+             attempt++) {
+            if (isAvailable()) {
+                return;
+            }
+            wait();
+        }
+        if (isAvailable()) {
+            return;
+        }
+        throw new InvalidOperationException(
+            $"The Event Log service did not load the new classic log '{logName}' within {NewLogAvailabilityAttemptCount * NewLogAvailabilityDelayMilliseconds / 1000} seconds.");
+    }
+
+    private static bool IsLogAvailable(
+        string logName,
+        string? machineName) {
+
+        try {
+            using var session =
+                string.IsNullOrWhiteSpace(machineName) ||
+                EventLogTarget.IsLocalMachine(machineName)
+                    ? new System.Diagnostics.Eventing.Reader.EventLogSession()
+                    : new System.Diagnostics.Eventing.Reader.EventLogSession(machineName);
+            session.GetLogInformation(
+                logName,
+                System.Diagnostics.Eventing.Reader.PathType.LogName);
+            return true;
+        } catch (System.Diagnostics.Eventing.Reader.EventLogNotFoundException) {
+            return false;
+        }
     }
 
     /// <summary>Deletes a classic log. Returns false only when it is absent.</summary>
