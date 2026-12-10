@@ -82,6 +82,27 @@ public class TestLogManagement {
         Assert.Equal(2, waits);
     }
 
+    // A new log is handed back only once the Event Log service has loaded it, and a log it never loads is an error.
+    [Fact]
+    public void ANewLogIsReturnedOnceTheServiceCanOpenIt() {
+        int checks = 0;
+        int waits = 0;
+
+        ClassicEventLogManager.WaitUntilLogIsAvailable(
+            "EVXNew",
+            () => ++checks >= 3,
+            () => waits++);
+
+        Assert.Equal(3, checks);
+        Assert.Equal(2, waits);
+        var failure = Assert.Throws<InvalidOperationException>(() =>
+            ClassicEventLogManager.WaitUntilLogIsAvailable(
+                "EVXNeverLoaded",
+                static () => false,
+                static () => { }));
+        Assert.Contains("EVXNeverLoaded", failure.Message);
+    }
+
     [Fact]
     public void LogRemovalAcceptsCompletedTransientFailure() {
         int waits = 0;

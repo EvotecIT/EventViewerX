@@ -9,6 +9,10 @@ public sealed class TestWindowsSubscriptionFromPortableTarget {
         if (!OperatingSystem.IsWindows() || !IsAdministrator()) {
             return;
         }
+        // Creating or deleting a classic log makes the Event Log service reload its logs, which can drop a subscription made
+        // meanwhile. The Windows suite runs in other processes at the same time and takes this lock for such changes.
+        using IDisposable isolation =
+            EventViewerX.Tests.TestClassicEventLogIsolation.Acquire();
         string suffix = Guid.NewGuid().ToString("N");
         string logName = $"EVX{suffix}Portable";
         string sourceName = $"EVXS{suffix}PortableSource";
