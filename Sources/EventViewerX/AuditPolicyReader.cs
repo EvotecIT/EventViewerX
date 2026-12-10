@@ -62,12 +62,11 @@ public static class AuditPolicyReader {
                 : new EffectiveAuditPolicyResult(guid, false, EventAuditOutcome.None, 0,
                     "Windows did not return the requested audit subcategory.")).ToArray();
         } catch (Exception exception) {
-            int error = Marshal.GetLastWin32Error();
             return requested.Select(guid => new EffectiveAuditPolicyResult(
                 guid,
                 false,
                 EventAuditOutcome.None,
-                error,
+                0,
                 exception.Message)).ToArray();
         } finally {
             if (buffer != IntPtr.Zero) {
@@ -83,8 +82,10 @@ public static class AuditPolicyReader {
         internal Guid AuditCategoryGuid;
     }
 
+    // AuditQuerySystemPolicy returns BOOLEAN, a single byte. Marshalling it as a four-byte BOOL reads stray bytes, so a
+    // failed call could look successful.
     [DllImport("advapi32.dll", SetLastError = true)]
-    [return: MarshalAs(UnmanagedType.Bool)]
+    [return: MarshalAs(UnmanagedType.U1)]
     private static extern bool AuditQuerySystemPolicy(
         [In] Guid[] subCategoryGuids,
         uint policyCount,
