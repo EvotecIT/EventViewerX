@@ -20,6 +20,11 @@
     <ProjectReference Include="..\EventViewerX.Evtx\EventViewerX.Evtx.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <!-- The Windows test suite runs in parallel processes; classic log changes share its lock. -->
+    <Compile Include="..\EventViewerX.Tests\TestClassicEventLogIsolation.cs"
+             Link="TestClassicEventLogIsolation.cs" />
+  </ItemGroup>
+  <ItemGroup>
     <None Include="..\..\Tests\Logs\NamedFilterExamples.evtx"
           Link="Fixtures\NamedFilterExamples.evtx"
           CopyToOutputDirectory="PreserveNewest" />
