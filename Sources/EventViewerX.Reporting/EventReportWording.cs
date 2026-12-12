@@ -1,0 +1,115 @@
+using System.Globalization;
+
+namespace EventViewerX.Reporting;
+
+/// <summary>The sentences the HTML report and the email share, so both say the same thing.</summary>
+internal static class EventReportWording {
+    internal static string Number(long value) => value.ToString("N0", CultureInfo.InvariantCulture);
+
+    internal static string Plural(long count, string singular, string? plural = null) =>
+        Number(count) + " " + (count == 1 ? singular : plural ?? singular + "s");
+
+    internal static string Time(DateTime utc) => utc.ToString("d MMM yyyy, HH:mm", CultureInfo.InvariantCulture);
+
+    internal static string ShortName(string computer) => EventIssueContext.ShortName(computer);
+
+    internal static string Severity(EventDetectionSeverity severity) => severity switch {
+        EventDetectionSeverity.Critical => "Critical",
+        EventDetectionSeverity.High => "High",
+        EventDetectionSeverity.Medium => "Medium",
+        EventDetectionSeverity.Low => "Low",
+        _ => "For information"
+    };
+
+    /// <summary>"1 Dec 2026, 00:00 to 7 Dec 2026, 23:59 UTC"; null without events or a requested period.</summary>
+    internal static string? Period(EventReportAnalysis analysis) => analysis.PeriodStartUtc.HasValue && analysis.PeriodEndUtc.HasValue
+        ? Range(analysis.PeriodStartUtc.Value, analysis.PeriodEndUtc.Value)
+        : null;
+
+    internal static string When(EventReportIssue issue) => Range(issue.FirstSeenUtc, issue.LastSeenUtc);
+
+    /// <summary>"PC01 (14), PC02 (9) and 3 more".</summary>
+    internal static string Where(EventReportIssue issue, int maximum = 5) {
+        if (issue.Computers.Count == 0) {
+            return "Not recorded";
+        }
+        if (issue.Computers.Count == 1) {
+            return issue.Computers[0].Computer;
+        }
+        string text = string.Join(", ", issue.Computers.Take(maximum).Select(static item => ShortName(item.Computer) + " (" + Number(item.Count) + ")"));
+        return issue.Computers.Count > maximum ? text + " and " + Number(issue.Computers.Count - maximum) + " more" : text;
+    }
+
+    internal static EventReportIssue[] NeedAttention(EventReportAnalysis analysis) =>
+        analysis.Problems.Where(static issue => issue.NeedsAttention).ToArray();
+
+    internal static IEnumerable<EventReportAction> ByRisk(IEnumerable<EventReportAction> actions) =>
+        actions.OrderByDescending(ReviewWeight).ThenByDescending(static action => action.TimeUtc);
+
+    // New administrative access and cleared logs come before changes that can only be misused later.
+    internal static int ReviewWeight(EventReportAction action) => action.Concern == null ? 0
+        : action.Kind is EventReportActionKind.MemberAdded or EventReportActionKind.Cleared ? 3
+        : action.After == "Password never expires" ? 1
+        : action.Kind is EventReportActionKind.Changed or EventReportActionKind.Deleted ? 2
+        : 1;
+
+    internal static int AffectedComputers(IEnumerable<EventReportIssue> issues) => issues
+        .SelectMany(static issue => issue.Computers)
+        .Select(static item => item.Computer)
+        .Distinct(StringComparer.OrdinalIgnoreCase)
+        .Count();
+
+    internal static int FailedSources(EventReport report) => report.Coverage.Count(static source => !source.Succeeded);
+
+    internal static string Verdict(EventReport report, EventReportAnalysis analysis) {
+        EventReportIssue[] attention = NeedAttention(analysis);
+        if (attention.Length > 0) {
+            int affected = AffectedComputers(attention);
+            string where = affected == 0 ? string.Empty
+                : analysis.Computers.Count == 1 ? " on " + ShortName(analysis.Computers[0].Computer)
+                : " on " + Number(affected) + " of " + Plural(analysis.Computers.Count, "computer");
+            return Plural(attention.Length, "problem") + (attention.Length == 1 ? " needs" : " need") + " attention" + where;
+        }
+        if (analysis.Issues.Count > 0) {
+            return "Nothing needs attention right away";
+        }
+        return report.Rows.Count == 0 ? "No matching events were found" : "No problems were found in these events";
+    }
+
+    internal static string VerdictDetail(EventReport report, EventReportAnalysis analysis) {
+        EventReportIssue[] attention = NeedAttention(analysis);
+        var parts = new List<string>();
+        if (attention.Length > 0) {
+            parts.Add("Start with this one: " + attention[0].Title + ".");
+        } else if (analysis.Problems.Count > 0) {
+            parts.Add(Plural(analysis.Problems.Count, "minor problem") + (analysis.Problems.Count == 1 ? " is" : " are") + " worth knowing about.");
+        }
+        if (Incomplete(report) is { } incomplete) {
+            parts.Add(incomplete);
+        } else if (report.Rows.Count == 0 && report.Coverage.Count > 0) {
+            parts.Add(report.Coverage.Count == 1 ? "The source was read." : "All " + Plural(report.Coverage.Count, "source") + " were read.");
+        }
+        return string.Join(" ", parts);
+    }
+
+    /// <summary>Why the report can't claim to show everything; null when it can.</summary>
+    internal static string? Incomplete(EventReport report) {
+        if (EventReportSummary.Create(report).IsComplete) {
+            return null;
+        }
+        int failed = FailedSources(report);
+        if (failed > 0) {
+            return Number(failed) + " of " + Plural(report.Coverage.Count, "source") + " couldn't be read, so problems there aren't shown.";
+        }
+        return report.ScanLimitReached
+            ? "The query stopped at its limit, so there may be more events than this report shows."
+            : "The query didn't finish completely, so some events may be missing.";
+    }
+
+    private static string Range(DateTime start, DateTime end) {
+        if (end - start < TimeSpan.FromMinutes(1)) {
+            return Time(end) + " UTC";
+        }
+        return Time(start) + " to " + (start.Date == end.Date ? end.ToString("HH:mm", CultureInfo.InvariantCulture) : Time(end)) + " UTC";
+    }
+}

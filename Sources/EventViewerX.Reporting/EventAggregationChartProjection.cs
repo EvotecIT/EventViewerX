@@ -3,58 +3,52 @@ using System.Globalization;
 namespace EventViewerX.Reporting;
 
 internal static class EventAggregationChartProjection {
-    internal static EventAggregationChartData? Create(EventAggregationResult result, int maximumSeries = 12) {
+    internal static EventAggregationChartData? Create(EventAggregationResult result, int maximumSeries = 8) {
         EventAggregationMeasure? measure = result.Definition.Measures.FirstOrDefault(static item =>
             item.Operation is EventAggregationOperation.Count or EventAggregationOperation.DistinctCount or EventAggregationOperation.Rate);
-        if (measure == null || result.Definition.Bucket == EventAggregationBucket.None || result.Rows.Count == 0) {
+        if (measure == null || result.Definition.Bucket == EventAggregationBucket.None) {
             return null;
         }
-        string[] categories = result.Rows
-            .Where(static row => row.BucketStartUtc.HasValue)
-            .OrderBy(static row => row.BucketStartUtc)
-            .Select(static row => row.BucketLabel ?? row.BucketStartUtc!.Value.ToString("O", CultureInfo.InvariantCulture))
-            .Distinct(StringComparer.Ordinal)
-            .ToArray();
-        if (categories.Length == 0) {
+        EventAggregationRow[] rows = result.Rows.Where(static row => row.BucketStartUtc.HasValue).ToArray();
+        DateTime[] buckets = rows.Select(static row => row.BucketStartUtc!.Value).Distinct().OrderBy(static start => start).ToArray();
+        if (buckets.Length == 0) {
             return null;
         }
-        var grouped = result.Rows
+        var grouped = rows
             .GroupBy(row => CreateSeriesIdentity(row, result.Definition.GroupBy), StringComparer.Ordinal)
-            .OrderBy(static group => group.Key, StringComparer.Ordinal)
+            .Select(group => (group.Key, First: group.First(), Values: group.ToDictionary(
+                static row => row.BucketStartUtc!.Value,
+                row => Number(row.Measures[measure.OutputName!]) ?? 0)))
+            .OrderByDescending(static group => group.Values.Values.Sum())
+            .ThenBy(static group => group.Key, StringComparer.Ordinal)
             .ToArray();
         var labels = new Dictionary<string, int>(StringComparer.Ordinal);
         EventAggregationChartSeries[] series = grouped.Take(maximumSeries).Select(group => {
-            Dictionary<string, double> values = group.ToDictionary(
-                static row => row.BucketLabel ?? row.BucketStartUtc!.Value.ToString("O", CultureInfo.InvariantCulture),
-                row => Convert.ToDouble(row.Measures[measure.OutputName!], CultureInfo.InvariantCulture),
-                StringComparer.Ordinal);
-            string label = CreateSeriesLabel(group.First(), result.Definition.GroupBy);
+            string label = CreateSeriesLabel(group.First, result.Definition.GroupBy);
             labels.TryGetValue(label, out int used);
             labels[label] = used + 1;
-            string uniqueLabel = used == 0 ? label : label + " · #" + (used + 1).ToString(CultureInfo.InvariantCulture);
             return new EventAggregationChartSeries(
-                uniqueLabel,
-                categories.Select(category => values.TryGetValue(category, out double value) ? (double?)value : null).ToArray());
+                used == 0 ? label : label + " (" + (used + 1).ToString(CultureInfo.InvariantCulture) + ")",
+                buckets.Select(bucket => group.Values.TryGetValue(bucket, out double value) ? (double?)value : null).ToArray());
         }).ToArray();
-        return new EventAggregationChartData(
-            measure.OutputName!,
-            categories,
-            series,
-            grouped.Length > series.Length);
+        Dictionary<DateTime, string> names = rows.GroupBy(static row => row.BucketStartUtc!.Value).ToDictionary(static group => group.Key,
+            static group => group.First().BucketLabel ?? group.Key.ToString("O", CultureInfo.InvariantCulture));
+        return new EventAggregationChartData(measure.OutputName!, buckets, buckets.Select(bucket => names[bucket]).ToArray(), series, grouped.Length - series.Length);
     }
 
-    private static string CreateSeriesLabel(EventAggregationRow row, IReadOnlyList<string> dimensions) {
-        if (dimensions.Count == 0) {
-            return "All events";
-        }
-        return string.Join(" · ", dimensions.Select(dimension =>
-            dimension + "=" + FormatDimensionValue(row.Group[dimension])));
-    }
+    internal static double? Number(object? value) => value switch {
+        byte or sbyte or short or ushort or int or uint or long or ulong or float or double or decimal => Convert.ToDouble(value, CultureInfo.InvariantCulture),
+        _ => null
+    };
 
     internal static string FormatDimensionValue(object? value) {
         string formatted = EventReportPresentationProjection.FormatValue(value);
-        return value == null ? "(null)" : formatted;
+        return formatted.Length == 0 ? "(empty)" : formatted;
     }
+
+    private static string CreateSeriesLabel(EventAggregationRow row, IReadOnlyList<string> dimensions) => dimensions.Count == 0
+        ? "All events"
+        : string.Join(", ", dimensions.Select(dimension => FormatDimensionValue(row.Group[dimension])));
 
     private static string CreateSeriesIdentity(EventAggregationRow row, IReadOnlyList<string> dimensions) =>
         dimensions.Count == 0
@@ -64,20 +58,21 @@ internal static class EventAggregationChartProjection {
 }
 
 internal sealed class EventAggregationChartData {
-    internal EventAggregationChartData(
-        string measure,
-        IReadOnlyList<string> categories,
-        IReadOnlyList<EventAggregationChartSeries> series,
-        bool isTruncated) {
+    internal EventAggregationChartData(string measure, IReadOnlyList<DateTime> buckets, IReadOnlyList<string> categories,
+        IReadOnlyList<EventAggregationChartSeries> series, int hiddenSeries) {
         Measure = measure;
+        Buckets = buckets;
         Categories = categories;
         Series = series;
-        IsTruncated = isTruncated;
+        HiddenSeries = hiddenSeries;
     }
+
     internal string Measure { get; }
+    internal IReadOnlyList<DateTime> Buckets { get; }
+    /// <summary>The label of each bucket, for outputs without a time axis.</summary>
     internal IReadOnlyList<string> Categories { get; }
     internal IReadOnlyList<EventAggregationChartSeries> Series { get; }
-    internal bool IsTruncated { get; }
+    internal int HiddenSeries { get; }
 }
 
 internal sealed class EventAggregationChartSeries {
@@ -85,6 +80,7 @@ internal sealed class EventAggregationChartSeries {
         Name = name;
         Points = points;
     }
+
     internal string Name { get; }
     internal IReadOnlyList<double?> Points { get; }
 }

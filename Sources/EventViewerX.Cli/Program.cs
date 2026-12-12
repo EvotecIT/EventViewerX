@@ -6,7 +6,6 @@ using EventViewerX.Providers;
 using EventViewerX.Evtx;
 using EventViewerX.Reporting;
 using EventViewerX.Storage;
-using HtmlForgeX;
 
 namespace EventViewerX.Cli;
 
@@ -371,16 +370,6 @@ internal static partial class Program {
         return predicate;
     }
 
-    private static MonitoringRecordDrawerPlacement ParseDrawerPlacement(string? value) {
-        if (string.IsNullOrWhiteSpace(value)) {
-            return MonitoringRecordDrawerPlacement.Auto;
-        }
-        return Enum.TryParse(value, ignoreCase: true, out MonitoringRecordDrawerPlacement placement) &&
-               Enum.IsDefined(typeof(MonitoringRecordDrawerPlacement), placement)
-            ? placement
-            : throw new ArgumentException("--drawer-placement must be Auto, Top, or Right.");
-    }
-
     private static int Collector(CliArguments options) {
         if (options.Subcommand == "remove") {
             return WriteJson(CollectorSubscriptionManager.RemoveCollectorSubscription(options.Require("name")));
@@ -588,7 +577,7 @@ internal static partial class Program {
                     "preset", "type", "definition", "definition-name", "log", "path", "event-id", "record-id",
                     "machine", "collector", "source", "provider", "start", "end", "since", "max",
                     "max-candidates", "concurrency", "oldest", "read-mode", "portable-evtx", "portable-evtx-executable", "resolve-dns", "title",
-                    "html", "excel", "csv", "email-html", "mail-profile", "mail-profile-store", "mail-to", "mail-dry-run", "email-rows", "drawer-placement", "where",
+                    "html", "excel", "csv", "email-html", "mail-profile", "mail-profile-store", "mail-to", "mail-dry-run", "email-problems", "where",
                     "store", "write-store", "summary", "context-store", "context-authorization",
                     "privacy", "privacy-key-file", "retain-fields", "pseudonymize-fields", "bundle", "bundle-max-bytes", "summary-file", "require-complete",
                     "duplicates", "occurrence-window", "maximum-occurrence-observations", "maximum-occurrence-groups");

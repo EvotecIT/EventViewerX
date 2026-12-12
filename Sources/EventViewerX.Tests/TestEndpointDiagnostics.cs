@@ -288,7 +288,7 @@ public sealed class TestEndpointDiagnostics : IDisposable {
         Assert.Equal(attempt.EvidenceIdentities, finding.EvidenceIdentities);
         Assert.Equal("1.1.0", finding.RuleVersion);
         Assert.Equal("1.1.0", analysis.AnalyzerVersion);
-        string html = EventEndpointHtmlRenderer.Render(analysis);
+        string html = ReportHtml.Expand(EventEndpointHtmlRenderer.Render(analysis));
         Assert.Contains(symbol ?? "ProcessExit", html);
         Assert.DoesNotContain("raw-sensitive-marker", html);
     }
@@ -336,9 +336,9 @@ public sealed class TestEndpointDiagnostics : IDisposable {
         EventInvestigationSession opened = EventInvestigationSession.Open(session.DirectoryPath);
         Assert.Equal(JsonSerializer.Serialize(original), JsonSerializer.Serialize(opened.ReplayEndpoint()));
         Assert.Contains(opened.Manifest.Artifacts, artifact => artifact.Kind == "Registry" && artifact.Sensitivity == "Sensitive");
-        string minimal = EventEndpointHtmlRenderer.Render(original);
+        string minimal = ReportHtml.Expand(EventEndpointHtmlRenderer.Render(original));
         Assert.DoesNotContain("applicationDetected: True", minimal);
-        Assert.Contains("applicationDetected: True", EventEndpointHtmlRenderer.Render(original, true));
+        Assert.Contains("applicationDetected: True", ReportHtml.Expand(EventEndpointHtmlRenderer.Render(original, true)));
         Assert.Empty(opened.Replay().Findings);
         EventInvestigationArtifact input = opened.Manifest.Artifacts.First(artifact => artifact.Role == "input");
         File.AppendAllText(System.IO.Path.Combine(session.DirectoryPath, input.Path), "tampered");

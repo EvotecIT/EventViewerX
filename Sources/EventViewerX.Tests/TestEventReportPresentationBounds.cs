@@ -5,17 +5,17 @@ namespace EventViewerX.Tests;
 
 public sealed class TestEventReportPresentationBounds {
     [Fact]
-    public async Task EmailDoesNotFormatPayloadsOutsideItsDigestWindow() {
-        var unselected = new UnselectedValue();
+    public async Task EmailSummarizesWithoutFormattingEventPayloads() {
+        var payload = new PayloadValue();
         var rows = new[] {
-            new EventReportRow { Type = "Generic", Message = "selected-message", Values = new Dictionary<string, object?> { ["Value"] = "selected" } },
-            new EventReportRow { Type = "Generic", Values = new Dictionary<string, object?> { ["Value"] = unselected } }
+            new EventReportRow { Type = "Generic", Message = "payload-message", Values = new Dictionary<string, object?> { ["Value"] = "selected" } },
+            new EventReportRow { Type = "Generic", Values = new Dictionary<string, object?> { ["Value"] = payload } }
         };
         EventReport report = EventReportEngine.CreateStored(rows, new[] { EventReportSectionSchema.CreateGeneric() });
-        unselected.FailWhenFormatted = true;
-        EventEmailPackage email = await EventReportEmailRenderer.RenderAsync(report, maximumRows: 1);
-        Assert.Contains("selected-message", email.Html, StringComparison.Ordinal);
-        Assert.Contains("2 events", email.Subject, StringComparison.Ordinal);
+        payload.FailWhenFormatted = true;
+        EventEmailPackage email = await EventReportEmailRenderer.RenderAsync(report);
+        Assert.DoesNotContain("payload-message", email.Html, StringComparison.Ordinal);
+        Assert.Contains("no problems were found", email.Subject, StringComparison.Ordinal);
         Assert.Equal(2, report.Rows.Count);
     }
 
@@ -33,9 +33,9 @@ public sealed class TestEventReportPresentationBounds {
         Assert.Equal(constant, Assert.Single(presentation.Columns, static column => column.Name == "Value").IsConstant);
     }
 
-    private sealed class UnselectedValue {
+    private sealed class PayloadValue {
         internal bool FailWhenFormatted { get; set; }
         public override string ToString() => FailWhenFormatted
-            ? throw new InvalidOperationException("A row outside the digest window was formatted.") : "unselected";
+            ? throw new InvalidOperationException("The email formatted an event payload.") : "payload";
     }
 }

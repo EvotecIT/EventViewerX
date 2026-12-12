@@ -126,7 +126,6 @@ Describe 'Show-EVXEvent' {
         $Result = @($Event | Show-EVXEvent `
                 -Title 'System snapshot' `
                 -HtmlPath $HtmlPath `
-                -DrawerPlacement Top `
                 -ExcelPath $ExcelPath `
                 -CsvPath $CsvPath `
                 -EmailPackage `
@@ -136,7 +135,6 @@ Describe 'Show-EVXEvent' {
         Test-Path -LiteralPath $ExcelPath | Should -BeTrue
         Test-Path -LiteralPath $CsvPath | Should -BeTrue
         (Get-Content -LiteralPath $HtmlPath -Raw) | Should -Match 'System snapshot'
-        (Get-Content -LiteralPath $HtmlPath -Raw) | Should -Match 'data-hfx-monitoring-record-drawer-placement="top"'
         $Result.Count | Should -Be 5
         @($Result | Where-Object { $_ -is [EventViewerX.Reporting.EventEmailPackage] }).Count |
             Should -Be 1

@@ -26,7 +26,7 @@ EventReport report = EventReportEngine.CreateStored(rows, new[] { EventReportSec
 string Render() => format switch {
     "Html" => EventReportHtmlRenderer.Render(report),
     "Aggregation" => EventAggregationHtmlRenderer.Render(EventAggregationEngine.Aggregate(report, new EventAggregationDefinition { GroupBy = new[] { "SourceComputer" } })),
-    _ => EventReportEmailRenderer.RenderAsync(report, maximumRows: 25).GetAwaiter().GetResult().Html
+    _ => EventReportEmailRenderer.RenderAsync(report).GetAwaiter().GetResult().Html
 };
 _ = Render(); // Warm dependencies and renderer caches before the measured operation.
 GC.Collect();

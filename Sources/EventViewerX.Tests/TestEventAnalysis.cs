@@ -1492,12 +1492,11 @@ public sealed class TestEventAnalysis {
 
         EventAggregationChartData chart = Assert.IsType<EventAggregationChartData>(
             EventAggregationChartProjection.Create(result));
-        string html = EventAggregationHtmlRenderer.Render(result);
+        string html = ReportHtml.Expand(EventAggregationHtmlRenderer.Render(result));
 
         Assert.Equal(2, chart.Series.Count);
         Assert.All(chart.Series, static series => Assert.Contains(series.Points, static point => !point.HasValue));
-        Assert.Contains("gaps shown explicitly", html, StringComparison.Ordinal);
-        Assert.Contains("the value is a gap, not zero", html, StringComparison.Ordinal);
+        Assert.Contains("Where a line breaks, there was no row for that time; it doesn't mean zero.", System.Net.WebUtility.HtmlDecode(html), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -1515,7 +1514,7 @@ public sealed class TestEventAnalysis {
 
         EventAggregationChartData chart = Assert.IsType<EventAggregationChartData>(
             EventAggregationChartProjection.Create(result));
-        string html = EventAggregationHtmlRenderer.Render(result);
+        string html = ReportHtml.Expand(EventAggregationHtmlRenderer.Render(result));
 
         Assert.Contains("SeBackupPrivilege", Assert.Single(chart.Series).Name, StringComparison.Ordinal);
         Assert.Contains("SeRestorePrivilege", chart.Series[0].Name, StringComparison.Ordinal);
@@ -1727,11 +1726,11 @@ public sealed class TestEventAnalysis {
         });
         string workbook = Path.Combine(Path.GetTempPath(), $"evx-aggregation-{Guid.NewGuid():N}.xlsx");
         try {
-            string html = EventAggregationHtmlRenderer.Render(result);
+            string html = ReportHtml.Expand(EventAggregationHtmlRenderer.Render(result));
             string saved = EventAggregationExcelRenderer.Save(result, workbook);
 
-            Assert.Contains("Who=Alice", html, StringComparison.Ordinal);
-            Assert.Contains("Who=Bob", html, StringComparison.Ordinal);
+            Assert.Contains("Alice", html, StringComparison.Ordinal);
+            Assert.Contains("Bob", html, StringComparison.Ordinal);
             Assert.True(new FileInfo(saved).Length > 0);
         } finally {
             if (File.Exists(workbook)) {
@@ -1757,7 +1756,7 @@ public sealed class TestEventAnalysis {
             });
         string workbook = Path.Combine(Path.GetTempPath(), $"evx-aggregation-collision-{Guid.NewGuid():N}.xlsx");
         try {
-            string html = EventAggregationHtmlRenderer.Render(result);
+            string html = ReportHtml.Expand(EventAggregationHtmlRenderer.Render(result));
             string saved = EventAggregationExcelRenderer.Save(result, workbook);
 
             Assert.Contains("domain-bucket", html, StringComparison.Ordinal);

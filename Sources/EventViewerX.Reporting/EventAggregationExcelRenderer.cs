@@ -112,7 +112,7 @@ public static class EventAggregationExcelRenderer {
                 options.Columns = new[] { "Bucket" }.Concat(chartColumns.Select(static binding => binding.Value)).ToArray();
             }, style: ExcelTableStyle.TableStyleLight9);
             sheet.Sheet.AddRevenueTrendChart(chartRange, row: 10, column: Math.Max(6, columns.Length + 2),
-                    title: chart.Measure + " trend" + (chart.IsTruncated ? " (first 12 series)" : string.Empty), widthPixels: 700, heightPixels: 360)
+                    title: chart.Measure + " trend" + (chart.HiddenSeries > 0 ? " (largest groups)" : string.Empty), widthPixels: 700, heightPixels: 360)
                 .SetCategoryAxisLabelRotation(-35)
                 .SetValueAxisGridlines(showMajor: true, showMinor: false, lineColor: "E5E7EB", lineWidthPoints: 0.5);
         }

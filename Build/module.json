@@ -304,7 +304,13 @@
         ],
         "ProjectName": "PSEventViewer",
         "IgnoreLibraryOnLoad": [
+          "CanopyX.dll",
+          "CanopyX.Html.dll",
+          "ChartForgeX.dll",
+          "ChartForgeX.Interactivity.dll",
+          "ChartForgeX.Interactivity.Html.dll",
           "HtmlForgeX.dll",
+          "HtmlForgeX.Design.dll",
           "HtmlForgeX.Email.dll",
           "OfficeIMO.Core.dll",
           "OfficeIMO.CSV.dll",

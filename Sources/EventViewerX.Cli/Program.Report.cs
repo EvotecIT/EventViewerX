@@ -61,10 +61,7 @@ internal static partial class Program {
             bool written = false;
             EventEmailPackage? emailPackage = null;
             if (options.Get("html") is string html) {
-                var htmlOptions = new EventReportHtmlOptions {
-                    RecordDrawerPlacement = ParseDrawerPlacement(options.Get("drawer-placement"))
-                };
-                Console.WriteLine(EventReportHtmlRenderer.Save(report, html, htmlOptions));
+                Console.WriteLine(EventReportHtmlRenderer.Save(report, html));
                 written = true;
             }
             if (options.Get("excel") is string excel) {
@@ -76,7 +73,7 @@ internal static partial class Program {
                 written = true;
             }
             if (options.Get("email-html") is string emailHtml) {
-                emailPackage = await EventReportEmailRenderer.RenderAsync(report, options.GetInt("email-rows", 25)).ConfigureAwait(false);
+                emailPackage = await EventReportEmailRenderer.RenderAsync(report, options.GetInt("email-problems", 3)).ConfigureAwait(false);
                 string fullPath = Path.GetFullPath(emailHtml);
                 Directory.CreateDirectory(Path.GetDirectoryName(fullPath)!);
                 await File.WriteAllTextAsync(fullPath, emailPackage.Html, new UTF8Encoding(false)).ConfigureAwait(false);
@@ -85,7 +82,7 @@ internal static partial class Program {
                 written = true;
             }
             if (mailProfileId != null) {
-                emailPackage ??= await EventReportEmailRenderer.RenderAsync(report, options.GetInt("email-rows", 25)).ConfigureAwait(false);
+                emailPackage ??= await EventReportEmailRenderer.RenderAsync(report, options.GetInt("email-problems", 3)).ConfigureAwait(false);
                 bool dryRun = options.Has("mail-dry-run");
                 Mailozaurr.SendResult result = await mailDelivery!.SendAsync(
                     mailProfileId, emailPackage, options.GetMany("mail-to"), dryRun, token).ConfigureAwait(false);

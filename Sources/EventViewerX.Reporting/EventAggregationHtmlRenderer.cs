@@ -1,138 +1,133 @@
 using System.Globalization;
+using ChartForgeX;
+using ChartForgeX.Core;
+using ChartForgeX.Primitives;
 using HtmlForgeX;
+using static EventViewerX.Reporting.EventReportWording;
+using ThemeMode = HtmlForgeX.ThemeMode;
+using Tone = HtmlForgeX.Tone;
 
 namespace EventViewerX.Reporting;
 
-/// <summary>Renders aggregation rows and trends through reusable HtmlForgeX monitoring components.</summary>
+/// <summary>Renders event counts and other measures as one HTML file with a trend and a filterable table.</summary>
 public static class EventAggregationHtmlRenderer {
-    /// <summary>Renders a self-contained aggregation dashboard.</summary>
-    public static string Render(EventAggregationResult result, string? title = null) {
-        if (result == null) {
-            throw new ArgumentNullException(nameof(result));
-        }
-        string reportTitle = string.IsNullOrWhiteSpace(title) ? "EventViewerX aggregation" : title!;
-        using var document = new Document {
-            LibraryMode = LibraryMode.Offline,
-            ThemeMode = ThemeMode.System,
-            DarkThemeVariant = HfxThemeVariant.DarkCarbon
-        };
-        document.Head.Title = reportTitle;
-        var dashboard = new MonitoringDashboard()
-            .Brand("EventViewerX")
-            .FooterInfo($"{result.ExecutionMode} · {result.InputRows:N0} source rows")
-            .Settings(settings => settings
-                .State(state => state.StateId("eventviewerx-aggregation").HashMode(MonitoringDashboardHashMode.Namespaced).End())
-                .Theme(theme => theme.Selector().End())
-                .End());
-        dashboard.AddPage("aggregation", reportTitle, result.Diagnostic ?? "Complete deterministic aggregation",
-            TablerIconType.ChartLine, page => BuildPage(page, result), active: true,
-            badge: result.Rows.Count.ToString("N0", CultureInfo.InvariantCulture));
-        document.Body.Add(dashboard);
-        return document.ToString();
-    }
+    /// <summary>Renders a self-contained aggregation report.</summary>
+    public static string Render(EventAggregationResult result, string? title = null) => Build(result, title).ToHtml();
 
-    /// <summary>Saves a self-contained aggregation dashboard.</summary>
+    /// <summary>Saves a self-contained aggregation report.</summary>
     public static string Save(EventAggregationResult result, string path, string? title = null) {
         if (string.IsNullOrWhiteSpace(path)) {
             throw new ArgumentException("Output path cannot be empty.", nameof(path));
         }
         string fullPath = Path.GetFullPath(path);
-        string? directory = Path.GetDirectoryName(fullPath);
-        if (!string.IsNullOrWhiteSpace(directory)) {
-            Directory.CreateDirectory(directory!);
-        }
-        File.WriteAllText(fullPath, Render(result, title), new UTF8Encoding(false));
+        Directory.CreateDirectory(Path.GetDirectoryName(fullPath) ?? ".");
+        Build(result, title).Save(fullPath);
         return fullPath;
     }
 
-    private static void BuildPage(MonitoringPage page, EventAggregationResult result) {
-        page.AddMetric(metric => metric.Title("Groups").Value(result.Rows.Count.ToString("N0"))
-            .Icon(TablerIconType.Stack2).State(result.AggregationComplete ? MonitoringHealthState.Healthy : MonitoringHealthState.Critical)
-            .Description(result.AggregationComplete ? "Within configured bounds" : "Rows withheld"));
-        page.AddMetric(metric => metric.Title("Source rows").Value(result.InputRows.ToString("N0"))
-            .Icon(TablerIconType.ListDetails).State(result.InputCompleteness == EventAggregationInputCompleteness.Complete
-                ? MonitoringHealthState.Healthy : MonitoringHealthState.Warning)
-            .Description(result.InputCompleteness.ToString()));
-        page.AddMetric(metric => metric.Title("Execution").Value(result.ExecutionMode.ToString())
-            .Icon(TablerIconType.Database).State(MonitoringHealthState.Healthy).Description("Shared semantic contract"));
+    internal static ReportPackage Build(EventAggregationResult result, string? title) {
+        if (result == null) {
+            throw new ArgumentNullException(nameof(result));
+        }
+        var package = new ReportPackage(string.IsNullOrWhiteSpace(title) ? "EventViewerX aggregation" : title!) {
+            Navigation = NavigationLayout.None,
+            Theme = new Theme { Mode = ThemeMode.Auto },
+            Delivery = ReportDelivery.SingleFile,
+            ShowProvenance = false
+        };
+        package.Brand.Name = "EventViewerX";
+        package.Page("counts", "Counts", page => BuildPage(page, result));
+        return package;
+    }
 
-        EventAggregationChartData? chart = EventAggregationChartProjection.Create(result);
-        if (chart != null) {
-            foreach (EventAggregationChartSeries series in chart.Series) {
-                page.Panel("Trend · " + series.Name, panel => {
-                    string truncation = chart.IsTruncated ? " · first 12 deterministic series" : string.Empty;
-                    if (series.Points.All(static value => value.HasValue)) {
-                        panel.Subtitle(chart.Measure + truncation)
-                            .Content(new MonitoringLineChart()
-                                .Settings(settings => settings.AccessibleLabel($"{chart.Measure} trend for {series.Name}").End())
-                                .Label(series.Name)
-                                .Points(series.Points.Select(static value => value!.Value).ToArray()));
-                        return;
-                    }
-                    var gaps = new MonitoringDetailList()
-                        .Settings(settings => settings
-                            .AccessibleLabel($"{chart.Measure} trend values and gaps for {series.Name}")
-                            .End());
-                    for (int index = 0; index < chart.Categories.Count; index++) {
-                        double? point = series.Points[index];
-                        gaps.AddItem(
-                            chart.Categories[index],
-                            point.HasValue
-                                ? point.Value.ToString("0.################", CultureInfo.InvariantCulture)
-                                : "Omitted",
-                            point.HasValue ? MonitoringHealthState.Healthy : MonitoringHealthState.Warning,
-                            point.HasValue
-                                ? null
-                                : "No aggregation row exists for this bucket; the value is a gap, not zero.");
-                    }
-                    panel.Subtitle(chart.Measure + " · gaps shown explicitly" + truncation)
-                        .Content(gaps);
+    private static void BuildPage(AppPage page, EventAggregationResult result) {
+        page.Summary = Plural(result.Rows.Count, "row") + " from " + Plural(result.InputRows, "event")
+            + (result.Definition.GroupBy.Count == 0 ? "." : ", grouped by " + string.Join(", ", result.Definition.GroupBy) + ".");
+        if (result.AggregationComplete && result.InputCompleteness == EventAggregationInputCompleteness.Unknown) {
+            page.Text("Every event passed to this report was counted. Whether the logs held more isn't known.", static text => text.Tone = Tone.Muted);
+        } else if (!result.AggregationComplete || result.InputCompleteness != EventAggregationInputCompleteness.Complete) {
+            page.Alert(result.Diagnostic ?? "Not every event could be counted, so the numbers may be too low.", alert => {
+                alert.Tone = Tone.Warning;
+                alert.Title = result.AggregationComplete ? "Some events may be missing" : "There were too many groups to count";
+            });
+        }
+        EventAggregationChartData? trend = EventAggregationChartProjection.Create(result);
+        if (trend is { Buckets.Count: > 1 }) {
+            page.Section("Trend", section => {
+                section.Text(trend.Measure + " over time in UTC."
+                    + (trend.HiddenSeries == 0 ? null : $" The {Number(trend.Series.Count)} groups with the highest totals are drawn; {Number(trend.HiddenSeries)} more are only in the table.")
+                    + (trend.Series.Any(static series => series.Points.Any(static point => !point.HasValue)) ? " Where a line breaks, there was no row for that time; it doesn't mean zero." : null),
+                    static text => text.Tone = Tone.Muted);
+                section.Chart(CreateChart(trend));
+            });
+        }
+        ReportDataset<EventAggregationRow> dataset = CreateDataset(result);
+        page.Section("All rows", section => section.Grid(dataset, static view => {
+            view.Id = "evx-counts";
+            view.Label = "All rows";
+            view.TimeZone = GridTimeZone.Utc;
+            view.Exports = GridExports.Office;
+        }));
+    }
+
+    private static Chart CreateChart(EventAggregationChartData trend) {
+        Chart chart = Chart.Create().Size(960, 320).XAxis(static axis => axis.TimeScale()).YAxis(static axis => axis.Min = 0).DataLabels(false);
+        foreach (EventAggregationChartSeries series in trend.Series) {
+            var points = new List<ChartPoint>();
+            bool gap = false;
+            for (int index = 0; index < trend.Buckets.Count; index++) {
+                if (series.Points[index] is { } value) {
+                    // A step without a row isn't a zero, so the line breaks there.
+                    points.Add(new ChartPoint(trend.Buckets[index], value, gap));
+                    gap = false;
+                } else {
+                    gap = points.Count > 0;
+                }
+            }
+            chart.AddLine(series.Name, points);
+        }
+        if (trend.Series.Any(static series => series.Points.Any(static point => !point.HasValue))) {
+            // A point between two gaps has no line of its own to show it.
+            chart.Lines(static lines => lines.MarkerMode = ChartLineMarkerMode.All);
+        }
+        return chart;
+    }
+
+    // The column says UTC, so the offset after every time adds nothing.
+    private static string? UtcLabel(string? label) =>
+        label != null && label.EndsWith(" +00:00", StringComparison.Ordinal) ? label.Substring(0, label.Length - 7) : label;
+
+    private static ReportDataset<EventAggregationRow> CreateDataset(EventAggregationResult result) {
+        var keys = new Dictionary<EventAggregationRow, string>();
+        foreach (EventAggregationRow row in result.Rows) {
+            keys[row] = "r" + keys.Count.ToString("D8", CultureInfo.InvariantCulture);
+        }
+        return ReportDataset.Create("counts", result.Rows, columns => {
+            columns.KeySelector = row => keys[row];
+            if (result.Definition.Bucket != EventAggregationBucket.None) {
+                columns.Column("bucket", static row => UtcLabel(row.BucketLabel), static column => {
+                    column.Label = "Time (UTC)";
+                    column.RowHeader = true;
                 });
             }
-        }
-
-        var explorer = new MonitoringRecordExplorer()
-            .SavedView("Aggregation")
-            .ActiveGroup("Dimensions and measures")
-            .Settings(settings => settings.AccessibleLabel("Event aggregation rows").PageSize(25).End());
-        const string bucketColumn = "evx-bucket";
-        KeyValuePair<string, string>[] groupColumns = result.Definition.GroupBy
-            .Select((field, index) => new KeyValuePair<string, string>(
-                field,
-                "evx-group-" + index.ToString(CultureInfo.InvariantCulture)))
-            .ToArray();
-        KeyValuePair<EventAggregationMeasure, string>[] measureColumns = result.Definition.Measures
-            .Select((measure, index) => new KeyValuePair<EventAggregationMeasure, string>(
-                measure,
-                "evx-measure-" + index.ToString(CultureInfo.InvariantCulture)))
-            .ToArray();
-        string[] columns = new[] { bucketColumn }
-            .Concat(groupColumns.Select(static binding => binding.Value))
-            .Concat(measureColumns.Select(static binding => binding.Value))
-            .ToArray();
-        explorer.AddColumnGroup("Dimensions and measures", columns);
-        explorer.AddColumn(bucketColumn, "Bucket", pinned: true);
-        foreach (KeyValuePair<string, string> binding in groupColumns) {
-            explorer.AddColumn(binding.Value, binding.Key);
-        }
-        foreach (KeyValuePair<EventAggregationMeasure, string> binding in measureColumns) {
-            explorer.AddColumn(binding.Value, binding.Key.OutputName!);
-        }
-        for (int index = 0; index < result.Rows.Count; index++) {
-            EventAggregationRow row = result.Rows[index];
-            explorer.AddRecord("aggregation-" + index.ToString(CultureInfo.InvariantCulture),
-                row.BucketLabel ?? "Aggregate", record => {
-                    record.Cell(bucketColumn, row.BucketLabel ?? "All events");
-                    foreach (KeyValuePair<string, string> binding in groupColumns) {
-                        record.Cell(binding.Value, EventAggregationChartProjection.FormatDimensionValue(
-                            row.Group[binding.Key]));
-                    }
-                    foreach (KeyValuePair<EventAggregationMeasure, string> binding in measureColumns) {
-                        record.Cell(binding.Value, Convert.ToString(
-                            row.Measures[binding.Key.OutputName!], CultureInfo.InvariantCulture) ?? string.Empty);
-                    }
-                });
-        }
-        page.Panel("Rows", panel => panel.Content(explorer));
+            for (int index = 0; index < result.Definition.GroupBy.Count; index++) {
+                string field = result.Definition.GroupBy[index];
+                columns.Column("group-" + index.ToString(CultureInfo.InvariantCulture),
+                    row => EventAggregationChartProjection.FormatDimensionValue(row.Group[field]), column => {
+                        column.Label = field;
+                        column.Wrap = true;
+                    });
+            }
+            for (int index = 0; index < result.Definition.Measures.Count; index++) {
+                string name = result.Definition.Measures[index].OutputName!;
+                string id = "measure-" + index.ToString(CultureInfo.InvariantCulture);
+                bool numeric = result.Rows.All(row => EventAggregationChartProjection.Number(row.Measures[name]).HasValue || row.Measures[name] == null);
+                if (numeric) {
+                    columns.Column(id, row => EventAggregationChartProjection.Number(row.Measures[name]), column => column.Label = name);
+                } else {
+                    columns.Column(id, row => EventReportPresentationProjection.FormatValue(row.Measures[name]), column => column.Label = name);
+                }
+            }
+        });
     }
 }

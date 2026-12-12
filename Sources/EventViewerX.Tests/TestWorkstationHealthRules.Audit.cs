@@ -53,15 +53,12 @@ public sealed partial class TestWorkstationHealthRules {
         Assert.Equal(new[] { "Title", "Severity", "Status", "StartTimeUtc", "EvidenceCount" },
             presentation.PrimaryColumns.Select(column => column.Name));
         Assert.Equal(finding.Title, EventReportPresentationProjection.BuildTitle(presentation, presentation.Rows[0], report.Rows[0]));
-        string html = EventReportHtmlRenderer.Render(report);
-        Assert.Contains("1 high or critical finding", html);
-        Assert.Contains("data-hfx-monitoring-filter-values=\"state:critical ", html);
-        Assert.DoesNotContain("No error or warning levels recorded", html);
+        string html = ReportHtml.Expand(EventReportHtmlRenderer.Render(report));
+        Assert.Contains("1 problem needs attention", html);
+        Assert.Equal(EventDetectionSeverity.High, Assert.Single(EventReportAnalyzer.Analyze(report).Problems).Severity);
         report.Rows[0].Values = new Dictionary<string, object?>(report.Rows[0].Values) { ["Severity"] = 999 };
-        string unknown = EventReportHtmlRenderer.Render(report);
-        Assert.Contains("1 unknown severity", unknown);
-        Assert.Contains("data-hfx-monitoring-filter-values=\"state:unknown ", unknown);
-        Assert.DoesNotContain("data-hfx-monitoring-filter-values=\"state:healthy ", unknown);
+        // A severity nobody defined must not make the finding look harmless.
+        Assert.True(Assert.Single(EventReportAnalyzer.Analyze(report).Problems).NeedsAttention);
     }
 
     [Fact]
@@ -73,7 +70,7 @@ public sealed partial class TestWorkstationHealthRules {
         EventReport report = EventReportEngine.Create(new object[] { older, newer });
         report.Rows[0].TimeCreated = new DateTime(2026, 11, 1, 11, 30, 0, DateTimeKind.Utc).ToLocalTime();
         report.Rows[1].TimeCreated = new DateTime(2026, 11, 1, 12, 0, 0, DateTimeKind.Unspecified);
-        string html = EventReportHtmlRenderer.Render(report);
+        string html = ReportHtml.Expand(EventReportHtmlRenderer.Render(report));
         Assert.Contains("2026-11-01 11:30 UTC", html);
         Assert.Contains("2026-11-01 12:00 UTC", html);
         Assert.True(html.IndexOf("Newest application marker", StringComparison.Ordinal) <
@@ -182,7 +179,7 @@ public sealed partial class TestWorkstationHealthRules {
         DfsReplicationError record = Project<DfsReplicationError>("dfs-replication-error-5002", EventType.DfsReplicationError);
         EventReport report = EventReportEngine.Create(new object[] { record });
         Assert.Single(report.Rows).Message = new string('x', 400) + " End of complete event message";
-        string html = EventReportHtmlRenderer.Render(report);
+        string html = ReportHtml.Expand(EventReportHtmlRenderer.Render(report));
         Assert.Contains("End of complete event message", html);
         Assert.DoesNotContain("Message excerpt", html);
     }
@@ -277,8 +274,8 @@ public sealed partial class TestWorkstationHealthRules {
         Assert.Equal((byte)2, row.LevelValue);
         Assert.Equal("Error", row.Level);
         row.Level = "Erreur";
-        string html = EventReportHtmlRenderer.Render(report);
-        Assert.Contains("data-hfx-monitoring-filter-values=\"state:critical ", html);
+        // The number decides, not the word Windows printed in its own language.
+        Assert.Single(EventReportAnalyzer.Analyze(report).Problems);
     }
 
     [Fact]

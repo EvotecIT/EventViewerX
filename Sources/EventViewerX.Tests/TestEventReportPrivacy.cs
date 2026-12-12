@@ -65,10 +65,10 @@ public sealed class TestEventReportPrivacy {
     public void LossDiagnosticControlsTheRenderedCompletenessEvenWithoutACapOrSourceFailure() {
         EventReport report = EventReportEngine.CreateStored(Array.Empty<EventReportRow>(),
             new[] { EventReportSectionSchema.CreateGeneric() }, completenessDiagnostic: "A provider record could not be projected.");
-        string html = EventReportHtmlRenderer.Render(report);
+        string html = ReportHtml.Expand(EventReportHtmlRenderer.Render(report));
         Assert.False(report.ScanLimitReached);
         Assert.All(report.Coverage, static source => Assert.True(source.Succeeded));
-        Assert.Contains(">Incomplete<", html, StringComparison.Ordinal);
+        Assert.Contains("finish completely, so some events may be missing.", html, StringComparison.Ordinal);
         Assert.Contains("A provider record could not be projected.", html, StringComparison.Ordinal);
     }
 
