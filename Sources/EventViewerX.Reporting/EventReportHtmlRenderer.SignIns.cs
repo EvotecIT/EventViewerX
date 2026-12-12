@@ -120,7 +120,7 @@ public static partial class EventReportHtmlRenderer {
 
     private static void RenderSignIns(AppPage page, EventReportAnalysis analysis) {
         EventReportSignIn[] signIns = analysis.SignIns.ToArray();
-        EventReportSignIn[] refused = signIns.Where(static item => !item.Succeeded).ToArray();
+        EventReportSignIn[] refused = signIns.Where(static item => item.Refused).ToArray();
         EventReportSignIn[] weak = signIns.Where(static item => item.Weakness != null).ToArray();
         int failures = refused.Sum(static item => item.Count);
         int accepted = signIns.Where(static item => item.Succeeded).Sum(static item => item.Count);
@@ -213,9 +213,10 @@ public static partial class EventReportHtmlRenderer {
             });
             columns.Column("outcome", static item => item.Value.Succeeded
                 ? ReportCell.Toned("Accepted", item.Value.Weakness == null ? Tone.Success : Tone.Warning)
-                : ReportCell.Toned("Refused", Tone.Danger), static column => column.Label = "Outcome");
+                : item.Value.Refused ? ReportCell.Toned("Refused", Tone.Danger)
+                : ReportCell.Toned("Not recorded", Tone.Muted), static column => column.Label = "Outcome");
             columns.Column("count", static item => item.Value.Count, static column => column.Label = "Times");
-            columns.Column("result", static item => item.Value.Result == "Accepted" ? null : item.Value.Result, static column => {
+            columns.Column("result", static item => item.Value.Refused || item.Value.Result == "Access granted" ? item.Value.Result : null, static column => {
                 column.Label = "Reason";
                 column.Wrap = true;
                 column.MaxLines = 2;

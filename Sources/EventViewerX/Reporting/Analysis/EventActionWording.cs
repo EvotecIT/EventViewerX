@@ -73,6 +73,7 @@ internal static class EventActionWording {
         }
         return flags.Contains("pre-authentication") ? "Anyone on the network can request data that lets them guess this password offline."
             : flags.Contains("Trusted for delegation") ? "A service running as this account can act as anyone who connects to it."
+            : flags.Contains("Trusted to delegate") ? "A service running as this account can act as other users without their password."
             : flags.Contains("Password not required") ? "The account can have an empty password."
             : flags.Contains("Password never expires") ? "The password stays valid until somebody changes it."
             : flags.Contains("DES") ? "DES encryption can be broken."

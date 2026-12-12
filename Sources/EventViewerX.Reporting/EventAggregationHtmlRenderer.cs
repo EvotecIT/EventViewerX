@@ -93,20 +93,21 @@ public static class EventAggregationHtmlRenderer {
         return chart;
     }
 
-    // The column says UTC, so the offset after every time adds nothing.
-    private static string? UtcLabel(string? label) =>
-        label != null && label.EndsWith(" +00:00", StringComparison.Ordinal) ? label.Substring(0, label.Length - 7) : label;
+    // In UTC the heading says so, and the offset after every time adds nothing. Other time zones keep it: it changes with daylight saving.
+    private static string? BucketLabel(string? label, bool utc) =>
+        utc && label != null && label.EndsWith(" +00:00", StringComparison.Ordinal) ? label.Substring(0, label.Length - 7) : label;
 
     private static ReportDataset<EventAggregationRow> CreateDataset(EventAggregationResult result) {
         var keys = new Dictionary<EventAggregationRow, string>();
         foreach (EventAggregationRow row in result.Rows) {
             keys[row] = "r" + keys.Count.ToString("D8", CultureInfo.InvariantCulture);
         }
+        bool utc = string.Equals(result.Definition.TimeZoneId, "UTC", StringComparison.OrdinalIgnoreCase);
         return ReportDataset.Create("counts", result.Rows, columns => {
             columns.KeySelector = row => keys[row];
             if (result.Definition.Bucket != EventAggregationBucket.None) {
-                columns.Column("bucket", static row => UtcLabel(row.BucketLabel), static column => {
-                    column.Label = "Time (UTC)";
+                columns.Column("bucket", row => BucketLabel(row.BucketLabel, utc), column => {
+                    column.Label = "Time (" + result.Definition.TimeZoneId + ")";
                     column.RowHeader = true;
                 });
             }

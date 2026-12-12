@@ -83,7 +83,7 @@ public static partial class EventReportHtmlRenderer {
             Add("Lockouts", Plural(analysis.Lockouts.Count, "account"), Plural(analysis.Lockouts.Sum(static item => item.Lockouts.Count), "lockout"), Tone.Danger, LockoutsPage);
         }
         if (analysis.SignIns.Count > 0) {
-            int refused = analysis.SignIns.Where(static item => !item.Succeeded).Sum(static item => item.Count);
+            int refused = analysis.SignIns.Where(static item => item.Refused).Sum(static item => item.Count);
             Add("Sign-ins", Number(refused) + " refused", "of " + Number(analysis.SignIns.Sum(static item => item.Count)) + " sign-ins", refused == 0 ? Tone.Muted : Tone.Warning, SignInsPage);
         }
         if (analysis.ServiceTickets.Count > 0) {

@@ -10,15 +10,22 @@ internal static partial class EventActivityBuilder {
 
     internal static EventReportAction[] BuildActions(IReadOnlyList<EventReportRow> rows) {
         var actions = new List<EventReportAction>();
+        HashSet<string> controllers = DomainControllers(rows);
         foreach (EventReportRow row in rows) {
-            EventReportAction? action = row.Provider.Equals(EventIssueCatalog.Security, StringComparison.OrdinalIgnoreCase)
-                ? row.EventId is 5136 or 5137 or 5139 or 5141 ? DirectoryAction(row) : AccountAction(row)
+            bool security = row.Provider.Equals(EventIssueCatalog.Security, StringComparison.OrdinalIgnoreCase);
+            bool directory = security && row.EventId is 5136 or 5137 or 5139 or 5141;
+            EventReportAction? action = directory ? DirectoryAction(row)
+                : security ? AccountAction(row)
                 : row.EventId is 104 or 1102 && row.Provider.Equals("Microsoft-Windows-Eventlog", StringComparison.OrdinalIgnoreCase) ? LogCleared(row)
                 : null;
-            if (action != null) {
-                action.Actor = EventIssueCatalog.Actor(row);
-                actions.Add(action);
+            if (action == null) {
+                continue;
             }
+            action.Actor = EventIssueCatalog.Actor(row);
+            if (security && !directory) {
+                Identify(action, row, controllers);
+            }
+            actions.AddRange(row.EventId is 4738 or 4742 && security ? AccountChanges(action, row) : new[] { action });
         }
         EventReportAction[] ordered = actions.OrderBy(static action => action.TimeUtc).ThenBy(static action => action.Evidence[0].RecordId).ToArray();
         return MergeDuplicates(PairValues(ordered)).OrderByDescending(static action => action.TimeUtc).ToArray();
@@ -30,26 +37,57 @@ internal static partial class EventActivityBuilder {
         foreach (IGrouping<string, EventReportAction> group in actions
                      .Where(static action => action.Kind is EventReportActionKind.MemberAdded or EventReportActionKind.MemberRemoved)
                      .GroupBy(static action => action.Target + "\0" + action.Member, StringComparer.OrdinalIgnoreCase)) {
-            EventReportAction? added = null;
+            // Local groups on two computers, or members in two units, can share their names.
+            var open = new List<EventReportAction>();
             foreach (EventReportAction action in group.OrderBy(static action => action.TimeUtc)) {
-                string member = action.Member ?? "Not recorded";
+                EventReportAction? added = open.LastOrDefault(candidate => SameObjects(candidate, action));
+                if (added != null) {
+                    open.Remove(added);
+                }
                 if (action.Kind == EventReportActionKind.MemberRemoved) {
-                    periods.Add(new EventReportAccessPeriod(action.Target, member, added, action));
-                    added = null;
+                    periods.Add(Period(added, action));
                 } else {
                     if (added != null) {
-                        periods.Add(new EventReportAccessPeriod(added.Target, member, added, null));
+                        periods.Add(Period(added, null));
                     }
-                    added = action;
+                    open.Add(action);
                 }
             }
-            if (added != null) {
-                periods.Add(new EventReportAccessPeriod(added.Target, added.Member ?? "Not recorded", added, null));
-            }
+            periods.AddRange(open.Select(static action => Period(action, null)));
         }
         return periods.OrderByDescending(static period => period.Concern != null)
             .ThenByDescending(static period => (period.Removed ?? period.Added)!.TimeUtc).ToArray();
+
+        static EventReportAccessPeriod Period(EventReportAction? added, EventReportAction? removed) =>
+            new((added ?? removed)!.Target, (added ?? removed)!.Member ?? "Not recorded", added, removed);
     }
+
+    // Only domain controllers record these, and their built-in groups belong to the whole domain.
+    private static HashSet<string> DomainControllers(IEnumerable<EventReportRow> rows) => new(rows
+        .Where(static row => row.EventId is 4728 or 4729 or 4756 or 4757 or 4768 or 4769 or 4771 or 5136 or 5137 or 5139 or 5141
+            && row.Provider.Equals(EventIssueCatalog.Security, StringComparison.OrdinalIgnoreCase))
+        .Select(static row => row.SourceComputer.Trim()), StringComparer.OrdinalIgnoreCase);
+
+    private static void Identify(EventReportAction action, EventReportRow row, HashSet<string> controllers) {
+        string? account = Field(row, "UserAffected", "ComputerAffected", "GroupName", "ObjectAffected");
+        int slash = account?.IndexOf('\\') ?? -1;
+        string? domain = slash > 0 ? account!.Substring(0, slash) : Field(row, "TargetDomainName");
+        bool builtIn = string.Equals(domain, "Builtin", StringComparison.OrdinalIgnoreCase);
+        action.TargetSid = Field(row, "TargetSid");
+        action.TargetDomain = !builtIn ? domain : controllers.Contains(action.Computer) ? null : ShortName(action.Computer);
+        action.MemberSid = Field(row, "MemberSid");
+        action.MemberPath = Field(row, "MemberName") is { } member && member.IndexOf('=') > 0 ? member : null;
+    }
+
+    /// <summary>False when two actions name different objects, even if those look alike.</summary>
+    private static bool SameObjects(EventReportAction one, EventReportAction two) =>
+        Compatible(one.TargetPath, two.TargetPath) && Compatible(one.TargetSid, two.TargetSid) && Compatible(one.MemberPath, two.MemberPath)
+            && Compatible(one.MemberSid, two.MemberSid)
+            // One event writes "CORP" where another writes "corp.example.com".
+            && (one.TargetDomain?.IndexOf('.') >= 0 || two.TargetDomain?.IndexOf('.') >= 0 || Compatible(one.TargetDomain, two.TargetDomain));
+
+    private static bool Compatible(string? one, string? two) =>
+        one == null || two == null || string.Equals(one, two, StringComparison.OrdinalIgnoreCase);
 
     private static EventReportAction? AccountAction(EventReportRow row) {
         string account = Name(Field(row, "UserAffected", "ComputerAffected", "GroupName", "ObjectAffected", "TargetUserName")) ?? "Not recorded";
@@ -73,11 +111,11 @@ internal static partial class EventActivityBuilder {
             case 4767:
                 return New(accountArea, EventReportActionKind.Unlocked);
             case 4738:
-                return AccountChange(New(EventReportArea.Users, EventReportActionKind.Changed), row);
+                return New(EventReportArea.Users, EventReportActionKind.Changed);
             case 4741:
                 return New(EventReportArea.Computers, EventReportActionKind.Created);
             case 4742:
-                return AccountChange(New(EventReportArea.Computers, EventReportActionKind.Changed), row);
+                return New(EventReportArea.Computers, EventReportActionKind.Changed);
             case 4743:
                 return New(EventReportArea.Computers, EventReportActionKind.Deleted);
             case 4727 or 4731 or 4744 or 4749 or 4754 or 4759:
@@ -109,29 +147,35 @@ internal static partial class EventActivityBuilder {
         }
     }
 
-    private static EventReportAction AccountChange(EventReportAction action, EventReportRow row) {
+    // One event can record several settings; each is a change of its own.
+    private static IReadOnlyList<EventReportAction> AccountChanges(EventReportAction account, EventReportRow row) {
+        var changes = new List<EventReportAction>();
         (string added, string removed) = EventActionWording.DescribeAuditFlags(Field(row, "UserAccountControl"));
         if (added.Length + removed.Length > 0) {
-            action.Setting = EventActionWording.SettingName("userAccountControl");
-            action.Before = removed.Length == 0 ? null : removed;
-            action.After = added.Length == 0 ? null : added;
-            action.Concern = EventActionWording.FlagConcern(added);
-            return action;
+            Add("userAccountControl", removed.Length == 0 ? null : removed, added.Length == 0 ? null : added, EventActionWording.FlagConcern(added));
         }
         // The event lists every attribute and marks the unchanged ones with a dash, which Field() skips.
         string[] fields = {
             "SamAccountName", "DisplayName", "UserPrincipalName", "HomeDirectory", "ScriptPath", "ProfilePath", "UserWorkstations",
             "AccountExpires", "AllowedToDelegateTo", "SidHistory", "DnsHostName", "ServicePrincipalNames"
         };
-        KeyValuePair<string, string>[] changed = fields
-            .Select(field => new KeyValuePair<string, string>(Attribute(field), Field(row, field) ?? string.Empty))
-            .Where(static item => item.Value.Length > 0 && !item.Value.StartsWith("%%", StringComparison.Ordinal)).ToArray();
-        if (changed.Length > 0) {
-            action.Setting = string.Join(", ", changed.Select(static item => EventActionWording.SettingName(item.Key)));
-            action.After = changed.Length == 1 ? changed[0].Value : null;
-            action.Concern = changed.Select(item => EventActionWording.SettingConcern(item.Key, action.Area, added: true)).FirstOrDefault(static text => text != null);
+        foreach (string field in fields) {
+            if (Field(row, field) is { } value && !value.StartsWith("%%", StringComparison.Ordinal)) {
+                Add(Attribute(field), null, value, EventActionWording.SettingConcern(Attribute(field), account.Area, added: true));
+            }
         }
-        return action;
+        return changes.Count == 0 ? new[] { account } : changes;
+
+        void Add(string attribute, string? before, string? after, string? concern) => changes.Add(
+            new EventReportAction(account.Area, account.Kind, account.Target, row) {
+                Actor = account.Actor,
+                TargetSid = account.TargetSid,
+                TargetDomain = account.TargetDomain,
+                Setting = EventActionWording.SettingName(attribute),
+                Before = before,
+                After = after,
+                Concern = concern
+            });
 
         static string Attribute(string field) => field switch {
             "AllowedToDelegateTo" => "msDS-AllowedToDelegateTo",
@@ -169,22 +213,31 @@ internal static partial class EventActivityBuilder {
     // A changed value is recorded as a deletion and an addition; together they are the before and the after.
     private static List<EventReportAction> PairValues(IReadOnlyList<EventReportAction> actions) {
         var result = new List<EventReportAction>(actions.Count);
-        var open = new Dictionary<string, EventReportAction>(StringComparer.OrdinalIgnoreCase);
+        var open = new Dictionary<string, List<EventReportAction>>(StringComparer.OrdinalIgnoreCase);
         foreach (EventReportAction action in actions) {
             if (action.Attribute == null || action.Kind != EventReportActionKind.Changed) {
                 result.Add(action);
                 continue;
             }
             string key = action.TargetPath + "\0" + action.Attribute + "\0" + action.Actor;
-            if (open.TryGetValue(key, out EventReportAction? other) && action.TimeUtc - other.TimeUtc <= SameChange
-                && (other.Correlation == null || action.Correlation == null || string.Equals(other.Correlation, action.Correlation, StringComparison.OrdinalIgnoreCase))
-                && action.IsRemoval != other.IsRemoval && other.Evidence.Count == 1) {
+            if (!open.TryGetValue(key, out List<EventReportAction>? pending)) {
+                open[key] = pending = new List<EventReportAction>();
+            }
+            pending.RemoveAll(candidate => action.TimeUtc - candidate.TimeUtc > SameChange);
+            EventReportAction[] candidates = pending.Where(candidate => candidate.IsRemoval != action.IsRemoval
+                && Compatible(candidate.Correlation, action.Correlation)).ToArray();
+            // Without an operation id, a value belongs to another only when there is no choice.
+            EventReportAction? other = (action.Correlation == null ? null : candidates.FirstOrDefault(static candidate => candidate.Correlation != null))
+                ?? (candidates.Length == 1 ? candidates[0] : null);
+            if (other != null) {
                 other.Evidence.AddRange(action.Evidence);
                 other.Before ??= action.Before;
                 other.After ??= action.After;
+                other.Correlation ??= action.Correlation;
+                pending.Remove(other);
                 continue;
             }
-            open[key] = action;
+            pending.Add(action);
             result.Add(action);
         }
         foreach (EventReportAction action in result.Where(static action => action.Attribute != null && action.Kind == EventReportActionKind.Changed)) {
@@ -199,13 +252,16 @@ internal static partial class EventActivityBuilder {
     private static List<EventReportAction> MergeDuplicates(IReadOnlyList<EventReportAction> actions) {
         var absorbed = new HashSet<EventReportAction>();
         foreach (IGrouping<string, EventReportAction> same in actions.GroupBy(
-                     static action => action.Area + "\0" + Plain(action.Target) + "\0" + action.Actor, StringComparer.OrdinalIgnoreCase)) {
+                     static action => action.Area + "\0" + Plain(action.Target) + "\0" + action.Actor + (action.Member == null || !IsMembership(action)
+                         ? string.Empty
+                         // Adding thousands of members at once only needs comparing each with its own copies.
+                         : "\0" + action.Kind + "\0" + Plain(action.Member)), StringComparer.OrdinalIgnoreCase)) {
             EventReportAction[] ordered = same.ToArray();
             for (int index = 0; index < ordered.Length; index++) {
                 EventReportAction action = ordered[index];
                 for (int later = index + 1; !absorbed.Contains(action) && later < ordered.Length && ordered[later].TimeUtc - action.TimeUtc <= SameCreation; later++) {
                     EventReportAction next = ordered[later];
-                    if (absorbed.Contains(next)) {
+                    if (absorbed.Contains(next) || !SameObjects(action, next)) {
                         continue;
                     }
                     if (action.Kind == EventReportActionKind.Created && next.Concern == null && next.Kind is EventReportActionKind.Created
@@ -223,7 +279,13 @@ internal static partial class EventActivityBuilder {
         void Absorb(EventReportAction kept, EventReportAction other) {
             kept.Evidence.AddRange(other.Evidence);
             kept.Concern ??= other.Concern;
+            kept.TimeUtc = kept.TimeUtc <= other.TimeUtc ? kept.TimeUtc : other.TimeUtc;
             kept.TargetPath ??= other.TargetPath;
+            kept.TargetSid ??= other.TargetSid;
+            kept.TargetDomain ??= other.TargetDomain;
+            kept.MemberPath ??= other.MemberPath;
+            kept.MemberSid ??= other.MemberSid;
+            kept.Correlation ??= other.Correlation;
             absorbed.Add(other);
         }
     }
@@ -234,7 +296,7 @@ internal static partial class EventActivityBuilder {
         : (action.Setting == null ? 0 : 1) + (action.Before == null ? 0 : 1) + (action.After == null ? 0 : 1);
 
     private static bool SameAction(EventReportAction one, EventReportAction two) {
-        if (one.Kind is EventReportActionKind.MemberAdded or EventReportActionKind.MemberRemoved) {
+        if (IsMembership(one)) {
             return one.Kind == two.Kind && Plain(one.Member ?? string.Empty) == Plain(two.Member ?? string.Empty);
         }
         if (one.Kind is EventReportActionKind.Enabled or EventReportActionKind.Disabled || two.Kind is EventReportActionKind.Enabled or EventReportActionKind.Disabled) {
@@ -244,8 +306,17 @@ internal static partial class EventActivityBuilder {
         }
         // Two records of different links are two changes, even on the same organizational unit.
         return one.Kind == two.Kind && string.Equals(one.Member, two.Member, StringComparison.OrdinalIgnoreCase)
-            && (one.Setting == null || two.Setting == null || one.Setting == two.Setting);
+            && Compatible(one.Correlation, two.Correlation)
+            && (one.Setting == null || two.Setting == null || one.Setting == two.Setting && SameValues(one, two));
     }
+
+    // Two edits of one setting in quick succession are two changes. The account database writes dates and options its own way, so those can't be compared.
+    private static bool SameValues(EventReportAction one, EventReportAction two) =>
+        (one.Attribute == null) != (two.Attribute == null)
+            && (one.Setting == EventActionWording.SettingName("accountExpires") || one.Setting == EventActionWording.SettingName("userAccountControl"))
+        || Compatible(one.Before, two.Before) && Compatible(one.After, two.After);
+
+    private static bool IsMembership(EventReportAction action) => action.Kind is EventReportActionKind.MemberAdded or EventReportActionKind.MemberRemoved;
 
     // "Jamie Stone" in the directory is "jamie.stone" in the account database.
     private static string Plain(string name) {

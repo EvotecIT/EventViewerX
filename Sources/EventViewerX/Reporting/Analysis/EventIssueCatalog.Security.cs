@@ -18,11 +18,11 @@ internal static partial class EventIssueCatalog {
         yield return Problem("failed-sign-in", SignInArea, Security, new[] { 4625 }, (events, text) => {
             text.Title = $"{events.Subject ?? "An account"} failed to sign in {events.Times}{events.OnComputers}";
             text.Severity = FailureSeverity(events.Count);
-            text.LikelyCause = SignInFailure(events.Common(SignInReason)) ?? string.Empty;
+            text.LikelyCause = events.Common(SignInFailure) ?? string.Empty;
             text.Impact = events.Count >= 10
                 ? "This many failures is either something retrying an old password, which can lock the account, or someone guessing."
                 : "A few failures are normal when people mistype a password.";
-            text.Fact("Reason", events.Summary(SignInReason, static value => SignInFailure(value)?.TrimEnd('.') ?? value));
+            text.Fact("Reason", events.Summary(static row => SignInFailure(row)?.TrimEnd('.') ?? Field(row, SignInReason)));
             text.Fact("From address", events.Summary(SourceAddress));
             text.Fact("From computer", events.Summary(new[] { "WorkstationName", "Workstation" }));
             text.Step("Check whether the account normally signs in from the addresses and computers in the evidence.");
@@ -105,17 +105,19 @@ internal static partial class EventIssueCatalog {
             // Without the detection itself, the action taken is what this issue consists of.
             EventReportRow[] all = events.Rows.Concat(events.RelatedRows).ToArray();
             bool failed = all.Any(static row => row.EventId is 1118 or 1119);
-            bool handled = !failed && all.Any(static row => row.EventId == 1117);
+            EventReportRow[] open = all.Where(row => row.EventId == 1116 && !all.Any(action => Handles(action, row))).ToArray();
+            bool handled = !failed && open.Length == 0 && all.Any(static row => row.EventId == 1117);
             text.Title = $"Defender found {events.Subject ?? "malware"}{events.OnComputers}";
             text.Severity = handled ? EventDetectionSeverity.High : EventDetectionSeverity.Critical;
             text.Impact = failed ? "Defender couldn't remove it, so it may still be active."
                 : handled ? "Defender acted on it. How it got there is still open."
-                : "These events don't show that Defender removed it.";
+                : "These events don't show that Defender removed it" + (all.Any(static row => row.EventId == 1117)
+                    ? " on " + List(CountComputers(open).Select(static item => ShortName(item.Computer)).ToArray()) + "." : ".");
             text.Fact("File", events.Summary(new[] { "Path" }, maximum: 3));
             text.Fact("User", events.Summary(new[] { "User", "Detection User" }));
             text.Step(handled
                 ? "Find out how the file arrived: mail, download or removable drive."
-                : "Disconnect the computer from the network and run a full scan.");
+                : "Disconnect the affected computers from the network and run a full scan.");
             text.Step("Check the other computers the same person uses.");
         }).Related(Defender, 1117, 1118, 1119).GroupBy("ThreatName", "Threat Name");
 
@@ -133,6 +135,18 @@ internal static partial class EventIssueCatalog {
             text.Fact("Setting", events.Summary(new[] { "New Value", "NewValue", "Configuration" }, static value => Shorten(value, 120), maximum: 3));
             text.Step("Look for new exclusions among the changed settings.");
         });
+    }
+
+    // Defender gives a detection and what it did about it the same id; without one, the action has to follow on the same computer.
+    private static bool Handles(EventReportRow action, EventReportRow detection) {
+        if (action.EventId != 1117 || !string.Equals(action.SourceComputer, detection.SourceComputer, StringComparison.OrdinalIgnoreCase)) {
+            return false;
+        }
+        string? acted = Field(action, "Detection ID", "DetectionId");
+        string? detected = Field(detection, "Detection ID", "DetectionId");
+        return acted != null && detected != null
+            ? string.Equals(acted, detected, StringComparison.OrdinalIgnoreCase)
+            : EventAggregationEngine.NormalizeDateTimeUtc(action.TimeCreated) >= EventAggregationEngine.NormalizeDateTimeUtc(detection.TimeCreated);
     }
 
     private static EventDetectionSeverity FailureSeverity(int count) => count >= 50 ? EventDetectionSeverity.High
@@ -210,8 +224,8 @@ internal static partial class EventIssueCatalog {
         _ => null
     };
 
-    /// <summary>Whether a status code says the request succeeded; a missing code counts as success.</summary>
-    internal static bool IsSuccess(string? status) => NormalizeHex(status) is not { } code || code.Trim('0').Length == 0;
+    /// <summary>Whether a status code says the request succeeded; null when there is no code.</summary>
+    internal static bool? IsSuccess(string? status) => NormalizeHex(status) is { } code ? code.Trim('0').Length == 0 : null;
 
     internal static string? KerberosFailure(string? status) => NormalizeHex(status)?.TrimStart('0') switch {
         "6" => "The account doesn't exist.",

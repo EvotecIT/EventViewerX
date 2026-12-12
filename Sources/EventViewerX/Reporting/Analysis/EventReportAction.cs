@@ -16,7 +16,7 @@ public sealed class EventReportAction {
     /// <summary>What was done.</summary>
     public EventReportActionKind Kind { get; internal set; }
     /// <summary>UTC time of the first event that recorded it.</summary>
-    public DateTime TimeUtc { get; }
+    public DateTime TimeUtc { get; internal set; }
     /// <summary>What it was done to, by the name an administrator knows.</summary>
     public string Target { get; internal set; }
     /// <summary>The distinguished name of the target, when recorded.</summary>
@@ -41,6 +41,11 @@ public sealed class EventReportAction {
     public IReadOnlyList<EventReportRow> Rows => Evidence;
 
     internal List<EventReportRow> Evidence { get; } = new();
+    // What tells apart objects that share a display name; each is known only when the event recorded it.
+    internal string? TargetSid { get; set; }
+    internal string? TargetDomain { get; set; }
+    internal string? MemberPath { get; set; }
+    internal string? MemberSid { get; set; }
     internal string? Attribute { get; set; }
     internal bool IsRemoval { get; set; }
     internal string? Correlation { get; set; }

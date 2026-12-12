@@ -44,6 +44,7 @@ internal static partial class EventActivityBuilder {
         if (area == EventReportArea.Groups && string.Equals(attribute, "member", StringComparison.OrdinalIgnoreCase)) {
             action.Kind = action.IsRemoval ? EventReportActionKind.MemberRemoved : EventReportActionKind.MemberAdded;
             action.Member = value == null ? null : EventIssueCatalog.LeafName(value);
+            action.MemberPath = value;
             action.Concern = EventIssueCatalog.IsPrivilegedGroup(null, target) ? PrivilegedConcern(action.Kind) : null;
         } else if (action.IsRemoval) {
             action.Before = value;
@@ -142,6 +143,15 @@ internal static partial class EventActivityBuilder {
             : action.Target.Equals("Domain Controllers", StringComparison.OrdinalIgnoreCase) ? "It affects every domain controller."
             : null;
         var result = new List<EventReportAction>();
+        if (before.Count + after.Count > 1 && action.Evidence.Select(IsRemoval).Distinct().Count() == 1) {
+            // Only one of the two lists was recorded. A single link is the change itself; which of several changed isn't known.
+            action.Setting = "Linked policies";
+            action.Before = Names(before);
+            action.After = Names(after);
+            action.Concern = scope;
+            result.Add(action);
+            return result;
+        }
         foreach (KeyValuePair<string, (string Name, int Options)> link in after) {
             if (!before.TryGetValue(link.Key, out (string Name, int Options) old)) {
                 Add(EventReportActionKind.Linked, link.Value.Name, null, null, LinkState(link.Value.Options));
@@ -159,10 +169,14 @@ internal static partial class EventActivityBuilder {
         }
         return result;
 
+        static string? Names(Dictionary<string, (string Name, int Options)> links) =>
+            links.Count == 0 ? null : string.Join(", ", links.Values.Select(static link => link.Name));
+
         void Add(EventReportActionKind kind, string policy, string? setting, string? old, string? current) {
             var link = new EventReportAction(EventReportArea.GroupPolicy, kind, action.Target, action.Evidence[0]) {
                 TargetPath = action.TargetPath,
                 Actor = action.Actor,
+                Correlation = action.Correlation,
                 Member = policy,
                 Setting = setting,
                 Before = old,

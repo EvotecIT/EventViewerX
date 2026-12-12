@@ -9,49 +9,58 @@ internal static partial class EventActivityBuilder {
     private static readonly TimeSpan LongestRestart = TimeSpan.FromDays(3);
     private static readonly TimeSpan RequestToShutdown = TimeSpan.FromMinutes(30);
     private static readonly TimeSpan StartToCrashRecord = TimeSpan.FromMinutes(10);
+    private const string NoResult = "Result not recorded";
 
-    internal static EventReportSignIn[] BuildSignIns(IReadOnlyList<EventReportRow> rows) {
-        var found = new List<(string Account, string Origin, string Method, bool Succeeded, string Result, string? Weakness, EventReportRow Row)>();
+    internal static EventReportSignIn[] BuildSignIns(IReadOnlyList<EventReportRow> rows, EventAccountNames accounts) {
+        var found = new List<(string Account, string Origin, string Method, bool? Succeeded, string Result, string? Weakness, EventReportRow Row)>();
         foreach (EventReportRow row in rows) {
             bool security = row.Provider.Equals(EventIssueCatalog.Security, StringComparison.OrdinalIgnoreCase);
             if (!security && row.EventId != 2889) {
                 continue;
             }
-            string account = Name(Field(row, "ObjectAffected", "AccountName", "TargetUserName", "SubjectUserName", "Who")) ?? "Not recorded";
             string origin = Address(Field(row, "IpAddress", "RemoteIp", "ClientAddress", "CallingStationID", "ClientFriendlyName", "WorkstationName"));
-            (string Method, bool Succeeded, string Result, string? Weakness)? signIn = row.EventId switch {
+            (string Method, bool? Succeeded, string Result, string? Weakness)? signIn = row.EventId switch {
                 4624 => (SignInMethod(row), true, "Accepted",
                     Field(row, "LmPackageName")?.IndexOf("V1", StringComparison.OrdinalIgnoreCase) >= 0 ? "NTLM version 1" : null),
                 4625 => (SignInMethod(row), false, Sentence(EventIssueCatalog.SignInFailure(row)), null),
                 4771 => ("Kerberos", false, Sentence(EventIssueCatalog.KerberosFailure(Field(row, "Status", "FailureCode"))), null),
                 4768 => KerberosResult(row),
-                4776 => EventIssueCatalog.IsSuccess(Field(row, "Status"))
-                    ? ("NTLM", true, "Accepted", null)
-                    : ("NTLM", false, Sentence(EventIssueCatalog.SignInFailure(Field(row, "Status"))), null),
+                4776 => EventIssueCatalog.IsSuccess(Field(row, "Status")) switch {
+                    true => ("NTLM", true, "Accepted", null),
+                    false => ("NTLM", false, Sentence(EventIssueCatalog.SignInFailure(Field(row, "Status"))), null),
+                    _ => ("NTLM", null, NoResult, null)
+                },
                 6272 => ("Network access", true, "Access granted", null),
                 6273 => ("Network access", false, Field(row, "Reason") ?? "Access denied", null),
                 2889 => ("LDAP", true, "Accepted", "LDAP without signing or encryption"),
                 _ => null
             };
             if (signIn is { } result) {
-                found.Add((account, origin, result.Method, result.Succeeded, result.Result, result.Weakness, row));
+                found.Add((accounts.Label(row), origin, result.Method, result.Succeeded, result.Result, result.Weakness, row));
             }
         }
         return found.GroupBy(static item => string.Join("\0", item.Account, item.Origin, item.Method, item.Result, item.Weakness), StringComparer.OrdinalIgnoreCase)
             .Select(static group => new EventReportSignIn(group.First().Account, group.First().Origin, group.First().Method, group.First().Succeeded,
                 group.First().Result, group.First().Weakness, group.Select(static item => item.Row).ToArray()))
-            .OrderBy(static item => item.Succeeded).ThenByDescending(static item => item.Weakness != null)
+            .OrderByDescending(static item => item.Refused).ThenByDescending(static item => item.Weakness != null)
             .ThenByDescending(static item => item.Count).ThenBy(static item => item.Account, StringComparer.OrdinalIgnoreCase).ToArray();
 
         static string Sentence(string? reason) => reason?.TrimEnd('.') ?? "Reason not recorded";
     }
 
-    private static (string Method, bool Succeeded, string Result, string? Weakness) KerberosResult(EventReportRow row) {
+    private static (string Method, bool? Succeeded, string Result, string? Weakness) KerberosResult(EventReportRow row) {
+        (bool? succeeded, string result) = KerberosOutcome(row, "Accepted");
+        return ("Kerberos", succeeded, result, succeeded == true && WeakEncryption(row) is { } weak ? "Kerberos with " + weak : null);
+    }
+
+    // An event without a status doesn't say how the request ended.
+    private static (bool? Succeeded, string Result) KerberosOutcome(EventReportRow row, string success) {
         string? status = Field(row, "StatusText", "Status");
-        bool succeeded = EventIssueCatalog.IsSuccess(status);
-        return ("Kerberos", succeeded,
-            succeeded ? "Accepted" : EventIssueCatalog.KerberosFailure(status)?.TrimEnd('.') ?? status!,
-            succeeded && WeakEncryption(row) is { } weak ? "Kerberos with " + weak : null);
+        return EventIssueCatalog.IsSuccess(status) switch {
+            true => (true, success),
+            false => (false, EventIssueCatalog.KerberosFailure(status)?.TrimEnd('.') ?? status!),
+            _ => (null, NoResult)
+        };
     }
 
     /// <summary>"RC4" or "DES" when the ticket relies on one of them, otherwise null.</summary>
@@ -63,26 +72,22 @@ internal static partial class EventActivityBuilder {
     }
 
     /// <summary>Who asked for access to which service, with repeated requests counted together.</summary>
-    internal static EventReportServiceTicket[] BuildServiceTickets(IReadOnlyList<EventReportRow> rows) => rows
+    internal static EventReportServiceTicket[] BuildServiceTickets(IReadOnlyList<EventReportRow> rows, EventAccountNames accounts) => rows
         .Where(static row => row.EventId == 4769 && row.Provider.Equals(EventIssueCatalog.Security, StringComparison.OrdinalIgnoreCase))
-        .Select(static row => {
-            string? status = Field(row, "StatusText", "Status");
-            bool succeeded = EventIssueCatalog.IsSuccess(status);
-            // The request names the account as user@REALM.
-            string account = Name(Field(row, "AccountName", "TargetUserName")) ?? "Not recorded";
-            int realm = account.IndexOf('@');
-            return (Account: realm > 0 ? account.Substring(0, realm) : account,
+        .Select(row => {
+            (bool? succeeded, string result) = KerberosOutcome(row, "Issued");
+            return (Account: accounts.Label(row),
                 Service: Name(Field(row, "ServiceName")) ?? "Not recorded",
                 Origin: Address(Field(row, "IpAddress")),
                 Succeeded: succeeded,
-                Result: succeeded ? "Issued" : EventIssueCatalog.KerberosFailure(status)?.TrimEnd('.') ?? status!,
-                Weakness: succeeded ? WeakEncryption(row) : null,
+                Result: result,
+                Weakness: succeeded == true ? WeakEncryption(row) : null,
                 Row: row);
         })
         .GroupBy(static item => string.Join("\0", item.Account, item.Service, item.Origin, item.Result, item.Weakness), StringComparer.OrdinalIgnoreCase)
         .Select(static group => new EventReportServiceTicket(group.First().Account, group.First().Service, group.First().Origin, group.First().Succeeded,
             group.First().Result, group.First().Weakness, group.Select(static item => item.Row).ToArray()))
-        .OrderByDescending(static item => item.Weakness != null).ThenBy(static item => item.Succeeded)
+        .OrderByDescending(static item => item.Weakness != null).ThenByDescending(static item => item.Refused)
         .ThenByDescending(static item => item.Count).ThenBy(static item => item.Account, StringComparer.OrdinalIgnoreCase).ToArray();
 
     /// <summary>Who listed the members of which group, or the groups of which user.</summary>
@@ -114,27 +119,25 @@ internal static partial class EventActivityBuilder {
         _ => "Sign-in"
     };
 
-    internal static EventReportLockout[] BuildLockouts(IReadOnlyList<EventReportRow> rows) {
+    internal static EventReportLockout[] BuildLockouts(IReadOnlyList<EventReportRow> rows, EventAccountNames accounts) {
         EventReportRow[] security = rows.Where(static row => row.Provider.Equals(EventIssueCatalog.Security, StringComparison.OrdinalIgnoreCase))
             .OrderBy(static row => EventAggregationEngine.NormalizeDateTimeUtc(row.TimeCreated)).ToArray();
         ILookup<string, EventReportRow> related = security.Where(static row => row.EventId is 4625 or 4771 or 4767 or 4776)
-            .ToLookup(static row => Account(row) ?? string.Empty, StringComparer.OrdinalIgnoreCase);
+            .ToLookup(accounts.Key, StringComparer.OrdinalIgnoreCase);
         return security.Where(static row => row.EventId == 4740)
-            .GroupBy(static row => Account(row) ?? "Not recorded", StringComparer.OrdinalIgnoreCase)
+            .GroupBy(accounts.Key, StringComparer.OrdinalIgnoreCase)
             .Select(group => {
                 EventReportRow[] lockouts = group.ToArray();
                 EventReportRow[] failures = related[group.Key].Where(static row => row.EventId != 4767
-                    && (row.EventId != 4776 || !EventIssueCatalog.IsSuccess(Field(row, "Status")))).ToArray();
+                    && (row.EventId != 4776 || EventIssueCatalog.IsSuccess(Field(row, "Status")) == false)).ToArray();
                 string[] sources = lockouts.Select(static row => Field(row, EventIssueCatalog.LockoutSource))
                     .Concat(failures.Select(static row => Field(row, "WorkstationName", "IpAddress", "ClientAddress")))
                     .OfType<string>().Select(static source => source.TrimStart('\\'))
                     .GroupBy(static source => source, StringComparer.OrdinalIgnoreCase)
                     .OrderByDescending(static source => source.Count()).Select(static source => source.Key).ToArray();
-                return new EventReportLockout(group.Key, lockouts, failures, related[group.Key].Where(static row => row.EventId == 4767).ToArray(), sources);
+                return new EventReportLockout(accounts.Label(lockouts[0]), lockouts, failures, related[group.Key].Where(static row => row.EventId == 4767).ToArray(), sources);
             })
             .OrderByDescending(static lockout => lockout.Lockouts.Count).ThenByDescending(static lockout => lockout.LastLockoutUtc).ToArray();
-
-        static string? Account(EventReportRow row) => Name(Field(row, EventIssueCatalog.AffectedAccount));
     }
 
     /// <summary>Pairs each shutdown or crash with the start that followed on the same computer.</summary>

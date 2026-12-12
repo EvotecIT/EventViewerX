@@ -2,11 +2,12 @@ namespace EventViewerX.Reporting;
 
 /// <summary>Kerberos requests by one account for one service, from one place and with one result.</summary>
 public sealed class EventReportServiceTicket {
-    internal EventReportServiceTicket(string account, string service, string origin, bool succeeded, string result, string? weakness, IReadOnlyList<EventReportRow> rows) {
+    internal EventReportServiceTicket(string account, string service, string origin, bool? succeeded, string result, string? weakness, IReadOnlyList<EventReportRow> rows) {
         Account = account;
         Service = service;
         Origin = origin;
-        Succeeded = succeeded;
+        Succeeded = succeeded == true;
+        Refused = succeeded == false;
         Result = result;
         Weakness = weakness;
         Rows = rows;
@@ -25,6 +26,8 @@ public sealed class EventReportServiceTicket {
     public string Origin { get; }
     /// <summary>Whether a ticket was issued.</summary>
     public bool Succeeded { get; }
+    /// <summary>Whether the request was refused. When this and <see cref="Succeeded"/> are both false, the events don't say how it ended.</summary>
+    public bool Refused { get; }
     /// <summary>Why it was refused, or that it was issued.</summary>
     public string Result { get; }
     /// <summary>The outdated encryption the ticket uses, such as RC4; null when there was none.</summary>

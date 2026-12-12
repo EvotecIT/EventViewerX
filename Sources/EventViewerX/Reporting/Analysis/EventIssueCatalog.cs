@@ -114,9 +114,9 @@ internal static partial class EventIssueCatalog {
         return text.Length <= maximum ? text : text.Substring(0, maximum - 1).TrimEnd() + "…";
     }
 
-    /// <summary>"DOMAIN\user" from raw account and domain fields, or the projected "Who".</summary>
+    /// <summary>"DOMAIN\user" from raw account and domain fields, or the projected "Who" or "Actor".</summary>
     internal static string? Actor(EventReportRow row) {
-        if (Field(row, "Who") is { } who) {
+        if (Field(row, "Who", "Actor") is { } who) {
             return who;
         }
         string? user = Field(row, "SubjectUserName");

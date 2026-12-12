@@ -14,7 +14,7 @@ public static partial class EventReportHtmlRenderer {
     /// <summary>Kerberos service tickets: who uses which service, what is refused and what still relies on old encryption.</summary>
     private static void RenderServiceTickets(AppPage page, IReadOnlyList<EventReportServiceTicket> tickets) {
         EventReportServiceTicket[] weak = tickets.Where(static item => item.Weakness != null).ToArray();
-        EventReportServiceTicket[] refused = tickets.Where(static item => !item.Succeeded).ToArray();
+        EventReportServiceTicket[] refused = tickets.Where(static item => item.Refused).ToArray();
         (string? Account, int Services) collector = weak.Where(static item => !item.IsComputerService)
             .GroupBy(static item => item.Account, StringComparer.OrdinalIgnoreCase)
             .Select(static group => ((string?)group.Key, Distinct(group, static item => item.Service)))
@@ -115,10 +115,11 @@ public static partial class EventReportHtmlRenderer {
             columns.Column("service", static item => item.Value.Service, static column => column.Label = "Service account");
             columns.Column("outcome", static item => item.Value.Succeeded
                 ? ReportCell.Toned("Issued", item.Value.Weakness == null ? Tone.Success : Tone.Warning)
-                : ReportCell.Toned("Refused", Tone.Danger), static column => column.Label = "Outcome");
+                : item.Value.Refused ? ReportCell.Toned("Refused", Tone.Danger)
+                : ReportCell.Toned("Not recorded", Tone.Muted), static column => column.Label = "Outcome");
             columns.Column("count", static item => item.Value.Count, static column => column.Label = "Times");
             columns.Column("weakness", static item => item.Value.Weakness, static column => column.Label = "Outdated encryption");
-            columns.Column("result", static item => item.Value.Succeeded ? null : item.Value.Result, static column => {
+            columns.Column("result", static item => item.Value.Refused ? item.Value.Result : null, static column => {
                 column.Label = "Reason";
                 column.Wrap = true;
                 column.MaxLines = 2;

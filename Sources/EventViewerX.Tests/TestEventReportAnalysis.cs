@@ -203,6 +203,128 @@ public sealed class TestEventReportAnalysis {
         Assert.Equal(2, email.PlainText.Split(new[] { "The password was wrong." }, StringSplitOptions.None).Length);
     }
 
+    [Fact]
+    public void Actions_TwoEditsOfOneSettingWithinASecond_StayTwoChanges() {
+        EventReportAnalysis analysis = Analyze(new[] {
+            Title(0, "Value Deleted", "Analyst", "op-1"), Title(0, "Value Deleted", "Manager", "op-2"),
+            Title(0, "Value Added", "Manager", "op-1"), Title(0, "Value Added", "Director", "op-2")
+        });
+
+        Assert.Equal(new[] { ("Analyst", "Manager"), ("Manager", "Director") },
+            analysis.Actions.Select(static action => (action.Before, action.After)).OrderBy(static change => change.Before));
+    }
+
+    [Fact]
+    public void Actions_SameNameInTwoUnits_AreTwoObjects() => Assert.Equal(2, Analyze(new[] {
+        Title(0, "Value Added", "Lead", "op-1", "OU=Sales"), Title(0, "Value Added", "Lead", "op-1", "OU=Research")
+    }).Actions.Count);
+
+    [Fact]
+    public void Actions_AccountOptionsAndDelegationInOneEvent_AreBothReviewed() {
+        EventReportAnalysis analysis = Analyze(new[] {
+            Row(Security, 4742, 0, ("TargetUserName", "APP02$"), ("UserAccountControl", "%%2098"), ("AllowedToDelegateTo", "cifs/FS01")),
+        });
+
+        Assert.Equal(2, analysis.Actions.Count);
+        Assert.All(analysis.Actions, static action => Assert.NotNull(action.Concern));
+        Assert.Contains(analysis.Actions, static action => action.After == "cifs/FS01");
+    }
+
+    [Fact]
+    public void Actions_MergedRecords_KeepTheEarliestTime() {
+        EventReportAction action = Assert.Single(Analyze(new[] {
+            Row(Security, 4738, 0, ("TargetUserName", "kit")), Row(Security, 4722, 1, ("TargetUserName", "kit"))
+        }).Actions);
+
+        Assert.Equal((EventReportActionKind.Enabled, Start), (action.Kind, action.TimeUtc));
+    }
+
+    [Theory]
+    [InlineData("S-1-5-32-544", "Builtin", 4732, 2)]
+    [InlineData("S-1-5-21-1-2-3-512", "CORP", 4728, 1)]
+    public void Access_RemovalOnAnotherComputer_EndsOnlyDomainWideAccess(string sid, string domain, int added, int periods) {
+        EventReportRow addition = Member(added, 0, "ONE");
+        EventReportRow removal = Member(added + 1, 60, "TWO");
+
+        Assert.Equal(periods, Analyze(new[] { addition, removal }).AccessPeriods.Count);
+
+        EventReportRow Member(int eventId, int second, string computer) {
+            EventReportRow row = Row(Security, eventId, second, ("TargetUserName", "Admins"), ("TargetDomainName", domain), ("TargetSid", sid),
+                ("MemberName", "CN=Kit Marlow,DC=corp"));
+            row.SourceComputer = computer;
+            return row;
+        }
+    }
+
+    [Theory]
+    [InlineData("[LDAP://cn={11111111-1111-1111-1111-111111111111},cn=policies;0]", EventReportActionKind.Linked)]
+    [InlineData("[LDAP://cn={11111111-1111-1111-1111-111111111111},cn=policies;0][LDAP://cn={22222222-2222-2222-2222-222222222222},cn=policies;0]", EventReportActionKind.Changed)]
+    public void Actions_PolicyLinksWithoutTheEarlierList_ClaimOnlyWhatIsCertain(string links, EventReportActionKind kind) {
+        EventReportAction action = Assert.Single(Analyze(new[] {
+            Row(Security, 5136, 0, ("ObjectDN", "OU=Sales,DC=corp"), ("AttributeLDAPDisplayName", "gPLink"), ("OperationType", "Value Added"), ("AttributeValue", links))
+        }).Actions);
+
+        Assert.Equal(kind, action.Kind);
+    }
+
+    [Fact]
+    public void SignIns_SeparateDomainsAndUnknownResults() {
+        EventReportAnalysis analysis = Analyze(new[] {
+            SignIn(0, "CORP"), SignIn(1, "LAB"), SignIn(2, "corp.example.com"), Row(Security, 4776, 3, ("TargetUserName", "noah"))
+        });
+
+        Assert.Equal(new[] { @"CORP\jamie", @"LAB\jamie", "noah" }, analysis.SignIns.Select(static item => item.Account).OrderBy(static name => name, StringComparer.Ordinal));
+        EventReportSignIn unknown = Assert.Single(analysis.SignIns, static item => item.Account == "noah");
+        Assert.False(unknown.Succeeded || unknown.Refused);
+
+        static EventReportRow SignIn(int second, string domain) => Row(Security, 4624, second, ("TargetUserName", "jamie"), ("TargetDomainName", domain), ("LogonType", "3"));
+    }
+
+    [Fact]
+    public void Lockouts_IgnoreTheSameNameInAnotherDomainAndTheCallingComputer() {
+        EventReportAnalysis analysis = Analyze(new[] {
+            Row(Security, 4740, 0, ("UserAffected", @"PC022\mia"), ("Who", @"CORP\DC01$")),
+            Row(Security, 4740, 60, ("UserAffected", @"PC031\mia"), ("Who", @"CORP\DC01$")),
+            Row(Security, 4767, 120, ("TargetUserName", "mia"), ("TargetDomainName", "LAB"))
+        });
+
+        EventReportLockout lockout = Assert.Single(analysis.Lockouts);
+        Assert.Equal((@"CORP\mia", 2, false), (lockout.Account, lockout.Lockouts.Count, lockout.UnlockedAfter));
+        Assert.Equal(@"CORP\mia was locked out twice", Assert.Single(analysis.Problems).Title);
+    }
+
+    [Fact]
+    public void FailedSignIn_WithoutSubStatus_ExplainsTheStatus() => Assert.Equal("The account is locked out.", Assert.Single(Analyze(new[] {
+        Row(Security, 4625, 0, ("TargetUserName", "mia"), ("SubStatus", "0x0"), ("Status", "0xc0000234"))
+    }).Problems).LikelyCause);
+
+    [Theory]
+    [InlineData(false, EventDetectionSeverity.Critical)]
+    [InlineData(true, EventDetectionSeverity.High)]
+    public void Malware_IsHandledOnlyWhenEveryDetectionWas(bool handled, EventDetectionSeverity severity) {
+        EventReportRow[] rows = { Detection(1116, 0, "PC01"), Detection(1116, 1, "PC02"), Detection(1117, 2, "PC02"), Detection(1117, 3, handled ? "PC01" : "PC02") };
+
+        EventReportIssue issue = Assert.Single(Analyze(rows).Problems);
+
+        Assert.Equal(severity, issue.Severity);
+        Assert.Equal(!handled, issue.Impact.EndsWith("removed it on PC01.", StringComparison.Ordinal));
+
+        static EventReportRow Detection(int eventId, int second, string computer) {
+            EventReportRow row = Row("Microsoft-Windows-Windows Defender", eventId, second, ("Threat Name", "Test"));
+            row.SourceComputer = computer;
+            return row;
+        }
+    }
+
+    [Fact]
+    public void GroupPolicyAuditActor_IsTheResponsibleAccount() => Assert.Equal(@"CORP\adm.robin", Assert.Single(Analyze(new[] {
+        Row(Security, 5136, 0, ("ObjectDN", "CN=x,DC=corp"), ("AttributeLDAPDisplayName", "displayName"), ("Actor", @"CORP\adm.robin"))
+    }).Actions).Actor);
+
+    private static EventReportRow Title(int second, string operation, string value, string correlation, string unit = "OU=People") => Row(Security, 5136, second,
+        ("ObjectDN", "CN=Jamie Stone," + unit + ",DC=corp"), ("ObjectClass", "user"), ("AttributeLDAPDisplayName", "title"),
+        ("OperationType", operation), ("AttributeValue", value), ("OpCorrelationID", correlation));
+
     private static EventReportAnalysis Analyze(IEnumerable<EventReportRow> rows) => EventReportAnalyzer.Analyze(Report(rows));
 
     private static EventReport Report(IEnumerable<EventReportRow> rows) =>

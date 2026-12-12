@@ -38,8 +38,10 @@ internal sealed class EventIssueContext {
         new(Subject, Rows.Where(row => Array.IndexOf(eventIds, row.EventId) >= 0).ToArray(), Array.Empty<EventReportRow>());
 
     /// <summary>Distinct values of the first field each event carries, most common first.</summary>
-    internal IReadOnlyList<KeyValuePair<string, int>> Values(params string[] fields) => Rows
-        .Select(row => Field(row, fields))
+    internal IReadOnlyList<KeyValuePair<string, int>> Values(params string[] fields) => Values(row => Field(row, fields));
+
+    private IReadOnlyList<KeyValuePair<string, int>> Values(Func<EventReportRow, string?> read) => Rows
+        .Select(read)
         .Where(static value => value != null)
         .GroupBy(static value => value!, StringComparer.OrdinalIgnoreCase)
         .Select(static group => new KeyValuePair<string, int>(group.Key, group.Count()))
@@ -48,14 +50,18 @@ internal sealed class EventIssueContext {
         .ToArray();
 
     /// <summary>The value at least half the events share, or null.</summary>
-    internal string? Common(params string[] fields) {
-        IReadOnlyList<KeyValuePair<string, int>> values = Values(fields);
+    internal string? Common(params string[] fields) => Common(row => Field(row, fields));
+
+    internal string? Common(Func<EventReportRow, string?> read) {
+        IReadOnlyList<KeyValuePair<string, int>> values = Values(read);
         return values.Count > 0 && values[0].Value * 2 >= Count ? values[0].Key : null;
     }
 
     /// <summary>"ntdll.dll" when every event agrees, otherwise "ntdll.dll (20), other.dll (6)".</summary>
-    internal string? Summary(string[] fields, Func<string, string>? format = null, int maximum = 4) {
-        IReadOnlyList<KeyValuePair<string, int>> values = Values(fields);
+    internal string? Summary(string[] fields, Func<string, string>? format = null, int maximum = 4) => Summary(row => Field(row, fields), format, maximum);
+
+    internal string? Summary(Func<EventReportRow, string?> read, Func<string, string>? format = null, int maximum = 4) {
+        IReadOnlyList<KeyValuePair<string, int>> values = Values(read);
         if (values.Count == 0) {
             return null;
         }

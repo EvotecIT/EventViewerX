@@ -19,6 +19,7 @@ public static class EventReportAnalyzer {
         var known = new Dictionary<string, KnownGroup>(StringComparer.OrdinalIgnoreCase);
         var remaining = new List<EventReportRow>();
         EventReportRow[] events = report.Rows.Where(IsEvent).ToArray();
+        var accounts = new EventAccountNames(events);
         foreach (EventReportRow row in events) {
             if (row.Type == "DetectionFinding") {
                 string rule = EventIssueContext.Field(row, nameof(EventDetectionFinding.RuleId)) ?? row.Message;
@@ -30,7 +31,8 @@ public static class EventReportAnalyzer {
                 remaining.Add(row);
                 continue;
             }
-            string? subject = EventIssueContext.Field(row, definition!.SubjectFields) ??
+            string? subject = (definition!.SubjectFields == EventIssueCatalog.AffectedAccount ? accounts.Subject(row) : null) ??
+                EventIssueContext.Field(row, definition.SubjectFields) ??
                 (definition.EventSubjectField == null ? null : EventIssueContext.Field(row, definition.EventSubjectField(row)));
             if (subject != null && definition.SubjectName != null) {
                 subject = definition.SubjectName(subject);
@@ -86,7 +88,7 @@ public static class EventReportAnalyzer {
         (EventReportTimeBucket[] timeline, TimeSpan step) = BuildTimeline(events, ordered, start, end);
         return new EventReportAnalysis(ordered,
             activity.OrderByDescending(static item => item.Count).ThenBy(static item => item.Title, StringComparer.OrdinalIgnoreCase).ToArray(),
-            timeline, step, start, end, EventIssueContext.CountComputers(events), events);
+            timeline, step, start, end, EventIssueContext.CountComputers(events), accounts, events);
     }
 
     // Timeline entries repeat the observations behind findings, and metrics aren't events.

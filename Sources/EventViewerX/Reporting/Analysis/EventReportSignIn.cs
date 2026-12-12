@@ -2,11 +2,12 @@ namespace EventViewerX.Reporting;
 
 /// <summary>Sign-ins by one account, from one place, in one way and with one result.</summary>
 public sealed class EventReportSignIn {
-    internal EventReportSignIn(string account, string origin, string method, bool succeeded, string result, string? weakness, IReadOnlyList<EventReportRow> rows) {
+    internal EventReportSignIn(string account, string origin, string method, bool? succeeded, string result, string? weakness, IReadOnlyList<EventReportRow> rows) {
         Account = account;
         Origin = origin;
         Method = method;
-        Succeeded = succeeded;
+        Succeeded = succeeded == true;
+        Refused = succeeded == false;
         Result = result;
         Weakness = weakness;
         Rows = rows;
@@ -25,6 +26,8 @@ public sealed class EventReportSignIn {
     public string Method { get; }
     /// <summary>Whether the sign-in was accepted.</summary>
     public bool Succeeded { get; }
+    /// <summary>Whether the sign-in was refused. When this and <see cref="Succeeded"/> are both false, the events don't say how it ended.</summary>
+    public bool Refused { get; }
     /// <summary>Why it was refused, or that it was accepted.</summary>
     public string Result { get; }
     /// <summary>The outdated protection it relied on; null when there was none.</summary>

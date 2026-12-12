@@ -4,7 +4,7 @@ namespace EventViewerX.Reporting;
 public sealed class EventReportAnalysis {
     internal EventReportAnalysis(IReadOnlyList<EventReportIssue> issues, IReadOnlyList<EventReportActivity> activity,
         IReadOnlyList<EventReportTimeBucket> timeline, TimeSpan timelineStep, DateTime? periodStartUtc, DateTime? periodEndUtc,
-        IReadOnlyList<EventReportComputerCount> computers, IReadOnlyList<EventReportRow> events) {
+        IReadOnlyList<EventReportComputerCount> computers, EventAccountNames accounts, IReadOnlyList<EventReportRow> events) {
 
         Issues = issues;
         Problems = issues.Where(static issue => issue.Kind == EventReportIssueKind.Problem).ToArray();
@@ -17,9 +17,9 @@ public sealed class EventReportAnalysis {
         Computers = computers;
         Actions = EventActivityBuilder.BuildActions(events);
         AccessPeriods = EventActivityBuilder.BuildAccess(Actions);
-        Lockouts = EventActivityBuilder.BuildLockouts(events);
-        SignIns = EventActivityBuilder.BuildSignIns(events);
-        ServiceTickets = EventActivityBuilder.BuildServiceTickets(events);
+        Lockouts = EventActivityBuilder.BuildLockouts(events, accounts);
+        SignIns = EventActivityBuilder.BuildSignIns(events, accounts);
+        ServiceTickets = EventActivityBuilder.BuildServiceTickets(events, accounts);
         GroupLookups = EventActivityBuilder.BuildGroupLookups(events);
         Restarts = EventActivityBuilder.BuildRestarts(events);
     }
