@@ -31,6 +31,9 @@ public class ADGroupEnumeration : EventRuleBase {
     /// <summary>Group being enumerated.</summary>
     public string GroupName;
 
+    /// <summary>Program that asked for the membership.</summary>
+    public string ProcessName;
+
     /// <summary>Account performing the enumeration.</summary>
     public string Who;
 
@@ -46,6 +49,8 @@ public class ADGroupEnumeration : EventRuleBase {
         Action = SourceEvent.MessageSubject;
 
         GroupName = SourceEvent.GetTargetAccountOrEmpty();
+
+        ProcessName = SourceEvent.GetDataValueOrEmpty("CallerProcessName");
 
         // common fields
         Who = SourceEvent.GetSubjectAccountOrEmpty();

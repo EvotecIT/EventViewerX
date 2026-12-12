@@ -6,7 +6,11 @@ namespace EventViewerX.Reporting;
 public static partial class EventReportEngine {
     /// <summary>Queries and materializes an event report.</summary>
     public static async Task<EventReport> QueryAsync(EventReportRequest request, CancellationToken cancellationToken = default) {
+        if (request == null) {
+            throw new ArgumentNullException(nameof(request));
+        }
         var stopwatch = Stopwatch.StartNew();
+        (DateTime? periodStart, DateTime? periodEnd) = EventTimeRange.Resolve(request.StartTime, request.EndTime, request.TimePeriod);
         var projections = new List<EventReportProjection>();
         EventReportSummary summary = await RunQueryAsync(request, (projection, _) => {
             projections.Add(projection);
@@ -15,7 +19,7 @@ public static partial class EventReportEngine {
         stopwatch.Stop();
         string title = string.IsNullOrWhiteSpace(request.Title)
             ? request.Types != null && request.Types.Count > 0
-                ? string.Join(", ", request.Types.Select(static type => EventTypeCatalog.GetDefinition(type).DisplayName))
+                ? CreateTypesTitle(request.Types)
                 : request.Definition != null
                     ? string.IsNullOrWhiteSpace(request.Definition.DisplayName) ? request.Definition.Name : request.Definition.DisplayName
                 : request.Paths != null && request.Paths.Count > 0
@@ -28,7 +32,21 @@ public static partial class EventReportEngine {
             : null;
         return new EventReport(title, DateTime.UtcNow, stopwatch.Elapsed, rows,
             EventReportSectionBuilder.Build(projections, emptyDefinitions), summary.Coverage,
-            summary.EventsScanned, summary.ScanLimitReached, summary.CompletenessDiagnostic);
+            summary.EventsScanned, summary.ScanLimitReached, summary.CompletenessDiagnostic) {
+            PeriodStartUtc = periodStart.HasValue ? EventAggregationEngine.NormalizeDateTimeUtc(periodStart.Value) : null,
+            PeriodEndUtc = periodEnd.HasValue ? EventAggregationEngine.NormalizeDateTimeUtc(periodEnd.Value) : null
+        };
+    }
+
+    // Naming every type reads as a sentence that never ends once a report covers more than two.
+    private static string CreateTypesTitle(IReadOnlyCollection<EventType> types) {
+        EventTypeDefinition[] definitions = types.Distinct().Select(EventTypeCatalog.GetDefinition).ToArray();
+        if (definitions.Length <= 2) {
+            return string.Join(" and ", definitions.Select(static definition => definition.DisplayName));
+        }
+        string[] categories = definitions.Select(static definition => definition.Category)
+            .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        return categories.Length == 1 ? categories[0] + " events" : "Windows event report";
     }
 
     /// <summary>Creates a report snapshot from previously queried EventViewerX objects without reading logs again.</summary>

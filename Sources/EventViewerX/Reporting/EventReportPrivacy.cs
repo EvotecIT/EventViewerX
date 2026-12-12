@@ -61,7 +61,10 @@ public static class EventReportPrivacy {
         return new EventReport("EventViewerX export", report.GeneratedAt, report.QueryDuration,
             detachedRows, sections, coverage, report.EventsScanned,
             report.ScanLimitReached, string.IsNullOrWhiteSpace(report.CompletenessDiagnostic) ? null
-                : "Input is incomplete; source detail is omitted by the export policy.");
+                : "Input is incomplete; source detail is omitted by the export policy.") {
+            PeriodStartUtc = report.PeriodStartUtc,
+            PeriodEndUtc = report.PeriodEndUtc
+        };
 
         string Identity(string field, string value) => options.PseudonymizeSourceIdentities && value.Length > 0
             ? Token(hmac!, field, value)! : string.Empty;
