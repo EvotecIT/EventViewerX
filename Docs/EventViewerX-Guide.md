@@ -349,11 +349,26 @@ EventEmailPackage email = await EventReportEmailRenderer.RenderAsync(report);
 
 `EventReport.Sections` is the presentation schema. A leaf definition creates
 one homogeneous section containing its domain fields. Composite definitions
-create one section per populated leaf type, which becomes a separate HTML
-table and Excel worksheet. Generic log queries instead expose the familiar
+create one section per populated leaf type, which becomes a separate Excel
+worksheet. The HTML report shows sign-ins, lockouts, changes and restarts on
+pages of their own and gives every other type a table on the Events page. A
+custom definition always gets its own table. Generic log queries instead expose the familiar
 Windows event metadata. Excel adds `Event Provenance` for typed reports so the
 source log, provider, event ID, record ID, and raw message remain available
 without crowding the domain worksheets.
+
+`EventReportAnalyzer` finds the problems and changes that the HTML report and the
+email describe. It works on any report snapshot, including one read from a store:
+
+```csharp
+EventReportAnalysis analysis = EventReportAnalyzer.Analyze(report);
+foreach (EventReportIssue problem in analysis.Problems) {
+    Console.WriteLine($"{problem.Title}: {problem.LikelyCause}");
+}
+```
+
+The email explains three problems unless `RenderAsync` gets another
+`maximumProblems`, and lists the others by title.
 
 The email package is transport-neutral. A host may give its HTML/plain-text
 body and resources to Mailozaurr, Microsoft Graph, or another sender without

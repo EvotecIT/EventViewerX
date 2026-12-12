@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- The HTML report now leads with the problems it found, their impact, evidence, likely cause and next steps. Repeated events are one problem, and every event stays in a filterable table.
+- Reports show who changed which users, groups, computers, Group Policy objects and OUs with the value before and after, where accounts were locked out, sign-ins and their results, Kerberos service tickets with outdated encryption, who looked up group members, restarts with their downtime, and how long administrative access lasted.
+- The email explains the first problems and lists the others by title instead of repeating event rows.
+- Add `EventReportAnalyzer`, which returns the same problems and activity as objects.
+- Explain more sign-in failure codes, read the calling process of group membership lookups, and keep the requested period in Group Policy audit reports.
+- **Breaking:** remove `EventReportHtmlOptions`, `Show-EVXEvent -DrawerPlacement` and `evx report --drawer-placement`. Details now open in a drawer at the side on every screen.
+- **Breaking:** `EventReportEmailRenderer.RenderAsync` takes `maximumProblems` (3) instead of `maximumRows`, and `evx report --email-rows` is now `--email-problems`.
+
 ## 4.2.1
 
 - Read BitLocker suspensions from Management event 773 and key protector changes from the BitLocker API provider, rather than unrelated encryption, privilege-use or DPAPI events. Preserve volume and protector identity.

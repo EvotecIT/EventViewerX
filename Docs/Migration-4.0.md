@@ -97,6 +97,33 @@ $report = Show-EVXEvent -Type ActiveDirectoryAuthentication `
 
 All formats consume the same normalized rows and source-coverage evidence. A failed target remains visible without discarding successful independent targets.
 
+### Where each PSWinReporting report went
+
+One HTML report now covers these. Choose the types with `Show-EVXEvent -Type`; a page appears when there is something to show on it.
+
+| PSWinReporting report | Event IDs | `-Type` | In the HTML report |
+| --- | --- | --- | --- |
+| User changes | 4720, 4738 | `ADUserCreateChange` | Users |
+| User changes detailed | 5136, 5137, 5139, 5141 | `ADUserChangeDetailed` | Users, with the value before and after |
+| User status | 4722, 4723, 4724, 4725, 4726 | `ADUserStatus` | Users |
+| User lockouts and unlocks | 4740, 4767 | `ADUserLockouts`, `ADUserUnlocked` | Lockouts, with the computer that caused each one |
+| User logon and failed logon | 4624, 4625 | `ADUserLogon`, `ADUserLogonFailed` | Sign-ins |
+| Logon Kerberos | 4768, 4769 | `KerberosTGTRequest`, `KerberosServiceTicket` | Sign-ins, Service tickets |
+| Computer changes and deletions | 4741, 4742, 4743 | `ADComputerCreateChange`, `ADComputerDeleted` | Computers |
+| Computer changes detailed | 5136, 5137, 5139, 5141 | `ADComputerChangeDetailed` | Computers |
+| Group membership changes | 4728, 4729, 4732, 4733, 4756, 4757 | `ADGroupMembershipChange` | Groups, with how long administrative access lasted |
+| Group create, delete and change | 4727, 4730, 4731, 4734, 4735, 4737 | `ADGroupCreateDelete`, `ADGroupChange` | Groups |
+| Group changes detailed | 5136, 5137, 5139, 5141 | `ADGroupChangeDetailed` | Groups |
+| Group enumeration | 4798, 4799 | `ADGroupEnumeration` | Membership lookups |
+| Group Policy changes | 5136, 5137, 5141 | `ADGroupPolicyChanges`, `ADGroupPolicyEdits`, `ADGroupPolicyLinks` | Group Policy |
+| Organizational unit and other changes | 5136, 5137, 5139, 5141 | `ADOrganizationalUnitChangeDetailed`, `ADOtherChangeDetailed` | OUs and other objects |
+| LDAP binding summary and details | 2887, 2889 | `ADLdapBindingSummary`, `ADLdapBindingDetails` | Problems |
+| Logs cleared and log full | 1102, 104, 1104 | `LogsClearedSecurity`, `LogsClearedOther`, `LogsFullSecurity` | Logs and auditing, Problems |
+| Network access (NPS) | 6272, 6273 | `NetworkAccessAuthenticationPolicy` | Events |
+| Reboots and crashes | 12, 13, 41, 1001, 6008 | `OSStartup`, `OSShutdown`, `OSUncleanShutdown`, `OSCrash`, `OSBugCheck` | Restarts, Problems |
+
+The event log size report isn't here because it never came from events. Use `Get-EVXLog` for the size and limits of a log.
+
 ## Understand normalization
 
 Known directory and audit values expose a canonical typed value and readable display text while retaining the provider's raw value, normalizer/version, outcome, warnings, and lossless status. Unknown or malformed values are not silently replaced. Unknown `userAccountControl` bits remain explicit canonical flag tokens, so distinct masks cannot collapse into one normalized identity. Active Directory sentinel values remain states rather than invented timestamps: for example, `pwdLastSet = 0` means that a password change is required at next logon, while non-password FILETIME sentinel values retain their own never/not-set meaning.
