@@ -27,7 +27,9 @@ public static class EventReportAnalyzer {
                     EventIssueCatalog.DetectionFinding, rule, row, related: false);
                 continue;
             }
-            if (!EventIssueCatalog.TryFind(row, out EventIssueDefinition? definition, out bool related)) {
+            if (!EventIssueCatalog.TryFind(row, out EventIssueDefinition? definition, out bool related)
+                // An attempt that Windows refused changed nothing.
+                || definition!.Kind == EventReportIssueKind.Change && row.AuditSucceeded == false) {
                 remaining.Add(row);
                 continue;
             }
@@ -54,7 +56,7 @@ public static class EventReportAnalyzer {
 
         var activity = new List<EventReportActivity>();
         foreach (IGrouping<string, EventReportRow> group in remaining.GroupBy(static row =>
-                     row.Provider + "\0" + row.EventId.ToString(CultureInfo.InvariantCulture) + "\0" + Level(row) + "\0" + row.Type,
+                     row.Provider + "\0" + row.EventId.ToString(CultureInfo.InvariantCulture) + "\0" + Level(row) + "\0" + row.Type + "\0" + EventIssueCatalog.ActivityName(row),
                      StringComparer.OrdinalIgnoreCase)) {
             EventReportRow[] rows = group.ToArray();
             if (Level(rows[0]) is { } level and (1 or 2 or 3)) {

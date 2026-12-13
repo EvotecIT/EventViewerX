@@ -57,7 +57,7 @@ public static partial class EventReportHtmlRenderer {
         app.Search();
         package.Page("overview", "Overview", page => {
             page.Icon = Icons.LayoutDashboard;
-            RenderOverview(page, report, analysis, attention, otherChanges.Length);
+            RenderOverview(page, report, analysis, attention, CountOtherChanges(analysis));
         });
         if (analysis.Problems.Count + otherChanges.Length > 0) {
             package.Page(ProblemsPage, "Problems", page => {

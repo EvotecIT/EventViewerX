@@ -52,6 +52,8 @@ public sealed class EventReportRow {
     public string Level { get; set; } = string.Empty;
     /// <summary>Numeric Windows event level used by exact predicates.</summary>
     public byte? LevelValue { get; set; }
+    /// <summary>Whether Windows audited a success or a failure; null when the event isn't an audit record or its outcome isn't known.</summary>
+    public bool? AuditSucceeded { get; set; }
     /// <summary>Windows system activity identifier used for same-producer causal grouping.</summary>
     public Guid? ActivityId { get; set; }
     /// <summary>Windows system related-activity identifier used for same-producer causal grouping.</summary>

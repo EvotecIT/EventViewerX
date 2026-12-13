@@ -18,7 +18,8 @@ internal static partial class EventActivityBuilder {
             if (!security && row.EventId != 2889) {
                 continue;
             }
-            string origin = Address(Field(row, "IpAddress", "RemoteIp", "ClientAddress", "CallingStationID", "ClientFriendlyName", "WorkstationName"));
+            string origin = Address(Field(row, "IpAddress", "RemoteIp", "ClientAddress", "CallingStationID", "ClientFriendlyName", "WorkstationName")
+                ?? (row.EventId == 2889 ? EventIssueCatalog.LdapClient(row) : null));
             (string Method, bool? Succeeded, string Result, string? Weakness)? signIn = row.EventId switch {
                 4624 => (SignInMethod(row), true, "Accepted",
                     Field(row, "LmPackageName")?.IndexOf("V1", StringComparison.OrdinalIgnoreCase) >= 0 ? "NTLM version 1" : null),
@@ -154,10 +155,10 @@ internal static partial class EventActivityBuilder {
                 bool crashRecord = kind is PowerEvent.Crashed or PowerEvent.StopError;
                 // Windows notes a crash only after it starts again, so the record belongs to the start before it.
                 // It notes each crash once per kind of record, shortly after one another, so anything else is another crash.
-                bool anotherCrash = crashRecord && pending.CrashNotedUtc is { } noted && time > noted && (time - noted > StartToCrashRecord
-                    || pending.Rows.Any(earlier => earlier.EventId == row.EventId && earlier.Provider.Equals(row.Provider, StringComparison.OrdinalIgnoreCase)
-                        && EventAggregationEngine.NormalizeDateTimeUtc(earlier.TimeCreated) < time));
-                if (anotherCrash || running && !(crashRecord || kind == PowerEvent.Started) || running && time - pending.UpUtc > StartToCrashRecord
+                // The same goes for the records of a start.
+                bool repeated = kind >= PowerEvent.Started && pending.Rows.Any(earlier => earlier.EventId == row.EventId
+                    && earlier.Provider.Equals(row.Provider, StringComparison.OrdinalIgnoreCase) && EventAggregationEngine.NormalizeDateTimeUtc(earlier.TimeCreated) < time);
+                if (repeated || crashRecord && time - pending.CrashNotedUtc > StartToCrashRecord || running && !(crashRecord || kind == PowerEvent.Started) || running && time - pending.UpUtc > StartToCrashRecord
                     || !running && pending.DownUtc.HasValue && kind is PowerEvent.Started && time - pending.DownUtc > LongestRestart) {
                     Finish(computer.Key, pending);
                     pending = new PendingRestart();

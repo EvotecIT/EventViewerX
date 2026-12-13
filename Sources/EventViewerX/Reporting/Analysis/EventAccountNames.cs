@@ -65,6 +65,10 @@ internal sealed class EventAccountNames {
         && row.Provider.Equals(EventIssueCatalog.Security, StringComparison.OrdinalIgnoreCase);
 
     private static (string Name, string? Domain) Read(EventReportRow row) {
+        if (row.EventId == 2889 && Field(row, "NoNameA1") is { } client) {
+            // A raw LDAP record has no field names.
+            return Split(client);
+        }
         string? field = Fields.FirstOrDefault(candidate => Field(row, candidate) != null);
         if (field == null) {
             return ("Not recorded", null);

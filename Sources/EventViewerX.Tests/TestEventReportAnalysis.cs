@@ -377,6 +377,57 @@ public sealed class TestEventReportAnalysis {
     }
 
     [Fact]
+    public void OtherChanges_AreCountedByOccurrence() {
+        EventReportAnalysis analysis = Analyze(new[] {
+            Row("Microsoft-Windows-Windows Defender", 5007, 0), Row("Microsoft-Windows-Windows Defender", 5007, 1), Row(Security, 4720, 2, ("TargetUserName", "mia"))
+        });
+
+        Assert.Single(EventReportWording.OtherChanges(analysis));
+        Assert.Equal(2, EventReportWording.CountOtherChanges(analysis));
+    }
+
+    [Fact]
+    public void SignIns_RawLdapRecords_KeepTheAccountAndTheAddress() => Assert.Equal(
+        new[] { ("svc-phone", "10.20.9.5", 2), ("svc-scan", "fd00::5", 1) },
+        Analyze(new[] { ("10.20.9.5:50112", @"CORP\svc-phone"), ("10.20.9.5:50118", @"CORP\svc-phone"), ("[fd00::5]:50120", @"CORP\svc-scan") }
+            .Select(static (item, index) => Row("Microsoft-Windows-ActiveDirectory_DomainService", 2889, index, ("NoNameA0", item.Item1), ("NoNameA1", item.Item2), ("NoNameA2", "1"))))
+            .SignIns.Select(static item => (item.Account, item.Origin, item.Count)));
+
+    [Theory]
+    [InlineData(4723)]
+    [InlineData(4724)]
+    public void FailedPasswordAttempts_AreNotChanges(int eventId) {
+        EventReportAnalysis analysis = EventReportAnalyzer.Analyze(EventReportEngine.Create(new object[] { Attempt("mia", Keywords.AuditFailure), Attempt("alex", Keywords.AuditSuccess) }));
+
+        Assert.Equal("alex", Assert.Single(analysis.Actions).Target);
+        Assert.Contains(analysis.Activity, static item => item.Title.EndsWith("that failed", StringComparison.Ordinal) && item.Count == 1);
+
+        EventObject Attempt(string account, Keywords outcome) => new SavedEventRecord {
+            EventId = eventId, ProviderName = Security, Channel = "Security", Computer = "DC01.corp.example.com", TimeCreatedUtc = Start,
+            Keywords = (long)outcome, Data = new Dictionary<string, string> { ["TargetUserName"] = account }
+        }.ToEventObject("synthetic.evtx", EventReadMode.StructuredData);
+    }
+
+    [Fact]
+    public void Actions_TypedPolicyChanges_KeepPoliciesApart() {
+        EventReportAnalysis analysis = Analyze(new[] { Change(0, "11111111", "%%14675", "Old"), Change(1, "22222222", "%%14674", "New") });
+
+        Assert.Equal(2, analysis.Actions.Count);
+        Assert.All(analysis.Actions, static action => Assert.StartsWith("CN={", action.TargetPath, StringComparison.Ordinal));
+
+        static EventReportRow Change(int second, string id, string operation, string value) => Row(Security, 5136, second,
+            ("GpoName", "CN={" + id + "-0000-0000-0000-000000000000},CN=Policies,CN=System,DC=corp"), ("ObjectClass", "groupPolicyContainer"),
+            ("AttributeLDAPDisplayName", "displayName"), ("OperationType", operation), ("AttributeValue", value), ("Who", @"CORP\adm.robin"));
+    }
+
+    [Fact]
+    public void Restarts_TwoWithinMinutes_KeepTheirOwnStart() => Assert.Equal(new[] { 300, 0 },
+        Analyze(new[] {
+            Row("Microsoft-Windows-Kernel-General", 12, 0), Row("Microsoft-Windows-Kernel-Power", 41, 1),
+            Row("Microsoft-Windows-Kernel-General", 12, 300), Row("Microsoft-Windows-Kernel-Power", 41, 301)
+        }).Restarts.Select(static restart => (int)(restart.UpUtc!.Value - Start).TotalSeconds));
+
+    [Fact]
     public void Render_LookupsOfAUserAndAGroupWithOneName_HaveTheirOwnColumns() {
         string html = ReportHtml.Expand(EventReportHtmlRenderer.Render(Report(new[] { 4798, 4799 }.Select(static (eventId, index) =>
             Row(Security, eventId, index, ("Who", @"CORP\kit"), ("TargetUserName", "Operators"))))));

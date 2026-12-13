@@ -49,6 +49,12 @@ internal static class EventReportWording {
         return analysis.Changes.Where(issue => !issue.Rows.All(told.Contains)).ToArray();
     }
 
+    /// <summary>How many times those changes happened. One entry can stand for several.</summary>
+    internal static int CountOtherChanges(EventReportAnalysis analysis) {
+        var told = new HashSet<EventReportRow>(analysis.Actions.SelectMany(static action => action.Rows));
+        return OtherChanges(analysis).Sum(issue => Math.Min(issue.Count, issue.Rows.Count(row => !told.Contains(row))));
+    }
+
     internal static IEnumerable<EventReportAction> ByRisk(IEnumerable<EventReportAction> actions) =>
         actions.OrderByDescending(ReviewWeight).ThenByDescending(static action => action.TimeUtc);
 

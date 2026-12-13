@@ -1,3 +1,4 @@
+using EventViewerX.Rules.ActiveDirectory;
 using static EventViewerX.Reporting.EventIssueContext;
 
 namespace EventViewerX.Reporting;
@@ -73,7 +74,7 @@ internal static partial class EventIssueCatalog {
             text.Fact("Without signing", unsigned == 0 ? null : Number(unsigned));
             var clients = new EventIssueContext(null, signIns, Array.Empty<EventReportRow>());
             text.Fact("Accounts", clients.Summary(new[] { "AccountName", "NoNameA1" }));
-            text.Fact("From", clients.Summary(new[] { "RemoteIp", "NoNameA0" }));
+            text.Fact("From", clients.Summary(LdapClient));
             text.Step(signIns.Length == 0
                 ? "Set the LDAP diagnostic level to 2 on the domain controllers, so event 2889 names each account and address."
                 : "Switch the accounts in the evidence to LDAPS or signed LDAP.");
@@ -119,4 +120,8 @@ internal static partial class EventIssueCatalog {
         "dnszone" => "DNS zone",
         _ => "Directory object"
     };
+
+    /// <summary>The address of an unprotected LDAP sign-in. Raw records add a port that changes with every connection.</summary>
+    internal static string? LdapClient(EventReportRow row) => Field(row, "RemoteIp")
+        ?? (Field(row, "NoNameA0") is { } endpoint ? ADLdapBindingDetails.ParseEndpoint(endpoint).ip : null);
 }

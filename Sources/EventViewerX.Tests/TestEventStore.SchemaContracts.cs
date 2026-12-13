@@ -123,6 +123,7 @@ CREATE TABLE evx_events (future_only TEXT NOT NULL);");
                 session.ExecuteNonQuery("ALTER TABLE evx_events DROP COLUMN related_activity_id;");
                 session.ExecuteNonQuery("ALTER TABLE evx_events DROP COLUMN process_id;");
                 session.ExecuteNonQuery("ALTER TABLE evx_events DROP COLUMN thread_id;");
+                session.ExecuteNonQuery("ALTER TABLE evx_events DROP COLUMN audit_succeeded;");
             }
 
             var migratedStore = new EventStore(path);
@@ -133,6 +134,7 @@ CREATE TABLE evx_events (future_only TEXT NOT NULL);");
             Assert.Null(report.Rows[0].RelatedActivityId);
             Assert.Null(report.Rows[0].ProcessId);
             Assert.Null(report.Rows[0].ThreadId);
+            Assert.Null(report.Rows[0].AuditSucceeded);
             using var verificationClient = new SQLite { BusyTimeoutMs = 10000 };
             using SQLiteSession verification = verificationClient.OpenSession(path);
             IReadOnlyList<string> columns = verification.QueryAsList(

@@ -273,6 +273,7 @@ public static partial class EventReportEngine {
             CollectorComputer = row.CollectorComputer,
             Level = row.Level,
             LevelValue = row.LevelValue,
+            AuditSucceeded = row.AuditSucceeded,
             ActivityId = row.ActivityId,
             RelatedActivityId = row.RelatedActivityId,
             ProcessId = row.ProcessId,

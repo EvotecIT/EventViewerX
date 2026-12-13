@@ -232,6 +232,8 @@ public sealed partial class TestEventStore {
                 2,
                 Guid.Parse("4ce61f98-73d6-4e2e-bf3c-3390e20e100d"),
                 parentActivity);
+            parent.AuditSucceeded = false;
+            child.AuditSucceeded = true;
             var store = new EventStore(path);
             await store.WriteAsync(EventReportEngine.CreateStored(
                 new[] { parent, child },
@@ -244,6 +246,7 @@ public sealed partial class TestEventStore {
 
             Assert.Equal(parentActivity, stored.Rows[0].ActivityId);
             Assert.Equal(parentActivity, stored.Rows[1].RelatedActivityId);
+            Assert.Equal(new bool?[] { false, true }, stored.Rows.Select(static row => row.AuditSucceeded));
             Assert.Equal(2, group.ObservationCount);
         } finally {
             DeleteStore(path);

@@ -11,7 +11,8 @@ internal static partial class EventActivityBuilder {
     internal static EventReportAction[] BuildActions(IReadOnlyList<EventReportRow> rows) {
         var actions = new List<EventReportAction>();
         HashSet<string> controllers = DomainControllers(rows);
-        foreach (EventReportRow row in rows) {
+        // Windows audits refused attempts under the same event numbers; only completed changes belong here.
+        foreach (EventReportRow row in rows.Where(static row => row.AuditSucceeded != false)) {
             bool security = row.Provider.Equals(EventIssueCatalog.Security, StringComparison.OrdinalIgnoreCase);
             bool directory = security && row.EventId is 5136 or 5137 or 5139 or 5141;
             EventReportAction? action = directory ? DirectoryAction(row)

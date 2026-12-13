@@ -58,6 +58,8 @@ internal static partial class EventIssueCatalog {
 
     /// <summary>What a routine, informational event records.</summary>
     internal static string? ActivityName(EventReportRow row) => (row.Provider, row.EventId) switch {
+        (Security, 4723) when row.AuditSucceeded == false => "Password changes that failed",
+        (Security, 4724) when row.AuditSucceeded == false => "Password resets that failed",
         (Security, 4624) => "Successful sign-ins",
         (Security, 4634 or 4647) => "Sign-outs",
         (Security, 4648) => "Sign-ins with other credentials",

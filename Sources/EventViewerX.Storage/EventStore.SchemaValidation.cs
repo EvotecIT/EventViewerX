@@ -38,6 +38,7 @@ public sealed partial class EventStore {
             Column("related_activity_id", "TEXT", false),
             Column("process_id", "INTEGER", false),
             Column("thread_id", "INTEGER", false),
+            Column("audit_succeeded", "INTEGER", false),
             Column("message", "TEXT", true),
             Column("values_json", "TEXT", true),
             Column("received_time_utc", "TEXT", false),

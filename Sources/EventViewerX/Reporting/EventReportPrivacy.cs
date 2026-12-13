@@ -37,7 +37,7 @@ public static class EventReportPrivacy {
                 ProcessedTimeUtc = source.ProcessedTimeUtc, StoredTimeUtc = source.StoredTimeUtc,
                 EventId = source.EventId, RecordId = source.RecordId, Type = "Generic",
                 Provider = source.Provider, SourceLog = source.SourceLog, SourceKind = source.SourceKind,
-                Level = source.Level, LevelValue = source.LevelValue, ProcessId = source.ProcessId, ThreadId = source.ThreadId,
+                Level = source.Level, LevelValue = source.LevelValue, AuditSucceeded = source.AuditSucceeded, ProcessId = source.ProcessId, ThreadId = source.ThreadId,
                 SourceComputer = Identity(nameof(source.SourceComputer), source.SourceComputer),
                 CollectorComputer = Identity(nameof(source.CollectorComputer), source.CollectorComputer),
                 ContainerLog = Identity(nameof(source.ContainerLog), source.ContainerLog),

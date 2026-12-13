@@ -50,7 +50,7 @@ public static class EventReportEmailRenderer {
     }
 
     private static EmailCard CreateSummary(EventReport report, EventReportAnalysis analysis, EventReportIssue[] attention, string verdict) {
-        int changes = analysis.Actions.Count + OtherChanges(analysis).Length;
+        int changes = analysis.Actions.Count + CountOtherChanges(analysis);
         int review = analysis.Actions.Count(static action => action.Concern != null);
         var card = new EmailCard();
         card.Add(new Heading(verdict) { Level = 2 });
