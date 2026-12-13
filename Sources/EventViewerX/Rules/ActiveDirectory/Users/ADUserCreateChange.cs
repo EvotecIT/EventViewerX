@@ -99,7 +99,8 @@ public class ADUserCreateChange : EventRuleBase {
         // let's try to translate them
         OldUacValue = TranslateUacValue(OldUacValue);
         NewUacValue = TranslateUacValue(NewUacValue);
-        UserAccountControl = TranslateUacValue(UserAccountControl);
+        // These are codes for what was turned on and off, not a value with options.
+        UserAccountControl = WithoutPlaceholder(UserAccountControl);
     }
 }
 

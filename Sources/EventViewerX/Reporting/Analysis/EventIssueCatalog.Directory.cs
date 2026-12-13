@@ -122,6 +122,9 @@ internal static partial class EventIssueCatalog {
     };
 
     /// <summary>The address of an unprotected LDAP sign-in. Raw records add a port that changes with every connection.</summary>
+    internal static bool IsUnprotectedLdap(EventReportRow row) =>
+        row.EventId == 2889 && row.Provider.Equals(DirectoryService, StringComparison.OrdinalIgnoreCase);
+
     internal static string? LdapClient(EventReportRow row) => Field(row, "RemoteIp")
         ?? (Field(row, "NoNameA0") is { } endpoint ? ADLdapBindingDetails.ParseEndpoint(endpoint).ip : null);
 }

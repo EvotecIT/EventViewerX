@@ -60,12 +60,12 @@ internal sealed class EventAccountNames {
         return labels.FirstOrDefault(_shortDomains.Contains) ?? labels[0];
     }
 
-    private static bool IsSignInEvent(EventReportRow row) => row.EventId == 2889
+    private static bool IsSignInEvent(EventReportRow row) => EventIssueCatalog.IsUnprotectedLdap(row)
         || row.EventId is 4624 or 4625 or 4740 or 4767 or 4768 or 4769 or 4771 or 4776 or 6272 or 6273
         && row.Provider.Equals(EventIssueCatalog.Security, StringComparison.OrdinalIgnoreCase);
 
     private static (string Name, string? Domain) Read(EventReportRow row) {
-        if (row.EventId == 2889 && Field(row, "NoNameA1") is { } client) {
+        if (EventIssueCatalog.IsUnprotectedLdap(row) && Field(row, "NoNameA1") is { } client) {
             // A raw LDAP record has no field names.
             return Split(client);
         }

@@ -116,8 +116,8 @@ public sealed class TestEventAnalysis {
         Assert.Equal(
             new[] { "ACCOUNTDISABLE", "SCRIPT" },
             Assert.IsType<string[]>(numeric.Value));
-        Assert.Equal(3, numeric.NormalizerVersion);
-        Assert.Equal(3, textual.NormalizerVersion);
+        Assert.Equal(4, numeric.NormalizerVersion);
+        Assert.Equal(4, textual.NormalizerVersion);
     }
 
     [Fact]
@@ -139,7 +139,7 @@ public sealed class TestEventAnalysis {
         Assert.Empty(Assert.IsType<string[]>(textual.Value));
         Assert.Equal("NONE", textual.DisplayValue);
         Assert.Equal(EventNormalizationOutcome.Normalized, textual.Outcome);
-        Assert.Equal(3, textual.NormalizerVersion);
+        Assert.Equal(4, textual.NormalizerVersion);
     }
 
     [Fact]

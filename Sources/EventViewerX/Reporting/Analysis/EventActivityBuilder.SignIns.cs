@@ -17,11 +17,12 @@ internal static partial class EventActivityBuilder {
         var found = new List<(string Account, string Origin, string Method, bool? Succeeded, string Result, string? Weakness, EventReportRow Row)>();
         foreach (EventReportRow row in rows) {
             bool security = row.Provider.Equals(EventIssueCatalog.Security, StringComparison.OrdinalIgnoreCase);
-            if (!security && row.EventId != 2889) {
+            bool ldap = EventIssueCatalog.IsUnprotectedLdap(row);
+            if (!security && !ldap) {
                 continue;
             }
             string origin = Address(Field(row, "IpAddress", "RemoteIp", "ClientAddress", "CallingStationID", "ClientFriendlyName")
-                ?? EventIssueCatalog.Workstation(row) ?? (row.EventId == 2889 ? EventIssueCatalog.LdapClient(row) : null));
+                ?? EventIssueCatalog.Workstation(row) ?? (ldap ? EventIssueCatalog.LdapClient(row) : null));
             (string Method, bool? Succeeded, string Result, string? Weakness)? signIn = row.EventId switch {
                 4624 => (SignInMethod(row), true, "Accepted",
                     Field(row, "LmPackageName")?.IndexOf("V1", StringComparison.OrdinalIgnoreCase) >= 0 ? "NTLM version 1" : null),
@@ -35,7 +36,7 @@ internal static partial class EventActivityBuilder {
                 },
                 6272 => ("Network access", true, "Access granted", null),
                 6273 => ("Network access", false, Field(row, "Reason") ?? "Access denied", null),
-                2889 => ("LDAP", true, "Accepted", "LDAP without signing or encryption"),
+                2889 when ldap => ("LDAP", true, "Accepted", "LDAP without signing or encryption"),
                 _ => null
             };
             if (signIn is { } result) {

@@ -37,6 +37,22 @@ public sealed class TestEventDefinitionAndReporting {
     }
 
     [Fact]
+    public void AccountOptionChangesSurviveTypedRecords() {
+        EventObject user = CreateSecuritySource(4738, 45);
+        EventObject computer = CreateSecuritySource(4742, 46);
+        (user.Data["OldUacValue"], user.Data["NewUacValue"], user.Data["UserAccountControl"]) = ("0x15", "0x10210", "\r\n\t\t%%2048\r\n\t\t%%2050\r\n\t\t%%2089\r\n\t\t%%2096");
+        (computer.Data["OldUacValue"], computer.Data["NewUacValue"], computer.Data["UserAccountControl"]) = ("0x80", "0x2080", "%%2093");
+
+        var change = new ADUserCreateChange(user);
+        EventReportAnalysis analysis = EventReportAnalyzer.Analyze(EventReportEngine.Create(new object[] { change, new ADComputerCreateChange(computer) }));
+
+        Assert.Equal("ACCOUNTDISABLE, PASSWD_NOTREQD, NORMAL_ACCOUNT", change.OldUacValue);
+        Assert.Equal("NORMAL_ACCOUNT, DONT_EXPIRE_PASSWORD, DONT_REQ_PREAUTH", change.NewUacValue);
+        Assert.Equal("Password never expires, Kerberos pre-authentication not required", analysis.Actions.Single(static action => action.Area == EventReportArea.Users).After);
+        Assert.NotNull(analysis.Actions.Single(static action => action.Area == EventReportArea.Computers).Concern);
+    }
+
+    [Fact]
     public async Task TypedReportRowsUseCatalogDefinitionNamesInsteadOfLegacyRecordLabels() {
         EventObject computer = CreateSecuritySource(4741, 41);
         EventObject user = CreateSecuritySource(4720, 42);

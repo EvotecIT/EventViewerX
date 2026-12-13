@@ -478,6 +478,9 @@ public sealed class TestEventReportAnalysis {
     }
 
     [Fact]
+    public void SignIns_SameEventNumberFromAnotherProvider_IsNotLdap() => Assert.Empty(Analyze(new[] { Row("Contoso Backup", 2889, 0) }).SignIns);
+
+    [Fact]
     public void Timeline_CountsEveryReconstructedChange() => Assert.Equal((1, 0), (
         Analyze(new[] { Row(Security, 4741, 0, ("TargetUserName", "PC01$")) }).Timeline.Sum(static bucket => bucket.Changes),
         Analyze(new[] { Row(Security, 4741, 0, ("TargetUserName", "PC01$")) }).Timeline.Sum(static bucket => bucket.Other)));
