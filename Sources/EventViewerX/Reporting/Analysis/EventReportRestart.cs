@@ -16,7 +16,7 @@ public sealed class EventReportRestart {
     public string Computer { get; }
     /// <summary>UTC time it went down, when recorded. After a crash this is the last time Windows noted it was running.</summary>
     public DateTime? DownUtc { get; }
-    /// <summary>UTC time Windows started again, when recorded.</summary>
+    /// <summary>UTC time Windows started again, when recorded. Without a start event, the time Windows noted the crash, which it does right after starting.</summary>
     public DateTime? UpUtc { get; }
     /// <summary>How long it was down, when both ends were recorded.</summary>
     public TimeSpan? Downtime => DownUtc.HasValue && UpUtc.HasValue && UpUtc >= DownUtc ? UpUtc - DownUtc : null;

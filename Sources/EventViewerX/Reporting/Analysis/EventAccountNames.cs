@@ -6,11 +6,21 @@ namespace EventViewerX.Reporting;
 internal sealed class EventAccountNames {
     private static readonly string[] Fields = { "UserAffected", "ObjectAffected", "AccountName", "TargetUserName", "SubjectUserName", "Who" };
     private readonly HashSet<string> _shortDomains = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, string> _shortNames = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, HashSet<string>> _domains = new(StringComparer.OrdinalIgnoreCase);
 
     internal EventAccountNames(IEnumerable<EventReportRow> rows) {
         (string Name, string? Domain)[] accounts = rows.Where(IsSignInEvent).Select(Read).Where(static account => account.Domain != null).ToArray();
         _shortDomains.UnionWith(accounts.Select(static account => account.Domain!).Where(static domain => domain.IndexOf('.') < 0));
+        foreach (IGrouping<string, string> alias in accounts.Select(static account => account.Domain!).Where(static domain => domain.IndexOf('.') >= 0)
+                     .Distinct(StringComparer.OrdinalIgnoreCase).GroupBy(Alias, StringComparer.OrdinalIgnoreCase)) {
+            // "corp.example.com" has a better claim to CORP than "eu.corp.example.com". Two equal claims leave the short name open.
+            string[] domains = alias.ToArray();
+            string[] claims = domains.Length == 1 ? domains : domains.Where(domain => domain.StartsWith(alias.Key + ".", StringComparison.OrdinalIgnoreCase)).ToArray();
+            foreach (string domain in domains) {
+                _shortNames[domain] = (claims.Length == 1 && domain == claims[0] ? alias.Key : domain).ToUpperInvariant();
+            }
+        }
         foreach ((string name, string? domain) in accounts) {
             if (!_domains.TryGetValue(name, out HashSet<string>? domains)) {
                 _domains[name] = domains = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -42,12 +52,12 @@ internal sealed class EventAccountNames {
         : string.Empty;
 
     // Kerberos events write "corp.example.com" where others write "CORP".
-    private string ShortDomain(string domain) {
-        if (domain.IndexOf('.') < 0) {
-            return domain.ToUpperInvariant();
-        }
+    private string ShortDomain(string domain) => _shortNames.TryGetValue(domain, out string? known) ? known
+        : (domain.IndexOf('.') < 0 ? domain : Alias(domain)).ToUpperInvariant();
+
+    private string Alias(string domain) {
         string[] labels = domain.Split('.');
-        return (labels.FirstOrDefault(_shortDomains.Contains) ?? labels[0]).ToUpperInvariant();
+        return labels.FirstOrDefault(_shortDomains.Contains) ?? labels[0];
     }
 
     private static bool IsSignInEvent(EventReportRow row) => row.EventId == 2889
@@ -66,6 +76,7 @@ internal sealed class EventAccountNames {
             return (name, controller == null ? null : Split(controller).Domain);
         }
         return (name, domain ?? field switch {
+            "AccountName" => Field(row, "AccountDomain"),
             "TargetUserName" => Field(row, "TargetDomainName"),
             "SubjectUserName" => Field(row, "SubjectDomainName"),
             _ => null

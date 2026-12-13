@@ -153,7 +153,11 @@ internal static partial class EventActivityBuilder {
                 bool running = pending.UpUtc.HasValue;
                 bool crashRecord = kind is PowerEvent.Crashed or PowerEvent.StopError;
                 // Windows notes a crash only after it starts again, so the record belongs to the start before it.
-                if (running && !(crashRecord || kind == PowerEvent.Started) || running && time - pending.UpUtc > StartToCrashRecord
+                // It notes each crash once per kind of record, shortly after one another, so anything else is another crash.
+                bool anotherCrash = crashRecord && pending.CrashNotedUtc is { } noted && time > noted && (time - noted > StartToCrashRecord
+                    || pending.Rows.Any(earlier => earlier.EventId == row.EventId && earlier.Provider.Equals(row.Provider, StringComparison.OrdinalIgnoreCase)
+                        && EventAggregationEngine.NormalizeDateTimeUtc(earlier.TimeCreated) < time));
+                if (anotherCrash || running && !(crashRecord || kind == PowerEvent.Started) || running && time - pending.UpUtc > StartToCrashRecord
                     || !running && pending.DownUtc.HasValue && kind is PowerEvent.Started && time - pending.DownUtc > LongestRestart) {
                     Finish(computer.Key, pending);
                     pending = new PendingRestart();
@@ -173,6 +177,7 @@ internal static partial class EventActivityBuilder {
                         break;
                     default:
                         pending.Crashed = true;
+                        pending.CrashNotedUtc ??= time;
                         pending.DownUtc = LastAlive(row) ?? pending.DownUtc;
                         if (kind == PowerEvent.StopError) {
                             pending.Reason = "Windows stopped with error " + (BugCheckCode(row) ?? "not recorded");
@@ -188,6 +193,7 @@ internal static partial class EventActivityBuilder {
             if (!item.DownUtc.HasValue && !item.UpUtc.HasValue && !item.Crashed) {
                 return;
             }
+            item.UpUtc ??= item.CrashNotedUtc;
             bool requested = item.RequestedUtc.HasValue && (!item.DownUtc.HasValue || item.DownUtc - item.RequestedUtc <= RequestToShutdown);
             restarts.Add(new EventReportRestart(computer, item.DownUtc, item.UpUtc, !item.Crashed,
                 requested ? item.Actor : null, item.Reason ?? (item.Crashed ? "Windows stopped without shutting down" : null), item.Rows.ToArray()));
@@ -202,6 +208,7 @@ internal static partial class EventActivityBuilder {
         internal DateTime? DownUtc { get; set; }
         internal DateTime? UpUtc { get; set; }
         internal bool Crashed { get; set; }
+        internal DateTime? CrashNotedUtc { get; set; }
         internal string? Actor { get; set; }
         internal string? Reason { get; set; }
         internal List<EventReportRow> Rows { get; } = new();

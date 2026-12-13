@@ -182,7 +182,7 @@ public static partial class EventReportHtmlRenderer {
             }
             tabs.Tab("How", tab => RenderSignInBars(tab, signIns, AllView, "method", static item => item.Method, Tone.Neutral));
             tabs.Tab("All sign-ins", tab => {
-                tab.Badge = Number(failures + accepted);
+                tab.Badge = Number(signIns.Sum(static item => item.Count));
                 tab.Text("Sign-ins with the same account, origin and result are one row.", Quiet);
                 RenderSignInGrid(tab, signIns, refused.Length > 0, weak.Length > 0);
             });

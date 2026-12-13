@@ -11,7 +11,7 @@ internal static partial class EventActivityBuilder {
     private static EventReportAction DirectoryAction(EventReportRow row) {
         string? attribute = Field(row, "AttributeLDAPDisplayName", "FieldChanged", "AttributeName") ?? (row.Type == "ADGroupPolicyLinks" ? "gPLink" : null);
         string? path = Field(row, "ObjectDN", "User", "Group", "ComputerObject", "OrganizationalUnit", "LinkedTo", "GroupPolicyDisplayName",
-            "ObjectDistinguishedName", "ObjectName");
+            "ObjectDistinguishedName", "ObjectName", "NewObjectDN", "NewObjectDistinguishedName", "OldObjectDN", "OldObjectDistinguishedName");
         EventReportArea area = string.Equals(attribute, "gPLink", StringComparison.OrdinalIgnoreCase) ? EventReportArea.GroupPolicy : AreaOf(row);
         string target = path == null ? "Not recorded" : EventIssueCatalog.LeafName(path);
         if (area == EventReportArea.GroupPolicy) {
@@ -170,7 +170,8 @@ internal static partial class EventActivityBuilder {
         return result;
 
         static string? Names(Dictionary<string, (string Name, int Options)> links) =>
-            links.Count == 0 ? null : string.Join(", ", links.Values.Select(static link => link.Name));
+            links.Count == 0 ? null : string.Join(", ", links.Values.Select(static link =>
+                link.Options == 0 ? link.Name : link.Name + " (" + LinkState(link.Options) + ")"));
 
         void Add(EventReportActionKind kind, string policy, string? setting, string? old, string? current) {
             var link = new EventReportAction(EventReportArea.GroupPolicy, kind, action.Target, action.Evidence[0]) {

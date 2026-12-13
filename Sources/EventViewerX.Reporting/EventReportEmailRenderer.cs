@@ -40,15 +40,17 @@ public static class EventReportEmailRenderer {
         if (review.Length > 0) {
             email.Body.Add(CreateList("Changes to review", review.Select(static action =>
                 action.Summary + (action.Actor == null ? string.Empty : ", by " + action.Actor) + ". " + action.Concern).ToArray()));
-        } else if (analysis.Actions.Count == 0 && analysis.Changes.Count > 0) {
-            email.Body.Add(CreateList("What changed", analysis.Changes.Select(static change => change.Title).ToArray()));
+        }
+        EventReportIssue[] otherChanges = OtherChanges(analysis);
+        if (otherChanges.Length > 0) {
+            email.Body.Add(CreateList(analysis.Actions.Count == 0 ? "What changed" : "Changes on computers", otherChanges.Select(static change => change.Title).ToArray()));
         }
         RenderResult result = await email.RenderAsync().ConfigureAwait(false);
         return new EventEmailPackage(result);
     }
 
     private static EmailCard CreateSummary(EventReport report, EventReportAnalysis analysis, EventReportIssue[] attention, string verdict) {
-        int changes = analysis.Actions.Count > 0 ? analysis.Actions.Count : analysis.Changes.Count;
+        int changes = analysis.Actions.Count + OtherChanges(analysis).Length;
         int review = analysis.Actions.Count(static action => action.Concern != null);
         var card = new EmailCard();
         card.Add(new Heading(verdict) { Level = 2 });

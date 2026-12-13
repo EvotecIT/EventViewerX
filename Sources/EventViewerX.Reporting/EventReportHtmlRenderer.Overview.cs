@@ -18,7 +18,7 @@ public static partial class EventReportHtmlRenderer {
     private static readonly ChartColor ChangeColor = ChartColor.FromHex("#3D84D6");
     private static readonly ChartColor OtherColor = ChartColor.FromHex("#93A1B0");
 
-    private static void RenderOverview(AppPage page, EventReport report, EventReportAnalysis analysis, EventReportIssue[] attention) {
+    private static void RenderOverview(AppPage page, EventReport report, EventReportAnalysis analysis, EventReportIssue[] attention, int otherChanges) {
         string detail = VerdictDetail(report, analysis);
         page.Summary = Verdict(report, analysis) + "." + (detail.Length == 0 ? string.Empty : " " + detail);
         RenderCounts(page, report, analysis, attention);
@@ -57,14 +57,14 @@ public static partial class EventReportHtmlRenderer {
             .Column(aside => {
                 aside.Span = 4;
                 if (analysis.Actions.Count + analysis.Lockouts.Count + analysis.SignIns.Count + analysis.ServiceTickets.Count
-                    + analysis.GroupLookups.Count + analysis.Restarts.Count + analysis.Problems.Count > 0) {
-                    aside.Section("In this report", section => section.StatusList(list => RenderAreas(list, analysis, attention)));
+                    + analysis.GroupLookups.Count + analysis.Restarts.Count + analysis.Problems.Count + otherChanges > 0) {
+                    aside.Section("In this report", section => section.StatusList(list => RenderAreas(list, analysis, attention, otherChanges)));
                 }
             }));
     }
 
     /// <summary>One line per page, so a reader sees where something happened without opening each of them.</summary>
-    private static void RenderAreas(StatusList list, EventReportAnalysis analysis, EventReportIssue[] attention) {
+    private static void RenderAreas(StatusList list, EventReportAnalysis analysis, EventReportIssue[] attention, int otherChanges) {
         void Add(string title, string count, string detail, Tone tone, string target) => list.Status(title, count, status => {
             status.Tone = tone;
             status.Detail = detail;
@@ -99,8 +99,9 @@ public static partial class EventReportHtmlRenderer {
             int unexpected = analysis.Restarts.Count(static item => !item.Planned);
             Add("Restarts and crashes", Number(unexpected) + " unexpected", "of " + Plural(analysis.Restarts.Count, "restart"), unexpected == 0 ? Tone.Muted : Tone.Danger, RestartsPage);
         }
-        if (analysis.Problems.Count > 0) {
-            Add("Problems", Number(attention.Length) + " need attention", "of " + Plural(analysis.Problems.Count, "problem"), attention.Length == 0 ? Tone.Muted : SeverityTone(attention[0].Severity), ProblemsPage);
+        if (analysis.Problems.Count + otherChanges > 0) {
+            string[] parts = { analysis.Problems.Count == 0 ? string.Empty : "of " + Plural(analysis.Problems.Count, "problem"), otherChanges == 0 ? string.Empty : Plural(otherChanges, "change") + " on computers" };
+            Add("Problems", Number(attention.Length) + " need attention", string.Join(", ", parts.Where(static part => part.Length > 0)), attention.Length == 0 ? Tone.Muted : SeverityTone(attention[0].Severity), ProblemsPage);
         }
     }
 

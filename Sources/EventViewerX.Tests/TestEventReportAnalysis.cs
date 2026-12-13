@@ -158,6 +158,19 @@ public sealed class TestEventReportAnalysis {
     }
 
     [Fact]
+    public void Restarts_CrashRecordsWithoutStarts_AreOneRestartPerCrash() {
+        const string power = "Microsoft-Windows-Kernel-Power";
+        EventReportRestart[] restarts = Analyze(new[] {
+            // One crash leaves several records; a computer that keeps crashing leaves the same one again.
+            Row(power, 41, 0), Row("EventLog", 6008, 5), Row(power, 41, 300), Row(power, 41, 172_800)
+        }).Restarts.ToArray();
+
+        Assert.Equal(new[] { 1, 1, 2 }, restarts.Select(static item => item.Rows.Count));
+        Assert.Equal(new DateTime?[] { Start.AddDays(2), Start.AddSeconds(300), Start }, restarts.Select(static item => item.UpUtc));
+        Assert.DoesNotContain(restarts, static item => item.Planned);
+    }
+
+    [Fact]
     public void Render_EveryPageTheEventsCallForHasTabsAndDrawers() {
         EventReport report = Report(new[] {
             Row(Security, 4740, 0, ("TargetUserName", "mia"), ("TargetDomainName", "PC022")),
@@ -268,6 +281,12 @@ public sealed class TestEventReportAnalysis {
     }
 
     [Fact]
+    public void Actions_SeveralPolicyLinks_KeepTheirRecordedState() => Assert.Equal("Policy {11111111…} (Link disabled), Policy {22222222…} (Enforced)", Assert.Single(Analyze(new[] {
+        Row(Security, 5136, 0, ("ObjectDN", "OU=Sales,DC=corp"), ("AttributeLDAPDisplayName", "gPLink"), ("OperationType", "Value Added"), ("AttributeValue",
+            "[LDAP://cn={11111111-1111-1111-1111-111111111111},cn=policies;1][LDAP://cn={22222222-2222-2222-2222-222222222222},cn=policies;2]"))
+    }).Actions).After);
+
+    [Fact]
     public void SignIns_SeparateDomainsAndUnknownResults() {
         EventReportAnalysis analysis = Analyze(new[] {
             SignIn(0, "CORP"), SignIn(1, "LAB"), SignIn(2, "corp.example.com"), Row(Security, 4776, 3, ("TargetUserName", "noah"))
@@ -278,6 +297,27 @@ public sealed class TestEventReportAnalysis {
         Assert.False(unknown.Succeeded || unknown.Refused);
 
         static EventReportRow SignIn(int second, string domain) => Row(Security, 4624, second, ("TargetUserName", "jamie"), ("TargetDomainName", domain), ("LogonType", "3"));
+    }
+
+    [Theory]
+    [InlineData(new[] { "corp.a.test", "corp.b.test" }, new[] { @"CORP.A.TEST\alice", @"CORP.B.TEST\alice" })]
+    [InlineData(new[] { "CORP", "corp.a.test", "eu.corp.a.test" }, new[] { @"CORP\alice", @"EU.CORP.A.TEST\alice" })]
+    public void SignIns_DomainsThatShareAShortName_StaySeparate(string[] domains, string[] accounts) => Assert.Equal(accounts,
+        Analyze(domains.Select(static (domain, index) => Row(Security, 4624, index, ("TargetUserName", "alice"), ("TargetDomainName", domain), ("LogonType", "3"))))
+            .SignIns.Select(static item => item.Account).OrderBy(static name => name, StringComparer.Ordinal));
+
+    [Fact]
+    public void SignIns_NetworkAccessRecords_KeepTheAccountDomain() => Assert.Equal(new[] { @"CORP\alex", @"LAB\alex" },
+        Analyze(new[] { "CORP", "LAB" }.Select(static (domain, index) => Row(Security, 6272, index, ("AccountName", "alex"), ("AccountDomain", domain))))
+            .SignIns.Select(static item => item.Account).OrderBy(static name => name, StringComparer.Ordinal));
+
+    [Fact]
+    public void Actions_RawMove_NamesTheObject() {
+        EventReportAction action = Assert.Single(Analyze(new[] {
+            Row(Security, 5139, 0, ("OldObjectDN", "CN=Jamie Stone,OU=Sales,DC=corp"), ("NewObjectDN", "CN=Jamie Stone,OU=Leavers,DC=corp"), ("ObjectClass", "user"))
+        }).Actions);
+
+        Assert.Equal(("Jamie Stone", "corp / Sales", "corp / Leavers"), (action.Target, action.Before, action.After));
     }
 
     [Fact]
@@ -314,6 +354,35 @@ public sealed class TestEventReportAnalysis {
             row.SourceComputer = computer;
             return row;
         }
+    }
+
+    [Fact]
+    public void Malware_ADetectionIsHandledByItsOwnIdOrALaterActionWithoutOne() {
+        Assert.Equal(EventDetectionSeverity.Critical, Severity(Defender(1116, 0, "a"), Defender(1116, 1, "b"), Defender(1117, 2, "a")));
+        Assert.Equal(EventDetectionSeverity.High, Severity(Defender(1116, 0, "a"), Defender(1116, 1, "b"), Defender(1117, 2, "a"), Defender(1117, 3, null)));
+        Assert.Equal(EventDetectionSeverity.Critical, Severity(Defender(1117, 0, "a"), Defender(1116, 1, null)));
+
+        static EventDetectionSeverity Severity(params EventReportRow[] rows) => Assert.Single(Analyze(rows).Problems).Severity;
+        static EventReportRow Defender(int eventId, int second, string? id) => Row("Microsoft-Windows-Windows Defender", eventId, second, ("Threat Name", "Test"), ("Detection ID", id));
+    }
+
+    [Fact]
+    public async Task OtherChanges_AreListedOnTheOverviewAndCountedInTheEmail() {
+        EventReportRow service = Row("Service Control Manager", 7045, 0, ("ServiceName", "Backup agent"));
+        Assert.Contains("1 change on computers", ReportHtml.Expand(EventReportHtmlRenderer.Render(Report(new[] { service }))), StringComparison.Ordinal);
+
+        EventEmailPackage email = await EventReportEmailRenderer.RenderAsync(Report(new[] { service, Row(Security, 4720, 1, ("TargetUserName", "mia")) }));
+        Assert.Contains("Changes on computers", email.PlainText, StringComparison.Ordinal);
+        Assert.Contains("Backup agent", email.PlainText, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Render_LookupsOfAUserAndAGroupWithOneName_HaveTheirOwnColumns() {
+        string html = ReportHtml.Expand(EventReportHtmlRenderer.Render(Report(new[] { 4798, 4799 }.Select(static (eventId, index) =>
+            Row(Security, eventId, index, ("Who", @"CORP\kit"), ("TargetUserName", "Operators"))))));
+
+        Assert.Contains("Operators (group)", html, StringComparison.Ordinal);
+        Assert.Contains("Operators (user)", html, StringComparison.Ordinal);
     }
 
     [Fact]

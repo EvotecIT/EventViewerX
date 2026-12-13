@@ -43,6 +43,12 @@ internal static class EventReportWording {
     internal static EventReportIssue[] NeedAttention(EventReportAnalysis analysis) =>
         analysis.Problems.Where(static issue => issue.NeedsAttention).ToArray();
 
+    /// <summary>Changes the accounts, groups and policies pages don't tell, such as a new service or scheduled task.</summary>
+    internal static EventReportIssue[] OtherChanges(EventReportAnalysis analysis) {
+        var told = new HashSet<EventReportRow>(analysis.Actions.SelectMany(static action => action.Rows));
+        return analysis.Changes.Where(issue => !issue.Rows.All(told.Contains)).ToArray();
+    }
+
     internal static IEnumerable<EventReportAction> ByRisk(IEnumerable<EventReportAction> actions) =>
         actions.OrderByDescending(ReviewWeight).ThenByDescending(static action => action.TimeUtc);
 

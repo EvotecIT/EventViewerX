@@ -43,9 +43,7 @@ public static partial class EventReportHtmlRenderer {
         EventReportAnalysis analysis = EventReportAnalyzer.Analyze(report);
         EventReportIssue[] attention = NeedAttention(analysis);
         Dictionary<EventReportIssue, string> names = NameIssues(analysis);
-        // Changes to accounts, groups and policies have their own pages; services and tasks don't.
-        var told = new HashSet<EventReportRow>(analysis.Actions.SelectMany(static action => action.Rows));
-        EventReportIssue[] otherChanges = analysis.Changes.Where(issue => !issue.Rows.All(told.Contains)).ToArray();
+        EventReportIssue[] otherChanges = OtherChanges(analysis);
         var package = new ReportPackage(report.Title) {
             Subtitle = Period(analysis),
             Navigation = NavigationLayout.Sidebar,
@@ -59,7 +57,7 @@ public static partial class EventReportHtmlRenderer {
         app.Search();
         package.Page("overview", "Overview", page => {
             page.Icon = Icons.LayoutDashboard;
-            RenderOverview(page, report, analysis, attention);
+            RenderOverview(page, report, analysis, attention, otherChanges.Length);
         });
         if (analysis.Problems.Count + otherChanges.Length > 0) {
             package.Page(ProblemsPage, "Problems", page => {

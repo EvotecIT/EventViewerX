@@ -169,7 +169,7 @@ public static partial class EventReportHtmlRenderer {
             kpis.Kpi("Lookups", Number(lookups.Sum(static item => item.Count)), static kpi => kpi.Target = DatasetView.ViewTarget(LookupGrid, AllView));
             kpis.Kpi("Of administrative groups", Number(privileged), kpi => kpi.Target = DatasetView.ViewTarget(LookupGrid, privileged == 0 ? AllView : "privileged"));
             kpis.Kpi("Accounts", Number(actors.Length));
-            kpis.Kpi("Groups and users looked up", Number(Distinct(lookups, static item => item.Target)));
+            kpis.Kpi("Groups and users looked up", Number(Distinct(lookups, static item => item.Target + "\0" + item.IsGroup)));
         });
         page.Tabs(tabs => {
             tabs.Id = "membership-lookups-tabs";
@@ -184,22 +184,23 @@ public static partial class EventReportHtmlRenderer {
     }
 
     private static void RenderLookupMatrix(Content content, IReadOnlyList<EventReportGroupLookup> lookups, IGrouping<string, EventReportGroupLookup>[] actors) {
-        string[] targets = lookups.GroupBy(static item => item.Target, StringComparer.OrdinalIgnoreCase)
+        (string Name, bool IsGroup)[] targets = lookups.GroupBy(static item => (Name: item.Target.ToUpperInvariant(), item.IsGroup))
             .OrderByDescending(static group => group.Any(static item => item.IsPrivileged)).ThenByDescending(static group => group.Sum(static item => item.Count))
-            .Select(static group => group.Key).Take(8).ToArray();
+            .Select(static group => (group.First().Target, group.Key.IsGroup)).Take(8).ToArray();
         content.Text("Choose a number to list those lookups. Groups with administrative rights come first.", Quiet);
         content.CountMatrix(matrix => {
             matrix.Title = "Lookups per account and group";
             matrix.Shading = CountShading.Count;
-            foreach (string target in targets) {
-                matrix.Columns.Add(target);
+            foreach ((string name, bool isGroup) in targets) {
+                matrix.Columns.Add(targets.Count(other => string.Equals(other.Name, name, StringComparison.OrdinalIgnoreCase)) > 1
+                    ? name + (isGroup ? " (group)" : " (user)") : name);
             }
             for (int row = 0; row < Math.Min(MatrixRows, actors.Length); row++) {
                 string actor = actors[row].Key;
                 matrix.Rows.Add(actor);
                 for (int column = 0; column < targets.Length; column++) {
-                    string name = targets[column];
-                    EventReportGroupLookup[] cells = actors[row].Where(item => string.Equals(item.Target, name, StringComparison.OrdinalIgnoreCase)).ToArray();
+                    (string name, bool isGroup) = targets[column];
+                    EventReportGroupLookup[] cells = actors[row].Where(item => item.IsGroup == isGroup && string.Equals(item.Target, name, StringComparison.OrdinalIgnoreCase)).ToArray();
                     if (cells.Length == 0) {
                         continue;
                     }
@@ -207,6 +208,7 @@ public static partial class EventReportHtmlRenderer {
                         cell.Target = DatasetView.ViewTarget(LookupGrid, AllView, target => {
                             target.Filter("actor", FilterOperator.Equal, actor);
                             target.Filter("target", FilterOperator.Equal, name);
+                            target.Filter("kind", isGroup ? FilterOperator.NotEqual : FilterOperator.Equal, "User");
                         });
                     });
                 }

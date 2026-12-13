@@ -105,7 +105,7 @@ internal static partial class EventIssueCatalog {
             // Without the detection itself, the action taken is what this issue consists of.
             EventReportRow[] all = events.Rows.Concat(events.RelatedRows).ToArray();
             bool failed = all.Any(static row => row.EventId is 1118 or 1119);
-            EventReportRow[] open = all.Where(row => row.EventId == 1116 && !all.Any(action => Handles(action, row))).ToArray();
+            EventReportRow[] open = Unhandled(all);
             bool handled = !failed && open.Length == 0 && all.Any(static row => row.EventId == 1117);
             text.Title = $"Defender found {events.Subject ?? "malware"}{events.OnComputers}";
             text.Severity = handled ? EventDetectionSeverity.High : EventDetectionSeverity.Critical;
@@ -138,15 +138,33 @@ internal static partial class EventIssueCatalog {
     }
 
     // Defender gives a detection and what it did about it the same id; without one, the action has to follow on the same computer.
-    private static bool Handles(EventReportRow action, EventReportRow detection) {
-        if (action.EventId != 1117 || !string.Equals(action.SourceComputer, detection.SourceComputer, StringComparison.OrdinalIgnoreCase)) {
-            return false;
+    private static EventReportRow[] Unhandled(EventReportRow[] rows) {
+        var acted = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var last = new Dictionary<string, DateTime>(StringComparer.OrdinalIgnoreCase);
+        var lastWithoutId = new Dictionary<string, DateTime>(StringComparer.OrdinalIgnoreCase);
+        foreach (EventReportRow action in rows.Where(static row => row.EventId == 1117)) {
+            Note(last, action);
+            if (Id(action) is { } id) {
+                acted.Add(action.SourceComputer + "\0" + id);
+            } else {
+                Note(lastWithoutId, action);
+            }
         }
-        string? acted = Field(action, "Detection ID", "DetectionId");
-        string? detected = Field(detection, "Detection ID", "DetectionId");
-        return acted != null && detected != null
-            ? string.Equals(acted, detected, StringComparison.OrdinalIgnoreCase)
-            : EventAggregationEngine.NormalizeDateTimeUtc(action.TimeCreated) >= EventAggregationEngine.NormalizeDateTimeUtc(detection.TimeCreated);
+        return rows.Where(row => row.EventId == 1116 && !(Id(row) is { } id
+            ? acted.Contains(row.SourceComputer + "\0" + id) || Follows(lastWithoutId, row)
+            : Follows(last, row))).ToArray();
+
+        static string? Id(EventReportRow row) => Field(row, "Detection ID", "DetectionId");
+
+        static void Note(Dictionary<string, DateTime> times, EventReportRow action) {
+            DateTime time = EventAggregationEngine.NormalizeDateTimeUtc(action.TimeCreated);
+            if (!times.TryGetValue(action.SourceComputer, out DateTime known) || time > known) {
+                times[action.SourceComputer] = time;
+            }
+        }
+
+        static bool Follows(Dictionary<string, DateTime> times, EventReportRow detection) =>
+            times.TryGetValue(detection.SourceComputer, out DateTime time) && time >= EventAggregationEngine.NormalizeDateTimeUtc(detection.TimeCreated);
     }
 
     private static EventDetectionSeverity FailureSeverity(int count) => count >= 50 ? EventDetectionSeverity.High
