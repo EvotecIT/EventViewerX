@@ -112,7 +112,7 @@ internal static partial class EventIssueCatalog {
                 ? "Start with the stop error's memory dump."
                 : "Check power, the UPS and, for a virtual machine, what happened on its host at these times.");
             text.Step("Compare the times across computers. Restarts at the same moment share a cause outside Windows.");
-        }).Related("EventLog", 6008);
+        }).Related("EventLog", 6008).Within(TimeSpan.FromMinutes(10));
 
         yield return Problem("update-failed", "Windows Update", WindowsUpdateClient, new[] { 20 }, (events, text) => {
             text.Title = $"{events.Subject ?? "An update"} failed to install {events.Times}{events.OnComputers}";

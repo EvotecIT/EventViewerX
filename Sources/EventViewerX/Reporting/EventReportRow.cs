@@ -92,6 +92,7 @@ public sealed class EventReportRow {
             [nameof(CollectorComputer)] = CollectorComputer,
             [nameof(Level)] = Level,
             [nameof(LevelValue)] = LevelValue,
+            [nameof(AuditSucceeded)] = AuditSucceeded,
             [nameof(ActivityId)] = ActivityId,
             [nameof(RelatedActivityId)] = RelatedActivityId,
             [nameof(ProcessId)] = ProcessId,

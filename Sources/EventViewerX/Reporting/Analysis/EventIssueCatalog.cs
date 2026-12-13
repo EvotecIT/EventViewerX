@@ -93,9 +93,9 @@ internal static partial class EventIssueCatalog {
 
     private static void DescribeDetection(EventIssueContext events, EventIssueText text) {
         EventReportRow latest = events.Rows[0];
-        text.Severity = Enum.TryParse(Field(latest, nameof(EventDetectionFinding.Severity)), ignoreCase: true, out EventDetectionSeverity severity)
+        text.Severity = events.Rows.Max(static row => Enum.TryParse(Field(row, nameof(EventDetectionFinding.Severity)), ignoreCase: true, out EventDetectionSeverity severity)
             ? severity
-            : EventDetectionSeverity.Medium;
+            : EventDetectionSeverity.Medium);
         text.Title = Field(latest, nameof(EventDetectionFinding.Title)) ?? events.Subject ?? "Detection rule matched";
         if (events.Count > 1) {
             text.Title += " (" + events.Times + ")";

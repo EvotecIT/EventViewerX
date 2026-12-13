@@ -7,8 +7,9 @@ namespace EventViewerX.Tests;
 
 public sealed partial class TestEventStore {
     [Fact]
-    public async Task RestoreAcceptsLegacyBackupWithoutDerivedCheckpointIndex() {
+    public async Task BackupAndRestoreAcceptStoresFromBeforeTheLaterColumns() {
         string path = CreateStorePath();
+        string copy = CreateStorePath();
         string backup = CreateStorePath();
         string target = CreateStorePath();
         try {
@@ -16,13 +17,15 @@ public sealed partial class TestEventStore {
             await source.WriteAsync(CreateReport((new DateTime(2026, 8, 28, 10, 0, 0, DateTimeKind.Utc), 1, "alice")));
             await source.BackupAsync(backup);
             var sqlite = new SQLite();
-            sqlite.ExecuteNonQuery(backup, "DROP INDEX ix_evx_checkpoint_identity; ALTER TABLE evx_checkpoints DROP COLUMN identity_key;");
+            sqlite.ExecuteNonQuery(backup, "DROP INDEX ix_evx_checkpoint_identity; ALTER TABLE evx_checkpoints DROP COLUMN identity_key; ALTER TABLE evx_events DROP COLUMN audit_succeeded;");
+            await new EventStore(backup).BackupAsync(copy);
             var restored = new EventStore(target);
-            Assert.True((await restored.RestoreAsync(backup)).IsHealthy);
+            Assert.True((await restored.RestoreAsync(copy)).IsHealthy);
             Assert.Single((await restored.ReadReportAsync(new EventStoreQuery { Oldest = true })).Rows);
             using SQLiteSession verification = sqlite.OpenSession(target);
             Assert.Equal(1L, Convert.ToInt64(verification.ExecuteScalar("SELECT COUNT(*) FROM pragma_table_info('evx_checkpoints') WHERE name = 'identity_key';")));
-        } finally { DeleteStore(path); DeleteStore(backup); DeleteStore(target); }
+            Assert.Equal(1L, Convert.ToInt64(verification.ExecuteScalar("SELECT COUNT(*) FROM pragma_table_info('evx_events') WHERE name = 'audit_succeeded';")));
+        } finally { DeleteStore(path); DeleteStore(copy); DeleteStore(backup); DeleteStore(target); }
     }
 
     [Fact]

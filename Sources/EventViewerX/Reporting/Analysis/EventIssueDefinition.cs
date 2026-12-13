@@ -46,6 +46,14 @@ internal sealed class EventIssueDefinition {
         return this;
     }
 
+    /// <summary>How close a follow-up event is to its occurrence. Null when it can come any time later or cover a whole day.</summary>
+    internal TimeSpan? RelatedWithin { get; private set; }
+
+    internal EventIssueDefinition Within(TimeSpan time) {
+        RelatedWithin = time;
+        return this;
+    }
+
     internal EventIssueDefinition GroupBy(params string[] fields) {
         SubjectFields = fields;
         return this;

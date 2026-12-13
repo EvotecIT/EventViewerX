@@ -19,7 +19,9 @@ public static class EventReportAnalyzer {
         var known = new Dictionary<string, KnownGroup>(StringComparer.OrdinalIgnoreCase);
         var remaining = new List<EventReportRow>();
         EventReportRow[] events = report.Rows.Where(IsEvent).ToArray();
-        var accounts = new EventAccountNames(events);
+        // A finding borrows the number of the event behind it, but doesn't record that event.
+        EventReportRow[] recorded = events.Where(static row => row.Type != "DetectionFinding").ToArray();
+        var accounts = new EventAccountNames(recorded);
         foreach (EventReportRow row in events) {
             if (row.Type == "DetectionFinding") {
                 string rule = EventIssueContext.Field(row, nameof(EventDetectionFinding.RuleId)) ?? row.Message;
@@ -44,7 +46,7 @@ public static class EventReportAnalyzer {
         }
 
         var issues = new List<EventReportIssue>();
-        var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var ids = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         foreach (KnownGroup group in known.Values) {
             PromoteUncovered(group);
             var context = new EventIssueContext(group.Subject, group.Rows, group.Related);
@@ -90,7 +92,7 @@ public static class EventReportAnalyzer {
         (EventReportTimeBucket[] timeline, TimeSpan step) = BuildTimeline(events, ordered, start, end);
         return new EventReportAnalysis(ordered,
             activity.OrderByDescending(static item => item.Count).ThenBy(static item => item.Title, StringComparer.OrdinalIgnoreCase).ToArray(),
-            timeline, step, start, end, EventIssueContext.CountComputers(events), accounts, events);
+            timeline, step, start, end, EventIssueContext.CountComputers(events), accounts, recorded);
     }
 
     // Timeline entries repeat the observations behind findings, and metrics aren't events.
@@ -105,11 +107,31 @@ public static class EventReportAnalyzer {
         (related ? group.Related : group.Rows).Add(row);
     }
 
-    // A follow-up event stands for the occurrence on computers where the event it follows was not collected.
+    // A follow-up event stands for the occurrence when the event it follows was not collected.
     private static void PromoteUncovered(KnownGroup group) {
-        var covered = new HashSet<string>(group.Rows.Select(static row => row.SourceComputer), StringComparer.OrdinalIgnoreCase);
-        group.Rows.AddRange(group.Related.Where(row => !covered.Contains(row.SourceComputer)));
-        group.Related.RemoveAll(row => !covered.Contains(row.SourceComputer));
+        if (group.Related.Count == 0) {
+            return;
+        }
+        Dictionary<string, DateTime[]> occurrences = group.Rows.GroupBy(static row => row.SourceComputer, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(static rows => rows.Key, static rows => rows.Select(Time).OrderBy(static time => time).ToArray(), StringComparer.OrdinalIgnoreCase);
+        ILookup<bool, EventReportRow> related = group.Related.ToLookup(IsCovered);
+        group.Rows.AddRange(related[false]);
+        group.Related.Clear();
+        group.Related.AddRange(related[true]);
+
+        bool IsCovered(EventReportRow row) {
+            if (!occurrences.TryGetValue(row.SourceComputer, out DateTime[]? times)) {
+                return false;
+            }
+            if (group.Definition.RelatedWithin is not { } within) {
+                return true;
+            }
+            int next = Array.BinarySearch(times, Time(row));
+            next = next < 0 ? ~next : next;
+            return next < times.Length && times[next] - Time(row) <= within || next > 0 && Time(row) - times[next - 1] <= within;
+        }
+
+        static DateTime Time(EventReportRow row) => EventAggregationEngine.NormalizeDateTimeUtc(row.TimeCreated);
     }
 
     private static byte? Level(EventReportRow row) => row.LevelValue ?? row.Level?.Trim().ToLowerInvariant() switch {
@@ -161,7 +183,7 @@ public static class EventReportAnalyzer {
     private static DateTime? Later(DateTime? requested, DateTime? observed) =>
         requested.HasValue && observed.HasValue ? (requested > observed ? requested : observed) : requested ?? observed;
 
-    private static string ClaimId(HashSet<string> used, string value) {
+    private static string ClaimId(Dictionary<string, int> used, string value) {
         var slug = new StringBuilder("issue-");
         foreach (char character in value.ToLowerInvariant()) {
             if (character < 128 && char.IsLetterOrDigit(character)) {
@@ -175,9 +197,12 @@ public static class EventReportAnalyzer {
         }
         string basis = slug.ToString().TrimEnd('-');
         string id = basis;
-        for (int index = 2; !used.Add(id); index++) {
-            id = basis + "-" + index.ToString(CultureInfo.InvariantCulture);
+        while (used.ContainsKey(id)) {
+            // Thousands of computers can share one basis, so the search goes on where it last ended.
+            used[basis]++;
+            id = basis + "-" + used[basis].ToString(CultureInfo.InvariantCulture);
         }
+        used[id] = 1;
         return id;
     }
 

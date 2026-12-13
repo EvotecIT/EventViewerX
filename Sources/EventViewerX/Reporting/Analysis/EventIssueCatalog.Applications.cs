@@ -11,7 +11,7 @@ internal static partial class EventIssueCatalog {
 
     private static IEnumerable<EventIssueDefinition> ApplicationRules() {
         yield return Problem("application-crash", ApplicationArea, "Application Error", new[] { 1000 }, DescribeCrash)
-            .Related(".NET Runtime", 1026)
+            .Related(".NET Runtime", 1026).Within(TimeSpan.FromMinutes(1))
             .GroupBy("ApplicationName", "AppName", "NoNameA0", "Data")
             .NameBy(CrashedApplication);
 

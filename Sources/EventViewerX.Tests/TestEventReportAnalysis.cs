@@ -399,7 +399,9 @@ public sealed class TestEventReportAnalysis {
     public void FailedPasswordAttempts_AreNotChanges(int eventId) {
         EventReportAnalysis analysis = EventReportAnalyzer.Analyze(EventReportEngine.Create(new object[] { Attempt("mia", Keywords.AuditFailure), Attempt("alex", Keywords.AuditSuccess) }));
 
-        Assert.Equal("alex", Assert.Single(analysis.Actions).Target);
+        EventReportAction change = Assert.Single(analysis.Actions);
+        Assert.Equal("alex", change.Target);
+        Assert.Equal(true, Assert.Single(change.Rows).ToDictionary()["AuditSucceeded"]);
         Assert.Contains(analysis.Activity, static item => item.Title.EndsWith("that failed", StringComparison.Ordinal) && item.Count == 1);
 
         EventObject Attempt(string account, Keywords outcome) => new SavedEventRecord {
@@ -418,6 +420,35 @@ public sealed class TestEventReportAnalysis {
         static EventReportRow Change(int second, string id, string operation, string value) => Row(Security, 5136, second,
             ("GpoName", "CN={" + id + "-0000-0000-0000-000000000000},CN=Policies,CN=System,DC=corp"), ("ObjectClass", "groupPolicyContainer"),
             ("AttributeLDAPDisplayName", "displayName"), ("OperationType", operation), ("AttributeValue", value), ("Who", @"CORP\adm.robin"));
+    }
+
+    [Fact]
+    public void Findings_KeepTheHighestSeverityAndAddNoActivity() {
+        EventReport report = Report(new[] { Finding(4720, 0, EventDetectionSeverity.High), Finding(4625, 60, EventDetectionSeverity.Low) });
+        foreach (EventReportRow row in report.Rows) {
+            row.Type = "DetectionFinding";
+        }
+
+        EventReportAnalysis analysis = EventReportAnalyzer.Analyze(report);
+
+        Assert.Equal(EventDetectionSeverity.High, Assert.Single(analysis.Problems).Severity);
+        Assert.Empty(analysis.Actions);
+        Assert.Empty(analysis.SignIns);
+
+        static EventReportRow Finding(int eventId, int second, EventDetectionSeverity severity) =>
+            Row(Security, eventId, second, ("RuleId", "synthetic-rule"), ("Status", "Open"), ("Severity", severity.ToString()));
+    }
+
+    [Fact]
+    public void Crashes_FollowUpWithoutItsOwnRecord_CountsAsAnotherCrash() {
+        EventReportIssue issue = Assert.Single(Analyze(new[] {
+            Row("Application Error", 1000, 0, ("AppName", "worker.exe")), Runtime(1), Runtime(86_400), Runtime(172_800)
+        }).Problems);
+
+        Assert.Equal((3, 1, EventDetectionSeverity.Medium), (issue.Count, issue.RelatedCount, issue.Severity));
+        Assert.Equal(Start.AddSeconds(172_800), issue.LastSeenUtc);
+
+        static EventReportRow Runtime(int second) => Row(".NET Runtime", 1026, second, ("Data", "Application: worker.exe\nException Info: System.InvalidOperationException"));
     }
 
     [Fact]
