@@ -82,7 +82,7 @@ public static partial class EventReportHtmlRenderer {
                 activity[row] = item.Title;
             }
         }
-        EventRow[] rows = report.Rows
+        EventRow[] rows = report.Rows.Select(static row => row.Event)
             .OrderByDescending(static row => EventAggregationEngine.NormalizeDateTimeUtc(row.TimeCreated))
             .Select((row, index) => {
                 issues.TryGetValue(row, out EventReportIssue? issue);

@@ -67,6 +67,12 @@ public sealed class EventReportRow {
     /// <summary>Type-specific projected values.</summary>
     public IReadOnlyDictionary<string, object?> Values { get; set; } = new Dictionary<string, object?>();
 
+    /// <summary>The event itself: the one an occurrence row stands for, otherwise this row.</summary>
+    internal EventReportRow Event => Represented ?? this;
+
+    /// <summary>The original event behind an occurrence row, whose own values only describe the grouping.</summary>
+    internal EventReportRow? Represented { get; set; }
+
     /// <summary>
     /// Deterministic canonical views of type-specific values. Raw evidence remains in <see cref="Values"/>.
     /// </summary>

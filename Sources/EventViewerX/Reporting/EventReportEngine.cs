@@ -279,6 +279,7 @@ public static partial class EventReportEngine {
             ProcessId = row.ProcessId,
             ThreadId = row.ThreadId,
             Message = row.Message,
+            Represented = row.Represented,
             Values = (row.Values ?? throw new ArgumentException(
                 "Stored rows must provide a values collection.", nameof(row))).ToDictionary(
                 static item => item.Key,

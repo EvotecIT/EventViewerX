@@ -195,7 +195,7 @@ public static partial class EventReportHtmlRenderer {
     private static void RenderComputers(Content section, EventReport report, EventReportAnalysis analysis, EventReportIssue[] attention) {
         var problems = new HashSet<EventReportRow>(attention.SelectMany(static issue => issue.Rows));
         var changes = new HashSet<EventReportRow>(analysis.Changes.SelectMany(static issue => issue.Rows));
-        Dictionary<string, (int Problems, int Changes)> counts = report.Rows
+        Dictionary<string, (int Problems, int Changes)> counts = report.Rows.Select(static row => row.Event)
             .GroupBy(static row => row.SourceComputer.Trim(), StringComparer.OrdinalIgnoreCase)
             .ToDictionary(static group => group.Key, group => (group.Count(problems.Contains), group.Count(changes.Contains)), StringComparer.OrdinalIgnoreCase);
         // Short names fit a phone; the full name is only needed when two computers share the short one.

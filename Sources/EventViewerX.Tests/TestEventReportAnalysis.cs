@@ -468,6 +468,16 @@ public sealed class TestEventReportAnalysis {
     }
 
     [Fact]
+    public void Occurrences_AreAnalyzedFromTheEventsTheyStandFor() {
+        EventReportRow created = Row(Security, 4720, 0, ("TargetUserName", "alex"), ("SubjectUserName", "adm.robin"));
+        EventReport grouped = EventOccurrenceReportFactory.Create(EventOccurrenceEngine.Group(new[] { created, created }, new EventOccurrenceOptions { Mode = EventDuplicateMode.Transport }));
+
+        Assert.Equal("alex", Assert.Single(EventReportAnalyzer.Analyze(grouped).Actions).Target);
+        Assert.Contains("alex", EventReportHtmlRenderer.Render(grouped), StringComparison.Ordinal);
+        Assert.DoesNotContain("alex", EventReportHtmlRenderer.Render(EventReportPrivacy.Apply(grouped)), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Timeline_CountsEveryReconstructedChange() => Assert.Equal((1, 0), (
         Analyze(new[] { Row(Security, 4741, 0, ("TargetUserName", "PC01$")) }).Timeline.Sum(static bucket => bucket.Changes),
         Analyze(new[] { Row(Security, 4741, 0, ("TargetUserName", "PC01$")) }).Timeline.Sum(static bucket => bucket.Other)));

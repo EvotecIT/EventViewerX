@@ -18,7 +18,7 @@ public static class EventReportAnalyzer {
         }
         var known = new Dictionary<string, KnownGroup>(StringComparer.OrdinalIgnoreCase);
         var remaining = new List<EventReportRow>();
-        EventReportRow[] events = report.Rows.Where(IsEvent).ToArray();
+        EventReportRow[] events = report.Rows.Select(static row => row.Event).Where(IsEvent).ToArray();
         // A finding borrows the number of the event behind it, but doesn't record that event.
         EventReportRow[] recorded = events.Where(static row => row.Type != "DetectionFinding").ToArray();
         var accounts = new EventAccountNames(recorded);
@@ -97,7 +97,7 @@ public static class EventReportAnalyzer {
     }
 
     // Timeline entries repeat the observations behind findings, and metrics aren't events.
-    private static bool IsEvent(EventReportRow row) => row.Type is not ("IncidentTimeline" or "DecisionMetric");
+    private static bool IsEvent(EventReportRow row) => row.Type is not ("IncidentTimeline" or "DecisionMetric" or "EventOccurrence");
 
     private static void Add(Dictionary<string, KnownGroup> groups, string key, EventIssueDefinition definition, string? subject,
         EventReportRow row, bool related) {

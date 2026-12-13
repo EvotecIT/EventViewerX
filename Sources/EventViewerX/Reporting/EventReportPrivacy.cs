@@ -24,26 +24,7 @@ public static class EventReportPrivacy {
         var rows = new Dictionary<EventReportRow, EventReportRow>();
         foreach (EventReportRow source in report.Rows) {
             cancellationToken.ThrowIfCancellationRequested();
-            var values = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
-            foreach (KeyValuePair<string, object?> item in source.Values) {
-                if (retained.Contains(item.Key)) {
-                    values[item.Key] = CopyScalar(item.Value, item.Key);
-                } else if (pseudonymized.Contains(item.Key)) {
-                    values[item.Key] = Token(hmac!, item.Key, CopyScalar(item.Value, item.Key));
-                }
-            }
-            rows[source] = new EventReportRow {
-                TimeCreated = source.TimeCreated, ReceivedTimeUtc = source.ReceivedTimeUtc,
-                ProcessedTimeUtc = source.ProcessedTimeUtc, StoredTimeUtc = source.StoredTimeUtc,
-                EventId = source.EventId, RecordId = source.RecordId, Type = "Generic",
-                Provider = source.Provider, SourceLog = source.SourceLog, SourceKind = source.SourceKind,
-                Level = source.Level, LevelValue = source.LevelValue, AuditSucceeded = source.AuditSucceeded, ProcessId = source.ProcessId, ThreadId = source.ThreadId,
-                SourceComputer = Identity(nameof(source.SourceComputer), source.SourceComputer),
-                CollectorComputer = Identity(nameof(source.CollectorComputer), source.CollectorComputer),
-                ContainerLog = Identity(nameof(source.ContainerLog), source.ContainerLog),
-                ObservationIdentity = Identity(nameof(source.ObservationIdentity), source.ObservationIdentity),
-                Values = values
-            };
+            rows[source] = Detach(source);
         }
         EventReportRow[] detachedRows = report.Rows.Select(row => rows[row]).ToArray();
         // One standard generic schema removes custom type labels, aliases and descriptions,
@@ -65,6 +46,30 @@ public static class EventReportPrivacy {
             PeriodStartUtc = report.PeriodStartUtc,
             PeriodEndUtc = report.PeriodEndUtc
         };
+
+        EventReportRow Detach(EventReportRow source) {
+            var values = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
+            foreach (KeyValuePair<string, object?> item in source.Values) {
+                if (retained.Contains(item.Key)) {
+                    values[item.Key] = CopyScalar(item.Value, item.Key);
+                } else if (pseudonymized.Contains(item.Key)) {
+                    values[item.Key] = Token(hmac!, item.Key, CopyScalar(item.Value, item.Key));
+                }
+            }
+            return new EventReportRow {
+                TimeCreated = source.TimeCreated, ReceivedTimeUtc = source.ReceivedTimeUtc,
+                ProcessedTimeUtc = source.ProcessedTimeUtc, StoredTimeUtc = source.StoredTimeUtc,
+                EventId = source.EventId, RecordId = source.RecordId, Type = "Generic",
+                Provider = source.Provider, SourceLog = source.SourceLog, SourceKind = source.SourceKind,
+                Level = source.Level, LevelValue = source.LevelValue, AuditSucceeded = source.AuditSucceeded, ProcessId = source.ProcessId, ThreadId = source.ThreadId,
+                SourceComputer = Identity(nameof(source.SourceComputer), source.SourceComputer),
+                CollectorComputer = Identity(nameof(source.CollectorComputer), source.CollectorComputer),
+                ContainerLog = Identity(nameof(source.ContainerLog), source.ContainerLog),
+                ObservationIdentity = Identity(nameof(source.ObservationIdentity), source.ObservationIdentity),
+                Values = values,
+                Represented = source.Represented == null ? null : Detach(source.Represented)
+            };
+        }
 
         string Identity(string field, string value) => options.PseudonymizeSourceIdentities && value.Length > 0
             ? Token(hmac!, field, value)! : string.Empty;
