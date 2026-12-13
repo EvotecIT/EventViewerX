@@ -89,10 +89,11 @@ public static class EventReportAnalyzer {
             ? Earlier(report.PeriodEndUtc, EventAggregationEngine.NormalizeDateTimeUtc(report.GeneratedAt))
             : null;
         DateTime? end = Later(requestedEnd, last);
-        (EventReportTimeBucket[] timeline, TimeSpan step) = BuildTimeline(events, ordered, start, end);
+        EventReportAction[] actions = EventActivityBuilder.BuildActions(recorded);
+        (EventReportTimeBucket[] timeline, TimeSpan step) = BuildTimeline(events, ordered, actions, start, end);
         return new EventReportAnalysis(ordered,
             activity.OrderByDescending(static item => item.Count).ThenBy(static item => item.Title, StringComparer.OrdinalIgnoreCase).ToArray(),
-            timeline, step, start, end, EventIssueContext.CountComputers(events), accounts, recorded);
+            timeline, step, start, end, EventIssueContext.CountComputers(events), accounts, recorded, actions);
     }
 
     // Timeline entries repeat the observations behind findings, and metrics aren't events.
@@ -145,7 +146,7 @@ public static class EventReportAnalyzer {
         section.Kind != EventReportSectionKind.Generic && string.Equals(section.Name, row.Type, StringComparison.OrdinalIgnoreCase))?.DisplayName;
 
     private static (EventReportTimeBucket[] Timeline, TimeSpan Step) BuildTimeline(
-        IReadOnlyList<EventReportRow> events, IReadOnlyList<EventReportIssue> issues, DateTime? start, DateTime? end) {
+        IReadOnlyList<EventReportRow> events, IReadOnlyList<EventReportIssue> issues, IReadOnlyList<EventReportAction> actions, DateTime? start, DateTime? end) {
 
         if (events.Count == 0 || !start.HasValue || !end.HasValue) {
             return (Array.Empty<EventReportTimeBucket>(), TimeSpan.Zero);
@@ -163,7 +164,8 @@ public static class EventReportAnalyzer {
             .Select(index => new EventReportTimeBucket(new DateTime(origin + index * step.Ticks, DateTimeKind.Utc)))
             .ToArray();
         var problems = new HashSet<EventReportRow>(issues.Where(static issue => issue.NeedsAttention).SelectMany(static issue => issue.Rows));
-        var changes = new HashSet<EventReportRow>(issues.Where(static issue => issue.Kind == EventReportIssueKind.Change).SelectMany(static issue => issue.Rows));
+        var changes = new HashSet<EventReportRow>(issues.Where(static issue => issue.Kind == EventReportIssueKind.Change).SelectMany(static issue => issue.Rows)
+            .Concat(actions.SelectMany(static action => action.Rows)));
         foreach (EventReportRow row in events) {
             EventReportTimeBucket bucket = buckets[(int)((EventAggregationEngine.NormalizeDateTimeUtc(row.TimeCreated).Ticks - origin) / step.Ticks)];
             if (problems.Contains(row)) {

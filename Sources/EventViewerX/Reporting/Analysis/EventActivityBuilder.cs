@@ -74,6 +74,8 @@ internal static partial class EventActivityBuilder {
         int slash = account?.IndexOf('\\') ?? -1;
         string? domain = slash > 0 ? account!.Substring(0, slash) : Field(row, "TargetDomainName");
         bool builtIn = string.Equals(domain, "Builtin", StringComparison.OrdinalIgnoreCase);
+        action.AccountName = action.Target;
+        action.MemberAccountName = action.Member;
         action.TargetSid = Field(row, "TargetSid");
         action.TargetDomain = !builtIn ? domain : controllers.Contains(action.Computer) ? null : ShortName(action.Computer);
         action.MemberSid = Field(row, "MemberSid");
@@ -83,7 +85,7 @@ internal static partial class EventActivityBuilder {
     /// <summary>False when two actions name different objects, even if those look alike.</summary>
     private static bool SameObjects(EventReportAction one, EventReportAction two) =>
         Compatible(one.TargetPath, two.TargetPath) && Compatible(one.TargetSid, two.TargetSid) && Compatible(one.MemberPath, two.MemberPath)
-            && Compatible(one.MemberSid, two.MemberSid)
+            && Compatible(one.MemberSid, two.MemberSid) && Compatible(one.AccountName, two.AccountName) && Compatible(one.MemberAccountName, two.MemberAccountName)
             // One event writes "CORP" where another writes "corp.example.com".
             && (one.TargetDomain?.IndexOf('.') >= 0 || two.TargetDomain?.IndexOf('.') >= 0 || Compatible(one.TargetDomain, two.TargetDomain));
 
@@ -170,6 +172,7 @@ internal static partial class EventActivityBuilder {
         void Add(string attribute, string? before, string? after, string? concern) => changes.Add(
             new EventReportAction(account.Area, account.Kind, account.Target, row) {
                 Actor = account.Actor,
+                AccountName = account.AccountName,
                 TargetSid = account.TargetSid,
                 TargetDomain = account.TargetDomain,
                 Setting = EventActionWording.SettingName(attribute),
@@ -282,6 +285,8 @@ internal static partial class EventActivityBuilder {
             kept.Concern ??= other.Concern;
             kept.TimeUtc = kept.TimeUtc <= other.TimeUtc ? kept.TimeUtc : other.TimeUtc;
             kept.TargetPath ??= other.TargetPath;
+            kept.AccountName ??= other.AccountName;
+            kept.MemberAccountName ??= other.MemberAccountName;
             kept.TargetSid ??= other.TargetSid;
             kept.TargetDomain ??= other.TargetDomain;
             kept.MemberPath ??= other.MemberPath;

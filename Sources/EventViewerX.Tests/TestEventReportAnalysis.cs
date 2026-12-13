@@ -452,6 +452,27 @@ public sealed class TestEventReportAnalysis {
     }
 
     [Fact]
+    public void Actions_AccountsWhoseNamesDifferOnlyInPunctuation_StaySeparate() => Assert.Equal(new[] { "john-smith", "john.smith" },
+        Analyze(new[] { "john.smith", "john-smith" }.Select(static (name, index) => Row(Security, 4725, index, ("UserAffected", @"CORP\" + name), ("Who", @"CORP\adm.robin"))))
+            .Actions.Select(static action => action.Target));
+
+    [Fact]
+    public void SignIns_TypedFailures_KeepTheWorkstation() {
+        EventReport report = Report(new[] { "PC01", "PC02" }.Select(static (computer, index) =>
+            Row(Security, 4625, index, ("ObjectAffected", @"CORP\mia"), ("Who", computer), ("IpAddress", "-"))));
+        foreach (EventReportRow row in report.Rows) {
+            row.Type = nameof(EventType.ADUserLogonFailed);
+        }
+
+        Assert.Equal(new[] { "PC01", "PC02" }, EventReportAnalyzer.Analyze(report).SignIns.Select(static item => item.Origin).OrderBy(static name => name, StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public void Timeline_CountsEveryReconstructedChange() => Assert.Equal((1, 0), (
+        Analyze(new[] { Row(Security, 4741, 0, ("TargetUserName", "PC01$")) }).Timeline.Sum(static bucket => bucket.Changes),
+        Analyze(new[] { Row(Security, 4741, 0, ("TargetUserName", "PC01$")) }).Timeline.Sum(static bucket => bucket.Other)));
+
+    [Fact]
     public void Restarts_TwoWithinMinutes_KeepTheirOwnStart() => Assert.Equal(new[] { 300, 0 },
         Analyze(new[] {
             Row("Microsoft-Windows-Kernel-General", 12, 0), Row("Microsoft-Windows-Kernel-Power", 41, 1),

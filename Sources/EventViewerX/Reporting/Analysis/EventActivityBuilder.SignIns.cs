@@ -18,8 +18,8 @@ internal static partial class EventActivityBuilder {
             if (!security && row.EventId != 2889) {
                 continue;
             }
-            string origin = Address(Field(row, "IpAddress", "RemoteIp", "ClientAddress", "CallingStationID", "ClientFriendlyName", "WorkstationName")
-                ?? (row.EventId == 2889 ? EventIssueCatalog.LdapClient(row) : null));
+            string origin = Address(Field(row, "IpAddress", "RemoteIp", "ClientAddress", "CallingStationID", "ClientFriendlyName")
+                ?? EventIssueCatalog.Workstation(row) ?? (row.EventId == 2889 ? EventIssueCatalog.LdapClient(row) : null));
             (string Method, bool? Succeeded, string Result, string? Weakness)? signIn = row.EventId switch {
                 4624 => (SignInMethod(row), true, "Accepted",
                     Field(row, "LmPackageName")?.IndexOf("V1", StringComparison.OrdinalIgnoreCase) >= 0 ? "NTLM version 1" : null),
@@ -132,7 +132,7 @@ internal static partial class EventActivityBuilder {
                 EventReportRow[] failures = related[group.Key].Where(static row => row.EventId != 4767
                     && (row.EventId != 4776 || EventIssueCatalog.IsSuccess(Field(row, "Status")) == false)).ToArray();
                 string[] sources = lockouts.Select(static row => Field(row, EventIssueCatalog.LockoutSource))
-                    .Concat(failures.Select(static row => Field(row, "WorkstationName", "IpAddress", "ClientAddress")))
+                    .Concat(failures.Select(static row => EventIssueCatalog.Workstation(row) ?? Field(row, "IpAddress", "ClientAddress")))
                     .OfType<string>().Select(static source => source.TrimStart('\\'))
                     .GroupBy(static source => source, StringComparer.OrdinalIgnoreCase)
                     .OrderByDescending(static source => source.Count()).Select(static source => source.Key).ToArray();

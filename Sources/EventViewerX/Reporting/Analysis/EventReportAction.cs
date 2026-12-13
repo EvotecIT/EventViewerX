@@ -42,6 +42,9 @@ public sealed class EventReportAction {
 
     internal List<EventReportRow> Evidence { get; } = new();
     // What tells apart objects that share a display name; each is known only when the event recorded it.
+    // The directory writes "Jamie Stone" where the account database writes "jamie.stone", but the database is always exact.
+    internal string? AccountName { get; set; }
+    internal string? MemberAccountName { get; set; }
     internal string? TargetSid { get; set; }
     internal string? TargetDomain { get; set; }
     internal string? MemberPath { get; set; }

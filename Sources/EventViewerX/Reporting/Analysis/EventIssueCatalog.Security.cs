@@ -24,7 +24,7 @@ internal static partial class EventIssueCatalog {
                 : "A few failures are normal when people mistype a password.";
             text.Fact("Reason", events.Summary(static row => SignInFailure(row)?.TrimEnd('.') ?? Field(row, SignInReason)));
             text.Fact("From address", events.Summary(SourceAddress));
-            text.Fact("From computer", events.Summary(new[] { "WorkstationName", "Workstation" }));
+            text.Fact("From computer", events.Summary(Workstation));
             text.Step("Check whether the account normally signs in from the addresses and computers in the evidence.");
             text.Step("Look there for saved passwords: services, scheduled tasks, mapped drives and phones.");
         }).GroupBy(AffectedAccount);
@@ -136,6 +136,10 @@ internal static partial class EventIssueCatalog {
             text.Step("Look for new exclusions among the changed settings.");
         });
     }
+
+    /// <summary>The computer a sign-in came from. Typed failed sign-ins keep it where other records name a person.</summary>
+    internal static string? Workstation(EventReportRow row) => Field(row, "WorkstationName", "Workstation")
+        ?? (row.Type == nameof(EventType.ADUserLogonFailed) ? Field(row, "Who") : null);
 
     // Defender gives a detection and what it did about it the same id; without one, the action has to follow on the same computer.
     private static EventReportRow[] Unhandled(EventReportRow[] rows) {
