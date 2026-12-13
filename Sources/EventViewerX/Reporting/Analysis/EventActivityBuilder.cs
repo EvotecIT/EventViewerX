@@ -268,7 +268,7 @@ internal static partial class EventActivityBuilder {
                     if (!SameObjects(action, next)) {
                         continue;
                     }
-                    if (IsMembership(action) && next.Kind != action.Kind) {
+                    if (Undoes(action, next)) {
                         // Added, removed and added again: what follows is a change of its own.
                         break;
                     }
@@ -328,6 +328,13 @@ internal static partial class EventActivityBuilder {
         (one.Attribute == null) != (two.Attribute == null)
             && (one.Setting == EventActionWording.SettingName("accountExpires") || one.Setting == EventActionWording.SettingName("userAccountControl"))
         || Compatible(one.Before, two.Before) && Compatible(one.After, two.After);
+
+    private static bool Undoes(EventReportAction action, EventReportAction next) => (action.Kind, next.Kind) is
+            (EventReportActionKind.MemberAdded, EventReportActionKind.MemberRemoved) or (EventReportActionKind.MemberRemoved, EventReportActionKind.MemberAdded)
+            or (EventReportActionKind.Enabled, EventReportActionKind.Disabled) or (EventReportActionKind.Disabled, EventReportActionKind.Enabled)
+            or (EventReportActionKind.Created, EventReportActionKind.Deleted) or (EventReportActionKind.Deleted, EventReportActionKind.Created)
+            or (EventReportActionKind.Linked, EventReportActionKind.Unlinked) or (EventReportActionKind.Unlinked, EventReportActionKind.Linked)
+        && Plain(action.Member ?? string.Empty) == Plain(next.Member ?? string.Empty);
 
     private static bool IsMembership(EventReportAction action) => action.Kind is EventReportActionKind.MemberAdded or EventReportActionKind.MemberRemoved;
 

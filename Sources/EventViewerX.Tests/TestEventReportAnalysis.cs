@@ -485,10 +485,13 @@ public sealed class TestEventReportAnalysis {
         Analyze(new[] { Row(Security, 4741, 0, ("TargetUserName", "PC01$")) }).Timeline.Sum(static bucket => bucket.Changes),
         Analyze(new[] { Row(Security, 4741, 0, ("TargetUserName", "PC01$")) }).Timeline.Sum(static bucket => bucket.Other)));
 
-    [Fact]
-    public void Actions_MemberAddedAgainWithinTwoSeconds_KeepsEveryChange() => Assert.Equal(
-        new[] { EventReportActionKind.MemberAdded, EventReportActionKind.MemberRemoved, EventReportActionKind.MemberAdded },
-        Analyze(new[] { 4728, 4729, 4728 }.Select(static (id, index) => Row(Security, id, index, ("TargetUserName", "VPN Users"), ("MemberName", "CN=mia,DC=corp,DC=example,DC=com"), ("SubjectUserName", "adm.robin"))))
+    [Theory]
+    [InlineData(4728, 4729, EventReportActionKind.MemberAdded, EventReportActionKind.MemberRemoved)]
+    [InlineData(4725, 4722, EventReportActionKind.Disabled, EventReportActionKind.Enabled)]
+    [InlineData(4727, 4730, EventReportActionKind.Created, EventReportActionKind.Deleted)]
+    public void Actions_UndoneAndRepeatedWithinTwoSeconds_KeepEveryChange(int change, int undo, EventReportActionKind changed, EventReportActionKind undone) => Assert.Equal(
+        new[] { changed, undone, changed },
+        Analyze(new[] { change, undo, change }.Select(static (id, index) => Row(Security, id, index, ("TargetUserName", "VPN Users"), ("MemberName", "CN=mia,DC=corp,DC=example,DC=com"), ("SubjectUserName", "adm.robin"))))
             .Actions.OrderBy(static action => action.TimeUtc).Select(static action => action.Kind));
 
     [Fact]
