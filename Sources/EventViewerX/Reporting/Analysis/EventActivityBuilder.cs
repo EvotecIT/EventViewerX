@@ -259,13 +259,20 @@ internal static partial class EventActivityBuilder {
                      static action => action.Area + "\0" + Plain(action.Target) + "\0" + action.Actor + (action.Member == null || !IsMembership(action)
                          ? string.Empty
                          // Adding thousands of members at once only needs comparing each with its own copies.
-                         : "\0" + action.Kind + "\0" + Plain(action.Member)), StringComparer.OrdinalIgnoreCase)) {
+                         : "\0" + Plain(action.Member)), StringComparer.OrdinalIgnoreCase)) {
             EventReportAction[] ordered = same.ToArray();
             for (int index = 0; index < ordered.Length; index++) {
                 EventReportAction action = ordered[index];
                 for (int later = index + 1; !absorbed.Contains(action) && later < ordered.Length && ordered[later].TimeUtc - action.TimeUtc <= SameCreation; later++) {
                     EventReportAction next = ordered[later];
-                    if (absorbed.Contains(next) || !SameObjects(action, next)) {
+                    if (!SameObjects(action, next)) {
+                        continue;
+                    }
+                    if (IsMembership(action) && next.Kind != action.Kind) {
+                        // Added, removed and added again: what follows is a change of its own.
+                        break;
+                    }
+                    if (absorbed.Contains(next)) {
                         continue;
                     }
                     if (action.Kind == EventReportActionKind.Created && next.Concern == null && next.Kind is EventReportActionKind.Created

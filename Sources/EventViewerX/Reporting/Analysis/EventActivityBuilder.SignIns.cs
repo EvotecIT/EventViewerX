@@ -7,6 +7,8 @@ namespace EventViewerX.Reporting;
 internal static partial class EventActivityBuilder {
     // A restart that took longer than this is two separate events: a shutdown, and a later start.
     private static readonly TimeSpan LongestRestart = TimeSpan.FromDays(3);
+    // Installing updates can hold the last shutdown record back.
+    private static readonly TimeSpan LongestShutdown = TimeSpan.FromHours(1);
     private static readonly TimeSpan RequestToShutdown = TimeSpan.FromMinutes(30);
     private static readonly TimeSpan StartToCrashRecord = TimeSpan.FromMinutes(10);
     private const string NoResult = "Result not recorded";
@@ -151,15 +153,14 @@ internal static partial class EventActivityBuilder {
             var pending = new PendingRestart();
             foreach ((EventReportRow row, PowerEvent kind, DateTime time) in computer.OrderBy(static item => item.Time)
                          .ThenBy(static item => item.Kind)) {
-                bool running = pending.UpUtc.HasValue;
-                bool crashRecord = kind is PowerEvent.Crashed or PowerEvent.StopError;
                 // Windows notes a crash only after it starts again, so the record belongs to the start before it.
+                bool running = pending.UpUtc.HasValue || pending.Crashed;
                 // It notes each crash once per kind of record, shortly after one another, so anything else is another crash.
-                // The same goes for the records of a start.
-                bool repeated = kind >= PowerEvent.Started && pending.Rows.Any(earlier => earlier.EventId == row.EventId
+                // The same goes for the records of a start and of a shutdown.
+                bool repeated = kind >= PowerEvent.Stopped && pending.Rows.Any(earlier => earlier.EventId == row.EventId
                     && earlier.Provider.Equals(row.Provider, StringComparison.OrdinalIgnoreCase) && EventAggregationEngine.NormalizeDateTimeUtc(earlier.TimeCreated) < time);
-                if (repeated || crashRecord && time - pending.CrashNotedUtc > StartToCrashRecord || running && !(crashRecord || kind == PowerEvent.Started) || running && time - pending.UpUtc > StartToCrashRecord
-                    || !running && pending.DownUtc.HasValue && kind is PowerEvent.Started && time - pending.DownUtc > LongestRestart) {
+                if (repeated || running && kind < PowerEvent.Started || time - pending.UpUtc > StartToCrashRecord || time - pending.CrashNotedUtc > StartToCrashRecord
+                    || !running && time - pending.DownUtc > (kind < PowerEvent.Started ? LongestShutdown : LongestRestart)) {
                     Finish(computer.Key, pending);
                     pending = new PendingRestart();
                 }

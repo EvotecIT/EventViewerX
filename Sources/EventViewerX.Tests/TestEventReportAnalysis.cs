@@ -483,6 +483,24 @@ public sealed class TestEventReportAnalysis {
         Analyze(new[] { Row(Security, 4741, 0, ("TargetUserName", "PC01$")) }).Timeline.Sum(static bucket => bucket.Other)));
 
     [Fact]
+    public void Actions_MemberAddedAgainWithinTwoSeconds_KeepsEveryChange() => Assert.Equal(
+        new[] { EventReportActionKind.MemberAdded, EventReportActionKind.MemberRemoved, EventReportActionKind.MemberAdded },
+        Analyze(new[] { 4728, 4729, 4728 }.Select(static (id, index) => Row(Security, id, index, ("TargetUserName", "VPN Users"), ("MemberName", "CN=mia,DC=corp,DC=example,DC=com"), ("SubjectUserName", "adm.robin"))))
+            .Actions.OrderBy(static action => action.TimeUtc).Select(static action => action.Kind));
+
+    [Fact]
+    public void Restarts_ShutdownsWithoutStarts_StaySeparate() {
+        const string kernel = "Microsoft-Windows-Kernel-General";
+        EventReportRestart[] restarts = Analyze(new[] {
+            Row("EventLog", 6006, 0), Row(kernel, 13, 20), Row(kernel, 13, 86_400), Row("EventLog", 6006, 172_800),
+            Row("Microsoft-Windows-Kernel-Power", 41, 518_400), Row(kernel, 13, 604_800)
+        }).Restarts.ToArray();
+
+        Assert.Equal(new[] { 1, 1, 1, 1, 2 }, restarts.Select(static item => item.Rows.Count));
+        Assert.Equal(new[] { true, false, true, true, true }, restarts.Select(static item => item.Planned));
+    }
+
+    [Fact]
     public void Restarts_TwoWithinMinutes_KeepTheirOwnStart() => Assert.Equal(new[] { 300, 0 },
         Analyze(new[] {
             Row("Microsoft-Windows-Kernel-General", 12, 0), Row("Microsoft-Windows-Kernel-Power", 41, 1),
