@@ -15,7 +15,7 @@
     <Nullable>enable</Nullable>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
-    <HtmlForgeXVersion Condition="'$(HtmlForgeXVersion)' == ''">3.8.0</HtmlForgeXVersion>
+    <HtmlForgeXVersion Condition="'$(HtmlForgeXVersion)' == ''">3.9.0</HtmlForgeXVersion>
     <IsWindows>true</IsWindows>
     <SupportedOSPlatform>windows</SupportedOSPlatform>
   </PropertyGroup>

@@ -25,11 +25,18 @@ public static partial class EventReportHtmlRenderer {
             app.Drawer(issue.Id, issue.Title, drawer => RenderIssue(drawer, issue, names[issue]));
         }
         foreach (EventReportLockout lockout in analysis.Lockouts.Take(MaximumDrawers)) {
-            app.Drawer(LockoutDrawer(lockout.Account), lockout.Account + " was locked out " + Times(lockout.Lockouts.Count), drawer => RenderLockout(drawer, lockout));
+            app.Drawer(LockoutDrawer(lockout.Account), lockout.Account + " was locked out " + Times(lockout.Lockouts.Count), drawer => {
+                // The lockouts page prints the same.
+                drawer.Print = false;
+                RenderLockout(drawer, lockout);
+            });
         }
         ActionRow[] rows = ActionRows(analysis.Actions);
         foreach (KeyValuePair<string, ActionRow[]> person in People(rows).Take(MaximumDrawers)) {
-            app.Drawer(PersonDrawer(person.Key), person.Key, drawer => RenderPerson(drawer, person.Key, person.Value));
+            app.Drawer(PersonDrawer(person.Key), person.Key, drawer => {
+                drawer.Print = false;
+                RenderPerson(drawer, person.Key, person.Value);
+            });
         }
     }
 

@@ -83,6 +83,8 @@ public static partial class EventReportHtmlRenderer {
                     }
                     group.Page(area.Id, area.Title, page => {
                         page.Icon = area.Icon;
+                        // All changes already prints every one of these.
+                        page.Print = false;
                         page.Badge = Number(count);
                         page.BadgeTone = analysis.Actions.Any(action => action.Area == area.Area && action.Concern != null) ? Tone.Warning : Tone.Muted;
                         RenderArea(page, area, analysis);
@@ -136,7 +138,8 @@ public static partial class EventReportHtmlRenderer {
             if (report.Rows.Count > 0) {
                 group.Page(EventsPage, "Events", page => {
                     page.Icon = Icons.List;
-                    page.PrintOrientation = PrintOrientation.Landscape;
+                    // The other pages print what these events mean; the full list is for filtering on screen.
+                    page.Print = false;
                     RenderEvents(page, report, analysis, names);
                 });
             }
