@@ -25,7 +25,7 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <PublishSingleFile>false</PublishSingleFile>
     <SelfContained>false</SelfContained>
-    <RuntimeFrameworkVersion Condition="'$(SelfContained)' == 'true'">10.0.15</RuntimeFrameworkVersion>
+    <RuntimeFrameworkVersion Condition="'$(SelfContained)' == 'true'">10.0.16</RuntimeFrameworkVersion>
     <InvariantGlobalization>false</InvariantGlobalization>
   </PropertyGroup>
   <ItemGroup>
@@ -42,6 +42,6 @@
     <ProjectReference Include="..\EventViewerX.Evtx\EventViewerX.Evtx.csproj" />
     <PackageReference Include="Mailozaurr" Version="3.0.5" />
     <!-- MimeKit accepts Pkcs 10.0.0, which has two fixed security advisories. -->
-    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.15" />
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.16" />
   </ItemGroup>
 </Project>
