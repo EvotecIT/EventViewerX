@@ -86,8 +86,16 @@ internal static partial class EventActivityBuilder {
     private static bool SameObjects(EventReportAction one, EventReportAction two) =>
         Compatible(one.TargetPath, two.TargetPath) && Compatible(one.TargetSid, two.TargetSid) && Compatible(one.MemberPath, two.MemberPath)
             && Compatible(one.MemberSid, two.MemberSid) && Compatible(one.AccountName, two.AccountName) && Compatible(one.MemberAccountName, two.MemberAccountName)
-            // One event writes "CORP" where another writes "corp.example.com".
-            && (one.TargetDomain?.IndexOf('.') >= 0 || two.TargetDomain?.IndexOf('.') >= 0 || Compatible(one.TargetDomain, two.TargetDomain));
+            && SameDomain(one.TargetDomain, two.TargetDomain);
+
+    // One event writes "CORP" where another writes "corp.example.com". Two different full names are two domains.
+    private static bool SameDomain(string? one, string? two) {
+        if (Compatible(one, two)) {
+            return true;
+        }
+        bool oneFull = one!.IndexOf('.') >= 0, twoFull = two!.IndexOf('.') >= 0;
+        return oneFull != twoFull && (oneFull ? one : two).Split('.').Contains(oneFull ? two : one, StringComparer.OrdinalIgnoreCase);
+    }
 
     private static bool Compatible(string? one, string? two) =>
         one == null || two == null || string.Equals(one, two, StringComparison.OrdinalIgnoreCase);

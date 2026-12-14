@@ -452,6 +452,17 @@ public sealed class TestEventReportAnalysis {
     }
 
     [Fact]
+    public void Actions_SameNameInTwoDomains_StaySeparate() => Assert.Equal(new[] { @"corp.example.com\alex", @"lab.example.com\alex" },
+        Analyze(new[] { "corp.example.com", "lab.example.com" }.Select(static (domain, index) => Row(Security, 4725, index, ("UserAffected", domain + @"\alex"), ("Who", @"CORP\adm.robin"))))
+            .Actions.Select(static action => action.TargetDomain + @"\" + action.Target).OrderBy(static name => name, StringComparer.Ordinal));
+
+    [Fact]
+    public void Actions_FullDomainNameAndItsShortName_AreOneChange() => Assert.Single(Analyze(new[] {
+        Row(Security, 4725, 0, ("UserAffected", @"corp.example.com\alex"), ("Who", @"CORP\adm.robin")),
+        Row(Security, 4725, 1, ("UserAffected", @"CORP\alex"), ("Who", @"CORP\adm.robin"))
+    }).Actions);
+
+    [Fact]
     public void Actions_AccountsWhoseNamesDifferOnlyInPunctuation_StaySeparate() => Assert.Equal(new[] { "john-smith", "john.smith" },
         Analyze(new[] { "john.smith", "john-smith" }.Select(static (name, index) => Row(Security, 4725, index, ("UserAffected", @"CORP\" + name), ("Who", @"CORP\adm.robin"))))
             .Actions.Select(static action => action.Target));
