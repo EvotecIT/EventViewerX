@@ -321,6 +321,23 @@ public sealed class TestEventReportAnalysis {
     }
 
     [Fact]
+    public void Lockouts_RecordedByTheDomainControllerAndThePdc_CountOnce() {
+        EventReportRow[] rows = { Lockout(0, "DC01"), Lockout(2, "PDC01"), Lockout(300, "DC01") };
+
+        EventReportLockout lockout = Assert.Single(Analyze(rows).Lockouts);
+
+        Assert.Equal((2, 3), (lockout.Lockouts.Count, lockout.Records.Count));
+        Assert.Equal(new[] { "DC01", "PDC01" }, lockout.RecordedOn(lockout.Lockouts[0]));
+        Assert.Equal(new[] { "DC01" }, lockout.RecordedOn(lockout.Lockouts[1]));
+
+        static EventReportRow Lockout(int second, string computer) {
+            EventReportRow row = Row(Security, 4740, second, ("UserAffected", @"CORP\mia"), ("ComputerLockoutOn", "PC022"));
+            row.SourceComputer = computer;
+            return row;
+        }
+    }
+
+    [Fact]
     public void Lockouts_IgnoreTheSameNameInAnotherDomainAndTheCallingComputer() {
         EventReportAnalysis analysis = Analyze(new[] {
             Row(Security, 4740, 0, ("UserAffected", @"PC022\mia"), ("Who", @"CORP\DC01$")),

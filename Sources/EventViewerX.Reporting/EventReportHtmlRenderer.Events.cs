@@ -41,7 +41,7 @@ public static partial class EventReportHtmlRenderer {
             .Concat(analysis.SignIns.SelectMany(static item => item.Rows))
             .Concat(analysis.ServiceTickets.SelectMany(static item => item.Rows))
             .Concat(analysis.GroupLookups.SelectMany(static item => item.Rows))
-            .Concat(analysis.Lockouts.SelectMany(static item => item.Lockouts))
+            .Concat(analysis.Lockouts.SelectMany(static item => item.Records))
             .Concat(analysis.Restarts.SelectMany(static item => item.Rows)));
         EventReportPresentationSection[] typed = report.Sections
             .Where(section => section.Rows.Count > 0 && section.Kind != EventReportSectionKind.Generic

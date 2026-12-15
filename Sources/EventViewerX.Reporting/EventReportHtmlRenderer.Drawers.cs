@@ -117,7 +117,8 @@ public static partial class EventReportHtmlRenderer {
                     EventIssueContext.Field(row, "WorkstationName", "IpAddress", "ClientAddress") is { } origin ? "Last one from " + origin : null));
                 failures = 0;
             } else if (kind == 1) {
-                history.Add((at, "Locked out", Tone.Danger, LockoutSource(row) is { } source ? "From " + source + ", recorded by " + ShortName(row.SourceComputer) : null));
+                string recorded = "recorded by " + string.Join(", ", lockout.RecordedOn(row).Select(ShortName));
+                history.Add((at, "Locked out", Tone.Danger, LockoutSource(row) is { } source ? "From " + source + ", " + recorded : char.ToUpperInvariant(recorded[0]) + recorded.Substring(1)));
             } else {
                 history.Add((at, "Unlocked", Tone.Success, EventIssueCatalog.Actor(row) is { } actor ? "By " + actor : null));
             }

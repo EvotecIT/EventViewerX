@@ -68,7 +68,7 @@ public static partial class EventReportHtmlRenderer {
                         column.RowHeader = true;
                     });
                     columns.Column("source", static item => Text(LockoutSource(item.Value.Row)), static column => column.Label = "Locked out from");
-                    columns.Column("computer", static item => Text(item.Value.Row.SourceComputer), static column => column.Label = "Recorded by");
+                    columns.Column("computer", static item => Text(string.Join(", ", item.Value.Lockout.RecordedOn(item.Value.Row))), static column => column.Label = "Recorded by");
                     columns.Column("failures", static item => item.Value.Lockout.Failures.Count, static column => column.Label = "Failed sign-ins in this report");
                     columns.Column("values", static item => Text(Recorded(item.Value.Row)), static column => Hide(column, "Recorded values"));
                 });

@@ -131,17 +131,39 @@ internal static partial class EventActivityBuilder {
         return security.Where(static row => row.EventId == 4740)
             .GroupBy(accounts.Key, StringComparer.OrdinalIgnoreCase)
             .Select(group => {
-                EventReportRow[] lockouts = group.ToArray();
+                IReadOnlyList<EventReportRow>[] lockouts = SameLockouts(group);
                 EventReportRow[] failures = related[group.Key].Where(static row => row.EventId != 4767
                     && (row.EventId != 4776 || EventIssueCatalog.IsSuccess(Field(row, "Status")) == false)).ToArray();
-                string[] sources = lockouts.Select(static row => Field(row, EventIssueCatalog.LockoutSource))
+                string[] sources = lockouts.Select(static copies => Field(copies[0], EventIssueCatalog.LockoutSource))
                     .Concat(failures.Select(static row => EventIssueCatalog.Workstation(row) ?? Field(row, "IpAddress", "ClientAddress")))
                     .OfType<string>().Select(static source => source.TrimStart('\\'))
                     .GroupBy(static source => source, StringComparer.OrdinalIgnoreCase)
                     .OrderByDescending(static source => source.Count()).Select(static source => source.Key).ToArray();
-                return new EventReportLockout(accounts.Label(lockouts[0]), lockouts, failures, related[group.Key].Where(static row => row.EventId == 4767).ToArray(), sources);
+                return new EventReportLockout(accounts.Label(lockouts[0][0]), lockouts, failures, related[group.Key].Where(static row => row.EventId == 4767).ToArray(), sources);
             })
             .OrderByDescending(static lockout => lockout.Lockouts.Count).ThenByDescending(static lockout => lockout.LastLockoutUtc).ToArray();
+    }
+
+    /// <summary>Within this time, records of one account from the same source on different computers are one lockout.</summary>
+    private static readonly TimeSpan LockoutCopies = TimeSpan.FromSeconds(5);
+
+    /// <summary>Groups the copies of each lockout: the domain controller that handled it and the PDC emulator both record it.</summary>
+    private static IReadOnlyList<EventReportRow>[] SameLockouts(IEnumerable<EventReportRow> records) {
+        var lockouts = new List<List<EventReportRow>>();
+        foreach (EventReportRow row in records) {
+            DateTime time = EventAggregationEngine.NormalizeDateTimeUtc(row.TimeCreated);
+            string? source = Field(row, EventIssueCatalog.LockoutSource)?.TrimStart('\\');
+            List<EventReportRow>? same = lockouts.LastOrDefault(copies => time - EventAggregationEngine.NormalizeDateTimeUtc(copies[0].TimeCreated) <= LockoutCopies
+                && !copies.Any(copy => copy.SourceComputer.Equals(row.SourceComputer, StringComparison.OrdinalIgnoreCase))
+                && copies.Select(static copy => Field(copy, EventIssueCatalog.LockoutSource)?.TrimStart('\\')).All(other =>
+                    other == null || source == null || other.Equals(source, StringComparison.OrdinalIgnoreCase)));
+            if (same != null) {
+                same.Add(row);
+            } else {
+                lockouts.Add(new List<EventReportRow> { row });
+            }
+        }
+        return lockouts.Select(static copies => (IReadOnlyList<EventReportRow>)copies).ToArray();
     }
 
     /// <summary>Pairs each shutdown or crash with the start that followed on the same computer.</summary>
