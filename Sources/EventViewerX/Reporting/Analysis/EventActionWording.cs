@@ -67,6 +67,26 @@ internal static class EventActionWording {
         return (string.Join(", ", added), string.Join(", ", removed));
     }
 
+    /// <summary>Reads the %%8448-style codes of event 4719. Null when none of them is known.</summary>
+    internal static (string? Changes, bool Removed) DescribeAuditPolicyChanges(string? codes) {
+        var changes = new List<string>();
+        bool removed = false;
+        foreach (string part in (codes ?? string.Empty).Split(new[] { '%', ' ', '\t', '\r', '\n', ',' }, StringSplitOptions.RemoveEmptyEntries)) {
+            string? change = part switch {
+                "8448" => "Success auditing turned off",
+                "8449" => "Success auditing turned on",
+                "8450" => "Failure auditing turned off",
+                "8451" => "Failure auditing turned on",
+                _ => null
+            };
+            if (change != null) {
+                changes.Add(change);
+                removed |= part is "8448" or "8450";
+            }
+        }
+        return (changes.Count == 0 ? null : string.Join(", ", changes), removed);
+    }
+
     internal static string? FlagConcern(string? flags) {
         if (flags == null) {
             return null;

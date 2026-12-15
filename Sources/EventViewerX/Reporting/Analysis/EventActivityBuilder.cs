@@ -145,12 +145,16 @@ internal static partial class EventActivityBuilder {
                 return Membership(New(EventReportArea.Groups, EventReportActionKind.MemberAdded), row);
             case 4729 or 4733 or 4747 or 4752 or 4757 or 4762 or 4786 or 4788:
                 return Membership(New(EventReportArea.Groups, EventReportActionKind.MemberRemoved), row);
-            case 4719:
+            case 4719: {
+                string? changes = Field(row, "AuditPolicyChanges");
+                (string? after, bool removed) = EventActionWording.DescribeAuditPolicyChanges(changes);
                 return new EventReportAction(EventReportArea.Auditing, EventReportActionKind.Changed, "Audit policy on " + ShortName(row.SourceComputer), row) {
                     Setting = Field(row, "Policy", "SubcategoryName", "SubcategoryGuid") ?? "Audit category",
-                    After = Field(row, "AuditPolicyChangesText", "AuditPolicyChangesTranslated"),
-                    Concern = "Windows may no longer record some activity."
+                    After = after ?? changes,
+                    // Turning auditing on only adds records.
+                    Concern = removed || after == null ? "Windows may no longer record some activity." : null
                 };
+            }
             case 1102:
                 return LogCleared(row);
             default:

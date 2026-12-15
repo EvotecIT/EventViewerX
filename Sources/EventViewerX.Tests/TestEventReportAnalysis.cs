@@ -452,6 +452,16 @@ public sealed class TestEventReportAnalysis {
     }
 
     [Fact]
+    public void Actions_AuditPolicyTurnedOffAndOnAgain_AreTwoChanges() {
+        EventReportAction[] changes = Analyze(new[] { "%%8448", "%%8449" }.Select(static (code, index) =>
+                Row(Security, 4719, index, ("SubcategoryGuid", "{0CCE9215-69AE-11D9-BED3-505054503030}"), ("AuditPolicyChanges", code), ("SubjectUserName", "adm.robin"))))
+            .Actions.OrderBy(static action => action.TimeUtc).ToArray();
+
+        Assert.Equal(new[] { "Success auditing turned off", "Success auditing turned on" }, changes.Select(static action => action.After));
+        Assert.Equal(new[] { true, false }, changes.Select(static action => action.Concern != null));
+    }
+
+    [Fact]
     public void Actions_SameNameInTwoDomains_StaySeparate() => Assert.Equal(new[] { @"corp.example.com\alex", @"lab.example.com\alex" },
         Analyze(new[] { "corp.example.com", "lab.example.com" }.Select(static (domain, index) => Row(Security, 4725, index, ("UserAffected", domain + @"\alex"), ("Who", @"CORP\adm.robin"))))
             .Actions.Select(static action => action.TargetDomain + @"\" + action.Target).OrderBy(static name => name, StringComparer.Ordinal));
