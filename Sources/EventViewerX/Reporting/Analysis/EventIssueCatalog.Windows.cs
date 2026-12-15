@@ -115,7 +115,7 @@ internal static partial class EventIssueCatalog {
         }).Related("EventLog", 6008).Within(TimeSpan.FromMinutes(10));
 
         yield return Problem("update-failed", "Windows Update", WindowsUpdateClient, new[] { 20 }, (events, text) => {
-            text.Title = $"{events.Subject ?? "An update"} failed to install {events.Times}{events.OnComputers}";
+            text.Title = $"{(events.Subject == null ? "An update" : Shorten(events.Subject, 90))} failed to install {events.Times}{events.OnComputers}";
             text.Severity = events.Computers.Count >= 5 || events.Count >= 10 ? EventDetectionSeverity.High : EventDetectionSeverity.Medium;
             text.Impact = "These computers stay without the fixes in this update.";
             string? code = NormalizeHex(events.Common(UpdateError));
@@ -125,7 +125,8 @@ internal static partial class EventIssueCatalog {
                 ? "Free disk space on the system drive and install the update again."
                 : "Run DISM /Online /Cleanup-Image /RestoreHealth, restart, and install the update again.");
             text.Step("If it still fails, look up the error code together with the KB number.");
-        }).GroupBy("UpdateTitle", "KB").NameBy(static title => Shorten(title, 90));
+        // Long titles of different updates often differ only in the KB number at the end.
+        }).GroupBy("UpdateTitle", "KB");
 
         yield return Problem("dcom-permission", StabilityArea, "Microsoft-Windows-DistributedCOM", new[] { 10016 }, (events, text) => {
             text.Title = $"DCOM permission warnings, logged {events.Times}{events.OnComputers}";

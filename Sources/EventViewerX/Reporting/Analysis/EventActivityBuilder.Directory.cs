@@ -97,8 +97,11 @@ internal static partial class EventActivityBuilder {
                 action.Before = action.After = null;
                 action.Concern = EventActionWording.SettingConcern(attribute, action.Area, added: true);
                 return;
-            case "accountexpires":
             case "pwdlastset":
+                action.Before = PasswordLastSet(action.Before);
+                action.After = PasswordLastSet(action.After);
+                break;
+            case "accountexpires":
             case "lockouttime":
                 action.Before = FileTime(action.Before);
                 action.After = FileTime(action.After);
@@ -128,6 +131,9 @@ internal static partial class EventActivityBuilder {
 
         string Version(uint value) => "Version " + (user && !computer ? value >> 16 : value & 0xFFFF).ToString(CultureInfo.InvariantCulture);
     }
+
+    // Zero means the password has to be changed at the next sign-in, not that it was never set.
+    private static string? PasswordLastSet(string? value) => value?.Trim() == "0" ? "Must change password at next logon" : FileTime(value);
 
     private static string? FileTime(string? value) {
         if (!long.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out long ticks)) {

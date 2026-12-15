@@ -239,11 +239,12 @@ internal static partial class EventActivityBuilder {
         internal List<EventReportRow> Rows { get; } = new();
     }
 
+    // The Event Log service writes as "EventLog" or as "Microsoft-Windows-Eventlog".
     private static PowerEvent PowerKind(EventReportRow row) => (row.Provider.ToLowerInvariant(), row.EventId) switch {
         ("user32", 1074) => PowerEvent.Requested,
-        ("microsoft-windows-kernel-general", 13) or ("eventlog", 6006) => PowerEvent.Stopped,
-        ("microsoft-windows-kernel-general", 12) or ("eventlog", 6005) => PowerEvent.Started,
-        ("microsoft-windows-kernel-power", 41) or ("eventlog", 6008) => PowerEvent.Crashed,
+        ("microsoft-windows-kernel-general", 13) or ("eventlog" or "microsoft-windows-eventlog", 6006) => PowerEvent.Stopped,
+        ("microsoft-windows-kernel-general", 12) or ("eventlog" or "microsoft-windows-eventlog", 6005) => PowerEvent.Started,
+        ("microsoft-windows-kernel-power", 41) or ("eventlog" or "microsoft-windows-eventlog", 6008) => PowerEvent.Crashed,
         ("microsoft-windows-wer-systemerrorreporting", 1001) or ("bugcheck", 1001) => PowerEvent.StopError,
         _ => PowerEvent.None
     };

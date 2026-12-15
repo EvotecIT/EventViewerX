@@ -557,6 +557,26 @@ public sealed class TestEventReportAnalysis {
             .Actions.OrderBy(static action => action.TimeUtc).Select(static action => action.Kind));
 
     [Fact]
+    public void Restarts_CrashFromTheEventlogProviderName_IsACrash() => Assert.False(Assert.Single(Analyze(new[] {
+        Row("Microsoft-Windows-Eventlog", 6008, 0)
+    }).Restarts).Planned);
+
+    [Fact]
+    public void Problems_UpdatesWhoseTitlesDifferOnlyAtTheEnd_StaySeparate() {
+        string title = "Security Update for Microsoft .NET Framework 3.5, 4.8 and 4.8.1 for Windows Server 2022 for x64 (KB" + new string('0', 30);
+        Assert.Equal(2, Analyze(new[] {
+            Row("Microsoft-Windows-WindowsUpdateClient", 20, 0, ("UpdateTitle", title + "1)")),
+            Row("Microsoft-Windows-WindowsUpdateClient", 20, 1, ("UpdateTitle", title + "2)"))
+        }).Problems.Count);
+    }
+
+    [Fact]
+    public void Actions_PasswordLastSetToZero_MeansChangeAtNextLogon() => Assert.Equal("Must change password at next logon", Assert.Single(Analyze(new[] {
+        Row(Security, 5136, 0, ("ObjectDN", "CN=Jamie Stone,OU=People,DC=corp,DC=example"), ("ObjectClass", "user"), ("AttributeLDAPDisplayName", "pwdLastSet"),
+            ("OperationType", "Value Added"), ("AttributeValue", "0"), ("Who", @"CORP\adm.robin"))
+    }).Actions).After);
+
+    [Fact]
     public void Restarts_ShutdownsWithoutStarts_StaySeparate() {
         const string kernel = "Microsoft-Windows-Kernel-General";
         EventReportRestart[] restarts = Analyze(new[] {
