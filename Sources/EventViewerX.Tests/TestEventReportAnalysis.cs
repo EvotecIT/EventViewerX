@@ -479,6 +479,12 @@ public sealed class TestEventReportAnalysis {
     }
 
     [Fact]
+    public void Actions_AccountValuesWindowsWritesAsCodes_ReadAsWords() => Assert.Equal(new[] { "Never", "Not set" },
+        Analyze(new[] { Row(Security, 4738, 0, ("UserAffected", @"CORP\kit"), ("AccountExpires", "%%1794"), ("ScriptPath", "<value not set>"),
+                ("ProfilePath", "-"), ("Who", @"CORP\adm.robin")) })
+            .Actions.Select(static action => action.After).OrderBy(static value => value, StringComparer.Ordinal));
+
+    [Fact]
     public void Actions_SameNameInTwoDomains_StaySeparate() => Assert.Equal(new[] { @"corp.example.com\alex", @"lab.example.com\alex" },
         Analyze(new[] { "corp.example.com", "lab.example.com" }.Select(static (domain, index) => Row(Security, 4725, index, ("UserAffected", domain + @"\alex"), ("Who", @"CORP\adm.robin"))))
             .Actions.Select(static action => action.TargetDomain + @"\" + action.Target).OrderBy(static name => name, StringComparer.Ordinal));

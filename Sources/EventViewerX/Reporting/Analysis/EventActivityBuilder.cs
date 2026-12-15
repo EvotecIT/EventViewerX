@@ -175,7 +175,7 @@ internal static partial class EventActivityBuilder {
             "AccountExpires", "AllowedToDelegateTo", "SidHistory", "DnsHostName", "ServicePrincipalNames"
         };
         foreach (string field in fields) {
-            if (Field(row, field) is { } value && !value.StartsWith("%%", StringComparison.Ordinal)) {
+            if (EventActionWording.AccountValue(Field(row, field)) is { } value) {
                 Add(Attribute(field), null, value, EventActionWording.SettingConcern(Attribute(field), account.Area, added: true));
             }
         }

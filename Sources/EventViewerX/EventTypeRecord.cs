@@ -130,6 +130,17 @@ public class EventTypeRecord {
             : text;
     }
 
+    // The texts msobjs.dll gives these codes in account events.
+    private static readonly Dictionary<string, string> AccountValueLookup = new(StringComparer.Ordinal) {
+        { "%%1792", "<value changed, but not displayed>" },
+        { "%%1793", "<value not set>" },
+        { "%%1794", "<never>" }
+    };
+
+    /// <summary>Replaces the %%1793-style codes of account events with the text Windows shows for them.</summary>
+    internal static string TranslateAccountValue(string value) =>
+        value != null && AccountValueLookup.TryGetValue(value.Trim(), out string? text) ? text : value!;
+
     /// <summary>Windows writes a dash for a value it didn't record.</summary>
     internal static string WithoutPlaceholder(string? value) => value?.Trim() is { } text && text != "-" ? text : string.Empty;
 }

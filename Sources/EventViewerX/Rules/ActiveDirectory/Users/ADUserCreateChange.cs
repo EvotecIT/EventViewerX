@@ -97,6 +97,17 @@ public class ADUserCreateChange : EventRuleBase {
         When = SourceEvent.TimeCreated;
 
         // let's try to translate them
+        HomeDirectory = TranslateAccountValue(HomeDirectory);
+        HomePath = TranslateAccountValue(HomePath);
+        ScriptPath = TranslateAccountValue(ScriptPath);
+        ProfilePath = TranslateAccountValue(ProfilePath);
+        UserWorkstations = TranslateAccountValue(UserWorkstations);
+        PasswordLastSet = TranslateAccountValue(PasswordLastSet);
+        AccountExpires = TranslateAccountValue(AccountExpires);
+        AllowedToDelegateTo = TranslateAccountValue(AllowedToDelegateTo);
+        UserParameters = TranslateAccountValue(UserParameters);
+        SidHistory = TranslateAccountValue(SidHistory);
+        LogonHours = TranslateAccountValue(LogonHours);
         OldUacValue = TranslateUacValue(OldUacValue);
         NewUacValue = TranslateUacValue(NewUacValue);
         // These are codes for what was turned on and off, not a value with options.

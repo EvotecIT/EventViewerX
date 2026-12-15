@@ -67,6 +67,16 @@ internal static class EventActionWording {
         return (string.Join(", ", added), string.Join(", ", removed));
     }
 
+    /// <summary>A value from an account event in plain words. Null for codes Windows writes without a meaning of their own.</summary>
+    internal static string? AccountValue(string? value) => value switch {
+        null => null,
+        "%%1792" or "<value changed, but not displayed>" => "Changed, not shown",
+        "%%1793" or "<value not set>" => "Not set",
+        "%%1794" or "<never>" => "Never",
+        _ when value.StartsWith("%%", StringComparison.Ordinal) => null,
+        _ => value
+    };
+
     /// <summary>Reads the %%8448-style codes of event 4719. Null when none of them is known.</summary>
     internal static (string? Changes, bool Removed) DescribeAuditPolicyChanges(string? codes) {
         var changes = new List<string>();
