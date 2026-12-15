@@ -324,9 +324,12 @@ public sealed class TestEventReportAnalysis {
     public void Lockouts_RecordedByTheDomainControllerAndThePdc_CountOnce() {
         EventReportRow[] rows = { Lockout(0, "DC01"), Lockout(2, "PDC01"), Lockout(300, "DC01") };
 
-        EventReportLockout lockout = Assert.Single(Analyze(rows).Lockouts);
+        EventReportAnalysis analysis = Analyze(rows);
+        EventReportLockout lockout = Assert.Single(analysis.Lockouts);
+        EventReportIssue problem = Assert.Single(analysis.Problems);
 
         Assert.Equal((2, 3), (lockout.Lockouts.Count, lockout.Records.Count));
+        Assert.Equal(("mia was locked out twice", EventDetectionSeverity.Medium), (problem.Title, problem.Severity));
         Assert.Equal(new[] { "DC01", "PDC01" }, lockout.RecordedOn(lockout.Lockouts[0]));
         Assert.Equal(new[] { "DC01" }, lockout.RecordedOn(lockout.Lockouts[1]));
 
@@ -454,6 +457,21 @@ public sealed class TestEventReportAnalysis {
 
         static EventReportRow Finding(int eventId, int second, EventDetectionSeverity severity) =>
             Row(Security, eventId, second, ("RuleId", "synthetic-rule"), ("Status", "Open"), ("Severity", severity.ToString()));
+    }
+
+    [Fact]
+    public void Findings_AfterPrivacyReduction_StillAddNoActivity() {
+        EventReport report = Report(new[] {
+            Row(Security, 4720, 0, ("RuleId", "synthetic-rule"), ("Status", "Open"), ("UserAffected", @"CORP\kit")),
+            Row(Security, 4720, 1, ("UserAffected", @"CORP\kit"))
+        });
+        report.Rows[0].Type = "DetectionFinding";
+        report.Rows[1].Type = "IncidentTimeline";
+
+        EventReportAnalysis analysis = EventReportAnalyzer.Analyze(EventReportPrivacy.Apply(report));
+
+        Assert.Empty(analysis.Actions);
+        Assert.Equal(0, analysis.Timeline.Sum(static bucket => bucket.Changes));
     }
 
     [Fact]

@@ -148,7 +148,7 @@ internal static partial class EventActivityBuilder {
     private static readonly TimeSpan LockoutCopies = TimeSpan.FromSeconds(5);
 
     /// <summary>Groups the copies of each lockout: the domain controller that handled it and the PDC emulator both record it.</summary>
-    private static IReadOnlyList<EventReportRow>[] SameLockouts(IEnumerable<EventReportRow> records) {
+    internal static IReadOnlyList<EventReportRow>[] SameLockouts(IEnumerable<EventReportRow> records) {
         var lockouts = new List<List<EventReportRow>>();
         foreach (EventReportRow row in records) {
             DateTime time = EventAggregationEngine.NormalizeDateTimeUtc(row.TimeCreated);

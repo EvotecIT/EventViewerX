@@ -252,4 +252,7 @@ public sealed class EventReportRow {
         result["When"] = TimeCreated;
         result["LevelDisplayName"] = Level;
     }
+
+    /// <summary>Rows a report derives from events, such as findings, timeline steps and metrics, rather than events themselves.</summary>
+    internal static bool IsDerived(string type) => type is "DetectionFinding" or "IncidentTimeline" or "DecisionMetric" or "EventOccurrence";
 }

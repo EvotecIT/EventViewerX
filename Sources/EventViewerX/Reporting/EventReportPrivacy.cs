@@ -59,7 +59,9 @@ public static class EventReportPrivacy {
             return new EventReportRow {
                 TimeCreated = source.TimeCreated, ReceivedTimeUtc = source.ReceivedTimeUtc,
                 ProcessedTimeUtc = source.ProcessedTimeUtc, StoredTimeUtc = source.StoredTimeUtc,
-                EventId = source.EventId, RecordId = source.RecordId, Type = "Generic",
+                EventId = source.EventId, RecordId = source.RecordId,
+                // Findings, timelines and metrics borrow an event's number; the analysis must still tell them from events.
+                Type = EventReportRow.IsDerived(source.Type) ? source.Type : "Generic",
                 Provider = source.Provider, SourceLog = source.SourceLog, SourceKind = source.SourceKind,
                 Level = source.Level, LevelValue = source.LevelValue, AuditSucceeded = source.AuditSucceeded, ProcessId = source.ProcessId, ThreadId = source.ThreadId,
                 SourceComputer = Identity(nameof(source.SourceComputer), source.SourceComputer),

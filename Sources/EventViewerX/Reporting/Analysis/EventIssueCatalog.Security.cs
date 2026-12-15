@@ -40,10 +40,12 @@ internal static partial class EventIssueCatalog {
 
         yield return Problem("account-lockout", SignInArea, Security, new[] { 4740 }, (events, text) => {
             string account = events.Subject ?? "An account";
-            text.Title = events.Count == 1 ? $"{account} was locked out" : $"{account} was locked out {events.Times}";
-            text.Severity = events.Count >= 3 ? EventDetectionSeverity.High : EventDetectionSeverity.Medium;
+            // The domain controller that handled a lockout and the PDC emulator both record it; the evidence keeps both.
+            int lockouts = EventActivityBuilder.SameLockouts(events.Rows.Reverse()).Length;
+            text.Title = lockouts == 1 ? $"{account} was locked out" : $"{account} was locked out {EventIssueContext.TimesText(lockouts)}";
+            text.Severity = lockouts >= 3 ? EventDetectionSeverity.High : EventDetectionSeverity.Medium;
             text.Impact = "The person or service using it can't sign in until the lockout ends or someone unlocks it.";
-            text.LikelyCause = events.Count > 1
+            text.LikelyCause = lockouts > 1
                 ? "Something keeps using an old password, most likely a service, scheduled task, mapped drive or phone."
                 : "Too many wrong passwords in a short time.";
             text.Fact("Locked out from", events.Summary(LockoutSource));

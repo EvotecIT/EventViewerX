@@ -97,7 +97,7 @@ public static class EventReportAnalyzer {
     }
 
     // Timeline entries repeat the observations behind findings, and metrics aren't events.
-    private static bool IsEvent(EventReportRow row) => row.Type is not ("IncidentTimeline" or "DecisionMetric" or "EventOccurrence");
+    private static bool IsEvent(EventReportRow row) => row.Type == "DetectionFinding" || !EventReportRow.IsDerived(row.Type);
 
     private static void Add(Dictionary<string, KnownGroup> groups, string key, EventIssueDefinition definition, string? subject,
         EventReportRow row, bool related) {

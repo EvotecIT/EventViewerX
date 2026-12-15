@@ -20,10 +20,13 @@ internal sealed class EventIssueContext {
     internal int Count => Rows.Count;
 
     /// <summary>"26 times", "once".</summary>
-    internal string Times => Count switch {
+    internal string Times => TimesText(Count);
+
+    /// <summary>"26 times", "once".</summary>
+    internal static string TimesText(int count) => count switch {
         1 => "once",
         2 => "twice",
-        _ => Number(Count) + " times"
+        _ => Number(count) + " times"
     };
 
     /// <summary>" on PC01" or " on 3 computers"; empty when the events name no computer.</summary>
