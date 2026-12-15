@@ -57,8 +57,9 @@ unknown; they are not converted into an RC4 or AES conclusion.
 KDCsvc System events 201 through 209 are available as one bounded event family:
 
 ```powershell
+$targets = Get-EVXTarget -ActiveDirectory CurrentDomain
 Get-EVXEvent -Type KerberosKdcRc4Audit `
-    -ActiveDirectory CurrentDomain `
+    -MachineName $targets.Targets.ComputerName `
     -TimePeriod Last7Days
 ```
 
@@ -165,7 +166,7 @@ For stored history, use `Measure-EVXEvent -FromStore`. EventViewerX selects SQLi
 ```powershell
 Show-EVXEvent -Type GroupPolicyDirectoryAudit `
     -ContextStorePath C:\ProgramData\EventViewerX\context.db `
-    -TimePeriod Last30Days `
+    -TimePeriod PastMonth `
     -HtmlPath .\GroupPolicy-Audit.html `
     -ExcelPath .\GroupPolicy-Audit.xlsx
 ```

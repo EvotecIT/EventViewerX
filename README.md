@@ -255,7 +255,7 @@ Get-EVXEvent -Preset AuthenticationHealth -TimePeriod Last24Hours
 # Preserve event-derived GPO name history without scanning AD or SYSVOL.
 Show-EVXEvent -Type GroupPolicyDirectoryAudit `
     -ContextStorePath C:\ProgramData\EventViewerX\context.db `
-    -TimePeriod Last30Days -HtmlPath .\GroupPolicy-Audit.html
+    -TimePeriod PastMonth -HtmlPath .\GroupPolicy-Audit.html
 
 # Build a bounded daily trend and render it through the normal report surface.
 Get-EVXEvent -Preset AuthenticationHealth -TimePeriod Last7Days |

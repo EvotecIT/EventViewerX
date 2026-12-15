@@ -17830,7 +17830,7 @@ Strict is lossless and rejects categories without exact native selectors.</maml:
     <command:examples>
       <command:example>
         <maml:title>Create a reusable typed failed-logon filter</maml:title>
-        <dev:code>$filter = New-EVXFilter -EventId 4625 -TimePeriod LastDay</dev:code>
+        <dev:code>$filter = New-EVXFilter -EventId 4625 -TimePeriod Last24Hours</dev:code>
         <dev:remarks>
           <maml:para>Returns an EventFilter rather than opaque query text.</maml:para>
         </dev:remarks>

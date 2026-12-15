@@ -50,7 +50,7 @@ The default output is EventViewerX.EventFilter for native event metadata. Supply
 
 ### EXAMPLE 1
 ```powershell
-$filter = New-EVXFilter -EventId 4625 -TimePeriod LastDay
+$filter = New-EVXFilter -EventId 4625 -TimePeriod Last24Hours
 ```
 
 Returns an EventFilter rather than opaque query text.
