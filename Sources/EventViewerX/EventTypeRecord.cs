@@ -68,31 +68,6 @@ public class EventTypeRecord {
     /// <summary>Rendered source-event message.</summary>
     public string Message => SourceEvent.Message;
 
-    private static readonly Dictionary<int, string> uacFlags = new() {
-        { 0x0001, "SCRIPT" },
-        { 0x0002, "ACCOUNTDISABLE" },
-        { 0x0008, "HOMEDIR_REQUIRED" },
-        { 0x0010, "LOCKOUT" },
-        { 0x0020, "PASSWD_NOTREQD" },
-        { 0x0040, "PASSWD_CANT_CHANGE" },
-        { 0x0080, "ENCRYPTED_TEXT_PWD_ALLOWED" },
-        { 0x0100, "TEMP_DUPLICATE_ACCOUNT" },
-        { 0x0200, "NORMAL_ACCOUNT" },
-        { 0x0800, "INTERDOMAIN_TRUST_ACCOUNT" },
-        { 0x1000, "WORKSTATION_TRUST_ACCOUNT" },
-        { 0x2000, "SERVER_TRUST_ACCOUNT" },
-        { 0x10000, "DONT_EXPIRE_PASSWORD" },
-        { 0x20000, "MNS_LOGON_ACCOUNT" },
-        { 0x40000, "SMARTCARD_REQUIRED" },
-        { 0x80000, "TRUSTED_FOR_DELEGATION" },
-        { 0x100000, "NOT_DELEGATED" },
-        { 0x200000, "USE_DES_KEY_ONLY" },
-        { 0x400000, "DONT_REQ_PREAUTH" },
-        { 0x800000, "PASSWORD_EXPIRED" },
-        { 0x1000000, "TRUSTED_TO_AUTH_FOR_DELEGATION" },
-        { 0x04000000, "PARTIAL_SECRETS_ACCOUNT" }
-    };
-
     private static readonly Dictionary<string, string> OperationTypeLookup = new() {
         { "%%14674", "Value Added" },
         { "%%14675", "Value Deleted" },
@@ -147,20 +122,25 @@ public class EventTypeRecord {
         return currentValue;
     }
 
-    internal static string TranslateUacValue(string hexValue) {
-        if (hexValue == null || hexValue.Trim() == "-") {
-            return "";
-        }
-
-        var uacValue = int.Parse(hexValue, NumberStyles.HexNumber, CultureInfo.InvariantCulture);
-
-        var translatedFlags = new List<string>();
-        foreach (var flag in uacFlags) {
-            if ((uacValue & flag.Key) != 0) {
-                translatedFlags.Add(flag.Value);
-            }
-        }
-
-        return string.Join(", ", translatedFlags);
+    /// <summary>Names the account options in a value such as "0x15". Text that isn't such a value stays as it is.</summary>
+    internal static string TranslateUacValue(string value) {
+        string text = WithoutPlaceholder(value);
+        return UserAccountControlValueNormalizer.TryParse(text, out long mask)
+            ? string.Join(", ", UserAccountControlValueNormalizer.AccountDatabaseFlags.Where(flag => (mask & flag.Key) != 0).Select(static flag => flag.Value))
+            : text;
     }
+
+    // The texts msobjs.dll gives these codes in account events.
+    private static readonly Dictionary<string, string> AccountValueLookup = new(StringComparer.Ordinal) {
+        { "%%1792", "<value changed, but not displayed>" },
+        { "%%1793", "<value not set>" },
+        { "%%1794", "<never>" }
+    };
+
+    /// <summary>Replaces the %%1793-style codes of account events with the text Windows shows for them.</summary>
+    internal static string TranslateAccountValue(string value) =>
+        value != null && AccountValueLookup.TryGetValue(value.Trim(), out string? text) ? text : value!;
+
+    /// <summary>Windows writes a dash for a value it didn't record.</summary>
+    internal static string WithoutPlaceholder(string? value) => value?.Trim() is { } text && text != "-" ? text : string.Empty;
 }

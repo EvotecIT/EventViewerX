@@ -383,6 +383,7 @@ internal static class EventReportProjectionFactory {
             CollectorComputer = source.CollectorComputer,
             Level = source.LevelDisplayName,
             LevelValue = source.Level,
+            AuditSucceeded = AuditOutcome(source.Keywords),
             ActivityId = source.ActivityId,
             RelatedActivityId = source.RelatedActivityId,
             ProcessId = source.ProcessId,
@@ -393,6 +394,11 @@ internal static class EventReportProjectionFactory {
         EventValueNormalizationEngine.Populate(row);
         return row;
     }
+
+    private static bool? AuditOutcome(long? keywords) =>
+        (keywords & (long)Keywords.AuditFailure) is > 0 ? false
+        : (keywords & (long)Keywords.AuditSuccess) is > 0 ? true
+        : null;
 
     private static TypedProjectionPlan BuildPlan(
 #if NET8_0_OR_GREATER

@@ -15,32 +15,32 @@ Typed and custom definitions render only their domain fields. Composite types ke
 ## SYNTAX
 ### Input (Default)
 ```powershell
-Show-EVXEvent -InputObject <Object> [-Title <string>] [-HtmlPath <string>] [-DrawerPlacement <MonitoringRecordDrawerPlacement>] [-ExcelPath <string>] [-CsvPath <string>] [-StorePath <string>] [-EmailPackage] [-Privacy <EventReportPrivacyOptions>] [-PseudonymizationKey <byte[]>] [-Open] [-PassThru] [-DuplicateMode <EventDuplicateMode>] [-OccurrenceWindow <timespan>] [-MaximumOccurrenceObservations <int>] [-MaximumOccurrenceGroups <int>] [<CommonParameters>]
+Show-EVXEvent -InputObject <Object> [-Title <string>] [-HtmlPath <string>] [-ExcelPath <string>] [-CsvPath <string>] [-StorePath <string>] [-EmailPackage] [-Privacy <EventReportPrivacyOptions>] [-PseudonymizationKey <byte[]>] [-Open] [-PassThru] [-DuplicateMode <EventDuplicateMode>] [-OccurrenceWindow <timespan>] [-MaximumOccurrenceObservations <int>] [-MaximumOccurrenceGroups <int>] [<CommonParameters>]
 ```
 
 ### Type
 ```powershell
-Show-EVXEvent [-Type] <EventType[]> [-Path <string[]>] [-Where <Object>] [-EventRecordId <long[]>] [-MachineName <string[]>] [-Collector <string[]>] [-StartTime <DateTime>] [-EndTime <DateTime>] [-TimePeriod <TimePeriod>] [-MaxEvents <long>] [-MaxEventsScanned <long>] [-MaxConcurrency <int>] [-Oldest] [-ResolveDns] [-ContextStorePath <string>] [-ContextAuthorization <string>] [-Credential <pscredential>] [-Authentication <EventLogAuthentication>] [-Title <string>] [-HtmlPath <string>] [-DrawerPlacement <MonitoringRecordDrawerPlacement>] [-ExcelPath <string>] [-CsvPath <string>] [-StorePath <string>] [-EmailPackage] [-Privacy <EventReportPrivacyOptions>] [-PseudonymizationKey <byte[]>] [-Open] [-PassThru] [-DuplicateMode <EventDuplicateMode>] [-OccurrenceWindow <timespan>] [-MaximumOccurrenceObservations <int>] [-MaximumOccurrenceGroups <int>] [<CommonParameters>]
+Show-EVXEvent [-Type] <EventType[]> [-Path <string[]>] [-Where <Object>] [-EventRecordId <long[]>] [-MachineName <string[]>] [-Collector <string[]>] [-StartTime <DateTime>] [-EndTime <DateTime>] [-TimePeriod <TimePeriod>] [-MaxEvents <long>] [-MaxEventsScanned <long>] [-MaxConcurrency <int>] [-Oldest] [-ResolveDns] [-ContextStorePath <string>] [-ContextAuthorization <string>] [-Credential <pscredential>] [-Authentication <EventLogAuthentication>] [-Title <string>] [-HtmlPath <string>] [-ExcelPath <string>] [-CsvPath <string>] [-StorePath <string>] [-EmailPackage] [-Privacy <EventReportPrivacyOptions>] [-PseudonymizationKey <byte[]>] [-Open] [-PassThru] [-DuplicateMode <EventDuplicateMode>] [-OccurrenceWindow <timespan>] [-MaximumOccurrenceObservations <int>] [-MaximumOccurrenceGroups <int>] [<CommonParameters>]
 ```
 
 ### Store
 ```powershell
-Show-EVXEvent [-FromStore] <string> [-Type <EventType[]>] [-LogName <string>] [-Definition <Object>] [-Where <Object>] [-EventId <int[]>] [-EventRecordId <long[]>] [-SourceComputer <string[]>] [-ProviderName <string[]>] [-StartTime <DateTime>] [-EndTime <DateTime>] [-TimePeriod <TimePeriod>] [-MaxEvents <long>] [-MaxEventsScanned <long>] [-Oldest] [-SummaryPeriod <EventStoreSummaryPeriod>] [-Title <string>] [-HtmlPath <string>] [-DrawerPlacement <MonitoringRecordDrawerPlacement>] [-ExcelPath <string>] [-CsvPath <string>] [-StorePath <string>] [-EmailPackage] [-Privacy <EventReportPrivacyOptions>] [-PseudonymizationKey <byte[]>] [-Open] [-PassThru] [-DuplicateMode <EventDuplicateMode>] [-OccurrenceWindow <timespan>] [-MaximumOccurrenceObservations <int>] [-MaximumOccurrenceGroups <int>] [<CommonParameters>]
+Show-EVXEvent [-FromStore] <string> [-Type <EventType[]>] [-LogName <string>] [-Definition <Object>] [-Where <Object>] [-EventId <int[]>] [-EventRecordId <long[]>] [-SourceComputer <string[]>] [-ProviderName <string[]>] [-StartTime <DateTime>] [-EndTime <DateTime>] [-TimePeriod <TimePeriod>] [-MaxEvents <long>] [-MaxEventsScanned <long>] [-Oldest] [-SummaryPeriod <EventStoreSummaryPeriod>] [-Title <string>] [-HtmlPath <string>] [-ExcelPath <string>] [-CsvPath <string>] [-StorePath <string>] [-EmailPackage] [-Privacy <EventReportPrivacyOptions>] [-PseudonymizationKey <byte[]>] [-Open] [-PassThru] [-DuplicateMode <EventDuplicateMode>] [-OccurrenceWindow <timespan>] [-MaximumOccurrenceObservations <int>] [-MaximumOccurrenceGroups <int>] [<CommonParameters>]
 ```
 
 ### Log
 ```powershell
-Show-EVXEvent [-LogName] <string> [-EventId <int[]>] [-EventRecordId <long[]>] [-MachineName <string[]>] [-StartTime <DateTime>] [-EndTime <DateTime>] [-TimePeriod <TimePeriod>] [-MaxEvents <long>] [-MaxConcurrency <int>] [-Oldest] [-Credential <pscredential>] [-Authentication <EventLogAuthentication>] [-Title <string>] [-HtmlPath <string>] [-DrawerPlacement <MonitoringRecordDrawerPlacement>] [-ExcelPath <string>] [-CsvPath <string>] [-StorePath <string>] [-EmailPackage] [-Privacy <EventReportPrivacyOptions>] [-PseudonymizationKey <byte[]>] [-Open] [-PassThru] [-DuplicateMode <EventDuplicateMode>] [-OccurrenceWindow <timespan>] [-MaximumOccurrenceObservations <int>] [-MaximumOccurrenceGroups <int>] [<CommonParameters>]
+Show-EVXEvent [-LogName] <string> [-EventId <int[]>] [-EventRecordId <long[]>] [-MachineName <string[]>] [-StartTime <DateTime>] [-EndTime <DateTime>] [-TimePeriod <TimePeriod>] [-MaxEvents <long>] [-MaxConcurrency <int>] [-Oldest] [-Credential <pscredential>] [-Authentication <EventLogAuthentication>] [-Title <string>] [-HtmlPath <string>] [-ExcelPath <string>] [-CsvPath <string>] [-StorePath <string>] [-EmailPackage] [-Privacy <EventReportPrivacyOptions>] [-PseudonymizationKey <byte[]>] [-Open] [-PassThru] [-DuplicateMode <EventDuplicateMode>] [-OccurrenceWindow <timespan>] [-MaximumOccurrenceObservations <int>] [-MaximumOccurrenceGroups <int>] [<CommonParameters>]
 ```
 
 ### Path
 ```powershell
-Show-EVXEvent [-Path] <string[]> [-EventId <int[]>] [-EventRecordId <long[]>] [-StartTime <DateTime>] [-EndTime <DateTime>] [-TimePeriod <TimePeriod>] [-MaxEvents <long>] [-MaxConcurrency <int>] [-Oldest] [-Title <string>] [-HtmlPath <string>] [-DrawerPlacement <MonitoringRecordDrawerPlacement>] [-ExcelPath <string>] [-CsvPath <string>] [-StorePath <string>] [-EmailPackage] [-Privacy <EventReportPrivacyOptions>] [-PseudonymizationKey <byte[]>] [-Open] [-PassThru] [-DuplicateMode <EventDuplicateMode>] [-OccurrenceWindow <timespan>] [-MaximumOccurrenceObservations <int>] [-MaximumOccurrenceGroups <int>] [<CommonParameters>]
+Show-EVXEvent [-Path] <string[]> [-EventId <int[]>] [-EventRecordId <long[]>] [-StartTime <DateTime>] [-EndTime <DateTime>] [-TimePeriod <TimePeriod>] [-MaxEvents <long>] [-MaxConcurrency <int>] [-Oldest] [-Title <string>] [-HtmlPath <string>] [-ExcelPath <string>] [-CsvPath <string>] [-StorePath <string>] [-EmailPackage] [-Privacy <EventReportPrivacyOptions>] [-PseudonymizationKey <byte[]>] [-Open] [-PassThru] [-DuplicateMode <EventDuplicateMode>] [-OccurrenceWindow <timespan>] [-MaximumOccurrenceObservations <int>] [-MaximumOccurrenceGroups <int>] [<CommonParameters>]
 ```
 
 ### Definition
 ```powershell
-Show-EVXEvent [-Definition] <Object> [-Path <string[]>] [-Where <Object>] [-EventRecordId <long[]>] [-MachineName <string[]>] [-Collector <string[]>] [-StartTime <DateTime>] [-EndTime <DateTime>] [-TimePeriod <TimePeriod>] [-MaxEvents <long>] [-MaxEventsScanned <long>] [-MaxConcurrency <int>] [-Oldest] [-Credential <pscredential>] [-Authentication <EventLogAuthentication>] [-Title <string>] [-HtmlPath <string>] [-DrawerPlacement <MonitoringRecordDrawerPlacement>] [-ExcelPath <string>] [-CsvPath <string>] [-StorePath <string>] [-EmailPackage] [-Privacy <EventReportPrivacyOptions>] [-PseudonymizationKey <byte[]>] [-Open] [-PassThru] [-DuplicateMode <EventDuplicateMode>] [-OccurrenceWindow <timespan>] [-MaximumOccurrenceObservations <int>] [-MaximumOccurrenceGroups <int>] [<CommonParameters>]
+Show-EVXEvent [-Definition] <Object> [-Path <string[]>] [-Where <Object>] [-EventRecordId <long[]>] [-MachineName <string[]>] [-Collector <string[]>] [-StartTime <DateTime>] [-EndTime <DateTime>] [-TimePeriod <TimePeriod>] [-MaxEvents <long>] [-MaxEventsScanned <long>] [-MaxConcurrency <int>] [-Oldest] [-Credential <pscredential>] [-Authentication <EventLogAuthentication>] [-Title <string>] [-HtmlPath <string>] [-ExcelPath <string>] [-CsvPath <string>] [-StorePath <string>] [-EmailPackage] [-Privacy <EventReportPrivacyOptions>] [-PseudonymizationKey <byte[]>] [-Open] [-PassThru] [-DuplicateMode <EventDuplicateMode>] [-OccurrenceWindow <timespan>] [-MaximumOccurrenceObservations <int>] [-MaximumOccurrenceGroups <int>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -183,22 +183,6 @@ Possible values:
 
 Required: False
 Position: 0
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -DrawerPlacement
-Preferred location of the selected-record drawer in interactive HTML output.
-
-```yaml
-Type: MonitoringRecordDrawerPlacement
-Parameter Sets: Input, Type, Store, Log, Path, Definition
-Aliases: None
-Possible values: Auto, Top, Right
-
-Required: False
-Position: named
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False

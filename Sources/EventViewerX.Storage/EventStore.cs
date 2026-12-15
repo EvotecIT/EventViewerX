@@ -48,6 +48,7 @@ public sealed partial class EventStore {
                 "SELECT schema_version FROM evx_store_metadata WHERE singleton_id = 1;"));
             EnsureActivityMetadataSchema(session);
             EnsureExecutionMetadataSchema(session);
+            EnsureAuditMetadataSchema(session);
             EnsureEventIdentitySchema(session);
             EnsureCheckpointIdentitySchema(session);
             EnsureFindingSchema(session);
@@ -164,6 +165,19 @@ public sealed partial class EventStore {
             }
             if (!columns.Contains("thread_id", StringComparer.OrdinalIgnoreCase)) {
                 transaction.ExecuteNonQuery("ALTER TABLE evx_events ADD COLUMN thread_id INTEGER NULL;");
+            }
+        });
+    }
+
+    private static void EnsureAuditMetadataSchema(SQLiteSession session) {
+        session.RunInTransaction(transaction => {
+            transaction.ExecuteNonQuery(
+                "UPDATE evx_store_metadata SET schema_version = schema_version WHERE singleton_id = 1;");
+            IReadOnlyList<string> columns = transaction.QueryAsList(
+                "PRAGMA table_info(evx_events);",
+                static record => record.GetString(1));
+            if (!columns.Contains("audit_succeeded", StringComparer.OrdinalIgnoreCase)) {
+                transaction.ExecuteNonQuery("ALTER TABLE evx_events ADD COLUMN audit_succeeded INTEGER NULL;");
             }
         });
     }
@@ -321,6 +335,7 @@ CREATE TABLE IF NOT EXISTS evx_events (
     related_activity_id TEXT NULL,
     process_id INTEGER NULL,
     thread_id INTEGER NULL,
+    audit_succeeded INTEGER NULL,
     message TEXT NOT NULL,
     values_json TEXT NOT NULL,
     received_time_utc TEXT NULL,

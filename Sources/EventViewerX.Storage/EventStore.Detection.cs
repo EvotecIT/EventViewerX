@@ -169,7 +169,11 @@ public sealed partial class EventStore {
             row.LevelValue,
             task: null,
             opcode: null,
-            keywords: null,
+            row.AuditSucceeded switch {
+                true => (long)Keywords.AuditSuccess,
+                false => (long)Keywords.AuditFailure,
+                _ => null
+            },
             row.TimeCreated.ToUniversalTime(),
             row.RecordId,
             row.ActivityId,

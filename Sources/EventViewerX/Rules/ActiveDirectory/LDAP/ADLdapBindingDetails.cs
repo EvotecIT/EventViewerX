@@ -71,7 +71,7 @@ public class ADLdapBindingDetails : EventRuleBase {
         };
     }
 
-    private static (string ip, int? port) ParseEndpoint(string endpoint)
+    internal static (string ip, int? port) ParseEndpoint(string endpoint)
     {
         if (string.IsNullOrWhiteSpace(endpoint)) return (string.Empty, null);
         // Expect formats like "192.168.1.10:389" or "[::1]:389"

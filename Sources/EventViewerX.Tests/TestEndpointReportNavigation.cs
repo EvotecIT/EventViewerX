@@ -1,5 +1,4 @@
 using EventViewerX.Reporting;
-using System.Text.RegularExpressions;
 using Xunit;
 
 namespace EventViewerX.Tests;
@@ -13,19 +12,16 @@ public sealed class TestEndpointReportNavigation {
             Findings = new[] { new EventDiagnosticFinding { Title = "Installation failed", EvidenceIdentities = new[] { "log-id", "identity-id", "unavailable-artifact" } } }
         };
 
-        string html = EventEndpointHtmlRenderer.Render(analysis);
-        Assert.Contains("data-hfx-monitoring-record-link=\"evidence-log-id\"", html);
-        Assert.Contains("installer.log: lines 7-9, bytes 120-240", html);
-        Assert.Contains("data-hfx-monitoring-record-link=\"artifact-identity-id\"", html);
-        Assert.Contains("SHA-256: unavailable-artifact", html);
-        Assert.DoesNotContain("data-hfx-monitoring-record-link=\"artifact-unavailable-artifact\"", html);
+        string html = ReportHtml.Expand(EventEndpointHtmlRenderer.Render(analysis));
+        Assert.Contains("href=\"" + HtmlForgeX.DatasetView.RecordTarget("evx-evidence", "log-id") + "\"", html);
+        Assert.Contains("installer.log, lines 7-9", html);
+        Assert.Contains("120-240", html);
+        Assert.Contains("href=\"#identity-0\"", html);
+        Assert.Contains("SHA-256 unavailable-artifact", html);
         foreach (string raw in new[] { "private-log-message", "private-log-frame", "private-tenant-value" }) {
             Assert.DoesNotContain(raw, html);
-            Assert.Contains(raw, EventEndpointHtmlRenderer.Render(analysis, includeSensitiveEvidence: true));
+            Assert.Contains(raw, ReportHtml.Expand(EventEndpointHtmlRenderer.Render(analysis, includeSensitiveEvidence: true)));
         }
-        string sensitive = EventEndpointHtmlRenderer.Render(analysis, includeSensitiveEvidence: true);
-        Match preset = Regex.Match(sensitive, "data-hfx-monitoring-column-group=\"All evidence\" data-hfx-monitoring-column-state=\"([^\"]*)\"");
-        Assert.Contains("message", preset.Groups[1].Value.Split(','));
     }
 
     [Fact]
@@ -40,14 +36,11 @@ public sealed class TestEndpointReportNavigation {
             Findings = new[] { new EventDiagnosticFinding { EvidenceIdentities = new[] { "shared-id" } } }
         };
 
-        string html = EventEndpointHtmlRenderer.Render(analysis);
-        Assert.Contains("data-hfx-monitoring-record-link=\"artifact-shared-id\"", html);
-        Assert.Single(Regex.Matches(html, "data-hfx-monitoring-record-row=\"artifact-shared-id\""));
-        Assert.Contains("SYSTEM, User", html);
-        Assert.Contains(first.ToString("O"), html);
-        Assert.Contains(second.ToString("O"), html);
-        Assert.Contains("SYSTEM at " + first.ToString("O"), html);
-        Assert.Contains("SYSTEM at " + second.ToString("O"), html);
-        Assert.Contains("User at " + second.ToString("O"), html);
+        string html = ReportHtml.Expand(EventEndpointHtmlRenderer.Render(analysis));
+        Assert.Contains("href=\"#identity-0\"", html);
+        Assert.DoesNotContain("identity-1", html);
+        Assert.Contains("SYSTEM, 9 Oct 2026, 10:00 UTC", html);
+        Assert.Contains("SYSTEM, 9 Oct 2026, 10:05 UTC", html);
+        Assert.Contains("User, 9 Oct 2026, 10:05 UTC", html);
     }
 }

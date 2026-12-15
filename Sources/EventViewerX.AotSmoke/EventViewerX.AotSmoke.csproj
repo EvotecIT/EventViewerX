@@ -27,6 +27,7 @@
     <ProjectReference Include="..\EventViewerX.Evtx\EventViewerX.Evtx.csproj" />
     <ProjectReference Include="..\EventViewerX.Reporting\EventViewerX.Reporting.csproj" />
     <ProjectReference Include="..\EventViewerX.Storage\EventViewerX.Storage.csproj" />
+    <Compile Include="..\EventViewerX.Tests\ReportHtml.cs" Link="ReportHtml.cs" />
     <None Include="..\..\Tests\Logs\NamedFilterExamples.evtx" Link="Fixtures\NamedFilterExamples.evtx"
           CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <None Include="..\..\Tests\Fixtures\NativeCompatibility\*.json" Link="Fixtures\%(Filename)%(Extension)"

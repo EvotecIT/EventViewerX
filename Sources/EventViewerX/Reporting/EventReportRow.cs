@@ -52,6 +52,8 @@ public sealed class EventReportRow {
     public string Level { get; set; } = string.Empty;
     /// <summary>Numeric Windows event level used by exact predicates.</summary>
     public byte? LevelValue { get; set; }
+    /// <summary>Whether Windows audited a success or a failure; null when the event isn't an audit record or its outcome isn't known.</summary>
+    public bool? AuditSucceeded { get; set; }
     /// <summary>Windows system activity identifier used for same-producer causal grouping.</summary>
     public Guid? ActivityId { get; set; }
     /// <summary>Windows system related-activity identifier used for same-producer causal grouping.</summary>
@@ -64,6 +66,12 @@ public sealed class EventReportRow {
     public string Message { get; set; } = string.Empty;
     /// <summary>Type-specific projected values.</summary>
     public IReadOnlyDictionary<string, object?> Values { get; set; } = new Dictionary<string, object?>();
+
+    /// <summary>The event itself: the one an occurrence row stands for, otherwise this row.</summary>
+    internal EventReportRow Event => Represented ?? this;
+
+    /// <summary>The original event behind an occurrence row, whose own values only describe the grouping.</summary>
+    internal EventReportRow? Represented { get; set; }
 
     /// <summary>
     /// Deterministic canonical views of type-specific values. Raw evidence remains in <see cref="Values"/>.
@@ -90,6 +98,7 @@ public sealed class EventReportRow {
             [nameof(CollectorComputer)] = CollectorComputer,
             [nameof(Level)] = Level,
             [nameof(LevelValue)] = LevelValue,
+            [nameof(AuditSucceeded)] = AuditSucceeded,
             [nameof(ActivityId)] = ActivityId,
             [nameof(RelatedActivityId)] = RelatedActivityId,
             [nameof(ProcessId)] = ProcessId,
@@ -243,4 +252,7 @@ public sealed class EventReportRow {
         result["When"] = TimeCreated;
         result["LevelDisplayName"] = Level;
     }
+
+    /// <summary>Rows a report derives from events, such as findings, timeline steps and metrics, rather than events themselves.</summary>
+    internal static bool IsDerived(string type) => type is "DetectionFinding" or "IncidentTimeline" or "DecisionMetric" or "EventOccurrence";
 }

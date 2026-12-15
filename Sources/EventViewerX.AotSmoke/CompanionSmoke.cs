@@ -6,6 +6,7 @@ using EventViewerX.Evtx;
 using EventViewerX.Reporting;
 using EventViewerX.Sigma;
 using EventViewerX.Storage;
+using EventViewerX.Tests;
 
 internal static class CompanionSmoke {
     internal static async Task RunAsync(EventReport report, EventObservation observation) {
@@ -37,10 +38,10 @@ internal static class CompanionSmoke {
                     throw new InvalidOperationException("The native CSV bundle lost its sections.");
                 }
             }
-            string html = EventReportHtmlRenderer.Render(report);
+            string html = ReportHtml.Expand(EventReportHtmlRenderer.Render(report));
             EventEmailPackage email = await EventReportEmailRenderer.RenderAsync(report);
             if (!html.Contains("0x0000000a", StringComparison.Ordinal) ||
-                !email.Html.Contains("0x0000000a", StringComparison.Ordinal)) {
+                !email.PlainText.Contains("IRQL_NOT_LESS_OR_EQUAL", StringComparison.Ordinal)) {
                 throw new InvalidOperationException("The native report renderers lost typed bugcheck values.");
             }
 

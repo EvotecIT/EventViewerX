@@ -18,12 +18,31 @@ internal sealed class UserAccountControlValueNormalizer : IEventValueNormalizer 
         new(0x04000000, "PARTIAL_SECRETS_ACCOUNT")
     };
 
+    /// <summary>
+    /// The account database numbers the options in its events in its own way. Bit 0 is also audit code %%2080 (on) or %%2048 (off), bit 1 the next, and so on.
+    /// </summary>
+    internal static readonly KeyValuePair<long, string>[] AccountDatabaseFlags = {
+        new(0x0001, "ACCOUNTDISABLE"), new(0x0002, "HOMEDIR_REQUIRED"),
+        new(0x0004, "PASSWD_NOTREQD"), new(0x0008, "TEMP_DUPLICATE_ACCOUNT"),
+        new(0x0010, "NORMAL_ACCOUNT"), new(0x0020, "MNS_LOGON_ACCOUNT"),
+        new(0x0040, "INTERDOMAIN_TRUST_ACCOUNT"), new(0x0080, "WORKSTATION_TRUST_ACCOUNT"),
+        new(0x0100, "SERVER_TRUST_ACCOUNT"), new(0x0200, "DONT_EXPIRE_PASSWORD"),
+        new(0x0400, "LOCKOUT"), new(0x0800, "ENCRYPTED_TEXT_PWD_ALLOWED"),
+        new(0x1000, "SMARTCARD_REQUIRED"), new(0x2000, "TRUSTED_FOR_DELEGATION"),
+        new(0x4000, "NOT_DELEGATED"), new(0x8000, "USE_DES_KEY_ONLY"),
+        new(0x10000, "DONT_REQ_PREAUTH"), new(0x20000, "PASSWORD_EXPIRED"),
+        new(0x40000, "TRUSTED_TO_AUTH_FOR_DELEGATION"), new(0x80000, "NO_AUTH_DATA_REQUIRED"),
+        new(0x100000, "PARTIAL_SECRETS_ACCOUNT")
+    };
+
     public string Name => "user-account-control";
 
-    public int Version => 3;
+    public int Version => 4;
 
     public bool CanNormalize(EventValueContext context) =>
-        context.FieldName.IndexOf("UserAccountControl", StringComparison.OrdinalIgnoreCase) >= 0 ||
+        context.FieldName.IndexOf("UserAccountControl", StringComparison.OrdinalIgnoreCase) >= 0 || IsAccountDatabaseValue(context);
+
+    private static bool IsAccountDatabaseValue(EventValueContext context) =>
         string.Equals(context.FieldName, "UacValue", StringComparison.OrdinalIgnoreCase) ||
         string.Equals(context.FieldName, "OldUacValue", StringComparison.OrdinalIgnoreCase) ||
         string.Equals(context.FieldName, "NewUacValue", StringComparison.OrdinalIgnoreCase);
@@ -71,10 +90,11 @@ internal sealed class UserAccountControlValueNormalizer : IEventValueNormalizer 
                 EventNormalizationOutcome.Malformed,
                 warnings: new[] { $"UserAccountControl value '{raw}' is not a supported decimal or hexadecimal mask." });
         }
-        string[] selected = Flags.Where(flag => (mask & flag.Key) != 0)
+        KeyValuePair<long, string>[] flags = IsAccountDatabaseValue(context) ? AccountDatabaseFlags : Flags;
+        string[] selected = flags.Where(flag => (mask & flag.Key) != 0)
             .Select(static flag => flag.Value)
             .ToArray();
-        long knownMask = Flags.Aggregate(0L, static (value, flag) => value | flag.Key);
+        long knownMask = flags.Aggregate(0L, static (value, flag) => value | flag.Key);
         long unknownMask = mask & ~knownMask;
         var canonical = new List<string>(selected);
         if (unknownMask != 0) {
@@ -94,7 +114,7 @@ internal sealed class UserAccountControlValueNormalizer : IEventValueNormalizer 
                 : new[] { $"Unknown UserAccountControl bits 0x{unknownMask:X} were retained in the canonical and display values." });
     }
 
-    private static bool TryParse(string value, out long result) {
+    internal static bool TryParse(string value, out long result) {
         string candidate = value;
         NumberStyles style = NumberStyles.Integer;
         if (candidate.StartsWith("0x", StringComparison.OrdinalIgnoreCase)) {

@@ -13,6 +13,7 @@ public static class GroupPolicyAuditReportEngine {
         if (query == null) {
             throw new ArgumentNullException(nameof(query));
         }
+        (DateTime? periodStart, DateTime? periodEnd) = EventTimeRange.Resolve(query.StartTime, query.EndTime, query.TimePeriod);
         var timer = Stopwatch.StartNew();
         var execution = new GroupPolicyAuditQueryExecutionInfo();
         var projections = new List<EventReportProjection>();
@@ -41,7 +42,10 @@ public static class GroupPolicyAuditReportEngine {
                 execution.ScanLimitReached ? "The Group Policy candidate scan limit was reached" : null,
                 execution.ResultLimitReached
                     ? $"The Group Policy result limit MaxEvents {query.MaxEvents:N0} was reached; additional matching events exist"
-                    : null));
+                    : null)) {
+            PeriodStartUtc = periodStart.HasValue ? EventAggregationEngine.NormalizeDateTimeUtc(periodStart.Value) : null,
+            PeriodEndUtc = periodEnd.HasValue ? EventAggregationEngine.NormalizeDateTimeUtc(periodEnd.Value) : null
+        };
     }
 
     internal static EventReportCoverage[] BuildCoverage(

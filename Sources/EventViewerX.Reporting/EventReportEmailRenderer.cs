@@ -1,68 +1,114 @@
+using HtmlForgeX;
 using HtmlForgeX.Email;
+using static EventViewerX.Reporting.EventReportWording;
 
 namespace EventViewerX.Reporting;
 
-/// <summary>Creates responsive event-report email payloads without choosing a mail transport.</summary>
+/// <summary>Creates event-report emails without choosing a mail transport.</summary>
+/// <remarks>The email says what is wrong and what to do first. The events themselves belong in the HTML report or an export.</remarks>
 public static class EventReportEmailRenderer {
-    /// <summary>Renders a compact email digest for Mailozaurr or another transport.</summary>
-    public static async Task<EventEmailPackage> RenderAsync(EventReport report, int maximumRows = 25) {
+    private const int MaximumListed = 5;
+
+    /// <summary>Renders a short summary of the report: the verdict, the most serious problems and what changed.</summary>
+    /// <param name="report">Report to summarize.</param>
+    /// <param name="maximumProblems">How many problems to explain. The next ones are listed by title.</param>
+    public static async Task<EventEmailPackage> RenderAsync(EventReport report, int maximumProblems = 3) {
         if (report == null) {
             throw new ArgumentNullException(nameof(report));
         }
-        if (maximumRows < 0) {
-            throw new ArgumentOutOfRangeException(nameof(maximumRows));
+        if (maximumProblems < 0) {
+            throw new ArgumentOutOfRangeException(nameof(maximumProblems));
         }
-        string subject = $"{report.Title} - {report.Rows.Count:N0} events";
-        var email = new Email()
-            .WithThemeMode(EmailThemeMode.Auto)
-            .ConfigureLayout(containerPadding: "16px", contentPadding: "12px", maxWidth: "760px");
-        email.Head.AddTitle(report.Title);
-        email.Body.PreheaderText = $"{report.Rows.Count:N0} events across {report.Coverage.Count:N0} sources.";
-        email.Body.EmailBox(box => {
-            box.EmailHero(hero => hero
-                .WithIcon("🛡️")
-                .WithEyebrow("EventViewerX")
-                .WithTitle(report.Title)
-                .WithSubtitle($"{report.Rows.Count:N0} events · {report.QueryDuration.TotalSeconds:N2}s query"));
-            box.EmailDivider().WithPattern(EmailDividerPattern.Solid);
-            var metrics = new EmailGrid().WithColumns(3).WithGap(GridGap.Small).WithStackOnMobile(true);
-            metrics.Add(new EmailMetricTile().WithIcon("📋").WithValue(report.Rows.Count.ToString("N0"), "Events"));
-            metrics.Add(new EmailMetricTile().WithIcon("🖥️").WithValue(report.Coverage.Count.ToString("N0"), "Sources"));
-            metrics.Add(new EmailMetricTile().WithIcon("⚠️").WithValue(report.Coverage.Count(static item => !item.Succeeded).ToString("N0"), "Failures"));
-            box.Add(metrics);
-            EventReportSection[] populatedSections = report.Sections
-                .Where(static section => section.Rows.Count > 0)
-                .ToArray();
-            int rowsPerSection = populatedSections.Length == 0 ? 0 : maximumRows / populatedSections.Length;
-            int extraRows = populatedSections.Length == 0 ? 0 : maximumRows % populatedSections.Length;
-            for (int index = 0; index < populatedSections.Length; index++) {
-                EventReportSection section = populatedSections[index];
-                int allocation = rowsPerSection + (index < extraRows ? 1 : 0);
-                int take = Math.Min(allocation, section.Rows.Count);
-                if (take == 0) {
-                    continue;
-                }
-                List<Dictionary<string, object?>> rows = ProjectEmailRows(section, take);
-                box.EmailDivider().WithPattern(EmailDividerPattern.Dashed);
-                box.EmailHeading(section.DisplayName, level: 3);
-                box.EmailText($"{section.Rows.Count:N0} matching event{(section.Rows.Count == 1 ? string.Empty : "s")}");
-                box.EmailTable(rows.Cast<IDictionary<string, object?>>()).WithMobileStackedLayout(true);
-            }
-        });
-        EmailRenderResult result = await email.RenderAsync().ConfigureAwait(false);
-        string plainText = $"{report.Title}{Environment.NewLine}{report.Rows.Count:N0} events across {report.Coverage.Count:N0} sources.{Environment.NewLine}Query duration: {report.QueryDuration.TotalSeconds:N2}s";
-        return new EventEmailPackage(subject, plainText, result);
+        EventReportAnalysis analysis = EventReportAnalyzer.Analyze(report);
+        EventReportIssue[] attention = NeedAttention(analysis);
+        string verdict = Verdict(report, analysis);
+        var email = new Email {
+            Subject = report.Title + ": " + (attention.Length == 1 ? attention[0].Title : char.ToLowerInvariant(verdict[0]) + verdict.Substring(1)),
+            Preheader = attention.Length > 0 ? attention[0].Title : Plural(report.Rows.Count, "event") + " checked.",
+            Theme = new Theme { Mode = ThemeMode.Auto }
+        };
+        email.Header.Add(new EmailText(Period(analysis) is { } period ? report.Title + " · " + period : report.Title) { Tone = Tone.Muted });
+        email.Body.Add(CreateSummary(report, analysis, attention, verdict));
+        EventReportIssue[] first = attention.Take(maximumProblems).ToArray();
+        if (first.Length > 0) {
+            email.Body.Add(CreateProblems(first));
+        }
+        if (attention.Length > first.Length) {
+            email.Body.Add(CreateList("Also needs attention", attention.Skip(first.Length).Select(static issue => issue.Title).ToArray()));
+        }
+        EventReportAction[] review = ByRisk(analysis.Actions.Where(static action => action.Concern != null)).ToArray();
+        if (review.Length > 0) {
+            email.Body.Add(CreateList("Changes to review", review.Select(static action =>
+                action.Summary + (action.Actor == null ? string.Empty : ", by " + action.Actor) + ". " + action.Concern).ToArray()));
+        }
+        EventReportIssue[] otherChanges = OtherChanges(analysis);
+        if (otherChanges.Length > 0) {
+            email.Body.Add(CreateList(analysis.Actions.Count == 0 ? "What changed" : "Changes on computers", otherChanges.Select(static change => change.Title).ToArray()));
+        }
+        RenderResult result = await email.RenderAsync().ConfigureAwait(false);
+        return new EventEmailPackage(result);
     }
 
-    private static List<Dictionary<string, object?>> ProjectEmailRows(EventReportSection section, int maximumRows) {
-        EventReportPresentationSection presentation = EventReportPresentationProjection.Create(section, maximumRows);
-        EventReportPresentationColumn[] columns = presentation.PrimaryColumns
-            .Take(5)
-            .ToArray();
-        return presentation.Rows.Take(maximumRows)
-            .Select(row => columns.ToDictionary(column => column.DisplayName,
-                column => row.TryGetValue(column.Name, out object? value) ? value : null,
-                StringComparer.OrdinalIgnoreCase))
-            .ToList();
+    private static EmailCard CreateSummary(EventReport report, EventReportAnalysis analysis, EventReportIssue[] attention, string verdict) {
+        int changes = analysis.Actions.Count + CountOtherChanges(analysis);
+        int review = analysis.Actions.Count(static action => action.Concern != null);
+        var card = new EmailCard();
+        card.Add(new Heading(verdict) { Level = 2 });
+        if (attention.Length == 0 && VerdictDetail(report, analysis) is { Length: > 0 } detail) {
+            card.Add(new EmailText(detail));
+        }
+        card.Add(new EmailKpiStrip {
+            Items = {
+                new Kpi { Label = "Need attention", Value = Number(attention.Length), Tone = attention.Length == 0 ? Tone.Success : Tone.Danger, Lead = true },
+                new Kpi { Label = "Computers affected", Value = Number(AffectedComputers(attention)), Detail = "of " + Number(analysis.Computers.Count) },
+                new Kpi { Label = "Changes", Value = Number(changes), Detail = review == 0 ? null : Number(review) + " to review" },
+                new Kpi { Label = "Events", Value = Number(report.Rows.Count) }
+            }
+        });
+        if (attention.Length > 0 && Incomplete(report) is { } incomplete) {
+            card.Add(new Callout { Tone = Tone.Warning, Title = "This isn't the whole picture", Message = incomplete });
+        }
+        return card;
+    }
+
+    private static EmailCard CreateProblems(EventReportIssue[] issues) {
+        var card = new EmailCard("Look at these first");
+        for (int index = 0; index < issues.Length; index++) {
+            if (index > 0) {
+                card.Add(new Divider { Height = 1 });
+            }
+            AddProblem(card, issues[index]);
+        }
+        return card;
+    }
+
+    private static void AddProblem(EmailCard card, EventReportIssue issue) {
+        card.Add(new Badge(Severity(issue.Severity)) { Tone = issue.Severity >= EventDetectionSeverity.High ? Tone.Danger : Tone.Warning, Margin = new Thickness(0, 0, 8, 0) });
+        card.Add(new Heading(issue.Title) { Level = 3 });
+        if (issue.Impact.Length > 0) {
+            card.Add(new EmailText(issue.Impact));
+        }
+        var facts = new EmailFacts { ValueAlignment = Alignment.Left };
+        if (issue.LikelyCause.Length > 0) {
+            facts.Fact("Likely cause", issue.LikelyCause);
+        } else if (!issue.IsRecognized && issue.Evidence.Count > 0) {
+            facts.Fact(issue.Evidence[0].Label, issue.Evidence[0].Value);
+        }
+        facts.Fact("Do next", issue.NextSteps[0]);
+        facts.Fact("Where", Where(issue, 3));
+        card.Add(facts);
+    }
+
+    private static EmailCard CreateList(string title, string[] lines) {
+        var card = new EmailCard(title);
+        var list = new List();
+        foreach (string line in lines.Take(MaximumListed)) {
+            list.Item(line);
+        }
+        card.Add(list);
+        if (lines.Length > MaximumListed) {
+            card.Add(new EmailText("And " + Number(lines.Length - MaximumListed) + " more in the full report.") { Tone = Tone.Muted });
+        }
+        return card;
     }
 }

@@ -62,7 +62,9 @@ public static class EventOccurrenceReportFactory {
             CollectorComputer = group.Representative.CollectorComputer,
             Level = group.Representative.Level,
             LevelValue = group.Representative.LevelValue,
+            AuditSucceeded = group.Representative.AuditSucceeded,
             Message = group.Representative.Message,
+            Represented = group.Representative,
             Values = new Dictionary<string, object?> {
                 ["ResultKind"] = "Occurrence",
                 ["IsComplete"] = isComplete,

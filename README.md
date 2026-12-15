@@ -255,7 +255,7 @@ Get-EVXEvent -Preset AuthenticationHealth -TimePeriod Last24Hours
 # Preserve event-derived GPO name history without scanning AD or SYSVOL.
 Show-EVXEvent -Type GroupPolicyDirectoryAudit `
     -ContextStorePath C:\ProgramData\EventViewerX\context.db `
-    -TimePeriod Last30Days -HtmlPath .\GroupPolicy-Audit.html
+    -TimePeriod PastMonth -HtmlPath .\GroupPolicy-Audit.html
 
 # Build a bounded daily trend and render it through the normal report surface.
 Get-EVXEvent -Preset AuthenticationHealth -TimePeriod Last7Days |
@@ -919,12 +919,24 @@ Get-EVXEvent -LogName Application -Level 1, 2 -MaxEvents 500 |
     Show-EVXEvent -HtmlPath .\Application.html -EmailPackage -PassThru
 ```
 
-HTML uses typed HtmlForgeX components and is a self-contained, searchable,
-responsive, theme-aware report workspace. Its overview is first, report types
-are direct navigation pages, and each homogeneous type has column filters,
-paging, a column chooser, expandable rows, and a selected-record drawer.
-Punctuation-only Windows placeholders are suppressed instead of filling the
-screen with dashes. Excel uses
+The HTML report is one file that explains the events instead of listing them:
+
+- **Overview** says how many problems need attention, which to look at first,
+  and which computers they're on.
+- **Problems** groups repeated events. 12 refused sign-ins of one account are
+  one problem with its impact, evidence, likely cause and next steps.
+- **Changes** show who changed which user, group, computer or policy, with the
+  value before and after. Users, groups, computers, Group Policy, OUs and logs
+  each get a page when something happened there.
+- **Lockouts**, **Sign-ins**, **Service tickets**, **Membership lookups** and
+  **Restarts** answer the usual questions, such as which computer locked an
+  account or how long a server was down.
+- **Events** keeps every event in a table with filters, search and export. Choose
+  a row anywhere to open its details and the events behind it.
+
+Pages without anything to show are left out. An error that EventViewerX doesn't
+recognise still appears as a problem, marked as not recognised. The report adapts
+to phones and dark mode, and prints without its controls. Excel uses
 OfficeIMO with an overview, coverage, filters, frozen headers, formatting, and
 useful column sizing. A typed leaf definition gets its own domain table and
 worksheet. A composite such as `ActiveDirectoryAuthentication` gets one table
@@ -946,8 +958,9 @@ Only a very wide generic provider payload may be collapsed into `Details`;
 typed and custom definitions always retain their declared columns.
 
 `-EmailPackage` returns `Subject`, responsive `Html`, `PlainText`, inline
-resources, attachments, and estimated size. Email event rows use columns on
-wide screens and labeled records on compact screens. That transport-neutral object can
+resources, attachments, and estimated size. The message explains the first three
+problems, lists the others by title, and names changes worth reviewing. The rest
+stays in the report. That transport-neutral object can
 be handed to Mailozaurr or another delivery adapter without making a sender a
 dependency of PSEventViewer. The portable `evx` host uses Mailozaurr profiles
 and its provider handlers for Graph, SMTP, Gmail, SendGrid, Mailgun, and SES.
@@ -963,7 +976,6 @@ $email = Show-EVXEvent -Type ADUserLogonFailed `
 ```powershell
 evx report --type ActiveDirectoryAuthentication --collector WEC01 `
     --since 1.00:00:00 --html .\Authentication.html `
-    --drawer-placement Auto `
     --excel .\Authentication.xlsx --mail-profile evx-graph `
     --mail-to operations@contoso.com --mail-dry-run
 ```
@@ -994,17 +1006,14 @@ EventReport report = await EventReportEngine.QueryAsync(request);
 foreach (EventReportSection section in report.Sections) {
     Console.WriteLine($"{section.DisplayName}: {section.Rows.Count} rows");
 }
-EventReportHtmlRenderer.Save(report, "Authentication.html", new EventReportHtmlOptions {
-    RecordDrawerPlacement = HtmlForgeX.MonitoringRecordDrawerPlacement.Auto
-});
+EventReportHtmlRenderer.Save(report, "Authentication.html");
 EventReportExcelRenderer.Save(report, "Authentication.xlsx");
 EventEmailPackage email = await EventReportEmailRenderer.RenderAsync(report);
 ```
 
-Interactive HTML supports `Auto`, `Top`, and `Right` selected-record placement.
-`Auto` uses the available report width. `Right` prefers a split view but still
-falls back above the table below the narrow-screen safety breakpoint. PowerShell
-exposes the same contract through `Show-EVXEvent -DrawerPlacement`.
+`EventReportAnalyzer.Analyze(report)` returns the same conclusions as objects:
+problems, changes, lockouts, sign-ins, service tickets, restarts and periods of
+administrative access. Use it to raise a ticket or build your own view.
 
 ## Optional local event history
 

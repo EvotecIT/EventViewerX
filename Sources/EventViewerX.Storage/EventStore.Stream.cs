@@ -69,7 +69,7 @@ public sealed partial class EventStore {
                     await session.QueryAsListAsync(
                         command.Sql + " LIMIT $pageLimit;",
                         record => (MapEventRow(record, schemaContext),
-                            record.GetString(1), record.GetInt64(22)),
+                            record.GetString(1), record.GetInt64(23)),
                         parameters,
                         cancellationToken: cancellationToken).ConfigureAwait(false);
                 foreach ((EventReportRow row, string nextTime, long nextRowId) in page) {

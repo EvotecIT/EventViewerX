@@ -241,7 +241,7 @@ public sealed partial class EventStore {
         string sql = @"SELECT definition_name, event_time_utc, event_id, record_id, provider,
 source_log, container_log, source_computer, collector_computer, level, level_value,
 activity_id, related_activity_id, process_id, thread_id, message, values_json, transport_kind,
-observation_identity, received_time_utc, processed_time_utc, inserted_utc" +
+observation_identity, received_time_utc, processed_time_utc, inserted_utc, audit_succeeded" +
             (includeRowId ? ", rowid" : string.Empty) + "\nFROM evx_events";
         if (filter.Clauses.Count > 0) {
             sql += " WHERE " + string.Join(" AND ", filter.Clauses);
@@ -399,7 +399,8 @@ observation_identity, received_time_utc, processed_time_utc, inserted_utc" +
             ObservationIdentity = record.GetString(18),
             ReceivedTimeUtc = ParseNullableUtc(record, 19),
             ProcessedTimeUtc = ParseNullableUtc(record, 20),
-            StoredTimeUtc = ParseUtc(record.GetString(21))
+            StoredTimeUtc = ParseUtc(record.GetString(21)),
+            AuditSucceeded = record.IsDBNull(22) ? null : record.GetInt32(22) != 0
         };
     }
 

@@ -6,7 +6,7 @@ namespace PSEventViewer;
 /// </summary>
 /// <example>
 ///   <summary>Create a reusable typed failed-logon filter</summary>
-///   <code>$filter = New-EVXFilter -EventId 4625 -TimePeriod LastDay</code>
+///   <code>$filter = New-EVXFilter -EventId 4625 -TimePeriod Last24Hours</code>
 ///   <para>Returns an EventFilter rather than opaque query text.</para>
 /// </example>
 /// <example>

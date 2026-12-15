@@ -6,7 +6,6 @@ using EventViewerX.Reporting;
 using EventViewerX.Rules.ActiveDirectory;
 using EventViewerX.Rules.HyperV;
 using EventViewerX.Storage;
-using HtmlForgeX;
 using Xunit;
 
 namespace EventViewerX.Tests;
@@ -35,6 +34,22 @@ public sealed class TestEventDefinitionAndReporting {
         Assert.Equal(nameof(EventType.OSStartup), firstSection.Name);
         Assert.Equal(nameof(EventType.OSShutdown), secondSection.Name);
         Assert.NotEqual(firstSection.Key, secondSection.Key);
+    }
+
+    [Fact]
+    public void AccountOptionChangesSurviveTypedRecords() {
+        EventObject user = CreateSecuritySource(4738, 45);
+        EventObject computer = CreateSecuritySource(4742, 46);
+        (user.Data["OldUacValue"], user.Data["NewUacValue"], user.Data["UserAccountControl"]) = ("0x15", "0x10210", "\r\n\t\t%%2048\r\n\t\t%%2050\r\n\t\t%%2089\r\n\t\t%%2096");
+        (computer.Data["OldUacValue"], computer.Data["NewUacValue"], computer.Data["UserAccountControl"]) = ("0x80", "0x2080", "%%2093");
+
+        var change = new ADUserCreateChange(user);
+        EventReportAnalysis analysis = EventReportAnalyzer.Analyze(EventReportEngine.Create(new object[] { change, new ADComputerCreateChange(computer) }));
+
+        Assert.Equal("ACCOUNTDISABLE, PASSWD_NOTREQD, NORMAL_ACCOUNT", change.OldUacValue);
+        Assert.Equal("NORMAL_ACCOUNT, DONT_EXPIRE_PASSWORD, DONT_REQ_PREAUTH", change.NewUacValue);
+        Assert.Equal("Password never expires, Kerberos pre-authentication not required", analysis.Actions.Single(static action => action.Area == EventReportArea.Users).After);
+        Assert.NotNull(analysis.Actions.Single(static action => action.Area == EventReportArea.Computers).Concern);
     }
 
     [Fact]
@@ -210,23 +225,9 @@ public sealed class TestEventDefinitionAndReporting {
         Assert.Equal("Security", report.Rows[0].SourceLog);
         Assert.Equal("ForwardedEvents", report.Rows[0].ContainerLog);
 
-        string html = EventReportHtmlRenderer.Render(report);
-        Assert.Contains("data-hfx-monitoring-shell=\"true\"", html, StringComparison.Ordinal);
-        Assert.Contains("data-hfx-monitoring-nav=\"overview\"", html, StringComparison.Ordinal);
-        Assert.Contains("data-hfx-monitoring-record-explorer=\"true\"", html, StringComparison.Ordinal);
-        Assert.Contains("data-hfx-monitoring-column-picker-toggle=\"true\"", html, StringComparison.Ordinal);
-        Assert.Contains("data-hfx-monitoring-inline-details=\"false\"", html, StringComparison.Ordinal);
-        Assert.DoesNotContain("data-hfx-monitoring-inline-details=\"true\"", html, StringComparison.Ordinal);
-        Assert.Matches("data-hfx-monitoring-record-drawer-tab=\"detail-provenance\"[^>]*>Provenance</button>", html);
-        Assert.Contains("data-hfx-monitoring-record-drawer-detail-group=\"provenance\"", html, StringComparison.Ordinal);
-        Assert.DoesNotMatch(@"<[a-zA-Z][\w-]*\b[^<>]*\sdata-hfx-report-workspace(?:\s|=|/?>)", html);
+        string html = ReportHtml.Expand(EventReportHtmlRenderer.Render(report));
         Assert.Contains("Failed logons", html, StringComparison.Ordinal);
         Assert.Contains("alice", html, StringComparison.Ordinal);
-
-        string topDrawerHtml = EventReportHtmlRenderer.Render(report, new EventReportHtmlOptions {
-            RecordDrawerPlacement = MonitoringRecordDrawerPlacement.Top
-        });
-        Assert.Contains("data-hfx-monitoring-record-drawer-placement=\"top\"", topDrawerHtml, StringComparison.Ordinal);
 
         string workbook = Path.Combine(Path.GetTempPath(), $"evx-report-{Guid.NewGuid():N}.xlsx");
         string csv = Path.Combine(Path.GetTempPath(), $"evx-report-{Guid.NewGuid():N}.csv");
@@ -247,7 +248,6 @@ public sealed class TestEventDefinitionAndReporting {
 
         EventEmailPackage email = await EventReportEmailRenderer.RenderAsync(report);
         Assert.Contains("Failed logons", email.Subject, StringComparison.Ordinal);
-        Assert.Contains("alice", email.Html, StringComparison.Ordinal);
         Assert.NotEmpty(email.PlainText);
     }
 
@@ -290,21 +290,16 @@ public sealed class TestEventDefinitionAndReporting {
         Assert.DoesNotContain(nameof(EventReportRow.EventId), successful.Rows[0].Values.Keys);
         Assert.Contains(failed.Columns, static column => column.Name == "FailureReason");
 
-        string html = EventReportHtmlRenderer.Render(report);
-        Assert.Contains("AD User Logon", html, StringComparison.Ordinal);
-        Assert.Contains("AD User Logon Failed", html, StringComparison.Ordinal);
-        Assert.Contains("Object Affected", html, StringComparison.Ordinal);
-        Assert.Contains("EVOTEC\\alice", html, StringComparison.Ordinal);
-        Assert.Contains("data-hfx-monitoring-nav=\"aduserlogon\"", html, StringComparison.Ordinal);
-        Assert.Contains("data-hfx-monitoring-nav=\"aduserlogonfailed\"", html, StringComparison.Ordinal);
-        Assert.Contains("data-hfx-monitoring-record-toggle", html, StringComparison.Ordinal);
-        Assert.Contains("Source computer", html, StringComparison.Ordinal);
-        Assert.Contains("ForwardedEvents", html, StringComparison.Ordinal);
+        string html = ReportHtml.Expand(EventReportHtmlRenderer.Render(report));
+        // Both kinds of sign-in share the Sign-ins page instead of getting a table each.
+        Assert.Contains("Sign-ins", html, StringComparison.Ordinal);
+        Assert.Contains("alice", html, StringComparison.Ordinal);
+        Assert.Contains("bob", html, StringComparison.Ordinal);
+        Assert.Contains("10.0.0.20", html, StringComparison.Ordinal);
 
         EventEmailPackage email = await EventReportEmailRenderer.RenderAsync(report);
-        Assert.Contains("AD User Logon", email.Html, StringComparison.Ordinal);
-        Assert.Contains("AD User Logon Failed", email.Html, StringComparison.Ordinal);
-        Assert.Contains("EVOTEC\\alice", email.Html, StringComparison.Ordinal);
+        // One mistyped password isn't worth an email of its own.
+        Assert.Contains("nothing needs attention", email.Subject, StringComparison.Ordinal);
 
         string workbook = Path.Combine(Path.GetTempPath(), $"evx-typed-report-{Guid.NewGuid():N}.xlsx");
         string csvBundle = Path.Combine(Path.GetTempPath(), $"evx-typed-report-{Guid.NewGuid():N}.zip");
@@ -351,22 +346,7 @@ public sealed class TestEventDefinitionAndReporting {
     }
 
     [Fact]
-    public async Task CompositeEmailReservesDigestRowsForEveryPopulatedType() {
-        EventObject successfulSource = CreateSecuritySource(4624);
-        EventObject failedSource = CreateSecuritySource(4625);
-        object[] events = Enumerable.Repeat<object>(new ADUserLogon(successfulSource), 30)
-            .Concat(new object[] { new ADUserLogonFailed(failedSource) })
-            .ToArray();
-        EventReport report = EventReportEngine.Create(events, "Authentication activity");
-
-        EventEmailPackage email = await EventReportEmailRenderer.RenderAsync(report, maximumRows: 25);
-
-        Assert.Contains("AD User Logon", email.Html, StringComparison.Ordinal);
-        Assert.Contains("AD User Logon Failed", email.Html, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public async Task TypedCollectionFieldsRenderAsReadableValues() {
+    public void TypedCollectionFieldsRenderAsReadableValues() {
         EventObject source = CreateSecuritySource(4672);
         source.Data["SubjectDomainName"] = "EVOTEC";
         source.Data["SubjectUserName"] = "alice";
@@ -375,19 +355,15 @@ public sealed class TestEventDefinitionAndReporting {
             new ADUserPrivilegeUse(source)
         }, "Privilege use");
 
-        string html = EventReportHtmlRenderer.Render(report);
-        EventEmailPackage email = await EventReportEmailRenderer.RenderAsync(report);
+        string html = ReportHtml.Expand(EventReportHtmlRenderer.Render(report));
 
         Assert.Contains("SeSecurityPrivilege", html, StringComparison.Ordinal);
         Assert.Contains("SeBackupPrivilege", html, StringComparison.Ordinal);
-        Assert.Contains("SeSecurityPrivilege", email.Html, StringComparison.Ordinal);
-        Assert.Contains("SeBackupPrivilege", email.Html, StringComparison.Ordinal);
         Assert.DoesNotContain("System.Collections.Generic.List", html, StringComparison.Ordinal);
-        Assert.DoesNotContain("System.Collections.Generic.List", email.Html, StringComparison.Ordinal);
     }
 
     [Fact]
-    public async Task DuplicateDisplayNamesRemainDistinctAcrossEveryRenderer() {
+    public void DuplicateDisplayNamesRemainDistinctAcrossEveryRenderer() {
         EventDefinition definition = new() {
             Name = "DuplicateHeadings",
             DisplayName = "Duplicate headings",
@@ -414,8 +390,7 @@ public sealed class TestEventDefinitionAndReporting {
             EventDefinitionEngine.CreateRecord(definition, source)
         }, "Duplicate headings");
 
-        string html = EventReportHtmlRenderer.Render(report);
-        EventEmailPackage email = await EventReportEmailRenderer.RenderAsync(report);
+        string html = ReportHtml.Expand(EventReportHtmlRenderer.Render(report));
         string workbook = Path.Combine(Path.GetTempPath(), $"evx-duplicate-headings-{Guid.NewGuid():N}.xlsx");
         string csv = Path.Combine(Path.GetTempPath(), $"evx-duplicate-headings-{Guid.NewGuid():N}.csv");
         try {
@@ -436,7 +411,6 @@ public sealed class TestEventDefinitionAndReporting {
             Assert.Contains("Value Second Value", html, StringComparison.Ordinal);
             Assert.Contains("one", html, StringComparison.Ordinal);
             Assert.Contains("two", html, StringComparison.Ordinal);
-            Assert.Contains("Value Second Value", email.Html, StringComparison.Ordinal);
             Assert.Contains(tableColumns, static columns =>
                 columns.SequenceEqual(new[] { "Value", "Value Second Value" }));
         } finally {
@@ -470,7 +444,7 @@ public sealed class TestEventDefinitionAndReporting {
             EventDefinitionEngine.CreateRecord(definition, source)
         }, "Wide provider event");
 
-        string html = EventReportHtmlRenderer.Render(report);
+        string html = ReportHtml.Expand(EventReportHtmlRenderer.Render(report));
         Assert.Contains("Field13", html, StringComparison.Ordinal);
         Assert.Contains("value13", html, StringComparison.Ordinal);
 
@@ -884,7 +858,7 @@ public sealed class TestEventDefinitionAndReporting {
         string excelPath = Path.Combine(Path.GetTempPath(), $"evx-completeness-{Guid.NewGuid():N}.xlsx");
         string bundlePath = Path.Combine(Path.GetTempPath(), $"evx-completeness-{Guid.NewGuid():N}.zip");
         try {
-            string html = EventReportHtmlRenderer.Render(source);
+            string html = ReportHtml.Expand(EventReportHtmlRenderer.Render(source));
             EventReportExcelRenderer.Save(source, excelPath);
             EventReportCsvRenderer.Save(source, bundlePath);
 

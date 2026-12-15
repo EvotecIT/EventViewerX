@@ -1,4 +1,3 @@
-using HtmlForgeX;
 
 namespace PSEventViewer;
 
@@ -199,10 +198,6 @@ public sealed class CmdletShowEVXEvent : AsyncPSCmdlet {
     /// <summary>Self-contained interactive HTML output path.</summary>
     [Parameter]
     public string? HtmlPath { get; set; }
-
-    /// <summary>Preferred location of the selected-record drawer in interactive HTML output.</summary>
-    [Parameter]
-    public MonitoringRecordDrawerPlacement DrawerPlacement { get; set; } = MonitoringRecordDrawerPlacement.Auto;
 
     /// <summary>Excel workbook output path.</summary>
     [Parameter]
@@ -498,8 +493,7 @@ public sealed class CmdletShowEVXEvent : AsyncPSCmdlet {
                     Process.Start(new ProcessStartInfo(saved) { UseShellExecute = true });
                 }
             } else {
-                var htmlOptions = new EventReportHtmlOptions { RecordDrawerPlacement = DrawerPlacement };
-                saved = EventReportHtmlRenderer.Save(report, htmlPath!, htmlOptions, Open.IsPresent || !hasDestination);
+                saved = EventReportHtmlRenderer.Save(report, htmlPath!, Open.IsPresent || !hasDestination);
             }
             WriteObject(saved);
         }

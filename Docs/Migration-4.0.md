@@ -57,8 +57,9 @@ unknown; they are not converted into an RC4 or AES conclusion.
 KDCsvc System events 201 through 209 are available as one bounded event family:
 
 ```powershell
+$targets = Get-EVXTarget -ActiveDirectory CurrentDomain
 Get-EVXEvent -Type KerberosKdcRc4Audit `
-    -ActiveDirectory CurrentDomain `
+    -MachineName $targets.Targets.ComputerName `
     -TimePeriod Last7Days
 ```
 
@@ -96,6 +97,33 @@ $report = Show-EVXEvent -Type ActiveDirectoryAuthentication `
 ```
 
 All formats consume the same normalized rows and source-coverage evidence. A failed target remains visible without discarding successful independent targets.
+
+### Where each PSWinReporting report went
+
+One HTML report now covers these. Choose the types with `Show-EVXEvent -Type`; a page appears when there is something to show on it.
+
+| PSWinReporting report | Event IDs | `-Type` | In the HTML report |
+| --- | --- | --- | --- |
+| User changes | 4720, 4738 | `ADUserCreateChange` | Users |
+| User changes detailed | 5136, 5137, 5139, 5141 | `ADUserChangeDetailed` | Users, with the value before and after |
+| User status | 4722, 4723, 4724, 4725, 4726 | `ADUserStatus` | Users |
+| User lockouts and unlocks | 4740, 4767 | `ADUserLockouts`, `ADUserUnlocked` | Lockouts, with the computer that caused each one |
+| User logon and failed logon | 4624, 4625 | `ADUserLogon`, `ADUserLogonFailed` | Sign-ins |
+| Logon Kerberos | 4768, 4769 | `KerberosTGTRequest`, `KerberosServiceTicket` | Sign-ins, Service tickets |
+| Computer changes and deletions | 4741, 4742, 4743 | `ADComputerCreateChange`, `ADComputerDeleted` | Computers |
+| Computer changes detailed | 5136, 5137, 5139, 5141 | `ADComputerChangeDetailed` | Computers |
+| Group membership changes | 4728, 4729, 4732, 4733, 4756, 4757 | `ADGroupMembershipChange` | Groups, with how long administrative access lasted |
+| Group create, delete and change | 4727, 4730, 4731, 4734, 4735, 4737 | `ADGroupCreateDelete`, `ADGroupChange` | Groups |
+| Group changes detailed | 5136, 5137, 5139, 5141 | `ADGroupChangeDetailed` | Groups |
+| Group enumeration | 4798, 4799 | `ADGroupEnumeration` | Membership lookups |
+| Group Policy changes | 5136, 5137, 5141 | `ADGroupPolicyChanges`, `ADGroupPolicyEdits`, `ADGroupPolicyLinks` | Group Policy |
+| Organizational unit and other changes | 5136, 5137, 5139, 5141 | `ADOrganizationalUnitChangeDetailed`, `ADOtherChangeDetailed` | OUs and other objects |
+| LDAP binding summary and details | 2887, 2889 | `ADLdapBindingSummary`, `ADLdapBindingDetails` | Problems |
+| Logs cleared and log full | 1102, 104, 1104 | `LogsClearedSecurity`, `LogsClearedOther`, `LogsFullSecurity` | Logs and auditing, Problems |
+| Network access (NPS) | 6272, 6273 | `NetworkAccessAuthenticationPolicy` | Events |
+| Reboots and crashes | 12, 13, 41, 1001, 6008 | `OSStartup`, `OSShutdown`, `OSUncleanShutdown`, `OSCrash`, `OSBugCheck` | Restarts, Problems |
+
+The event log size report isn't here because it never came from events. Use `Get-EVXLog` for the size and limits of a log.
 
 ## Understand normalization
 
@@ -138,7 +166,7 @@ For stored history, use `Measure-EVXEvent -FromStore`. EventViewerX selects SQLi
 ```powershell
 Show-EVXEvent -Type GroupPolicyDirectoryAudit `
     -ContextStorePath C:\ProgramData\EventViewerX\context.db `
-    -TimePeriod Last30Days `
+    -TimePeriod PastMonth `
     -HtmlPath .\GroupPolicy-Audit.html `
     -ExcelPath .\GroupPolicy-Audit.xlsx
 ```

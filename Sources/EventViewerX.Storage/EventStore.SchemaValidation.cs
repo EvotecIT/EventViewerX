@@ -38,6 +38,7 @@ public sealed partial class EventStore {
             Column("related_activity_id", "TEXT", false),
             Column("process_id", "INTEGER", false),
             Column("thread_id", "INTEGER", false),
+            Column("audit_succeeded", "INTEGER", false),
             Column("message", "TEXT", true),
             Column("values_json", "TEXT", true),
             Column("received_time_utc", "TEXT", false),
@@ -164,8 +165,11 @@ public sealed partial class EventStore {
         var actualByName = actualColumns.ToDictionary(static column => column.Name, StringComparer.OrdinalIgnoreCase);
         foreach (StoreColumnContract expected in table.Columns) {
             if (!actualByName.TryGetValue(expected.Name, out StoreColumnContract actual)) {
-                // Older backups omit this derived lookup accelerator. Initialization recreates it.
-                if (table.TableName == "evx_checkpoints" && expected.Name == "identity_key") { continue; }
+                // Older stores and backups omit the derived lookup accelerator and the audit result. Initialization adds both.
+                if (table.TableName == "evx_checkpoints" && expected.Name == "identity_key"
+                    || table.TableName == "evx_events" && expected.Name == "audit_succeeded") {
+                    continue;
+                }
                 diagnostics.Add($"Required EventStore column '{table.TableName}.{expected.Name}' is missing.");
                 continue;
             }
