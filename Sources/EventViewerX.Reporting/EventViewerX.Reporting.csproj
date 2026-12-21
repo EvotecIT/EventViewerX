@@ -31,8 +31,8 @@
     <ProjectReference Include="..\EventViewerX\EventViewerX.csproj" />
     <PackageReference Include="HtmlForgeX" Version="$(HtmlForgeXVersion)" />
     <PackageReference Include="HtmlForgeX.Email" Version="$(HtmlForgeXVersion)" />
-    <PackageReference Include="OfficeIMO.Excel" Version="3.6.2" />
-    <PackageReference Include="OfficeIMO.CSV" Version="3.6.2" />
+    <PackageReference Include="OfficeIMO.Excel" Version="3.2.4" />
+    <PackageReference Include="OfficeIMO.CSV" Version="3.2.4" />
     <PackageReference Include="System.Text.Json" Version="10.0.16" />
   </ItemGroup>
   <ItemGroup>
@@ -42,7 +42,7 @@
   </ItemGroup>
   <ItemGroup Condition="'$(TargetFramework)' == 'net472'">
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
-    <PackageReference Include="Microsoft.Bcl.AsyncInterfaces" Version="11.0.1" />
+    <PackageReference Include="Microsoft.Bcl.AsyncInterfaces" Version="10.0.16" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="System" />
