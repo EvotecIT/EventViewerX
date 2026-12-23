@@ -107,19 +107,14 @@ namespace EventViewerX.Rules.ActiveDirectory {
             OrganizationalUnit = SourceEvent.GetValueFromDataDictionary("ObjectDN");
             FieldChanged = SourceEvent.GetValueFromDataDictionary("AttributeLDAPDisplayName");
             FieldValue = SourceEvent.GetValueFromDataDictionary("AttributeValue");
-            // OverwriteByField logic
-            OrganizationalUnit = OverwriteByField(Action, "A directory service object was moved.", OrganizationalUnit, SourceEvent.GetValueFromDataDictionary("OldObjectDN"));
-            FieldValue = OverwriteByField(Action, "A directory service object was moved.", FieldValue, SourceEvent.GetValueFromDataDictionary("NewObjectDN"));
+            OrganizationalUnit = ValueWhenMoved(OrganizationalUnit, "OldObjectDN");
+            FieldValue = ValueWhenMoved(FieldValue, "NewObjectDN");
 
-            //OperationType = OverwriteByField(Action, "A directory service object was created.", OperationType, "Organizational Unit Created");
-            //OperationType = OverwriteByField(Action, "A directory service object was deleted.", OperationType, "Organizational Unit Deleted");
-            //OperationType = OverwriteByField(Action, "A directory service object was moved.", OperationType, "Organizational Unit Moved");
-
-            if (Action == "A directory service object was created.") {
+            if (SourceEvent.Id == DirectoryObjectCreatedEventId) {
                 OperationType = "Organizational Unit Created";
-            } else if (Action == "A directory service object was deleted.") {
+            } else if (SourceEvent.Id == DirectoryObjectDeletedEventId) {
                 OperationType = "Organizational Unit Deleted";
-            } else if (Action == "A directory service object was moved.") {
+            } else if (SourceEvent.Id == DirectoryObjectMovedEventId) {
                 OperationType = "Organizational Unit Moved";
             }
         }

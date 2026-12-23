@@ -72,9 +72,8 @@ public class ADComputerChangeDetailed : EventRuleBase {
         ComputerObject = SourceEvent.GetValueFromDataDictionary("ObjectDN");
         FieldChanged = SourceEvent.GetValueFromDataDictionary("AttributeLDAPDisplayName");
         FieldValue = SourceEvent.GetValueFromDataDictionary("AttributeValue");
-        // OverwriteByField logic
-        ComputerObject = OverwriteByField(Action, "A directory service object was moved.", ComputerObject, SourceEvent.GetValueFromDataDictionary("OldObjectDN"));
-        FieldValue = OverwriteByField(Action, "A directory service object was moved.", FieldValue, SourceEvent.GetValueFromDataDictionary("NewObjectDN"));
+        ComputerObject = ValueWhenMoved(ComputerObject, "OldObjectDN");
+        FieldValue = ValueWhenMoved(FieldValue, "NewObjectDN");
     }
 }
 

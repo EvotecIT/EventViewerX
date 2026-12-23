@@ -2,14 +2,15 @@ namespace EventViewerX.Rules.ActiveDirectory;
 
 /// <summary>
 /// Active Directory Group Change
-/// 4735: A security-enabled local group was created
-/// 4737: A security-enabled global group was created
-/// 4745: A security-enabled universal group was created
-/// 4750: A security-enabled universal group was changed
-/// 4760: A security-enabled global group was changed
-/// 4764: A security-enabled local group was changed
-/// 4784: A security-enabled universal group was deleted
-/// 4791: A security-enabled global group was deleted
+/// 4735: A security-enabled local group was changed
+/// 4737: A security-enabled global group was changed
+/// 4745: A security-disabled local group was changed
+/// 4750: A security-disabled global group was changed
+/// 4755: A security-enabled universal group was changed
+/// 4760: A security-disabled universal group was changed
+/// 4764: A group's type was changed
+/// 4784: A basic application group was changed
+/// 4791: A basic application group was changed
 /// </summary>
 public class ADGroupChange : EventRuleBase {
     /// <summary>Domain controller that raised the event.</summary>
@@ -37,7 +38,7 @@ public class ADGroupChange : EventRuleBase {
     public string SidHistory;
 
     /// <inheritdoc />
-    public override List<int> EventIds => new() { 4735, 4737, 4745, 4750, 4760, 4764, 4784, 4791 };
+    public override List<int> EventIds => new() { 4735, 4737, 4745, 4750, 4755, 4760, 4764, 4784, 4791 };
 
     /// <inheritdoc />
     public override string LogName => "Security";
