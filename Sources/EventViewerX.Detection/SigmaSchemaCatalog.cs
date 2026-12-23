@@ -1,6 +1,4 @@
-using System.Text.Json;
-using System.Text.Json.Nodes;
-using Json.Schema;
+using OfficeIMO.Json;
 using OfficeIMO.Yaml;
 
 namespace EventViewerX.Sigma;
@@ -14,23 +12,14 @@ public static class SigmaSchemaCatalog {
     private const string CorrelationSchemaResource = "EventViewerX.Detection.Schemas.sigma-correlation-rule-2.1.0.json";
     private static readonly string DetectionSchemaJson = ReadSchema(DetectionSchemaResource);
     private static readonly string CorrelationSchemaJson = ReadSchema(CorrelationSchemaResource);
-    private static readonly JsonSchema DetectionSchema = Build(DetectionSchemaJson);
-    private static readonly JsonSchema CorrelationSchema = Build(CorrelationSchemaJson);
+    private static readonly JsonSchema DetectionSchema = JsonSchema.Parse(DetectionSchemaJson);
+    private static readonly JsonSchema CorrelationSchema = JsonSchema.Parse(CorrelationSchemaJson);
 
     /// <summary>Returns the bundled detection or correlation JSON Schema.</summary>
     public static string GetSchema(bool correlation) => correlation ? CorrelationSchemaJson : DetectionSchemaJson;
 
-    internal static bool Validate(YamlMapping root, bool correlation) {
-        using JsonDocument document = JsonDocument.Parse(ConvertNode(root)?.ToJsonString() ?? "null");
-        JsonElement json = document.RootElement;
-        EvaluationResults result = (correlation ? CorrelationSchema : DetectionSchema).Evaluate(json);
-        return result.IsValid;
-    }
-
-    private static JsonSchema Build(string json) {
-        using JsonDocument document = JsonDocument.Parse(json);
-        return JsonSchema.Build(document.RootElement.Clone(), new BuildOptions { Dialect = Dialect.Draft202012 });
-    }
+    internal static bool Validate(YamlMapping root, bool correlation) =>
+        (correlation ? CorrelationSchema : DetectionSchema).IsValid(ConvertNode(root));
 
     private static string ReadSchema(string resourceName) {
         using Stream stream = typeof(SigmaSchemaCatalog).Assembly.GetManifestResourceStream(resourceName)
@@ -39,44 +28,44 @@ public static class SigmaSchemaCatalog {
         return reader.ReadToEnd();
     }
 
-    private static JsonNode? ConvertNode(YamlNode source) {
+    private static JsonData ConvertNode(YamlNode source) {
         YamlNode node = SigmaYaml.Resolve(source);
         if (node is YamlMapping mapping) {
-            var result = new JsonObject(new JsonNodeOptions { PropertyNameCaseInsensitive = true });
+            var keys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var properties = new List<KeyValuePair<string, JsonData>>(mapping.Count);
             foreach (YamlMappingEntry item in mapping) {
                 if (SigmaYaml.Resolve(item.Key) is not YamlScalar scalarKey || string.IsNullOrWhiteSpace(scalarKey.AsString())) {
                     throw new InvalidDataException("YAML mapping keys must be non-empty scalar strings.");
                 }
                 string key = scalarKey.AsString();
-                if (result.ContainsKey(key)) {
+                if (!keys.Add(key)) {
                     throw new InvalidDataException(
                         $"YAML mapping key '{key}' is duplicated when compared case-insensitively.");
                 }
-                result.Add(key, ConvertNode(item.Value));
+                properties.Add(new KeyValuePair<string, JsonData>(key, ConvertNode(item.Value)));
             }
-            return result;
+            return JsonData.CreateObject(properties);
         }
         if (node is YamlSequence sequence) {
-            return new JsonArray(sequence.Select(ConvertNode).ToArray());
+            return JsonData.CreateArray(sequence.Select(ConvertNode));
         }
         if (node is not YamlScalar scalar) {
-            return null;
+            return JsonData.CreateNull();
         }
         string value = scalar.AsString();
         if (scalar.Style != YamlStyle.Plain) {
-            return JsonValue.Create(value);
+            return JsonData.CreateString(value);
         }
         if (string.Equals(value, "null", StringComparison.OrdinalIgnoreCase) || value == "~") {
-            return null;
+            return JsonData.CreateNull();
         }
         if (bool.TryParse(value, out bool boolean)) {
-            return JsonValue.Create(boolean);
+            return JsonData.CreateBoolean(boolean);
         }
         if (long.TryParse(value, System.Globalization.NumberStyles.Integer,
                 System.Globalization.CultureInfo.InvariantCulture, out long integer)) {
-            return JsonValue.Create(integer);
+            return JsonData.CreateNumber(integer);
         }
-        return JsonValue.Create(value);
+        return JsonData.CreateString(value);
     }
-
 }

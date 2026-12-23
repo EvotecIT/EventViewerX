@@ -6,7 +6,7 @@ namespace EventViewerX.Sigma;
 
 /// <summary>Loads Sigma YAML and reads its nodes with the comparison and identity rules Sigma compilation depends on.</summary>
 internal static class SigmaYaml {
-    // Schema validation reads each document through System.Text.Json, which stops at this depth.
+    // Sigma rules nest only a few levels. Compilation walks nodes recursively, so deeper input is refused.
     private const int MaxDepth = 64;
 
     /// <summary>Parses a YAML stream. Dispose the document only after its nodes were read.</summary>
