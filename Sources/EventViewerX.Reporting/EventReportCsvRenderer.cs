@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.IO.Compression;
 using System.Text.Json;
-using OfficeIMO.CSV;
+using OfficeIMO.Csv;
 
 namespace EventViewerX.Reporting;
 
@@ -56,9 +56,9 @@ public static partial class EventReportCsvRenderer {
         string metadataPath = fullPath + ".metadata.json";
         string temporaryMetadataPath = CreateTemporaryPath(metadataPath);
         try {
-            using (CsvRowWriter writer = CsvRowWriter.CreateFile(
+            using (CsvRowWriter writer = CsvDocument.CreateWriter(
                        temporaryPath,
-                       options.CreateSaveOptions())) {
+                       options.CreateWriterOptions())) {
                 WriteSection(writer, report.Sections[0]);
             }
             WriteSingleMetadata(report, temporaryPath, fullPath, temporaryMetadataPath);
@@ -220,7 +220,9 @@ public static partial class EventReportCsvRenderer {
             new UTF8Encoding(encoderShouldEmitUTF8Identifier: false),
             64 * 1024,
             leaveOpen: false);
-        using var csvWriter = new CsvRowWriter(textWriter, options.CreateSaveOptions(), leaveOpen: true);
+        using var csvWriter = CsvDocument.CreateWriter(
+            textWriter,
+            options.CreateWriterOptions(leaveOpen: true));
         write(csvWriter);
     }
 

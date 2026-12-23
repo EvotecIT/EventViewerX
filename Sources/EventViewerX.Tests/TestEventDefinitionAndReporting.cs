@@ -236,6 +236,16 @@ public sealed class TestEventDefinitionAndReporting {
             using ZipArchive archive = ZipFile.OpenRead(workbook);
             Assert.Contains(archive.Entries, static entry => entry.FullName == "xl/workbook.xml");
             Assert.Contains(archive.Entries, static entry => entry.FullName.StartsWith("xl/worksheets/sheet", StringComparison.Ordinal));
+            // The workbook keeps its own fonts and fills instead of following the spreadsheet library's defaults.
+            using (Stream styleStream = archive.GetEntry("xl/styles.xml")!.Open()) {
+                XDocument styles = XDocument.Load(styleStream);
+                XNamespace spreadsheet = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+                Assert.All(styles.Descendants(spreadsheet + "font"),
+                    font => Assert.Equal("Calibri", font.Element(spreadsheet + "name")?.Attribute("val")?.Value));
+                string?[] fills = styles.Descendants(spreadsheet + "fgColor").Select(static color => color.Attribute("rgb")?.Value).ToArray();
+                Assert.Contains("FFD9E1F2", fills);
+                Assert.Contains("FFF2F2F2", fills);
+            }
             Assert.Equal(csv, EventReportCsvRenderer.Save(report, csv));
             string csvText = File.ReadAllText(csv);
             Assert.StartsWith("User,Computer", csvText, StringComparison.Ordinal);
