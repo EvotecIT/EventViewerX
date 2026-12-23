@@ -12,11 +12,30 @@ prefix. "thirdParty" gives the reason for every other package.
 #>
 [CmdletBinding()]
 param(
-    [string] $SourceRoot = (Join-Path $PSScriptRoot '../Sources'),
-    [string] $ApprovedPackagesPath = (Join-Path $PSScriptRoot 'approved-packages.json')
+    [string] $SourceRoot,
+    [string] $ApprovedPackagesPath
 )
 
 $ErrorActionPreference = 'Stop'
+
+# Windows PowerShell can leave $PSScriptRoot empty in parameter defaults.
+if (-not $SourceRoot) { $SourceRoot = Join-Path $PSScriptRoot '../Sources' }
+if (-not $ApprovedPackagesPath) { $ApprovedPackagesPath = Join-Path $PSScriptRoot 'approved-packages.json' }
+
+# Two libraries can differ only by letter case, so the asset file can't be read into objects.
+function Read-JsonDictionary {
+    param([string] $Path)
+
+    $json = Get-Content -LiteralPath $Path -Raw -Encoding UTF8
+    if ($PSVersionTable.PSVersion.Major -ge 6) {
+        return ConvertFrom-Json -InputObject $json -AsHashtable
+    }
+    Add-Type -AssemblyName System.Web.Extensions
+    $serializer = [System.Web.Script.Serialization.JavaScriptSerializer]::new()
+    $serializer.MaxJsonLength = [int]::MaxValue
+    return $serializer.DeserializeObject($json)
+}
+
 $approved = Get-Content -LiteralPath $ApprovedPackagesPath -Raw | ConvertFrom-Json
 $exact = @($approved.dotnet) + @($approved.thirdParty.PSObject.Properties.Name)
 $prefixes = @($approved.prefixes)
@@ -34,8 +53,7 @@ $rejected = foreach ($project in $projects) {
     if (-not (Test-Path -LiteralPath $assetsPath -PathType Leaf)) {
         throw "$project is not restored: $assetsPath is missing."
     }
-    # Two libraries can differ only by letter case, which needs a hashtable.
-    $assets = Get-Content -LiteralPath $assetsPath -Raw | ConvertFrom-Json -AsHashtable
+    $assets = Read-JsonDictionary -Path $assetsPath
     foreach ($target in $assets.targets.GetEnumerator()) {
         foreach ($library in $target.Value.GetEnumerator()) {
             if ($library.Value.type -ne 'package') { continue }
