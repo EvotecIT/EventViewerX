@@ -65,7 +65,8 @@ internal sealed class EvtxXPathMatcher {
         }
         return _exactRecordId.HasValue &&
                long.TryParse(recordIdFromXml, NumberStyles.Integer, CultureInfo.InvariantCulture, out long recordId) &&
-               recordId != _exactRecordId.Value;
+               // XPath compares numbers as doubles, so large neighboring identifiers can be equal.
+               (double)recordId != (double)_exactRecordId.Value;
     }
 
     internal bool IsMatch(string xml) {

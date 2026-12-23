@@ -122,6 +122,7 @@ public sealed class TestManagedEvtxProjection {
     [InlineData(0x11, "0000000000000000", "1601-01-01T00:00:00.0000000Z")]
     [InlineData(0x12, "EA07030005001B00040005000600 4E00", "2026-03-27T04:05:06.0780000Z")]
     [InlineData(0x13, "01020000000000052000000020020000", "S-1-5-32-544")]
+    [InlineData(0x13, "010100010000000007000000", "S-1-0x100000000-7")]
     [InlineData(0x14, "CDAB0000", "0xabcd")]
     [InlineData(0x15, "CDABEFCDAB000000", "0xabcdefabcd")]
     public void TypedValuesUseWindowsText(byte type, string hex, string expected) {

@@ -138,6 +138,7 @@ internal sealed class EvtxBinXmlRenderer {
             }
         }
         _output.Append("</").Append(element.Name).Append('>');
+        CheckOutputLength();
     }
 
     private void RenderText(

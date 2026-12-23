@@ -110,6 +110,47 @@ public sealed class TestManagedEvtxDamage {
         AssertStopsAt(file, "exceeds");
     }
 
+    [Fact]
+    public void ClosingTagsCountTowardsTheOutputBound() {
+        // The chunk stores the long name once. Only the closing tags take the text past the bound.
+        string name = new('n', 30_000);
+        void Nest(SyntheticEvtx element, int depth) => element.Element(
+            name, depth == 0 ? inner => inner.Text("v") : inner => Nest(inner, depth - 1));
+        var file = new SyntheticEvtx();
+        file.AddTemplateEvent(data => Nest(data, 70));
+
+        AssertStopsAt(file, "exceeds");
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ForbiddenCharactersInLiteralContentStopTheRead(bool asReference) {
+        var file = new SyntheticEvtx();
+        file.AddTemplateEvent(data => data.Element("Data", text => {
+            if (asReference) {
+                text.U8(0x08).U16(1);
+            } else {
+                text.Text("A\0");
+            }
+        }));
+
+        AssertStopsAt(file, "");
+    }
+
+    [Fact]
+    public void ExactRecordIdFilterComparesNumbersLikeXPath() {
+        // Both numbers are the same double, which is how XPath 1.0 compares them.
+        var file = new SyntheticEvtx();
+        file.AddRecord(record => record.Fragment().TemplateInstance(definition => definition.Element("Event", root => root
+            .Element("System", system => system
+                .Element("EventID", id => id.Text("1"))
+                .Element("EventRecordID", id => id.Text("9007199254740993"))
+                .Element("TimeCreated", null, [("SystemTime", time => time.Text("2026-01-02T03:04:05Z"))])))));
+
+        Assert.Single(TemporaryEvtx.Read(file.ToArray(), xpath: "*[System[EventRecordID=9007199254740992]]"));
+    }
+
     [Theory]
     [InlineData("<repeated attribute>")]
     [InlineData("<no event ID>")]

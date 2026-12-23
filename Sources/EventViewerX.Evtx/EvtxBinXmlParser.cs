@@ -251,7 +251,10 @@ internal sealed class EvtxBinXmlParser {
                 return EvtxBinXmlNode.FromMarkup(ReadEscapedText(isAttribute));
             case 0x08:
             case 0x48:
-                return EvtxBinXmlNode.FromMarkup($"&#{ReadUInt16()};");
+                char character = (char)ReadUInt16();
+                // A forbidden character stays as it is, like in text, so it is not mistaken for damage.
+                return EvtxBinXmlNode.FromMarkup(
+                    XmlConvert.IsXmlChar(character) ? $"&#{(int)character};" : character.ToString());
             case 0x09:
             case 0x49:
                 string entity = ReadName();
@@ -284,7 +287,8 @@ internal sealed class EvtxBinXmlParser {
         _position += 2;
         Require(bytes);
         _text.Clear();
-        EvtxValueFormatter.AppendUnicode(_text, _chunk, _position, bytes, isAttribute);
+        // The length is explicit, so a final NUL belongs to the text.
+        _text.AppendEscaped(_chunk, _position, _position + bytes, isAttribute);
         _position += bytes;
         return _text.ToString();
     }
