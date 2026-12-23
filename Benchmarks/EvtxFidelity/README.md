@@ -29,8 +29,8 @@ dotnet run --project .\Benchmarks\EvtxFidelity\EventViewerX.EvtxFidelity.csproj 
     --output .\Ignore\Benchmarks\EvtxFidelity\structured-data.json
 ```
 
-The JSON records fixture SHA-256, runtime and architecture, parser assembly
-versions, the resolved external-parser path and SHA-256 checked around each invocation, every
+The JSON records fixture SHA-256, runtime and architecture, the reader's assembly
+version, the resolved external-parser path and SHA-256 checked around each invocation, every
 measured iteration, medians, fidelity minima, diagnostics, and the evaluated
 budget. Diagnostics are collected in a separate unmeasured pass after the timed
 iterations, so every timed iteration performs equivalent work and `--warmup 0`
@@ -42,8 +42,7 @@ compare unlike read modes as if they were equivalent work.
 Use `--xpath '*[System[EventRecordID=4108]]'` to measure an exact saved-record
 selection. The same XPath is applied to the Windows reference reader. Exact
 event ID and record ID selectors can reject nonmatching records using identity
-fields already parsed by the managed EVTX dependency before rendering XML a
-second time. Other XPath expressions still use the full portable matcher.
+fields before rendering the record as XML. Other XPath expressions still use the full portable matcher.
 The `--output` path must name a new file. Existing files are never overwritten,
 which protects forensic fixtures and their filesystem aliases.
 
@@ -64,79 +63,68 @@ that upstream renderer is corrected.
 
 ## Current evidence
 
-Direct projection from the managed parser's public BinXML node removes an
-extra XML formatting pass for template records. The lossless renderer also
-reuses the parser's existing chunk context for nested templates. On the retained
-184-record fixture, three measured `StructuredData` full scans reduced allocation
-from 93,988,048 to 56,593,760 bytes, about 40%. The recorded time medians were
-24.5 ms and 23.3 ms; timing varied on the active validation host. The before/after JSON
-files beside this document retain all iterations, fixture hashes, and runtime
-details. This small-fixture result does not establish large-file throughput
-or satisfy the production allocation gate.
+### Compared with the `evtx` package
 
-All six read modes and an exact-record filter retained full identity and exact
-timestamp parity with Windows. A separate contract compares every normalized
-metadata property and payload field against the dependency's existing renderer
-for all 184 records. Original substitution bytes separately prove special
-characters, tabs, CRLF, literal entity text, Unicode format characters, and
-supplementary Unicode preservation, including exact payload XPath matches.
-The portability suite passes on Windows and Ubuntu.
-Raw XML is compact and retains its original namespace instead of removing
-namespace declarations after formatting; callers should use namespace-aware
-XML queries or normalized fields. Literal WEC records keep their existing
-reader path.
+The reader replaced the `evtx` 1.5.2 package. Each cell shows the package first and
+the current reader second. Times are the median of five complete reads after one
+warmup, on Windows x64 with .NET 10.0.16, .NET 8.0 and .NET Framework 4.8.1 (net472
+build). `EvtxSavedEventReader` was called directly, oldest first, without a
+diagnostic handler.
 
-The adapter isolates the approved parser's node representation. The pinned
-version exposes its template and substitution properties on an internal node
-type and keeps the chunk context private; the renderer validates these members
-explicitly and reports a rendering error if that shape changes. It never falls
-back to the dependency's lossy XML formatter. Invalid XML text is rejected with
-the existing record diagnostic rather than silently rewritten.
+| File | Records | .NET 10 | .NET 8 | .NET Framework 4.7.2 | Allocated, .NET 10 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Security logons, 43 MB, synthetic | 40,000 | 6,727 → 251 ms | 5,948 → 285 ms | 6,740 → 529 ms | 39,829 → 305 MB |
+| Rendered forwarded events, 31 MB, synthetic | 10,000 | 182 → 102 ms | 243 → 137 ms | 209 → 185 ms | 443 → 221 MB |
+| Application log, 20 MB | 9,504 | 621 → 117 ms | 883 → 110 ms | 1,162 → 101 ms | 2,902 → 84 MB |
+| 141 files of up to 1.2 MB | 145,748 | 10,500 → 825 ms | 8,959 → 745 ms | 13,289 → 1,365 ms | 42,845 → 594 MB |
+| Security logons with damaged chunks and records | 34,070 | 3,822 → 334 ms | 4,868 → 247 ms | 6,696 → 541 ms | 33,936 → 265 MB |
+| Application log, one record ID | 1 | 337 → 17 ms | 493 → 11 ms | 808 → 17 ms | 2,430 → 15 MB |
+| Application log, filter by level | 6,474 | 710 → 286 ms | 566 → 156 ms | 1,029 → 211 ms | 3,066 → 424 MB |
 
-On the retained 184-record `NamedFilterExamples.evtx` fixture, five measured
-`StructuredData` passes for one exact record ID reduced median portable
-allocation from 92.9 MB to 45.9 MB and median time from 27.7 ms to 11.9 ms.
-The selected record retained full identity and timestamp parity with Windows.
-The full-scan allocation was effectively unchanged at about 93.8 MB, so this
-result supports selective reads only and does not change the opt-in portable
-reader default.
+The package skipped 2,427 records of the 141 files. On the damaged file it returned
+one record more: a record cut off by the end of the file, completed with bytes left
+over from another chunk. The current reader skips and reports it. On .NET Framework
+the package could not load ServiceStack.Text without an assembly resolver, which the
+measurement added.
 
-The clean 31.5 MB Security fixture contains 62,031 records. On the Windows
-validation host, the portable adapter preserved every record with 100 percent
-identity parity. It measured approximately 5,364 events/second and 720 KB
-allocated/event. The Windows Eventing API measured approximately 41,719
-events/second and 3.5 KB/event on the equivalent workload. This keeps the
-portable adapter opt-in until its allocation profile is replaced or improved.
+### Compared with Windows
 
-A clean small fixture and the same CLI query also passed on Ubuntu under WSL.
-A missing-header-checksum fixture preserved 17 of 17 records and emitted
-`EVXEVTX001`. A sparse/bad-chunk fixture recovered 269 records while Windows
-rejected the file and emitted explicit chunk/parser diagnostics. A dirty
-12.7 MB Security file preserved all 14,621 records with 100 percent identity
-parity.
+Median of five `StructuredData` passes after one warmup on .NET 10. Every record
+matched Windows on identity and exact timestamp.
 
-A small fixture truncated by 100 bytes retained all seven complete records,
-emitted `EVXEVTX002`, and was rejected by the Windows Eventing API. This proves
-the recovery path without claiming that arbitrary truncation is lossless.
+| Fixture | Records | Portable | Windows |
+| --- | ---: | ---: | ---: |
+| `Active Directory Web Services.evtx` | 2,831 | 46 ms, 8.7 KB/event | 27 ms, 1.6 KB/event |
+| `NamedFilterExamples.evtx` | 184 | 6.9 ms, 19.1 KB/event | 4.1 ms, 2.9 KB/event |
+| `NamedFilterExamples.evtx`, one record ID | 1 | 0.7 ms | 2.0 ms |
 
-The archived ForwardedEvents fixture stores literal BinXML records produced by
-a rendered WEC subscription. The managed dependency alone returned none of the
-653 Windows-readable records, so EVX now detects that shape and uses its bounded
-literal reader. The combined managed adapter preserved 653 of 653 records with
-complete identity parity at a three-run median of approximately 4,501
-events/second and 81.4 KB allocated/event; the Windows path measured a median
-of approximately 15,801 events/second and 9.2 KB/event. A sanitized one-record
-derivative and a meaningfully truncated fixture are retained in the
-cross-platform CI suite.
-The caller-supplied `evtx_dump` 0.12.2 adapter also preserved 653 of 653 records
-with complete identity parity.
+The portability tests compare every element, attribute, and value of the retained
+fixtures with the XML that Windows returns. They also cover damaged headers,
+chunks, records, and templates, and the depth and size limits. Linux runs the
+same suite without the Windows comparison.
+
+The reader and Windows differ in these cases:
+
+- Damaged and truncated files are read as far as possible. Windows rejects them.
+- Records come in the order they are stored. In a log that has wrapped, Windows
+  returns them in record order.
+- Carriage returns, and tabs and line feeds in attributes, are escaped in raw XML
+  so that they survive parsing.
+- Text that XML cannot represent, such as a control character, stops the read
+  with `EVXEVTX201`. Windows replaces or cuts it.
+- A timestamp outside the supported date range is written as its hexadecimal value.
+
+A small fixture truncated by 100 bytes keeps all seven complete records and
+emits `EVXEVTX002`. This shows that recovery works, not that every truncated
+file is lossless.
+
+The external `evtx_dump` adapter has its own measurements below.
 
 On a fresh 21.0 MB Security snapshot, a five-iteration 1,000-record comparison
 measured the final bounded compact-XML command adapter at approximately 8,308
-events/second and 49.6 KB allocated/event. The existing managed dependency
-measured approximately 2,755 events/second and 841.3 KB/event; the Windows
+events/second and 49.6 KB allocated/event. The Windows
 Eventing API measured approximately 50,320 events/second and 4.2 KB/event.
-All three paths preserved every compared event identity. Released
+Both paths preserved every compared event identity. Released
 `evtx_dump` 0.12.2 retained one-microsecond timestamp parity but only 10.6
 percent exact timestamp parity because its renderer emits six fractional
 digits.
@@ -157,8 +145,8 @@ to XML on that fixture, and returned zero records for the truncated sample.
 Record enumeration is therefore reported separately from usable event
 projection.
 
-The engines have different recovery envelopes. The managed EVX adapter
-retained all seven records from the 100-byte-truncated sample; both independent
-parsers returned zero. On the sparse/bad-chunk fixture, both EVX adapters
-retained 269 valid records. The command adapter rejected one timestamp-less
-placeholder and emitted `EVXEVTX304`, while preserving the valid stream.
+The engines recover different amounts of a damaged file. `EvtxSavedEventReader`
+keeps all seven records of the 100-byte-truncated sample; both independent
+parsers returned zero. On the sparse/bad-chunk fixture, the command adapter
+retained 269 valid records, rejected one timestamp-less placeholder and emitted
+`EVXEVTX304`, while preserving the valid stream.

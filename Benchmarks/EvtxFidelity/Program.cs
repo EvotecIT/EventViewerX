@@ -145,7 +145,6 @@ var output = new {
     OperatingSystem = RuntimeInformation.OSDescription,
     Architecture = RuntimeInformation.ProcessArchitecture.ToString(),
     EventViewerXEvtxVersion = AssemblyVersion(typeof(EvtxSavedEventReader).Assembly),
-    ParserDependencyVersion = AssemblyVersion(typeof(evtx.EventLog).Assembly),
     EvtxDumpExecutable = commandIdentityBefore,
     EvtxDumpExecutableIntegrity = new {
         Before = commandIdentityBefore,

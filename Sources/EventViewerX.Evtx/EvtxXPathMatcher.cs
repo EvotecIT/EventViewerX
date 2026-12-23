@@ -52,7 +52,13 @@ internal sealed class EvtxXPathMatcher {
         }
     }
 
-    /// <summary>Rejects only exact system selectors whose values were already parsed from the record XML by evtx.</summary>
+    /// <summary>Gets whether the query has no filter.</summary>
+    internal bool MatchesEveryRecord => _xpath == "*";
+
+    /// <summary>Gets whether the query selects one exact EventRecordID or EventID.</summary>
+    internal bool HasExactSystemSelector => _exactRecordId.HasValue || _exactEventId.HasValue;
+
+    /// <summary>Rejects only exact system selectors, using identity values already read from the record.</summary>
     internal bool CanRejectBeforeRendering(string? recordIdFromXml, int eventIdFromXml) {
         if (_exactEventId.HasValue) {
             return eventIdFromXml > 0 && eventIdFromXml != _exactEventId.Value;
@@ -94,7 +100,8 @@ internal sealed class EvtxXPathMatcher {
         element.Name.LocalName,
         element.Attributes()
             .Where(static attribute => !attribute.IsNamespaceDeclaration)
-            .Select(static attribute => new XAttribute(attribute.Name.LocalName, attribute.Value)),
+            .GroupBy(static attribute => attribute.Name.LocalName, StringComparer.Ordinal)
+            .Select(static group => new XAttribute(group.Key, group.First().Value)),
         element.Nodes().Select(static node => node is XElement child
             ? RemoveNamespaces(child)
             : node));

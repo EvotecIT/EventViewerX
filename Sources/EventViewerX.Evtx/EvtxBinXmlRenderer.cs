@@ -1,0 +1,263 @@
+using System.Globalization;
+
+namespace EventViewerX.Evtx;
+
+/// <summary>Renders EVTX records as event XML by applying substitutions to parsed BinXML.</summary>
+internal sealed class EvtxBinXmlRenderer {
+    private const int MaximumXmlCharacters = 4 * 1024 * 1024;
+    // A template can refer to one value many times. Bound the bytes read, not only the text produced.
+    private const int MaximumValueBytes = 4 * MaximumXmlCharacters;
+    // Records can share one large template, so a small chunk can still describe a lot of text.
+    private const int MaximumChunkCharacters = 8 * MaximumXmlCharacters;
+    private readonly EvtxBinXmlParser _parser = new();
+    private readonly EvtxTextBuffer _output = new();
+    private List<EvtxBinXmlTemplateInstance> _fragments = new();
+    private int _valueBytes;
+    private long _chunkIndex = -1;
+    private long _chunkCharacters;
+
+    /// <summary>Parses a record so that its identity can be checked before rendering.</summary>
+    internal void Load(in EvtxRecord record) {
+        if (_chunkIndex != record.ChunkIndex) {
+            _chunkIndex = record.ChunkIndex;
+            _chunkCharacters = 0;
+        }
+        _parser.BeginRecord(record);
+        _fragments = _parser.ReadFragments(record.PayloadStart, record.PayloadEnd);
+        if (_fragments.Count != 1) {
+            throw new EvtxDamagedDataException("The record does not contain exactly one event.");
+        }
+    }
+
+    /// <summary>
+    /// Gets EventRecordID and EventID from the loaded record. A missing or unusual shape yields null
+    /// and zero, which never rejects the record early.
+    /// </summary>
+    internal void ReadIdentity(out string? eventRecordId, out int eventId) {
+        eventRecordId = null;
+        eventId = 0;
+        _valueBytes = 0;
+        EvtxBinXmlTemplateInstance fragment = _fragments[0];
+        EvtxBinXmlElement? system = FindChild(fragment.Root, "System", fragment.Values);
+        if (system == null) {
+            return;
+        }
+        eventRecordId = ReadSimpleText(FindChild(system, "EventRecordID", fragment.Values), fragment.Values);
+        int.TryParse(
+            ReadSimpleText(FindChild(system, "EventID", fragment.Values), fragment.Values),
+            NumberStyles.Integer,
+            CultureInfo.InvariantCulture,
+            out eventId);
+    }
+
+    internal string Render() {
+        _output.Clear();
+        _valueBytes = 0;
+        // The event itself always stays, even if an optional slot next to System is null.
+        EvtxBinXmlTemplateInstance record = _fragments[0];
+        RenderElement(record.Root, record.Values, 0, -1, default);
+        _chunkCharacters += _output.Length;
+        if (_chunkCharacters > MaximumChunkCharacters) {
+            throw new InvalidDataException("The rendered records of one EVTX chunk exceed their character bound.");
+        }
+        return _output.ToString();
+    }
+
+    private void RenderFragment(in EvtxBinXmlTemplateInstance fragment, int depth) =>
+        RenderElement(fragment.Root, fragment.Values, depth);
+
+    private void RenderElement(EvtxBinXmlElement element, EvtxBinXmlValue[] values, int depth) {
+        if (IsOmitted(element, values)) {
+            _parser.CountTokens(1 + element.Content.Count);
+            return;
+        }
+        int arraySlot = FindArraySlot(element, values);
+        if (arraySlot < 0) {
+            RenderElement(element, values, depth, -1, default);
+            return;
+        }
+
+        // [MS-EVEN6] 3.1.4.7.5: an array repeats the element that contains it.
+        EvtxBinXmlValue array = values[arraySlot];
+        byte itemType = (byte)(array.Type & ~EvtxValueType.ArrayFlag);
+        int offset = array.Offset;
+        int end = array.Offset + array.Length;
+        do {
+            int size = 0;
+            int length = 0;
+            if (offset < end) {
+                size = EvtxValueFormatter.GetArrayItemLength(_parser.Chunk, offset, end - offset, itemType, out length);
+            }
+            RenderElement(element, values, depth, arraySlot,
+                new EvtxBinXmlValue(size == 0 ? EvtxValueType.Null : itemType, offset, length));
+            offset += size;
+        } while (offset < end);
+    }
+
+    private void RenderElement(
+        EvtxBinXmlElement element,
+        EvtxBinXmlValue[] values,
+        int depth,
+        int arraySlot,
+        EvtxBinXmlValue arrayItem) {
+
+        _parser.CountToken(depth);
+        _output.Append('<').Append(element.Name);
+        CheckOutputLength();
+        foreach (EvtxBinXmlAttribute attribute in element.Attributes) {
+            _parser.CountTokens(1 + attribute.Value.Count);
+            if (HasNullOptionalValue(attribute.Value, values)) {
+                continue;
+            }
+            _output.Append(' ').Append(attribute.Name).Append("=\"");
+            foreach (EvtxBinXmlNode node in attribute.Value) {
+                RenderText(node, values, arraySlot, arrayItem, isAttribute: true);
+            }
+            _output.Append('"');
+            CheckOutputLength();
+        }
+        if (element.Content.Count == 0) {
+            _output.Append(" />");
+            return;
+        }
+        _output.Append('>');
+        foreach (EvtxBinXmlNode node in element.Content) {
+            _parser.CountToken(depth);
+            if (node.Kind == EvtxBinXmlNodeKind.Element) {
+                RenderElement(node.Element!, values, depth + 1);
+            } else if (node.Kind != EvtxBinXmlNodeKind.Markup && node.Slot != arraySlot &&
+                       GetValue(values, node.Slot).Type == EvtxValueType.BinXml) {
+                EvtxBinXmlValue nested = values[node.Slot];
+                CountValueBytes(nested.Length);
+                foreach (EvtxBinXmlTemplateInstance fragment in
+                         _parser.ReadFragments(nested.Offset, nested.Offset + nested.Length)) {
+                    RenderFragment(fragment, depth + 1);
+                }
+            } else {
+                RenderText(node, values, arraySlot, arrayItem, isAttribute: false);
+            }
+        }
+        _output.Append("</").Append(element.Name).Append('>');
+    }
+
+    private void RenderText(
+        in EvtxBinXmlNode node,
+        EvtxBinXmlValue[] values,
+        int arraySlot,
+        in EvtxBinXmlValue arrayItem,
+        bool isAttribute) {
+
+        if (node.Kind == EvtxBinXmlNodeKind.Markup) {
+            _output.Append(node.Markup!);
+        } else {
+            EvtxBinXmlValue value = node.Slot == arraySlot ? arrayItem : GetValue(values, node.Slot);
+            CountValueBytes(value.Length);
+            EvtxValueFormatter.Append(
+                _output, _parser.Chunk, value.Offset, value.Length, value.Type, isAttribute);
+        }
+        CheckOutputLength();
+    }
+
+    private void CountValueBytes(int count) {
+        _valueBytes += count;
+        if (_valueBytes > MaximumValueBytes) {
+            throw new InvalidDataException("The EVTX record repeats its values beyond the size bound.");
+        }
+    }
+
+    private void CheckOutputLength() {
+        if (_output.Length > MaximumXmlCharacters) {
+            throw new InvalidDataException("Rendered EVTX XML exceeds its character bound.");
+        }
+    }
+
+    // [MS-EVEN6] 3.1.4.7.2: a null optional substitution removes its enclosing element or attribute.
+    private static bool IsOmitted(EvtxBinXmlElement element, EvtxBinXmlValue[] values) =>
+        (element.Dependency < values.Length && values[element.Dependency].IsNull) ||
+        HasNullOptionalValue(element.Content, values);
+
+    private static bool HasNullOptionalValue(List<EvtxBinXmlNode> nodes, EvtxBinXmlValue[] values) {
+        foreach (EvtxBinXmlNode node in nodes) {
+            if (node.Kind == EvtxBinXmlNodeKind.OptionalSubstitution && GetValue(values, node.Slot).IsNull) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static int FindArraySlot(EvtxBinXmlElement element, EvtxBinXmlValue[] values) {
+        foreach (EvtxBinXmlNode node in element.Content) {
+            if (IsArray(node, values)) {
+                return node.Slot;
+            }
+        }
+        foreach (EvtxBinXmlAttribute attribute in element.Attributes) {
+            foreach (EvtxBinXmlNode node in attribute.Value) {
+                if (IsArray(node, values)) {
+                    return node.Slot;
+                }
+            }
+        }
+        return -1;
+    }
+
+    private static bool IsArray(in EvtxBinXmlNode node, EvtxBinXmlValue[] values) =>
+        node.Kind is EvtxBinXmlNodeKind.Substitution or EvtxBinXmlNodeKind.OptionalSubstitution &&
+        (GetValue(values, node.Slot).Type & EvtxValueType.ArrayFlag) != 0;
+
+    private static EvtxBinXmlValue GetValue(EvtxBinXmlValue[] values, int slot) =>
+        slot < values.Length
+            ? values[slot]
+            : throw new EvtxDamagedDataException("A substitution refers to a missing value.");
+
+    /// <summary>
+    /// Finds the only child with this name. Repeated names give null, because a filter can match any of them.
+    /// A nested value can add another child with the same name, so its root elements count as well.
+    /// </summary>
+    private EvtxBinXmlElement? FindChild(EvtxBinXmlElement parent, string name, EvtxBinXmlValue[] values) {
+        EvtxBinXmlElement? match = null;
+        foreach (EvtxBinXmlNode node in parent.Content) {
+            if (node.Element != null && HasLocalName(node.Element, name)) {
+                if (match != null) {
+                    return null;
+                }
+                match = node.Element;
+            } else if (node.Kind is EvtxBinXmlNodeKind.Substitution or EvtxBinXmlNodeKind.OptionalSubstitution &&
+                       GetValue(values, node.Slot) is { Type: EvtxValueType.BinXml } nested &&
+                       ContainsRoot(nested, name)) {
+                return null;
+            }
+        }
+        return match;
+    }
+
+    /// <summary>Filters ignore a prefix, so an element such as x:EventID has the name EventID here too.</summary>
+    private static bool HasLocalName(EvtxBinXmlElement element, string name) =>
+        element.Name == name ||
+        (element.Name.EndsWith(name, StringComparison.Ordinal) && element.Name[element.Name.Length - name.Length - 1] == ':');
+
+    private bool ContainsRoot(in EvtxBinXmlValue nested, string name) {
+        CountValueBytes(nested.Length);
+        foreach (EvtxBinXmlTemplateInstance fragment in _parser.PeekFragments(nested.Offset, nested.Offset + nested.Length)) {
+            if (HasLocalName(fragment.Root, name)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private string? ReadSimpleText(EvtxBinXmlElement? element, EvtxBinXmlValue[] values) {
+        if (element?.Content.Count != 1) {
+            return null;
+        }
+        EvtxBinXmlNode node = element.Content[0];
+        if (node.Kind == EvtxBinXmlNodeKind.Element || IsArray(node, values) ||
+            (node.Kind != EvtxBinXmlNodeKind.Markup && GetValue(values, node.Slot).Type == EvtxValueType.BinXml)) {
+            return null;
+        }
+        _output.Clear();
+        _valueBytes = 0;
+        RenderText(node, values, -1, default, isAttribute: false);
+        return _output.ToString();
+    }
+}

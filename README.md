@@ -9,21 +9,23 @@ also use an explicitly selected portable adapter.
 
 In this project, **offline** means reading a saved `.evtx` file instead of an
 active channel. The default saved-file path still uses Windows Eventing APIs.
-`EventViewerX.Evtx` is an optional dependency-backed adapter for Linux, macOS,
+`EventViewerX.Evtx` is an optional reader for Linux, macOS,
 and Windows; it plugs into the core `ISavedEventReader` contract and therefore
 feeds the same typed projection, detection, reporting, and storage pipeline.
-The separate package exists because it adds the third-party `evtx` parser and
-its dependencies—there is no `EventViewerX.Offline` package.
+It parses the file itself and adds no third-party packages. There is no
+`EventViewerX.Offline` package.
 
 Both portable adapters omit provider-formatted messages and support standard
 XPath 1.0 rather than every Windows Event Log XPath extension. The managed
-`EvtxSavedEventReader` requires no external executable, but remains opt-in
-because its current allocation cost misses the production performance gate.
-On a 31.5 MB Security fixture it preserved all 62,031 records and achieved 100%
-identity parity with Windows, but processed about 5,364 events/second with
-roughly 720 KB allocated/event versus 41,719 events/second and 3.5 KB/event for
-the Windows path. The fidelity gate also runs on Linux and reports header,
-chunk, recovery, and parser diagnostics explicitly.
+`EvtxSavedEventReader` requires no external executable. It is opt-in on Windows
+because it can't add the provider's formatted messages and allocates more memory
+per event than the Windows path. It keeps reading files that Windows rejects as
+damaged and reports each damaged header, chunk, or record as a diagnostic.
+The [fidelity gate](Benchmarks/EvtxFidelity/README.md) compares both paths.
+
+Values use the same text as Windows: timestamps such as
+`2026-01-02T03:04:05.1234567Z`, GUIDs in braces, binary data as plain
+hexadecimal digits, and one `Data` element per item of a string array.
 
 Managed template records use compact XML with the original event namespace.
 Use namespace-aware XML queries or the normalized `Data` and metadata fields;
@@ -765,7 +767,7 @@ var offline = new EventLogFileQuery(@"C:\Logs\Security.evtx") {
     MessageCulture = CultureInfo.GetCultureInfo("en-US")
 };
 
-// EventViewerX.Evtx is separate because it owns the parser dependency.
+// EventViewerX.Evtx reads the file itself, so this also works outside Windows.
 // The same query and EventObject contracts continue above this line.
 offline.SavedEventReader = new EventViewerX.Evtx.EvtxSavedEventReader();
 offline.SavedEventDiagnosticHandler = diagnostic =>
@@ -1423,7 +1425,7 @@ bounded DNS enrichment, and Microsoft/BCL packages such as
 Policy enrichment, and compatibility packages required by the .NET Framework
 target. `EventViewerX.Detection` adds YamlDotNet for Sigma import, while
 `EventViewerX.Storage` adds the DbaClientX SQLite provider. `EventViewerX.Evtx`
-adds the cross-platform managed EVTX parser dependency and the optional
+adds the cross-platform EVTX reader, without further packages, and the optional
 caller-owned `evtx_dump` process adapter. PSEventViewer composes those
 assemblies into one user-facing module and exposes them through
 `-PortableEvtx` and `-PortableEvtxExecutable`; it has no PowerShell helper-module

@@ -1,4 +1,3 @@
-using System.Reflection;
 using System.Text;
 using System.Xml.Linq;
 using EventViewerX.Evtx;
@@ -8,44 +7,16 @@ namespace EventViewerX.Portability.Tests;
 
 public sealed class TestManagedEvtxProjection {
     [Fact]
-    public void TemplateWriterEscapesStaticTextAndAttributesExactlyOnce() {
-        using FileStream stream = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "Fixtures", "NamedFilterExamples.evtx"));
-        var log = new evtx.EventLog(stream);
-        evtx.EventRecord record = log.GetEventRecords().First();
-        evtx.IBinXml instance = record.Nodes.Single(static node => node.TagType == evtx.Tags.TagBuilder.BinaryTag.TemplateInstance);
-        var template = (evtx.Tags.Template)instance.GetType().GetProperty("Template")!.GetValue(instance)!;
-        evtx.Tags.OpenStartElementTag root = template.Nodes.OfType<evtx.Tags.OpenStartElementTag>().Single();
-        var chunk = (evtx.ChunkInfo)typeof(evtx.Tags.OpenStartElementTag)
-            .GetField("_chunk", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(root)!;
-        uint nameOffset = chunk.StringTableEntries.Single(static pair => pair.Value.Value == "Name").Key;
+    public void TemplateTextAndAttributesAreEscapedExactlyOnce() {
         const string expected = "A&B<C>\"'\t\r\n";
-        using var attributeBytes = new MemoryStream();
-        using (var writer = new BinaryWriter(attributeBytes, Encoding.UTF8, leaveOpen: true)) {
-            writer.Write(9);
-            writer.Write((byte)6);
-            writer.Write(nameOffset);
-            writer.Write((byte)5);
-            writer.Write((byte)1);
-            writer.Write((short)expected.Length);
-            writer.Write(Encoding.Unicode.GetBytes(expected));
-        }
-        attributeBytes.Position = 5;
-        using var attributeReader = new BinaryReader(attributeBytes);
-        root.Attributes.Add(new evtx.Tags.Attribute(record.RecordPosition, attributeReader, chunk));
-        using var valueBytes = new MemoryStream();
-        using (var writer = new BinaryWriter(valueBytes, Encoding.UTF8, leaveOpen: true)) {
-            writer.Write((byte)1);
-            writer.Write((short)expected.Length);
-            writer.Write(Encoding.Unicode.GetBytes(expected));
-        }
-        valueBytes.Position = 0;
-        using var valueReader = new BinaryReader(valueBytes);
-        root.Nodes.Insert(root.Nodes.Count - 1, new evtx.Tags.Value(record.RecordPosition, valueReader, chunk));
+        var file = new SyntheticEvtx();
+        file.AddTemplateEvent(data => data.Element(
+            "Data", text => text.Text(expected), [("Name", value => value.Text(expected))]));
 
-        XElement actual = XDocument.Parse(new EvtxTemplateXmlRenderer().Render(record), LoadOptions.PreserveWhitespace).Root!;
+        XElement actual = ReadEventData(file).Elements().Single();
 
         Assert.Equal(expected, (string?)actual.Attribute("Name"));
-        Assert.Equal(expected, actual.Nodes().OfType<XText>().Single().Value);
+        Assert.Equal(expected, actual.Value);
     }
 
     [Theory]
@@ -97,12 +68,12 @@ public sealed class TestManagedEvtxProjection {
         Buffer.BlockCopy(replacement, 0, bytes, 6500, replacement.Length);
         const int chunk = 4096;
         int freeSpace = checked((int)BitConverter.ToUInt32(bytes, chunk + 0x30));
-        Buffer.BlockCopy(BitConverter.GetBytes(Force.Crc32.Crc32Algorithm.Compute(bytes,
+        Buffer.BlockCopy(BitConverter.GetBytes(EvtxChecksum.Compute(bytes,
             chunk + 512, freeSpace - 512)), 0, bytes, chunk + 0x34, 4);
         var header = new byte[120 + 384];
         Buffer.BlockCopy(bytes, chunk, header, 0, 120);
         Buffer.BlockCopy(bytes, chunk + 128, header, 120, 384);
-        Buffer.BlockCopy(BitConverter.GetBytes(Force.Crc32.Crc32Algorithm.Compute(header)),
+        Buffer.BlockCopy(BitConverter.GetBytes(EvtxChecksum.Compute(header, 0, header.Length)),
             0, bytes, chunk + 0x7C, 4);
         string path = Path.Combine(Path.GetTempPath(), $"EventViewerX-text-{Guid.NewGuid():N}.evtx");
         File.WriteAllBytes(path, bytes);
@@ -110,30 +81,178 @@ public sealed class TestManagedEvtxProjection {
     }
 
     [Fact]
-    public void CompactNodeProjectionPreservesTheDependencyRendererMetadataAndPayload() {
+    public void ValidWindowsFileIsReadCompletelyWithoutDiagnostics() {
         string path = Path.Combine(AppContext.BaseDirectory, "Fixtures", "NamedFilterExamples.evtx");
-        using FileStream source = File.OpenRead(path);
-        var dependency = new evtx.EventLog(source);
-        SavedEventRecord[] reference = dependency.GetEventRecords()
-            .Select(record => SavedEventXmlProjector.Create(record.ConvertPayloadToXml(),
-                record.RecordNumber, record.Timestamp.UtcDateTime)).ToArray();
-        SavedEventRecord[] actual = new EvtxSavedEventReader().Read(new EventLogFileQuery(path) { Oldest = true }).ToArray();
-        Assert.Equal(184, actual.Length);
-        Assert.Equal(reference.Length, actual.Length);
-        PropertyInfo[] metadata = typeof(SavedEventRecord).GetProperties()
-            .Where(property => property.Name != nameof(SavedEventRecord.RawXml) &&
-                               property.Name != nameof(SavedEventRecord.Data) &&
-                               property.Name != nameof(SavedEventRecord.FileOffset)).ToArray();
-        for (int index = 0; index < reference.Length; index++) {
-            foreach (PropertyInfo property in metadata) {
-                Assert.Equal(property.GetValue(reference[index]), property.GetValue(actual[index]));
-            }
-            Assert.Equal(reference[index].Data.OrderBy(static pair => pair.Key, StringComparer.Ordinal),
-                actual[index].Data.OrderBy(static pair => pair.Key, StringComparer.Ordinal));
-            XElement root = XDocument.Parse(actual[index].RawXml).Root!;
-            Assert.Equal("Event", root.Name.LocalName);
-            Assert.Equal("http://schemas.microsoft.com/win/2004/08/events/event", root.Name.NamespaceName);
-            Assert.True(actual[index].FileOffset > 0);
+        var diagnostics = new List<SavedEventReadDiagnostic>();
+
+        SavedEventRecord[] records = new EvtxSavedEventReader()
+            .Read(new EventLogFileQuery(path) { Oldest = true }, diagnostics.Add).ToArray();
+
+        // Windows wrote both checksums, so silence here also proves the checksum algorithm.
+        Assert.Empty(diagnostics);
+        Assert.Equal(184, records.Length);
+        Assert.All(records, static record => {
+            Assert.True(record.FileOffset > 0);
+            Assert.Equal("http://schemas.microsoft.com/win/2004/08/events/event",
+                XDocument.Parse(record.RawXml).Root!.Name.NamespaceName);
+        });
+    }
+
+    // The expected text was produced by the Windows Eventing API from the same bytes.
+    [Theory]
+    [InlineData(0x02, "41E900", "Aé")]
+    [InlineData(0x03, "FE", "-2")]
+    [InlineData(0x04, "FE", "254")]
+    [InlineData(0x05, "FEFF", "-2")]
+    [InlineData(0x06, "FEFF", "65534")]
+    [InlineData(0x07, "FBFFFFFF", "-5")]
+    [InlineData(0x08, "00286BEE", "4000000000")]
+    [InlineData(0x09, "FBFFFFFFFFFFFFFF", "-5")]
+    [InlineData(0x0A, "FFFFFFFFFFFFFFFF", "18446744073709551615")]
+    [InlineData(0x0B, "CDCCCC3D", "0.1")]
+    [InlineData(0x0B, "0000804B", "1.677722e+007")]
+    [InlineData(0x0C, "48AFBC9AF2D77A3E", "1e-007")]
+    [InlineData(0x0C, "000000000000F0FF", "-1.#INF")]
+    [InlineData(0x0D, "02000000", "true")]
+    [InlineData(0x0D, "00000000", "false")]
+    [InlineData(0x0E, "AB01", "AB01")]
+    [InlineData(0x0F, "78563412BC9AF0DE123456789ABCDEF0", "{12345678-9abc-def0-1234-56789abcdef0}")]
+    [InlineData(0x10, "FF000000", "0xff")]
+    [InlineData(0x10, "FF00000000000000", "0xff")]
+    [InlineData(0x11, "0000000000000000", "1601-01-01T00:00:00.0000000Z")]
+    [InlineData(0x12, "EA07030005001B00040005000600 4E00", "2026-03-27T04:05:06.0780000Z")]
+    [InlineData(0x13, "01020000000000052000000020020000", "S-1-5-32-544")]
+    [InlineData(0x14, "CDAB0000", "0xabcd")]
+    [InlineData(0x15, "CDABEFCDAB000000", "0xabcdefabcd")]
+    public void TypedValuesUseWindowsText(byte type, string hex, string expected) {
+        var file = new SyntheticEvtx();
+        file.AddTemplateEvent(
+            data => data.Element("Data", text => text.Substitution(0, type)),
+            (type, Convert.FromHexString(hex.Replace(" ", string.Empty))));
+
+        Assert.Equal(expected, ReadEventData(file).Value);
+    }
+
+    [Fact]
+    public void ArraysRepeatTheirElement() {
+        var file = new SyntheticEvtx();
+        file.AddTemplateEvent(
+            data => data
+                .Element("Data", text => text.Substitution(0, 0x81), [("Name", value => value.Text("text"))])
+                .Element("Data", text => text.Substitution(1, 0x87)),
+            (0x81, Encoding.Unicode.GetBytes("a\0\0b\0")),
+            (0x87, [1, 0, 0, 0, 0xFE, 0xFF, 0xFF, 0xFF]));
+
+        XElement data = ReadEventData(file);
+
+        Assert.Equal(["a", "", "b", "1", "-2"], data.Elements().Select(static item => item.Value));
+        Assert.Equal(3, data.Elements().Count(static item => (string?)item.Attribute("Name") == "text"));
+    }
+
+    [Fact]
+    public void NullOptionalValuesRemoveOnlyTheirElementOrAttribute() {
+        var file = new SyntheticEvtx();
+        file.AddTemplateEvent(
+            data => data
+                .Element("Dependent", text => text.Text("x"), null, dependency: 0)
+                .Element("Optional", text => text.Substitution(0, optional: true))
+                .Element("Normal", text => text.Substitution(0))
+                .Element("Attributes", null, [
+                    ("Gone", value => value.Substitution(0, optional: true)),
+                    ("Kept", value => value.Substitution(1, optional: true))
+                ]),
+            (0x00, []),
+            (0x01, []));
+
+        XElement data = ReadEventData(file);
+
+        Assert.Equal(["Normal", "Attributes"], data.Elements().Select(static item => item.Name.LocalName));
+        Assert.Equal("Kept", Assert.Single(data.Elements().Last().Attributes()).Name.LocalName);
+    }
+
+    [Fact]
+    public void NestedTemplatesAndSharedDefinitionsKeepTheirOwnValues() {
+        var file = new SyntheticEvtx();
+        uint outer = 0;
+        file.AddRecord(record => {
+            record.Fragment();
+            outer = record.Position + 10;
+            record.TemplateInstance(definition => definition.Event(
+                data => data.Element("Data", text => text.Substitution(0, 0x21))), (0x01, Encoding.Unicode.GetBytes("plain")));
+        });
+        file.AddRecord(record => {
+            record.Fragment().TemplateReference(outer).U32(1);
+            uint specification = record.Position;
+            record.U32(0);
+            uint start = record.Position;
+            record.Fragment().TemplateInstance(
+                definition => definition.Element("Inner", text => text.Substitution(0, 0x04)), (0x04, [99])).U8(0);
+            record.Patch(specification, (record.Position - start) | 0x21u << 16);
+        });
+
+        XElement[] events = ReadEvents(file).Select(static item => GetEventData(item)).ToArray();
+
+        Assert.Equal("plain", events[0].Value);
+        Assert.Equal("99", events[1].Descendants().Single(static item => item.Name.LocalName == "Inner").Value);
+    }
+
+    [Fact]
+    public void LiteralAndTemplateRecordsCanShareAFile() {
+        var file = new SyntheticEvtx();
+        file.AddTemplateEvent(data => data.Element("Data", text => text.Text("template")));
+        file.AddRecord(record => record.Fragment().Event(
+            data => data.Element("Data", text => text.Text("literal"), null, dependency: null), dependency: null).U8(0));
+
+        Assert.Equal(["template", "literal"], ReadEvents(file).Select(static item => GetEventData(item).Value));
+    }
+
+    [Theory]
+    [InlineData("Active Directory Web Services.evtx")]
+    [InlineData("NamedFilterExamples.evtx")]
+    [InlineData("ForwardedEvents-Literal-Sanitized.evtx")]
+    [InlineData(null)]
+    public void FieldsMatchTheStrictXmlProjection(string? fileName) {
+        // The reader takes fields from its own XML without a document. The public projector parses that XML strictly.
+        SavedEventRecord[] records = fileName == null
+            ? ReadEvents(CreateUnusualEvents())
+            : TemporaryEvtx.Read(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", fileName)));
+
+        Assert.NotEmpty(records);
+        foreach (SavedEventRecord record in records) {
+            SavedEventRecord expected = SavedEventXmlProjector.Create(record.RawXml, record.RecordId, record.TimeCreatedUtc);
+            Assert.Equal(expected.Data, record.Data);
+            expected.Data = record.Data;
+            expected.FileOffset = record.FileOffset;
+            Assert.Equivalent(expected, record, strict: true);
         }
+    }
+
+    private static SyntheticEvtx CreateUnusualEvents() {
+        var file = new SyntheticEvtx();
+        string[] values = ["", " ", "\t\n", " x ", "\r\n", "<a b=\"c\">&amp;'</a>", "\U0001F600", "]]>", new string('x', 200)];
+        foreach (string value in values) {
+            file.AddTemplateEvent(data => data
+                .Element("Data", text => text.Text(value), [("Name", name => name.Text(value))])
+                .Element("Data", text => text.Text(value))
+                .Element("Data", text => text.Text("a").Element("Inner", inner => inner.Text(value)).Text(value))
+                .Element("Data", text => text.Text(value).Text(value), [("Other", name => name.Text("o")), ("Name", name => name.Text("n"))]));
+        }
+        file.AddTemplateEvent(data => data.Element("UserData", user => user
+            .Element("Outer", outer => outer.Element("Leaf", leaf => leaf.Text("1")).Element("Empty"), [("xmlns", name => name.Text("urn:example"))])));
+        file.AddTemplateEvent(data => data.Element("Data", text => text.Text("v"), [("xml:space", name => name.Text("preserve"))]));
+        return file;
+    }
+
+    private static XElement ReadEventData(SyntheticEvtx file) => GetEventData(Assert.Single(ReadEvents(file)));
+
+    private static XElement GetEventData(SavedEventRecord record) =>
+        XDocument.Parse(record.RawXml, LoadOptions.PreserveWhitespace).Root!.Elements()
+            .Single(static item => item.Name.LocalName == "EventData");
+
+    private static SavedEventRecord[] ReadEvents(SyntheticEvtx file) {
+        var diagnostics = new List<SavedEventReadDiagnostic>();
+        SavedEventRecord[] records = TemporaryEvtx.Read(file.ToArray(), diagnostics.Add);
+        Assert.Empty(diagnostics);
+        return records;
     }
 }

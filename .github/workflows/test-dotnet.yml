@@ -72,6 +72,10 @@ jobs:
       - name: Restore dependencies
         run: dotnet restore Sources/EventViewerX.sln
 
+      - name: Check that shipped packages are approved
+        shell: pwsh
+        run: ./Build/Test-ApprovedPackages.ps1
+
       - name: Build solution
         run: dotnet build Sources/EventViewerX.sln --configuration ${{ env.BUILD_CONFIGURATION }} --no-restore
 

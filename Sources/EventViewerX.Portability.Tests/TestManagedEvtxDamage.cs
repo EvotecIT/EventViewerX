@@ -1,0 +1,258 @@
+using Xunit;
+
+namespace EventViewerX.Portability.Tests;
+
+public sealed class TestManagedEvtxDamage {
+    private const int FirstChunk = 4096;
+    private const int SecondChunk = FirstChunk + 65536;
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(600)]
+    [InlineData(int.MaxValue)]
+    [InlineData(-1)]
+    public void UnusableChunkOffsetsKeepRecordsClaimedByTheChunkHeader(int freeSpace) {
+        byte[] bytes = CreateTwoChunks();
+        BitConverter.GetBytes(freeSpace).CopyTo(bytes, FirstChunk + 0x30);
+        var diagnostics = new List<SavedEventReadDiagnostic>();
+
+        SavedEventRecord[] records = TemporaryEvtx.Read(bytes, diagnostics.Add);
+
+        Assert.Equal([1L, 2L, 3L, 4L], records.Select(static record => record.RecordId!.Value));
+        SavedEventReadDiagnostic diagnostic = Assert.Single(diagnostics);
+        Assert.Equal("EVXEVTX003", diagnostic.Code);
+        Assert.Equal(FirstChunk, diagnostic.FileOffset);
+        Assert.True(diagnostic.AffectsCompleteness);
+    }
+
+    [Theory]
+    [InlineData(0, 0u)]            // signature
+    [InlineData(4, 0u)]            // size that would never advance
+    [InlineData(4, 0xFFFFFFF8u)]   // size beyond the chunk
+    [InlineData(34, 0xFFFFFFF0u)]  // template definition offset
+    [InlineData(34, 0u)]
+    public void DamagedRecordIsSkippedAndReported(int offset, uint value) {
+        byte[] bytes = CreateTwoChunks();
+        BitConverter.GetBytes(value).CopyTo(bytes, FirstChunk + 512 + offset);
+        var diagnostics = new List<SavedEventReadDiagnostic>();
+
+        SavedEventRecord[] records = TemporaryEvtx.Read(bytes, diagnostics.Add);
+
+        Assert.Equal([2L, 3L, 4L], records.Select(static record => record.RecordId!.Value));
+        Assert.Contains(diagnostics, static item => item.Code == "EVXEVTX006" && !item.AffectsCompleteness);
+        SavedEventReadDiagnostic skipped = Assert.Single(diagnostics, static item => item.Code == "EVXEVTX202");
+        Assert.Contains("skipped 1 record(s); first record number 1:", skipped.Message, StringComparison.Ordinal);
+        Assert.True(skipped.AffectsCompleteness);
+        Assert.Equal(FirstChunk + 512, skipped.FileOffset);
+    }
+
+    [Fact]
+    public void InvalidChunkSignatureDoesNotHideTheOtherChunk() {
+        byte[] bytes = CreateTwoChunks();
+        bytes[FirstChunk] = 0;
+        var diagnostics = new List<SavedEventReadDiagnostic>();
+
+        SavedEventRecord[] records = TemporaryEvtx.Read(bytes, diagnostics.Add);
+
+        Assert.Equal([3L, 4L], records.Select(static record => record.RecordId!.Value));
+        Assert.Equal("EVXEVTX003", Assert.Single(diagnostics).Code);
+    }
+
+    [Fact]
+    public void SelfRepeatingValuesStopAtTheRecordBounds() {
+        // One 40,000-byte value repeated 2,000 times would render as 80 million characters.
+        var file = new SyntheticEvtx();
+        file.AddTemplateEvent(data => data.Element("Data", text => {
+            for (int index = 0; index < 2_000; index++) {
+                text.Substitution(0, 0x0E);
+            }
+        }), (0x0E, new byte[40_000]));
+        var diagnostics = new List<SavedEventReadDiagnostic>();
+
+        Assert.Throws<InvalidDataException>(() => TemporaryEvtx.Read(file.ToArray(), diagnostics.Add));
+
+        Assert.Contains("bound", Assert.Single(diagnostics).Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void OmittedElementsCountTowardsTheTokenBound() {
+        // Each nested element is scanned to its last slot and then left out, so no size bound sees it.
+        SyntheticEvtx file = CreateSharedTemplate(element => {
+            for (int index = 0; index < 5_000; index++) {
+                element.Substitution(0);
+            }
+            element.Substitution(1, optional: true);
+        }, references: 1_000, records: 1);
+
+        AssertStopsAt(file, "tokens");
+    }
+
+    [Fact]
+    public void SmallRecordsThatShareALargeTemplateStopAtTheChunkBound() {
+        // Each record stays below its own bound. Together they would render 70 million characters.
+        SyntheticEvtx file = CreateSharedTemplate(
+            element => element.Text(new string('x', 5_000)), references: 700, records: 20);
+
+        AssertStopsAt(file, "chunk");
+    }
+
+    [Fact]
+    public void RepeatedNestedFragmentsStopAtTheSizeBound() {
+        // The nested value has only fragment headers, so reading it again and again produces no text.
+        var file = new SyntheticEvtx();
+        byte[] headers = Enumerable.Repeat(new byte[] { 0x0F, 1, 1, 0 }, 10_000).SelectMany(static item => item).ToArray();
+        file.AddTemplateEvent(data => {
+            for (int index = 0; index < 1_000; index++) {
+                data.Substitution(0, 0x21);
+            }
+        }, (0x21, headers));
+
+        AssertStopsAt(file, "exceeds");
+    }
+
+    [Theory]
+    [InlineData("<repeated attribute>")]
+    [InlineData("<no event ID>")]
+    public void RecordWithoutAUsableEventIsSkippedAndReported(string damage) {
+        var file = new SyntheticEvtx();
+        AddPlainEvent(file);
+        if (damage == "<repeated attribute>") {
+            file.AddTemplateEvent(data => data.Element("Data", null, [("Name", name => name.Text("a")), ("Name", name => name.Text("b"))]));
+        } else {
+            file.AddRecord(record => record.Fragment().TemplateInstance(definition => definition.Element("Event")));
+        }
+        AddPlainEvent(file);
+        var diagnostics = new List<SavedEventReadDiagnostic>();
+
+        SavedEventRecord[] records = TemporaryEvtx.Read(file.ToArray(), diagnostics.Add);
+
+        Assert.Equal([1L, 3L], records.Select(static record => record.RecordId!.Value));
+        Assert.Contains("first record number 2:", Assert.Single(diagnostics, static item => item.Code == "EVXEVTX202").Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void FiltersAcceptRepeatedNamesInUnusualRecords() {
+        var file = new SyntheticEvtx();
+        file.AddTemplateEvent(data => data.Element(
+            "Data", null, [("Name", name => name.Text("a")), ("xml:Name", name => name.Text("b"))]));
+        file.AddRecord(record => record.Fragment().TemplateInstance(definition => definition.Element("Event", root => root
+            .Element("System", system => system
+                .Element("EventID", id => id.Text("1"))
+                .Element("EventID", id => id.Text("7"))
+                .Element("x:EventID", id => id.Text("8"), [("xmlns:x", name => name.Text("urn:example"))])
+                .Element("TimeCreated", null, [("SystemTime", time => time.Text("2026-01-02T03:04:05Z"))])))));
+
+        SavedEventRecord[] records = TemporaryEvtx.Read(file.ToArray(), xpath: "*[System[EventID=7]]");
+
+        Assert.Equal([1L, 2L], records.Select(static record => record.RecordId!.Value));
+        Assert.Equal(2, Assert.Single(TemporaryEvtx.Read(file.ToArray(), xpath: "*[System[EventID=8]]")).RecordId);
+
+        // The matching EventID can also arrive through a nested value. It refers to the name in the first record.
+        var first = new SyntheticEvtx();
+        AddPlainEvent(first);
+        file = new SyntheticEvtx();
+        AddPlainEvent(file);
+        int name = first.ToArray().AsSpan(FirstChunk).IndexOf("E\0v\0e\0n\0t\0I\0D\0"u8) - 8;
+        byte[] nested = [0x01, 12, 0, 0, 0, .. BitConverter.GetBytes(name), 0x02, 0x05, 0x01, 1, 0, (byte)'9', 0, 0x04];
+        file.AddRecord(record => record.Fragment().TemplateInstance(definition => definition.Element("Event", root => root
+            .Element("System", system => system
+                .Element("EventID", id => id.Text("1"))
+                .Substitution(0, 0x21)
+                .Element("TimeCreated", null, [("SystemTime", time => time.Text("2026-01-02T03:04:05Z"))]))), (0x21, nested)));
+
+        Assert.Equal(2, Assert.Single(TemporaryEvtx.Read(file.ToArray(), xpath: "*[System[EventID=9]]")).RecordId);
+    }
+
+    [Fact]
+    public void TruncatedLiteralFileIsRejected() {
+        var file = new SyntheticEvtx();
+        for (int index = 0; index < 2; index++) {
+            file.AddRecord(record => record.Fragment().Event(data => data.Element("Data", text => text.Text("v"), null, null), null));
+        }
+        int used = (int)file.Position;
+        byte[] bytes = file.ToArray();
+        Array.Resize(ref bytes, FirstChunk + used - 20);
+
+        Assert.Throws<InvalidDataException>(() => TemporaryEvtx.Read(bytes));
+    }
+
+    [Fact]
+    public void DeepNestingStopsAtTheDepthBound() {
+        var file = new SyntheticEvtx();
+        file.AddTemplateEvent(data => Nest(data, 200));
+
+        Assert.Throws<InvalidDataException>(() => TemporaryEvtx.Read(file.ToArray()));
+
+        static void Nest(SyntheticEvtx target, int depth) =>
+            target.Element("N", depth == 0 ? null : child => Nest(child, depth - 1));
+    }
+
+    [Fact]
+    public void RandomCorruptionNeverHangsOrEscapesTheDocumentedErrors() {
+        byte[] original = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "NamedFilterExamples.evtx"));
+        // Two chunks keep each case fast while covering shared templates and names.
+        Array.Resize(ref original, FirstChunk + 2 * 65536);
+        var random = new Random(20261223);
+        using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(2));
+        for (int iteration = 0; iteration < 150; iteration++) {
+            byte[] bytes = (byte[])original.Clone();
+            for (int change = random.Next(1, 40); change > 0; change--) {
+                int offset = random.Next(FirstChunk, bytes.Length - 4);
+                byte[] value = random.Next(3) switch {
+                    0 => [0xFF, 0xFF, 0xFF, 0xFF],
+                    1 => BitConverter.GetBytes(random.Next(65536)),
+                    _ => [(byte)random.Next(256)]
+                };
+                value.CopyTo(bytes, offset);
+            }
+            Exception? exception = Record.Exception(() => TemporaryEvtx.Read(bytes, null, timeout.Token));
+            Assert.True(exception is null or InvalidDataException, $"Iteration {iteration}: {exception}");
+        }
+    }
+
+    /// <summary>Stores one element as a template and events that insert it many times.</summary>
+    private static SyntheticEvtx CreateSharedTemplate(Action<SyntheticEvtx> content, int references, int records) {
+        var file = new SyntheticEvtx();
+        // The record that carries the shared definition is not an event itself, so the reader skips it.
+        uint definition = file.AddRecord(record => record.Fragment()
+            .TemplateInstance(shared => shared.Element("Data", content), (0x01, []), (0x00, []))) + 24 + 4 + 10;
+        byte[] reference = [
+            0x0F, 1, 1, 0, 0x0C, 1, 1, 0, 0, 0, .. BitConverter.GetBytes(definition),
+            2, 0, 0, 0, 0, 0, 0x01, 0, 0, 0, 0x00, 0
+        ];
+        uint eventDefinition = file.AddTemplateEvent(data => {
+            for (int index = 0; index < references; index++) {
+                data.Substitution(0, 0x21);
+            }
+        }, (0x21, reference)) + 24 + 4 + 10;
+        for (int index = 1; index < records; index++) {
+            file.AddRecord(record => record.Fragment().TemplateReference(eventDefinition).Values((0x21, reference)));
+        }
+        return file;
+    }
+
+    private static void AssertStopsAt(SyntheticEvtx file, string bound) {
+        var diagnostics = new List<SavedEventReadDiagnostic>();
+        Assert.Throws<InvalidDataException>(() => TemporaryEvtx.Read(file.ToArray(), diagnostics.Add));
+        Assert.Contains(bound, Assert.Single(diagnostics, static item => item.Code == "EVXEVTX201").Message, StringComparison.Ordinal);
+    }
+
+    private static void AddPlainEvent(SyntheticEvtx file) =>
+        file.AddTemplateEvent(data => data.Element("Data", text => text.Text("v")));
+
+    private static byte[] CreateTwoChunks() {
+        var file = new SyntheticEvtx();
+        for (int index = 0; index < 4; index++) {
+            // Each record owns its template and names, so damage in one cannot affect another.
+            if (index == 2) {
+                file.EndChunk();
+            }
+            file.AddRecord(record => {
+                record.ForgetNames();
+                record.Fragment().TemplateInstance(definition => definition.Event(
+                    data => data.Element("Data", text => text.Substitution(0))), (0x01, "v\0"u8.ToArray()));
+            });
+        }
+        return file.ToArray();
+    }
+}
