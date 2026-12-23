@@ -113,7 +113,7 @@ One HTML report now covers these. Choose the types with `Show-EVXEvent -Type`; a
 | Computer changes and deletions | 4741, 4742, 4743 | `ADComputerCreateChange`, `ADComputerDeleted` | Computers |
 | Computer changes detailed | 5136, 5137, 5139, 5141 | `ADComputerChangeDetailed` | Computers |
 | Group membership changes | 4728, 4729, 4732, 4733, 4756, 4757 | `ADGroupMembershipChange` | Groups, with how long administrative access lasted |
-| Group create, delete and change | 4727, 4730, 4731, 4734, 4735, 4737 | `ADGroupCreateDelete`, `ADGroupChange` | Groups |
+| Group create, delete and change | 4727, 4730, 4731, 4734, 4735, 4737, 4755 | `ADGroupCreateDelete`, `ADGroupChange` | Groups |
 | Group changes detailed | 5136, 5137, 5139, 5141 | `ADGroupChangeDetailed` | Groups |
 | Group enumeration | 4798, 4799 | `ADGroupEnumeration` | Membership lookups |
 | Group Policy changes | 5136, 5137, 5141 | `ADGroupPolicyChanges`, `ADGroupPolicyEdits`, `ADGroupPolicyLinks` | Group Policy |

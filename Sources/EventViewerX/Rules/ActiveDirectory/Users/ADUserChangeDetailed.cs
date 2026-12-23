@@ -4,8 +4,8 @@ namespace EventViewerX.Rules.ActiveDirectory;
 /// Active Directory User Changes detailed
 /// 5136: A directory service object was modified
 /// 5137: A directory service object was created
-/// 5139: A directory service object was deleted
-/// 5141: A directory service object was moved
+/// 5139: A directory service object was moved
+/// 5141: A directory service object was deleted
 /// </summary>
 public class ADUserChangeDetailed : EventRuleBase {
     /// <summary>
@@ -87,9 +87,8 @@ public class ADUserChangeDetailed : EventRuleBase {
         Who = SourceEvent.GetSubjectAccountOrEmpty();
         When = SourceEvent.TimeCreated;
 
-        // OverwriteByField logic
-        User = OverwriteByField(Action, "A directory service object was moved.", User, SourceEvent.GetValueFromDataDictionary("OldObjectDN"));
-        FieldValue = OverwriteByField(Action, "A directory service object was moved.", FieldValue, SourceEvent.GetValueFromDataDictionary("NewObjectDN"));
+        User = ValueWhenMoved(User, "OldObjectDN");
+        FieldValue = ValueWhenMoved(FieldValue, "NewObjectDN");
     }
 }
 

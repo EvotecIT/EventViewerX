@@ -147,7 +147,7 @@ The daily AD-change scenario currently selects these channels and event IDs:
 | Channel | Event IDs |
 | --- | --- |
 | Application | 4098 |
-| Security | 4624, 4625, 4672, 4704, 4705, 4713, 4719, 4720, 4722-4729, 4730-4735, 4737, 4738, 4740-4754, 4756-4764, 4767-4772, 4784-4788, 4791, 5136, 5137, 5139, 5141 |
+| Security | 4624, 4625, 4672, 4704, 4705, 4713, 4719, 4720, 4722-4729, 4730-4735, 4737, 4738, 4740-4764, 4767-4772, 4784-4788, 4791, 5136, 5137, 5139, 5141 |
 | System | 1085 |
 
 Use the compiled command rather than copying the condensed ranges above into

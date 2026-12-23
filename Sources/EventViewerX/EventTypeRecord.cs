@@ -115,12 +115,14 @@ public class EventTypeRecord {
         return "Unknown Operation";
     }
 
-    internal static string OverwriteByField(string findField, string expectedValue, string currentValue, string insertValue) {
-        if (findField == expectedValue) {
-            return insertValue;
-        }
-        return currentValue;
-    }
+    // Windows writes the message text in the language of the machine that reads it, so rules go by event ID.
+    internal const int DirectoryObjectCreatedEventId = 5137;
+    internal const int DirectoryObjectMovedEventId = 5139;
+    internal const int DirectoryObjectDeletedEventId = 5141;
+
+    /// <summary>A move records its old and new location in fields of its own. Other changes keep the current value.</summary>
+    internal string ValueWhenMoved(string currentValue, string movedField) =>
+        SourceEvent.Id == DirectoryObjectMovedEventId ? SourceEvent.GetValueFromDataDictionary(movedField) : currentValue;
 
     /// <summary>Names the account options in a value such as "0x15". Text that isn't such a value stays as it is.</summary>
     internal static string TranslateUacValue(string value) {

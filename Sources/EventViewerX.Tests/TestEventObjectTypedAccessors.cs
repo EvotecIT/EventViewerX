@@ -261,6 +261,54 @@ public class TestEventObjectTypedAccessors
         Assert.True(rule.CanHandle(eo));
     }
 
+    [Theory]
+    [InlineData("computer")]
+    [InlineData("group")]
+    [InlineData("user")]
+    [InlineData("organizationalUnit")]
+    [InlineData("printQueue")]
+    public void DirectoryMove_WhenMessageIsNotEnglish_ReadsOldAndNewLocation(string objectClass)
+    {
+        const string oldLocation = "CN=Example,OU=Old,DC=example,DC=test";
+        const string newLocation = "CN=Example,OU=New,DC=example,DC=test";
+        var eo = BuildEventObject(data: new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["ObjectClass"] = objectClass,
+            ["OldObjectDN"] = oldLocation,
+            ["NewObjectDN"] = newLocation
+        }, id: 5139, messageSubject: "Ein Verzeichnisdienstobjekt wurde verschoben.");
+
+        (string From, string To) moved = objectClass switch
+        {
+            "computer" => Locations(new ADComputerChangeDetailed(eo), static rule => rule.ComputerObject, static rule => rule.FieldValue),
+            "group" => Locations(new ADGroupChangeDetailed(eo), static rule => rule.Group, static rule => rule.FieldValue),
+            "user" => Locations(new ADUserChangeDetailed(eo), static rule => rule.User, static rule => rule.FieldValue),
+            "organizationalUnit" => Locations(new ADOrganizationalUnitChangeDetailed(eo), static rule => rule.OrganizationalUnit, static rule => rule.FieldValue),
+            _ => Locations(new ADOtherChangeDetailed(eo), static rule => rule.User, static rule => rule.FieldValue)
+        };
+
+        Assert.Equal((oldLocation, newLocation), moved);
+    }
+
+    private static (string, string) Locations<T>(T rule, Func<T, string> from, Func<T, string> to) => (from(rule), to(rule));
+
+    [Theory]
+    [InlineData(5137, "Organizational Unit Created")]
+    [InlineData(5139, "Organizational Unit Moved")]
+    [InlineData(5141, "Organizational Unit Deleted")]
+    public void OrganizationalUnitChange_WhenMessageIsNotEnglish_NamesTheOperation(int id, string expected)
+    {
+        var eo = BuildEventObject(new Dictionary<string, string> { ["ObjectClass"] = "organizationalUnit" }, id: id, messageSubject: string.Empty);
+
+        Assert.Equal(expected, new ADOrganizationalUnitChangeDetailed(eo).OperationType);
+    }
+
+    [Fact]
+    public void ADGroupChange_SelectsUniversalSecurityGroupChanges()
+    {
+        Assert.Contains(4755, Assert.Single(EventTypeCatalog.GetDefinition(EventType.ADGroupChange).Sources).EventIds);
+    }
+
     [Fact]
     public void DhcpLeaseCreated_UsesKnownFieldOrFallbackClientIp()
     {
@@ -294,15 +342,17 @@ public class TestEventObjectTypedAccessors
 
     private static EventObject BuildEventObject(
         Dictionary<string, string>? data = null,
-        Dictionary<string, string>? messageData = null)
+        Dictionary<string, string>? messageData = null,
+        int id = 4625,
+        string messageSubject = "An account failed to log on.")
     {
         var record = (FakeEventRecord)FormatterServices.GetUninitializedObject(typeof(FakeEventRecord));
         SetField(record, "_provider", "Microsoft-Windows-Security-Auditing");
         SetField(record, "_log", "Security");
-        SetField(record, "_id", 4625);
+        SetField(record, "_id", id);
 
         var eo = new EventObject(record, "testhost", EventReadMode.Metadata);
-        eo.MessageSubject = "An account failed to log on.";
+        eo.MessageSubject = messageSubject;
         eo.ContainerLog = "Security";
         eo.XMLData = "<Event></Event>";
         eo.GatheredFrom = "testhost";

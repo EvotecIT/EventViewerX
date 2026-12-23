@@ -4,8 +4,8 @@ namespace EventViewerX.Rules.ActiveDirectory;
 /// Active Directory Group Change Detailed
 /// 5136: A directory service object was modified
 /// 5137: A directory service object was created
-/// 5139: A directory service object was deleted
-/// 5141: A directory service object was moved
+/// 5139: A directory service object was moved
+/// 5141: A directory service object was deleted
 /// </summary>
 public class ADGroupChangeDetailed : EventRuleBase {
     /// <summary>Domain controller where the change was captured.</summary>
@@ -69,9 +69,8 @@ public class ADGroupChangeDetailed : EventRuleBase {
         FieldChanged = SourceEvent.GetValueFromDataDictionary("AttributeLDAPDisplayName");
         FieldValue = SourceEvent.GetValueFromDataDictionary("AttributeValue");
 
-        // OverwriteByField logic
-        Group = OverwriteByField(Action, "A directory service object was moved.", Group, SourceEvent.GetValueFromDataDictionary("OldObjectDN"));
-        FieldValue = OverwriteByField(Action, "A directory service object was moved.", FieldValue, SourceEvent.GetValueFromDataDictionary("NewObjectDN"));
+        Group = ValueWhenMoved(Group, "OldObjectDN");
+        FieldValue = ValueWhenMoved(FieldValue, "NewObjectDN");
 
         // common fields
         Who = SourceEvent.GetSubjectAccountOrEmpty();
