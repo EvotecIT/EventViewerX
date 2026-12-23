@@ -9,6 +9,6 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\EventViewerX.Detection\EventViewerX.Detection.csproj" />
-    <PackageReference Include="YamlDotNet" Version="18.1.2" />
+    <PackageReference Include="OfficeIMO.Yaml" Version="4.0.1" />
   </ItemGroup>
 </Project>

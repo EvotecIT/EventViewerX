@@ -1,7 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Json.Schema;
-using YamlDotNet.RepresentationModel;
+using OfficeIMO.Yaml;
 
 namespace EventViewerX.Sigma;
 
@@ -20,7 +20,7 @@ public static class SigmaSchemaCatalog {
     /// <summary>Returns the bundled detection or correlation JSON Schema.</summary>
     public static string GetSchema(bool correlation) => correlation ? CorrelationSchemaJson : DetectionSchemaJson;
 
-    internal static bool Validate(YamlMappingNode root, bool correlation) {
+    internal static bool Validate(YamlMapping root, bool correlation) {
         using JsonDocument document = JsonDocument.Parse(ConvertNode(root)?.ToJsonString() ?? "null");
         JsonElement json = document.RootElement;
         EvaluationResults result = (correlation ? CorrelationSchema : DetectionSchema).Evaluate(json);
@@ -39,14 +39,15 @@ public static class SigmaSchemaCatalog {
         return reader.ReadToEnd();
     }
 
-    private static JsonNode? ConvertNode(YamlNode node) {
-        if (node is YamlMappingNode mapping) {
+    private static JsonNode? ConvertNode(YamlNode source) {
+        YamlNode node = SigmaYaml.Resolve(source);
+        if (node is YamlMapping mapping) {
             var result = new JsonObject(new JsonNodeOptions { PropertyNameCaseInsensitive = true });
-            foreach (KeyValuePair<YamlNode, YamlNode> item in mapping.Children) {
-                if (item.Key is not YamlScalarNode scalarKey || string.IsNullOrWhiteSpace(scalarKey.Value)) {
+            foreach (YamlMappingEntry item in mapping) {
+                if (SigmaYaml.Resolve(item.Key) is not YamlScalar scalarKey || string.IsNullOrWhiteSpace(scalarKey.AsString())) {
                     throw new InvalidDataException("YAML mapping keys must be non-empty scalar strings.");
                 }
-                string key = scalarKey.Value!;
+                string key = scalarKey.AsString();
                 if (result.ContainsKey(key)) {
                     throw new InvalidDataException(
                         $"YAML mapping key '{key}' is duplicated when compared case-insensitively.");
@@ -55,14 +56,14 @@ public static class SigmaSchemaCatalog {
             }
             return result;
         }
-        if (node is YamlSequenceNode sequence) {
-            return new JsonArray(sequence.Children.Select(ConvertNode).ToArray());
+        if (node is YamlSequence sequence) {
+            return new JsonArray(sequence.Select(ConvertNode).ToArray());
         }
-        if (node is not YamlScalarNode scalar) {
+        if (node is not YamlScalar scalar) {
             return null;
         }
-        string value = scalar.Value ?? string.Empty;
-        if (scalar.Style != YamlDotNet.Core.ScalarStyle.Plain) {
+        string value = scalar.AsString();
+        if (scalar.Style != YamlStyle.Plain) {
             return JsonValue.Create(value);
         }
         if (string.Equals(value, "null", StringComparison.OrdinalIgnoreCase) || value == "~") {

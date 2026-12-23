@@ -1,7 +1,8 @@
 using System.Globalization;
+using OfficeIMO;
 using OfficeIMO.Data;
 using OfficeIMO.Excel;
-using OfficeIMO.Excel.Fluent;
+using OfficeIMO.Excel.Reports;
 
 namespace EventViewerX.Reporting;
 
@@ -22,14 +23,12 @@ public static class EventAggregationExcelRenderer {
         }
         string reportTitle = string.IsNullOrWhiteSpace(title) ? "EventViewerX aggregation" : title!;
         using var document = ExcelDocument.Create(fullPath);
-        document.AsFluent().Info(info => info
-            .Title(reportTitle)
-            .Author("EventViewerX")
-            .Company("Evotec")
-            .Application("EventViewerX.Reporting")
-            .Keywords("windows,event log,aggregation,trend"))
-            .End();
-        var sheet = new SheetComposer(document, "Aggregation");
+        document.Properties.Title = reportTitle;
+        document.Properties.Author = "EventViewerX";
+        document.Properties.Keywords = "windows,event log,aggregation,trend";
+        document.ApplicationProperties.Company = "Evotec";
+        document.ApplicationProperties.ApplicationName = "EventViewerX.Reporting";
+        var sheet = EventReportWorkbook.AddReportSheet(document, "Aggregation");
         sheet.Title(reportTitle, result.Diagnostic ?? $"{result.ExecutionMode} over {result.InputRows:N0} source rows")
             .KpiRow(new (string, object?)[] {
                 ("Groups", result.Rows.Count),
@@ -71,7 +70,7 @@ public static class EventAggregationExcelRenderer {
             .Concat(groupColumns.Select(static binding => binding.Value))
             .Concat(measureColumns.Select(static binding => binding.Name))
             .ToArray();
-        string range = sheet.TableFrom(rows, "Aggregation rows", configure: options => {
+        string range = sheet.AddTable(rows, "Aggregation rows", configure: options => {
             options.HeaderCase = HeaderCase.Raw;
             options.NullPolicy = NullPolicy.EmptyString;
             options.Columns = columns;
@@ -85,11 +84,11 @@ public static class EventAggregationExcelRenderer {
                         ? "#,##0"
                         : "yyyy-mm-dd hh:mm:ss";
             }
-        });
+        }).AsRange().Address;
         sheet.ApplyColumnSizing(range, options => {
-            options.WidthByHeader["Bucket"] = 25;
-            options.WidthByHeader["Bucket Start UTC"] = 21;
-            options.WidthByHeader["Bucket End UTC"] = 21;
+            options.WidthByHeader["Bucket"] = ExcelColumnWidth.Characters(25);
+            options.WidthByHeader["Bucket Start UTC"] = ExcelColumnWidth.Characters(21);
+            options.WidthByHeader["Bucket End UTC"] = ExcelColumnWidth.Characters(21);
         });
 
         EventAggregationChartData? chart = EventAggregationChartProjection.Create(result);
@@ -107,14 +106,21 @@ public static class EventAggregationExcelRenderer {
                 }
                 return item;
             }).ToList();
-            string chartRange = sheet.TableFrom(chartRows, "Chart data", configure: options => {
+            string chartRange = sheet.AddTable(chartRows, "Chart data", configure: options => {
                 options.HeaderCase = HeaderCase.Raw;
                 options.Columns = new[] { "Bucket" }.Concat(chartColumns.Select(static binding => binding.Value)).ToArray();
-            }, style: ExcelTableStyle.TableStyleLight9);
-            sheet.Sheet.AddRevenueTrendChart(chartRange, row: 10, column: Math.Max(6, columns.Length + 2),
-                    title: chart.Measure + " trend" + (chart.HiddenSeries > 0 ? " (largest groups)" : string.Empty), widthPixels: 700, heightPixels: 360)
-                .SetCategoryAxisLabelRotation(-35)
-                .SetValueAxisGridlines(showMajor: true, showMinor: false, lineColor: "E5E7EB", lineWidthPoints: 0.5);
+            }, style: ExcelTableStyle.TableStyleLight9).AsRange().Address;
+            sheet.Sheet.AddDashboardChart(new ExcelDashboardChartOptions {
+                    Preset = ExcelDashboardChartPreset.Trend,
+                    Range = chartRange,
+                    Row = 10,
+                    Column = Math.Max(6, columns.Length + 2),
+                    Title = chart.Measure + " trend" + (chart.HiddenSeries > 0 ? " (largest groups)" : string.Empty),
+                    Width = OfficeLength.Pixels(700),
+                    Height = OfficeLength.Pixels(360)
+                })
+                .CategoryAxisLabelRotation(-35)
+                .ValueAxisGridlines(showMajor: true, showMinor: false, lineColor: OfficeColor.Parse("#E5E7EB"), lineWidth: OfficeLength.Points(0.5));
         }
         sheet.PrintDefaults(showGridlines: false, fitToWidth: 1).Finish(autoFitColumns: false);
         document.Save();
