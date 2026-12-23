@@ -8,7 +8,7 @@
 - Add `EventReportAnalyzer`, which returns the same problems and activity as objects.
 - Explain more sign-in failure codes, read the calling process of group membership lookups, and keep the requested period in Group Policy audit reports.
 - Read the old and new location of moved users, computers, groups, OUs and other objects in every Windows language, not only English.
-- Read changes to universal security groups (event 4755) in `ADGroupChange`. Collector subscriptions built from it now request this event too.
+- Read changes to universal security groups (event 4755) in `ADGroupChange`. Collector subscriptions built from it now request this event too. Update scheduled `evx` collectors before you apply the new subscription: an older one skips these events and doesn't go back for them.
 - **Breaking:** remove `EventReportHtmlOptions`, `Show-EVXEvent -DrawerPlacement` and `evx report --drawer-placement`. Details now open in a drawer at the side on every screen.
 - **Breaking:** `EventReportEmailRenderer.RenderAsync` takes `maximumProblems` (3) instead of `maximumRows`, and `evx report --email-rows` is now `--email-problems`.
 
