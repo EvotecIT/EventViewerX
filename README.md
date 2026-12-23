@@ -21,8 +21,10 @@ XPath 1.0 rather than every Windows Event Log XPath extension. The managed
 because it can't add the provider's formatted messages and allocates more memory
 per event than the Windows path. It keeps reading files that Windows rejects as
 damaged and reports each damaged header, chunk, or record as a diagnostic.
-Files that store forwarded events as literal XML are the exception: any damaged
-record or chunk stops the read with an `InvalidDataException`.
+When the first record is a forwarded event stored as literal XML, a damaged
+record stops the read with an `InvalidDataException` instead. A chunk with an
+invalid header is always skipped, so pass a diagnostic handler to know whether a
+read is complete.
 The [fidelity gate](Benchmarks/EvtxFidelity/README.md) compares both paths.
 
 Values use the same text as Windows: timestamps such as

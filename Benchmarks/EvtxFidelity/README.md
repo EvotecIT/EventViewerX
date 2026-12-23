@@ -106,8 +106,9 @@ same suite without the Windows comparison.
 The reader and Windows differ in these cases:
 
 - Damaged and truncated files are read as far as possible. Windows rejects them.
-  Files that store forwarded events as literal XML stop at the first damaged
-  record or chunk with an `InvalidDataException`.
+  When the first record is a forwarded event stored as literal XML, a damaged
+  record stops the read with an `InvalidDataException`. A chunk with an invalid
+  header is skipped and reported as `EVXEVTX003` in every file.
 - Records come in the order they are stored. In a log that has wrapped, Windows
   returns them in record order.
 - Carriage returns, and tabs and line feeds in attributes, are escaped in raw XML

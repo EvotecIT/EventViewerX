@@ -60,8 +60,9 @@ internal sealed class EvtxContainer {
                 continue;
             }
 
-            long firstRecordNumber = BitConverter.ToInt64(buffer, 0x08);
-            long lastRecordNumber = BitConverter.ToInt64(buffer, 0x10);
+            // Records store their identifier. The numbers at 0x08 and 0x10 only count records.
+            long firstRecordNumber = BitConverter.ToInt64(buffer, 0x18);
+            long lastRecordNumber = BitConverter.ToInt64(buffer, 0x20);
             uint lastRecordOffset = BitConverter.ToUInt32(buffer, 0x2C);
             uint freeSpaceOffset = BitConverter.ToUInt32(buffer, 0x30);
             bool consistent = freeSpaceOffset >= ChunkHeaderSize && freeSpaceOffset <= ChunkSize &&
@@ -97,7 +98,9 @@ internal sealed class EvtxContainer {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (!TryReadHeader(buffer, offset, end, out int size, out long recordNumber)) {
                     int next = FindNextRecord(buffer, offset + 8, end);
-                    if (consistent && !(truncated && next < 0)) {
+                    bool padding = next < 0 && offset > lastRecordOffset && lastRecordOffset != 0 &&
+                                   IsZero(buffer, offset, end);
+                    if (consistent && !padding && !(truncated && next < 0)) {
                         damageHandler?.Invoke(new EvtxDamage(
                             EvtxDamageKind.Record,
                             expectedRecordNumber,
@@ -136,6 +139,15 @@ internal sealed class EvtxContainer {
     /// <summary>Counts the chunk regions present in the file, including a final partial region.</summary>
     internal static long CountChunks(Stream stream) =>
         (Math.Max(0, stream.Length - FileHeaderSize) + ChunkSize - 1) / ChunkSize;
+
+    private static bool IsZero(byte[] buffer, int start, int end) {
+        for (int index = start; index < end; index++) {
+            if (buffer[index] != 0) {
+                return false;
+            }
+        }
+        return true;
+    }
 
     private static int FindNextRecord(byte[] buffer, int start, int end) {
         for (int candidate = (start + 7) & ~7; candidate <= end - MinimumRecordSize; candidate += 8) {

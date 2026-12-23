@@ -1,3 +1,4 @@
+using EventViewerX.Evtx;
 using Xunit;
 
 namespace EventViewerX.Portability.Tests;
@@ -14,6 +15,9 @@ public sealed class TestManagedEvtxDamage {
     public void UnusableChunkOffsetsKeepRecordsClaimedByTheChunkHeader(int freeSpace) {
         byte[] bytes = CreateTwoChunks();
         BitConverter.GetBytes(freeSpace).CopyTo(bytes, FirstChunk + 0x30);
+        // Record numbers can differ from the identifiers that the records store.
+        BitConverter.GetBytes(501L).CopyTo(bytes, FirstChunk + 0x08);
+        BitConverter.GetBytes(502L).CopyTo(bytes, FirstChunk + 0x10);
         var diagnostics = new List<SavedEventReadDiagnostic>();
 
         SavedEventRecord[] records = TemporaryEvtx.Read(bytes, diagnostics.Add);
@@ -44,6 +48,22 @@ public sealed class TestManagedEvtxDamage {
         Assert.Contains("skipped 1 record(s); first record number 1:", skipped.Message, StringComparison.Ordinal);
         Assert.True(skipped.AffectsCompleteness);
         Assert.Equal(FirstChunk + 512, skipped.FileOffset);
+    }
+
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(1, true)]
+    public void OnlyZeroPaddingAfterTheLastRecordIsAccepted(byte padding, bool reported) {
+        byte[] bytes = CreateTwoChunks();
+        BitConverter.GetBytes(65536).CopyTo(bytes, FirstChunk + 0x30);
+        bytes[SecondChunk - 1] = padding;
+        BitConverter.GetBytes(EvtxChecksum.Compute(bytes, FirstChunk + 512, 65536 - 512)).CopyTo(bytes, FirstChunk + 0x34);
+        var diagnostics = new List<SavedEventReadDiagnostic>();
+
+        SavedEventRecord[] records = TemporaryEvtx.Read(bytes, diagnostics.Add);
+
+        Assert.Equal([1L, 2L, 3L, 4L], records.Select(static record => record.RecordId!.Value));
+        Assert.Equal(reported ? ["EVXEVTX202"] : [], diagnostics.Select(static item => item.Code));
     }
 
     [Fact]
