@@ -48,19 +48,20 @@ public static partial class EventLogCatalog {
 
         cancellationToken.ThrowIfCancellationRequested();
         EventLogCatalogQuery snapshot = SnapshotAndValidate(query);
-        Regex[] patterns = CompilePatterns(providerPatterns);
+        string[] requested = NormalizePatterns(providerPatterns);
         return EnumerateProviders(
             snapshot,
-            patterns,
+            requested,
             cancellationToken);
     }
 
     private static IEnumerable<EventProviderCatalogResult>
         EnumerateProviders(
             EventLogCatalogQuery snapshot,
-            Regex[] patterns,
+            string[] requested,
             CancellationToken cancellationToken) {
 
+        Regex[] patterns = CompilePatterns(requested);
         using var sessionLifetime =
             new RetainedDisposable<EventLogSession>(
                 OpenSession(
@@ -68,12 +69,13 @@ public static partial class EventLogCatalog {
                     cancellationToken));
         EventLogSession session =
             sessionLifetime.Value;
-        foreach (string providerName in EnumerateNamesBounded(
-                     () => session.GetProviderNames(),
-                     snapshot.ConnectionTimeoutMilliseconds,
-                     $"Timed out enumerating event providers after {snapshot.ConnectionTimeoutMilliseconds} ms.",
-                     cancellationToken,
-                     sessionLifetime.Retain())
+        string[] ListNames() => EnumerateNamesBounded(
+            () => session.GetProviderNames(),
+            snapshot.ConnectionTimeoutMilliseconds,
+            $"Timed out enumerating event providers after {snapshot.ConnectionTimeoutMilliseconds} ms.",
+            cancellationToken,
+            sessionLifetime.Retain());
+        foreach (string providerName in ListNames()
                      .Where(name => MatchesAny(name, patterns))
                      .OrderBy(static name => name, StringComparer.OrdinalIgnoreCase)) {
             cancellationToken.ThrowIfCancellationRequested();
@@ -98,6 +100,8 @@ public static partial class EventLogCatalog {
             } catch (OperationCanceledException)
                 when (cancellationToken.IsCancellationRequested) {
                 throw;
+            } catch (EventLogNotFoundException) when (WasRemoved(providerName, requested, ListNames)) {
+                continue;
             } catch (Exception exception) {
                 failure = exception;
             }
@@ -478,6 +482,26 @@ public static partial class EventLogCatalog {
             normalized = new[] { "*" };
         }
         return normalized;
+    }
+
+    /// <summary>
+    /// Tells whether a listed log or provider that could not be found is gone. Windows also answers "not found" for
+    /// registered items with missing files, so only a new listing can tell. An item requested by name is never treated
+    /// as removed, so the caller sees its error.
+    /// </summary>
+    internal static bool WasRemoved(
+        string name,
+        IEnumerable<string>? requested,
+        Func<IEnumerable<string>> listNames) {
+
+        if (requested?.Any(item => string.Equals(item?.Trim(), name, StringComparison.OrdinalIgnoreCase)) == true) {
+            return false;
+        }
+        try {
+            return !listNames().Contains(name, StringComparer.OrdinalIgnoreCase);
+        } catch (Exception exception) when (exception is not OperationCanceledException) {
+            return false;
+        }
     }
 
     private static bool ContainsWildcard(

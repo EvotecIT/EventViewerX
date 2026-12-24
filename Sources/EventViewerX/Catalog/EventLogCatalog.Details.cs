@@ -521,15 +521,16 @@ public static partial class EventLogCatalog {
                 yield break;
             }
 
+            string[] ListNames() => EnumerateNamesBounded(
+                () => activeSession.GetLogNames(),
+                query.ConnectionTimeoutMilliseconds,
+                $"Timed out enumerating event logs on '{hostName}' after {query.ConnectionTimeoutMilliseconds} ms.",
+                cancellationToken,
+                sessionLifetime.Retain());
             string[] logNames;
             EventLogDetailsResult? enumerationFailure = null;
             try {
-                logNames = EnumerateNamesBounded(
-                    () => activeSession.GetLogNames(),
-                    query.ConnectionTimeoutMilliseconds,
-                    $"Timed out enumerating event logs on '{hostName}' after {query.ConnectionTimeoutMilliseconds} ms.",
-                    cancellationToken,
-                    sessionLifetime.Retain());
+                logNames = ListNames();
             } catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) {
                 throw;
             } catch (TimeoutException ex) {
@@ -561,7 +562,7 @@ public static partial class EventLogCatalog {
                         sessionLifetime.Retain())) {
                     continue;
                 }
-                yield return SafeGetResult(
+                EventLogDetailsResult result = SafeGetResult(
                     logName,
                     activeSession,
                     query.ConnectionTimeoutMilliseconds,
@@ -569,6 +570,10 @@ public static partial class EventLogCatalog {
                     includeEventTimes,
                     cancellationToken,
                     sessionLifetime);
+                if (result.ErrorType != nameof(EventLogNotFoundException) ||
+                    !WasRemoved(logName, listLog, ListNames)) {
+                    yield return result;
+                }
             }
         } finally {
             sessionLifetime.Dispose();

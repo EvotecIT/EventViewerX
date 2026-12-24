@@ -130,4 +130,34 @@ public class TestChannelPolicyDetailed
             new[] { "MaximumSizeInBytes" },
             applied);
     }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void ListingLeavesOutALogThatWasRemovedMeanwhile(int degreeOfParallelism) {
+        IEnumerable<ChannelPolicy> policies = ReadPolicies(
+            degreeOfParallelism, "*", isListed: false, new EventLogNotFoundException());
+
+        Assert.Equal(["First", "Last"], policies.Select(static policy => policy.LogName).Order());
+    }
+
+    [Theory]
+    [InlineData("missing", false, typeof(EventLogNotFoundException))]
+    [InlineData("*", true, typeof(EventLogNotFoundException))]
+    [InlineData("*", false, typeof(UnauthorizedAccessException))]
+    public void ListingKeepsEveryOtherFailure(string pattern, bool isListed, Type failure) {
+        IEnumerable<ChannelPolicy> policies = ReadPolicies(
+            1, pattern, isListed, (Exception)Activator.CreateInstance(failure)!);
+
+        Assert.Throws(failure, () => policies.ToArray());
+    }
+
+    private static IEnumerable<ChannelPolicy> ReadPolicies(
+        int degreeOfParallelism, string pattern, bool isListed, Exception failure) =>
+        EventLogChannelPolicyService.ReadListedPolicies(
+            ["First", "Missing", "Last"],
+            [pattern],
+            degreeOfParallelism,
+            name => name == "Missing" ? throw failure : new ChannelPolicy { LogName = name },
+            () => isListed ? ["First", "Missing", "Last"] : ["First", "Last"]);
 }

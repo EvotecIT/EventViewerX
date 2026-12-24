@@ -46,8 +46,8 @@ internal static class BoundedProcessRunner {
         using Process process = Process.Start(startInfo) ??
             throw new InvalidOperationException(
                 $"Failed to start '{startInfo.FileName}'.");
-        Task<string> outputTask = process.StandardOutput.ReadToEndAsync();
-        Task<string> errorTask = process.StandardError.ReadToEndAsync();
+        Task<string> outputTask = ReadToEnd(process.StandardOutput);
+        Task<string> errorTask = ReadToEnd(process.StandardError);
         using CancellationTokenRegistration registration =
             cancellationToken.Register(
                 static state => TryKill((Process)state!),
@@ -82,6 +82,15 @@ internal static class BoundedProcessRunner {
             throw;
         }
     }
+
+    // Windows reads these pipes synchronously. On a busy thread pool the read could start seconds after the exit, which
+    // looked like output that never closed. An own thread starts at once.
+    private static Task<string> ReadToEnd(StreamReader reader) => Task.Factory.StartNew(
+        static state => ((StreamReader)state!).ReadToEnd(),
+        reader,
+        CancellationToken.None,
+        TaskCreationOptions.LongRunning,
+        TaskScheduler.Default);
 
     private static void TryKill(Process process) {
         try {

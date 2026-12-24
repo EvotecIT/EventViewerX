@@ -1,7 +1,7 @@
+using System.Collections.Concurrent;
 using System.ComponentModel;
 using System.Runtime.ExceptionServices;
 using System.Runtime.InteropServices;
-using System.Threading.Channels;
 using EventViewerX.Native;
 
 namespace EventViewerX;
@@ -16,7 +16,7 @@ public sealed class EventLogSubscription : IDisposable {
     private readonly EventLogSubscriptionQuery _query;
     private readonly Action<EventObject> _eventHandler;
     private readonly Action<EventLogSubscriptionFailure>? _failureHandler;
-    private readonly Channel<EventObject> _events;
+    private readonly BlockingCollection<EventObject> _events;
     private readonly ManualResetEvent _signal = new(initialState: false);
     private readonly CancellationTokenSource _stop = new();
     private readonly CancellationToken _stopToken;
@@ -47,12 +47,7 @@ public sealed class EventLogSubscription : IDisposable {
             throw new ArgumentNullException(nameof(eventHandler));
         _failureHandler = failureHandler;
         _stopToken = _stop.Token;
-        _events = Channel.CreateBounded<EventObject>(
-            new BoundedChannelOptions(_query.BufferCapacity) {
-                FullMode = BoundedChannelFullMode.Wait,
-                SingleReader = true,
-                SingleWriter = true
-            });
+        _events = new BlockingCollection<EventObject>(_query.BufferCapacity);
 
         try {
             string machineName =
@@ -143,8 +138,8 @@ public sealed class EventLogSubscription : IDisposable {
 
             ReportInitialQueryFailuresBounded(
                 cancellationToken);
-            _producer = Task.Run(ProduceAsync);
-            _consumer = Task.Run(ConsumeAsync);
+            _producer = StartWorker(Produce);
+            _consumer = StartWorker(Consume);
             _externalCancellation =
                 cancellationToken.CanBeCanceled
                     ? cancellationToken.Register(
@@ -198,7 +193,15 @@ public sealed class EventLogSubscription : IDisposable {
     public bool IsStopped =>
         Volatile.Read(ref _stopping) != 0;
 
-    private async Task ProduceAsync() {
+    // The producer blocks for as long as the subscription lives, which would hold a pool thread. On a busy pool both
+    // workers could also start seconds late and delay the first event.
+    private static Task StartWorker(Action work) => Task.Factory.StartNew(
+        work,
+        CancellationToken.None,
+        TaskCreationOptions.LongRunning,
+        TaskScheduler.Default);
+
+    private void Produce() {
         try {
             WaitHandle[] waits = {
                 _signal,
@@ -207,8 +210,7 @@ public sealed class EventLogSubscription : IDisposable {
             // Prime the pull subscription once. Windows can make historical
             // records available before the caller begins waiting on the
             // notification event.
-            await DrainAvailableEventsAsync()
-                .ConfigureAwait(false);
+            DrainAvailableEvents();
             while (!_stopToken.IsCancellationRequested) {
                 int signaled = WaitHandle.WaitAny(waits);
                 if (signaled != 0 ||
@@ -216,8 +218,7 @@ public sealed class EventLogSubscription : IDisposable {
                     break;
                 }
                 _signal.Reset();
-                await DrainAvailableEventsAsync()
-                    .ConfigureAwait(false);
+                DrainAvailableEvents();
             }
         } catch (OperationCanceledException)
             when (_stopToken.IsCancellationRequested) {
@@ -227,11 +228,11 @@ public sealed class EventLogSubscription : IDisposable {
             RequestStop();
             _ = Task.Run(Dispose);
         } finally {
-            _events.Writer.TryComplete();
+            _events.CompleteAdding();
         }
     }
 
-    private async Task DrainAvailableEventsAsync() {
+    private void DrainAvailableEvents() {
         var handles = new IntPtr[NativeBatchSize];
         try {
             while (!_stopToken.IsCancellationRequested) {
@@ -266,10 +267,9 @@ public sealed class EventLogSubscription : IDisposable {
                     try {
                         EventObject eventObject =
                             _projector!.Project(eventHandle);
-                        await _events.Writer.WriteAsync(
-                                eventObject,
-                                _stopToken)
-                            .ConfigureAwait(false);
+                        _events.Add(
+                            eventObject,
+                            _stopToken);
                     } finally {
                         WindowsEventNativeMethods.EvtClose(
                             eventHandle);
@@ -285,32 +285,27 @@ public sealed class EventLogSubscription : IDisposable {
         }
     }
 
-    private async Task ConsumeAsync() {
+    private void Consume() {
         try {
-            while (await _events.Reader.WaitToReadAsync(
-                       _stopToken).ConfigureAwait(false)) {
-                while (_events.Reader.TryRead(
-                           out EventObject? eventObject)) {
-                    if (_stopToken.IsCancellationRequested) {
-                        return;
-                    }
-                    try {
-                        InvokeEventHandler(eventObject);
-                        Interlocked.Increment(
-                            ref _eventsDelivered);
-                    } catch (Exception exception) {
-                        ReportFailure(
-                            exception,
-                            terminal: false);
-                    }
+            foreach (EventObject eventObject in
+                     _events.GetConsumingEnumerable(
+                         _stopToken)) {
+                if (_stopToken.IsCancellationRequested) {
+                    return;
+                }
+                try {
+                    InvokeEventHandler(eventObject);
+                    Interlocked.Increment(
+                        ref _eventsDelivered);
+                } catch (Exception exception) {
+                    ReportFailure(
+                        exception,
+                        terminal: false);
                 }
             }
         } catch (OperationCanceledException)
             when (_stopToken.IsCancellationRequested) {
             // Normal shutdown.
-        } finally {
-            while (_events.Reader.TryRead(out _)) {
-            }
         }
     }
 
@@ -499,6 +494,7 @@ public sealed class EventLogSubscription : IDisposable {
         _projector?.Dispose();
         _bookmark?.Dispose();
         _session?.Dispose();
+        _events.Dispose();
         _signal.Dispose();
         _stop.Dispose();
     }

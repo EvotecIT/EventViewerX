@@ -141,28 +141,40 @@ public static partial class EventLogChannelPolicyService {
                 query,
                 includePatterns)
             .ToArray();
-        IEnumerable<string> filtered = names;
+        IEnumerable<ChannelPolicy> policies = ReadListedPolicies(
+            names,
+            includePatterns,
+            parallel ? degreeOfParallelism : 1,
+            name => Get(name, query),
+            () => EventLogCatalog.GetChannelNames(query));
+        foreach (ChannelPolicy policy in policies) {
+            yield return policy;
+        }
+    }
 
-        if (parallel) {
-            var policies = filtered
-                .AsParallel()
-                .WithDegreeOfParallelism(
-                    degreeOfParallelism)
-                .Select(name => Get(name, query))
-                .Where(static policy => policy != null)
-                .Cast<ChannelPolicy>();
-            foreach (ChannelPolicy policy in policies) {
-                yield return policy;
-            }
-        } else {
-            foreach (string name in filtered) {
-                ChannelPolicy? policy =
-                    Get(name, query);
-                if (policy != null) {
-                    yield return policy;
-                }
+    /// <summary>
+    /// Reads the policy of each listed log. A log that was removed after it was listed is left out, unless the caller
+    /// asked for it by name. Every other failure stops the enumeration.
+    /// </summary>
+    internal static IEnumerable<ChannelPolicy> ReadListedPolicies(
+        IReadOnlyList<string> names,
+        IEnumerable<string> includePatterns,
+        int degreeOfParallelism,
+        Func<string, ChannelPolicy?> read,
+        Func<IEnumerable<string>> listNames) {
+
+        ChannelPolicy? ReadListed(string name) {
+            try {
+                return read(name);
+            } catch (EventLogNotFoundException) when (EventLogCatalog.WasRemoved(name, includePatterns, listNames)) {
+                return null;
             }
         }
+
+        IEnumerable<ChannelPolicy?> policies = degreeOfParallelism > 1
+            ? names.AsParallel().WithDegreeOfParallelism(degreeOfParallelism).Select(ReadListed)
+            : names.Select(ReadListed);
+        return policies.Where(static policy => policy != null).Cast<ChannelPolicy>();
     }
 
     private static ChannelPolicy CreateSnapshot(
