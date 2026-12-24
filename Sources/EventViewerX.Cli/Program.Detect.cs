@@ -137,7 +137,15 @@ internal static partial class Program {
         if (max < 0) {
             throw new ArgumentOutOfRangeException("max");
         }
-        var observations = new List<EventObservation>();
+        var engineOptions = new EventDetectionEngineOptions(
+            maximumObservations: options.GetLong("maximum-observations", 1000000),
+            maximumGroups: options.GetInt("maximum-groups", 25000),
+            maximumStateObservations: options.GetInt("maximum-state-observations", 250000),
+            maximumStateBytes: options.GetLong("maximum-state-bytes", 256L * 1024L * 1024L));
+        // Traces and reports list every event. Findings need only the events that a rule can use.
+        bool listsEveryEvent = new[] { "trace-jsonl", "report-html", "report-csv", "report-excel" }
+            .Any(name => options.Get(name) != null);
+        var input = new EventDetectionInput(plan, engineOptions, listsEveryEvent);
         var sourceFailures = new ConcurrentQueue<string>();
         Action<SavedEventReadDiagnostic>? savedEventDiagnosticHandler = portableEvtx
             ? diagnostic => {
@@ -176,7 +184,7 @@ internal static partial class Program {
                 EventTypeRecord? projected = detectionProjection == null
                     ? null
                     : EventTypeCatalog.CreateEventRule(record.SourceEvent, detectionProjection);
-                observations.Add(EventObservation.Create(record.SourceEvent, projected));
+                input.Add(record.SourceEvent, projected);
             }
         } else {
             int[] requestedEventIds = ParseInts(options.GetMany("event-id")) ?? Array.Empty<int>();
@@ -202,7 +210,7 @@ internal static partial class Program {
                 }
                 for (int targetIndex = 0; targetIndex < targets.Length; targetIndex++) {
                     string target = targets[targetIndex];
-                    long remaining = Remaining(max, observations.Count);
+                    long remaining = Remaining(max, input.Count);
                     if (max > 0 && remaining == 0) {
                         sourceFailures.Enqueue(
                             $"The generic source result limit of {max} observations was reached before target '{DisplayTarget(target)}' was evaluated.");
@@ -218,7 +226,7 @@ internal static partial class Program {
                     query.ReadMode = EventReadMode.StructuredDataAndMessage;
                     query.MaxEvents = ProbeLimit(max, remaining);
                     await foreach (EventObject source in EventLogEngine.ReadChannelAsync(query)) {
-                        if (max > 0 && observations.Count >= max) {
+                        if (max > 0 && input.Count >= max) {
                             sourceFailures.Enqueue(
                                 $"The generic source result limit of {max} observations was reached while reading target '{DisplayTarget(target)}'; later matching events were not evaluated.");
                             break;
@@ -226,9 +234,9 @@ internal static partial class Program {
                         EventTypeRecord? projected = detectionProjection == null
                             ? null
                             : EventTypeCatalog.CreateEventRule(source, detectionProjection);
-                        observations.Add(EventObservation.Create(source, projected));
+                        input.Add(source, projected);
                     }
-                    if (max > 0 && observations.Count >= max && targetIndex + 1 < targets.Length) {
+                    if (max > 0 && input.Count >= max && targetIndex + 1 < targets.Length) {
                         sourceFailures.Enqueue(
                             $"The generic source result limit of {max} observations was reached before {targets.Length - targetIndex - 1} later target(s) were evaluated.");
                         break;
@@ -237,7 +245,7 @@ internal static partial class Program {
             } else {
                 for (int pathIndex = 0; pathIndex < paths.Length; pathIndex++) {
                     string path = paths[pathIndex];
-                    long remaining = Remaining(max, observations.Count);
+                    long remaining = Remaining(max, input.Count);
                     if (max > 0 && remaining == 0) {
                         sourceFailures.Enqueue(
                             $"The generic source result limit of {max} observations was reached before file '{Path.GetFullPath(path)}' was evaluated.");
@@ -252,7 +260,7 @@ internal static partial class Program {
                         MaxEvents = ProbeLimit(max, remaining)
                     };
                     await foreach (EventObject source in EventLogEngine.ReadFileAsync(query)) {
-                        if (max > 0 && observations.Count >= max) {
+                        if (max > 0 && input.Count >= max) {
                             sourceFailures.Enqueue(
                                 $"The generic source result limit of {max} observations was reached while reading file '{Path.GetFullPath(path)}'; later matching events were not evaluated.");
                             break;
@@ -260,9 +268,9 @@ internal static partial class Program {
                         EventTypeRecord? projected = detectionProjection == null
                             ? null
                             : EventTypeCatalog.CreateEventRule(source, detectionProjection);
-                        observations.Add(EventObservation.Create(source, projected));
+                        input.Add(source, projected);
                     }
-                    if (max > 0 && observations.Count >= max && pathIndex + 1 < paths.Length) {
+                    if (max > 0 && input.Count >= max && pathIndex + 1 < paths.Length) {
                         sourceFailures.Enqueue(
                             $"The generic source result limit of {max} observations was reached before {paths.Length - pathIndex - 1} later file(s) were evaluated.");
                         break;
@@ -288,13 +296,7 @@ internal static partial class Program {
                     failures: new[] {
                         "Stored history ingestion coverage was not supplied. Pass --coverage with a versioned EventDetectionCoverage document before treating an empty historical result as clean."
                     })
-                : CreateDetectionCoverage(types, logName, paths, observations, plan, options, sourceFailureSnapshot);
-        var engineOptions = new EventDetectionEngineOptions(
-            maximumObservations: options.GetLong("maximum-observations", 1000000),
-            maximumGroups: options.GetInt("maximum-groups", 25000),
-            maximumStateObservations: options.GetInt("maximum-state-observations", 250000),
-            maximumStateBytes: options.GetLong("maximum-state-bytes", 256L * 1024L * 1024L),
-            coverage: coverage);
+                : CreateDetectionCoverage(types, logName, paths, input, plan, options, sourceFailureSnapshot);
         EventDetectionExecutionResult execution;
         if (storedSource) {
             var historicalQuery = new EventStoreQuery {
@@ -310,9 +312,9 @@ internal static partial class Program {
             execution = await new EventStore(storePath!).EvaluateDetectionAsync(
                 historicalQuery,
                 plan,
-                engineOptions).ConfigureAwait(false);
+                engineOptions.WithCoverage(coverage)).ConfigureAwait(false);
         } else {
-            execution = EventDetectionEngine.Evaluate(observations, plan, engineOptions);
+            execution = input.Evaluate(coverage);
         }
         if (options.Get("write-findings-store") is string findingStore) {
             await new EventStore(findingStore).WriteFindingsAsync(execution.Findings).ConfigureAwait(false);
@@ -402,7 +404,7 @@ internal static partial class Program {
         };
     }
 
-    private static long Remaining(long maximum, int current) =>
+    private static long Remaining(long maximum, long current) =>
         maximum == 0 ? 0 : Math.Max(0, maximum - current);
 
     private static long ProbeLimit(long maximum, long remaining) =>
@@ -415,7 +417,7 @@ internal static partial class Program {
         IReadOnlyList<EventType> selectedTypes,
         string? logName,
         IReadOnlyList<string> paths,
-        IReadOnlyList<EventObservation> observations,
+        EventDetectionInput input,
         EventDetectionPlan plan,
         CliArguments options,
         IReadOnlyList<string> sourceFailures) {
@@ -429,8 +431,7 @@ internal static partial class Program {
         EventType[] expectedTypes = plan.RequiredEventTypes.ToArray();
         EventType[] successfulTypes = selectedTypes.Count > 0
             ? EventTypeCatalog.Expand(selectedTypes).Where(expectedTypes.Contains).ToArray()
-            : observations.Select(static observation => observation.TypeName)
-                .Select(static name => Enum.TryParse(name, ignoreCase: true, out EventType type) ? (EventType?)type : null)
+            : input.TypeNames.Select(static name => Enum.TryParse(name, ignoreCase: true, out EventType type) ? (EventType?)type : null)
                 .Where(static type => type.HasValue)
                 .Select(static type => type!.Value)
                 .Distinct()
@@ -439,14 +440,11 @@ internal static partial class Program {
             ? EventTypeCatalog.GetSources(selectedTypes).ToArray()
             : Array.Empty<EventSourceDefinition>();
         string[] expectedChannels = GetRequiredChannels(plan);
-        string[] successfulChannels = selectedTypes.Count > 0
+        IReadOnlyList<string> successfulChannels = selectedTypes.Count > 0
             ? selectedSources.Select(static source => source.LogName).ToArray()
             : logName != null
                 ? new[] { logName }
-                : observations.Select(static observation => observation.SourceLog)
-                .Where(static value => !string.IsNullOrWhiteSpace(value))
-                .Distinct(StringComparer.OrdinalIgnoreCase)
-                .ToArray();
+                : input.SourceLogs;
         string[] expectedProviders = plan.Rules.SelectMany(static rule => rule.Providers
                 .Concat(rule.Steps.SelectMany(static step => step.Providers)))
             .Concat(EventTypeCatalog.GetSources(expectedTypes)
@@ -454,11 +452,8 @@ internal static partial class Program {
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToArray();
         string[] requestedProviders = options.GetMany("provider");
-        string[] successfulProviders = expectedProviders.Length == 0
-            ? observations.Select(static observation => observation.ProviderName)
-                .Where(static value => !string.IsNullOrWhiteSpace(value))
-                .Distinct(StringComparer.OrdinalIgnoreCase)
-                .ToArray()
+        IReadOnlyList<string> successfulProviders = expectedProviders.Length == 0
+            ? input.ProviderNames
             : requestedProviders.Length == 0
                 ? expectedProviders
                 : expectedProviders.Where(provider => requestedProviders.Contains(

@@ -160,13 +160,16 @@ of names, a prefix with an exclusion). All three found the same 8,440 matches:
 
 | Program | Processor time | Peak memory |
 | --- | ---: | ---: |
-| Chainsaw 2.18.3 | 2,891 ms | 41 MB |
-| Hayabusa 4.5.2, without its channel filter | 3,906 ms | 129 MB |
-| `evx detect --portable-evtx` | 10,219 ms | 569 MB |
+| Chainsaw 2.18.3 | 3,438 ms | 40 MB |
+| Hayabusa 4.5.2, without its channel filter | 3,781 ms | 131 MB |
+| `evx detect --portable-evtx` | 4,547 ms | 213 MB |
+| The same command before it dropped unused events | 9,734 ms | 566 MB |
 
-`evx detect` copies every event that a rule could match and keeps them all in memory
-before it evaluates the rules. For comparison, the complete XML export above needs at
-most 1,984 ms on the same runtime.
+`evx detect` checks each event while it reads and keeps only those that a rule can use.
+It still needs more processor time and memory than the other two. It keeps the matching
+events until every file is read, because rules that combine events need them in time
+order, and each finding carries its evidence. `--maximum-observations` limits how many
+events are evaluated. Traces and reports list every event, so they still keep all of them.
 
 The portability tests compare every element, attribute, and value of the retained
 fixtures with the XML that Windows returns. They also cover damaged headers,

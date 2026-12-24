@@ -53,7 +53,7 @@ public sealed class EventDetectionFinding {
             static item => item.Key,
             static item => item.Value,
             StringComparer.OrdinalIgnoreCase));
-        Coverage = coverage.Snapshot();
+        Coverage = coverage;
         Explanation = explanation;
         CompletenessDiagnostic = completenessDiagnostic;
     }

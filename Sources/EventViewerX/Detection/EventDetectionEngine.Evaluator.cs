@@ -34,6 +34,9 @@ public static partial class EventDetectionEngine {
                 .Max()];
         }
 
+        /// <summary>Counts observations that no rule can use, so that the limit still covers them.</summary>
+        internal void CountUnused(long count) => _observations += count;
+
         private List<EventDetectionFinding> ProcessOrdered(EventObservation observation) {
             _cancellationToken.ThrowIfCancellationRequested();
             _findings.Clear();

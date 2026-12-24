@@ -27,6 +27,8 @@
     <SelfContained>false</SelfContained>
     <RuntimeFrameworkVersion Condition="'$(SelfContained)' == 'true'">10.0.16</RuntimeFrameworkVersion>
     <InvariantGlobalization>false</InvariantGlobalization>
+    <!-- Commands are short-lived, so the runtime spends more on collecting profiles than it gets back from them. -->
+    <TieredPGO>false</TieredPGO>
   </PropertyGroup>
   <ItemGroup>
     <None Include="..\..\README.md" Pack="true" PackagePath="" />

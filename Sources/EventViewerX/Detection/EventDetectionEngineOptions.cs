@@ -25,6 +25,12 @@ public sealed class EventDetectionEngineOptions {
         copy.AbsenceWindow = window;
         return copy;
     }
+    internal EventDetectionEngineOptions WithCoverage(EventDetectionCoverage coverage) {
+        EventDetectionEngineOptions copy = WithAbsenceWindow(AbsenceWindow);
+        copy.Coverage = coverage;
+        return copy;
+    }
+
     /// <summary>Creates an immutable validated detection execution contract.</summary>
     public EventDetectionEngineOptions(
         long maximumObservations = 1_000_000,
@@ -68,7 +74,7 @@ public sealed class EventDetectionEngineOptions {
     /// <summary>Maximum candidate rules evaluated for one observation.</summary>
     public int MaximumCandidateRules { get; }
     /// <summary>Expected and successfully collected data sources for this execution window.</summary>
-    public EventDetectionCoverage? Coverage { get; }
+    public EventDetectionCoverage? Coverage { get; private set; }
 }
 
 /// <summary>Fluent builder for immutable <see cref="EventDetectionEngineOptions"/>.</summary>
