@@ -31,8 +31,8 @@
     <ProjectReference Include="..\EventViewerX\EventViewerX.csproj" />
     <PackageReference Include="HtmlForgeX" Version="$(HtmlForgeXVersion)" />
     <PackageReference Include="HtmlForgeX.Email" Version="$(HtmlForgeXVersion)" />
-    <PackageReference Include="OfficeIMO.Excel" Version="3.2.4" />
-    <PackageReference Include="OfficeIMO.CSV" Version="3.2.4" />
+    <PackageReference Include="OfficeIMO.Excel" Version="4.0.1" />
+    <PackageReference Include="OfficeIMO.Csv" Version="4.0.1" />
     <PackageReference Include="System.Text.Json" Version="10.0.16" />
   </ItemGroup>
   <ItemGroup>

@@ -1402,15 +1402,14 @@ steady-state scan throughput. In this run, both CLI forms started in about
 Reporting measurements include the typed query and the requested renderer.
 `All` creates the interactive HTML report, Excel workbook, and compact email
 body in one operation. On the measured 1,000-event window, HTML and email each
-completed in under 0.7s, while Excel took about 6.1s. Request only the formats
-you need.
+completed in under 0.7s. At this size the Excel workbook takes about as long to
+write as the HTML report; with 10,000 events or more it takes longer. Request
+only the formats you need.
 
 <!-- event-log-reporting-benchmark:start -->
 | Scenario | Host | Operation | EventViewerXReport |
 | --- | --- | --- | ---: |
-| Typed-Report-All | Core-7.6.4 | Scan | 6.58s |
 | Typed-Report-Email | Core-7.6.4 | Scan | 510ms |
-| Typed-Report-Excel | Core-7.6.4 | Scan | 6.08s |
 | Typed-Report-Html | Core-7.6.4 | Scan | 689ms |
 <!-- event-log-reporting-benchmark:end -->
 
@@ -1427,7 +1426,7 @@ EventViewerX uses the Windows `wevtapi` contract, DnsClientX for optional
 bounded DNS enrichment, and Microsoft/BCL packages such as
 `System.Diagnostics.EventLog`, `System.DirectoryServices` for optional Group
 Policy enrichment, and compatibility packages required by the .NET Framework
-target. `EventViewerX.Detection` adds YamlDotNet for Sigma import, while
+target. `EventViewerX.Detection` adds OfficeIMO.Yaml for Sigma import, while
 `EventViewerX.Storage` adds the DbaClientX SQLite provider. `EventViewerX.Evtx`
 adds the cross-platform EVTX reader, without further packages, and the optional
 caller-owned `evtx_dump` process adapter. PSEventViewer composes those

@@ -9,11 +9,14 @@
 - Read saved files with our own parser in `-PortableEvtx`, `evx --portable-evtx` and `EvtxSavedEventReader`. It returns records the `evtx` package skipped, reads most logs at least five times faster and allocates far less memory. On .NET Framework it no longer needs a binding fix for ServiceStack.Text. The `evtx`, ServiceStack.Text, Serilog, FluentValidation and Crc32.NET packages are gone.
 - **Breaking:** the portable reader now writes values the way Windows does: ISO 8601 timestamps ending in `Z`, GUIDs in braces, binary data without dashes, lowercase hexadecimal numbers, and one `Data` element per item of a string array. Update filters and scripts that match the old text.
 - Report a chunk whose data does not match its checksum as `EVXEVTX006`. Its readable records are still returned.
+- Write Excel reports much faster: a 1,000-event workbook takes about as long as the HTML report instead of several seconds. Reports above one million cells (about 83,000 events) no longer fail.
 - Explain more sign-in failure codes, read the calling process of group membership lookups, and keep the requested period in Group Policy audit reports.
 - Read the old and new location of moved users, computers, groups, OUs and other objects in every Windows language, not only English.
 - Read changes to universal security groups (event 4755) in `ADGroupChange`. Collector subscriptions built from it now request this event too. Update scheduled `evx` collectors before you apply the new subscription: an older one skips these events and doesn't go back for them.
 - **Breaking:** remove `EventReportHtmlOptions`, `Show-EVXEvent -DrawerPlacement` and `evx report --drawer-placement`. Details now open in a drawer at the side on every screen.
 - **Breaking:** `EventReportEmailRenderer.RenderAsync` takes `maximumProblems` (3) instead of `maximumRows`, and `evx report --email-rows` is now `--email-problems`.
+- Sigma rules are now read with OfficeIMO.Yaml instead of YamlDotNet, and checked against the Sigma schemas without JsonSchema.Net. Rule IDs and source hashes stay the same. YAML nested deeper than 64 levels returns `EVXSIGMA001` instead of throwing.
+- Excel and CSV reports now use OfficeIMO 4.0.1, which no longer needs the Open XML SDK. `evx` now sends email with Mailozaurr 3.1.6.
 
 ## 4.2.1
 

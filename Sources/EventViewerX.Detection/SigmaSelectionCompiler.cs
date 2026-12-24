@@ -1,5 +1,4 @@
-using YamlDotNet.RepresentationModel;
-using YamlDotNet.Core;
+using OfficeIMO.Yaml;
 
 namespace EventViewerX.Sigma;
 
@@ -19,25 +18,26 @@ internal static class SigmaSelectionCompiler {
             ["SourceIp"] = "IpAddress"
         };
 
-    internal static EventPredicate Compile(YamlNode selection) {
-        if (selection is YamlMappingNode mapping) {
-            EventPredicate[] fields = mapping.Children.Select(CompileField).ToArray();
+    internal static EventPredicate Compile(YamlNode source) {
+        YamlNode selection = SigmaYaml.Resolve(source);
+        if (selection is YamlMapping mapping) {
+            EventPredicate[] fields = mapping.Select(CompileField).ToArray();
             return Combine(fields, requireAll: true);
         }
-        if (selection is YamlSequenceNode sequence) {
-            EventPredicate[] values = sequence.Children.Select(Compile).ToArray();
+        if (selection is YamlSequence sequence) {
+            EventPredicate[] values = sequence.Select(Compile).ToArray();
             return Combine(values, requireAll: false);
         }
-        if (selection is YamlScalarNode scalar) {
+        if (selection is YamlScalar scalar) {
             return EventPredicate.Compare(
                 "Message",
                 EventPredicateOperator.Contains,
-                scalar.Value ?? string.Empty);
+                scalar.AsString());
         }
         throw new SigmaConditionException("EVXSIGMA120", "Unsupported Sigma selection node.");
     }
 
-    private static EventPredicate CompileField(KeyValuePair<YamlNode, YamlNode> item) {
+    private static EventPredicate CompileField(YamlMappingEntry item) {
         string expression = Scalar(item.Key, "Sigma selection field");
         string[] parts = expression.Split('|');
         string field = MapField(parts[0]);
@@ -70,8 +70,8 @@ internal static class SigmaSelectionCompiler {
                 field,
                 required ? EventPredicateOperator.IsNotNull : EventPredicateOperator.IsNull);
         }
-        YamlNode[] nodes = item.Value is YamlSequenceNode values
-            ? values.Children.ToArray()
+        YamlNode[] nodes = SigmaYaml.Resolve(item.Value) is YamlSequence values
+            ? values.ToArray()
             : new[] { item.Value };
         EventPredicate[] comparisons = nodes.Select(value =>
             CreateComparison(field, modifier, ScalarOrNull(value), ignoreCase)).ToArray();
@@ -169,23 +169,24 @@ internal static class SigmaSelectionCompiler {
     }
 
     private static string Scalar(YamlNode node, string description) {
-        if (node is not YamlScalarNode scalar || scalar.Value == null) {
+        if (SigmaYaml.Resolve(node) is not YamlScalar scalar) {
             throw new SigmaConditionException("EVXSIGMA125", description + " must be a scalar value.");
         }
-        return scalar.Value;
+        return scalar.AsString();
     }
 
     private static string? ScalarOrNull(YamlNode node) {
-        if (node is not YamlScalarNode scalar) {
+        if (SigmaYaml.Resolve(node) is not YamlScalar scalar) {
             throw new SigmaConditionException("EVXSIGMA126", "Sigma field values must be scalars or scalar lists.");
         }
-        if (scalar.Style == ScalarStyle.Plain &&
-            (string.IsNullOrEmpty(scalar.Value) ||
-             string.Equals(scalar.Value, "~", StringComparison.Ordinal) ||
-             string.Equals(scalar.Value, "null", StringComparison.OrdinalIgnoreCase))) {
+        string value = scalar.AsString();
+        if (scalar.Style == YamlStyle.Plain &&
+            (value.Length == 0 ||
+             string.Equals(value, "~", StringComparison.Ordinal) ||
+             string.Equals(value, "null", StringComparison.OrdinalIgnoreCase))) {
             return null;
         }
-        return scalar.Value;
+        return value;
     }
 
     private static EventPredicate Combine(IReadOnlyList<EventPredicate> predicates, bool requireAll) {

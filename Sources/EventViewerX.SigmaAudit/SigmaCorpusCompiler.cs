@@ -1,8 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using EventViewerX.Sigma;
-using YamlDotNet.Core;
-using YamlDotNet.RepresentationModel;
+using OfficeIMO.Yaml;
 
 namespace EventViewerX.SigmaAudit;
 
@@ -15,24 +14,35 @@ internal static class SigmaCorpusCompiler {
 
         var files = new List<CorpusFile>(paths.Count);
         var documents = new List<CorpusDocument>();
-        foreach (string path in paths) {
-            CorpusFile file = ReadFile(corpusRoot, scopeRoot, path, documents.Count);
-            files.Add(file);
-            documents.AddRange(file.Documents);
+        // The parsed files stay open until compilation has read their nodes.
+        var sources = new List<YamlDocument>(paths.Count);
+        try {
+            foreach (string path in paths) {
+                CorpusFile file = ReadFile(corpusRoot, scopeRoot, path, documents.Count, sources);
+                files.Add(file);
+                documents.AddRange(file.Documents);
+            }
+
+            return Compile(files, documents, options);
+        } finally {
+            foreach (YamlDocument source in sources) {
+                source.Dispose();
+            }
         }
+    }
+
+    private static SigmaFileResult[] Compile(
+        IReadOnlyList<CorpusFile> files,
+        IReadOnlyList<CorpusDocument> documents,
+        SigmaCompilationOptions options) {
 
         if (documents.Count == 0) {
             return files.Select(static file => ResultForUnreadableFile(file)).ToArray();
         }
 
-        var combinedStream = new YamlStream(
-            documents.Select(static document => document.Document).ToArray());
-        string yaml;
-        using (var writer = new StringWriter()) {
-            combinedStream.Save(writer, assignAnchors: false);
-            yaml = writer.ToString();
-        }
-        SigmaCompilationResult compilation = SigmaRuleCompiler.CompileYaml(yaml, options);
+        SigmaCompilationResult compilation = SigmaRuleCompiler.Compile(
+            documents.Select(static document => document.Root).ToArray(),
+            options);
         var compiledSourceIds = new HashSet<string>(
             compilation.Rules.Select(static rule => rule.Definition.SourceId),
             StringComparer.OrdinalIgnoreCase);
@@ -47,7 +57,8 @@ internal static class SigmaCorpusCompiler {
         string corpusRoot,
         string scopeRoot,
         string path,
-        int firstDocumentIndex) {
+        int firstDocumentIndex,
+        ICollection<YamlDocument> sources) {
 
         string relativePath = Path
             .GetRelativePath(corpusRoot, path)
@@ -57,17 +68,15 @@ internal static class SigmaCorpusCompiler {
             .Replace(Path.DirectorySeparatorChar, '/')
             .Split('/')[0];
         try {
-            string yaml = File.ReadAllText(path);
-            var stream = new YamlStream();
-            using var reader = new StringReader(yaml);
-            stream.Load(reader);
-            if (stream.Documents.Count == 0) {
+            YamlDocument source = SigmaYaml.Parse(File.ReadAllText(path));
+            sources.Add(source);
+            if (source.Documents.Count == 0) {
                 throw new InvalidDataException("Sigma YAML contains no documents.");
             }
 
-            CorpusDocument[] documents = stream.Documents
+            CorpusDocument[] documents = source.Documents
                 .Select((document, index) => CreateDocument(
-                    document,
+                    document.Root,
                     firstDocumentIndex + index))
                 .ToArray();
             return new CorpusFile(relativePath, category, documents, null);
@@ -75,8 +84,7 @@ internal static class SigmaCorpusCompiler {
             exception is IOException or
             UnauthorizedAccessException or
             ArgumentException or
-            InvalidDataException or
-            YamlException) {
+            InvalidDataException) {
 
             return new CorpusFile(
                 relativePath,
@@ -86,18 +94,19 @@ internal static class SigmaCorpusCompiler {
         }
     }
 
-    private static CorpusDocument CreateDocument(YamlDocument document, int index) {
-        string yaml = document.RootNode.ToString();
+    private static CorpusDocument CreateDocument(YamlNode root, int index) {
         string? sourceId = null;
-        if (document.RootNode is YamlMappingNode root &&
-            (HasKey(root, "detection") || HasKey(root, "correlation"))) {
+        if (root is YamlMapping mapping &&
+            (SigmaYaml.TryGet(mapping, "detection", out _) || SigmaYaml.TryGet(mapping, "correlation", out _))) {
 
-            sourceId = ScalarValue(root, "id");
+            sourceId = SigmaYaml.TryGet(mapping, "id", out YamlNode? id) && id is YamlScalar scalar
+                ? scalar.AsString().Trim()
+                : null;
             if (string.IsNullOrWhiteSpace(sourceId)) {
-                sourceId = "generated-" + Hash(yaml)[..24].ToLowerInvariant();
+                sourceId = "generated-" + Hash(SigmaYaml.CanonicalText(root))[..24].ToLowerInvariant();
             }
         }
-        return new CorpusDocument(index, sourceId, document);
+        return new CorpusDocument(index, sourceId, root);
     }
 
     private static SigmaFileResult ResultForFile(
@@ -162,23 +171,6 @@ internal static class SigmaCorpusCompiler {
             }
         };
 
-    private static bool HasKey(YamlMappingNode root, string key) =>
-        root.Children.Keys
-            .OfType<YamlScalarNode>()
-            .Any(node => string.Equals(node.Value, key, StringComparison.OrdinalIgnoreCase));
-
-    private static string? ScalarValue(YamlMappingNode root, string key) {
-        foreach (KeyValuePair<YamlNode, YamlNode> item in root.Children) {
-            if (item.Key is YamlScalarNode scalarKey &&
-                string.Equals(scalarKey.Value, key, StringComparison.OrdinalIgnoreCase) &&
-                item.Value is YamlScalarNode scalarValue) {
-
-                return scalarValue.Value?.Trim();
-            }
-        }
-        return null;
-    }
-
     private static string Hash(string value) {
         using SHA256 sha = SHA256.Create();
         return Convert.ToHexString(sha.ComputeHash(Encoding.UTF8.GetBytes(value)));
@@ -193,5 +185,5 @@ internal static class SigmaCorpusCompiler {
     private sealed record CorpusDocument(
         int Index,
         string? SourceId,
-        YamlDocument Document);
+        YamlNode Root);
 }

@@ -1,8 +1,8 @@
 using System.Globalization;
+using OfficeIMO;
 using OfficeIMO.Data;
-using OfficeIMO.Drawing;
 using OfficeIMO.Excel;
-using OfficeIMO.Excel.Fluent;
+using OfficeIMO.Excel.Reports;
 
 namespace EventViewerX.Reporting;
 
@@ -34,19 +34,17 @@ public static class EventReportExcelRenderer {
         if (!string.IsNullOrWhiteSpace(directory)) {
             Directory.CreateDirectory(directory!);
         }
-        using var document = ExcelDocument.Create(fullPath);
-        document.AsFluent().Info(info => info
-            .Title(report.Title)
-            .Author("EventViewerX")
-            .Company("Evotec")
-            .Application("EventViewerX.Reporting")
-            .Keywords("windows,event log,security,report"))
-            .End();
+        using var document = EventReportWorkbook.Create(fullPath);
+        document.Properties.Title = report.Title;
+        document.Properties.Author = "EventViewerX";
+        document.Properties.Keywords = "windows,event log,security,report";
+        document.ApplicationProperties.Company = "Evotec";
+        document.ApplicationProperties.ApplicationName = "EventViewerX.Reporting";
 
         DateTime? firstEvent = report.Rows.Count == 0 ? null : report.Rows.Min(static row => row.TimeCreated);
         DateTime? lastEvent = report.Rows.Count == 0 ? null : report.Rows.Max(static row => row.TimeCreated);
 
-        var summary = new SheetComposer(document, "Summary");
+        var summary = EventReportWorkbook.AddReportSheet(document, "Summary");
         summary.Title(report.Title, $"Generated {report.GeneratedAt:u}")
             .KpiRow(new (string, object?)[] {
                 ("Events", report.Rows.Count),
@@ -73,7 +71,7 @@ public static class EventReportExcelRenderer {
                     ["Events"] = section.Rows.Count
                 })
                 .ToList();
-        string typesRange = summary.TableFrom(typeRows, "Top event types",
+        ExcelTable types = summary.AddTable(typeRows, "Top event types",
             configure: options => {
                 options.HeaderCase = HeaderCase.Title;
                 options.Columns = new[] { "Type", "Events" };
@@ -81,54 +79,61 @@ public static class EventReportExcelRenderer {
             style: ExcelTableStyle.TableStyleLight9,
             visuals: visuals => {
                 visuals.NumericColumnFormats["Events"] = "#,##0";
-                visuals.DataBars["Events"] = OfficeColor.ParseHex("#2563EB");
+                visuals.DataBars["Events"] = OfficeColor.Parse("#2563EB");
             });
-        summary.ApplyColumnSizing(typesRange, options => {
-            options.WidthByHeader["Type"] = 32;
-            options.WidthByHeader["Events"] = 24;
+        summary.ApplyColumnSizing(types.Range, options => {
+            options.WidthByHeader["Type"] = ExcelColumnWidth.Characters(32);
+            options.WidthByHeader["Events"] = ExcelColumnWidth.Characters(24);
         });
-        summary.Sheet.SetColumnWidth(3, 20);
-        summary.Sheet.SetColumnWidth(4, 24);
+        summary.Sheet.ColumnWidth(3, ExcelColumnWidth.Characters(20));
+        summary.Sheet.ColumnWidth(4, ExcelColumnWidth.Characters(24));
         if (typeRows.Count > 0) {
-            summary.Sheet.AddTopNBarChart(typesRange, row: 10, column: 6,
-                    title: "Most frequent event types", widthPixels: 600, heightPixels: 330)
+            summary.Sheet.AddDashboardChart(new ExcelDashboardChartOptions {
+                Preset = ExcelDashboardChartPreset.TopItems,
+                Range = types.Range,
+                Row = 10,
+                Column = 6,
+                Title = "Most frequent event types",
+                Width = OfficeLength.Pixels(600),
+                Height = OfficeLength.Pixels(330)
+            })
                 .HideLegend()
-                .SetTitleTextStyle(fontSizePoints: 12, bold: true, color: "1F2937")
-                .SetCategoryAxisLabelTextStyle(fontSizePoints: 8, color: "374151")
-                .SetValueAxisGridlines(showMajor: true, showMinor: false, lineColor: "E5E7EB", lineWidthPoints: 0.5)
-                .SetValueAxisNumberFormat("#,##0", sourceLinked: false);
+                .TitleTextStyle(fontSize: OfficeLength.Points(12), bold: true, color: OfficeColor.Parse("#1F2937"))
+                .CategoryAxisLabelTextStyle(fontSize: OfficeLength.Points(8), color: OfficeColor.Parse("#374151"))
+                .ValueAxisGridlines(showMajor: true, showMinor: false, lineColor: OfficeColor.Parse("#E5E7EB"), lineWidth: OfficeLength.Points(0.5))
+                .ValueAxisNumberFormat("#,##0", sourceLinked: false);
         }
         summary.PrintDefaults(showGridlines: false).Finish(autoFitColumns: false);
 
         AddEventSheets(document, report);
 
-        var coverage = new SheetComposer(document, "Coverage");
+        var coverage = EventReportWorkbook.AddReportSheet(document, "Coverage");
         coverage.Title("Coverage", "Queried source matrix and isolated failures");
-        string coverageRange = coverage.TableFrom(report.Coverage, "Coverage",
+        ExcelTable coverageTable = coverage.AddTable(report.Coverage, "Coverage",
             configure: options => {
                 options.HeaderCase = HeaderCase.Title;
                 options.Columns = new[] { "Succeeded", "Status", "MachineName", "LogName", "Detail" };
             },
             style: ExcelTableStyle.TableStyleLight9,
             visuals: visuals => {
-                visuals.TextBackgrounds["Status"] = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) {
-                    ["Succeeded"] = "#DCFCE7",
-                    ["Supplied"] = "#DBEAFE",
-                    ["AccessDenied"] = "#FEE2E2",
-                    ["Timeout"] = "#FEF3C7",
-                    ["HostUnavailable"] = "#FEE2E2",
-                    ["EventLogError"] = "#FEE2E2"
+                visuals.TextBackgrounds["Status"] = new Dictionary<string, OfficeColor>(StringComparer.OrdinalIgnoreCase) {
+                    ["Succeeded"] = OfficeColor.Parse("#DCFCE7"),
+                    ["Supplied"] = OfficeColor.Parse("#DBEAFE"),
+                    ["AccessDenied"] = OfficeColor.Parse("#FEE2E2"),
+                    ["Timeout"] = OfficeColor.Parse("#FEF3C7"),
+                    ["HostUnavailable"] = OfficeColor.Parse("#FEE2E2"),
+                    ["EventLogError"] = OfficeColor.Parse("#FEE2E2")
                 };
                 visuals.BoldByText["Status"] = new HashSet<string>(new[] {
                     "AccessDenied", "Timeout", "HostUnavailable", "EventLogError"
                 }, StringComparer.OrdinalIgnoreCase);
             });
-        coverage.ApplyColumnSizing(coverageRange, options => {
-            options.WidthByHeader["Succeeded"] = 12;
-            options.WidthByHeader["Status"] = 18;
-            options.WidthByHeader["Machine Name"] = 24;
-            options.WidthByHeader["Log Name"] = 42;
-            options.WidthByHeader["Detail"] = 60;
+        coverage.ApplyColumnSizing(coverageTable.Range, options => {
+            options.WidthByHeader["Succeeded"] = ExcelColumnWidth.Characters(12);
+            options.WidthByHeader["Status"] = ExcelColumnWidth.Characters(18);
+            options.WidthByHeader["Machine Name"] = ExcelColumnWidth.Characters(24);
+            options.WidthByHeader["Log Name"] = ExcelColumnWidth.Characters(42);
+            options.WidthByHeader["Detail"] = ExcelColumnWidth.Characters(60);
             options.WrapHeaders.UnionWith(new[] { "Log Name", "Detail" });
         }).PrintDefaults(showGridlines: false, fitToWidth: 1).Finish(autoFitColumns: false);
         document.Save();
@@ -144,7 +149,7 @@ public static class EventReportExcelRenderer {
                 ? "Events"
                 : section.DisplayName;
             string sheetName = CreateWorksheetName(preferredName, sheetNames);
-            var events = new SheetComposer(document, sheetName);
+            var events = EventReportWorkbook.AddReportSheet(document, sheetName);
             string subtitle = string.IsNullOrWhiteSpace(section.Description)
                 ? $"{section.Rows.Count:N0} matching events"
                 : section.Description;
@@ -160,11 +165,12 @@ public static class EventReportExcelRenderer {
             string tableTitle = section.Kind == EventReportSectionKind.Generic
                 ? "Events"
                 : $"{section.DisplayName} events";
-            string eventsRange = events.TableFrom(eventRows, tableTitle,
+            ExcelTable eventsTable = events.AddTable(eventRows, tableTitle,
                 configure: options => {
                     options.HeaderCase = HeaderCase.Raw;
                     options.NullPolicy = NullPolicy.EmptyString;
                     options.Columns = eventColumns;
+                    options.MaxCells = GetCellCount(eventRows, eventColumns);
                 },
                 style: ExcelTableStyle.TableStyleLight9,
                 visuals: visuals => {
@@ -180,22 +186,17 @@ public static class EventReportExcelRenderer {
                     visuals.NumericColumnFormats["Event ID"] = "0";
                     visuals.NumericColumnFormats["Record ID"] = "0";
                     visuals.AutoFormatDynamicCollections = false;
-                    visuals.TextBackgrounds["Level"] = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) {
-                        ["Critical"] = "#FECACA",
-                        ["Error"] = "#FEE2E2",
-                        ["Warning"] = "#FEF3C7",
-                        ["Information"] = "#DBEAFE",
-                        ["Verbose"] = "#EDE9FE"
+                    visuals.TextBackgrounds["Level"] = new Dictionary<string, OfficeColor>(StringComparer.OrdinalIgnoreCase) {
+                        ["Critical"] = OfficeColor.Parse("#FECACA"),
+                        ["Error"] = OfficeColor.Parse("#FEE2E2"),
+                        ["Warning"] = OfficeColor.Parse("#FEF3C7"),
+                        ["Information"] = OfficeColor.Parse("#DBEAFE"),
+                        ["Verbose"] = OfficeColor.Parse("#EDE9FE")
                     };
                     visuals.BoldByText["Level"] = new HashSet<string>(new[] { "Critical", "Error" }, StringComparer.OrdinalIgnoreCase);
                 });
-            events.ApplyColumnSizing(eventsRange, options => ConfigureEventColumnSizing(options, eventColumns));
-            (int headerRow, int lastRow) = GetRowBounds(eventsRange);
-            ApplyWrappedColumns(events.Sheet, eventColumns, headerRow, lastRow);
-            for (int row = headerRow + 1; row <= lastRow; row++) {
-                events.Sheet.SetRowHeight(row,
-                    EstimateRowHeight(eventRows[row - headerRow - 1], eventColumns));
-            }
+            events.ApplyColumnSizing(eventsTable.Range, options => ConfigureEventColumnSizing(options, eventColumns));
+            FormatEventRows(events.Sheet, eventsTable.Range, eventRows, eventColumns);
             events.PrintDefaults(showGridlines: false, fitToWidth: 1).Finish(autoFitColumns: false);
         }
 
@@ -205,18 +206,19 @@ public static class EventReportExcelRenderer {
     }
 
     private static void AddProvenanceSheet(ExcelDocument document, EventReport report) {
-        var provenance = new SheetComposer(document, "Event Provenance");
+        var provenance = EventReportWorkbook.AddReportSheet(document, "Event Provenance");
         provenance.Title("Event provenance", "Technical Windows Event Log context for every typed report row");
         List<Dictionary<string, object?>> rows = EventReportTableProjection.ProjectProvenance(report.Rows);
         string[] columns = {
             "Time Created", "Type", "Event ID", "Level", "Source Computer", "Source Log",
             "Provider", "Record ID", "Message", "Raw Values", "Container Log", "Collector Computer"
         };
-        string range = provenance.TableFrom(rows, "Event provenance",
+        ExcelTable table = provenance.AddTable(rows, "Event provenance",
             configure: options => {
                 options.HeaderCase = HeaderCase.Raw;
                 options.NullPolicy = NullPolicy.EmptyString;
                 options.Columns = columns;
+                options.MaxCells = GetCellCount(rows, columns);
             },
             style: ExcelTableStyle.TableStyleLight9,
             visuals: visuals => {
@@ -225,58 +227,64 @@ public static class EventReportExcelRenderer {
                 visuals.NumericColumnFormats["Record ID"] = "0";
                 visuals.AutoFormatDynamicCollections = false;
             });
-        provenance.ApplyColumnSizing(range, options => ConfigureEventColumnSizing(options, columns));
-        (int headerRow, int lastRow) = GetRowBounds(range);
-        ApplyWrappedColumns(provenance.Sheet, columns, headerRow, lastRow);
-        for (int row = headerRow + 1; row <= lastRow; row++) {
-            provenance.Sheet.SetRowHeight(row,
-                EstimateRowHeight(rows[row - headerRow - 1], columns));
-        }
+        provenance.ApplyColumnSizing(table.Range, options => ConfigureEventColumnSizing(options, columns));
+        FormatEventRows(provenance.Sheet, table.Range, rows, columns);
         provenance.PrintDefaults(showGridlines: false, fitToWidth: 1).Finish(autoFitColumns: false);
     }
 
-    private static void ConfigureEventColumnSizing(ColumnSizingOptions options, IEnumerable<string> columns) {
-        options.MediumWidth = 20;
-        options.WidthByHeader["Time Created"] = 20;
-        options.WidthByHeader["When"] = 20;
-        options.WidthByHeader["Event ID"] = 10;
-        options.WidthByHeader["Level"] = 13;
-        options.WidthByHeader["Computer"] = 24;
-        options.WidthByHeader["Source Computer"] = 24;
-        options.WidthByHeader["Source Log"] = 24;
-        options.WidthByHeader["Provider"] = 28;
-        options.WidthByHeader["Record ID"] = 13;
-        options.WidthByHeader["Who"] = 24;
-        options.WidthByHeader["Action"] = 42;
-        options.WidthByHeader["Object Affected"] = 34;
-        options.WidthByHeader["IP Address"] = 22;
-        options.WidthByHeader["IP Port"] = 12;
-        options.WidthByHeader["Account Name"] = 36;
-        options.WidthByHeader["Service Name"] = 28;
-        options.WidthByHeader["Privileges"] = 34;
-        options.WidthByHeader["Privileges Translated"] = 40;
-        options.WidthByHeader["Encryption Type"] = 28;
-        options.WidthByHeader["Attribute Value"] = 42;
-        options.WidthByHeader["Details"] = 46;
-        options.WidthByHeader["Message"] = 56;
-        options.WidthByHeader["Container Log"] = 38;
-        options.WidthByHeader["Collector Computer"] = 28;
+    private static void ConfigureEventColumnSizing(ExcelColumnSizingOptions options, IEnumerable<string> columns) {
+        options.MediumWidth = ExcelColumnWidth.Characters(20);
+        options.WidthByHeader["Time Created"] = ExcelColumnWidth.Characters(20);
+        options.WidthByHeader["When"] = ExcelColumnWidth.Characters(20);
+        options.WidthByHeader["Event ID"] = ExcelColumnWidth.Characters(10);
+        options.WidthByHeader["Level"] = ExcelColumnWidth.Characters(13);
+        options.WidthByHeader["Computer"] = ExcelColumnWidth.Characters(24);
+        options.WidthByHeader["Source Computer"] = ExcelColumnWidth.Characters(24);
+        options.WidthByHeader["Source Log"] = ExcelColumnWidth.Characters(24);
+        options.WidthByHeader["Provider"] = ExcelColumnWidth.Characters(28);
+        options.WidthByHeader["Record ID"] = ExcelColumnWidth.Characters(13);
+        options.WidthByHeader["Who"] = ExcelColumnWidth.Characters(24);
+        options.WidthByHeader["Action"] = ExcelColumnWidth.Characters(42);
+        options.WidthByHeader["Object Affected"] = ExcelColumnWidth.Characters(34);
+        options.WidthByHeader["IP Address"] = ExcelColumnWidth.Characters(22);
+        options.WidthByHeader["IP Port"] = ExcelColumnWidth.Characters(12);
+        options.WidthByHeader["Account Name"] = ExcelColumnWidth.Characters(36);
+        options.WidthByHeader["Service Name"] = ExcelColumnWidth.Characters(28);
+        options.WidthByHeader["Privileges"] = ExcelColumnWidth.Characters(34);
+        options.WidthByHeader["Privileges Translated"] = ExcelColumnWidth.Characters(40);
+        options.WidthByHeader["Encryption Type"] = ExcelColumnWidth.Characters(28);
+        options.WidthByHeader["Attribute Value"] = ExcelColumnWidth.Characters(42);
+        options.WidthByHeader["Details"] = ExcelColumnWidth.Characters(46);
+        options.WidthByHeader["Message"] = ExcelColumnWidth.Characters(56);
+        options.WidthByHeader["Container Log"] = ExcelColumnWidth.Characters(38);
+        options.WidthByHeader["Collector Computer"] = ExcelColumnWidth.Characters(28);
         foreach (string column in columns.Where(static column => column.Length > 18)) {
             options.WrapHeaders.Add(column);
         }
     }
 
-    private static void ApplyWrappedColumns(
+    // A table without events or columns holds a single placeholder cell, so there are no event rows to format.
+    private static void FormatEventRows(
         ExcelSheet sheet,
-        IReadOnlyList<string> columns,
-        int headerRow,
-        int lastRow) {
+        string? tableRange,
+        IReadOnlyList<Dictionary<string, object?>> rows,
+        IReadOnlyList<string> columns) {
 
+        if (columns.Count == 0) {
+            return;
+        }
+        int firstRow = GetHeaderRow(tableRange) + 1;
         for (int index = 0; index < columns.Count; index++) {
             if (!WrappedColumnWidths.TryGetValue(columns[index], out double width)) {
                 continue;
             }
-            sheet.WrapCells(headerRow + 1, lastRow, index + 1, width);
+            if (rows.Count > 0) {
+                sheet.Range(firstRow, index + 1, firstRow + rows.Count - 1, index + 1).WrapText();
+            }
+            sheet.ColumnWidth(index + 1, ExcelColumnWidth.Characters(width));
+        }
+        for (int index = 0; index < rows.Count; index++) {
+            sheet.RowHeight(firstRow + index, OfficeLength.Points(EstimateRowHeight(rows[index], columns)));
         }
     }
 
@@ -317,12 +325,17 @@ public static class EventReportExcelRenderer {
         return candidate;
     }
 
-    private static (int HeaderRow, int LastRow) GetRowBounds(string range) {
-        string[] cells = range.Split(':');
-        if (cells.Length != 2 || !TryGetRow(cells[0], out int first) || !TryGetRow(cells[1], out int last)) {
+    // The report already holds every row, so OfficeIMO's one-million-cell default would only reject large reports.
+    internal static long GetCellCount(
+        IReadOnlyCollection<Dictionary<string, object?>> rows,
+        IReadOnlyCollection<string> columns) => (rows.Count + 1L) * Math.Max(1, columns.Count);
+
+    private static int GetHeaderRow(string? range) {
+        string[] cells = (range ?? string.Empty).Split(':');
+        if (cells.Length != 2 || !TryGetRow(cells[0], out int first)) {
             throw new InvalidDataException($"OfficeIMO returned an invalid table range '{range}'.");
         }
-        return (first, last);
+        return first;
     }
 
     private static bool TryGetRow(string cell, out int row) {
