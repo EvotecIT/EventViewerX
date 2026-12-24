@@ -100,8 +100,12 @@ public static partial class EventLogCatalog {
             } catch (OperationCanceledException)
                 when (cancellationToken.IsCancellationRequested) {
                 throw;
-            } catch (EventLogNotFoundException) when (WasRemoved(providerName, requested, ListNames)) {
-                continue;
+            } catch (EventLogNotFoundException exception) {
+                // Not an exception filter, which would hide a cancellation during the new listing.
+                if (WasRemoved(providerName, requested, ListNames)) {
+                    continue;
+                }
+                failure = exception;
             } catch (Exception exception) {
                 failure = exception;
             }

@@ -198,7 +198,7 @@ public sealed class EventLogSubscription : IDisposable {
     private static Task StartWorker(Action work) => Task.Factory.StartNew(
         work,
         CancellationToken.None,
-        TaskCreationOptions.LongRunning,
+        TaskCreationOptions.LongRunning | TaskCreationOptions.DenyChildAttach,
         TaskScheduler.Default);
 
     private void Produce() {
@@ -494,6 +494,9 @@ public sealed class EventLogSubscription : IDisposable {
         _projector?.Dispose();
         _bookmark?.Dispose();
         _session?.Dispose();
+        while (_events.TryTake(out _)) {
+            // Disposing the collection keeps undelivered events in memory.
+        }
         _events.Dispose();
         _signal.Dispose();
         _stop.Dispose();
