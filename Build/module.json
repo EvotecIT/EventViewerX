@@ -313,11 +313,8 @@
           "HtmlForgeX.Design.dll",
           "HtmlForgeX.Email.dll",
           "OfficeIMO.Core.dll",
-          "OfficeIMO.CSV.dll",
-          "OfficeIMO.Excel.dll",
-          "DocumentFormat.OpenXml.dll",
-          "DocumentFormat.OpenXml.Framework.dll",
-          "System.IO.Packaging.dll"
+          "OfficeIMO.Csv.dll",
+          "OfficeIMO.Excel.dll"
         ],
         "HandleAssemblyWithSameName": true,
         "NETProjectPath": "Sources/PSEventViewer/PSEventViewer.csproj",

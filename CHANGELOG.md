@@ -11,6 +11,8 @@
 - Read changes to universal security groups (event 4755) in `ADGroupChange`. Collector subscriptions built from it now request this event too. Update scheduled `evx` collectors before you apply the new subscription: an older one skips these events and doesn't go back for them.
 - **Breaking:** remove `EventReportHtmlOptions`, `Show-EVXEvent -DrawerPlacement` and `evx report --drawer-placement`. Details now open in a drawer at the side on every screen.
 - **Breaking:** `EventReportEmailRenderer.RenderAsync` takes `maximumProblems` (3) instead of `maximumRows`, and `evx report --email-rows` is now `--email-problems`.
+- Sigma rules are now read with OfficeIMO.Yaml instead of YamlDotNet, and checked against the Sigma schemas without JsonSchema.Net. Rule IDs and source hashes stay the same. YAML nested deeper than 64 levels returns `EVXSIGMA001` instead of throwing.
+- Excel and CSV reports now use OfficeIMO 4.0.1, which no longer needs the Open XML SDK. `evx` now sends email with Mailozaurr 3.1.6.
 
 ## 4.2.1
 

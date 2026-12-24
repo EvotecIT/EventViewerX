@@ -1,4 +1,4 @@
-using OfficeIMO.CSV;
+using OfficeIMO.Csv;
 
 namespace EventViewerX.Reporting;
 
@@ -16,7 +16,7 @@ public sealed class EventReportCsvOptions {
     /// <summary>Whether a ZIP bundle contains source coverage and failure status.</summary>
     public bool IncludeCoverage { get; set; } = true;
 
-    internal CsvSaveOptions CreateSaveOptions() => new() {
+    internal CsvWriterOptions CreateWriterOptions() => new() {
         Delimiter = Delimiter,
         Encoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false),
         FormulaInjectionPolicy = EscapeFormulaValues
