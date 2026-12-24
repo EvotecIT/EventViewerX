@@ -46,14 +46,16 @@ internal static class BoundedProcessRunner {
         using Process process = Process.Start(startInfo) ??
             throw new InvalidOperationException(
                 $"Failed to start '{startInfo.FileName}'.");
-        Task<string> outputTask = ReadToEnd(process.StandardOutput);
-        Task<string> errorTask = ReadToEnd(process.StandardError);
-        using CancellationTokenRegistration registration =
-            cancellationToken.Register(
-                static state => TryKill((Process)state!),
-                process);
+        Task<string>? outputTask = null;
+        Task<string>? errorTask = null;
         Stopwatch elapsed = Stopwatch.StartNew();
         try {
+            outputTask = ReadToEnd(process.StandardOutput);
+            errorTask = ReadToEnd(process.StandardError);
+            using CancellationTokenRegistration registration =
+                cancellationToken.Register(
+                    static state => TryKill((Process)state!),
+                    process);
             processStarted?.Invoke(process);
             while (!process.WaitForExit(100)) {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -134,11 +136,11 @@ internal static class BoundedProcessRunner {
     }
 
     private static void TryDrainStreams(
-        Task<string> outputTask,
-        Task<string> errorTask) {
+        Task<string>? outputTask,
+        Task<string>? errorTask) {
 
         try {
-            Task.WhenAll(outputTask, errorTask).Wait(TimeSpan.FromSeconds(5));
+            Task.WhenAll(new[] { outputTask, errorTask }.OfType<Task>()).Wait(TimeSpan.FromSeconds(5));
         } catch (AggregateException) {
         }
     }

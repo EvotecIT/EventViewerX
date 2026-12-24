@@ -306,6 +306,14 @@ public sealed class EventLogSubscription : IDisposable {
         } catch (OperationCanceledException)
             when (_stopToken.IsCancellationRequested) {
             // Normal shutdown.
+        } finally {
+            DiscardUndeliveredEvents();
+        }
+    }
+
+    // Disposing the collection would keep these events in memory for as long as the subscription is referenced.
+    private void DiscardUndeliveredEvents() {
+        while (_events.TryTake(out _)) {
         }
     }
 
@@ -439,8 +447,9 @@ public sealed class EventLogSubscription : IDisposable {
     }
 
     private void RequestExternalStop() {
+        // Only the cleanup waits for a running callback. Delivery stops at once, also on a busy pool.
+        RequestStop();
         _ = Task.Run(() => {
-            RequestStop();
             _externalCancellation.Dispose();
             WaitAndReleaseResources();
         });
@@ -494,9 +503,8 @@ public sealed class EventLogSubscription : IDisposable {
         _projector?.Dispose();
         _bookmark?.Dispose();
         _session?.Dispose();
-        while (_events.TryTake(out _)) {
-            // Disposing the collection keeps undelivered events in memory.
-        }
+        // The producer can add one more event after the consumer has finished.
+        DiscardUndeliveredEvents();
         _events.Dispose();
         _signal.Dispose();
         _stop.Dispose();

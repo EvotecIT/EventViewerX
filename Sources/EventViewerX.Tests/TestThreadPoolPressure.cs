@@ -40,6 +40,23 @@ public sealed class TestThreadPoolPressure {
         Assert.True(arrived);
     }
 
+    [Fact]
+    public void CancellationStopsASubscriptionWhileThePoolIsBusy() {
+        if (!OperatingSystem.IsWindows()) return;
+        using var cancellation = new CancellationTokenSource();
+        using var subscription = new EventLogSubscription(
+            new EventLogSubscriptionQuery("System") { ReadMode = EventReadMode.Metadata },
+            _ => { },
+            cancellationToken: cancellation.Token);
+        using var pressure = new PoolPressure();
+
+        cancellation.Cancel();
+        bool stopped = subscription.IsStopped;
+        pressure.Release();
+
+        Assert.True(stopped);
+    }
+
     /// <summary>Blocks every pool thread. The pool adds only one or two threads a second, so queued work waits.</summary>
     private sealed class PoolPressure : IDisposable {
         private readonly ManualResetEventSlim _release = new();
