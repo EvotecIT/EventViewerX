@@ -123,18 +123,31 @@ public sealed class TestEventLogExporter {
         Assert.Contains("cannot overwrite the source", exception.Message);
     }
 
-    [Fact]
-    public void BatchExportNeverOverwritesAnySourceEventLog() {
+    [Theory]
+    [InlineData("path")]
+    [InlineData("file address")]
+    [InlineData("other case")]
+    [InlineData("parent folder")]
+    public void BatchExportNeverOverwritesAnySourceEventLog(string spelling) {
         using var fixture = new ExportFixture();
+        string path = fixture.GetPath("source.evtx");
+        File.Copy(fixture.SourcePath, path);
+        string source = spelling switch {
+            "file address" => new Uri(path).AbsoluteUri,
+            "other case" => path.ToUpperInvariant(),
+            "parent folder" => Path.Combine(fixture.DirectoryPath, "..",
+                Path.GetFileName(fixture.DirectoryPath), "source.evtx"),
+            _ => path
+        };
         EventLogBatchQuery batch =
             EventLogBatchQuery.ForFiles(new[] {
-                fixture.CreateQuery(EventReadMode.Metadata)
+                new EventLogFileQuery(source) { ReadMode = EventReadMode.Metadata }
             });
 
         IOException exception = Assert.Throws<IOException>(() =>
             EventLogExporter.ExportBatch(
                 batch,
-                fixture.SourcePath,
+                path,
                 EventExportFormat.JsonLines,
                 overwrite: true));
 
@@ -142,6 +155,7 @@ public sealed class TestEventLogExporter {
             "cannot overwrite a source",
             exception.Message,
             StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(File.ReadAllBytes(fixture.SourcePath), File.ReadAllBytes(path));
     }
 
     [Fact]

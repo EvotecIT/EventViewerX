@@ -210,18 +210,27 @@ public sealed class TestManagedEvtxDamage {
     [Theory]
     [InlineData("<repeated attribute>")]
     [InlineData("<no event ID>")]
+    [InlineData("<no time>")]
     public void RecordWithoutAUsableEventIsSkippedAndReported(string damage) {
         var file = new SyntheticEvtx();
         AddPlainEvent(file);
+        uint record = 0;
         if (damage == "<repeated attribute>") {
             file.AddTemplateEvent(data => data.Element("Data", null, [("Name", name => name.Text("a")), ("Name", name => name.Text("b"))]));
+        } else if (damage == "<no event ID>") {
+            file.AddRecord(content => content.Fragment().TemplateInstance(definition => definition.Element("Event")));
         } else {
-            file.AddRecord(record => record.Fragment().TemplateInstance(definition => definition.Element("Event")));
+            record = file.AddRecord(content => content.Fragment().TemplateInstance(definition => definition
+                .Element("Event", root => root.Element("System", system => system.Element("EventID", id => id.Text("7"))))));
         }
         AddPlainEvent(file);
+        byte[] bytes = file.ToArray();
+        if (damage == "<no time>") {
+            BitConverter.GetBytes(-1L).CopyTo(bytes, FirstChunk + (int)record + 16);
+        }
         var diagnostics = new List<SavedEventReadDiagnostic>();
 
-        SavedEventRecord[] records = TemporaryEvtx.Read(file.ToArray(), diagnostics.Add);
+        SavedEventRecord[] records = TemporaryEvtx.Read(bytes, diagnostics.Add);
 
         Assert.Equal([1L, 3L], records.Select(static record => record.RecordId!.Value));
         Assert.Contains("first record number 2:", Assert.Single(diagnostics, static item => item.Code == "EVXEVTX202").Message, StringComparison.Ordinal);
