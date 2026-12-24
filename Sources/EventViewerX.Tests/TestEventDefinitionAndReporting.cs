@@ -1279,7 +1279,7 @@ public sealed class TestEventDefinitionAndReporting {
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void ExcelReportWritesSectionsWithoutEvents(bool includeFilledSection) {
+    public void ExcelReportSizesOnlyRowsThatHoldEvents(bool includeEvents) {
         static EventReportSectionSchema Section(string name) => new() {
             Name = name,
             DisplayName = name,
@@ -1291,14 +1291,17 @@ public sealed class TestEventDefinitionAndReporting {
                 }
             }
         };
-        var row = new EventReportRow {
-            Type = "Filled",
+        static EventReportRow Row(string type, long recordId, string details) => new() {
+            Type = type,
             EventId = 1,
-            RecordId = 1,
-            Values = new Dictionary<string, object?> { ["Details"] = "present" }
+            RecordId = recordId,
+            Values = new Dictionary<string, object?> { ["Details"] = details }
         };
-        EventReport report = includeFilledSection
-            ? EventReportEngine.CreateStored(new[] { row }, new[] { Section("Empty"), Section("Filled") })
+        // The Blank section has an event but no value to show, so its table has no columns.
+        EventReport report = includeEvents
+            ? EventReportEngine.CreateStored(
+                new[] { Row("Filled", 1, "present"), Row("Blank", 2, string.Empty) },
+                new[] { Section("Empty"), Section("Filled"), Section("Blank") })
             : EventReportEngine.CreateStored(Array.Empty<EventReportRow>(), new[] { Section("Empty") });
         string path = Path.Combine(Path.GetTempPath(), $"evx-empty-section-{Guid.NewGuid():N}.xlsx");
         try {
@@ -1311,15 +1314,16 @@ public sealed class TestEventDefinitionAndReporting {
             }
             string[] sheets = Load("xl/workbook.xml").Descendants(spreadsheet + "sheet")
                 .Select(static sheet => sheet.Attribute("name")!.Value).ToArray();
-            Assert.Equal(includeFilledSection
-                ? new[] { "Summary", "Empty", "Filled", "Event Provenance", "Coverage" }
+            Assert.Equal(includeEvents
+                ? new[] { "Summary", "Empty", "Filled", "Blank", "Event Provenance", "Coverage" }
                 : new[] { "Summary", "Empty", "Event Provenance", "Coverage" }, sheets);
-            // Only event rows get a height of their own: one on the filled sheet and one on the provenance sheet.
-            int[] sizedRows = Enumerable.Range(1, sheets.Length)
-                .Select(index => Load($"xl/worksheets/sheet{index}.xml").Descendants(spreadsheet + "row")
-                    .Count(static item => item.Attribute("customHeight")?.Value is "1" or "true"))
+            // Rows 1 to 5 hold the title, subtitle, spacing, table title and table header.
+            string[] sizedRows = Enumerable.Range(1, sheets.Length)
+                .Select(index => string.Join(",", Load($"xl/worksheets/sheet{index}.xml").Descendants(spreadsheet + "row")
+                    .Where(static item => item.Attribute("customHeight")?.Value is "1" or "true")
+                    .Select(static item => item.Attribute("r")!.Value)))
                 .ToArray();
-            Assert.Equal(includeFilledSection ? new[] { 0, 0, 1, 1, 0 } : new[] { 0, 0, 0, 0 }, sizedRows);
+            Assert.Equal(includeEvents ? new[] { "", "", "6", "", "6,7", "" } : new[] { "", "", "", "" }, sizedRows);
         } finally {
             File.Delete(path);
         }

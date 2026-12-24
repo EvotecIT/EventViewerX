@@ -263,13 +263,16 @@ public static class EventReportExcelRenderer {
         }
     }
 
-    // Counts the supplied rows because a table without events still has a range, for its "no data" cell.
+    // A table without events or columns holds a single placeholder cell, so there are no event rows to format.
     private static void FormatEventRows(
         ExcelSheet sheet,
         string? tableRange,
         IReadOnlyList<Dictionary<string, object?>> rows,
         IReadOnlyList<string> columns) {
 
+        if (columns.Count == 0) {
+            return;
+        }
         int firstRow = GetHeaderRow(tableRange) + 1;
         for (int index = 0; index < columns.Count; index++) {
             if (!WrappedColumnWidths.TryGetValue(columns[index], out double width)) {
