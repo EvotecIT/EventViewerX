@@ -60,6 +60,25 @@ public sealed class TestOutputFileGuard : IDisposable {
         Assert.Throws<ArgumentException>(() => Stores().Input("--path", Existing).Validate());
     }
 
+    [Fact]
+    public void NamesThatDifferOnlyInLetterCaseFollowTheFolder() {
+        Exception? error = Record.Exception(() => new OutputFileGuard()
+            .Output("--jsonl", Path.Combine(_folder, "new.json"))
+            .Output("--trace-jsonl", Path.Combine(_folder, "NEW.json")).Validate());
+
+        Assert.Equal(FileSystemPathIdentity.IsCaseSensitive(_folder), error == null);
+    }
+
+    [Fact]
+    public void ASpaceIsPartOfTheNameWhereTheSystemAllowsIt() {
+        if (OperatingSystem.IsWindows()) { return; }
+        string spaced = File.CreateSymbolicLink(Path.Combine(_folder, "alias.html "), Existing).FullName;
+
+        Assert.Throws<ArgumentException>(
+            () => new OutputFileGuard().Input("--path", Existing).Output("--html", spaced).Validate());
+        Assert.False(FileSystemPathIdentity.IsSameFile(Existing, Existing + " "));
+    }
+
     /// <summary>Returns another name for the file, or nothing where this system has none.</summary>
     private string? Respell(string path, string spelling) {
         string name = Path.GetFileName(path);
@@ -69,7 +88,7 @@ public sealed class TestOutputFileGuard : IDisposable {
             case "parent": return Path.Combine(_folder, "missing", "..", name);
             case "quoted": return "\"" + path + "\"";
             case "uri": return new Uri(path).AbsoluteUri;
-            case "case": return OperatingSystem.IsLinux() ? null : path.ToUpperInvariant();
+            case "case": return FileSystemPathIdentity.IsCaseSensitive(path) ? null : Path.Combine(_folder, name.ToUpperInvariant());
         }
         // Creating links needs extra rights on Windows. The command tests cover hard links and junctions there.
         if (OperatingSystem.IsWindows()) { return null; }

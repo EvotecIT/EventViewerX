@@ -2,6 +2,14 @@ namespace PSEventViewer;
 
 /// <summary>Converts PowerShell predicate inputs into the canonical EventViewerX model.</summary>
 internal static class PowerShellEventPredicateAdapter {
+    /// <summary>Returns the path when the value names a file instead of holding the content itself.</summary>
+    internal static string? GetFile(object? value) {
+        while (value is PSObject wrapper && wrapper.BaseObject != value) {
+            value = wrapper.BaseObject;
+        }
+        return value is string text && File.Exists(text) ? text : null;
+    }
+
     internal static EventPredicate? Resolve(
         object? value,
         string parameterName,

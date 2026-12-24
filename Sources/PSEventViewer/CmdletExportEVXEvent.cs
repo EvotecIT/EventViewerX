@@ -241,6 +241,7 @@ public sealed class CmdletExportEVXEvent : PSCmdlet {
         }
         new OutputFileGuard()
             .Input("-Path", ParameterSetName == "Path" ? ResolvePaths() : null)
+            .QueryInput("-FilterXml", ParameterSetName == "Xml" ? FilterXml : null)
             .Output("-OutputPath", OutputPath)
             .Validate();
         string source = ParameterSetName switch {

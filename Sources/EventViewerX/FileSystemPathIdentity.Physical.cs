@@ -5,38 +5,37 @@ namespace EventViewerX;
 
 internal static partial class FileSystemPathIdentity {
     /// <summary>
-    /// Tells whether two paths reach the same file: through relative names, letter case, quotes, file URIs, links or
-    /// hard links. A file that does not exist yet is compared by its folder and name.
+    /// Tells whether two paths reach the same file: through relative names, letter case, links or hard links. A file
+    /// that does not exist yet is compared by its folder and name. The paths are used as they are, like any file name.
     /// </summary>
     internal static bool IsSameFile(string left, string right) =>
         string.Equals(GetPhysicalIdentity(left), GetPhysicalIdentity(right), StringComparison.Ordinal);
 
     internal static string GetPhysicalIdentity(string path) {
-        string value = path.Trim().Trim('"', '\'');
-        string fullPath = value.StartsWith("file:", StringComparison.OrdinalIgnoreCase)
-            ? GetFullPath(value)
-            : Path.GetFullPath(NormalizeWindowsExtendedLengthPath(value));
+        string fullPath = Path.GetFullPath(NormalizeWindowsExtendedLengthPath(path));
         string missing = string.Empty;
         string? existing = fullPath;
         while (existing != null) {
             if (TryGetAttributes(existing, out FileAttributes attributes)) {
-                if (TryGetFileId(existing, out string id)) {
-                    return id + missing;
+                bool answered = TryReadFileId(existing, out string? id);
+                if (id != null) {
+                    return missing.Length == 0 ? id :
+                        id + "/" + (IsCaseSensitive(existing) ? missing : missing.ToUpperInvariant());
                 }
-                if ((attributes & FileAttributes.ReparsePoint) != 0) {
-                    return GetPhysicalIdentity(ResolveLink(existing, attributes)) + missing;
+                if ((attributes & FileAttributes.ReparsePoint) != 0 && ResolveLink(existing, attributes) is string target) {
+                    return GetPhysicalIdentity(Path.Combine(target, missing));
+                }
+                if (!answered && missing.Length == 0) {
+                    throw new IOException($"Cannot check whether '{existing}' is the same file as another one.");
                 }
                 break;
             }
-            missing = "/" + NormalizeName(Path.GetFileName(existing)) + missing;
+            missing = Path.Combine(Path.GetFileName(existing), missing);
             existing = Path.GetDirectoryName(existing);
         }
-        // The file system gives no ID. Compare the names.
-        return "path:" + NormalizeName(fullPath);
+        // The file system has no IDs. Compare the names.
+        return "path:" + GetIdentity(fullPath);
     }
-
-    private static string NormalizeName(string name) =>
-        RuntimeInformation.IsOSPlatform(OSPlatform.Linux) ? name : name.ToUpperInvariant();
 
     private static bool TryGetAttributes(string path, out FileAttributes attributes) {
         try {
@@ -48,44 +47,52 @@ internal static partial class FileSystemPathIdentity {
         }
     }
 
-    private static string ResolveLink(string path, FileAttributes attributes) {
+    /// <summary>Returns the target, also when it does not exist: writing to the link would create it.</summary>
+    private static string? ResolveLink(string path, FileAttributes attributes) {
 #if NET
         FileSystemInfo link = (attributes & FileAttributes.Directory) != 0 ? new DirectoryInfo(path) : new FileInfo(path);
-        // A link whose target is missing would create the target when it is written.
-        if (link.ResolveLinkTarget(returnFinalTarget: true) is FileSystemInfo target &&
-            !TryGetAttributes(target.FullName, out _)) {
-            return target.FullName;
-        }
-#endif
+        return link.ResolveLinkTarget(returnFinalTarget: true)?.FullName;
+#else
         throw new IOException($"Cannot resolve the link '{path}'.");
+#endif
     }
 
-    private static bool TryGetFileId(string path, out string id) {
-        id = string.Empty;
+    /// <summary>
+    /// Reads the ID that all names of a file share. It is null where the file system has none. The result is false when
+    /// that could not be found out, so another name may exist.
+    /// </summary>
+    private static bool TryReadFileId(string path, out string? id) {
+        id = null;
         try {
             if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows)) {
-                return TryGetWindowsFileId(path, out id);
+                return TryReadWindowsFileId(path, out id);
             }
             if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux)) {
                 // statx has one fixed layout on every Linux architecture.
-                if (Statx(-100, path, 0, 0x100, out LinuxFileId linux) != 0 || (linux.Mask & 0x100) == 0) {
-                    return false;
+                if (Statx(-100, path, 0, 0x100, out LinuxFileId linux) != 0) {
+                    // Old kernels and containers do not offer statx: EPERM or ENOSYS.
+                    return Marshal.GetLastWin32Error() is 1 or 38;
                 }
-                id = $"file:{linux.DeviceMajor:X8}:{linux.DeviceMinor:X8}:{linux.Inode:X16}";
+                if ((linux.Mask & 0x100) != 0) {
+                    id = $"file:{linux.DeviceMajor:X8}:{linux.DeviceMinor:X8}:{linux.Inode:X16}";
+                }
                 return true;
             }
             int result = RuntimeInformation.ProcessArchitecture == Architecture.X64
                 ? StatDarwin64(path, out DarwinFileId darwin)
                 : StatDarwin(path, out darwin);
+            if (result != 0) {
+                return false;
+            }
             id = $"file:{darwin.Device:X8}:{darwin.Inode:X16}";
-            return result == 0;
+            return true;
         } catch (Exception exception) when (exception is DllNotFoundException or EntryPointNotFoundException) {
-            return false;
+            return true;
         }
     }
 
-    private static bool TryGetWindowsFileId(string path, out string id) {
-        id = string.Empty;
+    private static bool TryReadWindowsFileId(string path, out string? id) {
+        id = null;
         string nativePath = path.StartsWith(@"\\.\", StringComparison.Ordinal) ? path :
             path.StartsWith(@"\\", StringComparison.Ordinal) ? @"\\?\UNC\" + path.Substring(2) :
             WindowsExtendedLengthPrefix + path;
@@ -97,16 +104,18 @@ internal static partial class FileSystemPathIdentity {
             return false;
         }
         // FileIdInfo holds the 128-bit ID that ReFS needs. FAT and some network shares only have the older one.
-        if (GetFileInformationByHandleEx(handle, 18, out WindowsFileId info, 24)) {
+        if (GetFileInformationByHandleEx(handle, 18, out WindowsFileId info, 24) && (info.Low | info.High) != 0) {
             id = $"file:{info.Volume:X16}:{info.Low:X16}:{info.High:X16}";
             return true;
         }
-        if (GetFileInformationByHandle(handle, out WindowsFileInformation basic) &&
-            (basic.IndexHigh | basic.IndexLow) != 0) {
+        if (!GetFileInformationByHandle(handle, out WindowsFileInformation basic)) {
+            return false;
+        }
+        if ((basic.IndexHigh | basic.IndexLow) != 0) {
             id = $"file:{basic.Volume:X8}:{basic.IndexHigh:X8}{basic.IndexLow:X8}";
             return true;
         }
-        return false;
+        return basic.Links <= 1;
     }
 
     [StructLayout(LayoutKind.Sequential)]
@@ -119,6 +128,7 @@ internal static partial class FileSystemPathIdentity {
     [StructLayout(LayoutKind.Explicit, Size = 52)]
     private struct WindowsFileInformation {
         [FieldOffset(28)] public uint Volume;
+        [FieldOffset(40)] public uint Links;
         [FieldOffset(44)] public uint IndexHigh;
         [FieldOffset(48)] public uint IndexLow;
     }

@@ -264,10 +264,10 @@ public sealed class CmdletShowEVXEvent : AsyncPSCmdlet {
     /// <inheritdoc />
     protected override async Task EndProcessingAsync() {
         ValidateContextAuthorizationSelection();
-        object? definitionInput = Definition is PSObject wrapped ? wrapped.BaseObject : Definition;
         new OutputFileGuard()
             .Input("-Path", Path)
-            .Input("-Definition", definitionInput is string definitionFile && File.Exists(definitionFile) ? definitionFile : null)
+            .Input("-Definition", PowerShellEventPredicateAdapter.GetFile(Definition))
+            .Input("-Where", PowerShellEventPredicateAdapter.GetFile(Where))
             .Store("-FromStore", FromStore)
             .Store("-ContextStorePath", ContextStorePath)
             .Store("-StorePath", StorePath)

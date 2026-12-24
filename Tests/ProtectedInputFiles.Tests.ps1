@@ -75,16 +75,27 @@ Describe 'Commands never write over their input files' {
         @{ Name = 'Show-EVXEvent'; Options = 'Path', 'StorePath' }
         @{ Name = 'Show-EVXEvent'; Options = 'FromStore', 'ExcelPath' }
         @{ Name = 'Show-EVXEvent'; Options = 'Definition', 'CsvPath' }
+        @{ Name = 'Show-EVXEvent'; Options = 'Where', 'HtmlPath'; Fixed = @{ Type = 'ADUserLogonFailed' } }
         @{ Name = 'Export-EVXEvent'; Options = 'Path', 'OutputPath'; Fixed = @{ Format = 'JsonLines'; Force = $true } }
+        @{ Name = 'Export-EVXEvent'; Options = 'FilterXml', 'OutputPath'; Fixed = @{ Format = 'JsonLines'; Force = $true } }
         @{ Name = 'Get-EVXEvent'; Options = 'Path', 'RecordIdFile' }
         @{ Name = 'Get-EVXEvent'; Options = 'Definition', 'RecordIdFile' }
+        @{ Name = 'Get-EVXEvent'; Options = 'Where', 'RecordIdFile'; Fixed = @{ Type = 'ADUserLogonFailed' } }
+        @{ Name = 'Get-EVXEvent'; Options = 'FilterXml', 'RecordIdFile' }
+        @{ Name = 'Get-EVXEvent'; Options = 'FilterHashtable', 'RecordIdFile' }
         @{ Name = 'New-EVXProviderPackage'; Options = 'DefinitionPath', 'OutputPath'; Fixed = @{ Force = $true } }
         @{ Name = 'Backup-EVXStore'; Options = 'Path', 'Destination'; Fixed = @{ Force = $true } }
         @{ Name = 'Restore-EVXStore'; Options = 'BackupPath', 'Path'; Fixed = @{ Confirm = $false } }
     ) {
         param($Name, $Options, $Fixed)
         $Parameters = if ($Fixed) { $Fixed.Clone() } else { @{} }
-        foreach ($Option in $Options) { $Parameters[$Option] = $script:File }
+        foreach ($Option in $Options) {
+            $Parameters[$Option] = switch ($Option) {
+                'FilterXml' { '<QueryList><Query Path="file://{0}"><Select Path="file://{0}">*</Select></Query></QueryList>' -f $script:File }
+                'FilterHashtable' { @{ Path = $script:File } }
+                default { $script:File }
+            }
+        }
         { & $Name @Parameters -ErrorAction Stop } |
             Should -Throw -ExpectedMessage "*-$($Options[1]) cannot write to*because -$($Options[0]) uses the same file*"
         Get-Content -LiteralPath $script:File -Raw | Should -Be 'original'

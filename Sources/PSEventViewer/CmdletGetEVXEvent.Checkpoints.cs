@@ -58,10 +58,13 @@ public sealed partial class CmdletGetEVXEvent {
         if (!UsesCheckpoint) {
             return;
         }
-        object? definition = Definition is PSObject wrapper ? wrapper.BaseObject : Definition;
         new OutputFileGuard()
             .Input("-Path", Path.Length == 0 ? null : ExpandFilePaths(Path, nameof(Path)).ToArray())
-            .Input("-Definition", definition as string)
+            .Input("-FilterHashtable", FilterHashtable == null ? null : GetFilterHashtables()
+                .SelectMany(static filter => PowerShellEventFilterAdapter.Bind(filter).Paths).ToArray())
+            .QueryInput("-FilterXml", FilterXml?.OuterXml)
+            .Input("-Definition", PowerShellEventPredicateAdapter.GetFile(Definition))
+            .Input("-Where", PowerShellEventPredicateAdapter.GetFile(Where))
             .Store("-RecordIdFile", RecordIdFile)
             .Validate();
     }
