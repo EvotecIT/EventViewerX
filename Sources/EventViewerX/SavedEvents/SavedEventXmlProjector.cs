@@ -41,44 +41,76 @@ public static class SavedEventXmlProjector {
         long? fallbackRecordId = null,
         DateTime? fallbackTimeCreatedUtc = null) {
 
+        return Create(xml, ReadFields(document), fallbackRecordId, fallbackTimeCreatedUtc);
+    }
+
+    /// <summary>Converts field text that a reader already extracted from the same XML.</summary>
+    internal static SavedEventRecord Create(
+        string xml,
+        SavedEventXmlFields fields,
+        long? fallbackRecordId,
+        DateTime? fallbackTimeCreatedUtc) => new() {
+            ProviderName = fields.ProviderName,
+            ProviderId = GuidValue(fields.ProviderId),
+            EventId = RequiredInt(fields.EventId, "EventID"),
+            Qualifiers = ushort.TryParse(fields.Qualifiers, NumberStyles.Integer,
+                CultureInfo.InvariantCulture, out ushort qualifiers) ? qualifiers : null,
+            UserId = fields.UserId.Length > 0 ? fields.UserId : null,
+            RecordId = LongValue(fields.RecordId) ?? fallbackRecordId,
+            Channel = fields.Channel,
+            Computer = fields.Computer,
+            TimeCreatedUtc = DateTimeValue(fields.TimeCreated) ??
+                fallbackTimeCreatedUtc?.ToUniversalTime() ??
+                throw new InvalidDataException("Event XML does not contain a valid TimeCreated/SystemTime value."),
+            Version = ByteValue(fields.Version),
+            Level = ByteValue(fields.Level),
+            Task = IntValue(fields.Task),
+            Opcode = ShortValue(fields.Opcode),
+            Keywords = KeywordsValue(fields.Keywords),
+            ProcessId = IntValue(fields.ProcessId),
+            ThreadId = IntValue(fields.ThreadId),
+            ActivityId = GuidValue(fields.ActivityId),
+            RelatedActivityId = GuidValue(fields.RelatedActivityId),
+            RawXml = xml,
+            Data = fields.Data,
+            MessageRenderStatus = EventMessageRenderStatus.MessageResourceUnavailable
+        };
+
+    private static SavedEventXmlFields ReadFields(XDocument document) {
         XElement system = document.Descendants().FirstOrDefault(Is("System")) ??
             throw new InvalidDataException("Event XML does not contain a System element.");
         XElement? provider = system.Elements().FirstOrDefault(Is("Provider"));
         XElement? correlation = system.Elements().FirstOrDefault(Is("Correlation"));
         XElement? execution = system.Elements().FirstOrDefault(Is("Execution"));
-        XElement? timeCreated = system.Elements().FirstOrDefault(Is("TimeCreated"));
-        XElement? eventId = system.Elements().FirstOrDefault(Is("EventID"));
-        XElement? security = system.Elements().FirstOrDefault(Is("Security"));
-        var data = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        AddEventData(document, data);
-        AddUserData(document, data);
-
-        return new SavedEventRecord {
+        var fields = new SavedEventXmlFields {
             ProviderName = Attribute(provider, "Name"),
-            ProviderId = GuidValue(Attribute(provider, "Guid")),
-            EventId = RequiredInt(ElementValue(system, "EventID"), "EventID"),
-            Qualifiers = ushort.TryParse(Attribute(eventId, "Qualifiers"), NumberStyles.Integer,
-                CultureInfo.InvariantCulture, out ushort qualifiers) ? qualifiers : null,
-            UserId = Attribute(security, "UserID") is string userId && userId.Length > 0 ? userId : null,
-            RecordId = LongValue(ElementValue(system, "EventRecordID")) ?? fallbackRecordId,
+            ProviderId = Attribute(provider, "Guid"),
+            EventId = ElementValue(system, "EventID"),
+            Qualifiers = Attribute(system.Elements().FirstOrDefault(Is("EventID")), "Qualifiers"),
+            UserId = Attribute(system.Elements().FirstOrDefault(Is("Security")), "UserID"),
+            RecordId = ElementValue(system, "EventRecordID"),
             Channel = ElementValue(system, "Channel"),
             Computer = ElementValue(system, "Computer"),
-            TimeCreatedUtc = DateTimeValue(Attribute(timeCreated, "SystemTime")) ??
-                fallbackTimeCreatedUtc?.ToUniversalTime() ??
-                throw new InvalidDataException("Event XML does not contain a valid TimeCreated/SystemTime value."),
-            Version = ByteValue(ElementValue(system, "Version")),
-            Level = ByteValue(ElementValue(system, "Level")),
-            Task = IntValue(ElementValue(system, "Task")),
-            Opcode = ShortValue(ElementValue(system, "Opcode")),
-            Keywords = KeywordsValue(ElementValue(system, "Keywords")),
-            ProcessId = IntValue(Attribute(execution, "ProcessID")),
-            ThreadId = IntValue(Attribute(execution, "ThreadID")),
-            ActivityId = GuidValue(Attribute(correlation, "ActivityID")),
-            RelatedActivityId = GuidValue(Attribute(correlation, "RelatedActivityID")),
-            RawXml = xml,
-            Data = data,
-            MessageRenderStatus = EventMessageRenderStatus.MessageResourceUnavailable
+            TimeCreated = Attribute(system.Elements().FirstOrDefault(Is("TimeCreated")), "SystemTime"),
+            Version = ElementValue(system, "Version"),
+            Level = ElementValue(system, "Level"),
+            Task = ElementValue(system, "Task"),
+            Opcode = ElementValue(system, "Opcode"),
+            Keywords = ElementValue(system, "Keywords"),
+            ProcessId = Attribute(execution, "ProcessID"),
+            ThreadId = Attribute(execution, "ThreadID"),
+            ActivityId = Attribute(correlation, "ActivityID"),
+            RelatedActivityId = Attribute(correlation, "RelatedActivityID")
         };
+        foreach (XElement element in document.Descendants().FirstOrDefault(Is("EventData"))?.Elements() ?? []) {
+            fields.AddEventData(Attribute(element, "Name"), element.Value);
+        }
+        foreach (XElement element in document.Descendants().FirstOrDefault(Is("UserData"))?.Descendants() ?? []) {
+            if (!element.HasElements) {
+                fields.Data[element.Name.LocalName] = element.Value;
+            }
+        }
+        return fields;
     }
 
     private static Func<XElement, bool> Is(string localName) =>
@@ -90,35 +122,6 @@ public static class SavedEventXmlProjector {
     private static string Attribute(XElement? element, string localName) =>
         element?.Attributes().FirstOrDefault(attribute =>
             string.Equals(attribute.Name.LocalName, localName, StringComparison.Ordinal))?.Value ?? string.Empty;
-
-    private static void AddEventData(XDocument document, Dictionary<string, string> data) {
-        XElement? eventData = document.Descendants().FirstOrDefault(Is("EventData"));
-        if (eventData == null) {
-            return;
-        }
-        int unnamedIndex = 0;
-        foreach (XElement element in eventData.Elements()) {
-            string name = Attribute(element, "Name");
-            if (string.IsNullOrWhiteSpace(name)) {
-                int index = unnamedIndex++;
-                if (string.IsNullOrEmpty(element.Value)) {
-                    continue;
-                }
-                name = $"NoNameA{index}";
-            }
-            data[name] = element.Value;
-        }
-    }
-
-    private static void AddUserData(XDocument document, Dictionary<string, string> data) {
-        XElement? userData = document.Descendants().FirstOrDefault(Is("UserData"));
-        if (userData == null) {
-            return;
-        }
-        foreach (XElement element in userData.Descendants().Where(static item => !item.Elements().Any())) {
-            data[element.Name.LocalName] = element.Value;
-        }
-    }
 
     private static int RequiredInt(string value, string fieldName) =>
         IntValue(value) ?? throw new InvalidDataException($"Event XML does not contain a valid {fieldName} value.");

@@ -138,17 +138,31 @@ public sealed class TestSavedEventPortability {
 
     [Fact]
     public void LiteralReaderRejectsInvalidRecordSignaturesInsideUsedChunkSpace() {
-        string source = Path.Combine(AppContext.BaseDirectory, "Fixtures", "ForwardedEvents-Literal-Sanitized.evtx");
-        byte[] bytes = File.ReadAllBytes(source);
-        const int recordOffset = 4096 + 512;
-        Array.Clear(bytes, recordOffset, sizeof(int));
-        using var stream = new MemoryStream(bytes, writable: false);
+        var file = new SyntheticEvtx();
+        uint second = 0;
+        for (int index = 0; index < 2; index++) {
+            second = file.AddRecord(record => record.Fragment().Event(
+                data => data.Element("Data", text => text.Text("literal"), null, dependency: null), dependency: null).U8(0));
+        }
+        byte[] bytes = file.ToArray();
+        Array.Clear(bytes, 4096 + (int)second, sizeof(int));
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
-            EvtxLiteralRecordReader.Read(stream, CancellationToken.None).ToArray());
+        InvalidDataException exception = Assert.Throws<InvalidDataException>(() => TemporaryEvtx.Read(bytes));
 
         Assert.Contains("invalid record signature", exception.Message, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("free-space offset", exception.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void UnrecognizableOnlyRecordIsReportedAsMissing() {
+        byte[] bytes = File.ReadAllBytes(
+            Path.Combine(AppContext.BaseDirectory, "Fixtures", "ForwardedEvents-Literal-Sanitized.evtx"));
+        Array.Clear(bytes, 4096 + 512, sizeof(int));
+        var diagnostics = new List<SavedEventReadDiagnostic>();
+
+        Assert.Empty(TemporaryEvtx.Read(bytes, diagnostics.Add));
+
+        Assert.Contains(diagnostics, static item => item.Code == "EVXEVTX202" && item.AffectsCompleteness);
     }
 
     [Fact]
@@ -157,10 +171,8 @@ public sealed class TestSavedEventPortability {
         byte[] bytes = File.ReadAllBytes(source);
         const int freeSpaceOffset = 4096 + 0x30;
         BitConverter.GetBytes(512u).CopyTo(bytes, freeSpaceOffset);
-        using var stream = new MemoryStream(bytes, writable: false);
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
-            EvtxLiteralRecordReader.Read(stream, CancellationToken.None).ToArray());
+        InvalidDataException exception = Assert.Throws<InvalidDataException>(() => TemporaryEvtx.Read(bytes));
 
         Assert.Contains("record and free-space offsets", exception.Message, StringComparison.OrdinalIgnoreCase);
     }
