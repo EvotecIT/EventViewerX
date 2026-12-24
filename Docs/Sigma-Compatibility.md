@@ -46,7 +46,10 @@ $sigma = Test-EVXSigmaRule -Path .\Rules -TelemetryProfile WindowsSecurity
 $sigma.SkippedRules | Format-Table Title, Code, Reason
 
 # The Security log is expected and read. Add the total when rules were skipped.
-$coverage = [EventViewerX.EventDetectionCoverage]::Create($null, $null, 'Security', 'Security')
+$coverage = [EventViewerX.EventDetectionCoverage]::FromJson('{
+    "schemaVersion": 1, "isDeclared": true,
+    "expectedChannels": ["Security"], "observedChannels": ["Security"]
+}')
 if ($sigma.SkippedRules.Count -gt 0) {
     $coverage = $coverage.WithFailures([string[]]$sigma.Summary)
 }
