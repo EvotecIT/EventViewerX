@@ -6,6 +6,9 @@
 - Reports show who changed which users, groups, computers, Group Policy objects and OUs with the value before and after, where accounts were locked out, sign-ins and their results, Kerberos service tickets with outdated encryption, who looked up group members, restarts with their downtime, and how long administrative access lasted.
 - The email explains the first problems and lists the others by title instead of repeating event rows.
 - Add `EventReportAnalyzer`, which returns the same problems and activity as objects.
+- Read saved files with our own parser in `-PortableEvtx`, `evx --portable-evtx` and `EvtxSavedEventReader`. It returns records the `evtx` package skipped, reads most logs at least five times faster and allocates far less memory. On .NET Framework it no longer needs a binding fix for ServiceStack.Text. The `evtx`, ServiceStack.Text, Serilog, FluentValidation and Crc32.NET packages are gone.
+- **Breaking:** the portable reader now writes values the way Windows does: ISO 8601 timestamps ending in `Z`, GUIDs in braces, binary data without dashes, lowercase hexadecimal numbers, and one `Data` element per item of a string array. Optional elements without a value are left out. Update filters and scripts that match the old text or expect an empty element.
+- Report a chunk whose data does not match its checksum as `EVXEVTX006`. Its readable records are still returned.
 - Write Excel reports much faster: a 1,000-event workbook takes about as long as the HTML report instead of several seconds. Reports above one million cells (about 83,000 events) no longer fail.
 - Explain more sign-in failure codes, read the calling process of group membership lookups, and keep the requested period in Group Policy audit reports.
 - Read the old and new location of moved users, computers, groups, OUs and other objects in every Windows language, not only English.
