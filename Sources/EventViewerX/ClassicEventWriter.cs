@@ -16,7 +16,7 @@ namespace EventViewerX;
 public sealed class ClassicEventWriter : IDisposable {
     private readonly object _sync = new();
     private readonly EventLog _log;
-    private readonly string? _registrationPath;
+    private readonly RegistryKey? _logRegistration;
     private bool _disposed;
 
     private ClassicEventWriter(
@@ -27,13 +27,18 @@ public sealed class ClassicEventWriter : IDisposable {
         SourceName = sourceName;
         LogName = logName;
         MachineName = machineName;
-        _registrationPath = string.IsNullOrWhiteSpace(machineName)
-            ? $@"SYSTEM\CurrentControlSet\Services\EventLog\{logName}\{sourceName}"
-            : null;
         _log = ClassicEventLogManager.OpenLog(
             logName,
             machineName,
             sourceName);
+        if (string.IsNullOrWhiteSpace(machineName)) {
+            _logRegistration = Registry.LocalMachine.OpenSubKey(
+                $@"SYSTEM\CurrentControlSet\Services\EventLog\{logName}",
+                writable: false) ??
+                throw ClassicEventLogManager.CreateMissingSourceException(
+                    sourceName,
+                    logName);
+        }
     }
 
     /// <summary>Registered source used by every write.</summary>
@@ -124,6 +129,7 @@ public sealed class ClassicEventWriter : IDisposable {
             }
             _disposed = true;
             _log.Dispose();
+            _logRegistration?.Dispose();
         }
     }
 
@@ -162,14 +168,14 @@ public sealed class ClassicEventWriter : IDisposable {
     }
 
     private void ThrowIfSourceWasRemoved() {
-        if (_registrationPath == null) {
+        if (_logRegistration == null) {
             return;
         }
         // An open event-log handle outlives its registration, so Windows
         // would keep accepting events that no longer have a registered source.
         using RegistryKey? registration =
-            Registry.LocalMachine.OpenSubKey(
-                _registrationPath,
+            _logRegistration.OpenSubKey(
+                SourceName,
                 writable: false);
         if (registration == null) {
             throw ClassicEventLogManager.CreateMissingSourceException(
