@@ -133,6 +133,41 @@ after a warmup. "Before" is the reader that replaced the `evtx` package.
 - More threads help less when every event is used or kept, because the caller and the
   garbage collector then do much of the work.
 
+### Compared with other tools
+
+These programs read the same synthetic sign-ins (24.5 MB, 40,000 events). The machine
+was busy, so the tables show processor time and memory, not elapsed time. Each value is
+the median of at least five runs after a warmup and includes starting the process.
+
+Writing every event as XML to a file:
+
+| Program | Threads | Processor time | Peak memory | Output |
+| --- | --- | ---: | ---: | ---: |
+| `evtx_dump` 0.17.0 | one | 78 ms | 8 MB | 72.4 MB |
+| | automatic | 188 ms | 61 MB | 72.4 MB |
+| EventViewerX, Native AOT | one | 516 ms | 59 MB | 71.1 MB |
+| | automatic | 594 ms | 66 MB | 71.1 MB |
+| EventViewerX, .NET 10 | one | 1,266 ms | 79 MB | 71.1 MB |
+| | automatic | 1,984 ms | 83 MB | 71.1 MB |
+
+`evtx_dump` writes its text directly and needs far less processor time. EventViewerX
+creates an `EventObject` and a string for each event, and .NET compiles the reader in
+every new process. The XML of all events is the same, apart from the XML declaration
+that `evtx_dump` writes before each one.
+
+Finding events with three Sigma rules that all three programs accept (event ID, a list
+of names, a prefix with an exclusion). All three found the same 8,440 matches:
+
+| Program | Processor time | Peak memory |
+| --- | ---: | ---: |
+| Chainsaw 2.18.3 | 2,891 ms | 41 MB |
+| Hayabusa 4.5.2, without its channel filter | 3,906 ms | 129 MB |
+| `evx detect --portable-evtx` | 10,219 ms | 569 MB |
+
+`evx detect` copies every event that a rule could match and keeps them all in memory
+before it evaluates the rules. For comparison, the complete XML export above needs at
+most 1,984 ms on the same runtime.
+
 The portability tests compare every element, attribute, and value of the retained
 fixtures with the XML that Windows returns. They also cover damaged headers,
 chunks, records, and templates, and the depth and size limits. Linux runs the

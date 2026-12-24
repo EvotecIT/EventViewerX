@@ -168,11 +168,8 @@ internal sealed class EvtxChunkReader {
         var fields = new SavedEventXmlFields();
         try {
             _renderer.Load(source);
-            if (_matcher.HasExactSystemSelector) {
-                _renderer.ReadIdentity(out string? eventRecordId, out int eventId);
-                if (_matcher.CanRejectBeforeRendering(eventRecordId, eventId)) {
-                    return null;
-                }
+            if (_matcher.CanRejectBeforeRendering(_renderer)) {
+                return null;
             }
             _renderer.Render();
             EvtxEventProjector projector = _renderer.Projector;

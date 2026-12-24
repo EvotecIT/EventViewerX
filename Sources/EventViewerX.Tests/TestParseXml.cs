@@ -74,6 +74,30 @@ namespace EventViewerX.Tests {
             Assert.Equal("second", result["Key"]);
         }
 
+        // A line break before EventData selects the general XML reader. Both readers must return the same values.
+        [Theory]
+        [InlineData("<Data Name='A'>x</Data><Data Name=\"B\" /><Data>first</Data><Data /><Data>third</Data>", 4)]
+        [InlineData("<Data Name='A'>&lt;a&gt; &amp;amp; &quot;&apos;&#xD;&#xA;&#9;</Data><Data Name='B&amp;C'>x</Data>", 2)]
+        [InlineData("<Data Name='A'>&#x41;</Data>", 1)]
+        [InlineData("<Data Name='A'>one\r\ntwo\rthree</Data>", 1)]
+        [InlineData("<Data Name='A\tB'>x</Data>", 1)]
+        [InlineData("<Data Name='A'>one<b>two</b><!-- no --><![CDATA[<three>]]></Data>", 1)]
+        [InlineData("<Data Name='A'>x</Data><Data Name='B'>bad]]>text</Data>", 1)]
+        [InlineData("<Data Name='A'>x</Data><Data Name='B'>bad\u0001text</Data>", 1)]
+        [InlineData("<Data Name='A'>x</Data><Data Name='B'>open", 1)]
+        [InlineData("<Data Name='A'>first</Data><Data Name='a'>last</Data><Data>K: v</Data>", 3)]
+        [InlineData("<param1>x</param1><param1>y</param1><Binary>0102</Binary><Data Type='Binary' Name='B'>FF</Data>", 3)]
+        [InlineData("<x:Data xmlns:x='urn:x' Name='A'>x</x:Data><Data Other='y' Name = 'B'>y</Data >", 2)]
+        public void SimpleEventDataReadsLikeOtherXml(string content, int count) {
+            const string start = "<Event xmlns='urn:event'><System><EventID>1</EventID></System>";
+            string payload = "<EventData>" + content + "</EventData></Event>";
+
+            Dictionary<string, string> result = Parse(start + payload);
+
+            Assert.Equal(Parse(start + "\n" + payload), result);
+            Assert.Equal(count, result.Count);
+        }
+
         private static Dictionary<string, string> Parse(string xml) {
             var obj = (EventObject)FormatterServices.GetUninitializedObject(typeof(EventObject));
             MethodInfo method = typeof(EventObject).GetMethod(

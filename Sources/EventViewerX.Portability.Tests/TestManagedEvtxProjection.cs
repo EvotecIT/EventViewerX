@@ -55,6 +55,10 @@ public sealed class TestManagedEvtxProjection {
             SavedEventReadDiagnostic diagnostic = Assert.Single(diagnostics, static item => item.Code == "EVXEVTX201");
             Assert.Equal(4608, diagnostic.FileOffset);
             Assert.Equal(SavedEventReadDiagnosticSeverity.Error, diagnostic.Severity);
+
+            // The text belongs to record 37. A filter that rules this record out does not read it.
+            Assert.Equal(56, new EvtxSavedEventReader().Read(
+                new EventLogFileQuery(path) { Oldest = true, XPath = "*[System[EventRecordID>37]]" }).First().RecordId);
         } finally {
             File.Delete(path);
         }
