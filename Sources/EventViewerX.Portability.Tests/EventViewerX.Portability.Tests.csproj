@@ -25,6 +25,9 @@
              Link="TestClassicEventLogIsolation.cs" />
   </ItemGroup>
   <ItemGroup>
+    <None Include="..\..\Tests\Logs\Active Directory Web Services.evtx"
+          Link="Fixtures\Active Directory Web Services.evtx"
+          CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\Tests\Logs\NamedFilterExamples.evtx"
           Link="Fixtures\NamedFilterExamples.evtx"
           CopyToOutputDirectory="PreserveNewest" />
