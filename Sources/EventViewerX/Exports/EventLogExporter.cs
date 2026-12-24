@@ -203,7 +203,7 @@ public static class EventLogExporter {
                 .Select(static file =>
                     new EventLogStructuredQuerySource(
                         EventLogQuerySourceKind.File,
-                        Path.GetFullPath(
+                        FileSystemPathIdentity.GetFullPath(
                             file.Path.Trim().Trim('"', '\''))))
                 .Concat(query.StructuredQueries.SelectMany(
                     static structured =>
