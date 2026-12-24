@@ -7,7 +7,7 @@ namespace EventViewerX.Cli;
 internal static partial class Program {
     private static async Task<int> QueryAsync(CliArguments options) {
         ValidateQuerySource(options, allowSummary: false);
-        ValidateQuerySummaryPath(options);
+        ValidateQuerySummary(options);
         ValidateOccurrenceOptions(options);
         using var cancellation = new ConsoleQueryCancellation();
         CancellationToken token = cancellation.Token;

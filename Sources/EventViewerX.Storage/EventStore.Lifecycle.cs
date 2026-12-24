@@ -151,7 +151,7 @@ public sealed partial class EventStore {
                 "Source EventStore failed integrity validation: " + string.Join(" ", sourceIntegrity.Diagnostics));
         }
         string destination = System.IO.Path.GetFullPath(destinationPath);
-        if (FileSystemPathIdentity.Equals(destination, Path)) {
+        if (FileSystemPathIdentity.IsSameFile(destination, Path)) {
             throw new ArgumentException("Backup destination must differ from the live store.", nameof(destinationPath));
         }
         string? directory = System.IO.Path.GetDirectoryName(destination);
@@ -210,7 +210,7 @@ public sealed partial class EventStore {
         if (!File.Exists(backup)) {
             throw new FileNotFoundException("EventStore backup was not found.", backup);
         }
-        if (FileSystemPathIdentity.Equals(backup, Path)) {
+        if (FileSystemPathIdentity.IsSameFile(backup, Path)) {
             throw new ArgumentException("Backup path must differ from the live store.", nameof(backupPath));
         }
         string? targetDirectory = System.IO.Path.GetDirectoryName(Path);

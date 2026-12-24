@@ -1168,7 +1168,13 @@ standard error. Use `--summary-file query.json` to retain a versioned summary wi
 row and candidate counts, coverage, and `IsComplete`; use `--require-complete` to
 return exit code 2 when the selected input is incomplete. This also works with
 `--stream` queries over channels, files, and stored history. Exit code 1 indicates a command failure and 130 indicates
-cancellation. Keep the summary path separate from input EVTX and history files.
+cancellation.
+
+No `evx` option writes over a file that the same command reads, and two outputs
+cannot share a file. The command stops before it reads or writes anything and names
+both options, also when the paths differ only in spelling or lead to the same file
+through a link. `--force` does not change this. Files that are updated in place,
+such as `--write-store`, keep working.
 
 Use `--stream` to deliver each normalized row as it arrives without retaining the
 selected window in a report snapshot:

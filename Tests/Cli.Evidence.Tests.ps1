@@ -75,7 +75,7 @@ Describe 'evx privacy and evidence export contracts' {
             $ExitCode = $LASTEXITCODE
         } finally { $ErrorActionPreference = $PreviousPreference }
         $ExitCode | Should -Be 1
-        [string] $ErrorText | Should -Match 'must be separate'
+        [string] $ErrorText | Should -Match 'cannot write to'
         (Get-FileHash -LiteralPath $Copy -Algorithm SHA256).Hash | Should -Be $Before
     }
 }

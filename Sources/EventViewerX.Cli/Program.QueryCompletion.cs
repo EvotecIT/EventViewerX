@@ -4,26 +4,9 @@ using EventViewerX.Reporting;
 namespace EventViewerX.Cli;
 
 internal static partial class Program {
-    private static void ValidateQuerySummaryPath(CliArguments options) {
+    private static void ValidateQuerySummary(CliArguments options) {
         if (options.Has("explain") && (options.Has("summary-file") || options.Has("require-complete"))) {
             throw new ArgumentException("--summary-file and --require-complete require a query execution and cannot be combined with --explain.");
-        }
-        if (options.Get("summary-file") is not string summaryPath) {
-            return;
-        }
-        string destination = ComparisonPath(summaryPath);
-        var inputPaths = new List<string>(options.GetMany("path"));
-        foreach (string option in new[] { "store", "write-store", "context-store", "definition" }) {
-            if (options.Get(option) is string path) {
-                inputPaths.Add(path);
-            }
-        }
-        if (options.Get("where") is string predicatePath && File.Exists(predicatePath)) {
-            inputPaths.Add(predicatePath);
-        }
-        if (inputPaths.Any(path => string.Equals(ComparisonPath(path), destination,
-                OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal))) {
-            throw new ArgumentException("--summary-file must be separate from query input and history files.");
         }
     }
 

@@ -24,6 +24,7 @@ public sealed class CmdletRestoreEVXStore : AsyncPSCmdlet {
     protected override async Task ProcessRecordAsync() {
         string target = SessionState.Path.GetUnresolvedProviderPathFromPSPath(Path);
         string backup = SessionState.Path.GetUnresolvedProviderPathFromPSPath(BackupPath);
+        new OutputFileGuard().Input("-BackupPath", backup).Store("-Path", target).Validate();
         if (!ShouldProcess(target, $"Replace EventStore from '{backup}'")) {
             return;
         }

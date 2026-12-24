@@ -37,6 +37,7 @@ public sealed partial class CmdletGetEVXEvent {
         var internalLogger = new InternalLogger(false);
         var internalLoggerPowerShell = new InternalLoggerPowerShell(internalLogger, this.WriteVerbose, this.WriteWarning, this.WriteDebug, this.WriteError, this.WriteProgress, this.WriteInformation);
         SetEventViewerLogger(internalLogger);
+        ValidateCheckpointFile();
         if (!string.IsNullOrWhiteSpace(RecordIdFile)) {
             EventCheckpointSnapshot checkpointSnapshot = EventCheckpointStore.Load(RecordIdFile!);
             _recordMap = checkpointSnapshot.Records.ToDictionary(
@@ -51,6 +52,23 @@ public sealed partial class CmdletGetEVXEvent {
             }
         }
         return Task.CompletedTask;
+    }
+
+    private void ValidateCheckpointFile() {
+        if (!UsesCheckpoint) {
+            return;
+        }
+        string[] filterPaths = FilterHashtable == null ? Array.Empty<string>() : GetFilterHashtables()
+            .SelectMany(static filter => PowerShellEventFilterAdapter.Bind(filter).Paths).ToArray();
+        new OutputFileGuard()
+            .Input("-Path", Path.Length == 0 ? null : ExpandFilePaths(Path, nameof(Path)).ToArray())
+            .Input("-FilterHashtable", filterPaths.Length == 0 ? null : ExpandFilePaths(filterPaths, nameof(FilterHashtable)).ToArray())
+            .QueryInput("-FilterXml", FilterXml?.OuterXml)
+            .Input("-Definition", PowerShellEventPredicateAdapter.GetFile(Definition))
+            .Input("-Where", PowerShellEventPredicateAdapter.GetFile(Where))
+            .Store("-RecordIdFile", RecordIdFile)
+            .Store("-RecordIdFile (state file)", EventCheckpointStore.GetStateFilePath(RecordIdFile!))
+            .Validate();
     }
 
     private void InitializeCheckpointKey(EventPredicate? typedPredicate) {
