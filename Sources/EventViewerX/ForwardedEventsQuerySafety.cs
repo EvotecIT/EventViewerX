@@ -6,8 +6,7 @@ namespace EventViewerX;
 /// Keeps filtered XPath out of ForwardedEvents native queries. Affected Windows
 /// Server 2025 builds can terminate the Event Log service while evaluating any
 /// filtered selector on this channel, so EventViewerX opens the native channel
-/// with "*" and applies the complete typed filter while streaming in native
-/// order.
+/// with "*" and applies the complete typed filter to every event it reads.
 /// </summary>
 internal static class ForwardedEventsQuerySafety {
     internal const string ChannelName = "ForwardedEvents";
@@ -75,21 +74,6 @@ internal static class ForwardedEventsQuerySafety {
         DateTime timeUtc = eventObject.TimeCreated.ToUniversalTime();
         return (!startTimeUtc.HasValue || timeUtc >= startTimeUtc.Value) &&
                (!endTimeUtc.HasValue || timeUtc <= endTimeUtc.Value);
-    }
-
-    internal static bool HasCrossedWindow(
-        EventObject eventObject,
-        bool oldest,
-        DateTime? startTimeUtc,
-        DateTime? endTimeUtc) {
-
-        if (eventObject.TimeCreated == DateTime.MinValue) {
-            return false;
-        }
-        DateTime timeUtc = eventObject.TimeCreated.ToUniversalTime();
-        return oldest
-            ? endTimeUtc.HasValue && timeUtc > endTimeUtc.Value
-            : startTimeUtc.HasValue && timeUtc < startTimeUtc.Value;
     }
 
     private static DateTime? ToUtc(DateTime? value) {

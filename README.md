@@ -654,7 +654,8 @@ inspect source authorization on another collector.
 Affected Windows Server 2025 builds can crash the Event Log service while
 evaluating any filtered native XPath against `ForwardedEvents`. EventViewerX
 therefore opens that collector channel once with `*` and applies the complete
-typed selection through a bounded ordered streaming path. Direct live logs and
+typed selection to every event it reads, also with a time limit, because
+computers can deliver old events late. Direct live logs and
 EVTX files retain their selective native-query fast path. Raw filtered XPath
 and structured `QueryList` input for `ForwardedEvents` are rejected before they
 can trigger the operating-system defect. Use `-MaxEventsScanned` for an

@@ -55,21 +55,6 @@ public sealed class TestDetectionSourceQuery {
         Assert.Equal(isMatch, channel.ManagedPredicate!(CreateForwardedEvent(originalLogName, eventId, Time)));
     }
 
-    [Theory]
-    [InlineData("Security", true)]
-    [InlineData("ForwardedEvents", false)]
-    public void TimeLimitsFindForwardedEventsThatArriveOutOfOrder(string logName, bool isCollector) {
-        EventLogChannelQuery channel = Assert.Single(DetectionSourceQuery.ForLog(logName, machineName: null, isCollector,
-            new EventFilter { StartTime = Time.AddHours(-1), EndTime = Time.AddHours(1) }, maximumEvents: 0).ChannelQueries);
-        int[] hoursInArrivalOrder = [0, 2, -2, 1, 3, -1];
-
-        // With these limits the reader stops at the first event after the end, here the second one.
-        Assert.Null(channel.ManagedStartTimeUtc);
-        Assert.Null(channel.ManagedEndTimeUtc);
-        Assert.Equal([0, 1, -1], hoursInArrivalOrder.Where(hours =>
-            channel.ManagedPredicate!(CreateForwardedEvent("Security", 4624, Time.AddHours(hours)))));
-    }
-
     private static EventObject CreateForwardedEvent(string originalLogName, int eventId, DateTime timeUtc) => new SavedEventRecord {
         ProviderName = "Provider", Channel = originalLogName, EventId = eventId, RecordId = 1, Computer = "SOURCE01",
         TimeCreatedUtc = timeUtc

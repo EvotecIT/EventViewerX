@@ -38,7 +38,7 @@ public sealed class TestForwardedEventsQuerySafety {
     }
 
     [Fact]
-    public void ManagedWindowIsInclusiveAndStopsAfterOrderedBoundary() {
+    public void ManagedWindowIsInclusive() {
         DateTime start = new(2026, 8, 18, 10, 0, 0, DateTimeKind.Utc);
         DateTime end = start.AddHours(1);
         EventObject atStart = Create(start);
@@ -50,21 +50,35 @@ public sealed class TestForwardedEventsQuerySafety {
         Assert.True(ForwardedEventsQuerySafety.ShouldInclude(atEnd, start, end));
         Assert.False(ForwardedEventsQuerySafety.ShouldInclude(before, start, end));
         Assert.False(ForwardedEventsQuerySafety.ShouldInclude(after, start, end));
-        Assert.True(ForwardedEventsQuerySafety.HasCrossedWindow(
-            before,
-            oldest: false,
-            start,
-            end));
-        Assert.True(ForwardedEventsQuerySafety.HasCrossedWindow(
-            after,
-            oldest: true,
-            start,
-            end));
-        Assert.False(ForwardedEventsQuerySafety.HasCrossedWindow(
-            atStart,
-            oldest: false,
-            start,
-            end));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ManagedWindowFindsEventsThatAreOutOfTimeOrder(bool oldest) {
+        // Record 1641 of this log is 43 minutes older than the record before it.
+        string path = Path.GetFullPath(Path.Combine(
+            AppContext.BaseDirectory, "..", "..", "..", "..", "..", "Tests", "Logs", "NamedFilterExamples.evtx"));
+        DateTime boundary = new(2020, 4, 30, 17, 0, 0, DateTimeKind.Utc);
+        EventLogStructuredQuery all = EventLogStructuredQuery.ForFiles(new[] { path }, "*");
+        all.Oldest = oldest;
+        EventLogStructuredQuery limited = EventLogStructuredQuery.ForFiles(new[] { path }, "*");
+        limited.Oldest = oldest;
+        if (oldest) {
+            limited.ManagedEndTimeUtc = boundary;
+        } else {
+            limited.ManagedStartTimeUtc = boundary;
+        }
+
+        long?[] expected = EventLogEngine.ReadStructured(all)
+            .Where(item => oldest
+                ? item.TimeCreated.ToUniversalTime() <= boundary
+                : item.TimeCreated.ToUniversalTime() >= boundary)
+            .Select(static item => item.RecordId)
+            .ToArray();
+
+        Assert.Equal(oldest, expected.Contains(1641));
+        Assert.Equal(expected, EventLogEngine.ReadStructured(limited).Select(static item => item.RecordId));
     }
 
     [Fact]
