@@ -24,13 +24,7 @@ internal sealed class BenchmarkOptions {
     internal string? OutputPath { get; init; }
 
     internal static BenchmarkOptions Parse(string[] args) {
-        int createOption = Array.FindIndex(args, static item =>
-            string.Equals(item, "--create-sign-ins", StringComparison.OrdinalIgnoreCase));
-        if (createOption > 0 && !File.Exists(args[0]) && createOption + 1 < args.Length) {
-            SyntheticSecurityLog.Write(
-                args[0], checked((int)ParseLong(args[createOption + 1], "create-sign-ins", minimum: 1, maximum: 1_000_000)));
-        }
-        if (args.Length == 0 || !File.Exists(args[0])) {
+        if (args.Length == 0) {
             throw new ArgumentException("A readable EVTX fixture path is required.");
         }
 
@@ -47,6 +41,7 @@ internal sealed class BenchmarkOptions {
         double minimumExactTimestampRatio = 0;
         string? outputPath = null;
         int parallelism = 0;
+        int signIns = 0;
         int index = 1;
 
         if (index < args.Length && !IsOption(args[index])) {
@@ -105,7 +100,8 @@ internal sealed class BenchmarkOptions {
                     parallelism = checked((int)ParseLong(value, "parallelism", minimum: 0, maximum: 64));
                     break;
                 case "--create-sign-ins":
-                    break; // The file was created before the options were read.
+                    signIns = checked((int)ParseLong(value, "create-sign-ins", minimum: 1, maximum: 1_000_000));
+                    break;
                 case "--output":
                     if (string.IsNullOrWhiteSpace(value)) {
                         throw new ArgumentException("Option 'output' requires a non-empty path.");
@@ -123,6 +119,13 @@ internal sealed class BenchmarkOptions {
                 throw new ArgumentException(
                     "The benchmark output path must name a new file; existing files are never overwritten.");
             }
+        }
+
+        if (!File.Exists(path)) {
+            if (signIns == 0) {
+                throw new ArgumentException("A readable EVTX fixture path is required.");
+            }
+            SyntheticSecurityLog.Write(path, signIns);
         }
 
         return new BenchmarkOptions {

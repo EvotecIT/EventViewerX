@@ -149,6 +149,9 @@ public sealed class EvtxSavedEventReader : ISavedEventReader {
                     yield break;
                 }
                 current = pending.Dequeue();
+                // This chunk counts towards the limit until it is read.
+                OpenChunks(readAhead - 1);
+                current.Wait();
                 OpenChunks(readAhead);
                 while (current.TryRead(damages, diagnosticHandler, cancellationToken, out SavedEventRecord? record)) {
                     yield return record!;
@@ -171,7 +174,15 @@ public sealed class EvtxSavedEventReader : ISavedEventReader {
             while (pending.Count < count && nextChunk < chunks) {
                 cancellationToken.ThrowIfCancellationRequested();
                 EvtxChunkReader reader = idle.Count > 0 ? idle.Pop() : new EvtxChunkReader(context);
-                int length = EvtxContainer.ReadChunk(stream, nextChunk, reader.Buffer);
+                int length;
+                try {
+                    length = EvtxContainer.ReadChunk(stream, nextChunk, reader.Buffer);
+                } catch (Exception exception) {
+                    reader.Fail(exception);
+                    pending.Enqueue(reader);
+                    nextChunk = chunks;
+                    return;
+                }
                 if (length == 0) {
                     idle.Push(reader);
                     nextChunk++;

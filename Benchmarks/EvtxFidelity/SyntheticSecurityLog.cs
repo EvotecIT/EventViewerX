@@ -38,8 +38,16 @@ internal static class SyntheticSecurityLog {
                 }
             });
         }
-        using var stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
-        stream.Write(file.ToArray());
+        path = Path.GetFullPath(path);
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        // An interrupted run must not leave a file that the next run takes for a complete one.
+        string temporary = $"{path}.{Guid.NewGuid():N}.tmp";
+        try {
+            File.WriteAllBytes(temporary, file.ToArray());
+            File.Move(temporary, path);
+        } finally {
+            File.Delete(temporary);
+        }
     }
 
     private static void DefineEvent(SyntheticEvtx definition) => definition.Element("Event", root => root

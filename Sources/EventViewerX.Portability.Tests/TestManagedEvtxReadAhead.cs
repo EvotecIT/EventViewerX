@@ -64,6 +64,31 @@ public sealed class TestManagedEvtxReadAhead {
         }
     }
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(8)]
+    public void AChunkThatCannotBeLoadedFollowsTheRecordsBeforeIt(int parallelism) {
+        if (!OperatingSystem.IsWindows()) {
+            return; // Other systems do not enforce the lock that makes the chunk unreadable.
+        }
+        string path = Write(CreateChunks(8));
+        try {
+            using var other = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.ReadWrite);
+            other.Lock(FirstChunk + 5 * ChunkSize + ChunkSize / 2, 1024);
+            int count = 0;
+            Assert.Throws<IOException>(() => {
+                foreach (SavedEventRecord _ in new EvtxSavedEventReader { MaximumParallelism = parallelism }
+                             .Read(new EventLogFileQuery(path) { Oldest = true })) {
+                    count++;
+                }
+            });
+
+            Assert.Equal(5 * 3, count);
+        } finally {
+            File.Delete(path);
+        }
+    }
+
     [Fact]
     public void StoppingEarlyReleasesTheFile() {
         string path = Write(CreateChunks(40));
@@ -101,6 +126,8 @@ public sealed class TestManagedEvtxReadAhead {
     }
 
     [Theory]
+    [InlineData("*[EventData[Data[@Name='n']='']]")]
+    [InlineData("*[EventData[Data[@Name='n']!='']]")]
     [InlineData("*[System[EventID=7]]")]
     [InlineData("*[System[(EventID=1) or (EventID=7)]]")]
     [InlineData("*[System[(EventID!=7) and (EventID!=8)]]")]
@@ -135,8 +162,10 @@ public sealed class TestManagedEvtxReadAhead {
                 .Element("Data", text => text.Text(value), [("Name", name => name.Text("n"))])
                 .Element("Data", text => text.Text("same")));
         }
+        file.AddTemplateEvent(data => data.Element("Data", text => text.Text(" "), [("Name", name => name.Text("n"))]));
+        file.AddTemplateEvent(data => data.Element("Data", text => text.Text("\r"), [("Name", name => name.Text("n"))]));
         SavedEventRecord[] all = TemporaryEvtx.Read(file.ToArray());
-        Assert.Equal(10, all.Length);
+        Assert.Equal(12, all.Length);
         var matcher = new EvtxXPathMatcher(xpath);
 
         Assert.Equal(

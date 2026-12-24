@@ -60,6 +60,13 @@ internal sealed class EvtxChunkReader {
         _records = Decode(length, chunkIndex, cancellationToken).GetEnumerator();
     }
 
+    /// <summary>Keeps an error of a chunk that could not be loaded until the caller reaches the chunk.</summary>
+    internal void Fail(Exception exception) {
+        Open(0, 0, CancellationToken.None);
+        _records = null;
+        _error = ExceptionDispatchInfo.Capture(exception);
+    }
+
     /// <summary>Reads ahead on another thread.</summary>
     internal void ReadAhead() => _task = Task.Run(FillBuffer);
 

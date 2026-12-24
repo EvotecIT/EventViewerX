@@ -108,49 +108,48 @@ dotnet run --project .\Benchmarks\EvtxFidelity\EventViewerX.EvtxFidelity.csproj 
 `--parallelism 1` reads on one thread. Without the option the reader uses up to four.
 
 The next table reads each event with `EventLogEngine.ReadFile` and drops it, as an
-export does. Times are the median of five `StructuredData` passes after a warmup of
+export does. Times are the median of seven `StructuredData` passes after a warmup of
 at least 1.5 seconds. "Before" is the reader that replaced the `evtx` package.
 
 | File | Runtime | Windows | Before | One thread | Up to four threads |
 | --- | --- | ---: | ---: | ---: | ---: |
-| Sign-ins, 24.5 MB, 40,000 records, synthetic | .NET 10 | 1,470 ms | 1,123 ms | 227 ms | 125 ms |
-| | .NET 8 | 1,327 ms | 1,536 ms | 228 ms | 107 ms |
-| | .NET Framework 4.7.2 | 1,416 ms | 3,276 ms | 666 ms | 250 ms |
-| System log, 20 MB, 32,444 records | .NET 10 | 695 ms | 511 ms | 171 ms | 90 ms |
-| | .NET 8 | 734 ms | 549 ms | 165 ms | 111 ms |
-| | .NET Framework 4.7.2 | 754 ms | 1,483 ms | 350 ms | 119 ms |
+| Sign-ins, 24.5 MB, 40,000 records, synthetic | .NET 10 | 1,604 ms | 949 ms | 268 ms | 117 ms |
+| | .NET 8 | 1,562 ms | 1,181 ms | 264 ms | 114 ms |
+| | .NET Framework 4.7.2 | 1,497 ms | 2,383 ms | 639 ms | 248 ms |
+| System log, 20 MB, 32,746 records | .NET 10 | 723 ms | 495 ms | 165 ms | 68 ms |
+| | .NET 8 | 701 ms | 487 ms | 175 ms | 89 ms |
+| | .NET Framework 4.7.2 | 733 ms | 910 ms | 384 ms | 162 ms |
 
 Processor time, allocations and peak memory of the same runs on .NET 10:
 
 | File | Measure | Windows | Before | One thread | Up to four threads |
 | --- | --- | ---: | ---: | ---: | ---: |
-| Sign-ins | Processor time | 969 ms | 812 ms | 219 ms | 453 ms |
-| | Allocated | 251 MB | 995 MB | 208 MB | 208 MB |
-| | Peak working set | 84 MB | 102 MB | 93 MB | 103 MB |
-| System log | Processor time | 453 ms | 484 ms | 172 ms | 328 ms |
-| | Allocated | 114 MB | 615 MB | 115 MB | 116 MB |
-| | Peak working set | 84 MB | 103 MB | 93 MB | 94 MB |
+| Sign-ins | Processor time | 1,172 ms | 891 ms | 266 ms | 312 ms |
+| | Allocated | 251 MB | 994 MB | 208 MB | 208 MB |
+| | Peak working set | 86 MB | 104 MB | 93 MB | 99 MB |
+| System log | Processor time | 438 ms | 469 ms | 156 ms | 266 ms |
+| | Allocated | 114 MB | 620 MB | 116 MB | 117 MB |
+| | Peak working set | 86 MB | 104 MB | 94 MB | 95 MB |
 
 Other ways to read the sign-ins on .NET 10:
 
 | Read | Windows | Before | One thread | Up to four threads |
 | --- | ---: | ---: | ---: | ---: |
-| `Metadata` mode | 733 ms | 557 ms | 217 ms | 88 ms |
-| `Data` used on every event | 1,955 ms | 1,241 ms | 642 ms | 536 ms |
-| Event ID and level, 32,000 match | 1,356 ms | 2,874 ms | 250 ms | 142 ms |
-| Time range, none match | 66 ms | 2,652 ms | 167 ms | 45 ms |
-| One record ID | 61 ms | 79 ms | 37 ms | 23 ms |
+| `Metadata` mode | 663 ms | 424 ms | 211 ms | 92 ms |
+| `Data` used on every event | 1,831 ms | 905 ms | 689 ms | 616 ms |
+| Event ID and level, 32,000 match | 1,182 ms | 2,006 ms | 224 ms | 100 ms |
+| Time range, none match | 52 ms | 1,567 ms | 153 ms | 65 ms |
+| One record ID | 54 ms | 37 ms | 26 ms | 15 ms |
 
 - The machine was busy during these runs. Compare the columns of a row, not the
   absolute times.
 - Windows applies filters in the Event Log service. That processor time is not part
-  of these numbers. When a filter rejects almost everything, Windows is faster than
-  one thread of the portable reader.
+  of these numbers. When a filter rejects almost everything, Windows is faster.
 - The first read in a new process also compiles the reader. Selecting one record ID
-  took 183 ms then, and Windows took 103 ms. Reading all sign-ins took 447 ms and 1,521 ms.
-- More threads help less when every event is used or kept, because the caller does
-  that work on one thread. This benchmark program keeps all events in memory. It read the
-  sign-ins in 1,196 ms on one thread, 1,063 ms on four and 3,213 ms with Windows.
+  took 135 ms then, and Windows took 110 ms. Reading all sign-ins took 836 ms and 1,683 ms.
+- More threads help less when every event is used or kept, because the caller and the
+  garbage collector then do much of the work. Keeping all sign-ins in memory took 371 ms
+  on one thread and 265 ms on four.
 - The small fixtures, `Active Directory Web Services.evtx` (2,831 records) and
   `NamedFilterExamples.evtx` (184 records), took 4.9 ms and 2.0 ms. Windows took
   48.6 ms and 6.8 ms.
