@@ -4,7 +4,10 @@ namespace EventViewerX.Sigma;
 public enum SigmaFieldValueFormat {
     /// <summary>Both sides use the same text.</summary>
     Text,
-    /// <summary>Sigma uses a decimal process ID and the event stores a hexadecimal one, such as 0x2bc.</summary>
+    /// <summary>
+    /// Sigma uses a decimal process ID and the event stores hexadecimal text, such as 0x2bc.
+    /// Use <see cref="Text"/> for the numeric ProcessId that every event has.
+    /// </summary>
     ProcessId,
     /// <summary>Sigma uses an integrity level name and the event stores its mandatory label SID.</summary>
     IntegrityLevel
@@ -31,6 +34,12 @@ public sealed class SigmaFieldMapping {
         }
         if (!Enum.IsDefined(typeof(SigmaFieldValueFormat), valueFormat)) {
             throw new ArgumentOutOfRangeException(nameof(valueFormat));
+        }
+        if (valueFormat == SigmaFieldValueFormat.ProcessId &&
+            string.Equals(eventField.Trim(), "ProcessId", StringComparison.OrdinalIgnoreCase)) {
+            throw new ArgumentException(
+                "The event field 'ProcessId' is a number, not hexadecimal text. Use the Text value format.",
+                nameof(valueFormat));
         }
         SigmaField = sigmaField.Trim();
         EventField = eventField.Trim();

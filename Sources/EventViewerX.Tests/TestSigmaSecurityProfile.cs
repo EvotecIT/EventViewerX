@@ -322,24 +322,28 @@ public sealed class TestSigmaSecurityProfile {
 
     [Fact]
     public void AnotherProfileKeepsItsOwnProcessId() {
-        var profile = new SigmaLogSourceProfile("custom-sysmon", "1.0.0", new[] {
+        var profile = new SigmaLogSourceProfile("custom", "1.0.0", new[] {
             new SigmaLogSourceMapping(
                 "process_creation",
-                new[] { "Microsoft-Windows-Sysmon/Operational" },
-                new[] { "Microsoft-Windows-Sysmon" },
+                new[] { "Security" },
+                new[] { "Microsoft-Windows-Security-Auditing" },
                 new[] { 1 },
-                new[] { new SigmaFieldMapping("ProcessId", "ProcessId", SigmaFieldValueFormat.ProcessId) },
+                new[] { new SigmaFieldMapping("ProcessId", "ProcessId") },
                 new Dictionary<string, string>())
         });
 
-        SigmaCompilationResult result = SigmaRuleCompiler.CompileYaml(Rule("""
+        EventDetectionPlan Plan(int processId) => SigmaRuleCompiler.CompileYaml(Rule($"""
               selection:
                 EventID: 1
-                ProcessId: 700
+                ProcessId: {processId}
               condition: selection
-            """), new SigmaCompilationOptions { LogSourceProfile = profile });
+            """), new SigmaCompilationOptions { LogSourceProfile = profile }).CompilePlan();
+        EventObject source = Process(PowerShellPath, null, null, eventId: 1);
 
-        Assert.Empty(result.Diagnostics);
+        Assert.True(Matches(Plan(4), source));
+        Assert.False(Matches(Plan(700), source));
+        Assert.Throws<ArgumentException>(() =>
+            new SigmaFieldMapping("ProcessId", "ProcessId", SigmaFieldValueFormat.ProcessId));
     }
 
     [Fact]
