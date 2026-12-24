@@ -131,6 +131,7 @@ namespace EventViewerX {
         private bool _stopped;
         private int _eventsAccepted;
         private int _stopScheduled;
+        private bool _stopAfterStartup;
         private int _startupOwnerClaimed;
         private DateTime? _endTime;
         private readonly TaskCompletionSource<ExceptionDispatchInfo?>
@@ -318,6 +319,14 @@ namespace EventViewerX {
                     _starting = false;
                 }
                 throw;
+            } finally {
+                bool stop;
+                lock (_stopSync) {
+                    stop = _stopAfterStartup;
+                }
+                if (stop) {
+                    ScheduleStop();
+                }
             }
         }
 
@@ -440,6 +449,14 @@ namespace EventViewerX {
         public event EventHandler? Stopped;
 
         private void ScheduleStop() {
+            lock (_stopSync) {
+                if (_starting) {
+                    // Events can arrive before startup completes. Stopping now would cancel the startup
+                    // and report it as failed, although the watcher found what it was waiting for.
+                    _stopAfterStartup = true;
+                    return;
+                }
+            }
             if (Interlocked.Exchange(ref _stopScheduled, 1) == 0) {
                 _ = Task.Run(Stop);
             }

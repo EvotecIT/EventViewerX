@@ -670,6 +670,50 @@ namespace EventViewerX.Tests {
         }
 
         [Fact]
+        public void WatcherThatReachesItsLimitWhileStartingStartsAndThenStops() {
+            if (!OperatingSystem.IsWindows()) return;
+            EventObject current = EventLogEngine.ReadChannel(
+                new EventLogChannelQuery("System") {
+                    MaxEvents = 1,
+                    ReadMode = EventReadMode.Metadata
+                }).Single();
+            using var delivered = new ManualResetEventSlim();
+            bool stoppedWhileStarting = true;
+            var info = new WatcherInfo(
+                "limit-while-starting",
+                Environment.MachineName,
+                "System",
+                new List<int>(),
+                new List<EventType>(),
+                _ => delivered.Set(),
+                false,
+                false,
+                1,
+                null,
+                new EventLogSubscriptionQuery("System") {
+                    XPath = $"*[System[EventRecordID={current.RecordId!.Value}]]",
+                    Start = EventLogSubscriptionStart.Oldest,
+                    ReadMode = EventReadMode.Metadata
+                });
+            // Hold the startup open until the only wanted event is here.
+            info.BeforeStartupCommit = () => {
+                Assert.True(delivered.Wait(TimeSpan.FromSeconds(10)));
+                stoppedWhileStarting = SpinWait.SpinUntil(
+                    () => info.IsStopped,
+                    TimeSpan.FromMilliseconds(500));
+            };
+
+            info.Start();
+
+            Assert.False(stoppedWhileStarting);
+            Assert.True(SpinWait.SpinUntil(
+                () => info.IsStopped,
+                TimeSpan.FromSeconds(10)));
+            Assert.Equal(1, info.EventsFound);
+            info.Dispose();
+        }
+
+        [Fact]
         public async Task PendingNameReservationDoesNotBlockIndependentWatcherStartup() {
             WatcherManager.StopAll();
             string reservedName =
