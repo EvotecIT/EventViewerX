@@ -645,7 +645,6 @@ public static partial class EventLogEngine {
 
         long returned = 0;
         long scanned = 0;
-        bool oldest = (flags & WindowsEventNativeMethods.QueryFlags.ForwardDirection) != 0;
         foreach (EventObject eventObject in events) {
             eventObject.QuerySourceKind = (flags & WindowsEventNativeMethods.QueryFlags.FilePath) != 0
                 ? EventLogQuerySourceKind.File
@@ -656,20 +655,13 @@ public static partial class EventLogEngine {
                 yield break;
             }
             scanned++;
-            if (hasManagedTimeWindow) {
-                if (ForwardedEventsQuerySafety.HasCrossedWindow(
-                        eventObject,
-                        oldest,
-                        managedStartTimeUtc,
-                        managedEndTimeUtc)) {
-                    yield break;
-                }
-                if (!ForwardedEventsQuerySafety.ShouldInclude(
-                        eventObject,
-                        managedStartTimeUtc,
-                        managedEndTimeUtc)) {
-                    continue;
-                }
+            // Computers forward their events late and out of order, so an event outside the window does not end the read.
+            if (hasManagedTimeWindow &&
+                !ForwardedEventsQuerySafety.ShouldInclude(
+                    eventObject,
+                    managedStartTimeUtc,
+                    managedEndTimeUtc)) {
+                continue;
             }
             if (managedPredicate != null &&
                 !managedPredicate(eventObject)) {

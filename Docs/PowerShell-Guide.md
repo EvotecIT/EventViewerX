@@ -713,8 +713,9 @@ Affected Windows Server 2025 builds can terminate the Event Log service when
 `ForwardedEvents` evaluates any filtered native XPath, not only a
 `TimeCreated` predicate. `Get-EVXEvent -Collector` therefore opens that channel
 once with `*` and applies the complete event ID, provider, original-channel,
-data, checkpoint, and time selection in its bounded ordered reader. Direct live
-logs and EVTX files retain their selective native-query fast path. Raw filtered
+data, checkpoint, and time selection while it reads. A time limit does not end
+the read, because computers can deliver old events late. Direct live logs and
+EVTX files retain their selective native-query fast path. Raw filtered
 `-FilterXPath` and structured `QueryList` input for `ForwardedEvents` are
 rejected before Windows can execute them; use the normal typed/filter
 parameters and bound wide collector scans with checkpoints, `-MaxEvents`, or
