@@ -198,7 +198,6 @@ internal static partial class Program {
                 StartTime = start,
                 EndTime = end
             };
-            string xpath = EventFilterCompiler.BuildXPath(filter);
             if (logName != null) {
                 string[] collectors = options.GetMany("collector");
                 bool useCollectorLog = collectors.Length > 0;
@@ -216,16 +215,9 @@ internal static partial class Program {
                             $"The generic source result limit of {max} observations was reached before target '{DisplayTarget(target)}' was evaluated.");
                         break;
                     }
-                    EventLogChannelQuery query = useCollectorLog
-                        ? EventLogChannelQuery.ForCollector(logName, target, xpath)
-                        : new EventLogChannelQuery(logName) {
-                            MachineName = target,
-                            XPath = xpath
-                        };
-                    query.Oldest = true;
-                    query.ReadMode = EventReadMode.StructuredDataAndMessage;
-                    query.MaxEvents = ProbeLimit(max, remaining);
-                    await foreach (EventObject source in EventLogEngine.ReadChannelAsync(query)) {
+                    EventLogBatchQuery query = DetectionSourceQuery.ForLog(
+                        logName, target, useCollectorLog, filter, ProbeLimit(max, remaining));
+                    await foreach (EventObject source in EventLogEngine.ReadBatchAsync(query)) {
                         if (max > 0 && input.Count >= max) {
                             sourceFailures.Enqueue(
                                 $"The generic source result limit of {max} observations was reached while reading target '{DisplayTarget(target)}'; later matching events were not evaluated.");
@@ -251,15 +243,9 @@ internal static partial class Program {
                             $"The generic source result limit of {max} observations was reached before file '{Path.GetFullPath(path)}' was evaluated.");
                         break;
                     }
-                    var query = new EventLogFileQuery(path) {
-                        XPath = xpath,
-                        SavedEventReader = savedEventReader,
-                        SavedEventDiagnosticHandler = savedEventDiagnosticHandler,
-                        Oldest = true,
-                        ReadMode = EventReadMode.StructuredDataAndMessage,
-                        MaxEvents = ProbeLimit(max, remaining)
-                    };
-                    await foreach (EventObject source in EventLogEngine.ReadFileAsync(query)) {
+                    EventLogBatchQuery query = DetectionSourceQuery.ForFile(
+                        path, savedEventReader, savedEventDiagnosticHandler, filter, ProbeLimit(max, remaining));
+                    await foreach (EventObject source in EventLogEngine.ReadBatchAsync(query)) {
                         if (max > 0 && input.Count >= max) {
                             sourceFailures.Enqueue(
                                 $"The generic source result limit of {max} observations was reached while reading file '{Path.GetFullPath(path)}'; later matching events were not evaluated.");
