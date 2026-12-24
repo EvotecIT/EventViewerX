@@ -58,6 +58,26 @@ public sealed partial class TestEventDetection {
         }
     }
 
+    [Fact]
+    public void ARuleThatFailsIsNotRunAgainWhileEventsAreCollected() {
+        var rule = new EventDetectionRule(new EventDetectionRuleDefinition {
+            RuleId = "timeout", Title = "Timed out predicate",
+            Predicate = EventPredicate.Compare("Payload", EventPredicateOperator.MatchesRegex, "^(a+)+$")
+        });
+        EventDetectionPlan plan = EventDetectionPlan.Compile(new[] { rule });
+        var input = new EventDetectionInput(plan, new EventDetectionEngineOptions(), keepAll: false);
+        foreach (string payload in new[] { "b", new string('a', 30000) + "!", "b" }) {
+            EventObject source = CreateEvent(4624, Utc(10, 0).AddSeconds(input.Count), (int)input.Count + 1, "Security", "Provider");
+            source.Data["Payload"] = payload;
+            input.Add(source, typedRecord: null);
+        }
+
+        // Only running the rule shows that the last event does not match, so it is kept.
+        Assert.Equal(2, input.KeptCount);
+        Assert.Equal(EventDetectionFindingStatus.Error,
+            Assert.Single(input.Evaluate(EventDetectionCoverage.Create()).Findings).Status);
+    }
+
     private static EventDetectionPlan CreateMixedPlan() {
         static EventDetectionRule Rule(string id, EventDetectionRuleKind kind, Action<EventDetectionRuleDefinition> set) {
             var definition = new EventDetectionRuleDefinition { RuleId = id, Title = id, Kind = kind };

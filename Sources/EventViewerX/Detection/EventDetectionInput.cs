@@ -9,6 +9,7 @@ internal sealed class EventDetectionInput {
     private readonly EventDetectionEngineOptions _options;
     private readonly bool _keepAll;
     private readonly List<EventObservation> _kept = new();
+    private readonly HashSet<EventDetectionPlan.CompiledRule> _failedRules = new();
     private readonly DistinctNames _typeNames = new();
     private readonly DistinctNames _sourceLogs = new();
     private readonly DistinctNames _providerNames = new();
@@ -40,7 +41,7 @@ internal sealed class EventDetectionInput {
         if (_options.MaximumObservations > 0 && Count - 1 > _options.MaximumObservations) {
             return;
         }
-        bool keep = _keepAll || _plan.CanUse(observation, _options.MaximumCandidateRules);
+        bool keep = _keepAll || _plan.CanUse(observation, _options.MaximumCandidateRules, _failedRules);
         if (keep) {
             _kept.Add(observation);
         }
