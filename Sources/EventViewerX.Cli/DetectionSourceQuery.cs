@@ -27,13 +27,18 @@ internal static class DetectionSourceQuery {
                     ReadMode = EventReadMode.StructuredDataAndMessage,
                     MaxEvents = maximumEvents
                 });
-            if (isCollector) {
-                foreach (EventLogChannelQuery query in forwarded.ChannelQueries) {
-                    Func<EventObject, bool>? matchesFilter = query.ManagedPredicate;
-                    query.ManagedPredicate = source =>
-                        string.Equals(source.OriginalLogName, logName, StringComparison.OrdinalIgnoreCase) &&
-                        (matchesFilter == null || matchesFilter(source));
-                }
+            foreach (EventLogChannelQuery query in forwarded.ChannelQueries) {
+                // A managed time limit ends the read at the first event after it. Computers forward their events
+                // late and out of order, so the limits are part of the filter here and every event is checked.
+                DateTime? start = query.ManagedStartTimeUtc;
+                DateTime? end = query.ManagedEndTimeUtc;
+                query.ManagedStartTimeUtc = null;
+                query.ManagedEndTimeUtc = null;
+                Func<EventObject, bool>? matchesFilter = query.ManagedPredicate;
+                query.ManagedPredicate = source =>
+                    (!isCollector || string.Equals(source.OriginalLogName, logName, StringComparison.OrdinalIgnoreCase)) &&
+                    (start == null && end == null || ForwardedEventsQuerySafety.ShouldInclude(source, start, end)) &&
+                    (matchesFilter == null || matchesFilter(source));
             }
             return forwarded;
         }

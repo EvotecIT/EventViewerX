@@ -6,6 +6,8 @@ using Xunit;
 namespace EventViewerX.Tests;
 
 public sealed class TestDetectionSourceQuery {
+    private static readonly DateTime Time = new(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc);
+
     [Theory]
     [InlineData(false, 0)]
     [InlineData(false, 700)]
@@ -40,22 +42,29 @@ public sealed class TestDetectionSourceQuery {
     }
 
     [Theory]
-    [InlineData("Security", 4624, true)]
-    [InlineData("Security", 9999, false)]
-    [InlineData("System", 4624, false)]
-    public void CollectorReturnsMatchingEventsOfTheRequestedLog(string originalLogName, int eventId, bool isMatch) {
+    [InlineData("Security", 4624, 0, true)]
+    [InlineData("Security", 9999, 0, false)]
+    [InlineData("System", 4624, 0, false)]
+    [InlineData("Security", 4624, -2, false)]
+    [InlineData("Security", 4624, 2, false)]
+    public void CollectorReturnsMatchingEventsOfTheRequestedLog(string originalLogName, int eventId, int hours, bool isMatch) {
         EventLogBatchQuery query = DetectionSourceQuery.ForLog("Security", machineName: null, isCollector: true,
-            new EventFilter { EventIds = [4624, .. Enumerable.Range(1, 30)] }, maximumEvents: 0);
+            new EventFilter {
+                EventIds = [4624, .. Enumerable.Range(1, 30)], StartTime = Time.AddHours(-1), EndTime = Time.AddHours(1)
+            }, maximumEvents: 0);
 
         EventLogChannelQuery channel = Assert.Single(query.ChannelQueries);
         Assert.Equal("ForwardedEvents", channel.LogName);
         Assert.Equal("*", channel.XPath);
-        Assert.Equal(isMatch, channel.ManagedPredicate!(CreateForwardedEvent(originalLogName, eventId)));
+        // These limits would end the read at the first late event, but forwarded events are not in time order.
+        Assert.Null(channel.ManagedStartTimeUtc);
+        Assert.Null(channel.ManagedEndTimeUtc);
+        Assert.Equal(isMatch, channel.ManagedPredicate!(CreateForwardedEvent(originalLogName, eventId, Time.AddHours(hours))));
     }
 
-    private static EventObject CreateForwardedEvent(string originalLogName, int eventId) => new SavedEventRecord {
+    private static EventObject CreateForwardedEvent(string originalLogName, int eventId, DateTime timeUtc) => new SavedEventRecord {
         ProviderName = "Provider", Channel = originalLogName, EventId = eventId, RecordId = 1, Computer = "SOURCE01",
-        TimeCreatedUtc = new DateTime(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc)
+        TimeCreatedUtc = timeUtc
     }.ToEventObject("forwarded.evtx", EventReadMode.Metadata);
 }
 #endif
