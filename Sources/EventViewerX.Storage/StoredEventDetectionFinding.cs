@@ -55,7 +55,7 @@ public sealed class StoredEventDetectionFinding {
             static item => item.Value,
             StringComparer.OrdinalIgnoreCase));
         Evidence = Array.AsReadOnly(evidence.ToArray());
-        Coverage = coverage.Snapshot();
+        Coverage = coverage;
         Explanation = explanation;
         CompletenessDiagnostic = completenessDiagnostic;
         InsertedTimeUtc = insertedTimeUtc;

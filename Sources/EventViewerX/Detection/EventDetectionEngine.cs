@@ -17,7 +17,7 @@ public static partial class EventDetectionEngine {
         if (plan == null) {
             throw new ArgumentNullException(nameof(plan));
         }
-        EventDetectionCoverage effectiveCoverage = coverage?.Snapshot() ?? EventDetectionCoverage.Unknown();
+        EventDetectionCoverage effectiveCoverage = coverage ?? EventDetectionCoverage.Unknown();
         return plan.CompiledRules.Select(rule => {
             try { return CreateTrace(rule, observation, effectiveCoverage); }
             catch (Exception exception) when (exception is not OutOfMemoryException and not StackOverflowException and not OperationCanceledException) {
@@ -137,12 +137,14 @@ public static partial class EventDetectionEngine {
         IEnumerable<EventObservation> observations,
         EventDetectionPlan plan,
         EventDetectionEngineOptions? options,
-        CancellationToken cancellationToken) {
+        CancellationToken cancellationToken,
+        long unusedObservations = 0) {
 
         if (observations == null) {
             throw new ArgumentNullException(nameof(observations));
         }
         var evaluator = new Evaluator(plan, options, cancellationToken);
+        evaluator.CountUnused(unusedObservations);
         foreach (EventObservation observation in observations) {
             cancellationToken.ThrowIfCancellationRequested();
             if (observation == null) {
@@ -252,12 +254,30 @@ public static partial class EventDetectionEngine {
             throw new ArgumentException("Observations cannot contain null values.", nameof(observations));
         }
         SortCancellable(snapshot, CompareObservations, cancellationToken);
-        EventDetectionCoverage coverage = options?.Coverage?.Snapshot() ?? EventDetectionCoverage.Unknown();
+        EventDetectionCoverage coverage = options?.Coverage ?? EventDetectionCoverage.Unknown();
         EventDetectionFinding[] findings = StreamCore(snapshot, plan, options, cancellationToken).ToArray();
         return new EventDetectionExecutionResult(
             GetEvaluatedItems(snapshot, options?.MaximumObservations ?? 1_000_000),
             findings,
             coverage);
+    }
+
+    /// <summary>Evaluates the observations that <see cref="EventDetectionInput"/> kept, in the order of a complete run.</summary>
+    internal static EventDetectionExecutionResult EvaluateKept(
+        List<EventObservation> kept,
+        long unusedObservations,
+        EventDetectionPlan plan,
+        EventDetectionEngineOptions options) {
+
+        EventObservation[] ordered = kept.ToArray();
+        Array.Sort(ordered, CompareObservations);
+        EventDetectionFinding[] findings = StreamCore(ordered, plan, options, default, unusedObservations).ToArray();
+        long limit = options.MaximumObservations;
+        bool isLimitReached = limit > 0 && ordered.Length + unusedObservations > limit;
+        return new EventDetectionExecutionResult(
+            isLimitReached ? ordered.Take(ordered.Length - 1).ToArray() : ordered,
+            findings,
+            options.Coverage ?? EventDetectionCoverage.Unknown());
     }
 
     /// <summary>Projects raw events and materializes a bounded dry run.</summary>
@@ -298,7 +318,7 @@ public static partial class EventDetectionEngine {
         return new EventDetectionExecutionResult(
             GetEvaluatedItems(observations, options?.MaximumObservations ?? 1_000_000),
             findings,
-            options?.Coverage?.Snapshot() ?? EventDetectionCoverage.Unknown());
+            options?.Coverage ?? EventDetectionCoverage.Unknown());
     }
 
     private static T[] GetEvaluatedItems<T>(T[] snapshot, long maximumObservations) {
@@ -345,7 +365,7 @@ public static partial class EventDetectionEngine {
         cancellationToken.ThrowIfCancellationRequested();
     }
 
-    private static int CompareObservations(EventObservation? left, EventObservation? right) {
+    internal static int CompareObservations(EventObservation? left, EventObservation? right) {
         if (ReferenceEquals(left, right)) {
             return 0;
         }

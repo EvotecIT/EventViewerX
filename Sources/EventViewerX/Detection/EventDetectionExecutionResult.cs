@@ -9,7 +9,7 @@ public sealed class EventDetectionExecutionResult {
 
         Observations = Array.AsReadOnly(observations.ToArray());
         Findings = Array.AsReadOnly(findings.ToArray());
-        Coverage = coverage.Snapshot();
+        Coverage = coverage;
     }
 
     /// <summary>Number of observations evaluated.</summary>

@@ -99,14 +99,14 @@ public static class EventDetectionReportEngine {
         IReadOnlyList<EventDetectionFinding> findings) {
 
         if (supplied != null) {
-            return supplied.Snapshot();
+            return supplied;
         }
         if (findings.Count == 0 || findings.Any(static finding => !finding.Coverage.IsDeclared)) {
             return EventDetectionCoverage.Unknown();
         }
         string first = findings[0].Coverage.ToJson();
         return findings.All(finding => string.Equals(first, finding.Coverage.ToJson(), StringComparison.Ordinal))
-            ? findings[0].Coverage.Snapshot()
+            ? findings[0].Coverage
             : EventDetectionCoverage.Unknown();
     }
 

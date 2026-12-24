@@ -20,7 +20,7 @@ public sealed class EventDetectionReportOptions {
         UsedStorageHistory = usedStorageHistory;
         Limits = Array.AsReadOnly(Normalize(limits));
         Failures = Array.AsReadOnly(Normalize(failures));
-        Coverage = coverage?.Snapshot();
+        Coverage = coverage;
     }
 
     /// <summary>Report title.</summary>
@@ -181,7 +181,7 @@ public sealed class EventDetectionReportSnapshot {
         Channels = Array.AsReadOnly(channels.ToArray());
         Limits = Array.AsReadOnly(limits.ToArray());
         Failures = Array.AsReadOnly(failures.ToArray());
-        Coverage = coverage.Snapshot();
+        Coverage = coverage;
         Observations = Array.AsReadOnly(observations.ToArray());
         Findings = Array.AsReadOnly(findings.ToArray());
         Packs = Array.AsReadOnly(packs.ToArray());

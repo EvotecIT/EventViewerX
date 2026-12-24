@@ -84,7 +84,7 @@ public sealed partial class EventStore {
         ApplySafeDetectionSelectors(historical, plan);
         EventStoreObservationReadResult read = await ReadObservationsAsync(historical, cancellationToken)
             .ConfigureAwait(false);
-        EventDetectionCoverage coverage = options?.Coverage?.Snapshot() ?? EventDetectionCoverage.Unknown();
+        EventDetectionCoverage coverage = options?.Coverage ?? EventDetectionCoverage.Unknown();
         if (!read.IsComplete) {
             coverage = coverage.WithFailures(new[] {
                 read.CompletenessDiagnostic ?? "The stored historical candidate window was not exhaustive."
