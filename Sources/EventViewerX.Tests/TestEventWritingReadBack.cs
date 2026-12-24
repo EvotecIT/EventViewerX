@@ -55,12 +55,13 @@ public sealed class TestEventWritingReadBack {
         }
     }
 
-    // Windows refuses single writes to any log while it reloads its logs. Both ways EventLog reports that are covered.
+    // Windows refuses single writes to any log while it reloads its logs, and EventLog can overlook a registered source.
     [Fact]
-    public void ARefusedWriteIsRepeatedOnlyBrieflyAndOnlyForAccessDenied() {
+    public void ATemporaryWriteFailureIsRepeatedOnlyBriefly() {
         var denied = new Win32Exception(5);
         var failures = new Queue<Exception>(new Exception[] {
             new InvalidOperationException("Cannot open log.", denied),
+            new ArgumentException("The source is not registered in log."),
             denied
         });
         int writes = 0;
@@ -74,7 +75,7 @@ public sealed class TestEventWritingReadBack {
             },
             waits.Add);
         Assert.Equal(1, writes);
-        Assert.Equal(new[] { 10 }, waits);
+        Assert.Equal(new[] { 10, 20 }, waits);
 
         int attempts = 0;
         Assert.Same(denied, Assert.Throws<Win32Exception>(() =>
