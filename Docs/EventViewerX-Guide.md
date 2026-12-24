@@ -470,10 +470,9 @@ generic Domain Computers ACE is insufficient.
 Affected Windows Server 2025 builds can terminate the Event Log service when
 `ForwardedEvents` evaluates any filtered native XPath, including simple event
 ID and `TimeCreated` predicates. EventViewerX therefore opens that channel once
-with the native `*` selector and applies the complete typed filter in its
-bounded streaming reader. Inclusive time windows still stop after the reader
-crosses the ordered boundary; event IDs, providers, original channels, data
-fields, record checkpoints, `MaxEvents`, and `MaxCandidates` remain enforced.
+with the native `*` selector and applies the complete typed filter while it
+reads. Computers can deliver old events late, so a time window does not end the
+read: every event is checked until `MaxEvents` or `MaxCandidates` is reached.
 Direct live logs and EVTX files retain their selective native-query fast path.
 Raw filtered XPath and structured `QueryList` input against `ForwardedEvents`
 are rejected before Windows executes them; use `EventFilter`, typed event
@@ -481,8 +480,6 @@ definitions, or the high-level query planner instead. Set
 `EventLogQueryOptions.MaxEventsScanned` when a generic collector query needs an
 explicit raw-scan ceiling; typed/custom queries use their `MaxCandidates`
 ceiling for the same purpose.
-`evx detect --log` and `--collector` are the exception: they read every forwarded
-event, because computers can deliver old events late.
 
 ## Catalog, health, and administration
 
