@@ -158,6 +158,7 @@ public class TestLimitLog {
     [WindowsAdministratorTheory]
     [InlineData(4096, 131072)]
     [InlineData(131072, 131072)]
+    [InlineData(1100, 1100)]
     public void SettingsLeftOnlyInTheRegistryAreRepaired(
         long serviceKilobytes,
         long requestedKilobytes) {
@@ -188,7 +189,10 @@ public class TestLimitLog {
             using var service = new EventLogConfiguration(logName);
             Assert.True(result.UpdatedConfiguration);
             Assert.Equal(requestedKilobytes * 1024, service.MaximumSizeInBytes);
-            Assert.Equal(requestedKilobytes, registry.MaximumKilobytes);
+            Assert.InRange(
+                registry.MaximumKilobytes,
+                requestedKilobytes,
+                requestedKilobytes + 63);
         } finally {
             ClassicEventLogManager.RemoveLog(logName);
         }

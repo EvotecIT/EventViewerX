@@ -17923,7 +17923,7 @@ Strict is lossless and rejects categories without exact native selectors.</maml:
           <maml:name>OverflowAction</maml:name>
           <maml:description>
             <maml:para>Overflow behavior when the log is full. Windows no longer overwrites events by age: with OverwriteOlder and&#xD;
-DoNotOverwrite a full log refuses new events until it is cleared.</maml:para>
+DoNotOverwrite a full log refuses new events until it is cleared, unless automatic backup is on for that log.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">OverflowAction</command:parameterValue>
           <command:parameterValueGroup>
@@ -18027,7 +18027,7 @@ overwrite older events.</maml:para>
         <maml:name>OverflowAction</maml:name>
         <maml:description>
           <maml:para>Overflow behavior when the log is full. Windows no longer overwrites events by age: with OverwriteOlder and&#xD;
-DoNotOverwrite a full log refuses new events until it is cleared.</maml:para>
+DoNotOverwrite a full log refuses new events until it is cleared, unless automatic backup is on for that log.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">OverflowAction</command:parameterValue>
         <command:parameterValueGroup>

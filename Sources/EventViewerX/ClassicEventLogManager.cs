@@ -487,7 +487,9 @@ public static class ClassicEventLogManager {
         // The registry takes over when the service restarts. It can still hold an older value the service never read, and
         // it is the only place for the number of days, which saving through the service replaces.
         if (kilobytes.HasValue &&
-            GetRegistryKilobytes(log.MaximumKilobytes) !=
+            GetEffectiveKilobytes(log.MaximumKilobytes) !=
+            kilobytes.Value &&
+            log.MaximumKilobytes !=
             GetRegistryKilobytes(kilobytes.Value)) {
             log.MaximumKilobytes =
                 GetRegistryKilobytes(kilobytes.Value);
@@ -509,9 +511,11 @@ public static class ClassicEventLogManager {
     private static long GetEffectiveKilobytes(long kilobytes) =>
         Math.Max(kilobytes, ServiceMinimumKilobytes);
 
-    // The EventLog class accepts only multiples of 64 KB.
+    // The EventLog class accepts only multiples of 64 KB. Rounding up keeps a restart from shrinking the log.
     private static long GetRegistryKilobytes(long kilobytes) =>
-        GetEffectiveKilobytes(kilobytes) / 64 * 64;
+        kilobytes <= ServiceMinimumKilobytes
+            ? 1024
+            : (kilobytes + 63) / 64 * 64;
 
     internal static EventLog OpenLog(
         string logName,

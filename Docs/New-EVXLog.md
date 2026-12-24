@@ -96,7 +96,7 @@ Accept wildcard characters: False
 
 ### -OverflowAction
 Overflow behavior when the log is full. Windows no longer overwrites events by age: with OverwriteOlder and
-DoNotOverwrite a full log refuses new events until it is cleared.
+DoNotOverwrite a full log refuses new events until it is cleared, unless automatic backup is on for that log.
 
 ```yaml
 Type: OverflowAction
