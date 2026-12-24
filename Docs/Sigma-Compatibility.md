@@ -29,7 +29,9 @@ evx detect --log Security --sigma .\Rules --sigma-profile windows-security `
   when any rule is skipped.
 
 `malformed` marks files that are not valid Sigma YAML. A malformed file does not
-affect the rules in other files.
+affect the rules in other files. If it held a correlation, the rules that the
+correlation names run on their own, because the file cannot be read. Repair the
+file or use `--sigma-require-all`.
 
 A correlation is skipped when it needs a skipped rule (`EVXSIGMA210`). A rule
 that a correlation names does not run on its own, because it would report every

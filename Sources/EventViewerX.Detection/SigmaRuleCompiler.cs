@@ -642,7 +642,10 @@ public static class SigmaRuleCompiler {
             string name = OptionalText(root, "name");
             // The first rule with a duplicated ID still runs. A reference that also names that rule is fine.
             CompiledBaseRule? first = rule.Code == "EVXSIGMA013"
-                ? baseRules.FirstOrDefault(item => item.IsNamed(rule.Id.Length == 0 ? name : rule.Id))
+                ? baseRules.FirstOrDefault(item => string.Equals(
+                    rule.Id.Length == 0 ? item.Name : item.SourceId,
+                    rule.Id.Length == 0 ? name : rule.Id,
+                    StringComparison.OrdinalIgnoreCase))
                 : null;
             if (references.Any(reference =>
                     (string.Equals(rule.Id, reference, StringComparison.OrdinalIgnoreCase) ||

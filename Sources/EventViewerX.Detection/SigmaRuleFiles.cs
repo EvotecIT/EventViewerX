@@ -12,7 +12,8 @@ internal static class SigmaRuleFiles {
         // .NET Framework rejects wildcards in GetFullPath, so the file name is separated first.
         int nameStart = path.LastIndexOfAny(new[] { Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar }) + 1;
         string name = path.Substring(nameStart);
-        bool isPattern = name.IndexOfAny(new[] { '*', '?' }) >= 0;
+        // Linux and macOS allow these characters in file names. An existing file is always meant literally.
+        bool isPattern = name.IndexOfAny(new[] { '*', '?' }) >= 0 && !File.Exists(path);
         string folder = Path.GetFullPath(isPattern ? (nameStart == 0 ? "." : path.Substring(0, nameStart)) : path);
         if (!isPattern && !Directory.Exists(folder)) {
             return new[] { folder };

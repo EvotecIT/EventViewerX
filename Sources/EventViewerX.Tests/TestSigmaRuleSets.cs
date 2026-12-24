@@ -77,6 +77,20 @@ public sealed class TestSigmaRuleSets : IDisposable {
         Assert.Equal(code, result.SkippedRules.SingleOrDefault(static rule => rule.Title == "Correlation")?.Code);
     }
 
+    [Fact]
+    public void CorrelationDoesNotUseARuleWhoseNameIsADuplicatedId() {
+        const string id = "81818181-8181-4181-8181-818181818181";
+        const string wanted = "82828282-8282-4282-8282-828282828282";
+        Write("a.yml", Rule("Unrelated", id, id: wanted));
+        Write("b.yml", Rule("First", "first_name", id: id));
+        Write("c.yml", Rule("Repeated", wanted, id: id));
+        Write("d.yml", Correlation("Correlation", wanted));
+
+        SigmaCompilationResult result = SigmaRuleCompiler.Load(_folder);
+
+        Assert.Equal("EVXSIGMA210", result.SkippedRules.SingleOrDefault(static rule => rule.Title == "Correlation")?.Code);
+    }
+
     [Theory]
     [InlineData("base_rule", "generate: []")]
     [InlineData("base_rule, {}", "generate: false")]
