@@ -92,10 +92,11 @@ try {
         )) {
         $outputPath = Join-Path $OutputRoot "samples-$($shell.Name).json"
         $burst = ($BurstCount -join ',')
-        $command = "& '$PSScriptRoot\Measure-EventWriting.ps1' -LogName '$logName' -ProviderName '$providerName' " +
-            "-ModulePath '$moduleRoot\$($shell.Framework)\PSEventViewer.dll' -FixturePath '$fixturePath' " +
+        $quote = { param($Path) "'" + [Management.Automation.Language.CodeGeneration]::EscapeSingleQuotedStringContent($Path) + "'" }
+        $command = "& $(& $quote "$PSScriptRoot\Measure-EventWriting.ps1") -LogName '$logName' -ProviderName '$providerName' " +
+            "-ModulePath $(& $quote "$moduleRoot\$($shell.Framework)\PSEventViewer.dll") -FixturePath $(& $quote $fixturePath) " +
             "-EventCount $EventCount -OneOffEventCount $OneOffEventCount -IterationCount $IterationCount " +
-            "-BurstCount @($burst) -OutputPath '$outputPath'"
+            "-BurstCount @($burst) -OutputPath $(& $quote $outputPath)"
         # A child of PowerShell 7 must not inherit its module path.
         $modulePath = $env:PSModulePath
         try {
@@ -108,11 +109,20 @@ try {
         Get-Content -LiteralPath $outputPath -Raw | ConvertFrom-Json
     }
 } finally {
+    # One failed removal must not leave the other resource behind.
     if ($providerInstalled) {
-        $null = Uninstall-EVXProviderPackage -ProviderName $providerName -RemoveFiles -Confirm:$false
+        try {
+            $null = Uninstall-EVXProviderPackage -ProviderName $providerName -RemoveFiles -Confirm:$false
+        } catch {
+            Write-Error "Remove the provider '$providerName' yourself: $_" -ErrorAction Continue
+        }
     }
-    if ([EventViewerX.ClassicEventLogManager]::LogExists($logName)) {
-        $null = [EventViewerX.ClassicEventLogManager]::RemoveLog($logName)
+    try {
+        if ([EventViewerX.ClassicEventLogManager]::LogExists($logName)) {
+            $null = [EventViewerX.ClassicEventLogManager]::RemoveLog($logName)
+        }
+    } catch {
+        Write-Error "Remove the classic log '$logName' yourself: $_" -ErrorAction Continue
     }
     Remove-Item -LiteralPath $packagePath -Force -ErrorAction SilentlyContinue
     # Windows keeps the files of removed logs. Both names contain this run's random identifier.

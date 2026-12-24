@@ -230,7 +230,7 @@ public sealed class CmdletWriteEVXEvent : PSCmdlet, IDisposable {
             if (!result.HasListener && !_missingListenerReported) {
                 _missingListenerReported = true;
                 WriteWarning(
-                    $"Windows accepted event {identity} from provider '{ProviderName}', but nothing was collecting it, so it was not recorded. " +
+                    $"Windows accepted event {identity} from provider '{ProviderName}', but nothing was listening for it, so it was probably not recorded. " +
                     (string.IsNullOrWhiteSpace(result.Definition.LogName)
                         ? "The event has no destination log."
                         : $"Check that the log '{result.Definition.LogName}' is enabled."));
@@ -255,6 +255,12 @@ public sealed class CmdletWriteEVXEvent : PSCmdlet, IDisposable {
         }
 
         try {
+            // CreateSource must not register anything for an event that is rejected.
+            ClassicEventLogManager.ValidateEvent(
+                Message,
+                Id,
+                EventLogEntryType,
+                Category);
             _classicWriter ??= ClassicEventWriter.Open(
                 ProviderName,
                 LogName,

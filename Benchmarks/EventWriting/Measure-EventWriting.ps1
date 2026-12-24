@@ -41,7 +41,7 @@ $ErrorActionPreference = 'Stop'
 $ConfirmPreference = 'None'
 Import-Module $ModulePath -Force
 $IsDesktop = $PSVersionTable.PSEdition -eq 'Desktop'
-$HostName = if ($IsDesktop) { 'PowerShell 5.1' } else { 'PowerShell 7' }
+$HostName = if ($IsDesktop) { 'PowerShell 5.1' } else { "PowerShell $($PSVersionTable.PSVersion)" }
 $ChannelName = "$ProviderName/Operational"
 
 function Get-RecordedEvent {
@@ -178,7 +178,7 @@ function Invoke-Sample {
         throw "$Name wrote $Count events but the log contains $($recorded.Valid)."
     }
     [pscustomobject]@{
-        Host            = if ($engine.Fixture) { '.NET 8' } else { $HostName }
+        Host            = if ($engine.Fixture) { [Runtime.InteropServices.RuntimeInformation]::FrameworkDescription } else { $HostName }
         Engine          = $Name
         Kind            = $Kind
         Iteration       = $Iteration

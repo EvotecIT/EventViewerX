@@ -49,6 +49,24 @@ Describe 'Write-EVXEvent classic writer' {
             'Application') | Should -BeFalse
     }
 
+    It 'rejects an invalid event before it registers a source' {
+        $Source = "EVXInvalid$([guid]::NewGuid().ToString('N'))"
+
+        {
+            Write-EVXEvent `
+                -LogName Application `
+                -ProviderName $Source `
+                -Message 'Invalid category' `
+                -Id 1000 `
+                -Category 40000 `
+                -CreateSource `
+                -ErrorAction Stop
+        } | Should -Throw '*Category must be*'
+        [EventViewerX.ClassicEventLogManager]::SourceExists(
+            $Source,
+            'Application') | Should -BeFalse
+    }
+
     It 'does not write or register under WhatIf' {
         $Source = "EVXWhatIf$([guid]::NewGuid().ToString('N'))"
 

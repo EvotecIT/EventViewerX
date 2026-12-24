@@ -562,13 +562,14 @@ Pass activity identifiers to correlate events. They come back in
 ```csharp
 ManifestEventWriteResult result = writer.Write(values, activityId, relatedActivityId);
 if (!result.HasListener) {
-    // The channel is disabled and no trace session is listening: nothing was recorded.
+    // Probably not recorded: the channel is disabled and no trace session is listening.
 }
 ```
 
-`Success` only means that Windows accepted the call. `HasListener` is false when
-nothing collected the event. When it is true, the listener can also be a trace
-session, so check `IsEnabled` from `Get-EVXLog` when a specific log matters.
+`Success` only means that Windows accepted the call. `HasListener` is read
+immediately before the write. It is a hint, not a delivery receipt: a listener
+can start or stop in between, and it can be a trace session rather than the
+channel. Check `IsEnabled` from `Get-EVXLog` when a specific log matters.
 Windows adds manifest events to the log shortly after the call returns.
 
 The README compares the [ways to write](../README.md#which-way-should-i-write).

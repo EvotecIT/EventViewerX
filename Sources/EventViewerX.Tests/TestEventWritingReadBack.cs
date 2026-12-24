@@ -23,7 +23,7 @@ public sealed class TestEventWritingReadBack {
                 LogName = logName,
                 SourceName = sourceName
             });
-            using ClassicEventWriter writer = ClassicEventWriter.Open(sourceName, logName);
+            using ClassicEventWriter writer = ClassicEventWriter.Open(sourceName, logName, machineName: ".");
             writer.Write("plain", 1);
             writer.Write(
                 "detailed",

@@ -15,11 +15,12 @@ public sealed class ManifestEventWriteResult {
     public uint NativeStatus { get; internal set; }
 
     /// <summary>
-    /// Whether an event log channel or trace session was collecting this event
-    /// when it was written. When false, the event was not recorded anywhere,
-    /// even though Windows reports success. This is what happens when the
-    /// destination channel is disabled. When true, the listener can also be a
-    /// trace session rather than the destination channel.
+    /// Whether an event log channel or trace session was listening for this
+    /// event immediately before it was written. False usually means that the
+    /// destination channel is disabled and the event was not recorded, even
+    /// though Windows reports success. This is not a delivery receipt: a
+    /// listener can start or stop in between, and it can be a trace session
+    /// rather than the destination channel.
     /// </summary>
     public bool HasListener { get; internal set; }
 

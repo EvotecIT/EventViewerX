@@ -689,8 +689,8 @@ and owns the native provider registration. Add `-ActivityId` and
 returns both.
 
 Windows reports success for a manifest event even when its channel is disabled
-and nothing records it. `HasListener` is then `False`, and `Write-EVXEvent`
-shows a warning.
+and nothing records it. `HasListener` is `False` when nothing was listening just
+before the write, and `Write-EVXEvent` shows a warning.
 
 ### Which way should I write?
 
@@ -703,7 +703,7 @@ shows a warning.
 
 For comparison, `New-WinEvent` took 7,391 µs per event, and `Write-EventLog` in
 Windows PowerShell 5.1 took 418 µs. The other numbers are from PowerShell 7 and
-.NET 8; the [event writing benchmark](Benchmarks/EventWriting/README.md) has
+.NET 10; the [event writing benchmark](Benchmarks/EventWriting/README.md) has
 all of them.
 
 ```powershell

@@ -19,7 +19,7 @@
 - Excel and CSV reports now use OfficeIMO 4.0.1, which no longer needs the Open XML SDK. `evx` now sends email with Mailozaurr 3.1.6.
 - Write many classic events through one connection: add `ClassicEventWriter` and pipeline input for classic `Write-EVXEvent` calls. In the write benchmark this is about seven times faster than one call per event.
 - Set `ActivityId` and `RelatedActivityId` on manifest events, in C# and with `Write-EVXEvent`.
-- Show when Windows accepts a manifest event that nothing records, for example because the channel is disabled: `ManifestEventWriteResult.HasListener` is false and `Write-EVXEvent` warns.
+- Show when Windows accepts a manifest event that nothing listens for, for example because the channel is disabled: `ManifestEventWriteResult.HasListener` is false and `Write-EVXEvent` warns.
 - Fix `ResolvedManifestEventWriter.Write` for variables declared as `Dictionary<string, object?>`, which were read as a typed payload and rejected.
 
 ## 4.2.1

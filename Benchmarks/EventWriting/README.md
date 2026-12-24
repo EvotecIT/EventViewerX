@@ -18,9 +18,10 @@ next restart. The script names the file when that happens.
 Median time per event over seven runs on a virtual machine with Windows Server
 2025 and an Intel Xeon Platinum 8573C. Reused and piped paths, and
 `Write-EventLog`, wrote 2,000 events per run, the others 200. Opening the
-writer is included.
+writer is included. The C# paths ran the .NET 8 build of the library on the
+.NET 10 runtime of PowerShell 7.6.
 
-| Write path | .NET 8 | PowerShell 7 | PowerShell 5.1 |
+| Write path | .NET 10 | PowerShell 7 | PowerShell 5.1 |
 | --- | ---: | ---: | ---: |
 | Manifest, `ResolvedManifestEventWriter`, typed class | 1.9 µs | | |
 | Manifest, `ResolvedManifestEventWriter`, dictionary | 2.0 µs | | |

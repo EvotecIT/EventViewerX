@@ -31,7 +31,7 @@ public sealed class ClassicEventWriter : IDisposable {
             logName,
             machineName,
             sourceName);
-        if (string.IsNullOrWhiteSpace(machineName)) {
+        if (EventLogTarget.IsLocalMachine(machineName)) {
             _logRegistration = Registry.LocalMachine.OpenSubKey(
                 $@"SYSTEM\CurrentControlSet\Services\EventLog\{logName}",
                 writable: false) ??
