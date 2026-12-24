@@ -17898,7 +17898,8 @@ Strict is lossless and rejects categories without exact native selectors.</maml:
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,ServerName">
           <maml:name>MachineName</maml:name>
           <maml:description>
-            <maml:para>Target machine on which to create the log.</maml:para>
+            <maml:para>Target machine on which to create the log. You need access to its registry and to its Event Log service, even for&#xD;
+an existing log.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -18002,7 +18003,8 @@ overwrite older events.</maml:para>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,ServerName">
         <maml:name>MachineName</maml:name>
         <maml:description>
-          <maml:para>Target machine on which to create the log.</maml:para>
+          <maml:para>Target machine on which to create the log. You need access to its registry and to its Event Log service, even for&#xD;
+an existing log.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
         <dev:type>
@@ -27513,7 +27515,7 @@ Strict is lossless and rejects categories without exact native selectors.</maml:
       <command:noun>EVXEvent</command:noun>
       <maml:description>
         <maml:para>Writes classic Event Log entries or registered manifest/ETW events.</maml:para>
-        <maml:para>The Classic parameter set writes through a registered classic source. Manifest parameter sets resolve the registered event schema, validate native values, and write positional, named, or typed payloads. Both accept pipeline input and reuse one connection for all piped events.</maml:para>
+        <maml:para>The Classic parameter set writes through a registered classic source. Manifest parameter sets resolve the registered event schema, validate native values, and write positional, named, or typed payloads. Classic messages and -Data values can be piped, and all piped events reuse one connection.</maml:para>
       </maml:description>
     </command:details>
     <maml:description>

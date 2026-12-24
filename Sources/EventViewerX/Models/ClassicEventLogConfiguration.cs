@@ -10,7 +10,7 @@ public sealed class ClassicEventLogConfiguration {
     /// <summary>Source registered to the log. Defaults to LogName when empty.</summary>
     public string SourceName { get; set; } = string.Empty;
 
-    /// <summary>Optional remote computer; null targets the local computer.</summary>
+    /// <summary>Optional remote computer; null targets the local computer. Its registry and its Event Log service must both be reachable.</summary>
     public string? MachineName { get; set; }
 
     /// <summary>Optional maximum size in kilobytes. The Event Log service raises anything below 1028 KB to that size. Null preserves the current value.</summary>

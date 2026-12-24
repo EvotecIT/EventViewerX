@@ -41,7 +41,8 @@ public sealed class CmdletNewEVXLog : AsyncPSCmdlet {
     public string ProviderName { get; set; } = string.Empty;
 
     /// <summary>
-    /// Target machine on which to create the log.
+    /// Target machine on which to create the log. You need access to its registry and to its Event Log service, even for
+    /// an existing log.
     /// </summary>
     [Alias("ComputerName", "ServerName")]
     [Parameter]

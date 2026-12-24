@@ -63,7 +63,8 @@ Accept wildcard characters: False
 ```
 
 ### -MachineName
-Target machine on which to create the log.
+Target machine on which to create the log. You need access to its registry and to its Event Log service, even for
+an existing log.
 
 ```yaml
 Type: String
