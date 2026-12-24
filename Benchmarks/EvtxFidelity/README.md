@@ -115,6 +115,8 @@ The reader and Windows differ in these cases:
   so that they survive parsing.
 - Text that XML cannot represent, such as a control character, stops the read
   with `EVXEVTX201`. Windows replaces or cuts it.
+- A record above 4 million characters of XML, or a 64 KB chunk above 32 million,
+  stops the read with `EVXEVTX201`. This limits what a crafted file can cost.
 - A timestamp outside the supported date range is written as its hexadecimal value.
 
 A small fixture truncated by 100 bytes keeps all seven complete records and

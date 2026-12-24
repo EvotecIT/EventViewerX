@@ -23,8 +23,8 @@ public sealed class EvtxSavedEventReader : ISavedEventReader {
             FileShare.ReadWrite | FileShare.Delete);
         EvtxContainer container = EvtxContainer.Open(stream);
         ReportHeaderIntegrity(container, diagnosticHandler);
-        ReportChunkHeaders(stream, container.DeclaredChunkCount, diagnosticHandler);
-        bool literalBinXml = IsLiteralBinXml(stream);
+        ReportChunkHeaders(stream, container.DeclaredChunkCount, diagnosticHandler, cancellationToken);
+        bool literalBinXml = IsLiteralBinXml(stream, cancellationToken);
         if (literalBinXml) {
             diagnosticHandler?.Invoke(new SavedEventReadDiagnostic {
                 Code = "EVXEVTX005",
@@ -57,11 +57,12 @@ public sealed class EvtxSavedEventReader : ISavedEventReader {
     }
 
     /// <summary>Checks whether the first record stores its event directly instead of using a template.</summary>
-    private static bool IsLiteralBinXml(Stream stream) {
+    private static bool IsLiteralBinXml(Stream stream, CancellationToken cancellationToken) {
         const int payloadOffset = EvtxContainer.ChunkHeaderSize + EvtxContainer.RecordHeaderSize;
         var header = new byte[payloadOffset + 5];
         long chunks = EvtxContainer.CountChunks(stream);
         for (long chunkIndex = 0; chunkIndex < chunks; chunkIndex++) {
+            cancellationToken.ThrowIfCancellationRequested();
             stream.Position = EvtxContainer.GetChunkOffset(chunkIndex);
             int read = EvtxContainer.ReadAvailable(stream, header, 0, header.Length);
             if (read < header.Length || BitConverter.ToInt64(header, 0) != EvtxContainer.ChunkSignature ||
@@ -198,7 +199,8 @@ public sealed class EvtxSavedEventReader : ISavedEventReader {
     private static void ReportChunkHeaders(
         Stream stream,
         int chunkCount,
-        Action<SavedEventReadDiagnostic>? diagnosticHandler) {
+        Action<SavedEventReadDiagnostic>? diagnosticHandler,
+        CancellationToken cancellationToken) {
 
         const long firstChunkOffset = EvtxContainer.FileHeaderSize;
         const long chunkSize = EvtxContainer.ChunkSize;
@@ -219,6 +221,7 @@ public sealed class EvtxSavedEventReader : ISavedEventReader {
         // Records are read from every region of the file, so regions beyond the declared count are checked too.
         long regions = Math.Max(chunkCount, EvtxContainer.CountChunks(stream));
         for (long index = 0; index < regions; index++) {
+            cancellationToken.ThrowIfCancellationRequested();
             bool declared = index < chunkCount;
             long offset = firstChunkOffset + index * chunkSize;
             if (offset + signature.Length > stream.Length) {

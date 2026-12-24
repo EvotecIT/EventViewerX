@@ -87,6 +87,22 @@ public sealed class TestManagedEvtxDamage {
     }
 
     [Fact]
+    public void CancellationStopsTheScanBeforeTheFirstRecord() {
+        byte[] bytes = CreateTwoChunks();
+        bytes[FirstChunk] = 0;
+        bytes[SecondChunk] = 0;
+        using var cancellation = new CancellationTokenSource();
+        var diagnostics = new List<SavedEventReadDiagnostic>();
+
+        Assert.Throws<OperationCanceledException>(() => TemporaryEvtx.Read(bytes, item => {
+            diagnostics.Add(item);
+            cancellation.Cancel();
+        }, cancellation.Token));
+
+        Assert.Single(diagnostics);
+    }
+
+    [Fact]
     public void InvalidChunkSignatureDoesNotHideTheOtherChunk() {
         byte[] bytes = CreateTwoChunks();
         bytes[FirstChunk] = 0;
