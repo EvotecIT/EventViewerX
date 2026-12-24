@@ -236,6 +236,16 @@ public sealed class TestEventDefinitionAndReporting {
             using ZipArchive archive = ZipFile.OpenRead(workbook);
             Assert.Contains(archive.Entries, static entry => entry.FullName == "xl/workbook.xml");
             Assert.Contains(archive.Entries, static entry => entry.FullName.StartsWith("xl/worksheets/sheet", StringComparison.Ordinal));
+            // The workbook keeps its own fonts and fills instead of following the spreadsheet library's defaults.
+            using (Stream styleStream = archive.GetEntry("xl/styles.xml")!.Open()) {
+                XDocument styles = XDocument.Load(styleStream);
+                XNamespace spreadsheet = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+                Assert.All(styles.Descendants(spreadsheet + "font"),
+                    font => Assert.Equal("Calibri", font.Element(spreadsheet + "name")?.Attribute("val")?.Value));
+                string?[] fills = styles.Descendants(spreadsheet + "fgColor").Select(static color => color.Attribute("rgb")?.Value).ToArray();
+                Assert.Contains("FFD9E1F2", fills);
+                Assert.Contains("FFF2F2F2", fills);
+            }
             Assert.Equal(csv, EventReportCsvRenderer.Save(report, csv));
             string csvText = File.ReadAllText(csv);
             Assert.StartsWith("User,Computer", csvText, StringComparison.Ordinal);
@@ -1263,6 +1273,59 @@ public sealed class TestEventDefinitionAndReporting {
                 MessageRenderStatus = EventMessageRenderStatus.MessageResourceUnavailable,
                 Recovered = true
             };
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ExcelReportSizesOnlyRowsThatHoldEvents(bool includeEvents) {
+        static EventReportSectionSchema Section(string name) => new() {
+            Name = name,
+            DisplayName = name,
+            Kind = EventReportSectionKind.Custom,
+            Columns = new[] {
+                new EventReportColumnSchema {
+                    Name = "Details",
+                    ValueTypeName = EventReportColumnSchema.GetStableTypeName(typeof(string))
+                }
+            }
+        };
+        static EventReportRow Row(string type, long recordId, string details) => new() {
+            Type = type,
+            EventId = 1,
+            RecordId = recordId,
+            Values = new Dictionary<string, object?> { ["Details"] = details }
+        };
+        // The Blank section has an event but no value to show, so its table has no columns.
+        EventReport report = includeEvents
+            ? EventReportEngine.CreateStored(
+                new[] { Row("Filled", 1, "present"), Row("Blank", 2, string.Empty) },
+                new[] { Section("Empty"), Section("Filled"), Section("Blank") })
+            : EventReportEngine.CreateStored(Array.Empty<EventReportRow>(), new[] { Section("Empty") });
+        string path = Path.Combine(Path.GetTempPath(), $"evx-empty-section-{Guid.NewGuid():N}.xlsx");
+        try {
+            EventReportExcelRenderer.Save(report, path);
+            using ZipArchive archive = ZipFile.OpenRead(path);
+            XNamespace spreadsheet = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+            XDocument Load(string name) {
+                using Stream stream = archive.GetEntry(name)!.Open();
+                return XDocument.Load(stream);
+            }
+            string[] sheets = Load("xl/workbook.xml").Descendants(spreadsheet + "sheet")
+                .Select(static sheet => sheet.Attribute("name")!.Value).ToArray();
+            Assert.Equal(includeEvents
+                ? new[] { "Summary", "Empty", "Filled", "Blank", "Event Provenance", "Coverage" }
+                : new[] { "Summary", "Empty", "Event Provenance", "Coverage" }, sheets);
+            // Rows 1 to 5 hold the title, subtitle, spacing, table title and table header.
+            string[] sizedRows = Enumerable.Range(1, sheets.Length)
+                .Select(index => string.Join(",", Load($"xl/worksheets/sheet{index}.xml").Descendants(spreadsheet + "row")
+                    .Where(static item => item.Attribute("customHeight")?.Value is "1" or "true")
+                    .Select(static item => item.Attribute("r")!.Value)))
+                .ToArray();
+            Assert.Equal(includeEvents ? new[] { "", "", "6", "", "6,7", "" } : new[] { "", "", "", "" }, sizedRows);
+        } finally {
+            File.Delete(path);
         }
     }
 
