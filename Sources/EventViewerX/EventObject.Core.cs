@@ -21,6 +21,8 @@ namespace EventViewerX;
 #endif
 public partial class EventObject {
     private Dictionary<string, string>? _data;
+    private IReadOnlyDictionary<string, string>? _savedData;
+    private string? _savedXml;
     private readonly string _message;
     private Dictionary<string, string>? _messageData;
     private string[]? _messageLines;

@@ -141,8 +141,37 @@ public static class SavedEventXmlProjector {
     private static Guid? GuidValue(string value) =>
         Guid.TryParse(value, out Guid result) ? result : null;
 
+    /// <summary>Reads the form that Windows writes, such as 2026-01-02T03:04:05.1234567Z. Other forms return false.</summary>
+    internal static bool TryReadUtcTime(string value, out DateTime result) {
+        result = default;
+        // The fraction has seven digits.
+        if (value.Length != 28 || value[4] != '-' || value[7] != '-' || value[10] != 'T' || value[13] != ':' ||
+            value[16] != ':' || value[19] != '.' || value[27] != 'Z' ||
+            !TryReadDigits(value, 0, 4, out int year) || !TryReadDigits(value, 5, 2, out int month) ||
+            !TryReadDigits(value, 8, 2, out int day) || !TryReadDigits(value, 11, 2, out int hour) ||
+            !TryReadDigits(value, 14, 2, out int minute) || !TryReadDigits(value, 17, 2, out int second) ||
+            !TryReadDigits(value, 20, 7, out int fraction) ||
+            year < 1 || month is < 1 or > 12 || day < 1 || day > DateTime.DaysInMonth(year, month) ||
+            hour > 23 || minute > 59 || second > 59) {
+            return false;
+        }
+        result = new DateTime(year, month, day, hour, minute, second, DateTimeKind.Utc).AddTicks(fraction);
+        return true;
+    }
+
+    private static bool TryReadDigits(string value, int start, int count, out int number) {
+        number = 0;
+        for (int index = start; index < start + count; index++) {
+            if (value[index] is < '0' or > '9') {
+                return false;
+            }
+            number = number * 10 + (value[index] - '0');
+        }
+        return true;
+    }
+
     private static DateTime? DateTimeValue(string value) =>
-        DateTime.TryParse(
+        TryReadUtcTime(value, out DateTime time) ? time : DateTime.TryParse(
             value,
             CultureInfo.InvariantCulture,
             DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal,

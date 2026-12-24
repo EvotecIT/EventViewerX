@@ -69,7 +69,7 @@ internal static class EvtxValueFormatter {
                 break;
             case EvtxValueType.UInt64:
                 RequireLength(length, 8);
-                output.Append(BitConverter.ToUInt64(data, offset).ToString(CultureInfo.InvariantCulture));
+                output.AppendUnsigned(BitConverter.ToUInt64(data, offset));
                 break;
             case EvtxValueType.Real32:
                 RequireLength(length, 4);
@@ -95,12 +95,7 @@ internal static class EvtxValueFormatter {
                 break;
             case EvtxValueType.Guid:
                 RequireLength(length, 16);
-                output.Append(new Guid(
-                    BitConverter.ToInt32(data, offset),
-                    BitConverter.ToInt16(data, offset + 4),
-                    BitConverter.ToInt16(data, offset + 6),
-                    data[offset + 8], data[offset + 9], data[offset + 10], data[offset + 11],
-                    data[offset + 12], data[offset + 13], data[offset + 14], data[offset + 15]).ToString("B"));
+                AppendGuid(output, data, offset);
                 break;
             case EvtxValueType.SizeT:
                 if (length == 4) {
@@ -186,7 +181,7 @@ internal static class EvtxValueFormatter {
     }
 
     private static void AppendHex(EvtxTextBuffer output, ulong value) =>
-        output.Append("0x").Append(value.ToString("x", CultureInfo.InvariantCulture));
+        output.Append("0x").AppendLowerHex(value);
 
     private static void AppendFileTime(EvtxTextBuffer output, long fileTime) {
         if (!IsSupportedFileTime(fileTime)) {
@@ -194,8 +189,11 @@ internal static class EvtxValueFormatter {
             AppendHex(output, unchecked((ulong)fileTime));
             return;
         }
-        output.Append(DateTime.FromFileTimeUtc(fileTime)
-            .ToString("yyyy-MM-ddTHH:mm:ss.fffffffZ", CultureInfo.InvariantCulture));
+        DateTime time = DateTime.FromFileTimeUtc(fileTime);
+        output.AppendDigits((ulong)time.Year, 4).Append('-').AppendDigits((ulong)time.Month, 2).Append('-')
+            .AppendDigits((ulong)time.Day, 2).Append('T').AppendDigits((ulong)time.Hour, 2).Append(':')
+            .AppendDigits((ulong)time.Minute, 2).Append(':').AppendDigits((ulong)time.Second, 2).Append('.')
+            .AppendDigits((ulong)(time.Ticks % TimeSpan.TicksPerSecond), 7).Append('Z');
     }
 
     private static void AppendSystemTime(EvtxTextBuffer output, byte[] data, int offset) {
@@ -249,14 +247,28 @@ internal static class EvtxValueFormatter {
         for (int index = 2; index < 8; index++) {
             authority = authority << 8 | data[offset + index];
         }
-        output.Append("S-").Append(data[offset].ToString(CultureInfo.InvariantCulture)).Append('-');
-        output.Append(authority > uint.MaxValue
-            ? "0x" + authority.ToString("x", CultureInfo.InvariantCulture)
-            : authority.ToString(CultureInfo.InvariantCulture));
-        for (int index = 0; index < data[offset + 1]; index++) {
-            output.Append('-').Append(
-                BitConverter.ToUInt32(data, offset + 8 + index * 4).ToString(CultureInfo.InvariantCulture));
+        output.Append("S-").AppendUnsigned(data[offset]).Append('-');
+        if (authority > uint.MaxValue) {
+            AppendHex(output, authority);
+        } else {
+            output.AppendUnsigned(authority);
         }
+        for (int index = 0; index < data[offset + 1]; index++) {
+            output.Append('-').AppendUnsigned(BitConverter.ToUInt32(data, offset + 8 + index * 4));
+        }
+    }
+
+    // The first three GUID parts are stored as little-endian numbers.
+    private static void AppendGuid(EvtxTextBuffer output, byte[] data, int offset) {
+        output.Append('{');
+        for (int index = 0; index < 16; index++) {
+            if (index is 4 or 6 or 8 or 10) {
+                output.Append('-');
+            }
+            int position = index < 4 ? 3 - index : index < 8 ? index ^ 1 : index;
+            output.AppendLowerHex(data[offset + position]);
+        }
+        output.Append('}');
     }
 
     private static void RequireLength(int actual, int expected) {

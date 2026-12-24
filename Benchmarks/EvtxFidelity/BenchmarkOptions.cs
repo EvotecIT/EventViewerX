@@ -7,7 +7,7 @@ internal sealed class BenchmarkOptions {
         "[--read-mode <mode>] [--xpath <expression>] [--warmup <count>] [--iterations <count>] " +
         "[--min-events-per-second <value>] [--max-bytes-per-event <value>] " +
         "[--minimum-identity-ratio <value>] [--minimum-exact-timestamp-ratio <value>] " +
-        "[--output <path>]";
+        "[--parallelism <count>] [--create-sign-ins <count>] [--output <path>]";
 
     internal required string Path { get; init; }
     internal long MaximumEvents { get; init; }
@@ -20,9 +20,16 @@ internal sealed class BenchmarkOptions {
     internal double? MaximumBytesPerEvent { get; init; }
     internal double MinimumIdentityMatchRatio { get; init; } = 0.99;
     internal double MinimumExactTimestampRatio { get; init; }
+    internal int Parallelism { get; init; }
     internal string? OutputPath { get; init; }
 
     internal static BenchmarkOptions Parse(string[] args) {
+        int createOption = Array.FindIndex(args, static item =>
+            string.Equals(item, "--create-sign-ins", StringComparison.OrdinalIgnoreCase));
+        if (createOption > 0 && !File.Exists(args[0]) && createOption + 1 < args.Length) {
+            SyntheticSecurityLog.Write(
+                args[0], checked((int)ParseLong(args[createOption + 1], "create-sign-ins", minimum: 1, maximum: 1_000_000)));
+        }
         if (args.Length == 0 || !File.Exists(args[0])) {
             throw new ArgumentException("A readable EVTX fixture path is required.");
         }
@@ -39,6 +46,7 @@ internal sealed class BenchmarkOptions {
         double minimumIdentityMatchRatio = 0.99;
         double minimumExactTimestampRatio = 0;
         string? outputPath = null;
+        int parallelism = 0;
         int index = 1;
 
         if (index < args.Length && !IsOption(args[index])) {
@@ -93,6 +101,11 @@ internal sealed class BenchmarkOptions {
                         minimumInclusive: 0,
                         maximumInclusive: 1);
                     break;
+                case "--parallelism":
+                    parallelism = checked((int)ParseLong(value, "parallelism", minimum: 0, maximum: 64));
+                    break;
+                case "--create-sign-ins":
+                    break; // The file was created before the options were read.
                 case "--output":
                     if (string.IsNullOrWhiteSpace(value)) {
                         throw new ArgumentException("Option 'output' requires a non-empty path.");
@@ -125,6 +138,7 @@ internal sealed class BenchmarkOptions {
             MaximumBytesPerEvent = maximumBytesPerEvent,
             MinimumIdentityMatchRatio = minimumIdentityMatchRatio,
             MinimumExactTimestampRatio = minimumExactTimestampRatio,
+            Parallelism = parallelism,
             OutputPath = outputPath
         };
     }

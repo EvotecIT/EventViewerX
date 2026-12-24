@@ -64,6 +64,12 @@ public sealed class SavedEventRecord {
     /// <summary>Optional byte offset of this record in the source container.</summary>
     public long? FileOffset { get; set; }
 
+    /// <summary>
+    /// Set by our own reader when the engine called it. Nothing changes the record any more, and its data has
+    /// no empty names. The data is empty when <see cref="EventObject"/> reads the same values from the XML.
+    /// </summary>
+    internal bool IsFinal { get; set; }
+
     internal EventObject ToEventObject(string sourcePath, EventReadMode readMode) {
         Validate();
         var metadata = new NativeEventMetadata(
@@ -84,7 +90,7 @@ public sealed class SavedEventRecord {
             Channel,
             Computer,
             userId: !string.IsNullOrEmpty(UserId) && RuntimeInformation.IsOSPlatform(OSPlatform.Windows)
-                ? new SecurityIdentifier(UserId)
+                ? GetSecurityIdentifier(UserId!)
                 : null,
             Version,
             userIdText: UserId);
@@ -117,14 +123,32 @@ public sealed class SavedEventRecord {
         bool readsStructuredData = readMode is EventReadMode.StructuredData or EventReadMode.StructuredDataAndMessage or EventReadMode.Full or EventReadMode.RawXml;
         if (readsStructuredData && (readMode == EventReadMode.Full || !string.IsNullOrEmpty(RawXml))) {
             // XML projection retains derived fields and attachments before parser values overlay it.
-            foreach (KeyValuePair<string, string> item in Data) {
-                result.Data[item.Key] = item.Value;
+            if (IsFinal) {
+                result.OverlaySavedPayload(Data);
+            } else {
+                foreach (KeyValuePair<string, string> item in Data) {
+                    result.Data[item.Key] = item.Value;
+                }
             }
         } else if (readsStructuredData) {
             result.InitializeSavedPayload(Data);
         }
         result.QuerySourceKind = EventLogQuerySourceKind.File;
         return result;
+    }
+
+    // Neighboring events mostly have the same user, and Windows has to parse the text.
+    private static SecurityIdentifier? _lastUserId;
+
+#if NET8_0_OR_GREATER
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+#endif
+    private static SecurityIdentifier GetSecurityIdentifier(string text) {
+        SecurityIdentifier? last = _lastUserId;
+        if (last == null || last.Value != text) {
+            _lastUserId = last = new SecurityIdentifier(text);
+        }
+        return last;
     }
 
     private void Validate() {
@@ -143,7 +167,7 @@ public sealed class SavedEventRecord {
         if (!Enum.IsDefined(typeof(EventMessageRenderStatus), MessageRenderStatus)) {
             throw new InvalidDataException("Saved event message-render status is not supported.");
         }
-        if (Data == null || Data.Any(static item => string.IsNullOrWhiteSpace(item.Key))) {
+        if (Data == null || !IsFinal && Data.Any(static item => string.IsNullOrWhiteSpace(item.Key))) {
             throw new InvalidDataException("Saved event data keys cannot be null or empty.");
         }
     }

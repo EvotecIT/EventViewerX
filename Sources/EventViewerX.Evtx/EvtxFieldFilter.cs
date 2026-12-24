@@ -1,0 +1,285 @@
+using System.Globalization;
+
+namespace EventViewerX.Evtx;
+
+/// <summary>
+/// Evaluates common event filters on the fields that the renderer reported, without building a document.
+/// It covers comparisons of elements and attributes below the event, combined with "and", "or" and parentheses.
+/// Every other expression, and every value that XPath would have to convert in an unusual way, is left to the
+/// XPath engine.
+/// </summary>
+internal sealed class EvtxFieldFilter {
+    private const int MaximumNesting = 32;
+    // Larger numbers do not convert to a double exactly.
+    private const int MaximumNumberLength = 15;
+    private readonly string _xpath;
+    private int _position;
+    private int _nesting;
+    private Condition _root = null!;
+
+    private EvtxFieldFilter(string xpath) => _xpath = xpath;
+
+    /// <summary>Creates a filter, or returns null when the expression needs the XPath engine.</summary>
+    internal static EvtxFieldFilter? TryCreate(string xpath) {
+        var filter = new EvtxFieldFilter(xpath);
+        Condition? root = filter.ReadOr(isEvent: false);
+        filter.SkipSpace();
+        if (root == null || filter._position != xpath.Length) {
+            return null;
+        }
+        filter._root = root;
+        return filter;
+    }
+
+    /// <summary>Returns whether the event matches, or null when the XPath engine has to decide.</summary>
+    internal bool? IsMatch(EvtxEventProjector source) => source.ElementCount == 0 ? null : _root.IsMatch(source, 0);
+
+    // isEvent is false outside "*[...]", where the only step selects the event itself.
+    private Condition? ReadOr(bool isEvent) => ReadList("or", isEvent);
+
+    private Condition? ReadList(string keyword, bool isEvent) {
+        var items = new List<Condition>(1);
+        do {
+            Condition? item = keyword == "or" ? ReadList("and", isEvent) : ReadOperand(isEvent);
+            if (item == null) {
+                return null;
+            }
+            items.Add(item);
+        } while (TryReadKeyword(keyword));
+        return items.Count == 1 ? items[0] : new ListCondition(items.ToArray(), isAnd: keyword == "and");
+    }
+
+    private Condition? ReadOperand(bool isEvent) {
+        if (TryRead('(')) {
+            if (++_nesting > MaximumNesting) {
+                return null;
+            }
+            Condition? inner = ReadOr(isEvent);
+            _nesting--;
+            return inner != null && TryRead(')') ? inner : null;
+        }
+        if (!isEvent) {
+            return TryRead('*') && TryRead('[') && ReadOr(isEvent: true) is { } filter && TryRead(']') ? filter : null;
+        }
+        bool isAttribute = TryRead('@');
+        string? name = ReadName();
+        if (name == null || (isAttribute && name == "xmlns")) {
+            return null;
+        }
+        Condition? predicate = null;
+        if (!isAttribute && TryRead('[')) {
+            if (++_nesting > MaximumNesting || (predicate = ReadOr(isEvent: true)) == null || !TryRead(']')) {
+                return null;
+            }
+            _nesting--;
+        }
+        string? comparison = ReadComparison();
+        if (comparison == null) {
+            return new ValueCondition(name, isAttribute, predicate, null, null, null, null);
+        }
+        SkipSpace();
+        if (_position < _xpath.Length && _xpath[_position] is '\'' or '"') {
+            char quote = _xpath[_position];
+            int end = _xpath.IndexOf(quote, _position + 1);
+            if (end < 0) {
+                return null;
+            }
+            string text = _xpath.Substring(_position + 1, end - _position - 1);
+            _position = end + 1;
+            if (isAttribute && name == "SystemTime" && comparison != "!=") {
+                // The matcher compares this attribute as a time, but not when the literal contains a quote.
+                return text.IndexOfAny(['\'', '"']) < 0 && TryReadTime(text, out DateTime time)
+                    ? new ValueCondition(name, isAttribute, predicate, comparison, null, null, time)
+                    : null;
+            }
+            return comparison is "=" or "!=" && text.IndexOf("@SystemTime", StringComparison.Ordinal) < 0
+                ? new ValueCondition(name, isAttribute, predicate, comparison, text, null, null)
+                : null;
+        }
+        int start = _position;
+        while (_position < _xpath.Length && _xpath[_position] is >= '0' and <= '9') {
+            _position++;
+        }
+        // A decimal point, a sign or an operator after the digits makes the caller fail at the next character.
+        return TryReadNumber(_xpath.Substring(start, _position - start), out double number)
+            ? new ValueCondition(name, isAttribute, predicate, comparison, null, number, null)
+            : null;
+    }
+
+    private string? ReadComparison() {
+        SkipSpace();
+        foreach (string comparison in Comparisons) {
+            if (string.CompareOrdinal(_xpath, _position, comparison, 0, comparison.Length) == 0) {
+                _position += comparison.Length;
+                return comparison;
+            }
+        }
+        return null;
+    }
+
+    private static readonly string[] Comparisons = { "!=", ">=", "<=", "=", ">", "<" };
+
+    private string? ReadName() {
+        SkipSpace();
+        int start = _position;
+        while (_position < _xpath.Length && IsNameCharacter(_xpath[_position], _position == start)) {
+            _position++;
+        }
+        string name = _xpath.Substring(start, _position - start);
+        return name.Length == 0 || name is "and" or "or" or "div" or "mod" ? null : name;
+    }
+
+    private static bool IsNameCharacter(char value, bool isFirst) =>
+        value is >= 'a' and <= 'z' or >= 'A' and <= 'Z' or '_' ||
+        (!isFirst && value is (>= '0' and <= '9') or '-' or '.');
+
+    private bool TryReadKeyword(string keyword) {
+        SkipSpace();
+        int end = _position + keyword.Length;
+        if (string.CompareOrdinal(_xpath, _position, keyword, 0, keyword.Length) != 0 ||
+            (end < _xpath.Length && IsNameCharacter(_xpath[end], isFirst: false))) {
+            return false;
+        }
+        _position = end;
+        return true;
+    }
+
+    private bool TryRead(char value) {
+        SkipSpace();
+        if (_position >= _xpath.Length || _xpath[_position] != value) {
+            return false;
+        }
+        _position++;
+        return true;
+    }
+
+    private void SkipSpace() {
+        while (_position < _xpath.Length && _xpath[_position] is ' ' or '\t' or '\r' or '\n') {
+            _position++;
+        }
+    }
+
+    private static bool TryReadNumber(string text, out double number) {
+        number = 0;
+        if (text.Length is 0 or > MaximumNumberLength) {
+            return false;
+        }
+        foreach (char character in text) {
+            if (character is < '0' or > '9') {
+                return false;
+            }
+            number = number * 10 + (character - '0');
+        }
+        return true;
+    }
+
+    private static bool TryReadTime(string text, out DateTime time) {
+        if (SavedEventXmlProjector.TryReadUtcTime(text, out time)) {
+            return true;
+        }
+        const DateTimeStyles styles = DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal;
+        bool isTime = DateTimeOffset.TryParse(text, CultureInfo.InvariantCulture, styles, out DateTimeOffset value);
+        time = value.UtcDateTime;
+        return isTime;
+    }
+
+    private static bool Compare(int order, string comparison) => comparison switch {
+        "=" => order == 0,
+        "!=" => order != 0,
+        ">=" => order >= 0,
+        "<=" => order <= 0,
+        ">" => order > 0,
+        _ => order < 0
+    };
+
+    private abstract class Condition {
+        internal abstract bool? IsMatch(EvtxEventProjector source, int element);
+    }
+
+    private sealed class ListCondition : Condition {
+        private readonly Condition[] _items;
+        private readonly bool _isAnd;
+
+        internal ListCondition(Condition[] items, bool isAnd) {
+            _items = items;
+            _isAnd = isAnd;
+        }
+
+        internal override bool? IsMatch(EvtxEventProjector source, int element) {
+            bool? result = _isAnd;
+            foreach (Condition item in _items) {
+                bool? matched = item.IsMatch(source, element);
+                if (matched == !_isAnd) {
+                    return matched;
+                }
+                if (matched == null) {
+                    result = null;
+                }
+            }
+            return result;
+        }
+    }
+
+    /// <summary>Tests an attribute or the children with one name. XPath needs only one of them to match.</summary>
+    private sealed class ValueCondition : Condition {
+        private readonly string _name;
+        private readonly bool _isAttribute;
+        private readonly Condition? _predicate;
+        private readonly string? _comparison;
+        private readonly string? _text;
+        private readonly double? _number;
+        private readonly DateTime? _time;
+
+        internal ValueCondition(string name, bool isAttribute, Condition? predicate, string? comparison,
+            string? text, double? number, DateTime? time) {
+
+            _name = name;
+            _isAttribute = isAttribute;
+            _predicate = predicate;
+            _comparison = comparison;
+            _text = text;
+            _number = number;
+            _time = time;
+        }
+
+        internal override bool? IsMatch(EvtxEventProjector source, int element) {
+            if (_isAttribute) {
+                string? value = source.FindAttribute(element, _name);
+                return value == null ? false : IsValueMatch(value);
+            }
+            bool? result = false;
+            for (int child = source.FindChild(element, _name); child >= 0;
+                 child = source.FindChild(element, _name, child)) {
+                bool? matched = _predicate == null ? true : _predicate.IsMatch(source, child);
+                if (matched != false && _comparison != null) {
+                    bool? isValue = IsValueMatch(source.ReadValue(child));
+                    matched = isValue == false ? false : matched == null ? null : isValue;
+                }
+                if (matched == true) {
+                    return true;
+                }
+                if (matched == null) {
+                    result = null;
+                }
+            }
+            return result;
+        }
+
+        private bool? IsValueMatch(string value) {
+            if (_comparison == null) {
+                return true;
+            }
+            if (_text != null) {
+                return value == _text == (_comparison == "=");
+            }
+            if (_time.HasValue) {
+                return SavedEventXmlProjector.TryReadUtcTime(value, out DateTime time)
+                    ? Compare(time.Ticks.CompareTo(_time.Value.Ticks), _comparison)
+                    : null;
+            }
+            return TryReadNumber(value, out double number)
+                ? Compare(number.CompareTo(_number!.Value), _comparison)
+                : null;
+        }
+    }
+}

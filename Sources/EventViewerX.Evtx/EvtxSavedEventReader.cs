@@ -6,6 +6,22 @@ namespace EventViewerX.Evtx;
 /// Raw XML is compact, retains the event's XML namespace and formats values as Windows does.
 /// </summary>
 public sealed class EvtxSavedEventReader : ISavedEventReader {
+    // More threads used clearly more processor time and were hardly faster.
+    private const int AutomaticParallelism = 4;
+    private int _maximumParallelism;
+
+    /// <summary>
+    /// Gets or sets how many 64 KB chunks can be read at the same time. Records keep their order.
+    /// Zero, the default, uses up to four processors. One reads the whole file on the calling thread.
+    /// Files with one chunk are always read on the calling thread.
+    /// </summary>
+    public int MaximumParallelism {
+        get => _maximumParallelism;
+        set => _maximumParallelism = value >= 0
+            ? value
+            : throw new ArgumentOutOfRangeException(nameof(value), "Maximum parallelism must be zero or greater.");
+    }
+
     /// <inheritdoc />
     public IEnumerable<SavedEventRecord> Read(
         EventLogFileQuery query,
@@ -33,9 +49,21 @@ public sealed class EvtxSavedEventReader : ISavedEventReader {
             });
         }
 
+        // An invalid checksum only adds a diagnostic, so nobody needs it without a handler.
+        // A custom reader can pass the engine's query on to this one. It then needs complete records.
+        bool isEngineRead = query.IsEngineRead && ReferenceEquals(query.SavedEventReader, this);
+        var context = new EvtxReadContext(
+            query.XPath,
+            literalBinXml,
+            verifyChecksums: diagnosticHandler != null,
+            isEngineRead,
+            includePayload: !isEngineRead || query.ReadMode is not (EventReadMode.Metadata or EventReadMode.Message));
+        int parallelism = MaximumParallelism > 0
+            ? MaximumParallelism
+            : Math.Min(Environment.ProcessorCount, AutomaticParallelism);
         if (query.Oldest) {
             foreach (SavedEventRecord record in ReadForward(
-                         stream, literalBinXml, matcher, diagnosticHandler, cancellationToken)) {
+                         stream, context, matcher, parallelism, diagnosticHandler, cancellationToken)) {
                 yield return record;
             }
             yield break;
@@ -49,7 +77,7 @@ public sealed class EvtxSavedEventReader : ISavedEventReader {
                 : "Newest-first EVTX enumeration buffers all matching records because the parser streams chunks forward. Use Oldest=true or set MaxEvents for bounded-memory streaming."
         });
         foreach (SavedEventRecord record in NewestFirstSavedEventBuffer.Read(
-                     ReadForward(stream, literalBinXml, matcher, diagnosticHandler, cancellationToken),
+                     ReadForward(stream, context, matcher, parallelism, diagnosticHandler, cancellationToken),
                      query.MaxEvents,
                      cancellationToken)) {
             yield return record;
@@ -76,15 +104,16 @@ public sealed class EvtxSavedEventReader : ISavedEventReader {
 
     private static IEnumerable<SavedEventRecord> ReadForward(
         Stream stream,
-        bool literalBinXml,
+        EvtxReadContext context,
         EvtxXPathMatcher matcher,
+        int parallelism,
         Action<SavedEventReadDiagnostic>? diagnosticHandler,
         CancellationToken cancellationToken) {
 
         var damages = new List<EvtxDamage>();
         try {
             foreach (SavedEventRecord record in ReadForwardRecords(
-                         stream, literalBinXml, matcher, damages, diagnosticHandler, cancellationToken)) {
+                         stream, context, matcher, parallelism, damages, diagnosticHandler, cancellationToken)) {
                 yield return record;
             }
         } finally {
@@ -96,87 +125,64 @@ public sealed class EvtxSavedEventReader : ISavedEventReader {
 
     private static IEnumerable<SavedEventRecord> ReadForwardRecords(
         Stream stream,
-        bool literalBinXml,
+        EvtxReadContext context,
         EvtxXPathMatcher matcher,
+        int parallelism,
         List<EvtxDamage> damages,
         Action<SavedEventReadDiagnostic>? diagnosticHandler,
         CancellationToken cancellationToken) {
 
-        // Rendered subscription archives are rejected on the first damaged record.
-        Action<EvtxDamage> reportDamage = damage => {
-            if (literalBinXml && damage.Kind != EvtxDamageKind.ChunkChecksum) {
-                throw new InvalidDataException(
-                    $"Literal BinXML record {damage.RecordNumber} at file offset 0x{damage.FileOffset:X} is damaged. {damage.Message}");
-            }
-            // ReportChunkHeaders already reports a file that ends inside a chunk.
-            if (damage.Kind != EvtxDamageKind.Truncation) {
-                damages.Add(damage);
-            }
-        };
-        var renderer = new EvtxBinXmlRenderer();
-        var projector = new EvtxEventProjector();
-        // An invalid checksum only adds a diagnostic, so nobody needs it without a handler.
-        foreach (EvtxRecord source in EvtxContainer.ReadRecords(
-                     stream, reportDamage, cancellationToken, verifyChecksums: diagnosticHandler != null)) {
-            string xml;
-            // Null when the projector already read the fields and no filter needs a document.
-            System.Xml.Linq.XDocument? document = null;
-            var fields = new SavedEventXmlFields();
-            try {
-                renderer.Load(source);
-                if (matcher.HasExactSystemSelector) {
-                    renderer.ReadIdentity(out string? eventRecordId, out int eventId);
-                    if (matcher.CanRejectBeforeRendering(eventRecordId, eventId)) {
-                        continue;
-                    }
-                }
-                xml = renderer.Render();
-                if (!matcher.MatchesEveryRecord || !projector.TryRead(xml, fields)) {
-                    document = ParseDocument(xml);
-                }
-            } catch (EvtxDamagedDataException exception) {
-                reportDamage(new EvtxDamage(
-                    EvtxDamageKind.Record, source.RecordNumber, source.FileOffset, exception.Message));
-                continue;
-            } catch (Exception exception) {
-                diagnosticHandler?.Invoke(new SavedEventReadDiagnostic {
-                    Code = "EVXEVTX201",
-                    Severity = SavedEventReadDiagnosticSeverity.Error,
-                    Message = $"Record {source.RecordNumber} could not be rendered as XML: {exception.Message}",
-                    FileOffset = source.FileOffset
-                });
-                throw new InvalidDataException(
-                    $"EVTX record {source.RecordNumber} could not be rendered without weakening fidelity.",
-                    exception);
-            }
-            if (document != null && !matcher.IsMatch(document)) {
-                continue;
-            }
-            SavedEventRecord record;
-            try {
-                record = document == null
-                    ? SavedEventXmlProjector.Create(xml, fields, source.RecordNumber, source.WrittenUtc)
-                    : SavedEventXmlProjector.Create(xml, document, source.RecordNumber, source.WrittenUtc);
-            } catch (InvalidDataException exception) {
-                reportDamage(new EvtxDamage(
-                    EvtxDamageKind.Record, source.RecordNumber, source.FileOffset, exception.Message));
-                continue;
-            }
-            record.FileOffset = source.FileOffset;
-            yield return record;
-        }
-    }
-
-    /// <summary>
-    /// Separates a damaged structure, such as a repeated attribute, from text that XML cannot represent.
-    /// Only the first one can be skipped as damage.
-    /// </summary>
-    private static System.Xml.Linq.XDocument ParseDocument(string xml) {
+        long chunks = EvtxContainer.CountChunks(stream);
+        long nextChunk = 0;
+        // The first chunk is read alone, then twice as many each time. A caller that stops after
+        // a few records, or a small file, therefore starts little or no work on other threads.
+        int readAhead = 0;
+        EvtxChunkReader? current = null;
+        var pending = new Queue<EvtxChunkReader>();
+        var idle = new Stack<EvtxChunkReader>();
+        idle.Push(new EvtxChunkReader(context, matcher));
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         try {
-            return SavedEventXmlProjector.ParseDocument(xml);
-        } catch (InvalidDataException exception) when (exception.InnerException is System.Xml.XmlException error) {
-            System.Xml.XmlConvert.VerifyXmlChars(xml);
-            throw new EvtxDamagedDataException($"The record is not well-formed XML: {error.Message}");
+            while (true) {
+                OpenChunks(1);
+                if (pending.Count == 0) {
+                    yield break;
+                }
+                current = pending.Dequeue();
+                OpenChunks(readAhead);
+                while (current.TryRead(damages, diagnosticHandler, cancellationToken, out SavedEventRecord? record)) {
+                    yield return record!;
+                }
+                idle.Push(current);
+                if (parallelism > 1) {
+                    readAhead = Math.Min(parallelism, Math.Max(2, readAhead * 2));
+                }
+            }
+        } finally {
+            // Nothing may use the reader's memory or the caller's token after the enumeration ends.
+            stop.Cancel();
+            current?.Wait();
+            foreach (EvtxChunkReader reader in pending) {
+                reader.Wait();
+            }
+        }
+
+        void OpenChunks(int count) {
+            while (pending.Count < count && nextChunk < chunks) {
+                cancellationToken.ThrowIfCancellationRequested();
+                EvtxChunkReader reader = idle.Count > 0 ? idle.Pop() : new EvtxChunkReader(context);
+                int length = EvtxContainer.ReadChunk(stream, nextChunk, reader.Buffer);
+                if (length == 0) {
+                    idle.Push(reader);
+                    nextChunk++;
+                    continue;
+                }
+                reader.Open(length, nextChunk++, stop.Token);
+                if (readAhead > 0) {
+                    reader.ReadAhead();
+                }
+                pending.Enqueue(reader);
+            }
         }
     }
 
