@@ -56,7 +56,8 @@ internal sealed class OutputFileGuard {
 
     /// <summary>Fails with both option names when a file would be overwritten.</summary>
     internal void Validate() {
-        if (_outputs.Count == 0 && _stores.Count == 0) {
+        if (_outputs.Count == 0 && (_stores.Count == 0 || _inputs.Count == 0)) {
+            // Nothing is written, or only stores are used.
             return;
         }
         var used = new Dictionary<string, string>(StringComparer.Ordinal);

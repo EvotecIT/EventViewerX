@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using System.Text;
 using Microsoft.Win32.SafeHandles;
 
 namespace EventViewerX;
@@ -17,15 +18,14 @@ internal static partial class FileSystemPathIdentity {
         string? existing = fullPath;
         while (existing != null) {
             if (TryGetAttributes(existing, out FileAttributes attributes)) {
-                bool answered = TryReadFileId(existing, out string? id);
-                if (id != null) {
-                    return missing.Length == 0 ? id :
+                if (TryReadFileId(existing, out string? id)) {
+                    return missing.Length == 0 ? id! :
                         id + "/" + (IsCaseSensitive(existing) ? missing : missing.ToUpperInvariant());
                 }
                 if ((attributes & FileAttributes.ReparsePoint) != 0 && ResolveLink(existing, attributes) is string target) {
                     return GetPhysicalIdentity(Path.Combine(target, missing));
                 }
-                if (!answered && missing.Length == 0) {
+                if (missing.Length == 0) {
                     throw new IOException($"Cannot check whether '{existing}' is the same file as another one.");
                 }
                 break;
@@ -33,7 +33,7 @@ internal static partial class FileSystemPathIdentity {
             missing = Path.Combine(Path.GetFileName(existing), missing);
             existing = Path.GetDirectoryName(existing);
         }
-        // The file system has no IDs. Compare the names.
+        // The folder of a new file cannot be read. Compare the names.
         return "path:" + GetIdentity(fullPath);
     }
 
@@ -65,8 +65,7 @@ internal static partial class FileSystemPathIdentity {
     }
 
     /// <summary>
-    /// Reads the ID that all names of a file share. It is null where the file system has none. The result is false when
-    /// that could not be found out, so another name may exist.
+    /// Reads the ID that all names of a file share. The result is false when there is none, so another name may exist.
     /// </summary>
     private static bool TryReadFileId(string path, out string? id) {
         id = null;
@@ -134,7 +133,14 @@ internal static partial class FileSystemPathIdentity {
             id = $"file:{basic.Volume:X8}:{basic.IndexHigh:X8}{basic.IndexLow:X8}";
             return true;
         }
-        return basic.Links <= 1;
+        // This drive has no IDs. The final path is the same through every folder link, drive letter and letter case.
+        var name = new StringBuilder(32768);
+        uint length = GetFinalPathNameByHandle(handle, name, (uint)name.Capacity, 2);
+        if (basic.Links > 1 || length == 0 || length >= name.Capacity) {
+            return false;
+        }
+        id = "path:" + name;
+        return true;
     }
 
     [StructLayout(LayoutKind.Sequential)]
@@ -181,6 +187,9 @@ internal static partial class FileSystemPathIdentity {
     [DllImport("kernel32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool GetFileInformationByHandle(SafeFileHandle handle, out WindowsFileInformation information);
+
+    [DllImport("kernel32.dll", EntryPoint = "GetFinalPathNameByHandleW", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern uint GetFinalPathNameByHandle(SafeFileHandle handle, StringBuilder path, uint capacity, uint flags);
 
     [DllImport("kernel32.dll", EntryPoint = "CreateFileW", CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern SafeFileHandle OpenMetadataHandle(string path, uint desiredAccess,
