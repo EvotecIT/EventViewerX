@@ -22,6 +22,7 @@ internal sealed class EvtxXPathMatcher {
     private readonly XPathExpression _expression;
     private readonly long? _exactRecordId;
     private readonly int? _exactEventId;
+    private readonly EvtxFieldFilter? _fieldFilter;
 
     internal EvtxXPathMatcher(string? xpath) {
         _xpath = string.IsNullOrWhiteSpace(xpath) ? "*" : xpath!.Trim();
@@ -50,6 +51,7 @@ internal sealed class EvtxXPathMatcher {
                 "Use a standard XPath 1.0 expression or the Windows Eventing API.",
                 exception);
         }
+        _fieldFilter = MatchesEveryRecord ? null : EvtxFieldFilter.TryCreate(_xpath);
     }
 
     /// <summary>Gets whether the query has no filter.</summary>
@@ -68,6 +70,9 @@ internal sealed class EvtxXPathMatcher {
                // XPath compares numbers as doubles, so large neighboring identifiers can be equal.
                (double)recordId != (double)_exactRecordId.Value;
     }
+
+    /// <summary>Tests the fields of a rendered record. Returns null when <see cref="IsMatch(XDocument)"/> has to decide.</summary>
+    internal bool? IsMatch(EvtxEventProjector source) => MatchesEveryRecord ? true : _fieldFilter?.IsMatch(source);
 
     internal bool IsMatch(string xml) {
         return _xpath == "*" || IsMatch(SavedEventXmlProjector.ParseDocument(xml));

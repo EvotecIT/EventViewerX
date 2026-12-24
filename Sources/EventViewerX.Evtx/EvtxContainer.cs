@@ -53,74 +53,94 @@ internal sealed class EvtxContainer {
         var buffer = new byte[ChunkSize];
         for (long chunkIndex = 0; chunkIndex < chunks; chunkIndex++) {
             cancellationToken.ThrowIfCancellationRequested();
-            long chunkOffset = GetChunkOffset(chunkIndex);
-            stream.Position = chunkOffset;
-            int length = ReadAvailable(stream, buffer, 0, ChunkSize);
-            if (length < ChunkHeaderSize || BitConverter.ToInt64(buffer, 0) != ChunkSignature) {
+            int length = ReadChunk(stream, chunkIndex, buffer);
+            if (length == 0) {
                 continue;
             }
+            foreach (EvtxRecord record in ReadRecords(
+                         buffer, length, chunkIndex, damageHandler, cancellationToken, verifyChecksums)) {
+                yield return record;
+            }
+        }
+    }
 
-            // Records store their identifier. The numbers at 0x08 and 0x10 only count records.
-            long firstRecordNumber = BitConverter.ToInt64(buffer, 0x18);
-            long lastRecordNumber = BitConverter.ToInt64(buffer, 0x20);
-            uint lastRecordOffset = BitConverter.ToUInt32(buffer, 0x2C);
-            uint freeSpaceOffset = BitConverter.ToUInt32(buffer, 0x30);
-            bool consistent = freeSpaceOffset >= ChunkHeaderSize && freeSpaceOffset <= ChunkSize &&
-                              (lastRecordOffset == 0 ||
-                               (lastRecordOffset >= ChunkHeaderSize &&
-                                lastRecordOffset + (long)MinimumRecordSize <= freeSpaceOffset));
-            if (!consistent) {
-                // Without a usable end offset, reused chunk space can hold older records.
-                // Accept only record numbers that the chunk header itself claims.
-                damageHandler?.Invoke(new EvtxDamage(
-                    EvtxDamageKind.ChunkLayout,
-                    firstRecordNumber,
-                    chunkOffset,
-                    "The chunk has inconsistent record and free-space offsets."));
-            } else if (verifyChecksums && damageHandler != null && freeSpaceOffset <= length &&
-                       BitConverter.ToUInt32(buffer, 0x34) !=
-                       EvtxChecksum.Compute(buffer, ChunkHeaderSize, (int)freeSpaceOffset - ChunkHeaderSize)) {
-                damageHandler(new EvtxDamage(
-                    EvtxDamageKind.ChunkChecksum,
-                    firstRecordNumber,
-                    chunkOffset,
-                    "The chunk's event-data checksum is invalid."));
-            }
-            int end = consistent ? Math.Min((int)freeSpaceOffset, length) : length;
-            bool truncated = consistent && freeSpaceOffset > length;
-            if (truncated) {
-                damageHandler?.Invoke(new EvtxDamage(
-                    EvtxDamageKind.Truncation, firstRecordNumber, chunkOffset, "The file ends inside the chunk's records."));
-            }
-            int offset = ChunkHeaderSize;
-            long expectedRecordNumber = firstRecordNumber;
-            while (offset <= end - MinimumRecordSize) {
-                cancellationToken.ThrowIfCancellationRequested();
-                if (!TryReadHeader(buffer, offset, end, out int size, out long recordNumber)) {
-                    int next = FindNextRecord(buffer, offset + 8, end);
-                    bool padding = next < 0 && offset > lastRecordOffset && lastRecordOffset != 0 &&
-                                   IsZero(buffer, offset, end);
-                    if (consistent && !padding && !(truncated && next < 0)) {
-                        damageHandler?.Invoke(new EvtxDamage(
-                            EvtxDamageKind.Record,
-                            expectedRecordNumber,
-                            chunkOffset + offset,
-                            BitConverter.ToInt32(buffer, offset) != RecordSignature
-                                ? "The chunk has an invalid record signature before its declared free-space offset."
-                                : "The record has an invalid size, trailer or number."));
-                    }
-                    if (next < 0) {
-                        break;
-                    }
-                    offset = next;
-                    continue;
+    /// <summary>Reads one chunk region. Returns zero when it does not start with a chunk header.</summary>
+    internal static int ReadChunk(Stream stream, long chunkIndex, byte[] buffer) {
+        stream.Position = GetChunkOffset(chunkIndex);
+        int length = ReadAvailable(stream, buffer, 0, ChunkSize);
+        return length < ChunkHeaderSize || BitConverter.ToInt64(buffer, 0) != ChunkSignature ? 0 : length;
+    }
+
+    /// <summary>Streams the structurally valid records of one chunk in their stored order.</summary>
+    internal static IEnumerable<EvtxRecord> ReadRecords(
+        byte[] buffer,
+        int length,
+        long chunkIndex,
+        Action<EvtxDamage>? damageHandler,
+        CancellationToken cancellationToken,
+        bool verifyChecksums) {
+
+        long chunkOffset = GetChunkOffset(chunkIndex);
+        // Records store their identifier. The numbers at 0x08 and 0x10 only count records.
+        long firstRecordNumber = BitConverter.ToInt64(buffer, 0x18);
+        long lastRecordNumber = BitConverter.ToInt64(buffer, 0x20);
+        uint lastRecordOffset = BitConverter.ToUInt32(buffer, 0x2C);
+        uint freeSpaceOffset = BitConverter.ToUInt32(buffer, 0x30);
+        bool consistent = freeSpaceOffset >= ChunkHeaderSize && freeSpaceOffset <= ChunkSize &&
+                          (lastRecordOffset == 0 ||
+                           (lastRecordOffset >= ChunkHeaderSize &&
+                            lastRecordOffset + (long)MinimumRecordSize <= freeSpaceOffset));
+        if (!consistent) {
+            // Without a usable end offset, reused chunk space can hold older records.
+            // Accept only record numbers that the chunk header itself claims.
+            damageHandler?.Invoke(new EvtxDamage(
+                EvtxDamageKind.ChunkLayout,
+                firstRecordNumber,
+                chunkOffset,
+                "The chunk has inconsistent record and free-space offsets."));
+        } else if (verifyChecksums && damageHandler != null && freeSpaceOffset <= length &&
+                   BitConverter.ToUInt32(buffer, 0x34) !=
+                   EvtxChecksum.Compute(buffer, ChunkHeaderSize, (int)freeSpaceOffset - ChunkHeaderSize)) {
+            damageHandler(new EvtxDamage(
+                EvtxDamageKind.ChunkChecksum,
+                firstRecordNumber,
+                chunkOffset,
+                "The chunk's event-data checksum is invalid."));
+        }
+        int end = consistent ? Math.Min((int)freeSpaceOffset, length) : length;
+        bool truncated = consistent && freeSpaceOffset > length;
+        if (truncated) {
+            damageHandler?.Invoke(new EvtxDamage(
+                EvtxDamageKind.Truncation, firstRecordNumber, chunkOffset, "The file ends inside the chunk's records."));
+        }
+        int offset = ChunkHeaderSize;
+        long expectedRecordNumber = firstRecordNumber;
+        while (offset <= end - MinimumRecordSize) {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (!TryReadHeader(buffer, offset, end, out int size, out long recordNumber)) {
+                int next = FindNextRecord(buffer, offset + 8, end);
+                bool padding = next < 0 && offset > lastRecordOffset && lastRecordOffset != 0 &&
+                               IsZero(buffer, offset, end);
+                if (consistent && !padding && !(truncated && next < 0)) {
+                    damageHandler?.Invoke(new EvtxDamage(
+                        EvtxDamageKind.Record,
+                        expectedRecordNumber,
+                        chunkOffset + offset,
+                        BitConverter.ToInt32(buffer, offset) != RecordSignature
+                            ? "The chunk has an invalid record signature before its declared free-space offset."
+                            : "The record has an invalid size, trailer or number."));
                 }
-                if (consistent || (recordNumber >= firstRecordNumber && recordNumber <= lastRecordNumber)) {
-                    yield return new EvtxRecord(buffer, length, chunkIndex, offset, size, recordNumber);
+                if (next < 0) {
+                    break;
                 }
-                expectedRecordNumber = recordNumber + 1;
-                offset += size;
+                offset = next;
+                continue;
             }
+            if (consistent || (recordNumber >= firstRecordNumber && recordNumber <= lastRecordNumber)) {
+                yield return new EvtxRecord(buffer, length, chunkIndex, offset, size, recordNumber);
+            }
+            expectedRecordNumber = recordNumber + 1;
+            offset += size;
         }
     }
 

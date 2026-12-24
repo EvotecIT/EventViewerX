@@ -11,10 +11,22 @@ internal sealed class EvtxBinXmlRenderer {
     private const int MaximumChunkCharacters = 8 * MaximumXmlCharacters;
     private readonly EvtxBinXmlParser _parser = new();
     private readonly EvtxTextBuffer _output = new();
+    private readonly EvtxEventProjector _projector;
     private List<EvtxBinXmlTemplateInstance> _fragments = new();
     private int _valueBytes;
     private long _chunkIndex = -1;
     private long _chunkCharacters;
+
+    internal EvtxBinXmlRenderer() => _projector = new EvtxEventProjector(_output);
+
+    /// <summary>Gets the fields of the last rendered record.</summary>
+    internal EvtxEventProjector Projector => _projector;
+
+    /// <summary>Gets the number of characters in the last rendered record.</summary>
+    internal int RenderedLength => _output.Length;
+
+    /// <summary>Gets the XML of the last rendered record.</summary>
+    internal string GetXml() => _output.ToString();
 
     /// <summary>Parses a record so that its identity can be checked before rendering.</summary>
     internal void Load(in EvtxRecord record) {
@@ -50,8 +62,10 @@ internal sealed class EvtxBinXmlRenderer {
             out eventId);
     }
 
-    internal string Render() {
+    /// <summary>Writes the event XML into the reusable buffer and records where its elements are.</summary>
+    internal void Render() {
         _output.Clear();
+        _projector.Clear();
         _valueBytes = 0;
         // The event itself always stays, even if an optional slot next to System is null.
         EvtxBinXmlTemplateInstance record = _fragments[0];
@@ -60,7 +74,6 @@ internal sealed class EvtxBinXmlRenderer {
         if (_chunkCharacters > MaximumChunkCharacters) {
             throw new InvalidDataException("The rendered records of one EVTX chunk exceed their character bound.");
         }
-        return _output.ToString();
     }
 
     private void RenderFragment(in EvtxBinXmlTemplateInstance fragment, int depth) =>
@@ -71,7 +84,9 @@ internal sealed class EvtxBinXmlRenderer {
             _parser.CountTokens(1 + element.Content.Count);
             return;
         }
-        int arraySlot = FindArraySlot(element, values);
+        int arraySlot = element.HasContentSubstitution || element.HasAttributeSubstitution
+            ? FindArraySlot(element, values)
+            : -1;
         if (arraySlot < 0) {
             RenderElement(element, values, depth, -1, default);
             return;
@@ -102,25 +117,27 @@ internal sealed class EvtxBinXmlRenderer {
         EvtxBinXmlValue arrayItem) {
 
         _parser.CountToken(depth);
-        _output.Append('<').Append(element.Name);
-        CheckOutputLength();
-        foreach (EvtxBinXmlAttribute attribute in element.Attributes) {
-            _parser.CountTokens(1 + attribute.Value.Count);
-            if (HasNullOptionalValue(attribute.Value, values)) {
-                continue;
+        if (element.IsUnusual) {
+            _output.MarkUnusual();
+        }
+        int parent = _projector.BeginElement(element.Name);
+        if (element.FixedStart != null) {
+            _parser.CountTokens(element.FixedStartTokens);
+            _output.Append(element.FixedStart);
+            foreach (EvtxBinXmlAttribute attribute in element.Attributes) {
+                _projector.AddAttribute(attribute.Name, attribute.FixedValue!);
             }
-            _output.Append(' ').Append(attribute.Name).Append("=\"");
-            foreach (EvtxBinXmlNode node in attribute.Value) {
-                RenderText(node, values, arraySlot, arrayItem, isAttribute: true);
-            }
-            _output.Append('"');
             CheckOutputLength();
+        } else {
+            RenderStart(element, values, arraySlot, arrayItem);
         }
         if (element.Content.Count == 0) {
             _output.Append(" />");
+            _projector.EndElement(parent);
             return;
         }
         _output.Append('>');
+        _projector.BeginContent();
         foreach (EvtxBinXmlNode node in element.Content) {
             _parser.CountToken(depth);
             if (node.Kind == EvtxBinXmlNodeKind.Element) {
@@ -137,8 +154,34 @@ internal sealed class EvtxBinXmlRenderer {
                 RenderText(node, values, arraySlot, arrayItem, isAttribute: false);
             }
         }
+        _projector.EndContent();
         _output.Append("</").Append(element.Name).Append('>');
+        _projector.EndElement(parent);
         CheckOutputLength();
+    }
+
+    private void RenderStart(
+        EvtxBinXmlElement element,
+        EvtxBinXmlValue[] values,
+        int arraySlot,
+        in EvtxBinXmlValue arrayItem) {
+
+        _output.Append('<').Append(element.Name);
+        CheckOutputLength();
+        foreach (EvtxBinXmlAttribute attribute in element.Attributes) {
+            _parser.CountTokens(1 + attribute.Value.Count);
+            if (HasNullOptionalValue(attribute.Value, values)) {
+                continue;
+            }
+            _output.Append(' ').Append(attribute.Name).Append("=\"");
+            int start = _output.Length;
+            foreach (EvtxBinXmlNode node in attribute.Value) {
+                RenderText(node, values, arraySlot, arrayItem, isAttribute: true);
+            }
+            _projector.AddAttribute(attribute.Name, start);
+            _output.Append('"');
+            CheckOutputLength();
+        }
     }
 
     private void RenderText(
@@ -149,6 +192,9 @@ internal sealed class EvtxBinXmlRenderer {
         bool isAttribute) {
 
         if (node.Kind == EvtxBinXmlNodeKind.Markup) {
+            if (node.IsUnusual) {
+                _output.MarkUnusual();
+            }
             _output.Append(node.Markup!);
         } else {
             EvtxBinXmlValue value = node.Slot == arraySlot ? arrayItem : GetValue(values, node.Slot);
@@ -175,7 +221,7 @@ internal sealed class EvtxBinXmlRenderer {
     // [MS-EVEN6] 3.1.4.7.2: a null optional substitution removes its enclosing element or attribute.
     private static bool IsOmitted(EvtxBinXmlElement element, EvtxBinXmlValue[] values) =>
         (element.Dependency < values.Length && values[element.Dependency].IsNull) ||
-        HasNullOptionalValue(element.Content, values);
+        (element.HasContentSubstitution && HasNullOptionalValue(element.Content, values));
 
     private static bool HasNullOptionalValue(List<EvtxBinXmlNode> nodes, EvtxBinXmlValue[] values) {
         foreach (EvtxBinXmlNode node in nodes) {
@@ -203,7 +249,7 @@ internal sealed class EvtxBinXmlRenderer {
     }
 
     private static bool IsArray(in EvtxBinXmlNode node, EvtxBinXmlValue[] values) =>
-        node.Kind is EvtxBinXmlNodeKind.Substitution or EvtxBinXmlNodeKind.OptionalSubstitution &&
+        node.IsSubstitution &&
         (GetValue(values, node.Slot).Type & EvtxValueType.ArrayFlag) != 0;
 
     private static EvtxBinXmlValue GetValue(EvtxBinXmlValue[] values, int slot) =>
@@ -223,7 +269,7 @@ internal sealed class EvtxBinXmlRenderer {
                     return null;
                 }
                 match = node.Element;
-            } else if (node.Kind is EvtxBinXmlNodeKind.Substitution or EvtxBinXmlNodeKind.OptionalSubstitution &&
+            } else if (node.IsSubstitution &&
                        GetValue(values, node.Slot) is { Type: EvtxValueType.BinXml } nested &&
                        ContainsRoot(nested, name)) {
                 return null;

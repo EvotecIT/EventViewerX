@@ -2,7 +2,7 @@
 
 This executable compares `EventViewerX.Evtx` with the Windows Eventing API for
 the same saved EVTX file. On Linux and macOS it exercises only the portable
-path. It reports record count, throughput, allocations, parser diagnostics,
+path. It reports record count, throughput, processor time, allocations, parser diagnostics,
 and identity parity for event ID, record ID, provider, channel, computer, and
 timestamp.
 
@@ -42,7 +42,10 @@ compare unlike read modes as if they were equivalent work.
 Use `--xpath '*[System[EventRecordID=4108]]'` to measure an exact saved-record
 selection. The same XPath is applied to the Windows reference reader. Exact
 event ID and record ID selectors can reject nonmatching records using identity
-fields before rendering the record as XML. Other XPath expressions still use the full portable matcher.
+fields before rendering the record as XML. Comparisons of elements and attributes, such as
+level, provider, time and event data, are evaluated on the rendered fields. Other XPath
+expressions still need an XML document for each record.
+Use `--parallelism` to set how many chunks the portable reader may read at once.
 The `--output` path must name a new file. Existing files are never overwritten,
 which protects forensic fixtures and their filesystem aliases.
 
@@ -66,7 +69,8 @@ that upstream renderer is corrected.
 ### Compared with the `evtx` package
 
 The reader replaced the `evtx` 1.5.2 package. Each cell shows the package first and
-the current reader second. Times are the median of five complete reads after one
+the first version of the reader second. The next section measures the current one.
+Times are the median of five complete reads after one
 warmup, on Windows x64 with .NET 10.0.16, .NET 8.0 and .NET Framework 4.8.1 (net472
 build). `EvtxSavedEventReader` was called directly, oldest first, without a
 diagnostic handler.
@@ -83,20 +87,51 @@ diagnostic handler.
 
 The package skipped 2,427 records of the 141 files. On the damaged file it returned
 one record more: a record cut off by the end of the file, completed with bytes left
-over from another chunk. The current reader skips and reports it. On .NET Framework
+over from another chunk. The reader skips and reports it. On .NET Framework
 the package could not load ServiceStack.Text without an assembly resolver, which the
 measurement added.
 
 ### Compared with Windows
 
-Median of five `StructuredData` passes after one warmup on .NET 10. Every record
-matched Windows on identity and exact timestamp.
+Every record matched Windows on identity and exact timestamp. `--create-sign-ins`
+writes a synthetic Security log when the file does not exist, so the comparison
+needs no real event log:
 
-| Fixture | Records | Portable | Windows |
-| --- | ---: | ---: | ---: |
-| `Active Directory Web Services.evtx` | 2,831 | 46 ms, 8.7 KB/event | 27 ms, 1.6 KB/event |
-| `NamedFilterExamples.evtx` | 184 | 6.9 ms, 19.1 KB/event | 4.1 ms, 2.9 KB/event |
-| `NamedFilterExamples.evtx`, one record ID | 1 | 0.7 ms | 2.0 ms |
+```powershell
+dotnet run --project .\Benchmarks\EvtxFidelity\EventViewerX.EvtxFidelity.csproj `
+    --configuration Release -- `
+    .\Ignore\Benchmarks\EvtxFidelity\sign-ins.evtx --create-sign-ins 40000 `
+    --warmup 1 --iterations 5 --parallelism 1 `
+    --minimum-identity-ratio 1 --minimum-exact-timestamp-ratio 1
+```
+
+`--parallelism 1` reads on one thread. Without the option the reader uses up to four.
+
+The next table reads each event with `EventLogEngine.ReadFile` in `StructuredData`
+mode on .NET 10 and drops it, as an export does. It shows medians of seven passes
+after a warmup. "Before" is the reader that replaced the `evtx` package.
+
+| File | Measure | Before | One thread | Up to four threads |
+| --- | --- | ---: | ---: | ---: |
+| Sign-ins, 24.5 MB, 40,000 records, synthetic | Processor time | 891 ms | 266 ms | 312 ms |
+| | Allocated | 994 MB | 208 MB | 208 MB |
+| | Peak working set | 104 MB | 93 MB | 99 MB |
+| System log, 20 MB, 32,746 records | Processor time | 469 ms | 156 ms | 266 ms |
+| | Allocated | 620 MB | 116 MB | 117 MB |
+| | Peak working set | 104 MB | 94 MB | 95 MB |
+
+- The machine was busy during these runs, so the table has no elapsed times and no
+  speed comparison with Windows. Measure those on an idle machine.
+- Processor time covers the reading process only. The Event Log service does part of
+  the work for Windows reads, so the two are not comparable.
+- These numbers include creating an `EventObject` for each event. Calling
+  `EvtxSavedEventReader.Read` directly leaves that out and takes less time, so don't
+  compare the two kinds of measurement.
+- Windows applies filters in the Event Log service. When a filter rejects almost
+  everything, Windows can be faster.
+- The first read in a new process also compiles the reader.
+- More threads help less when every event is used or kept, because the caller and the
+  garbage collector then do much of the work.
 
 The portability tests compare every element, attribute, and value of the retained
 fixtures with the XML that Windows returns. They also cover damaged headers,

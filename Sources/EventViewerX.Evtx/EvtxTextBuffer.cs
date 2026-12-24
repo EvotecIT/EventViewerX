@@ -1,14 +1,30 @@
-using System.Globalization;
-
 namespace EventViewerX.Evtx;
 
-/// <summary>A reusable character buffer. It copies UTF-16 runs in bulk, which a StringBuilder cannot do on every target.</summary>
+/// <summary>A reusable character buffer that writes escaped text and numbers without creating strings.</summary>
 internal sealed class EvtxTextBuffer {
+    // Characters below '?' that need no escaping, one bit each. Everything from space to '>' except & < >.
+    private const ulong PlainText = 0x2FFF_FFBF_0000_0000;
+    private const ulong PlainAttribute = PlainText & ~(1UL << '"');
+    private const string LowerHexDigits = "0123456789abcdef";
     private char[] _characters = new char[4096];
 
     internal int Length { get; private set; }
 
-    internal void Clear() => Length = 0;
+    /// <summary>
+    /// Gets whether the text needs the strict XML parser: it has a character that XML cannot represent,
+    /// or markup that <see cref="EvtxEventProjector"/> does not decode.
+    /// </summary>
+    internal bool IsUnusual { get; private set; }
+
+    /// <summary>Gets the buffer itself. Only the first <see cref="Length"/> characters are valid.</summary>
+    internal char[] Characters => _characters;
+
+    internal void Clear() {
+        Length = 0;
+        IsUnusual = false;
+    }
+
+    internal void MarkUnusual() => IsUnusual = true;
 
     internal EvtxTextBuffer Append(char value) {
         Reserve(1);
@@ -24,24 +40,79 @@ internal sealed class EvtxTextBuffer {
     }
 
     internal EvtxTextBuffer Append(long value) {
-        if (value is >= 0 and < 10) {
-            return Append((char)('0' + value));
+        if (value >= 0) {
+            return AppendUnsigned((ulong)value);
         }
-        return Append(value.ToString(CultureInfo.InvariantCulture));
+        // Negating the unsigned form also covers long.MinValue.
+        return Append('-').AppendUnsigned(unchecked(0UL - (ulong)value));
     }
+
+    internal EvtxTextBuffer AppendUnsigned(ulong value) {
+        int digits = 1;
+        for (ulong rest = value; rest >= 10; rest /= 10) {
+            digits++;
+        }
+        return AppendDigits(value, digits);
+    }
+
+    /// <summary>Appends a decimal number with leading zeros. The width must fit every digit.</summary>
+    internal EvtxTextBuffer AppendDigits(ulong value, int width) {
+        Reserve(width);
+        for (int index = Length + width - 1; index >= Length; index--) {
+            ulong rest = value / 10;
+            _characters[index] = (char)('0' + (int)(value - rest * 10));
+            value = rest;
+        }
+        Length += width;
+        return this;
+    }
+
+    internal EvtxTextBuffer AppendLowerHex(ulong value) {
+        int digits = 1;
+        for (ulong rest = value >> 4; rest != 0; rest >>= 4) {
+            digits++;
+        }
+        Reserve(digits);
+        for (int index = Length + digits - 1; index >= Length; index--) {
+            _characters[index] = LowerHexDigits[(int)(value & 0x0F)];
+            value >>= 4;
+        }
+        Length += digits;
+        return this;
+    }
+
+    internal EvtxTextBuffer AppendLowerHex(byte value) =>
+        Append(LowerHexDigits[value >> 4]).Append(LowerHexDigits[value & 0x0F]);
 
     /// <summary>Appends UTF-16 text as XML character data.</summary>
     internal void AppendEscaped(byte[] data, int offset, int end, bool isAttribute) {
         Reserve((end - offset) / 2);
+        ulong plain = isAttribute ? PlainAttribute : PlainText;
+        char[] characters = _characters;
+        int length = Length;
         for (int index = offset; index < end; index += 2) {
             char character = (char)(data[index] | data[index + 1] << 8);
-            if (character > '>') {
-                _characters[Length++] = character;
+            if (character > '>' ? character < '\uD800' : (plain >> character & 1) != 0) {
+                characters[length++] = character;
+                continue;
+            }
+            Length = length;
+            if (char.IsHighSurrogate(character) && index + 3 < end) {
+                char next = (char)(data[index + 2] | data[index + 3] << 8);
+                if (char.IsLowSurrogate(next)) {
+                    Append(character).Append(next);
+                    index += 2;
+                } else {
+                    AppendEscaped(character, isAttribute);
+                }
             } else {
                 AppendEscaped(character, isAttribute);
-                Reserve((end - index) / 2);
             }
+            Reserve((end - index) / 2);
+            characters = _characters;
+            length = Length;
         }
+        Length = length;
     }
 
     // Characters that XML 1.0 cannot represent stay as they are, so that the strict document
@@ -70,6 +141,9 @@ internal sealed class EvtxTextBuffer {
                 Append("&#xD;");
                 break;
             default:
+                if (character < ' ' ? character is not ('\t' or '\n') : char.IsSurrogate(character) || character > '\uFFFD') {
+                    IsUnusual = true;
+                }
                 Append(character);
                 break;
         }

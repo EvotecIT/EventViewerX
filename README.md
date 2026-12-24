@@ -18,8 +18,7 @@ It parses the file itself and adds no third-party packages. There is no
 Both portable adapters omit provider-formatted messages and support standard
 XPath 1.0 rather than every Windows Event Log XPath extension. The managed
 `EvtxSavedEventReader` requires no external executable. It is opt-in on Windows
-because it can't add the provider's formatted messages and allocates more memory
-per event than the Windows path. It keeps reading files that Windows rejects as
+because it can't add the provider's formatted messages. It keeps reading files that Windows rejects as
 damaged and reports each damaged header, chunk, or record as a diagnostic.
 Pass a diagnostic handler, because skipped data is not visible without one.
 Files recognized as rendered forwarded events (`EVXEVTX005`) are stricter: a

@@ -34,7 +34,7 @@ var commandFidelities = new List<Fidelity>(options.Iterations);
 string? windowsError = null;
 
 Func<Action<SavedEventReadDiagnostic>?, EventObject[]> portableAction = diagnosticHandler =>
-    Read(new EvtxSavedEventReader(), diagnosticHandler);
+    Read(new EvtxSavedEventReader { MaximumParallelism = options.Parallelism }, diagnosticHandler);
 Func<Action<SavedEventReadDiagnostic>?, EventObject[]>? commandAction =
     commandIdentityBefore?.ResolvedPath == null
         ? null
@@ -137,6 +137,7 @@ var output = new {
     options.MaximumEvents,
     ReadMode = options.ReadMode.ToString(),
     options.XPath,
+    options.Parallelism,
     options.WarmupIterations,
     options.Iterations,
     options.MinimumIdentityMatchRatio,

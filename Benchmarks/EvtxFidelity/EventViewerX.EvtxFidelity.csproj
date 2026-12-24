@@ -8,6 +8,10 @@
     <IsPackable>false</IsPackable>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="..\..\Sources\EventViewerX.Portability.Tests\SyntheticEvtx.cs" Link="SyntheticEvtx.cs" />
+    <Compile Include="..\..\Sources\EventViewerX.Evtx\EvtxChecksum.cs" Link="EvtxChecksum.cs" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\..\Sources\EventViewerX.Evtx\EventViewerX.Evtx.csproj" />
   </ItemGroup>
 </Project>

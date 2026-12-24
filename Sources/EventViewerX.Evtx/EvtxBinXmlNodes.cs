@@ -10,8 +10,11 @@ internal enum EvtxBinXmlNodeKind {
 
 /// <summary>One parsed piece of element content or of an attribute value.</summary>
 internal readonly struct EvtxBinXmlNode {
-    private EvtxBinXmlNode(EvtxBinXmlNodeKind kind, string? markup, int slot, EvtxBinXmlElement? element) {
+    private EvtxBinXmlNode(
+        EvtxBinXmlNodeKind kind, string? markup, int slot, EvtxBinXmlElement? element, bool isUnusual = false) {
+
         Kind = kind;
+        IsUnusual = isUnusual;
         Markup = markup;
         Slot = slot;
         Element = element;
@@ -21,8 +24,12 @@ internal readonly struct EvtxBinXmlNode {
     internal string? Markup { get; }
     internal int Slot { get; }
     internal EvtxBinXmlElement? Element { get; }
+    /// <summary>Whether the markup needs the strict XML parser.</summary>
+    internal bool IsUnusual { get; }
+    internal bool IsSubstitution => Kind is EvtxBinXmlNodeKind.Substitution or EvtxBinXmlNodeKind.OptionalSubstitution;
 
-    internal static EvtxBinXmlNode FromMarkup(string markup) => new(EvtxBinXmlNodeKind.Markup, markup, 0, null);
+    internal static EvtxBinXmlNode FromMarkup(string markup, bool isUnusual = false) =>
+        new(EvtxBinXmlNodeKind.Markup, markup, 0, null, isUnusual);
     internal static EvtxBinXmlNode FromElement(EvtxBinXmlElement element) =>
         new(EvtxBinXmlNodeKind.Element, null, 0, element);
     internal static EvtxBinXmlNode FromSubstitution(int slot, bool optional) =>
@@ -37,10 +44,22 @@ internal sealed class EvtxBinXmlAttribute {
 
     internal string Name { get; }
     internal List<EvtxBinXmlNode> Value { get; }
+    /// <summary>Gets the decoded value when it is the same in every record.</summary>
+    internal string? FixedValue { get; private set; }
+
+    internal void Seal() {
+        if (Value.Count == 0) {
+            FixedValue = string.Empty;
+        } else if (Value.Count == 1 && Value[0] is { Kind: EvtxBinXmlNodeKind.Markup, IsUnusual: false } text) {
+            FixedValue = EvtxEventProjector.Decode(text.Markup!);
+        }
+    }
 }
 
 internal sealed class EvtxBinXmlElement {
     internal const int NoDependency = 0xFFFF;
+    private const int MaximumFixedStartLength = 1024;
+    private const int MaximumComparedAttributes = 32;
 
     internal EvtxBinXmlElement(string name, int dependency) {
         Name = name;
@@ -52,6 +71,48 @@ internal sealed class EvtxBinXmlElement {
     internal int Dependency { get; }
     internal List<EvtxBinXmlAttribute> Attributes { get; } = new(1);
     internal List<EvtxBinXmlNode> Content { get; } = new(1);
+    internal bool HasContentSubstitution { get; private set; }
+    internal bool HasAttributeSubstitution { get; private set; }
+    /// <summary>Whether the name or the attributes need the strict XML parser.</summary>
+    internal bool IsUnusual { get; private set; }
+    /// <summary>Gets the start tag up to its end when it is the same in every record.</summary>
+    internal string? FixedStart { get; private set; }
+    /// <summary>Gets the tokens that <see cref="FixedStart"/> stands for.</summary>
+    internal int FixedStartTokens { get; private set; }
+
+    /// <summary>Records what stays the same in every record that uses this element.</summary>
+    internal void Seal() {
+        IsUnusual = Name.IndexOf(':') >= 0 || Attributes.Count > MaximumComparedAttributes;
+        bool isFixed = true;
+        int length = Name.Length + 1;
+        for (int index = 0; index < Attributes.Count; index++) {
+            EvtxBinXmlAttribute attribute = Attributes[index];
+            attribute.Seal();
+            isFixed &= attribute.FixedValue != null;
+            FixedStartTokens += 1 + attribute.Value.Count;
+            length += attribute.Name.Length + 4 + (attribute.Value.Count == 1 ? attribute.Value[0].Markup?.Length ?? 0 : 0);
+            HasAttributeSubstitution |= attribute.Value.Exists(static node => node.IsSubstitution);
+            IsUnusual = IsUnusual || attribute.Name.IndexOf(':') >= 0 || IsRepeated(index) ||
+                // XML reserves two namespace names that no declaration may use.
+                (attribute.Name == "xmlns" &&
+                 attribute.FixedValue?.StartsWith("http://www.w3.org/", StringComparison.Ordinal) != false);
+        }
+        HasContentSubstitution = Content.Exists(static node => node.IsSubstitution);
+        // Names are stored once per chunk, so many elements could otherwise repeat a very long one.
+        if (isFixed && length <= MaximumFixedStartLength) {
+            FixedStart = "<" + Name + string.Concat(Attributes.Select(static attribute =>
+                $" {attribute.Name}=\"{(attribute.Value.Count == 0 ? string.Empty : attribute.Value[0].Markup)}\""));
+        }
+    }
+
+    private bool IsRepeated(int index) {
+        for (int other = 0; other < index; other++) {
+            if (Attributes[other].Name == Attributes[index].Name) {
+                return true;
+            }
+        }
+        return false;
+    }
 }
 
 /// <summary>A substitution value located inside the chunk buffer.</summary>

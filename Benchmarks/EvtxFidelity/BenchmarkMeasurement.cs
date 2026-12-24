@@ -7,15 +7,18 @@ internal static class MeasurementRunner {
         GC.WaitForPendingFinalizers();
         GC.Collect();
         long before = GC.GetTotalAllocatedBytes(precise: true);
+        TimeSpan processorBefore = Environment.CpuUsage.TotalTime;
         var stopwatch = Stopwatch.StartNew();
         EventObject[] events = action();
         stopwatch.Stop();
+        double processor = (Environment.CpuUsage.TotalTime - processorBefore).TotalMilliseconds;
         long allocated = GC.GetTotalAllocatedBytes(precise: true) - before;
         return new Measurement(
             events,
             new MeasurementSummary(
                 events.Length,
                 stopwatch.Elapsed.TotalMilliseconds,
+                processor,
                 allocated,
                 stopwatch.Elapsed.TotalSeconds == 0 ? 0 : events.Length / stopwatch.Elapsed.TotalSeconds,
                 events.Length == 0 ? 0 : (double)allocated / events.Length));
@@ -27,6 +30,7 @@ internal sealed record Measurement(EventObject[] Events, MeasurementSummary Summ
 internal sealed record MeasurementSummary(
     int Count,
     double ElapsedMilliseconds,
+    double ProcessorMilliseconds,
     long AllocatedBytes,
     double EventsPerSecond,
     double BytesPerEvent);
@@ -44,6 +48,7 @@ internal sealed record MeasurementAggregate(
             new MeasurementSummary(
                 CalculateMedian(measurements.Select(static item => item.Count)),
                 CalculateMedian(measurements.Select(static item => item.ElapsedMilliseconds)),
+                CalculateMedian(measurements.Select(static item => item.ProcessorMilliseconds)),
                 CalculateMedian(measurements.Select(static item => item.AllocatedBytes)),
                 CalculateMedian(measurements.Select(static item => item.EventsPerSecond)),
                 CalculateMedian(measurements.Select(static item => item.BytesPerEvent))));

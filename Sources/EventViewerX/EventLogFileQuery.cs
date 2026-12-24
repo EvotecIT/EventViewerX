@@ -53,6 +53,12 @@ public sealed class EventLogFileQuery {
 
     internal string? BatchSourceIdentity { get; set; }
 
+    /// <summary>
+    /// Set by the engine on its own copy of the query. Only <see cref="EventObject"/> then uses the records, unless
+    /// <see cref="SavedEventReader"/> is a custom reader that passes the query on.
+    /// </summary>
+    internal bool IsEngineRead { get; set; }
+
     /// <summary>Materializes a native bookmark for every returned event.</summary>
     public bool IncludeBookmark { get; set; }
 

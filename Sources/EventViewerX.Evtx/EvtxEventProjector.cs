@@ -1,308 +1,300 @@
 namespace EventViewerX.Evtx;
 
 /// <summary>
-/// Reads the event fields straight from the XML that <see cref="EvtxBinXmlRenderer"/> writes, without building
-/// a document. It understands only that compact form. Anything else, including text that XML cannot represent,
-/// makes <see cref="TryRead"/> return false so that the strict XML parser decides.
+/// Reads the event fields from the text that <see cref="EvtxBinXmlRenderer"/> writes. The renderer reports where
+/// each element, attribute and text starts, so the XML is not scanned again. Text that XML cannot represent and
+/// other unusual markup makes <see cref="IsReadable"/> false, so that the strict XML parser decides.
 /// </summary>
 internal sealed class EvtxEventProjector {
     private const int PoolSize = 1024;
     private const int MaximumPooledLength = 64;
-    // Field names, numbers and System values repeat in almost every record.
+    private readonly EvtxTextBuffer _xml;
+    // Numbers and System values repeat in almost every record.
     private readonly string?[] _pool = new string?[PoolSize];
     private Element[] _elements = new Element[64];
-    private TextRange[] _attributes = new TextRange[64];
+    private Attribute[] _attributes = new Attribute[64];
     private TextRange[] _texts = new TextRange[64];
     private int _elementCount;
     private int _attributeCount;
     private int _textCount;
-    private string _xml = string.Empty;
+    private int _current = -1;
+    private int _textStart;
 
-    /// <summary>Reads the fields, or returns false when the XML needs the strict parser.</summary>
-    internal bool TryRead(string xml, SavedEventXmlFields fields) {
-        _xml = xml;
-        return TryScan() && TryProject(fields);
+    internal EvtxEventProjector(EvtxTextBuffer xml) => _xml = xml;
+
+    /// <summary>Gets whether the fields can be read without the strict XML parser.</summary>
+    internal bool IsReadable => !_xml.IsUnusual;
+
+    /// <summary>Gets the number of elements. Element 0 is the event itself.</summary>
+    internal int ElementCount => _elementCount;
+
+    internal void Clear() {
+        _elementCount = _attributeCount = _textCount = _textStart = 0;
+        _current = -1;
     }
 
-    private bool TryScan() {
-        _elementCount = _attributeCount = _textCount = 0;
-        string xml = _xml;
-        int parent = -1;
-        int position = 0;
-        while (position < xml.Length) {
-            if (xml[position] != '<') {
-                int start = position;
-                if (parent < 0 || !TryScanText(ref position, '<', isAttribute: false)) {
-                    return false;
-                }
-                Add(ref _texts, ref _textCount, new TextRange(0, 0, start, position - start));
-                continue;
-            }
-            if (++position < xml.Length && xml[position] == '/') {
-                // The renderer closes elements in order, so the name only has to be skipped.
-                if (parent < 0) {
-                    return false;
-                }
-                _elements[parent].EndElement = _elementCount;
-                _elements[parent].EndText = _textCount;
-                position += _elements[parent].NameLength + 2;
-                parent = _elements[parent].Parent;
-                continue;
-            }
-            if (!TryScanStartTag(ref position, ref parent)) {
-                return false;
-            }
-        }
-        return parent < 0 && _elementCount > 0;
-    }
-
-    private bool TryScanStartTag(ref int position, ref int parent) {
-        string xml = _xml;
-        if (parent < 0 && _elementCount > 0) {
-            return false;
-        }
-        int nameStart = position;
-        if (!TryScanName(ref position)) {
-            return false;
-        }
-        var element = new Element {
-            NameStart = nameStart,
-            NameLength = position - nameStart,
-            Parent = parent,
-            FirstAttribute = _attributeCount,
-            FirstText = _textCount
-        };
+    /// <summary>Adds an element before its start tag is written. Returns the element that contains it.</summary>
+    internal int BeginElement(string name) {
+        int parent = _current;
         if (parent >= 0) {
+            EndText();
             _elements[parent].HasChildren = true;
         }
-        while (position + 1 < xml.Length && xml[position] == ' ' && xml[position + 1] != '/') {
-            nameStart = ++position;
-            if (!TryScanName(ref position)) {
+        _current = _elementCount;
+        Add(ref _elements, ref _elementCount, new Element {
+            Name = name,
+            FirstAttribute = _attributeCount,
+            EndAttribute = _attributeCount,
+            FirstText = _textCount,
+            EndText = _textCount
+        });
+        return parent;
+    }
+
+    internal void AddAttribute(string name, string value) =>
+        AddAttribute(new Attribute(name, value, 0, 0));
+
+    /// <summary>Adds an attribute whose escaped value was written from this position on.</summary>
+    internal void AddAttribute(string name, int start) =>
+        AddAttribute(new Attribute(name, null, start, _xml.Length - start));
+
+    private void AddAttribute(in Attribute attribute) {
+        Add(ref _attributes, ref _attributeCount, attribute);
+        _elements[_current].EndAttribute = _attributeCount;
+    }
+
+    /// <summary>Marks the end of a start tag.</summary>
+    internal void BeginContent() => _textStart = _xml.Length;
+
+    /// <summary>Marks the position before an end tag.</summary>
+    internal void EndContent() => EndText();
+
+    /// <summary>Marks the end of an element and returns to the one that contains it.</summary>
+    internal void EndElement(int parent) {
+        _elements[_current].EndElement = _elementCount;
+        _elements[_current].EndText = _textCount;
+        _current = parent;
+        _textStart = _xml.Length;
+    }
+
+    private void EndText() {
+        if (_xml.Length > _textStart) {
+            Add(ref _texts, ref _textCount, new TextRange(_textStart, _xml.Length - _textStart));
+        }
+    }
+
+    /// <summary>
+    /// Gets whether <see cref="EventObject"/> reads the same data from the raw XML. It names an unnamed element
+    /// other than Data after the element, and reads UserData only up to its second level.
+    /// </summary>
+    internal bool IsDataInXml() {
+        if (FindElement("UserData") >= 0) {
+            return false;
+        }
+        int eventData = FindElement("EventData");
+        for (int index = eventData + 1; eventData >= 0 && index < _elements[eventData].EndElement;
+             index = _elements[index].EndElement) {
+            if (_elements[index].Name != "Data" && string.IsNullOrWhiteSpace(FindAttribute(index, "Name")) ||
+                FindAttribute(index, "Name") is { Length: > 0 } name && string.IsNullOrWhiteSpace(name)) {
                 return false;
             }
-            int nameLength = position - nameStart;
-            position += 2; // ="
-            int valueStart = position;
-            if (!TryScanText(ref position, '"', isAttribute: true) ||
-                !IsAcceptableAttribute(element.FirstAttribute, nameStart, nameLength, valueStart)) {
-                return false;
-            }
-            Add(ref _attributes, ref _attributeCount, new TextRange(nameStart, nameLength, valueStart, position - valueStart));
-            position++;
         }
-        element.EndAttribute = _attributeCount;
-        bool empty = position < xml.Length && xml[position] == ' ';
-        position += empty ? 3 : 1;
-        element.EndElement = _elementCount + 1;
-        element.EndText = _textCount;
-        if (!empty) {
-            parent = _elementCount;
-        }
-        Add(ref _elements, ref _elementCount, element);
         return true;
     }
 
-    /// <summary>The renderer verifies names. Only a prefix or a processing instruction needs the strict parser.</summary>
-    private bool TryScanName(ref int position) {
-        string xml = _xml;
-        int start = position;
-        while (position < xml.Length) {
-            char character = xml[position];
-            if (character is ' ' or '>' or '=') {
-                return position > start;
-            }
-            if (character is ':' or '?' or '!') {
-                return false;
-            }
-            position++;
-        }
-        return false;
-    }
-
-    private bool TryScanText(ref int position, char end, bool isAttribute) {
-        string xml = _xml;
-        while (position < xml.Length) {
-            char character = xml[position];
-            if (character is > '>' and < '\uD800') {
-                position++;
-                continue;
-            }
-            if (character == end) {
-                return true;
-            }
-            if (character == '&') {
-                if (!TryDecode(xml, position, out _, out int length)) {
-                    return false;
-                }
-                position += length;
-                continue;
-            }
-            if (character < ' ' ? isAttribute || character is not ('\t' or '\n') : character > '\uFFFD') {
-                return false;
-            }
-            if (char.IsSurrogate(character)) {
-                if (position + 1 >= xml.Length || !char.IsSurrogatePair(character, xml[position + 1])) {
-                    return false;
-                }
-                position++;
-            }
-            position++;
-        }
-        return false;
-    }
-
-    private bool IsAcceptableAttribute(int firstAttribute, int nameStart, int nameLength, int valueStart) {
-        for (int index = firstAttribute; index < _attributeCount; index++) {
-            if (_attributes[index].NameLength == nameLength &&
-                string.CompareOrdinal(_xml, _attributes[index].NameStart, _xml, nameStart, nameLength) == 0) {
-                return false;
-            }
-        }
-        // XML reserves two namespace names that no declaration may use.
-        return _attributeCount - firstAttribute < 32 &&
-               (!Matches(nameStart, nameLength, "xmlns") ||
-                string.CompareOrdinal(_xml, valueStart, "http://www.w3.org/", 0, 18) != 0);
-    }
-
-    private bool TryProject(SavedEventXmlFields fields) {
-        int system = FindDescendant("System");
+    /// <summary>Reads the fields, or returns false when the event has no System element.</summary>
+    internal bool TryRead(SavedEventXmlFields fields, bool includeData) {
+        int system = FindElement("System");
         if (system < 0) {
             return false;
         }
-        int provider = FindChild(system, "Provider");
-        int correlation = FindChild(system, "Correlation");
-        int execution = FindChild(system, "Execution");
-        int eventId = FindChild(system, "EventID");
+        ReadSystem(system, fields);
+        if (!includeData) {
+            return true;
+        }
+
+        // Every element after System can hold one value at most.
+        fields.ReserveData(_elementCount - _elements[system].EndElement);
+        int eventData = FindElement("EventData");
+        for (int index = eventData + 1; eventData >= 0 && index < _elements[eventData].EndElement;
+             index = _elements[index].EndElement) {
+            fields.AddEventData(ReadAttribute(index, "Name"), ReadValue(index));
+        }
+        int userData = FindElement("UserData");
+        for (int index = userData + 1; userData >= 0 && index < _elements[userData].EndElement; index++) {
+            if (!_elements[index].HasChildren) {
+                fields.Data[_elements[index].Name] = ReadValue(index);
+            }
+        }
+        return true;
+    }
+
+    private void ReadSystem(int system, SavedEventXmlFields fields) {
+        // The first element with a name wins, so later ones must not replace its values.
+        int end = _elements[system].EndElement;
+        int provider = -1, eventId = -1, version = -1, level = -1, task = -1, opcode = -1, keywords = -1, time = -1,
+            recordId = -1, correlation = -1, execution = -1, channel = -1, computer = -1, security = -1;
+        for (int index = system + 1; index < end; index = _elements[index].EndElement) {
+            switch (_elements[index].Name) {
+                case "Provider": KeepFirst(ref provider, index); break;
+                case "EventID": KeepFirst(ref eventId, index); break;
+                case "Version": KeepFirst(ref version, index); break;
+                case "Level": KeepFirst(ref level, index); break;
+                case "Task": KeepFirst(ref task, index); break;
+                case "Opcode": KeepFirst(ref opcode, index); break;
+                case "Keywords": KeepFirst(ref keywords, index); break;
+                case "TimeCreated": KeepFirst(ref time, index); break;
+                case "EventRecordID": KeepFirst(ref recordId, index); break;
+                case "Correlation": KeepFirst(ref correlation, index); break;
+                case "Execution": KeepFirst(ref execution, index); break;
+                case "Channel": KeepFirst(ref channel, index); break;
+                case "Computer": KeepFirst(ref computer, index); break;
+                case "Security": KeepFirst(ref security, index); break;
+            }
+        }
         fields.ProviderName = ReadAttribute(provider, "Name");
         fields.ProviderId = ReadAttribute(provider, "Guid");
         fields.EventId = ReadValue(eventId);
         fields.Qualifiers = ReadAttribute(eventId, "Qualifiers");
-        fields.UserId = ReadAttribute(FindChild(system, "Security"), "UserID");
-        fields.RecordId = ReadValue(FindChild(system, "EventRecordID"));
-        fields.Channel = ReadValue(FindChild(system, "Channel"));
-        fields.Computer = ReadValue(FindChild(system, "Computer"));
-        fields.TimeCreated = ReadAttribute(FindChild(system, "TimeCreated"), "SystemTime");
-        fields.Version = ReadValue(FindChild(system, "Version"));
-        fields.Level = ReadValue(FindChild(system, "Level"));
-        fields.Task = ReadValue(FindChild(system, "Task"));
-        fields.Opcode = ReadValue(FindChild(system, "Opcode"));
-        fields.Keywords = ReadValue(FindChild(system, "Keywords"));
+        fields.UserId = ReadAttribute(security, "UserID");
+        fields.RecordId = ReadValue(recordId);
+        fields.Channel = ReadValue(channel);
+        fields.Computer = ReadValue(computer);
+        fields.TimeCreated = ReadAttribute(time, "SystemTime");
+        fields.Version = ReadValue(version);
+        fields.Level = ReadValue(level);
+        fields.Task = ReadValue(task);
+        fields.Opcode = ReadValue(opcode);
+        fields.Keywords = ReadValue(keywords);
         fields.ProcessId = ReadAttribute(execution, "ProcessID");
         fields.ThreadId = ReadAttribute(execution, "ThreadID");
         fields.ActivityId = ReadAttribute(correlation, "ActivityID");
         fields.RelatedActivityId = ReadAttribute(correlation, "RelatedActivityID");
 
-        // Every element after System can hold one value at most.
-        fields.ReserveData(_elementCount - _elements[system].EndElement);
-        int eventData = FindDescendant("EventData");
-        for (int index = eventData + 1; eventData >= 0 && index < _elements[eventData].EndElement;
-             index = _elements[index].EndElement) {
-            fields.AddEventData(ReadAttribute(index, "Name"), ReadValue(index));
-        }
-        int userData = FindDescendant("UserData");
-        for (int index = userData + 1; userData >= 0 && index < _elements[userData].EndElement; index++) {
-            if (!_elements[index].HasChildren) {
-                fields.Data[ToText(_elements[index].NameStart, _elements[index].NameLength)] = ReadValue(index);
+        static void KeepFirst(ref int found, int index) {
+            if (found < 0) {
+                found = index;
             }
         }
-        return true;
     }
 
-    private int FindDescendant(string name) {
+    private int FindElement(string name) {
         for (int index = 0; index < _elementCount; index++) {
-            if (Matches(_elements[index].NameStart, _elements[index].NameLength, name)) {
+            if (_elements[index].Name == name) {
                 return index;
             }
         }
         return -1;
     }
 
-    private int FindChild(int parent, string name) {
-        for (int index = parent + 1; index < _elements[parent].EndElement; index = _elements[index].EndElement) {
-            if (Matches(_elements[index].NameStart, _elements[index].NameLength, name)) {
+    /// <summary>
+    /// Finds the next child with this name after another child, or the first one when <paramref name="after"/>
+    /// is negative. Returns -1 when there is none.
+    /// </summary>
+    internal int FindChild(int parent, string name, int after = -1) {
+        for (int index = after < 0 ? parent + 1 : _elements[after].EndElement;
+             index < _elements[parent].EndElement;
+             index = _elements[index].EndElement) {
+            if (_elements[index].Name == name) {
                 return index;
             }
         }
         return -1;
     }
 
-    private string ReadAttribute(int element, string name) {
+    private string ReadAttribute(int element, string name) => FindAttribute(element, name) ?? string.Empty;
+
+    /// <summary>Gets an attribute value, or null when the element does not have it.</summary>
+    internal string? FindAttribute(int element, string name) {
         if (element >= 0) {
             for (int index = _elements[element].FirstAttribute; index < _elements[element].EndAttribute; index++) {
-                if (Matches(_attributes[index].NameStart, _attributes[index].NameLength, name)) {
-                    return ToText(_attributes[index].Start, _attributes[index].Length);
+                ref readonly Attribute attribute = ref _attributes[index];
+                if (attribute.Name == name) {
+                    return attribute.Value ?? ToText(attribute.Start, attribute.Length);
                 }
             }
         }
-        return string.Empty;
+        return null;
     }
 
-    private string ReadValue(int element) {
+    /// <summary>Gets the text of an element, including the text of the elements inside it.</summary>
+    internal string ReadValue(int element) {
         if (element < 0) {
             return string.Empty;
         }
         int first = _elements[element].FirstText;
         int end = _elements[element].EndText;
-        string value = first < end ? ToText(_texts[first].Start, _texts[first].Length) : string.Empty;
-        if (end - first > 1) {
-            var builder = new System.Text.StringBuilder(value);
-            for (int index = first + 1; index < end; index++) {
-                builder.Append(ToText(_texts[index].Start, _texts[index].Length));
-            }
-            value = builder.ToString();
+        if (first >= end) {
+            return string.Empty;
         }
-        return value;
+        if (end - first == 1) {
+            return ToText(_texts[first].Start, _texts[first].Length);
+        }
+        var builder = new System.Text.StringBuilder();
+        for (int index = first; index < end; index++) {
+            builder.Append(ToText(_texts[index].Start, _texts[index].Length));
+        }
+        return builder.ToString();
     }
-
-    private bool Matches(int start, int length, string value) =>
-        length == value.Length && string.CompareOrdinal(_xml, start, value, 0, length) == 0;
 
     private string ToText(int start, int length) {
         if (length == 0) {
             return string.Empty;
         }
-        string xml = _xml;
-        int firstReference = xml.IndexOf('&', start, length);
-        if (firstReference >= 0) {
-            var builder = new System.Text.StringBuilder(length);
-            int position = start;
-            int end = start + length;
-            while (position < end) {
-                if (xml[position] == '&' && TryDecode(xml, position, out char decoded, out int consumed)) {
-                    builder.Append(decoded);
-                    position += consumed;
-                } else {
-                    builder.Append(xml[position++]);
-                }
-            }
-            return builder.ToString();
+        char[] xml = _xml.Characters;
+        if (Array.IndexOf(xml, '&', start, length) >= 0) {
+            return Decode(new string(xml, start, length));
         }
         if (length > MaximumPooledLength) {
-            return xml.Substring(start, length);
+            return new string(xml, start, length);
         }
         uint hash = (uint)length;
         for (int index = start; index < start + length; index++) {
             hash = unchecked(hash * 31 + xml[index]);
         }
         ref string? slot = ref _pool[hash % PoolSize];
-        if (slot == null || slot.Length != length || string.CompareOrdinal(slot, 0, xml, start, length) != 0) {
-            slot = xml.Substring(start, length);
+        if (slot == null || !IsSame(slot, xml, start, length)) {
+            slot = new string(xml, start, length);
         }
         return slot;
     }
 
-    /// <summary>Decodes the character references that the renderer writes.</summary>
-    private static bool TryDecode(string xml, int position, out char character, out int length) {
-        foreach ((string reference, char value) in References) {
-            if (string.CompareOrdinal(xml, position, reference, 0, reference.Length) == 0) {
-                character = value;
-                length = reference.Length;
-                return true;
+    private static bool IsSame(string text, char[] characters, int start, int length) {
+        if (text.Length != length) {
+            return false;
+        }
+        for (int index = 0; index < length; index++) {
+            if (text[index] != characters[start + index]) {
+                return false;
             }
         }
-        character = '\0';
-        length = 0;
-        return false;
+        return true;
+    }
+
+    /// <summary>Decodes the character references that the renderer writes.</summary>
+    internal static string Decode(string text) {
+        int reference = text.IndexOf('&');
+        if (reference < 0) {
+            return text;
+        }
+        var builder = new System.Text.StringBuilder(text.Length);
+        int position = 0;
+        while (reference >= 0) {
+            builder.Append(text, position, reference - position);
+            position = reference;
+            foreach ((string escaped, char value) in References) {
+                if (string.CompareOrdinal(text, reference, escaped, 0, escaped.Length) == 0) {
+                    builder.Append(value);
+                    position += escaped.Length;
+                    break;
+                }
+            }
+            if (position == reference) {
+                throw new InvalidOperationException("The renderer wrote an unknown character reference.");
+            }
+            reference = text.IndexOf('&', position);
+        }
+        return builder.Append(text, position, text.Length - position).ToString();
     }
 
     private static readonly (string Reference, char Value)[] References = {
@@ -318,9 +310,7 @@ internal sealed class EvtxEventProjector {
     }
 
     private struct Element {
-        internal int NameStart;
-        internal int NameLength;
-        internal int Parent;
+        internal string Name;
         internal int FirstAttribute;
         internal int EndAttribute;
         internal int FirstText;
@@ -329,16 +319,26 @@ internal sealed class EvtxEventProjector {
         internal bool HasChildren;
     }
 
-    private readonly struct TextRange {
-        internal TextRange(int nameStart, int nameLength, int start, int length) {
-            NameStart = nameStart;
-            NameLength = nameLength;
+    private readonly struct Attribute {
+        internal Attribute(string name, string? value, int start, int length) {
+            Name = name;
+            Value = value;
             Start = start;
             Length = length;
         }
 
-        internal int NameStart { get; }
-        internal int NameLength { get; }
+        internal string Name { get; }
+        internal string? Value { get; }
+        internal int Start { get; }
+        internal int Length { get; }
+    }
+
+    private readonly struct TextRange {
+        internal TextRange(int start, int length) {
+            Start = start;
+            Length = length;
+        }
+
         internal int Start { get; }
         internal int Length { get; }
     }

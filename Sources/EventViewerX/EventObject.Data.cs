@@ -13,6 +13,15 @@ namespace EventViewerX {
             }
         }
 
+        /// <summary>
+        /// Lays parser values over the fields from the XML when the payload is first used.
+        /// The values must not change afterwards.
+        /// </summary>
+        internal void OverlaySavedPayload(IReadOnlyDictionary<string, string> values) {
+            _savedData = values;
+            _savedXml = XMLData;
+        }
+
         private void EnsurePayloadParsed() {
             if (_payloadParsed) {
                 return;
@@ -32,7 +41,7 @@ namespace EventViewerX {
                     _attachments ??= Array.Empty<byte[]>();
                 } else if (_payloadParsingEnabled) {
                     ParseXmlPayload(
-                        XMLData,
+                        _savedXml ?? XMLData,
                         out Dictionary<string, string> data,
                         out IReadOnlyList<byte[]> attachments,
                         _includeAttachments);
@@ -41,6 +50,13 @@ namespace EventViewerX {
                         ExtractNicIdentifiers(data) ??
                         new List<string>();
                     _attachments = attachments;
+                    if (_savedData != null) {
+                        foreach (KeyValuePair<string, string> value in _savedData) {
+                            data[value.Key] = value.Value;
+                        }
+                        _savedData = null;
+                        _savedXml = null;
+                    }
                 } else {
                     _data = new Dictionary<string, string>(
                         StringComparer.OrdinalIgnoreCase);

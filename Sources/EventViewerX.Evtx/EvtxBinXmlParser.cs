@@ -16,6 +16,9 @@ internal sealed class EvtxBinXmlParser {
     private readonly Dictionary<uint, EvtxName> _names = new();
     private readonly Dictionary<uint, EvtxTemplateDefinition> _templates = new();
     private readonly EvtxTextBuffer _text = new();
+    // Records of one kind follow each other, so their values can use the same array.
+    private EvtxBinXmlValue[] _recordValues = Array.Empty<EvtxBinXmlValue>();
+    private bool _recordValuesUsed;
     private byte[] _chunk = Array.Empty<byte>();
     private int _chunkLength;
     private long _chunkIndex = -1;
@@ -34,6 +37,7 @@ internal sealed class EvtxBinXmlParser {
         _chunk = record.Chunk;
         _chunkLength = record.ChunkLength;
         _tokens = 0;
+        _recordValuesUsed = false;
     }
 
     /// <summary>
@@ -114,7 +118,7 @@ internal sealed class EvtxBinXmlParser {
         }
         // Every declared value costs work, even when nested instances reuse the same bytes.
         CountTokens((int)count);
-        var values = new EvtxBinXmlValue[(int)count];
+        EvtxBinXmlValue[] values = GetValueArray((int)count);
         int specification = _position;
         int data = _position + values.Length * 4;
         for (int index = 0; index < values.Length; index++, specification += 4) {
@@ -127,6 +131,18 @@ internal sealed class EvtxBinXmlParser {
         }
         _position = data;
         return new EvtxBinXmlTemplateInstance(definition.Root, values);
+    }
+
+    /// <summary>Reuses one array for the first instance of each record. Nested instances get their own.</summary>
+    private EvtxBinXmlValue[] GetValueArray(int count) {
+        if (_recordValuesUsed) {
+            return new EvtxBinXmlValue[count];
+        }
+        _recordValuesUsed = true;
+        if (_recordValues.Length != count) {
+            _recordValues = new EvtxBinXmlValue[count];
+        }
+        return _recordValues;
     }
 
     private EvtxTemplateDefinition ReadTemplateDefinition(uint offset) {
@@ -203,6 +219,7 @@ internal sealed class EvtxBinXmlParser {
         byte close = ReadByte();
         if (close == 0x03) {
             _position = elementEnd;
+            element.Seal();
             return element;
         }
         if (close != 0x02) {
@@ -212,6 +229,7 @@ internal sealed class EvtxBinXmlParser {
             byte next = PeekByte();
             if (next == 0x04) {
                 _position = elementEnd;
+                element.Seal();
                 return element;
             }
             element.Content.Add(next == 0x01 || next == 0x41
@@ -245,16 +263,16 @@ internal sealed class EvtxBinXmlParser {
                 if (valueType != EvtxValueType.String) {
                     throw Damaged($"Literal text uses unsupported BinXML value type 0x{valueType:X2}.");
                 }
-                return EvtxBinXmlNode.FromMarkup(ReadEscapedText(isAttribute));
+                return ReadEscapedText(isAttribute);
             case 0x07 or 0x47 when !isAttribute:
                 // Escaped text has the same XML value and cannot end the section early.
-                return EvtxBinXmlNode.FromMarkup(ReadEscapedText(isAttribute));
+                return ReadEscapedText(isAttribute);
             case 0x08:
             case 0x48:
                 char character = (char)ReadUInt16();
                 // A forbidden character stays as it is, like in text, so it is not mistaken for damage.
                 return EvtxBinXmlNode.FromMarkup(
-                    XmlConvert.IsXmlChar(character) ? $"&#{(int)character};" : character.ToString());
+                    XmlConvert.IsXmlChar(character) ? $"&#{(int)character};" : character.ToString(), isUnusual: true);
             case 0x09:
             case 0x49:
                 string entity = ReadName();
@@ -271,7 +289,7 @@ internal sealed class EvtxBinXmlParser {
                 if (data.Contains("?>")) {
                     throw Damaged("A processing instruction contains its own terminator.");
                 }
-                return EvtxBinXmlNode.FromMarkup($"<?{target} {data}?>");
+                return EvtxBinXmlNode.FromMarkup($"<?{target} {data}?>", isUnusual: true);
             case 0x0D or 0x0E when isTemplate:
                 int slot = ReadUInt16();
                 ReadByte(); // The instance carries the authoritative value type.
@@ -281,7 +299,7 @@ internal sealed class EvtxBinXmlParser {
         }
     }
 
-    private string ReadEscapedText(bool isAttribute) {
+    private EvtxBinXmlNode ReadEscapedText(bool isAttribute) {
         Require(2);
         int bytes = BitConverter.ToUInt16(_chunk, _position) * 2;
         _position += 2;
@@ -290,7 +308,7 @@ internal sealed class EvtxBinXmlParser {
         // The length is explicit, so a final NUL belongs to the text.
         _text.AppendEscaped(_chunk, _position, _position + bytes, isAttribute);
         _position += bytes;
-        return _text.ToString();
+        return EvtxBinXmlNode.FromMarkup(_text.ToString(), _text.IsUnusual);
     }
 
     private string ReadText() {

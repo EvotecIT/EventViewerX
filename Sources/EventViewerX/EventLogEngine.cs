@@ -304,6 +304,7 @@ public static partial class EventLogEngine {
         string path = FileSystemPathIdentity.GetFullPath(
             query.Path.Trim().Trim('"', '\''));
         EnsureFileReadable(path);
+        query.IsEngineRead = true;
         long returned = 0;
         foreach (SavedEventRecord record in query.SavedEventReader!.Read(
                      query,
