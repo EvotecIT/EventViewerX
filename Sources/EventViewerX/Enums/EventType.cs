@@ -484,5 +484,7 @@ namespace EventViewerX {
         StartupDegradation,
         /// <summary>Windows attributed shutdown delay to a service (203).</summary>
         ShutdownDegradation,
+        /// <summary>A process was created (4688).</summary>
+        ProcessCreation,
     }
 }

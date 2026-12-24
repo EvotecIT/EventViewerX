@@ -24,9 +24,11 @@ public sealed class CmdletTestEVXSigmaRule : PSCmdlet {
     /// <summary>
     /// Explicit telemetry assumptions used for category-only Sigma log sources.
     /// Strict is lossless and rejects categories without exact native selectors.
+    /// WindowsSecurity runs process creation rules on Security event 4688 and rejects rules that need fields the event does not hold.
+    /// WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.
     /// </summary>
     [Parameter]
-    [ValidateSet("Strict", "WindowsSysmonAndPowerShell")]
+    [ValidateSet("Strict", "WindowsSecurity", "WindowsSysmonAndPowerShell")]
     public string TelemetryProfile { get; set; } = "Strict";
 
     /// <inheritdoc />
@@ -42,17 +44,8 @@ public sealed class CmdletTestEVXSigmaRule : PSCmdlet {
     protected override void EndProcessing() {
         SigmaCompilationResult result = SigmaRuleCompiler.Load(
             _resolvedPaths,
-            ResolveCompilationOptions());
+            SigmaTelemetryProfile.Resolve(TelemetryProfile));
         WriteObject(result, enumerateCollection: false);
     }
 
-    private SigmaCompilationOptions? ResolveCompilationOptions() =>
-        string.Equals(
-            TelemetryProfile,
-            "WindowsSysmonAndPowerShell",
-            StringComparison.OrdinalIgnoreCase)
-            ? new SigmaCompilationOptions {
-                LogSourceProfile = SigmaLogSourceProfile.WindowsSysmonAndPowerShell
-            }
-            : null;
 }

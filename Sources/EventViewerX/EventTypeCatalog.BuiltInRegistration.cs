@@ -127,6 +127,7 @@ public static partial class EventTypeCatalog {
         RegisterBuiltInFactory<global::EventViewerX.Rules.Windows.ShutdownPerformance>(reflection, EventType.ShutdownPerformance, "Microsoft-Windows-Diagnostics-Performance/Operational", new[] { 200 }, new[] { "Microsoft-Windows-Diagnostics-Performance" }, static source => new global::EventViewerX.Rules.Windows.ShutdownPerformance(source));
         RegisterBuiltInFactory<global::EventViewerX.Rules.Windows.StartupDegradation>(reflection, EventType.StartupDegradation, "Microsoft-Windows-Diagnostics-Performance/Operational", new[] { 101, 102, 103, 104, 105, 106, 107, 108, 109, 110 }, new[] { "Microsoft-Windows-Diagnostics-Performance" }, static source => new global::EventViewerX.Rules.Windows.StartupDegradation(source));
         RegisterBuiltInFactory<global::EventViewerX.Rules.Windows.ShutdownDegradation>(reflection, EventType.ShutdownDegradation, "Microsoft-Windows-Diagnostics-Performance/Operational", new[] { 203 }, new[] { "Microsoft-Windows-Diagnostics-Performance" }, static source => new global::EventViewerX.Rules.Windows.ShutdownDegradation(source));
+        RegisterBuiltInFactory<global::EventViewerX.Rules.Windows.ProcessCreation>(reflection, EventType.ProcessCreation, "Security", new[] { 4688 }, new[] { "Microsoft-Windows-Security-Auditing" }, static source => new global::EventViewerX.Rules.Windows.ProcessCreation(source));
     }
 
     private static void RegisterBuiltInFactory<

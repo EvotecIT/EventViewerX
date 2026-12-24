@@ -5,12 +5,17 @@ detection plan used by built-in rules. It does not embed a second detection
 engine. Unsupported syntax or unsafe source assumptions remain explicit
 diagnostics and block import.
 
-## Two compilation modes
+## Three compilation modes
 
 `Strict` is the default. A rule must provide selectors EventViewerX can compile
 without guessing, such as an explicit Windows channel, provider, service, or
 event ID. This mode is the right default for mixed fleets and evidence that
 must be portable between telemetry configurations.
+
+`WindowsSecurity` is for computers that collect the Security log but not
+Sysmon. It runs `process_creation` rules on Security event 4688 and refuses
+rules that need anything the event does not hold. See
+[Security log profile](#security-log-profile).
 
 `WindowsSysmonAndPowerShell` is an explicit, versioned telemetry profile. It
 maps well-known Sigma categories to exact Microsoft-Windows-Sysmon/Operational
@@ -18,7 +23,7 @@ or Microsoft-Windows-PowerShell/Operational selectors. Selecting it asserts
 that those channels are enabled, retained, and collected. An explicit EventID
 in a rule remains authoritative. A conflicting service or product is rejected.
 
-The built-in profile identity is:
+The Sysmon and PowerShell profile identity is:
 
 - profile ID: `windows-sysmon-powershell`
 - contract version: `1.0.0`
@@ -50,6 +55,77 @@ evx detect --path .\Security.evtx --sigma .\Rules\*.yml `
     --sigma-profile windows-sysmon-powershell --explain
 ```
 
+`--sigma-profile windows-security` selects the Security log profile.
+
+## Security log profile
+
+The profile ID is `windows-security` and its contract version is `1.0.0`. It
+adds one category to strict mode: `process_creation`, read from Security event
+4688 of the Microsoft-Windows-Security-Auditing provider.
+
+| Sigma field | Event 4688 field | Available from |
+| --- | --- | --- |
+| `Image` | `NewProcessName` | every supported Windows version |
+| `ProcessId` | `NewProcessId` | every supported Windows version; decimal and hexadecimal IDs are compared as the same number |
+| `CommandLine` | `CommandLine` | Windows 8.1 and Windows Server 2012 R2, with the command line policy enabled |
+| `ParentImage` | `ParentProcessName` | Windows 10 and Windows Server 2016 |
+| `IntegrityLevel` | `MandatoryLabel` | Windows 10 and Windows Server 2016; level names are compared with their S-1-16 labels |
+
+Rules can also use the event's own field names, such as `NewProcessName` or
+`SubjectUserSid`.
+
+### Rules it refuses
+
+- `EVXSIGMA025`: the rule reads something event 4688 does not record. Examples
+  are hashes, `OriginalFileName` and other file version details, the parent
+  command line, the working directory and the parent's account. The rule is
+  refused even when the field is only one of several alternatives, because the
+  remaining part would detect less than its author intended. The message names
+  every such field.
+- `EVXSIGMA026`: the rule compares part of a process ID or integrity level. The
+  event writes these values differently, so only exact values can be compared.
+- `EVXSIGMA027`: the rule looks for an empty field. Windows also leaves the
+  command line empty when its policy is off, so the two cases look the same.
+
+`User` is refused as well. Event 4688 records the account that created the
+process, adds the target account only when it differs, and names the local
+system account after the computer. Rules that look for `NT AUTHORITY` would not
+match.
+
+### Events with missing fields
+
+A rule matches only when the recorded fields prove the match. For example,
+`selection and not filter` does not match an event without a command line when
+the filter depends on that command line. Without this, every such event would
+pass the exclusion and be reported.
+
+### What to enable
+
+1. **Audit Process Creation** (Success), under Advanced Audit Policy
+   Configuration > Detailed Tracking.
+2. **Include command line in process creation events**, under Administrative
+   Templates > System > Audit Process Creation. Command lines can contain
+   passwords, so review who can read the Security log first.
+
+The readiness check covers both:
+
+```powershell
+Test-EVXReadiness -Type ProcessCreation
+```
+
+In C#, `SigmaLogSourceProfile.WindowsSecurity.RequiredEventTypes` returns the
+event types to pass to `EventReadinessEngine`.
+
+### Categories it leaves out
+
+- Registry categories could use event 4657, but Windows writes it only for keys
+  that have their own auditing entry. An audit policy alone does not enable it.
+- `network_connection` could use event 5156, but that event stores a device path
+  such as `\device\harddiskvolume3\...` instead of a drive letter, and has no
+  host name or command line.
+- The profile does not map image loads, DNS queries, named pipes, remote threads
+  or file creation.
+
 ## Pinned SigmaHQ audit
 
 The reproducible audit uses the SigmaHQ `sigma` repository at exact commit
@@ -68,9 +144,19 @@ For the 2,410 Windows rules at that commit:
 | Mode | Supported | Unsupported | Compatibility |
 | --- | ---: | ---: | ---: |
 | Strict | 253 | 2,157 | 10.50% |
+| Windows Security 1.0.0 | 713 | 1,697 | 29.59% |
 | Windows Sysmon and PowerShell 1.0.0 | 2,213 | 197 | 91.83% |
 
-The remaining 197 rules are not silently approximated. The leading diagnostic
+With the Windows Security profile, 603 of the 713 rules read only the Security
+log: 143 that strict mode already supports and 460 of the 1,185
+`process_creation` rules. The other 110 select other channels, mostly System and
+Application, or no channel, exactly as in strict mode. Of the 1,697 unsupported
+rules, 884 belong to categories the profile does not map, 635 need fields event
+4688 does not hold, 90 combine unsupported modifiers, 74 name a service without
+an exact channel mapping, and 14 use other unsupported constructs. The audit
+report lists compiled rules by channel.
+
+The 197 rules left by the Sysmon and PowerShell profile are not silently approximated. The leading diagnostic
 classes are 90 unsupported field/operator constructs, 74 source contracts that
 still lack a safe exact mapping, 19 intentionally unmapped categories, 6
 unsupported conditions, 5 unsupported correlation constructs, and 3 other

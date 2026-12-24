@@ -95,12 +95,14 @@ Accept wildcard characters: True
 ### -TelemetryProfile
 Explicit telemetry assumptions used for category-only Sigma log sources.
 Strict is lossless and rejects categories without exact native selectors.
+WindowsSecurity runs process creation rules on Security event 4688 and rejects rules that need fields the event does not hold.
+WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.
 
 ```yaml
 Type: String
 Parameter Sets: Rule, Pack
 Aliases: None
-Possible values: Strict, WindowsSysmonAndPowerShell
+Possible values: Strict, WindowsSecurity, WindowsSysmonAndPowerShell
 
 Required: False
 Position: named

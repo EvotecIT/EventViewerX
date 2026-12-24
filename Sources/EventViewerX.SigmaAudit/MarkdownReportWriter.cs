@@ -34,6 +34,14 @@ internal static class MarkdownReportWriter {
                 $"{category.UnsupportedFiles} | {Number(category.SupportedPercent)} |" );
         }
         builder.AppendLine();
+        builder.AppendLine("## Channels read by compiled rules");
+        builder.AppendLine();
+        builder.AppendLine("| Channel | Compiled rules |");
+        builder.AppendLine("| --- | ---: |");
+        foreach (SigmaChannelSummary channel in report.Channels) {
+            builder.AppendLine($"| {Escape(channel.Channel)} | {channel.CompiledRules} |");
+        }
+        builder.AppendLine();
         builder.AppendLine("## Diagnostic coverage");
         builder.AppendLine();
         builder.AppendLine("| Code | Severity | Files | Occurrences |");

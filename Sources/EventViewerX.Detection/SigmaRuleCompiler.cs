@@ -183,18 +183,12 @@ public static class SigmaRuleCompiler {
                     documentIndex));
             }
             YamlMapping detection = Mapping(root, "detection");
-            var selections = new Dictionary<string, EventPredicate>(StringComparer.OrdinalIgnoreCase);
-            foreach (YamlMappingEntry item in detection) {
-                string selectionName = Scalar(item.Key, "Sigma detection key");
-                if (string.Equals(selectionName, "condition", StringComparison.OrdinalIgnoreCase) ||
-                    string.Equals(selectionName, "timeframe", StringComparison.OrdinalIgnoreCase)) {
-                    continue;
-                }
-                selections.Add(selectionName, SigmaSelectionCompiler.Compile(item.Value));
-            }
-            string condition = RequiredText(detection, "condition");
-            EventPredicate predicate = SigmaConditionCompiler.Compile(condition, selections);
+            EventPredicate predicate = CompileDetection(detection, null);
             LogSourceSelectors selectors = CompileLogSource(root, predicate, options, documentIndex, diagnostics);
+            if (selectors.Contract != null) {
+                selectors.Contract.RequireFields(Selections(detection).Select(static item => item.Value));
+                predicate = SigmaKnownDataPredicate.Create(CompileDetection(detection, selectors.Contract));
+            }
             string status = OptionalText(root, "status");
             var definition = new EventDetectionRuleDefinition {
                 RuleId = "SIGMA-" + sourceId,
@@ -227,7 +221,7 @@ public static class SigmaRuleCompiler {
                     documentIndex));
                 return;
             }
-            rules.Add(new CompiledBaseRule(sourceId, name, definition));
+            rules.Add(new CompiledBaseRule(sourceId, name, definition, selectors.Contract));
         } catch (SigmaConditionException exception) {
             diagnostics.Add(Error(exception.Code, exception.Message, documentIndex));
         } catch (InvalidDataException exception) {
@@ -235,6 +229,24 @@ public static class SigmaRuleCompiler {
         } catch (ArgumentException exception) {
             diagnostics.Add(Error("EVXSIGMA012", exception.Message, documentIndex));
         }
+    }
+
+    private static IEnumerable<KeyValuePair<string, YamlNode>> Selections(YamlMapping detection) {
+        foreach (YamlMappingEntry item in detection) {
+            string name = Scalar(item.Key, "Sigma detection key");
+            if (!string.Equals(name, "condition", StringComparison.OrdinalIgnoreCase) &&
+                !string.Equals(name, "timeframe", StringComparison.OrdinalIgnoreCase)) {
+                yield return new KeyValuePair<string, YamlNode>(name, item.Value);
+            }
+        }
+    }
+
+    private static EventPredicate CompileDetection(YamlMapping detection, SigmaFieldContract? contract) {
+        var selections = new Dictionary<string, EventPredicate>(StringComparer.OrdinalIgnoreCase);
+        foreach (KeyValuePair<string, YamlNode> item in Selections(detection)) {
+            selections.Add(item.Key, SigmaSelectionCompiler.Compile(item.Value, contract));
+        }
+        return SigmaConditionCompiler.Compile(RequiredText(detection, "condition"), selections);
     }
 
     private static void TryCompileCorrelation(
@@ -333,7 +345,7 @@ public static class SigmaRuleCompiler {
             SourceHash = sourceHash,
             License = OptionalText(root, "license"),
             Window = window,
-            GroupBy = MapCorrelationField(groupBy),
+            GroupBy = MapCorrelationField(groupBy, related),
             Tags = TextList(root, "tags"),
             FalsePositives = TextList(root, "falsepositives"),
             References = TextList(root, "references")
@@ -369,7 +381,7 @@ public static class SigmaRuleCompiler {
             definition.Kind = EventDetectionRuleKind.Threshold;
         } else if (type == "value_count") {
             definition.Kind = EventDetectionRuleKind.DistinctValue;
-            definition.DistinctBy = MapCorrelationField(distinctField);
+            definition.DistinctBy = MapCorrelationField(distinctField, related);
         } else {
             throw new SigmaConditionException(
                 "EVXSIGMA205",
@@ -455,6 +467,7 @@ public static class SigmaRuleCompiler {
         int[] eventIds = SigmaSelectionCompiler.GetGuaranteedEventIds(predicate);
         string[] channels = channel == null ? Array.Empty<string>() : new[] { channel };
         string[] providers = Array.Empty<string>();
+        SigmaFieldContract? contract = null;
         if (category.Length != 0 && eventIds.Length == 0) {
             SigmaLogSourceProfile? profile = options?.LogSourceProfile;
             if (profile == null || !profile.TryGetMapping(category, out SigmaLogSourceMapping mapping)) {
@@ -472,8 +485,21 @@ public static class SigmaRuleCompiler {
                 : new[] { channel };
             providers = mapping.Providers.ToArray();
             eventIds = mapping.EventIds.ToArray();
+            if (mapping.Fields.Count != 0) {
+                contract = new SigmaFieldContract(profile, mapping, explicitEventId: false);
+            }
+        } else if (category.Length != 0 &&
+            options?.LogSourceProfile is SigmaLogSourceProfile selected &&
+            selected.TryGetMapping(category, out SigmaLogSourceMapping selectedMapping) &&
+            selectedMapping.Fields.Count != 0 &&
+            eventIds.All(selectedMapping.EventIds.Contains) &&
+            (channel == null || selectedMapping.Channels.Contains(channel, StringComparer.OrdinalIgnoreCase))) {
+            // The rule names the same event the profile would choose, so the same fields are available.
+            channels = channel == null ? selectedMapping.Channels.ToArray() : channels;
+            providers = selectedMapping.Providers.ToArray();
+            contract = new SigmaFieldContract(selected, selectedMapping, explicitEventId: true);
         }
-        return new LogSourceSelectors(channels, providers, eventIds);
+        return new LogSourceSelectors(channels, providers, eventIds, contract);
     }
 
     private static CompiledBaseRule ResolveBaseRule(
@@ -536,6 +562,24 @@ public static class SigmaRuleCompiler {
         "deprecated" or "unsupported" => 20,
         _ => 60
     };
+
+    private static string? MapCorrelationField(string? field, IReadOnlyList<CompiledBaseRule> related) {
+        if (string.IsNullOrWhiteSpace(field)) {
+            return null;
+        }
+        if (related.Any(static rule => rule.Contract != null)) {
+            string?[] mapped = related
+                .Select(rule => rule.Contract == null ? MapCorrelationField(field) : rule.Contract.MapField(field!))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToArray();
+            return mapped.Length == 1
+                ? mapped[0]
+                : throw new SigmaConditionException(
+                    "EVXSIGMA209",
+                    $"Sigma correlation field '{field}' has different names in the related events ({string.Join(", ", mapped)}), so they cannot be joined.");
+        }
+        return MapCorrelationField(field);
+    }
 
     private static string? MapCorrelationField(string? field) {
         if (string.IsNullOrWhiteSpace(field)) {
@@ -608,15 +652,17 @@ public static class SigmaRuleCompiler {
         new(code, SigmaDiagnosticSeverity.Error, message, documentIndex);
 
     private sealed class CompiledBaseRule {
-        internal CompiledBaseRule(string sourceId, string name, EventDetectionRuleDefinition definition) {
+        internal CompiledBaseRule(string sourceId, string name, EventDetectionRuleDefinition definition, SigmaFieldContract? contract) {
             SourceId = sourceId;
             Name = name;
             Definition = definition;
+            Contract = contract;
         }
 
         internal string SourceId { get; }
         internal string Name { get; }
         internal EventDetectionRuleDefinition Definition { get; }
+        internal SigmaFieldContract? Contract { get; }
     }
 
     private sealed class CompiledCorrelation {
@@ -636,14 +682,16 @@ public static class SigmaRuleCompiler {
     }
 
     private readonly struct LogSourceSelectors {
-        internal LogSourceSelectors(string[] channels, string[] providers, int[] eventIds) {
+        internal LogSourceSelectors(string[] channels, string[] providers, int[] eventIds, SigmaFieldContract? contract = null) {
             Channels = channels;
             Providers = providers;
             EventIds = eventIds;
+            Contract = contract;
         }
 
         internal string[] Channels { get; }
         internal string[] Providers { get; }
         internal int[] EventIds { get; }
+        internal SigmaFieldContract? Contract { get; }
     }
 }

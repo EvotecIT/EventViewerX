@@ -96,7 +96,7 @@ Describe 'evx portable host' {
 
         $LASTEXITCODE | Should -Be 0
         $Definitions.Count | Should -Be ([Enum]::GetValues([EventViewerX.EventType]).Count)
-        @($Definitions | Where-Object { -not $_.IsComposite }).Count | Should -Be 102
+        @($Definitions | Where-Object { -not $_.IsComposite }).Count | Should -Be 103
         @($Definitions | Where-Object IsComposite).Count | Should -Be 14
         $Definitions.Name | Should -Contain 'GroupPolicyDirectoryAudit'
         $Definitions.Name | Should -Contain 'KerberosKdcRc4Audit'
@@ -749,6 +749,27 @@ level: medium
             --max 1
 
         $LASTEXITCODE | Should -Be 2
+    }
+
+    It 'accepts process creation rules with the Security log Sigma profile' {
+        $SigmaPath = Join-Path $TestDrive 'security-profile.yml'
+        @'
+title: Encoded PowerShell
+id: 41414141-4141-4141-8141-414141414141
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection:
+    Image|endswith: '\powershell.exe'
+    CommandLine|contains: ' -enc '
+  condition: selection
+'@ | Set-Content -LiteralPath $SigmaPath -Encoding UTF8
+
+        $Output = & $script:CliPath detect --path $script:FixturePath --sigma $SigmaPath `
+            --sigma-profile windows-security --explain
+        $LASTEXITCODE | Should -Be 0
+        [string] $Output | Should -Match '4688'
     }
 
     It 'rejects generic event ID and provider selectors on typed detection sources' {

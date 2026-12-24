@@ -19,6 +19,8 @@ internal static class SigmaAuditRunner {
             options.Commit);
         SigmaLogSourceProfile? profile = options.Profile switch {
             AuditProfile.Strict => null,
+            AuditProfile.WindowsSecurity =>
+                SigmaLogSourceProfile.WindowsSecurity,
             AuditProfile.WindowsSysmonAndPowerShell =>
                 SigmaLogSourceProfile.WindowsSysmonAndPowerShell,
             _ => throw new ArgumentOutOfRangeException(nameof(options.Profile))
@@ -68,6 +70,7 @@ internal static class SigmaAuditRunner {
                 SupportedPercent = Percent(supportedTotal, results.Length)
             },
             Categories = BuildCategories(results),
+            Channels = BuildChannels(results),
             Diagnostics = BuildDiagnostics(results),
             Files = results
         };
@@ -95,6 +98,18 @@ internal static class SigmaAuditRunner {
                     group.Count())
             };
         })
+        .ToArray();
+
+    private static IReadOnlyList<SigmaChannelSummary> BuildChannels(
+        IEnumerable<SigmaFileResult> results) => results
+        .SelectMany(static file => file.Channels)
+        .GroupBy(static channel => channel, StringComparer.OrdinalIgnoreCase)
+        .Select(static group => new SigmaChannelSummary {
+            Channel = group.Key,
+            CompiledRules = group.Count()
+        })
+        .OrderByDescending(static item => item.CompiledRules)
+        .ThenBy(static item => item.Channel, StringComparer.OrdinalIgnoreCase)
         .ToArray();
 
     private static IReadOnlyList<SigmaDiagnosticSummary> BuildDiagnostics(

@@ -44,7 +44,7 @@ internal sealed class AuditOptions {
     internal const string Usage =
         "Usage: EventViewerX.SigmaAudit --corpus <rules-path> --commit <sha> " +
         "--output-json <path> --output-markdown <path> [--scope windows|all] " +
-        "[--profile strict|windows-sysmon-powershell]";
+        "[--profile strict|windows-security|windows-sysmon-powershell]";
 
     private AuditOptions(
         string corpusPath,
@@ -111,9 +111,10 @@ internal sealed class AuditOptions {
             : "strict";
         AuditProfile profile = profileText.ToLowerInvariant() switch {
             "strict" => AuditProfile.Strict,
+            "windows-security" => AuditProfile.WindowsSecurity,
             "windows-sysmon-powershell" => AuditProfile.WindowsSysmonAndPowerShell,
             _ => throw new ArgumentException(
-                "Profile must be 'strict' or 'windows-sysmon-powershell'.")
+                "Profile must be 'strict', 'windows-security' or 'windows-sysmon-powershell'.")
         };
         string fullCorpus = Path.GetFullPath(corpus);
         if (!Directory.Exists(fullCorpus)) {

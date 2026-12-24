@@ -391,11 +391,14 @@ internal static partial class Program {
         }
         return profile.Trim().ToLowerInvariant() switch {
             "strict" => null,
+            "windows-security" => new SigmaCompilationOptions {
+                LogSourceProfile = SigmaLogSourceProfile.WindowsSecurity
+            },
             "windows-sysmon-powershell" => new SigmaCompilationOptions {
                 LogSourceProfile = SigmaLogSourceProfile.WindowsSysmonAndPowerShell
             },
             _ => throw new ArgumentException(
-                "--sigma-profile must be 'strict' or 'windows-sysmon-powershell'.")
+                "--sigma-profile must be 'strict', 'windows-security' or 'windows-sysmon-powershell'.")
         };
     }
 

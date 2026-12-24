@@ -5441,6 +5441,7 @@ Settings.QuerySessionTimeoutMs for reading.</maml:para>
             <command:parameterValue required="false" variableLength="false">ShutdownPerformance</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">StartupDegradation</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">ShutdownDegradation</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ProcessCreation</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>EventType[]</maml:name>
@@ -8481,6 +8482,7 @@ Settings.QuerySessionTimeoutMs for reading.</maml:para>
           <command:parameterValue required="false" variableLength="false">ShutdownPerformance</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">StartupDegradation</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">ShutdownDegradation</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ProcessCreation</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>EventType[]</maml:name>
@@ -10358,6 +10360,7 @@ This cannot be combined with EventLogPath.</maml:para>
             <command:parameterValue required="false" variableLength="false">ShutdownPerformance</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">StartupDegradation</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">ShutdownDegradation</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ProcessCreation</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>EventType[]</maml:name>
@@ -10491,6 +10494,7 @@ This cannot be combined with EventLogPath.</maml:para>
           <command:parameterValue required="false" variableLength="false">ShutdownPerformance</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">StartupDegradation</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">ShutdownDegradation</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ProcessCreation</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>EventType[]</maml:name>
@@ -10784,6 +10788,7 @@ This cannot be combined with EventLogPath.</maml:para>
             <command:parameterValue required="false" variableLength="false">ShutdownPerformance</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">StartupDegradation</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">ShutdownDegradation</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ProcessCreation</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>EventType[]</maml:name>
@@ -11037,6 +11042,7 @@ This cannot be combined with EventLogPath.</maml:para>
           <command:parameterValue required="false" variableLength="false">ShutdownPerformance</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">StartupDegradation</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">ShutdownDegradation</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ProcessCreation</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>EventType[]</maml:name>
@@ -11480,11 +11486,14 @@ This cannot be combined with EventLogPath.</maml:para>
           <maml:name>TelemetryProfile</maml:name>
           <maml:description>
             <maml:para>Explicit telemetry assumptions used for category-only Sigma log sources.&#xD;
-Strict is lossless and rejects categories without exact native selectors.</maml:para>
+Strict is lossless and rejects categories without exact native selectors.&#xD;
+WindowsSecurity runs process creation rules on Security event 4688 and rejects rules that need fields the event does not hold.&#xD;
+WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <command:parameterValueGroup>
             <command:parameterValue required="false" variableLength="false">Strict</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">WindowsSecurity</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">WindowsSysmonAndPowerShell</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
@@ -11536,11 +11545,14 @@ Strict is lossless and rejects categories without exact native selectors.</maml:
           <maml:name>TelemetryProfile</maml:name>
           <maml:description>
             <maml:para>Explicit telemetry assumptions used for category-only Sigma log sources.&#xD;
-Strict is lossless and rejects categories without exact native selectors.</maml:para>
+Strict is lossless and rejects categories without exact native selectors.&#xD;
+WindowsSecurity runs process creation rules on Security event 4688 and rejects rules that need fields the event does not hold.&#xD;
+WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <command:parameterValueGroup>
             <command:parameterValue required="false" variableLength="false">Strict</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">WindowsSecurity</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">WindowsSysmonAndPowerShell</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
@@ -11604,11 +11616,14 @@ Strict is lossless and rejects categories without exact native selectors.</maml:
         <maml:name>TelemetryProfile</maml:name>
         <maml:description>
           <maml:para>Explicit telemetry assumptions used for category-only Sigma log sources.&#xD;
-Strict is lossless and rejects categories without exact native selectors.</maml:para>
+Strict is lossless and rejects categories without exact native selectors.&#xD;
+WindowsSecurity runs process creation rules on Security event 4688 and rejects rules that need fields the event does not hold.&#xD;
+WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
         <command:parameterValueGroup>
           <command:parameterValue required="false" variableLength="false">Strict</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">WindowsSecurity</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">WindowsSysmonAndPowerShell</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
@@ -13454,6 +13469,7 @@ Strict is lossless and rejects categories without exact native selectors.</maml:
             <command:parameterValue required="false" variableLength="false">ShutdownPerformance</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">StartupDegradation</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">ShutdownDegradation</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ProcessCreation</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>EventType[]</maml:name>
@@ -13844,6 +13860,7 @@ Strict is lossless and rejects categories without exact native selectors.</maml:
           <command:parameterValue required="false" variableLength="false">ShutdownPerformance</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">StartupDegradation</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">ShutdownDegradation</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ProcessCreation</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>EventType[]</maml:name>
@@ -15095,6 +15112,7 @@ Strict is lossless and rejects categories without exact native selectors.</maml:
             <command:parameterValue required="false" variableLength="false">ShutdownPerformance</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">StartupDegradation</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">ShutdownDegradation</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ProcessCreation</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>EventType[]</maml:name>
@@ -16294,6 +16312,7 @@ Strict is lossless and rejects categories without exact native selectors.</maml:
           <command:parameterValue required="false" variableLength="false">ShutdownPerformance</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">StartupDegradation</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">ShutdownDegradation</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ProcessCreation</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>EventType[]</maml:name>
@@ -16702,6 +16721,7 @@ Strict is lossless and rejects categories without exact native selectors.</maml:
             <command:parameterValue required="false" variableLength="false">ShutdownPerformance</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">StartupDegradation</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">ShutdownDegradation</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ProcessCreation</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>EventType</maml:name>
@@ -17763,6 +17783,7 @@ Strict is lossless and rejects categories without exact native selectors.</maml:
           <command:parameterValue required="false" variableLength="false">ShutdownPerformance</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">StartupDegradation</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">ShutdownDegradation</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ProcessCreation</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>EventType</maml:name>
@@ -20792,6 +20813,7 @@ This is available only with -Type GroupPolicyDirectoryAudit and never performs d
             <command:parameterValue required="false" variableLength="false">ShutdownPerformance</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">StartupDegradation</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">ShutdownDegradation</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ProcessCreation</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>EventType[]</maml:name>
@@ -21316,6 +21338,7 @@ This is available only with -Type GroupPolicyDirectoryAudit and never performs d
             <command:parameterValue required="false" variableLength="false">ShutdownPerformance</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">StartupDegradation</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">ShutdownDegradation</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ProcessCreation</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>EventType[]</maml:name>
@@ -23035,6 +23058,7 @@ This is available only with -Type GroupPolicyDirectoryAudit and never performs d
           <command:parameterValue required="false" variableLength="false">ShutdownPerformance</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">StartupDegradation</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">ShutdownDegradation</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ProcessCreation</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>EventType[]</maml:name>
@@ -24632,6 +24656,7 @@ Omit this parameter to reject reuse when the action delegate is not the same ins
             <command:parameterValue required="false" variableLength="false">ShutdownPerformance</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">StartupDegradation</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">ShutdownDegradation</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ProcessCreation</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>EventType[]</maml:name>
@@ -25385,6 +25410,7 @@ LogName and Path are not included because this watcher targets one LogName.</mam
           <command:parameterValue required="false" variableLength="false">ShutdownPerformance</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">StartupDegradation</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">ShutdownDegradation</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ProcessCreation</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>EventType[]</maml:name>
@@ -26458,6 +26484,7 @@ has not selected a heartbeat-lag policy.</maml:para>
             <command:parameterValue required="false" variableLength="false">ShutdownPerformance</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">StartupDegradation</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">ShutdownDegradation</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ProcessCreation</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>EventType[]</maml:name>
@@ -27024,6 +27051,7 @@ has not selected a heartbeat-lag policy.</maml:para>
           <command:parameterValue required="false" variableLength="false">ShutdownPerformance</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">StartupDegradation</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">ShutdownDegradation</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ProcessCreation</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>EventType[]</maml:name>
@@ -27109,11 +27137,14 @@ has not selected a heartbeat-lag policy.</maml:para>
           <maml:name>TelemetryProfile</maml:name>
           <maml:description>
             <maml:para>Explicit telemetry assumptions used for category-only Sigma log sources.&#xD;
-Strict is lossless and rejects categories without exact native selectors.</maml:para>
+Strict is lossless and rejects categories without exact native selectors.&#xD;
+WindowsSecurity runs process creation rules on Security event 4688 and rejects rules that need fields the event does not hold.&#xD;
+WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <command:parameterValueGroup>
             <command:parameterValue required="false" variableLength="false">Strict</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">WindowsSecurity</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">WindowsSysmonAndPowerShell</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
@@ -27141,11 +27172,14 @@ Strict is lossless and rejects categories without exact native selectors.</maml:
         <maml:name>TelemetryProfile</maml:name>
         <maml:description>
           <maml:para>Explicit telemetry assumptions used for category-only Sigma log sources.&#xD;
-Strict is lossless and rejects categories without exact native selectors.</maml:para>
+Strict is lossless and rejects categories without exact native selectors.&#xD;
+WindowsSecurity runs process creation rules on Security event 4688 and rejects rules that need fields the event does not hold.&#xD;
+WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
         <command:parameterValueGroup>
           <command:parameterValue required="false" variableLength="false">Strict</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">WindowsSecurity</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">WindowsSysmonAndPowerShell</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>

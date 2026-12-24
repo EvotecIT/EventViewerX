@@ -110,6 +110,12 @@ internal sealed class EventReadinessEvidenceProvider : IEventReadinessEvidencePr
         }
         if (string.Equals(
                 requirementKey,
+                "configuration:process-creation-command-line",
+                StringComparison.OrdinalIgnoreCase)) {
+            return ReadLocalProcessCreationCommandLine();
+        }
+        if (string.Equals(
+                requirementKey,
                 "configuration:smb1-access-auditing",
                 StringComparison.OrdinalIgnoreCase)) {
             return ReadLocalSmb1AccessAuditing();
@@ -629,6 +635,39 @@ internal sealed class EventReadinessEvidenceProvider : IEventReadinessEvidencePr
                 "Start the IAS service on the Network Policy Server before monitoring access decisions.",
                 EventReadinessDiagnosticKind.InvalidConfiguration);
     }
+
+    private static EventReadinessConfigurationEvidence ReadLocalProcessCreationCommandLine() {
+        try {
+            using RegistryKey? key = Registry.LocalMachine.OpenSubKey(
+                @"SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System\Audit",
+                writable: false);
+            return CreateProcessCreationCommandLineEvidence(key?.GetValue("ProcessCreationIncludeCmdLine_Enabled"));
+        } catch (UnauthorizedAccessException exception) {
+            return new EventReadinessConfigurationEvidence(
+                EventReadinessStatus.Unknown,
+                "The current identity cannot read the command line auditing policy: " + exception.Message,
+                "Run with an identity allowed to read the local policy registry key.",
+                EventReadinessDiagnosticKind.AccessDenied);
+        } catch (Exception exception) {
+            return new EventReadinessConfigurationEvidence(
+                EventReadinessStatus.Unknown,
+                "The command line auditing policy could not be read: " + exception.Message,
+                "Check 'Include command line in process creation events' in the effective policy.",
+                EventReadinessDiagnosticKind.Error);
+        }
+    }
+
+    internal static EventReadinessConfigurationEvidence CreateProcessCreationCommandLineEvidence(object? value) =>
+        value is int enabled && enabled == 1
+            ? new EventReadinessConfigurationEvidence(
+                EventReadinessStatus.Pass,
+                "Process creation events include the command line.",
+                string.Empty)
+            : new EventReadinessConfigurationEvidence(
+                EventReadinessStatus.Fail,
+                "Process creation events do not include the command line, so rules that read it cannot match.",
+                "Enable 'Include command line in process creation events' under Administrative Templates > System > Audit Process Creation after reviewing who can read the Security log.",
+                value == null ? EventReadinessDiagnosticKind.Missing : EventReadinessDiagnosticKind.InvalidConfiguration);
 
     private static EventReadinessConfigurationEvidence ReadLocalSmb1AccessAuditing() {
         try {

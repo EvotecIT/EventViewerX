@@ -60,6 +60,15 @@ public static class EventRequirementCatalog {
             [EventType.ObjectDeletion] = ObjectDeletionAuditing(),
             [EventType.OSStartupSecurity] = new[] { Audit("security-state-change", "Audit Security State Change", EventAuditOutcome.Success, "Target computer", "audit-security-state-change") },
             [EventType.OSCrashOnAuditFailRecovery] = new[] { Audit("security-state-change", "Audit Security State Change", EventAuditOutcome.Success, "Target computer", "audit-security-state-change") },
+            [EventType.ProcessCreation] = new[] {
+                Audit("process-creation", "Audit Process Creation", EventAuditOutcome.Success, "Target computer", "audit-process-creation", EventRequirementVolume.Medium),
+                Configuration(
+                    "process-creation-command-line",
+                    "Include command line in process creation events",
+                    "Event 4688 leaves the command line empty unless the policy 'Administrative Templates\\System\\Audit Process Creation\\Include command line in process creation events' is enabled. Command lines can contain passwords, so review who can read the Security log first.",
+                    "Target computer",
+                    "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/manage/component-updates/command-line-process-auditing")
+            },
             [EventType.ADGroupPolicyChanges] = DirectoryChanges(),
             [EventType.ADGroupPolicyEdits] = DirectoryChanges(),
             [EventType.ADGroupPolicyLinks] = DirectoryChanges(),
@@ -286,6 +295,7 @@ public static class EventRequirementCatalog {
         "kerberos-service-ticket" => new Guid("0CCE9240-69AE-11D9-BED3-505054503030"),
         "kerberos-authentication" or "kerberos-authentication-failure" => new Guid("0CCE9242-69AE-11D9-BED3-505054503030"),
         "network-policy-server" => new Guid("0CCE9243-69AE-11D9-BED3-505054503030"),
+        "process-creation" => new Guid("0CCE922B-69AE-11D9-BED3-505054503030"),
         "pnp-activity" => new Guid("0CCE9248-69AE-11D9-BED3-505054503030"),
         _ => throw new InvalidOperationException($"No audit subcategory GUID is registered for '{key}'.")
     };
