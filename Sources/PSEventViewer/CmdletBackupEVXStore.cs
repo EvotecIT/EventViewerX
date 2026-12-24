@@ -28,6 +28,7 @@ public sealed class CmdletBackupEVXStore : AsyncPSCmdlet {
     protected override async Task ProcessRecordAsync() {
         string source = SessionState.Path.GetUnresolvedProviderPathFromPSPath(Path);
         string destination = SessionState.Path.GetUnresolvedProviderPathFromPSPath(Destination);
+        new OutputFileGuard().Store("-Path", source).Output("-Destination", destination).Validate();
         EventStoreBackupResult result = await new EventStore(source)
             .BackupAsync(destination, Force, CancelToken).ConfigureAwait(false);
         WriteObject(result, enumerateCollection: false);

@@ -554,6 +554,7 @@ public sealed partial class CmdletGetEVXEvent : AsyncPSCmdlet {
         if (OutputLimitReached) {
             return;
         }
+        ValidateCheckpointFile();
         _checkpointSources = null;
         _managedProviderPatterns =
             Array.Empty<WildcardPattern>();

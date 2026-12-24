@@ -27,6 +27,7 @@ internal static partial class Program {
         try {
             var options = new CliArguments(args);
             ValidateOptions(options);
+            ValidateFilePaths(options);
             return options.Command switch {
                 "query" => await QueryAsync(options).ConfigureAwait(false),
                 "report" => await ReportAsync(options).ConfigureAwait(false),

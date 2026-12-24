@@ -40,7 +40,7 @@ public static class EventLogExporter {
         string destination = ResolveDestination(outputPath);
         string source = FileSystemPathIdentity.GetFullPath(
             query.Path.Trim().Trim('"', '\''));
-        if (FileSystemPathIdentity.Equals(source, destination)) {
+        if (FileSystemPathIdentity.IsSameFile(source, destination)) {
             throw new IOException("The export destination cannot overwrite the source event log.");
         }
         if (format == EventExportFormat.Evtx) {
@@ -651,7 +651,7 @@ public static class EventLogExporter {
             }
             string sourcePath = FileSystemPathIdentity.GetFullPath(
                 source.Source);
-            if (FileSystemPathIdentity.Equals(sourcePath, destination)) {
+            if (FileSystemPathIdentity.IsSameFile(sourcePath, destination)) {
                 throw new IOException(
                     "The export destination cannot overwrite a source event log.");
             }

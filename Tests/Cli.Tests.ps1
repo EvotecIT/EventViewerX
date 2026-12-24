@@ -57,7 +57,7 @@ Describe 'evx portable host' {
             Pop-Location
         }
         $ExitCode | Should -Be 1
-        ($Output -join "`n") | Should -Match 'checkpoint path must be different'
+        ($Output -join "`n") | Should -Match '--checkpoint cannot write to'
         (Get-FileHash -LiteralPath $InputPath -Algorithm SHA256).Hash | Should -Be $OriginalHash
     }
 
@@ -220,7 +220,7 @@ Describe 'evx portable host' {
         }
 
         $ExitCode | Should -Be 1
-        ($Output | Out-String) | Should -Match 'separate from every input'
+        ($Output | Out-String) | Should -Match '--email-html cannot write to'
         (Get-FileHash -LiteralPath $ProfilePath -Algorithm SHA256).Hash | Should -Be $BeforeHash
     }
 
@@ -245,7 +245,7 @@ Describe 'evx portable host' {
         }
 
         $ExitCode | Should -Be 1
-        ($Output | Out-String) | Should -Match 'separate from Mailozaurr profile and secret stores'
+        ($Output | Out-String) | Should -Match '--jsonl cannot write to'
         (Get-FileHash -LiteralPath $ProfilePath -Algorithm SHA256).Hash | Should -Be $BeforeHash
     }
 
@@ -277,7 +277,7 @@ Describe 'evx portable host' {
         }
 
         $ExitCode | Should -Be 1
-        ($Output | Out-String) | Should -Match 'separate from Mailozaurr profile and secret stores'
+        ($Output | Out-String) | Should -Match '--jsonl cannot write to'
         (Get-FileHash -LiteralPath $ProfilePath -Algorithm SHA256).Hash | Should -Be $BeforeHash
     }
 
@@ -303,7 +303,7 @@ Describe 'evx portable host' {
         }
 
         $ExitCode | Should -Be 1
-        ($Output | Out-String) | Should -Match 'separate from Mailozaurr profile and secret stores'
+        ($Output | Out-String) | Should -Match '--jsonl cannot write to'
         (Get-FileHash -LiteralPath $SecretPath -Algorithm SHA256).Hash | Should -Be $BeforeHash
     }
 
@@ -336,7 +336,7 @@ Describe 'evx portable host' {
             $ErrorActionPreference = $PreviousErrorActionPreference
         }
         $ExitCode | Should -Be 1
-        ($Output | Out-String) | Should -Match 'separate from'
+        ($Output | Out-String) | Should -Match 'cannot write to'
         (Get-FileHash -LiteralPath $ProfilePath -Algorithm SHA256).Hash | Should -Be $BeforeHash
     }
 
@@ -355,7 +355,7 @@ Describe 'evx portable host' {
             $ErrorActionPreference = $PreviousErrorActionPreference
         }
         $ExitCode | Should -Be 1
-        ($Output | Out-String) | Should -Match 'separate from query input'
+        ($Output | Out-String) | Should -Match '--summary-file cannot write to'
         (Get-FileHash -LiteralPath $InputPath -Algorithm SHA256).Hash | Should -Be $BeforeHash
     }
 
@@ -462,7 +462,7 @@ Describe 'evx portable host' {
         }
 
         $ExitCode | Should -Be 1
-        ($Output | Out-String) | Should -Match 'separate from every input'
+        ($Output | Out-String) | Should -Match '--email-html cannot write to'
         (Get-FileHash -LiteralPath $SecretPath -Algorithm SHA256).Hash | Should -Be $BeforeHash
     }
 

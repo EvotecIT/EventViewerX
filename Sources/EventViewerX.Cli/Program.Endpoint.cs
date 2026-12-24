@@ -17,10 +17,6 @@ internal static partial class Program {
         string? checkpointPath = options.Get("checkpoint");
         if (checkpointPath != null) {
             checkpointPath = System.IO.Path.GetFullPath(checkpointPath);
-            StringComparison comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
-            if (string.Equals(ComparisonPath(inputPath), ComparisonPath(checkpointPath), comparison)) {
-                throw new ArgumentException("The checkpoint path must be different from the diagnostic input path.");
-            }
         }
         if (checkpointPath != null && File.Exists(checkpointPath)) {
             if (new FileInfo(checkpointPath).Length > 64 * 1024) { throw new InvalidDataException("Checkpoint exceeds 64 KiB."); }

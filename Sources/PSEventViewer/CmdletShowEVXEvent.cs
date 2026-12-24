@@ -264,6 +264,17 @@ public sealed class CmdletShowEVXEvent : AsyncPSCmdlet {
     /// <inheritdoc />
     protected override async Task EndProcessingAsync() {
         ValidateContextAuthorizationSelection();
+        object? definitionInput = Definition is PSObject wrapped ? wrapped.BaseObject : Definition;
+        new OutputFileGuard()
+            .Input("-Path", Path)
+            .Input("-Definition", definitionInput is string definitionFile && File.Exists(definitionFile) ? definitionFile : null)
+            .Store("-FromStore", FromStore)
+            .Store("-ContextStorePath", ContextStorePath)
+            .Store("-StorePath", StorePath)
+            .Output("-HtmlPath", HtmlPath)
+            .Output("-ExcelPath", ExcelPath)
+            .CsvOutput("-CsvPath", CsvPath)
+            .Validate();
         if (Privacy == null && PseudonymizationKey != null) {
             throw new PSArgumentException("PseudonymizationKey requires a Privacy policy.");
         }

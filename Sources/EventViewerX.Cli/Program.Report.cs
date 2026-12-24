@@ -9,8 +9,8 @@ internal static partial class Program {
     private static async Task<int> ReportAsync(CliArguments options) {
         ValidateQuerySource(options, allowSummary: true);
         ValidateOccurrenceOptions(options);
-        ValidateQuerySummaryPath(options);
-        ValidateReportOutputPaths(options);
+        ValidateQuerySummary(options);
+        ValidateReportOutputs(options);
         string? mailProfileId = options.Get("mail-profile");
         if (mailProfileId == null &&
             (options.Has("mail-profile-store") || options.Has("mail-to") || options.Has("mail-dry-run"))) {

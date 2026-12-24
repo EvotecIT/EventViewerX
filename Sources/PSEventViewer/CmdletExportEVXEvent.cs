@@ -239,6 +239,10 @@ public sealed class CmdletExportEVXEvent : PSCmdlet {
             throw new PSArgumentException(
                 "ArchiveResources is only valid with Format Evtx.");
         }
+        new OutputFileGuard()
+            .Input("-Path", ParameterSetName == "Path" ? ResolvePaths() : null)
+            .Output("-OutputPath", OutputPath)
+            .Validate();
         string source = ParameterSetName switch {
             "Channel" => string.IsNullOrWhiteSpace(MachineName)
                 ? string.Join(", ", LogName)

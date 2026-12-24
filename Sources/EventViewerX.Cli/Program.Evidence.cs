@@ -39,37 +39,12 @@ internal static partial class Program {
         }
     }
 
-    private static void ValidateReportOutputPaths(CliArguments options) {
-        StringComparer comparer = OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
-        var inputs = new HashSet<string>(options.GetMany("path").Select(ComparisonPath), comparer);
-        foreach (string name in new[] { "store", "write-store", "context-store", "definition", "mail-profile-store", "privacy-key-file" }) {
-            if (options.Get(name) is string path) { inputs.Add(ComparisonPath(path)); }
-        }
-        if (options.Get("mail-profile") != null) {
-            foreach (string storePath in EventNotificationMailDelivery.ResolveStorePaths(options.Get("mail-profile-store"))) {
-                inputs.Add(ComparisonPath(storePath));
-            }
-        }
-        if (options.Get("where") is string predicate && File.Exists(predicate)) { inputs.Add(ComparisonPath(predicate)); }
-        var outputs = new HashSet<string>(comparer);
-        bool hasReportOutput = false;
-        foreach (string name in new[] { "html", "excel", "csv", "email-html", "bundle", "summary-file" }) {
-            if (options.Get(name) is not string path) { continue; }
-            Add(path);
-            if (name != "summary-file") { hasReportOutput = true; }
-            if (name == "email-html") { Add(Path.ChangeExtension(path, ".txt")); }
-            if (name == "csv" && Path.GetExtension(path).Equals(".csv", StringComparison.OrdinalIgnoreCase)) { Add(path + ".metadata.json"); }
-        }
+    private static void ValidateReportOutputs(CliArguments options) {
+        bool hasReportOutput = new[] { "html", "excel", "csv", "email-html", "bundle" }.Any(options.Has);
         if (!hasReportOutput && !options.Has("mail-profile")) { throw new ArgumentException("report requires a rendered output, --bundle, or --mail-profile."); }
         if (options.Has("bundle-max-bytes") && !options.Has("bundle")) { throw new ArgumentException("--bundle-max-bytes requires --bundle."); }
         if (options.Get("bundle") is string bundle && File.Exists(Path.GetFullPath(bundle))) {
             throw new ArgumentException("The evidence bundle already exists; choose a new destination.");
-        }
-        void Add(string path) {
-            string full = ComparisonPath(path);
-            if (inputs.Contains(full) || !outputs.Add(full)) {
-                throw new ArgumentException("Report outputs and sidecars must be separate from every input, key, history file and other output.");
-            }
         }
     }
 

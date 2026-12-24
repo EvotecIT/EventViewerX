@@ -71,6 +71,17 @@ public sealed class CmdletNewEVXProviderPackage : PSCmdlet {
         string outputPath =
             SessionState.Path.GetUnresolvedProviderPathFromPSPath(
                 OutputPath);
+        string definitionPath = ParameterSetName == "DefinitionPath"
+            ? SessionState.Path.GetUnresolvedProviderPathFromPSPath(DefinitionPath)
+            : string.Empty;
+        string baselinePath = string.IsNullOrWhiteSpace(BaselinePath)
+            ? string.Empty
+            : SessionState.Path.GetUnresolvedProviderPathFromPSPath(BaselinePath);
+        new OutputFileGuard()
+            .Input("-DefinitionPath", definitionPath)
+            .Input("-BaselinePath", baselinePath)
+            .Output("-OutputPath", outputPath)
+            .Validate();
         if (!ShouldProcess(
                 outputPath,
                 "Compile custom event provider package")) {
@@ -79,9 +90,7 @@ public sealed class CmdletNewEVXProviderPackage : PSCmdlet {
         try {
             EventProviderDefinition definition =
                 ParameterSetName == "DefinitionPath"
-                    ? EventProviderDefinitionJson.Load(
-                        SessionState.Path.GetUnresolvedProviderPathFromPSPath(
-                            DefinitionPath))
+                    ? EventProviderDefinitionJson.Load(definitionPath)
                     : PowerShellEventProviderDefinitionAdapter.Convert(
                         Definition);
             X509Certificate2? certificate =
@@ -93,12 +102,7 @@ public sealed class CmdletNewEVXProviderPackage : PSCmdlet {
                     definition,
                     outputPath,
                     new EventProviderPackageBuildOptions {
-                        BaselinePath =
-                            string.IsNullOrWhiteSpace(BaselinePath)
-                                ? string.Empty
-                                : SessionState.Path
-                                    .GetUnresolvedProviderPathFromPSPath(
-                                        BaselinePath),
+                        BaselinePath = baselinePath,
                         Overwrite = Force.IsPresent,
                         SigningCertificate = certificate
                     }));

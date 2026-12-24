@@ -37,6 +37,7 @@ public sealed partial class CmdletGetEVXEvent {
         var internalLogger = new InternalLogger(false);
         var internalLoggerPowerShell = new InternalLoggerPowerShell(internalLogger, this.WriteVerbose, this.WriteWarning, this.WriteDebug, this.WriteError, this.WriteProgress, this.WriteInformation);
         SetEventViewerLogger(internalLogger);
+        ValidateCheckpointFile();
         if (!string.IsNullOrWhiteSpace(RecordIdFile)) {
             EventCheckpointSnapshot checkpointSnapshot = EventCheckpointStore.Load(RecordIdFile!);
             _recordMap = checkpointSnapshot.Records.ToDictionary(
@@ -51,6 +52,18 @@ public sealed partial class CmdletGetEVXEvent {
             }
         }
         return Task.CompletedTask;
+    }
+
+    private void ValidateCheckpointFile() {
+        if (!UsesCheckpoint) {
+            return;
+        }
+        object? definition = Definition is PSObject wrapper ? wrapper.BaseObject : Definition;
+        new OutputFileGuard()
+            .Input("-Path", Path.Length == 0 ? null : ExpandFilePaths(Path, nameof(Path)).ToArray())
+            .Input("-Definition", definition as string)
+            .Store("-RecordIdFile", RecordIdFile)
+            .Validate();
     }
 
     private void InitializeCheckpointKey(EventPredicate? typedPredicate) {

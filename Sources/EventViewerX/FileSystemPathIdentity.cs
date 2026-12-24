@@ -4,7 +4,7 @@ using System.Runtime.InteropServices;
 namespace EventViewerX;
 
 /// <summary>Applies the containing filesystem's path identity rules to canonical full paths.</summary>
-internal static class FileSystemPathIdentity {
+internal static partial class FileSystemPathIdentity {
     internal const string WindowsExtendedLengthPrefix = @"\\?\";
 
     private static readonly ConcurrentDictionary<string, bool> CaseSensitivityByDirectory =
