@@ -678,8 +678,33 @@ $result | Select-Object Success, NativeStatus, PayloadCount, Definition
 
 `Write-EVXEvent` resolves an exact provider event/version, rejects ambiguous
 versions, validates payload count and types, enforces native ETW size limits,
-and owns `EventRegister`, `EventWrite`, and `EventUnregister`. Windows still
-decides whether a provider's target channel is enabled.
+and owns the native provider registration. Add `-ActivityId` and
+`-RelatedActivityId` to correlate the events of one operation; `Get-EVXEvent`
+returns both.
+
+Windows reports success for a manifest event even when its channel is disabled
+and nothing records it. `HasListener` is then `False`, and `Write-EVXEvent`
+shows a warning.
+
+### Which way should I write?
+
+| You want | Use | Time per event |
+| --- | --- | ---: |
+| Named, typed fields that people can filter on | [Your own provider](#custom-providers-without-sdk-work-on-target-machines) and `Write-EVXEvent -Data` | 491 µs |
+| Many of those events | Pipe the hashtables to one `Write-EVXEvent`, or keep a `ResolvedManifestEventWriter` open in C# | 4.7 µs, C# 2 µs |
+| A text message in a classic log such as Application | `Write-EVXEvent -LogName` | 279 µs |
+| Many text messages | Pipe them to one `Write-EVXEvent`, or keep a `ClassicEventWriter` open in C# | 39 µs, C# 32 µs |
+
+For comparison, `New-WinEvent` took 7,391 µs per event, and `Write-EventLog` in
+Windows PowerShell 5.1 took 418 µs. The other numbers are from PowerShell 7 and
+.NET 8; the [event writing benchmark](Benchmarks/EventWriting/README.md) has
+all of them.
+
+```powershell
+# One connection for all lines. Objects with Message, Id and EntryType also work.
+Get-Content .\import.log |
+    Write-EVXEvent -LogName Application -ProviderName Contoso-App -Id 1000
+```
 
 ## Custom providers without SDK work on target machines
 
