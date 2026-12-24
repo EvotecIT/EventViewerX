@@ -181,19 +181,21 @@ public sealed partial class EventDetectionPlan {
 
     /// <summary>
     /// Returns whether an observation can change an evaluation, apart from being counted. A rule that fails counts
-    /// as well, because the evaluation reports the failure.
+    /// as well, because the evaluation reports the failure. It is added to <paramref name="failedRules"/> and not run
+    /// again here, because a failure can be a slow regular expression.
     /// </summary>
-    internal bool CanUse(EventObservation observation, int maximumCandidateRules) {
+    internal bool CanUse(EventObservation observation, int maximumCandidateRules, HashSet<CompiledRule> failedRules) {
         CompiledRule[] candidates = GetCandidates(observation);
         if (candidates.Length > maximumCandidateRules) {
             return true;
         }
         foreach (CompiledRule rule in candidates) {
             try {
-                if (rule.Matches(observation) && !rule.IsSuppressed(observation)) {
+                if (failedRules.Contains(rule) || rule.Matches(observation) && !rule.IsSuppressed(observation)) {
                     return true;
                 }
             } catch (Exception exception) when (exception is not OutOfMemoryException and not StackOverflowException) {
+                failedRules.Add(rule);
                 return true;
             }
         }

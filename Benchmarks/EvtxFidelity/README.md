@@ -176,7 +176,7 @@ of names, a prefix with an exclusion). All three found the same 8,440 matches:
 It still needs more processor time and memory than the other two. It keeps the matching
 events until every file is read, because rules that combine events need them in time
 order, and each finding carries its evidence. `--maximum-observations` limits how many
-events are evaluated. Traces and reports list every event, so they still keep all of them.
+events are evaluated. Traces and reports list every evaluated event, so they keep all of those.
 
 The portability tests compare every element, attribute, and value of the retained
 fixtures with the XML that Windows returns. They also cover damaged headers,
