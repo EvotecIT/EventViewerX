@@ -48,12 +48,13 @@ internal static class EventLogQuerySnapshot {
 
     internal static EventLogFileQuery Copy(
         EventLogFileQuery source,
-        long outerLimit = 0) {
+        long outerLimit = 0,
+        string? path = null) {
 
         if (source == null) {
             throw new ArgumentNullException(nameof(source));
         }
-        return new EventLogFileQuery(source.Path) {
+        return new EventLogFileQuery(path ?? source.Path) {
             XPath = source.XPath,
             Oldest = source.Oldest,
             ReadMode = source.ReadMode,

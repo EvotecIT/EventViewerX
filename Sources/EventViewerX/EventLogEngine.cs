@@ -292,7 +292,7 @@ public static partial class EventLogEngine {
         EventLogFileQuery query,
         CancellationToken cancellationToken) {
 
-        string path = PrepareSavedFileQuery(query);
+        query = PrepareSavedFileQuery(query);
         long returned = 0;
         foreach (SavedEventRecord record in query.SavedEventReader!.Read(
                      query,
@@ -302,7 +302,7 @@ public static partial class EventLogEngine {
             if (record == null) {
                 throw new InvalidDataException("A saved-event reader returned a null record.");
             }
-            yield return record.ToEventObject(path, query.ReadMode);
+            yield return record.ToEventObject(query.Path, query.ReadMode);
             returned++;
             if (query.MaxEvents > 0 && returned >= query.MaxEvents) {
                 yield break;
@@ -310,8 +310,8 @@ public static partial class EventLogEngine {
         }
     }
 
-    /// <summary>Checks a query for its saved-event reader and returns the full path of the file.</summary>
-    private static string PrepareSavedFileQuery(EventLogFileQuery query) {
+    /// <summary>Checks a query and returns the one for its saved-event reader, which names the checked file by its full path.</summary>
+    private static EventLogFileQuery PrepareSavedFileQuery(EventLogFileQuery query) {
         EventReadModeValidation.EnsureDefined(query.ReadMode, nameof(query));
         if (query.MaxEvents < 0) {
             throw new ArgumentOutOfRangeException(nameof(query), "Maximum events must be greater than or equal to zero.");
@@ -324,8 +324,9 @@ public static partial class EventLogEngine {
         string path = FileSystemPathIdentity.GetFullPath(
             query.Path.Trim().Trim('"', '\''));
         EnsureFileReadable(path);
-        query.IsEngineRead = true;
-        return path;
+        EventLogFileQuery prepared = EventLogQuerySnapshot.Copy(query, path: path);
+        prepared.IsEngineRead = true;
+        return prepared;
     }
 
     /// <summary>
@@ -340,9 +341,8 @@ public static partial class EventLogEngine {
         if (!query.Oldest || query.SavedEventReader is not ISavedEventXmlReader reader) {
             return null;
         }
-        EventLogFileQuery snapshot = EventLogQuerySnapshot.Copy(query);
-        PrepareSavedFileQuery(snapshot);
-        return reader.CopyXml(snapshot, destination, snapshot.SavedEventDiagnosticHandler, cancellationToken);
+        EventLogFileQuery prepared = PrepareSavedFileQuery(query);
+        return reader.CopyXml(prepared, destination, prepared.SavedEventDiagnosticHandler, cancellationToken);
     }
 
     internal static IEnumerable<string> ReadFileXml(

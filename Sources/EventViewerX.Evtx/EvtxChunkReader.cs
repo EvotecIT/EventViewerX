@@ -247,7 +247,8 @@ internal sealed class EvtxChunkReader {
             if (!TryRender(source, out bool? isMatch)) {
                 return false;
             }
-            if (isMatch == null || !int.TryParse(
+            // An event needs a number and a time. The record holds a usable time in all but damaged files.
+            if (isMatch == null || source.WrittenUtc == null || !int.TryParse(
                     _renderer.Projector.ReadEventId(),
                     System.Globalization.NumberStyles.Integer,
                     System.Globalization.CultureInfo.InvariantCulture,

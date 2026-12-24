@@ -20,7 +20,7 @@ public sealed class TestSavedEventXmlExport {
         string output = source + ".xml";
         File.WriteAllBytes(source, file.ToArray());
         try {
-            EventLogFileQuery query = new(source) {
+            EventLogFileQuery query = new($"\"{source}\"") {
                 Oldest = oldest, MaxEvents = maxEvents, ReadMode = EventReadMode.RawXml, SavedEventReader = new EvtxSavedEventReader()
             };
             string[] events = EventLogEngine.ReadFile(query).Select(static item => item.XMLData).ToArray();
