@@ -216,9 +216,15 @@ public sealed class EvtxSavedEventReader : ISavedEventReader {
         var signature = new byte[8];
         int emptyChunks = 0;
         long? firstEmptyOffset = null;
-        for (int index = 0; index < chunkCount; index++) {
+        // Records are read from every region of the file, so regions beyond the declared count are checked too.
+        long regions = Math.Max(chunkCount, EvtxContainer.CountChunks(stream));
+        for (long index = 0; index < regions; index++) {
+            bool declared = index < chunkCount;
             long offset = firstChunkOffset + index * chunkSize;
             if (offset + signature.Length > stream.Length) {
+                if (!declared) {
+                    break; // The incomplete final region is already reported.
+                }
                 diagnosticHandler?.Invoke(new SavedEventReadDiagnostic {
                     Code = "EVXEVTX002",
                     Severity = SavedEventReadDiagnosticSeverity.Error,
@@ -231,8 +237,10 @@ public sealed class EvtxSavedEventReader : ISavedEventReader {
             stream.Position = offset;
             int read = stream.Read(signature, 0, signature.Length);
             if (read == signature.Length && signature.All(static value => value == 0)) {
-                emptyChunks++;
-                firstEmptyOffset ??= offset;
+                if (declared) {
+                    emptyChunks++;
+                    firstEmptyOffset ??= offset;
+                }
                 continue;
             }
             if (read != signature.Length || BitConverter.ToInt64(signature, 0) != EvtxContainer.ChunkSignature) {

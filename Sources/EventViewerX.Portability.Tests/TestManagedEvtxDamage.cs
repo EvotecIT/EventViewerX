@@ -66,6 +66,26 @@ public sealed class TestManagedEvtxDamage {
         Assert.Equal(reported ? ["EVXEVTX202"] : [], diagnostics.Select(static item => item.Code));
     }
 
+    [Theory]
+    [InlineData(false, new[] { "EVXEVTX003" })]
+    [InlineData(true, new string[0])]
+    public void RegionBeyondTheDeclaredCountIsReportedUnlessUnused(bool unused, string[] expected) {
+        byte[] bytes = CreateTwoChunks();
+        bytes[42] = 1; // declared chunk count
+        BitConverter.GetBytes(EvtxChecksum.Compute(bytes, 0, 120)).CopyTo(bytes, 124);
+        if (unused) {
+            Array.Clear(bytes, SecondChunk, 65536);
+        } else {
+            bytes[SecondChunk] = 0;
+        }
+        var diagnostics = new List<SavedEventReadDiagnostic>();
+
+        SavedEventRecord[] records = TemporaryEvtx.Read(bytes, diagnostics.Add);
+
+        Assert.Equal([1L, 2L], records.Select(static record => record.RecordId!.Value));
+        Assert.Equal(expected, diagnostics.Select(static item => item.Code));
+    }
+
     [Fact]
     public void InvalidChunkSignatureDoesNotHideTheOtherChunk() {
         byte[] bytes = CreateTwoChunks();
