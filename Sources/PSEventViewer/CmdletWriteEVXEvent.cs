@@ -157,7 +157,7 @@ public sealed class CmdletWriteEVXEvent : PSCmdlet, IDisposable {
     public IDictionary Data { get; set; } = null!;
 
     /// <summary>
-    /// <para>Activity identifier stored with a manifest event. When omitted, Windows uses the current thread's activity, which PowerShell sets for each pipeline.</para>
+    /// <para>Activity identifier stored with a manifest event. When omitted, Windows uses the calling thread's current activity.</para>
     /// </summary>
     [Parameter(ParameterSetName = "ByIdPayload")]
     [Parameter(ParameterSetName = "ByIdData")]
