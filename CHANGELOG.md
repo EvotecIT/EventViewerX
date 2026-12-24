@@ -13,6 +13,9 @@
 - Explain more sign-in failure codes, read the calling process of group membership lookups, and keep the requested period in Group Policy audit reports.
 - Read the old and new location of moved users, computers, groups, OUs and other objects in every Windows language, not only English.
 - Read changes to universal security groups (event 4755) in `ADGroupChange`. Collector subscriptions built from it now request this event too. Update scheduled `evx` collectors before you apply the new subscription: an older one skips these events and doesn't go back for them.
+- `New-EVXLog` and `ClassicEventLogManager.EnsureLog` now apply the maximum size and overflow behavior to the Event Log service, on new and existing logs. Before, they changed only the registry, so a log stayed at its old size, usually 1 MB, and lost older events until the service restarted. Run the command again on affected logs.
+- `-OverflowAction DoNotOverwrite` no longer fails. `OverwriteOlder` now takes effect at once instead of after a restart: Windows no longer overwrites events by age, so a full log refuses new events until it is cleared. Logs with automatic backup keep it with either action.
+- Classic log state reports the size and overflow behavior the service uses. Sizes below 1028 KB are reported as 1028, the smallest size Windows uses.
 - **Breaking:** remove `EventReportHtmlOptions`, `Show-EVXEvent -DrawerPlacement` and `evx report --drawer-placement`. Details now open in a drawer at the side on every screen.
 - **Breaking:** `EventReportEmailRenderer.RenderAsync` takes `maximumProblems` (3) instead of `maximumRows`, and `evx report --email-rows` is now `--email-problems`.
 - Sigma rules are now read with OfficeIMO.Yaml instead of YamlDotNet, and checked against the Sigma schemas without JsonSchema.Net. Rule IDs and source hashes stay the same. YAML nested deeper than 64 levels returns `EVXSIGMA001` instead of throwing.

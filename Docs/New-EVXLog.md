@@ -32,10 +32,10 @@ Creates a new log and provider for application events.
 
 ### EXAMPLE 2
 ```powershell
-New-EVXLog -LogName MyApp -MaximumKilobytes 102400 -OverflowAction OverwriteOlder -RetentionDays 30
+New-EVXLog -LogName MyApp -MaximumKilobytes 102400 -OverflowAction OverwriteAsNeeded
 ```
 
-Limits the log to ~100 MB and retains events for 30 days.
+Limits the log to 100 MB and overwrites the oldest events when it is full.
 
 ### EXAMPLE 3
 ```powershell
@@ -63,7 +63,8 @@ Accept wildcard characters: False
 ```
 
 ### -MachineName
-Target machine on which to create the log.
+Target machine on which to create the log. You need access to its registry and to its Event Log service, even for
+an existing log.
 
 ```yaml
 Type: String
@@ -79,7 +80,7 @@ Accept wildcard characters: False
 ```
 
 ### -MaximumKilobytes
-Maximum log size in kilobytes.
+Maximum log size in kilobytes. The Event Log service raises anything below 1028 KB to that size.
 
 ```yaml
 Type: Int64
@@ -95,7 +96,8 @@ Accept wildcard characters: False
 ```
 
 ### -OverflowAction
-Overflow behavior when the log is full.
+Overflow behavior when the log is full. Windows no longer overwrites events by age: with OverwriteOlder and
+DoNotOverwrite a full log refuses new events until it is cleared, unless automatic backup is on for that log.
 
 ```yaml
 Type: OverflowAction
@@ -127,7 +129,8 @@ Accept wildcard characters: False
 ```
 
 ### -RetentionDays
-Minimum days to retain events when using OverwriteOlder policy.
+Minimum days to retain events when using OverwriteOlder policy. Windows stores the value but does not use it to
+overwrite older events.
 
 ```yaml
 Type: Int32

@@ -18,9 +18,9 @@ public sealed class ClassicLogState {
     public string? SourceRegisteredLogName { get; set; }
     /// <summary>Display name of the classic log when available.</summary>
     public string? LogDisplayName { get; set; }
-    /// <summary>Configured maximum size in kilobytes when available.</summary>
+    /// <summary>Maximum size in kilobytes the Event Log service uses, when available.</summary>
     public int? MaximumKilobytes { get; set; }
-    /// <summary>Canonical overflow action name when available.</summary>
+    /// <summary>Canonical name of the overflow action the Event Log service uses, when available.</summary>
     public string? OverflowActionName { get; set; }
     /// <summary>Minimum retention in days when available.</summary>
     public int? MinimumRetentionDays { get; set; }

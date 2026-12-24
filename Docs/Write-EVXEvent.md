@@ -8,7 +8,7 @@ schema: 2.0.0
 ## SYNOPSIS
 Writes classic Event Log entries or registered manifest/ETW events.
 
-The Classic parameter set writes through a registered classic source. Manifest parameter sets resolve the registered event schema, validate native values, and write positional, named, or typed payloads. Both accept pipeline input and reuse one connection for all piped events.
+The Classic parameter set writes through a registered classic source. Manifest parameter sets resolve the registered event schema, validate native values, and write positional, named, or typed payloads. Classic messages and -Data values can be piped, and all piped events reuse one connection.
 
 ## SYNTAX
 ### ByIdPayload (Default)

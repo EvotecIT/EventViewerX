@@ -61,9 +61,6 @@ try {
             MaximumKilobytes = 131072
             OverflowAction   = [Diagnostics.OverflowAction]::OverwriteAsNeeded
         })
-    # The service opens a new classic log with a limit of 1 MB, which a burst would overwrite.
-    wevtutil.exe set-log $logName /maxsize:134217728
-    if ($LASTEXITCODE -ne 0) { throw "Setting the size of '$logName' failed." }
     $null = New-EVXProviderPackage -OutputPath $packagePath -Confirm:$false -Definition @{
         ProviderName = $providerName
         ProviderGuid = [guid]::NewGuid()

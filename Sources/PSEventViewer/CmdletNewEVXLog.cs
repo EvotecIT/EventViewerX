@@ -16,8 +16,8 @@ namespace PSEventViewer;
 /// </example>
 /// <example>
 ///   <summary>Set size and overwrite policy</summary>
-///   <code>New-EVXLog -LogName MyApp -MaximumKilobytes 102400 -OverflowAction OverwriteOlder -RetentionDays 30</code>
-///   <para>Limits the log to ~100 MB and retains events for 30 days.</para>
+///   <code>New-EVXLog -LogName MyApp -MaximumKilobytes 102400 -OverflowAction OverwriteAsNeeded</code>
+///   <para>Limits the log to 100 MB and overwrites the oldest events when it is full.</para>
 /// </example>
 /// <example>
 ///   <summary>Create log on remote server</summary>
@@ -41,26 +41,29 @@ public sealed class CmdletNewEVXLog : AsyncPSCmdlet {
     public string ProviderName { get; set; } = string.Empty;
 
     /// <summary>
-    /// Target machine on which to create the log.
+    /// Target machine on which to create the log. You need access to its registry and to its Event Log service, even for
+    /// an existing log.
     /// </summary>
     [Alias("ComputerName", "ServerName")]
     [Parameter]
     public string? MachineName { get; set; }
 
     /// <summary>
-    /// Maximum log size in kilobytes.
+    /// Maximum log size in kilobytes. The Event Log service raises anything below 1028 KB to that size.
     /// </summary>
     [Parameter]
     public long? MaximumKilobytes { get; set; }
 
     /// <summary>
-    /// Overflow behavior when the log is full.
+    /// Overflow behavior when the log is full. Windows no longer overwrites events by age: with OverwriteOlder and
+    /// DoNotOverwrite a full log refuses new events until it is cleared, unless automatic backup is on for that log.
     /// </summary>
     [Parameter]
     public OverflowAction? OverflowAction { get; set; }
 
     /// <summary>
-    /// Minimum days to retain events when using OverwriteOlder policy.
+    /// Minimum days to retain events when using OverwriteOlder policy. Windows stores the value but does not use it to
+    /// overwrite older events.
     /// </summary>
     [Parameter]
     public int? RetentionDays { get; set; }
