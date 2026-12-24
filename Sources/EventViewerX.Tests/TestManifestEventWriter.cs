@@ -380,6 +380,37 @@ public sealed class TestManifestEventWriter {
         Assert.Equal(16, channelId);
     }
 
+    [Fact]
+    public void ReportsAnAcceptedEventThatNobodyCollects() {
+        if (!OperatingSystem.IsWindows()) return;
+        // A random provider ID has no channel and no trace session.
+        ManifestEventDefinition definition = CreateDefinition(
+            Field("Name", "win:UnicodeString"));
+
+        ManifestEventWriteResult result = ManifestEventWriter.Write(
+            definition,
+            new object?[] { "value" },
+            Guid.NewGuid(),
+            Guid.NewGuid());
+
+        Assert.True(result.Success);
+        Assert.False(result.HasListener);
+    }
+
+    [Fact]
+    public void TreatsADictionaryPassedToTheTypedOverloadAsNamedValues() {
+        // Overload resolution selects the generic overload for this declared type.
+        var values = new Dictionary<string, object?> {
+            ["ComputerName"] = "SERVER01"
+        };
+
+        IReadOnlyDictionary<string, object?> read =
+            ResolvedManifestEventWriter.ReadValues(values);
+
+        Assert.Equal("SERVER01", Assert.Single(read).Value);
+        Assert.Equal("ComputerName", Assert.Single(read).Key);
+    }
+
     private static byte[] Read(
         WindowsManifestEventProvider.EventDataDescriptor descriptor) {
 
@@ -449,12 +480,16 @@ public sealed class TestManifestEventWriter {
 
         internal int CallCount { get; private set; }
 
-        public uint Write(
+        public ManifestEventNativeResult Write(
             ManifestEventDefinition definition,
-            IReadOnlyList<object?> payload) {
+            IReadOnlyList<object?> payload,
+            Guid? activityId,
+            Guid? relatedActivityId) {
 
             CallCount++;
-            return _status;
+            return new ManifestEventNativeResult(
+                _status,
+                hasListener: true);
         }
     }
 }
