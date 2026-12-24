@@ -94,6 +94,15 @@ public sealed class TestOutputFileGuard : IDisposable {
         }
     }
 
+    [Fact]
+    public void AnInputOnAMissingShareDoesNotStopTheOtherInputs() {
+        if (!OperatingSystem.IsWindows()) { return; }
+        OutputFileGuard Inputs() => new OutputFileGuard().Input("--path", @"\\localhost\evx-missing-share\events.evtx", Existing);
+
+        Inputs().Output("--html", Path.Combine(_folder, "new.html")).Validate();
+        Assert.Throws<ArgumentException>(() => Inputs().Output("--html", Existing).Validate());
+    }
+
     /// <summary>Returns another name for the file, or nothing where this system has none.</summary>
     private string? Respell(string path, string spelling) {
         string name = Path.GetFileName(path);

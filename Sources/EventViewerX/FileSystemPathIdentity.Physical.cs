@@ -37,16 +37,22 @@ internal static partial class FileSystemPathIdentity {
         return "path:" + GetIdentity(fullPath);
     }
 
-    /// <summary>Returns false for a missing entry. Denied access is an error, since the file may have another name.</summary>
+    /// <summary>Returns false for a missing entry. Every other failure is an error, since the file may have another name.</summary>
     private static bool TryGetAttributes(string path, out FileAttributes attributes) {
         try {
             attributes = File.GetAttributes(path);
             return true;
-        } catch (Exception exception) when (exception is IOException or NotSupportedException) {
+        } catch (Exception exception) when (IsMissing(exception)) {
             attributes = default;
             return false;
         }
     }
+
+    private static bool IsMissing(Exception exception) =>
+        exception is FileNotFoundException or DirectoryNotFoundException or DriveNotFoundException or NotSupportedException ||
+        // An offline drive or share holds nothing to overwrite. The reader reports it, and other inputs can still be read.
+        exception is IOException && RuntimeInformation.IsOSPlatform(OSPlatform.Windows) &&
+        (exception.HResult & 0xFFFF) is 15 or 21 or 53 or 67 or 1231;
 
     /// <summary>Returns the target, also when it does not exist: writing to the link would create it.</summary>
     private static string? ResolveLink(string path, FileAttributes attributes) {
