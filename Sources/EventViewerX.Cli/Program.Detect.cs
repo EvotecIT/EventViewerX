@@ -182,7 +182,7 @@ internal static partial class Program {
             int[] requestedEventIds = ParseInts(options.GetMany("event-id")) ?? Array.Empty<int>();
             int[] explicitEventIds = requestedEventIds.Length > 0
                 ? requestedEventIds
-                : GetRequiredEventIds(plan);
+                : GetEventIdQueryScope(plan);
             string[] providers = options.GetMany("provider");
             var filter = new EventFilter {
                 EventIds = explicitEventIds.Length == 0 ? null : explicitEventIds,
@@ -484,6 +484,16 @@ internal static partial class Program {
             observedEventTypes: successfulTypes,
             failures: sourceFailures);
     }
+
+    // An empty result reads every event. One rule without an event ID needs that, whatever the others name.
+    private static int[] GetEventIdQueryScope(EventDetectionPlan plan) =>
+        plan.Rules.Any(static rule =>
+            rule.EventIds.Count == 0 &&
+            rule.EventTypes.Count == 0 &&
+            (rule.Steps.Count == 0 || rule.Steps.Any(static step =>
+                step.EventIds.Count == 0 && step.EventTypes.Count == 0)))
+            ? Array.Empty<int>()
+            : GetRequiredEventIds(plan);
 
     private static int[] GetRequiredEventIds(EventDetectionPlan plan) {
         EventType[] eventTypes = plan.RequiredEventTypes.ToArray();

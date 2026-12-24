@@ -601,6 +601,39 @@ level: medium
         $LASTEXITCODE | Should -Be 2
     }
 
+    It 'reads every event when one of the rules names no event ID' {
+        $AnyEventPath = Join-Path $TestDrive 'any-event.yml'
+        $OneEventPath = Join-Path $TestDrive 'one-event.yml'
+        @'
+title: Service control manager activity
+id: 71717171-7171-4171-8171-717171717171
+logsource:
+  product: windows
+  service: system
+detection:
+  selection:
+    Provider_Name: Service Control Manager
+  condition: selection
+'@ | Set-Content -LiteralPath $AnyEventPath -Encoding UTF8
+        @'
+title: Service installed
+id: 72727272-7272-4272-8272-727272727272
+logsource:
+  product: windows
+  service: system
+detection:
+  selection:
+    EventID: 7045
+  condition: selection
+'@ | Set-Content -LiteralPath $OneEventPath -Encoding UTF8
+
+        $Output = & $script:CliPath detect --path $script:FixturePath `
+            --sigma $AnyEventPath --sigma $OneEventPath
+
+        $LASTEXITCODE | Should -Be 0
+        [string] $Output | Should -Match '71717171-7171-4171-8171-717171717171'
+    }
+
     It 'marks typed detection incomplete when its source selectors exclude a native rule' {
         $SigmaPath = Join-Path $TestDrive 'typed-selector-coverage.yml'
         @'
