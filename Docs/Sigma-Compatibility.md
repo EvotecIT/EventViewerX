@@ -39,10 +39,11 @@ when its correlation sets `generate: true`.
 `Import-EVXSigmaRule` works the same way: it warns about each skipped rule and
 fails when none can run, or with `-RequireAll` when any is skipped.
 `Invoke-EVXDetection` receives only the imported rules. To keep the total in its
-findings, use the result of `Test-EVXSigmaRule`:
+findings, use the result of `Test-EVXSigmaRule`. In this example every rule in the
+folder reads the Security log. Declare and read other logs that your rules need:
 
 ```powershell
-$sigma = Test-EVXSigmaRule -Path .\Rules -TelemetryProfile WindowsSecurity
+$sigma = Test-EVXSigmaRule -Path .\SecurityRules -TelemetryProfile WindowsSecurity
 $sigma.SkippedRules | Format-Table Title, Code, Reason
 
 # The Security log is expected and read. Add the total when rules were skipped.
@@ -53,8 +54,11 @@ $coverage = [EventViewerX.EventDetectionCoverage]::FromJson('{
 if ($sigma.SkippedRules.Count -gt 0) {
     $coverage = $coverage.WithFailures([string[]]$sigma.Summary)
 }
+
+# GetRules fails when no rule can run. Without rules, Invoke-EVXDetection uses the built-in packs.
+$rules = $sigma.GetRules($false)
 Get-EVXEvent -LogName Security -Oldest |
-    Invoke-EVXDetection -Rule $sigma.Rules -Coverage $coverage
+    Invoke-EVXDetection -Rule $rules -Coverage $coverage
 ```
 
 In C#, `SigmaCompilationResult` has the same `SkippedRules` and `Summary`.

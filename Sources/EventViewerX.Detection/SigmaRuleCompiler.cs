@@ -178,7 +178,7 @@ public static class SigmaRuleCompiler {
         string[] references;
         try {
             YamlMapping correlation = Mapping(root, "correlation");
-            if (OptionalBoolean(correlation, "generate")) {
+            if (bool.TryParse(OptionalText(correlation, "generate"), out bool generate) && generate) {
                 return;
             }
             references = TextList(correlation, "rules");
@@ -371,7 +371,7 @@ public static class SigmaRuleCompiler {
             if (references.Length == 0) {
                 throw new InvalidDataException("Sigma correlation.rules requires at least one rule reference.");
             }
-            RequireNoSkippedRule(references, documents, skippedBaseRules);
+            RequireNoSkippedRule(references, documents, baseRules, skippedBaseRules);
             CompiledBaseRule[] related = references.Select(reference => ResolveBaseRule(baseRules, reference)).ToArray();
             string sourceHash = Hash(
                 documentHash + "\n" +
@@ -621,17 +621,22 @@ public static class SigmaRuleCompiler {
     private static void RequireNoSkippedRule(
         IReadOnlyCollection<string> references,
         IReadOnlyList<SourceDocument> documents,
+        IReadOnlyList<CompiledBaseRule> baseRules,
         IEnumerable<SigmaSkippedRule> skippedBaseRules) {
 
         foreach (SigmaSkippedRule rule in skippedBaseRules) {
-            // The first rule with a duplicated ID still runs, so the reference has a rule.
-            if (rule.Code == "EVXSIGMA013" || documents[rule.DocumentIndex].Root is not YamlMapping root) {
+            if (documents[rule.DocumentIndex].Root is not YamlMapping root) {
                 continue;
             }
             string name = OptionalText(root, "name");
+            // The first rule with a duplicated ID still runs. A reference that also names that rule is fine.
+            CompiledBaseRule? first = rule.Code == "EVXSIGMA013"
+                ? baseRules.FirstOrDefault(item => item.IsNamed(rule.Id.Length == 0 ? name : rule.Id))
+                : null;
             if (references.Any(reference =>
-                    string.Equals(rule.Id, reference, StringComparison.OrdinalIgnoreCase) ||
-                    string.Equals(name, reference, StringComparison.OrdinalIgnoreCase))) {
+                    (string.Equals(rule.Id, reference, StringComparison.OrdinalIgnoreCase) ||
+                     string.Equals(name, reference, StringComparison.OrdinalIgnoreCase)) &&
+                    first?.IsNamed(reference) != true)) {
                 throw new SigmaConditionException(
                     "EVXSIGMA210",
                     $"The correlation needs the rule '{(rule.Title.Length == 0 ? rule.Id : rule.Title)}', which is skipped. {rule.Code}: {rule.Reason}");

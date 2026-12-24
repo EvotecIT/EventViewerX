@@ -85,17 +85,17 @@ public sealed class CmdletImportEVXSigmaRule : PSCmdlet {
                 $"Sigma import failed. {result.Summary} {string.Join(" ", result.SkippedRules)}",
                 nameof(Path));
         }
-        IReadOnlyList<IEventDetectionRule> rules;
-        try {
-            rules = result.GetRules(requireAll: false);
-        } catch (InvalidDataException exception) {
-            throw new PSArgumentException("Sigma import failed. " + exception.Message, nameof(Path));
-        }
         if (result.SkippedRules.Count > 0) {
             foreach (SigmaSkippedRule rule in result.SkippedRules) {
                 WriteWarning(rule.ToString());
             }
             WriteWarning(result.Summary);
+        }
+        IReadOnlyList<IEventDetectionRule> rules;
+        try {
+            rules = result.GetRules(requireAll: false);
+        } catch (InvalidDataException exception) {
+            throw new PSArgumentException("Sigma import failed. " + exception.Message, nameof(Path));
         }
         if (!AsPack) {
             foreach (IEventDetectionRule rule in rules) {

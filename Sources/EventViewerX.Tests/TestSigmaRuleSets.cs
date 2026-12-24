@@ -63,6 +63,29 @@ public sealed class TestSigmaRuleSets : IDisposable {
     }
 
     [Theory]
+    [InlineData("repeated_id", "EVXSIGMA210")]
+    [InlineData("first_name", null)]
+    public void CorrelationUsesTheFirstRuleOfADuplicatedIdOnlyWhenItNamesThatRule(string reference, string? code) {
+        const string id = "81818181-8181-4181-8181-818181818181";
+        Write("a.yml", Rule("First", "first_name", id: id));
+        Write("b.yml", Rule("Repeated", "repeated_id", id: id));
+        Write("c.yml", Rule("Other", "repeated_id"));
+        Write("d.yml", Correlation("Correlation", reference));
+
+        SigmaCompilationResult result = SigmaRuleCompiler.Load(_folder);
+
+        Assert.Equal(code, result.SkippedRules.SingleOrDefault(static rule => rule.Title == "Correlation")?.Code);
+    }
+
+    [Fact]
+    public void CorrelationWithAnInvalidGenerateValueDoesNotLeaveItsBaseRuleRunning() {
+        Write("a.yml", Rule("Base", "base_rule"));
+        Write("b.yml", Correlation("Correlation", "base_rule").Replace("generate: false", "generate: []"));
+
+        Assert.Empty(SigmaRuleCompiler.Load(_folder).Rules);
+    }
+
+    [Theory]
     [InlineData(false, false, new[] { "Working correlation" })]
     [InlineData(true, false, new[] { "Base", "Working correlation" })]
     [InlineData(true, true, new[] { "Base" })]
@@ -128,9 +151,9 @@ public sealed class TestSigmaRuleSets : IDisposable {
 
     private void Write(string name, string yaml) => File.WriteAllText(Path.Combine(_folder, name), yaml);
 
-    private static string Rule(string title, string name, string product = "windows") => $$"""
+    private static string Rule(string title, string name, string product = "windows", string? id = null) => $$"""
         title: {{title}}
-        id: {{Guid.NewGuid()}}
+        id: {{id ?? Guid.NewGuid().ToString()}}
         name: {{name}}
         logsource:
           product: {{product}}

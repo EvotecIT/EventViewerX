@@ -27,6 +27,20 @@ detection:
         $Skipped.Title | Should -Be 'Rule for linux'
     }
 
+    It 'warns about every rule before it fails because none can run' {
+        $Unsupported = Join-Path $TestDrive 'unsupported'
+        $null = New-Item -ItemType Directory -Path $Unsupported
+        foreach ($Number in 1..4) {
+            (Get-Content -LiteralPath (Join-Path $script:Folder 'linux.yml')) -replace '^id: .*', "id: $([guid]::NewGuid())" |
+                Set-Content -LiteralPath (Join-Path $Unsupported "rule$Number.yml") -Encoding UTF8
+        }
+        { Import-EVXSigmaRule -Path $Unsupported -WarningVariable script:AllWarnings -WarningAction SilentlyContinue } |
+            Should -Throw -ExpectedMessage '*No Sigma rule can run*'
+        foreach ($Number in 1..4) {
+            "$script:AllWarnings" | Should -Match "rule$Number\.yml"
+        }
+    }
+
     It 'fails when every rule is required' {
         { Import-EVXSigmaRule -Path $script:Folder -RequireAll } | Should -Throw -ExpectedMessage '*EVXSIGMA021*'
     }
