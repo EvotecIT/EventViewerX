@@ -80,6 +80,12 @@ internal sealed class EvtxBinXmlParser {
         return fragments;
     }
 
+    /// <summary>Gets or sets the tokens counted for this record. A partial rendering restores the earlier count.</summary>
+    internal int Tokens {
+        get => _tokens;
+        set => _tokens = value;
+    }
+
     internal void CountToken(int depth) {
         if (depth >= MaximumDepth) {
             throw new InvalidDataException($"The EVTX record nests more than {MaximumDepth} elements.");

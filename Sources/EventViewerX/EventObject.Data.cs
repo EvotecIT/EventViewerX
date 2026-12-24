@@ -284,6 +284,11 @@ namespace EventViewerX {
             if (string.IsNullOrEmpty(xmlData)) {
                 return;
             }
+            if (TryParseSimplePayload(xmlData, data, ref attachments, includeAttachments)) {
+                return;
+            }
+            data.Clear();
+            attachments = Array.Empty<byte[]>();
 
             try {
                 using var stringReader = new StringReader(xmlData);
@@ -361,30 +366,40 @@ namespace EventViewerX {
                 string? name = reader.GetAttribute("Name");
                 string? type = reader.GetAttribute("Type");
                 string value = ReadElementText(reader);
-                if (string.IsNullOrEmpty(name)) {
-                    if (string.Equals(localName, "Data", StringComparison.Ordinal)) {
-                        int index = noNameIndex++;
-                        if (string.IsNullOrEmpty(value)) {
-                            continue;
-                        }
-                        name = $"NoNameA{index}";
-                    } else {
-                        name = localName;
+                AddPayloadValue(localName, name, type, value, ref noNameIndex, data, ref attachments, includeAttachments);
+            }
+        }
+
+        private static void AddPayloadValue(
+            string localName,
+            string? name,
+            string? type,
+            string value,
+            ref int noNameIndex,
+            Dictionary<string, string> data,
+            ref List<byte[]>? attachments,
+            bool includeAttachments) {
+
+            if (string.IsNullOrEmpty(name)) {
+                if (string.Equals(localName, "Data", StringComparison.Ordinal)) {
+                    int index = noNameIndex++;
+                    if (string.IsNullOrEmpty(value)) {
+                        return;
                     }
+                    name = $"NoNameA{index}";
+                } else {
+                    name = localName;
                 }
-                if (string.IsNullOrEmpty(name)) {
-                    continue;
-                }
+            }
 
-                data[name] = value;
-                AddColonSeparatedLines(data, value);
+            data[name!] = value;
+            AddColonSeparatedLines(data, value);
 
-                bool isBinaryElement = string.Equals(localName, "Binary", StringComparison.OrdinalIgnoreCase);
-                bool isBinaryData = string.Equals(type, "Binary", StringComparison.OrdinalIgnoreCase);
-                if (includeAttachments && (isBinaryElement || isBinaryData) && TryDecodeBinary(value, out byte[] bytes)) {
-                    attachments ??= new List<byte[]>();
-                    attachments.Add(bytes);
-                }
+            bool isBinaryElement = string.Equals(localName, "Binary", StringComparison.OrdinalIgnoreCase);
+            bool isBinaryData = string.Equals(type, "Binary", StringComparison.OrdinalIgnoreCase);
+            if (includeAttachments && (isBinaryElement || isBinaryData) && TryDecodeBinary(value, out byte[] bytes)) {
+                attachments ??= new List<byte[]>();
+                attachments.Add(bytes);
             }
         }
 

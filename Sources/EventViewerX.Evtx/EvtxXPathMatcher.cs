@@ -8,68 +8,31 @@ using System.Xml.Xsl;
 namespace EventViewerX.Evtx;
 
 internal sealed class EvtxXPathMatcher {
-    private static readonly Regex SystemTimeComparison = new(
-        "@SystemTime\\s*(?<operator>>=|<=|>|<|=)\\s*(?<quote>['\"])(?<value>[^'\"]+)\\k<quote>",
-        RegexOptions.CultureInvariant);
-    private static readonly Regex ExactRecordId = new(
-        @"^\*\[System\[EventRecordID=(?<id>\d+)\]\]$",
-        RegexOptions.CultureInvariant);
-    private static readonly Regex ExactEventId = new(
-        @"^\*\[System\[EventID=(?<id>\d+)\]\]$",
-        RegexOptions.CultureInvariant);
-    private static readonly EventXPathContext XPathContext = new();
     private readonly string _xpath;
-    private readonly XPathExpression _expression;
-    private readonly long? _exactRecordId;
-    private readonly int? _exactEventId;
     private readonly EvtxFieldFilter? _fieldFilter;
+    private XPathExpression? _expression;
 
     internal EvtxXPathMatcher(string? xpath) {
         _xpath = string.IsNullOrWhiteSpace(xpath) ? "*" : xpath!.Trim();
-        Match recordIdMatch = ExactRecordId.Match(_xpath);
-        if (recordIdMatch.Success && long.TryParse(recordIdMatch.Groups["id"].Value,
-                NumberStyles.None, CultureInfo.InvariantCulture, out long recordId)) {
-            _exactRecordId = recordId;
+        if (MatchesEveryRecord) {
+            return;
         }
-        Match eventIdMatch = ExactEventId.Match(_xpath);
-        if (eventIdMatch.Success && int.TryParse(eventIdMatch.Groups["id"].Value,
-                NumberStyles.None, CultureInfo.InvariantCulture, out int eventId)) {
-            _exactEventId = eventId;
+        // Loading the XPath engine takes longer than reading a small file, so it waits until a record needs it.
+        // The field filter accepts only valid expressions. Any other one is checked here.
+        _fieldFilter = EvtxFieldFilter.TryCreate(_xpath);
+        if (_fieldFilter == null) {
+            _expression = XPathEngine.Compile(_xpath);
         }
-        try {
-            string portableXPath = SystemTimeComparison.Replace(_xpath, static match => {
-                string comparison = match.Groups["operator"].Value;
-                string quote = match.Groups["quote"].Value;
-                string value = match.Groups["value"].Value;
-                return $"evx:compare-time(@SystemTime, {quote}{value}{quote}, '{comparison}')";
-            });
-            _expression = XPathExpression.Compile(portableXPath);
-            _expression.SetContext(XPathContext);
-        } catch (XPathException exception) {
-            throw new NotSupportedException(
-                $"The portable EVTX reader does not support XPath '{_xpath}'. " +
-                "Use a standard XPath 1.0 expression or the Windows Eventing API.",
-                exception);
-        }
-        _fieldFilter = MatchesEveryRecord ? null : EvtxFieldFilter.TryCreate(_xpath);
     }
 
     /// <summary>Gets whether the query has no filter.</summary>
     internal bool MatchesEveryRecord => _xpath == "*";
 
-    /// <summary>Gets whether the query selects one exact EventRecordID or EventID.</summary>
-    internal bool HasExactSystemSelector => _exactRecordId.HasValue || _exactEventId.HasValue;
-
-    /// <summary>Rejects only exact system selectors, using identity values already read from the record.</summary>
-    internal bool CanRejectBeforeRendering(string? recordIdFromXml, int eventIdFromXml) {
-        if (_exactEventId.HasValue) {
-            return eventIdFromXml > 0 && eventIdFromXml != _exactEventId.Value;
-        }
-        return _exactRecordId.HasValue &&
-               long.TryParse(recordIdFromXml, NumberStyles.Integer, CultureInfo.InvariantCulture, out long recordId) &&
-               // XPath compares numbers as doubles, so large neighboring identifiers can be equal.
-               (double)recordId != (double)_exactRecordId.Value;
-    }
+    /// <summary>Checks the System values that the filter names, without rendering the whole record.</summary>
+    internal bool CanRejectBeforeRendering(EvtxBinXmlRenderer renderer) =>
+        _fieldFilter?.SystemNames is { } names &&
+        renderer.TryRenderSystem(names) &&
+        _fieldFilter.IsRejectedBySystem(renderer.Projector);
 
     /// <summary>Tests the fields of a rendered record. Returns null when <see cref="IsMatch(XDocument)"/> has to decide.</summary>
     internal bool? IsMatch(EvtxEventProjector source) => MatchesEveryRecord ? true : _fieldFilter?.IsMatch(source);
@@ -88,7 +51,7 @@ internal sealed class EvtxXPathMatcher {
             }
             var namespaceFree = new XDocument(RemoveNamespaces(document.Root));
             XPathNavigator navigator = namespaceFree.CreateNavigator()!;
-            object result = navigator.Evaluate(_expression.Clone());
+            object result = navigator.Evaluate((_expression ??= XPathEngine.Compile(_xpath)).Clone());
             return result switch {
                 bool matched => matched,
                 XPathNodeIterator nodes => nodes.MoveNext(),
@@ -111,6 +74,33 @@ internal sealed class EvtxXPathMatcher {
         element.Nodes().Select(static node => node is XElement child
             ? RemoveNamespaces(child)
             : node));
+
+    /// <summary>Holds everything that only the XPath engine needs.</summary>
+    private static class XPathEngine {
+        private static readonly Regex SystemTimeComparison = new(
+            "@SystemTime\\s*(?<operator>>=|<=|>|<|=)\\s*(?<quote>['\"])(?<value>[^'\"]+)\\k<quote>",
+            RegexOptions.CultureInvariant);
+        private static readonly EventXPathContext Context = new();
+
+        internal static XPathExpression Compile(string xpath) {
+            try {
+                string portableXPath = SystemTimeComparison.Replace(xpath, static match => {
+                    string comparison = match.Groups["operator"].Value;
+                    string quote = match.Groups["quote"].Value;
+                    string value = match.Groups["value"].Value;
+                    return $"evx:compare-time(@SystemTime, {quote}{value}{quote}, '{comparison}')";
+                });
+                XPathExpression expression = XPathExpression.Compile(portableXPath);
+                expression.SetContext(Context);
+                return expression;
+            } catch (XPathException exception) {
+                throw new NotSupportedException(
+                    $"The portable EVTX reader does not support XPath '{xpath}'. " +
+                    "Use a standard XPath 1.0 expression or the Windows Eventing API.",
+                    exception);
+            }
+        }
+    }
 
     private sealed class EventXPathContext : XsltContext {
         private static readonly EventTimeComparisonFunction TimeComparison = new();

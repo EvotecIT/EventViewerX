@@ -16,6 +16,7 @@ internal sealed class EvtxFieldFilter {
     private int _position;
     private int _nesting;
     private Condition _root = null!;
+    private Condition? _systemPart;
 
     private EvtxFieldFilter(string xpath) => _xpath = xpath;
 
@@ -28,11 +29,22 @@ internal sealed class EvtxFieldFilter {
             return null;
         }
         filter._root = root;
+        var names = new HashSet<string>(StringComparer.Ordinal);
+        filter._systemPart = root.GetSystemPart(names);
+        filter.SystemNames = filter._systemPart == null ? null : names.ToArray();
         return filter;
     }
 
     /// <summary>Returns whether the event matches, or null when the XPath engine has to decide.</summary>
     internal bool? IsMatch(EvtxEventProjector source) => source.ElementCount == 0 ? null : _root.IsMatch(source, 0);
+
+    /// <summary>
+    /// Gets the names of the System values that can already reject an event, or null when there are none.
+    /// </summary>
+    internal string[]? SystemNames { get; private set; }
+
+    /// <summary>Returns whether these System values alone rule the event out.</summary>
+    internal bool IsRejectedBySystem(EvtxEventProjector source) => _systemPart?.IsMatch(source, 0) == false;
 
     // isEvent is false outside "*[...]", where the only step selects the event itself.
     private Condition? ReadOr(bool isEvent) => ReadList("or", isEvent);
@@ -194,6 +206,13 @@ internal sealed class EvtxFieldFilter {
 
     private abstract class Condition {
         internal abstract bool? IsMatch(EvtxEventProjector source, int element);
+
+        /// <summary>
+        /// Gets the part that every matching event fulfills and that only needs System. Adds the names it uses.
+        /// </summary>
+        internal abstract Condition? GetSystemPart(HashSet<string> names);
+
+        internal abstract void AddNames(HashSet<string> names);
     }
 
     private sealed class ListCondition : Condition {
@@ -217,6 +236,18 @@ internal sealed class EvtxFieldFilter {
                 }
             }
             return result;
+        }
+
+        internal override Condition? GetSystemPart(HashSet<string> names) {
+            Condition[] parts = _items.Select(item => item.GetSystemPart(names)).OfType<Condition>().ToArray();
+            // One alternative that needs other fields can still match.
+            return parts.Length == 0 || (!_isAnd && parts.Length < _items.Length) ? null : new ListCondition(parts, _isAnd);
+        }
+
+        internal override void AddNames(HashSet<string> names) {
+            foreach (Condition item in _items) {
+                item.AddNames(names);
+            }
         }
     }
 
@@ -263,6 +294,20 @@ internal sealed class EvtxFieldFilter {
                 }
             }
             return result;
+        }
+
+        internal override Condition? GetSystemPart(HashSet<string> names) {
+            if (_isAttribute || _name != "System" || _predicate == null || _comparison != null) {
+                return null;
+            }
+            _predicate.AddNames(names);
+            return this;
+        }
+
+        internal override void AddNames(HashSet<string> names) {
+            if (!_isAttribute) {
+                names.Add(_name);
+            }
         }
 
         private bool? IsValueMatch(string value) {

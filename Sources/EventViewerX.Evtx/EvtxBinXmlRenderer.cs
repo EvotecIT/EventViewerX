@@ -1,5 +1,3 @@
-using System.Globalization;
-
 namespace EventViewerX.Evtx;
 
 /// <summary>Renders EVTX records as event XML by applying substitutions to parsed BinXML.</summary>
@@ -28,7 +26,7 @@ internal sealed class EvtxBinXmlRenderer {
     /// <summary>Gets the XML of the last rendered record.</summary>
     internal string GetXml() => _output.ToString();
 
-    /// <summary>Parses a record so that its identity can be checked before rendering.</summary>
+    /// <summary>Parses a record so that a filter can check it before rendering.</summary>
     internal void Load(in EvtxRecord record) {
         if (_chunkIndex != record.ChunkIndex) {
             _chunkIndex = record.ChunkIndex;
@@ -42,24 +40,48 @@ internal sealed class EvtxBinXmlRenderer {
     }
 
     /// <summary>
-    /// Gets EventRecordID and EventID from the loaded record. A missing or unusual shape yields null
-    /// and zero, which never rejects the record early.
+    /// Writes only the System values with these names, so that a filter can reject the event early.
+    /// Returns false for an unusual shape, which needs the complete event.
     /// </summary>
-    internal void ReadIdentity(out string? eventRecordId, out int eventId) {
-        eventRecordId = null;
-        eventId = 0;
+    internal bool TryRenderSystem(string[] names) {
+        EvtxBinXmlTemplateInstance record = _fragments[0];
+        _output.Clear();
+        _projector.Clear();
         _valueBytes = 0;
-        EvtxBinXmlTemplateInstance fragment = _fragments[0];
-        EvtxBinXmlElement? system = FindChild(fragment.Root, "System", fragment.Values);
-        if (system == null) {
-            return;
+        EvtxBinXmlElement? system = FindChild(record.Root, "System", record.Values);
+        if (system == null || system.Name != "System" || system.HasAttributeSubstitution ||
+            system.HasContentSubstitution || IsOmitted(system, record.Values)) {
+            return false;
         }
-        eventRecordId = ReadSimpleText(FindChild(system, "EventRecordID", fragment.Values), fragment.Values);
-        int.TryParse(
-            ReadSimpleText(FindChild(system, "EventID", fragment.Values), fragment.Values),
-            NumberStyles.Integer,
-            CultureInfo.InvariantCulture,
-            out eventId);
+        // The complete event counts these tokens again.
+        int tokens = _parser.Tokens;
+        int root = _projector.BeginElement(record.Root.Name);
+        int parent = _projector.BeginElement(system.Name);
+        foreach (EvtxBinXmlAttribute attribute in system.Attributes) {
+            if (attribute.FixedValue == null) {
+                return false;
+            }
+            _projector.AddAttribute(attribute.Name, attribute.FixedValue);
+        }
+        foreach (EvtxBinXmlNode node in system.Content) {
+            if (node.Element is { } element && (Contains(names, element.Name) || element.IsUnusual)) {
+                RenderElement(element, record.Values, 2);
+            }
+        }
+        _projector.EndElement(parent);
+        _projector.EndElement(root);
+        _parser.Tokens = tokens;
+        return _projector.IsReadable;
+    }
+
+    // Filters name a few values, and every record compares them.
+    private static bool Contains(string[] names, string name) {
+        foreach (string item in names) {
+            if (item == name) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /// <summary>Writes the event XML into the reusable buffer and records where its elements are.</summary>
@@ -291,20 +313,5 @@ internal sealed class EvtxBinXmlRenderer {
             }
         }
         return false;
-    }
-
-    private string? ReadSimpleText(EvtxBinXmlElement? element, EvtxBinXmlValue[] values) {
-        if (element?.Content.Count != 1) {
-            return null;
-        }
-        EvtxBinXmlNode node = element.Content[0];
-        if (node.Kind == EvtxBinXmlNodeKind.Element || IsArray(node, values) ||
-            (node.Kind != EvtxBinXmlNodeKind.Markup && GetValue(values, node.Slot).Type == EvtxValueType.BinXml)) {
-            return null;
-        }
-        _output.Clear();
-        _valueBytes = 0;
-        RenderText(node, values, -1, default, isAttribute: false);
-        return _output.ToString();
     }
 }

@@ -139,6 +139,8 @@ public sealed class TestManagedEvtxReadAhead {
     [InlineData("*[EventData[Data[@Other]]]")]
     [InlineData("*[EventData[Data[@Name!='n']]]")]
     [InlineData("*[UserData]")]
+    [InlineData("*[System[EventID=8] or EventData[Data='v5']]")]
+    [InlineData("*[System[EventRecordID>=5] and EventData[Data='v5']]")]
     [InlineData("*[System[EventRecordID>=5 and EventRecordID<8]]")]
     [InlineData("*[System[EventRecordID<=2 or (EventRecordID>9)]]")]
     [InlineData("*[System[Provider[@Name='Synthetic']]]")]
