@@ -92,12 +92,20 @@ Describe 'Commands never write over their input files' {
         foreach ($Option in $Options) {
             $Parameters[$Option] = switch ($Option) {
                 'FilterXml' { '<QueryList><Query Path="file://{0}"><Select Path="file://{0}">*</Select></Query></QueryList>' -f $script:File }
-                'FilterHashtable' { @{ Path = $script:File } }
+                'FilterHashtable' { @{ Path = $script:File -replace 'original', 'origina[l]' } }
                 default { $script:File }
             }
         }
         { & $Name @Parameters -ErrorAction Stop } |
             Should -Throw -ExpectedMessage "*-$($Options[1]) cannot write to*because -$($Options[0]) uses the same file*"
         Get-Content -LiteralPath $script:File -Raw | Should -Be 'original'
+    }
+
+    It 'Get-EVXEvent keeps a filter file that has the name of its state file' {
+        $Filter = $script:File + '.state.json'
+        Set-Content -LiteralPath $Filter -Value 'original' -NoNewline
+        { Get-EVXEvent -Type ADUserLogonFailed -Where $Filter -RecordIdFile $script:File -ErrorAction Stop } |
+            Should -Throw -ExpectedMessage '*state file) cannot write to*because -Where uses the same file*'
+        Get-Content -LiteralPath $Filter -Raw | Should -Be 'original'
     }
 }

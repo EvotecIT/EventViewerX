@@ -58,14 +58,16 @@ public sealed partial class CmdletGetEVXEvent {
         if (!UsesCheckpoint) {
             return;
         }
+        string[] filterPaths = FilterHashtable == null ? Array.Empty<string>() : GetFilterHashtables()
+            .SelectMany(static filter => PowerShellEventFilterAdapter.Bind(filter).Paths).ToArray();
         new OutputFileGuard()
             .Input("-Path", Path.Length == 0 ? null : ExpandFilePaths(Path, nameof(Path)).ToArray())
-            .Input("-FilterHashtable", FilterHashtable == null ? null : GetFilterHashtables()
-                .SelectMany(static filter => PowerShellEventFilterAdapter.Bind(filter).Paths).ToArray())
+            .Input("-FilterHashtable", filterPaths.Length == 0 ? null : ExpandFilePaths(filterPaths, nameof(FilterHashtable)).ToArray())
             .QueryInput("-FilterXml", FilterXml?.OuterXml)
             .Input("-Definition", PowerShellEventPredicateAdapter.GetFile(Definition))
             .Input("-Where", PowerShellEventPredicateAdapter.GetFile(Where))
             .Store("-RecordIdFile", RecordIdFile)
+            .Store("-RecordIdFile (state file)", EventCheckpointStore.GetStateFilePath(RecordIdFile!))
             .Validate();
     }
 

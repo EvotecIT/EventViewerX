@@ -37,11 +37,12 @@ internal static partial class FileSystemPathIdentity {
         return "path:" + GetIdentity(fullPath);
     }
 
+    /// <summary>Returns false for a missing entry. Denied access is an error, since the file may have another name.</summary>
     private static bool TryGetAttributes(string path, out FileAttributes attributes) {
         try {
             attributes = File.GetAttributes(path);
             return true;
-        } catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or NotSupportedException) {
+        } catch (Exception exception) when (exception is IOException or NotSupportedException) {
             attributes = default;
             return false;
         }
@@ -68,15 +69,7 @@ internal static partial class FileSystemPathIdentity {
                 return TryReadWindowsFileId(path, out id);
             }
             if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux)) {
-                // statx has one fixed layout on every Linux architecture.
-                if (Statx(-100, path, 0, 0x100, out LinuxFileId linux) != 0) {
-                    // Old kernels and containers do not offer statx: EPERM or ENOSYS.
-                    return Marshal.GetLastWin32Error() is 1 or 38;
-                }
-                if ((linux.Mask & 0x100) != 0) {
-                    id = $"file:{linux.DeviceMajor:X8}:{linux.DeviceMinor:X8}:{linux.Inode:X16}";
-                }
-                return true;
+                return TryReadLinuxFileId(path, out id);
             }
             int result = RuntimeInformation.ProcessArchitecture == Architecture.X64
                 ? StatDarwin64(path, out DarwinFileId darwin)
@@ -87,8 +80,28 @@ internal static partial class FileSystemPathIdentity {
             id = $"file:{darwin.Device:X8}:{darwin.Inode:X16}";
             return true;
         } catch (Exception exception) when (exception is DllNotFoundException or EntryPointNotFoundException) {
-            return true;
+            return false;
         }
+    }
+
+    private static bool TryReadLinuxFileId(string path, out string? id) {
+        id = null;
+        if (IntPtr.Size == 8) {
+            try {
+                if (StatLinux(path, out LinuxStat information) != 0) {
+                    return false;
+                }
+                id = $"file:{information.Device:X16}:{information.Inode:X16}";
+                return true;
+            } catch (EntryPointNotFoundException) {
+                // glibc before 2.33 does not export stat, but it has statx.
+            }
+        }
+        if (Statx(-100, path, 0, 0x100, out LinuxFileId extended) != 0 || (extended.Mask & 0x100) == 0) {
+            return false;
+        }
+        id = $"file:{extended.DeviceMajor:X8}:{extended.DeviceMinor:X8}:{extended.Inode:X16}";
+        return true;
     }
 
     private static bool TryReadWindowsFileId(string path, out string? id) {
@@ -133,7 +146,13 @@ internal static partial class FileSystemPathIdentity {
         [FieldOffset(48)] public uint IndexLow;
     }
 
-    // Native statx and Darwin stat64 sizes. Only the identity fields are read.
+    // The native structures are larger than the identity fields that are read. 64-bit Linux starts with these two.
+    [StructLayout(LayoutKind.Explicit, Size = 256)]
+    private struct LinuxStat {
+        [FieldOffset(0)] public ulong Device;
+        [FieldOffset(8)] public ulong Inode;
+    }
+
     [StructLayout(LayoutKind.Explicit, Size = 256)]
     private struct LinuxFileId {
         [FieldOffset(0)] public uint Mask;
@@ -161,6 +180,9 @@ internal static partial class FileSystemPathIdentity {
     private static extern SafeFileHandle OpenMetadataHandle(string path, uint desiredAccess,
         FileShare shareMode, IntPtr securityAttributes, FileMode creationDisposition, uint flags,
         IntPtr templateFile);
+
+    [DllImport("libc", EntryPoint = "stat", SetLastError = true)]
+    private static extern int StatLinux([MarshalAs(UnmanagedType.LPUTF8Str)] string path, out LinuxStat information);
 
     [DllImport("libc", EntryPoint = "statx", SetLastError = true)]
     private static extern int Statx(int directory, [MarshalAs(UnmanagedType.LPUTF8Str)] string path,

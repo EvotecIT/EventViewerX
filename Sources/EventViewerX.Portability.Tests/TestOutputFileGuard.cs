@@ -79,6 +79,21 @@ public sealed class TestOutputFileGuard : IDisposable {
         Assert.False(FileSystemPathIdentity.IsSameFile(Existing, Existing + " "));
     }
 
+    [Fact]
+    public void AFileThatCannotBeCheckedStopsTheCommand() {
+        if (OperatingSystem.IsWindows() || Environment.IsPrivilegedProcess) { return; }
+        string locked = Directory.CreateDirectory(Path.Combine(_folder, "locked")).FullName;
+        string input = Path.Combine(locked, "events.evtx");
+        File.WriteAllText(input, "original");
+        File.SetUnixFileMode(locked, UnixFileMode.None);
+        try {
+            Assert.Throws<UnauthorizedAccessException>(
+                () => new OutputFileGuard().Input("--path", input).Output("--html", Existing).Validate());
+        } finally {
+            File.SetUnixFileMode(locked, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        }
+    }
+
     /// <summary>Returns another name for the file, or nothing where this system has none.</summary>
     private string? Respell(string path, string spelling) {
         string name = Path.GetFileName(path);
