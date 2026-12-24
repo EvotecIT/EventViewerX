@@ -94,6 +94,21 @@ public sealed class ResolvedManifestEventWriter : IDisposable {
     public ManifestEventWriteResult Write(
         IReadOnlyDictionary<string, object?> values) {
 
+        return Write(
+            values,
+            activityId: null);
+    }
+
+    /// <summary>
+    /// Writes values by manifest field name with explicit correlation
+    /// identifiers. A null activity identifier uses the calling thread's
+    /// current activity.
+    /// </summary>
+    public ManifestEventWriteResult Write(
+        IReadOnlyDictionary<string, object?> values,
+        Guid? activityId,
+        Guid? relatedActivityId = null) {
+
         if (_disposed) {
             throw new ObjectDisposedException(
                 nameof(ResolvedManifestEventWriter));
@@ -106,7 +121,9 @@ public sealed class ResolvedManifestEventWriter : IDisposable {
             ManifestEventWriter.OrderNamedPayload(
                 Definition,
                 values),
-            _provider);
+            _provider,
+            activityId,
+            relatedActivityId);
     }
 
     /// <summary>
@@ -122,7 +139,40 @@ public sealed class ResolvedManifestEventWriter : IDisposable {
         TPayload payload) {
 
         return Write(
-            EventProviderTypedPayload.Read(payload));
+            payload,
+            activityId: null);
+    }
+
+    /// <summary>
+    /// Writes a typed payload with explicit correlation identifiers. A null
+    /// activity identifier uses the calling thread's current activity.
+    /// </summary>
+#if NET8_0_OR_GREATER
+    [System.Diagnostics.CodeAnalysis.RequiresUnreferencedCode("Runtime model reflection requires preserved public members. Use explicit field dictionaries in trimmed consumers.")]
+    [System.Diagnostics.CodeAnalysis.RequiresDynamicCode("Implicit payload field order requires runtime metadata tokens. Use explicit manifest field definitions and named dictionaries for Native AOT.")]
+#endif
+    public ManifestEventWriteResult Write<TPayload>(
+        TPayload payload,
+        Guid? activityId,
+        Guid? relatedActivityId = null) {
+
+        return Write(
+            ReadValues(payload),
+            activityId,
+            relatedActivityId);
+    }
+
+    // Overload resolution prefers the generic method for a variable declared
+    // as Dictionary<string, object?>, so named values also arrive here.
+#if NET8_0_OR_GREATER
+    [System.Diagnostics.CodeAnalysis.RequiresUnreferencedCode("Runtime model reflection requires preserved public members. Use explicit field dictionaries in trimmed consumers.")]
+    [System.Diagnostics.CodeAnalysis.RequiresDynamicCode("Implicit payload field order requires runtime metadata tokens. Use explicit manifest field definitions and named dictionaries for Native AOT.")]
+#endif
+    internal static IReadOnlyDictionary<string, object?> ReadValues<TPayload>(
+        TPayload payload) {
+
+        return payload as IReadOnlyDictionary<string, object?> ??
+               EventProviderTypedPayload.Read(payload);
     }
 
     /// <summary>Releases the cached native provider registration.</summary>

@@ -64,7 +64,9 @@ public static class ManifestEventWriter {
         return Write(
             definition,
             request.Payload ?? Array.Empty<object?>(),
-            new WindowsManifestEventProvider());
+            new WindowsManifestEventProvider(),
+            request.ActivityId,
+            request.RelatedActivityId);
     }
 
     /// <summary>
@@ -79,6 +81,25 @@ public static class ManifestEventWriter {
             definition,
             payload,
             new WindowsManifestEventProvider());
+    }
+
+    /// <summary>
+    /// Writes a previously resolved event definition with explicit correlation
+    /// identifiers. A null activity identifier uses the calling thread's
+    /// current activity.
+    /// </summary>
+    public static ManifestEventWriteResult Write(
+        ManifestEventDefinition definition,
+        IReadOnlyList<object?> payload,
+        Guid? activityId,
+        Guid? relatedActivityId = null) {
+
+        return Write(
+            definition,
+            payload,
+            new WindowsManifestEventProvider(),
+            activityId,
+            relatedActivityId);
     }
 
     internal static ManifestEventDefinition ResolveDefinition(
@@ -165,7 +186,9 @@ public static class ManifestEventWriter {
     internal static ManifestEventWriteResult Write(
         ManifestEventDefinition definition,
         IReadOnlyList<object?> payload,
-        IManifestEventProvider provider) {
+        IManifestEventProvider provider,
+        Guid? activityId = null,
+        Guid? relatedActivityId = null) {
 
         if (definition == null) {
             throw new ArgumentNullException(nameof(definition));
@@ -184,11 +207,16 @@ public static class ManifestEventWriter {
                 nameof(payload));
         }
 
-        uint status = provider.Write(definition, payload);
+        ManifestEventNativeResult written = provider.Write(
+            definition,
+            payload,
+            activityId,
+            relatedActivityId);
         return new ManifestEventWriteResult {
             Definition = definition,
             PayloadCount = payload.Count,
-            NativeStatus = status
+            NativeStatus = written.Status,
+            HasListener = written.HasListener
         };
     }
 

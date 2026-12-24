@@ -525,6 +525,20 @@ ClassicEventLogManager.Write(new ClassicEventWriteRequest {
 });
 ```
 
+Each call checks the source and opens the log again. For many events, keep one
+writer open:
+
+```csharp
+using var classic = ClassicEventWriter.Open("Contoso-App", "Application");
+foreach (string line in lines) {
+    classic.Write(line, 1000);
+}
+```
+
+If the source is removed while a local writer is open, the next write throws
+`InvalidOperationException`. A writer for a remote computer checks the source
+only when it opens.
+
 For a registered manifest provider:
 
 ```csharp
@@ -541,6 +555,24 @@ writer.Write(new Dictionary<string, object?> {
 Reuse one `ResolvedManifestEventWriter` for high-volume writes so the native
 provider registration is cached. For compile-time payload contracts, see
 [Custom providers](Custom-Providers.md#typed-c-schema-and-writes).
+
+Pass activity identifiers to correlate events. They come back in
+`EventObject.ActivityId` and `EventObject.RelatedActivityId`:
+
+```csharp
+ManifestEventWriteResult result = writer.Write(values, activityId, relatedActivityId);
+if (!result.HasListener) {
+    // Probably not recorded: the channel is disabled and no trace session is listening.
+}
+```
+
+`Success` only means that Windows accepted the call. `HasListener` is read
+immediately before the write. It is a hint, not a delivery receipt: a listener
+can start or stop in between or filter the event out, and it can be a trace
+session rather than the channel. Check `IsEnabled` from `Get-EVXLog` when a specific log matters.
+Windows adds manifest events to the log shortly after the call returns.
+
+The README compares the [ways to write](../README.md#which-way-should-i-write).
 
 ## API selection
 
@@ -559,7 +591,8 @@ provider registration is cached. For compile-time payload contracts, see
 | Catalog and health | `EventLogCatalog`, `EventProviderCatalog`, `EventLogProbe` |
 | Administration | `EventLogChannelPolicyService`, `ClassicEventLogManager`, `CollectorSubscriptionManager` |
 | Provider packages | `EventProviderPackageBuilder`, `EventProviderPackageManager` |
-| Manifest writes | `ManifestEventWriter`, `ResolvedManifestEventWriter` |
+| Classic writes | `ClassicEventLogManager.Write`, `ClassicEventWriter` for many events |
+| Manifest writes | `ManifestEventWriter`, `ResolvedManifestEventWriter` for many events |
 
 Runnable source examples are in
 [`Sources/EventViewerX.Examples`](../Sources/EventViewerX.Examples), including

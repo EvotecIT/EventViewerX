@@ -19,6 +19,10 @@
 - Add the `ProcessCreation` event type. `Test-EVXReadiness -Type ProcessCreation` checks the audit policy and whether command lines are recorded.
 - Sigma rules are now read with OfficeIMO.Yaml instead of YamlDotNet, and checked against the Sigma schemas without JsonSchema.Net. Rule IDs and source hashes stay the same. YAML nested deeper than 64 levels returns `EVXSIGMA001` instead of throwing.
 - Excel and CSV reports now use OfficeIMO 4.0.1, which no longer needs the Open XML SDK. `evx` now sends email with Mailozaurr 3.1.6.
+- Write many classic events through one connection: add `ClassicEventWriter` and pipeline input for classic `Write-EVXEvent` calls. In the write benchmark this is about seven times faster than one call per event.
+- Set `ActivityId` and `RelatedActivityId` on manifest events, in C# and with `Write-EVXEvent`.
+- Show when Windows accepts a manifest event that nothing listens for, for example because the channel is disabled: `ManifestEventWriteResult.HasListener` is false and `Write-EVXEvent` warns.
+- Fix `ResolvedManifestEventWriter.Write` for variables declared as `Dictionary<string, object?>`, which were read as a typed payload and rejected.
 
 ## 4.2.1
 
