@@ -47,8 +47,8 @@ public sealed class TestNativeEventEngineContracts {
 
     [Fact]
     public async Task CatalogEnumerationCancellationReturnsBeforeNativeWorkAndRetainsSession() {
-        var started = new TaskCompletionSource<bool>(
-            TaskCreationOptions.RunContinuationsAsynchronously);
+        using var started =
+            new ManualResetEventSlim();
         using var release =
             new ManualResetEventSlim();
         using var disposed =
@@ -60,10 +60,10 @@ public sealed class TestNativeEventEngineContracts {
                 CallbackDisposable>(
                 new CallbackDisposable(
                     disposed.Set));
-        Task<string[]> enumeration = Task.Run(() =>
+        Task<string[]> enumeration = DedicatedThread.Run(() =>
             EventLogCatalog.EnumerateNamesBounded(
                 () => {
-                    started.TrySetResult(true);
+                    started.Set();
                     release.Wait();
                     return new[] {
                         "Application"
@@ -73,8 +73,9 @@ public sealed class TestNativeEventEngineContracts {
                 "catalog enumeration timed out",
                 cancellation.Token,
                 lifetime.Retain()));
-        await started.Task.WaitAsync(
-            TimeSpan.FromSeconds(5));
+        Assert.True(
+            started.Wait(
+                TimeSpan.FromSeconds(5)));
 
         cancellation.Cancel();
         Task completed = await Task.WhenAny(
@@ -103,8 +104,8 @@ public sealed class TestNativeEventEngineContracts {
 
     [Fact]
     public async Task ProviderMetadataCancellationReturnsBeforeNativeWorkAndRetainsSession() {
-        var started = new TaskCompletionSource<bool>(
-            TaskCreationOptions.RunContinuationsAsynchronously);
+        using var started =
+            new ManualResetEventSlim();
         using var release =
             new ManualResetEventSlim();
         using var disposed =
@@ -117,10 +118,10 @@ public sealed class TestNativeEventEngineContracts {
                 new CallbackDisposable(
                     disposed.Set));
         Task<EventProviderMetadataSnapshot> snapshot =
-            Task.Run(() =>
+            DedicatedThread.Run(() =>
                 EventLogCatalog.SnapshotProviderBounded(
                     () => {
-                        started.TrySetResult(true);
+                        started.Set();
                         release.Wait();
                         return null!;
                     },
@@ -128,8 +129,9 @@ public sealed class TestNativeEventEngineContracts {
                     5000,
                     cancellation.Token,
                     lifetime.Retain()));
-        await started.Task.WaitAsync(
-            TimeSpan.FromSeconds(5));
+        Assert.True(
+            started.Wait(
+                TimeSpan.FromSeconds(5)));
 
         cancellation.Cancel();
         Task completed = await Task.WhenAny(
@@ -192,21 +194,22 @@ public sealed class TestNativeEventEngineContracts {
 
     [Fact]
     public async Task LocalClearReturnsOnCancellationWhileNativeWorkRetainsOwnership() {
-        var started = new TaskCompletionSource<bool>(
-            TaskCreationOptions.RunContinuationsAsynchronously);
+        using var started =
+            new ManualResetEventSlim();
         using var release =
             new ManualResetEventSlim();
         using var cancellation =
             new CancellationTokenSource();
-        Task clear = Task.Run(() =>
+        Task clear = DedicatedThread.Run(() =>
             EventLogMaintenance.ExecuteLocalClear(
                 () => {
-                    started.TrySetResult(true);
+                    started.Set();
                     release.Wait();
                 },
                 cancellation.Token));
-        await started.Task.WaitAsync(
-            TimeSpan.FromSeconds(5));
+        Assert.True(
+            started.Wait(
+                TimeSpan.FromSeconds(5)));
 
         cancellation.Cancel();
         Task completed = await Task.WhenAny(
@@ -225,8 +228,8 @@ public sealed class TestNativeEventEngineContracts {
 
     [Fact]
     public async Task RemoteClearReturnsOnCancellationWhileNativeWorkRetainsOwnership() {
-        var started = new TaskCompletionSource<bool>(
-            TaskCreationOptions.RunContinuationsAsynchronously);
+        using var started =
+            new ManualResetEventSlim();
         using var release =
             new ManualResetEventSlim();
         using var leaseReleased =
@@ -236,17 +239,18 @@ public sealed class TestNativeEventEngineContracts {
         var lease =
             new CallbackDisposable(
                 leaseReleased.Set);
-        Task clear = Task.Run(() =>
+        Task clear = DedicatedThread.Run(() =>
             EventLogMaintenance.ExecuteRemoteClear(
                 () => {
-                    started.TrySetResult(true);
+                    started.Set();
                     release.Wait();
                 },
                 5000,
                 cancellation.Token,
                 lease));
-        await started.Task.WaitAsync(
-            TimeSpan.FromSeconds(5));
+        Assert.True(
+            started.Wait(
+                TimeSpan.FromSeconds(5)));
 
         cancellation.Cancel();
         Task completed = await Task.WhenAny(

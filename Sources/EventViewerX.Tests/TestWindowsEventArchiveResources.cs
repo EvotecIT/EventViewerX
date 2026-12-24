@@ -122,7 +122,7 @@ public sealed class TestWindowsEventArchiveResources {
         Task? competing = null;
         try {
             using (FilePublication.AcquireOwnership(path)) {
-                competing = Task.Run(() => {
+                competing = DedicatedThread.Run(() => {
                     entered.Set();
                     second.Publish(includeEventLog: true, overwrite: true, CancellationToken.None);
                 });
@@ -253,7 +253,7 @@ public sealed class TestWindowsEventArchiveResources {
         using var release = new ManualResetEventSlim();
         string stage = string.Empty;
         try {
-            Task operation = Task.Run(() => WindowsEventArchive.ArchiveFileResources(path, 1033, cancellation.Token, (nativePath, _) => {
+            Task operation = DedicatedThread.Run(() => WindowsEventArchive.ArchiveFileResources(path, 1033, cancellation.Token, (nativePath, _) => {
                 stage = Path.GetDirectoryName(nativePath)!;
                 entered.Set();
                 release.Wait();

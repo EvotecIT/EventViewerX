@@ -78,8 +78,8 @@ namespace EventViewerX.Tests {
                     new List<int> { 1 },
                     cancellationToken: cancellation.Token);
 
-                Task cancel = Task.Run(cancellation.Cancel);
-                Task dispose = Task.Run(watcher.Dispose);
+                Task cancel = DedicatedThread.Run(cancellation.Cancel);
+                Task dispose = DedicatedThread.Run(watcher.Dispose);
                 Task operations = Task.WhenAll(cancel, dispose);
                 Task completed = await Task.WhenAny(
                     operations,
@@ -138,7 +138,7 @@ namespace EventViewerX.Tests {
                 new List<int> { 1 },
                 cancellationToken: cancellation.Token);
 
-            Task cancel = Task.Run(cancellation.Cancel);
+            Task cancel = DedicatedThread.Run(cancellation.Cancel);
             try {
                 Task completed = await Task.WhenAny(
                     cancel,

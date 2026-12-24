@@ -359,7 +359,7 @@ public sealed class TestEventLogSubscription {
         using var cancellation =
             new CancellationTokenSource();
         Task<Native.WindowsEventNativeMethods.EventHandle>
-            subscription = Task.Run(() =>
+            subscription = DedicatedThread.Run(() =>
                 EventLogSubscription
                     .CreateSubscriptionBounded(
                         () => {
@@ -403,7 +403,7 @@ public sealed class TestEventLogSubscription {
             new CancellationTokenSource();
         var operationLease =
             new TestOperationLease();
-        Task diagnostics = Task.Run(() =>
+        Task diagnostics = DedicatedThread.Run(() =>
             EventLogSubscription
                 .ReportInitialQueryFailuresBounded(
                     () => {

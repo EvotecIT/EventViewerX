@@ -140,7 +140,7 @@ public sealed class TestWindowsEventArchiveCancellation {
         using var release = new ManualResetEventSlim();
         using var cancellation = new CancellationTokenSource();
         try {
-            Task operation = Task.Run(() =>
+            Task operation = DedicatedThread.Run(() =>
                 WindowsEventArchive.ArchiveFileResources(
                     path,
                     0,

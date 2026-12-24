@@ -106,8 +106,9 @@ internal static class BoundedNativeOperation {
         Task<T> task;
         long completedAfterMilliseconds = long.MaxValue;
         try {
-            var completion = new TaskCompletionSource<T>(
-                TaskCreationOptions.RunContinuationsAsynchronously);
+            // The only continuation is the cleanup of a late result. It runs on this operation's thread, before its
+            // lease and slot are released, because on a busy pool it would leave handles and files behind for seconds.
+            var completion = new TaskCompletionSource<T>();
             var thread = new Thread(() => {
                 try {
                     T result = operation();

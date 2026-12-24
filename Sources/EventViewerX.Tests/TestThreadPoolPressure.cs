@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using EventViewerX.Native;
 using Xunit;
 
 namespace EventViewerX.Tests;
@@ -55,6 +56,30 @@ public sealed class TestThreadPoolPressure {
         pressure.Release();
 
         Assert.True(stopped);
+    }
+
+    [Fact]
+    public void LateResultIsCleanedUpWhileThePoolIsBusy() {
+        using var pressure = new PoolPressure();
+        using var cancellation = new CancellationTokenSource();
+        using var finish = new ManualResetEventSlim();
+        using var cleaned = new ManualResetEventSlim();
+
+        Assert.Throws<OperationCanceledException>(() => BoundedNativeOperation.Execute(
+            () => {
+                finish.Wait();
+                return true;
+            },
+            30000,
+            "timed out",
+            cancellation.Token,
+            _ => cleaned.Set(),
+            operationAccepted: cancellation.Cancel));
+        finish.Set();
+        bool cleanedUp = cleaned.Wait(Deadline);
+        pressure.Release();
+
+        Assert.True(cleanedUp);
     }
 
     /// <summary>Blocks every pool thread. The pool adds only one or two threads a second, so queued work waits.</summary>
