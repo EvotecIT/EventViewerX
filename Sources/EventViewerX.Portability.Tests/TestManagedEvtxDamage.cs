@@ -211,6 +211,7 @@ public sealed class TestManagedEvtxDamage {
     [InlineData("<repeated attribute>")]
     [InlineData("<no event ID>")]
     [InlineData("<no time>")]
+    [InlineData("<negative event ID>")]
     public void RecordWithoutAUsableEventIsSkippedAndReported(string damage) {
         var file = new SyntheticEvtx();
         AddPlainEvent(file);
@@ -219,6 +220,11 @@ public sealed class TestManagedEvtxDamage {
             file.AddTemplateEvent(data => data.Element("Data", null, [("Name", name => name.Text("a")), ("Name", name => name.Text("b"))]));
         } else if (damage == "<no event ID>") {
             file.AddRecord(content => content.Fragment().TemplateInstance(definition => definition.Element("Event")));
+        } else if (damage == "<negative event ID>") {
+            file.AddRecord(content => content.Fragment().TemplateInstance(definition => definition
+                .Element("Event", root => root.Element("System", system => system
+                    .Element("EventID", id => id.Text("-7"))
+                    .Element("TimeCreated", null, [("SystemTime", time => time.Text("2026-01-02T03:04:05Z"))])))));
         } else {
             record = file.AddRecord(content => content.Fragment().TemplateInstance(definition => definition
                 .Element("Event", root => root.Element("System", system => system.Element("EventID", id => id.Text("7"))))));

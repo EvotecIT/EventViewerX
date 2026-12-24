@@ -124,7 +124,9 @@ public static class SavedEventXmlProjector {
             string.Equals(attribute.Name.LocalName, localName, StringComparison.Ordinal))?.Value ?? string.Empty;
 
     private static int RequiredInt(string value, string fieldName) =>
-        IntValue(value) ?? throw new InvalidDataException($"Event XML does not contain a valid {fieldName} value.");
+        IntValue(value) is int number and >= 0
+            ? number
+            : throw new InvalidDataException($"Event XML does not contain a valid {fieldName} value.");
 
     private static int? IntValue(string value) =>
         int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int result) ? result : null;
