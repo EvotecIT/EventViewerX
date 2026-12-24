@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Diagnostics.Eventing.Reader;
+using System.Security;
 using Microsoft.Win32;
 
 namespace EventViewerX;
@@ -39,6 +40,7 @@ public static class ClassicEventLogManager {
         string? registeredLog =
             GetRegisteredSourceLog(
                 sourceName,
+                logName,
                 machineName);
         return registeredLog != null &&
                (string.IsNullOrWhiteSpace(logName) ||
@@ -60,21 +62,17 @@ public static class ClassicEventLogManager {
         ValidateName(logName, nameof(logName), "Log");
         ValidateName(sourceName, nameof(sourceName), "Source");
         bool logExists = LogExists(logName, machineName);
-        bool sourceExists = SourceExists(
-            sourceName,
-            logName: null,
-            machineName);
-        string? registeredLog = sourceExists
-            ? GetRegisteredSourceLog(
+        string? registeredLog =
+            GetRegisteredSourceLog(
                 sourceName,
-                machineName)
-            : null;
+                logName,
+                machineName);
         var state = new ClassicLogState {
             LogName = logName,
             SourceName = sourceName,
             MachineName = machineName,
             LogExists = logExists,
-            SourceExists = sourceExists,
+            SourceExists = registeredLog != null,
             SourceRegisteredLogName = registeredLog
         };
         if (!logExists) {
@@ -173,6 +171,11 @@ public static class ClassicEventLogManager {
                     CategoryCount =
                         supplied.CategoryCount
                 });
+        } else {
+            ClassicEventSourceMapping.WaitUntilMapped(
+                sourceName,
+                configuration.LogName,
+                configuration.MachineName);
         }
 
         bool updated = ApplyConfiguration(configuration);
@@ -203,17 +206,19 @@ public static class ClassicEventLogManager {
                 configuration.SourceName,
                 configuration.LogName,
                 configuration.MachineName)) {
+            // Another caller can have registered it a moment ago.
+            ClassicEventSourceMapping.WaitUntilMapped(
+                configuration.SourceName,
+                configuration.LogName,
+                configuration.MachineName);
             return false;
         }
-        if (SourceExists(
+        string? registeredLog =
+            GetRegisteredSourceLog(
                 configuration.SourceName,
-                logName: null,
-                configuration.MachineName)) {
-            string registeredLog =
-                GetRegisteredSourceLog(
-                    configuration.SourceName,
-                    configuration.MachineName) ??
-                string.Empty;
+                configuration.LogName,
+                configuration.MachineName);
+        if (registeredLog != null) {
             throw new InvalidOperationException(
                 $"Event source '{configuration.SourceName}' is already registered to log '{registeredLog}'.");
         }
@@ -244,6 +249,7 @@ public static class ClassicEventLogManager {
         bool logExisted = LogExists(
             configuration.LogName,
             configuration.MachineName);
+        bool created = true;
         try {
             EventLog.CreateEventSource(data);
         } catch (Win32Exception exception)
@@ -252,7 +258,7 @@ public static class ClassicEventLogManager {
                       configuration.SourceName,
                       configuration.LogName,
                       configuration.MachineName)) {
-            return false;
+            created = false;
         }
         if (!SourceExists(
                 configuration.SourceName,
@@ -270,7 +276,11 @@ public static class ClassicEventLogManager {
                 static () => Thread.Sleep(
                     NewLogAvailabilityDelayMilliseconds));
         }
-        return true;
+        ClassicEventSourceMapping.WaitUntilMapped(
+            configuration.SourceName,
+            configuration.LogName,
+            configuration.MachineName);
+        return created;
     }
 
     // Creating a source registers a new log in the registry, and the Event Log service loads it on its own shortly after.
@@ -532,34 +542,60 @@ public static class ClassicEventLogManager {
 
     private static string? GetRegisteredSourceLog(
         string sourceName,
+        string? expectedLogName,
         string? machineName) {
 
-        if (!string.IsNullOrWhiteSpace(machineName)) {
-            return EventLog.SourceExists(
-                    sourceName,
-                    machineName)
-                ? EventLog.LogNameFromSourceName(
-                    sourceName,
-                    machineName)
-                : null;
-        }
-
+        using RegistryKey? remoteMachine =
+            EventLogTarget.IsLocalMachine(machineName)
+                ? null
+                : RegistryKey.OpenRemoteBaseKey(
+                    RegistryHive.LocalMachine,
+                    machineName!);
         using RegistryKey? eventLogRoot =
-            Registry.LocalMachine.OpenSubKey(
+            (remoteMachine ?? Registry.LocalMachine).OpenSubKey(
                 @"SYSTEM\CurrentControlSet\Services\EventLog",
                 writable: false);
         if (eventLogRoot == null) {
             return null;
         }
-        foreach (string logName in
-                 eventLogRoot.GetSubKeyNames()) {
-            using RegistryKey? source =
-                eventLogRoot.OpenSubKey(
-                    $"{logName}\\{sourceName}",
-                    writable: false);
-            if (source != null) {
-                return logName;
+        return FindSourceLog(
+            expectedLogName,
+            eventLogRoot.GetSubKeyNames,
+            logName => {
+                using RegistryKey? source =
+                    eventLogRoot.OpenSubKey(
+                        $"{logName}\\{sourceName}",
+                        writable: false);
+                return source != null;
+            });
+    }
+
+    // Windows lists registry keys by position, so a log that is deleted during the listing makes it skip another one.
+    // The expected log is therefore opened directly, and a source is reported missing only after a second listing.
+    internal static string? FindSourceLog(
+        string? expectedLogName,
+        Func<string[]> listLogNames,
+        Func<string, bool> hasSource) {
+
+        if (!string.IsNullOrWhiteSpace(expectedLogName) &&
+            hasSource(expectedLogName!)) {
+            return expectedLogName;
+        }
+        SecurityException? inaccessible = null;
+        for (int listing = 0; listing < 2; listing++) {
+            foreach (string logName in listLogNames()) {
+                try {
+                    if (hasSource(logName)) {
+                        return logName;
+                    }
+                } catch (SecurityException exception) {
+                    inaccessible ??= exception;
+                }
             }
+        }
+        if (inaccessible != null) {
+            // The source can be registered to the log this account cannot read, such as Security.
+            throw inaccessible;
         }
         return null;
     }

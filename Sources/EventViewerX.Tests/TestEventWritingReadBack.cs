@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Diagnostics.Eventing.Reader;
 using EventViewerX.Providers;
@@ -47,6 +48,83 @@ public sealed class TestEventWritingReadBack {
             Assert.Equal(new byte[] { 1, 2 }, detailed.Data);
             Assert.Equal(EventLogEntryType.Warning, detailed.EntryType);
             Assert.Equal(3, detailed.CategoryNumber);
+        } finally {
+            if (ClassicEventLogManager.LogExists(logName)) {
+                ClassicEventLogManager.RemoveLog(logName);
+            }
+        }
+    }
+
+    // Windows refuses single writes to any log while it reloads its logs, and EventLog can overlook a registered source.
+    [Fact]
+    public void ATemporaryWriteFailureIsRepeatedOnlyBriefly() {
+        var denied = new Win32Exception(5);
+        var failures = new Queue<Exception>(new Exception[] {
+            new InvalidOperationException("Cannot open log.", denied),
+            new ArgumentException("The source is not registered in log."),
+            denied
+        });
+        int writes = 0;
+        var waits = new List<int>();
+        ClassicEventWriter.ExecuteWriteWithRetry(
+            () => {
+                if (failures.Count > 0) {
+                    throw failures.Dequeue();
+                }
+                writes++;
+            },
+            waits.Add);
+        Assert.Equal(1, writes);
+        Assert.Equal(new[] { 10, 20 }, waits);
+
+        int attempts = 0;
+        Assert.Same(denied, Assert.Throws<Win32Exception>(() =>
+            ClassicEventWriter.ExecuteWriteWithRetry(
+                () => {
+                    attempts++;
+                    throw denied;
+                },
+                static _ => { })));
+        Assert.Equal(4, attempts);
+
+        foreach (Exception other in new Exception[] {
+                     new Win32Exception(1717),
+                     new InvalidOperationException("The source is not registered.")
+                 }) {
+            attempts = 0;
+            Assert.Same(other, Assert.ThrowsAny<Exception>(() =>
+                ClassicEventWriter.ExecuteWriteWithRetry(
+                    () => {
+                        attempts++;
+                        throw other;
+                    },
+                    static _ => { })));
+            Assert.Equal(1, attempts);
+        }
+    }
+
+    [Fact]
+    public void ALogThatDeniesWritingStillReportsAccessDenied() {
+        if (!OperatingSystem.IsWindows() || !TestEnv.IsAdmin()) return;
+
+        using IDisposable isolation = TestClassicEventLogIsolation.Acquire();
+        string logName = "EVX" + Guid.NewGuid().ToString("N") + "Denied";
+        try {
+            ClassicEventLogManager.EnsureLog(new ClassicEventLogConfiguration {
+                LogName = logName,
+                SourceName = logName
+            });
+            using (var configuration = new EventLogConfiguration(logName)) {
+                // Administrators and the system may read and clear, but not write.
+                configuration.SecurityDescriptor = "O:BAG:SYD:(A;;0x5;;;BA)(A;;0x5;;;SY)";
+                configuration.SaveChanges();
+            }
+
+            using ClassicEventWriter writer = ClassicEventWriter.Open(logName, logName);
+            Exception failure = Assert.ThrowsAny<Exception>(() => writer.Write("denied", 1));
+
+            var native = (failure as Win32Exception ?? failure.InnerException) as Win32Exception;
+            Assert.Equal(5, native?.NativeErrorCode);
         } finally {
             if (ClassicEventLogManager.LogExists(logName)) {
                 ClassicEventLogManager.RemoveLog(logName);
