@@ -177,6 +177,10 @@ internal static class SigmaCorpusCompiler {
         };
 
     private static string DescribeChannels(EventDetectionRuleDefinition definition) {
+        // One step without a channel makes the whole correlation accept events from any log.
+        if (definition.Steps.Any(static step => step.Channels.Count() == 0)) {
+            return "(not restricted)";
+        }
         string[] channels = definition.Channels
             .Concat(definition.Steps.SelectMany(static step => step.Channels))
             .Distinct(StringComparer.OrdinalIgnoreCase)

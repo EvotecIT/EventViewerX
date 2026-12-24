@@ -288,6 +288,60 @@ public sealed class TestSigmaSecurityProfile {
         }
     }
 
+    [Theory]
+    [InlineData("event_count", "      group-by:\n        - CommandLine\n", "gte: 3")]
+    [InlineData("value_count", "", "field: CommandLine\n        gte: 2")]
+    [InlineData("temporal", "      group-by:\n        - CommandLine\n", null)]
+    public void CorrelationIgnoresUnrecordedValues(string type, string groupBy, string? condition) {
+        const string second = "22222222-2222-4222-8222-222222222222";
+        string rule = Rule("""
+              selection:
+                Image|endswith: '\net.exe'
+              condition: selection
+            """);
+        bool temporal = condition == null;
+        string yaml = rule +
+            (temporal ? "\n---\n" + rule.Replace("11111111-1111-4111-8111-111111111111", second).Replace("net.exe", "net1.exe") : "") +
+            "\n---\ntitle: Related processes\nid: 12121212-1212-4212-8212-121212121212\ncorrelation:\n" +
+            "      type: " + type + "\n      rules:\n        - 11111111-1111-4111-8111-111111111111\n" +
+            (temporal ? "        - " + second + "\n" : "") + groupBy + "      timespan: 5m\n" +
+            (temporal ? "" : "      condition:\n        " + condition + "\n");
+        SigmaCompilationResult result = SigmaRuleCompiler.CompileYaml(yaml, Options());
+        Assert.Empty(result.Diagnostics);
+        EventDetectionPlan plan = result.CompilePlan();
+        string last = temporal ? @"C:\Windows\net1.exe" : @"C:\Windows\net.exe";
+
+        Assert.Empty(Correlate(plan, last, "", "", ""));
+        if (type == "value_count") {
+            Assert.Empty(Correlate(plan, last, "", "net user", "net user"));
+            Assert.Single(Correlate(plan, last, "", "net user", "net group"));
+        } else {
+            Assert.Single(Correlate(plan, last, "net user", "net user", "net user"));
+        }
+    }
+
+    [Fact]
+    public void AnotherProfileKeepsItsOwnProcessId() {
+        var profile = new SigmaLogSourceProfile("custom-sysmon", "1.0.0", new[] {
+            new SigmaLogSourceMapping(
+                "process_creation",
+                new[] { "Microsoft-Windows-Sysmon/Operational" },
+                new[] { "Microsoft-Windows-Sysmon" },
+                new[] { 1 },
+                new[] { new SigmaFieldMapping("ProcessId", "ProcessId", SigmaFieldValueFormat.ProcessId) },
+                new Dictionary<string, string>())
+        });
+
+        SigmaCompilationResult result = SigmaRuleCompiler.CompileYaml(Rule("""
+              selection:
+                EventID: 1
+                ProcessId: 700
+              condition: selection
+            """), new SigmaCompilationOptions { LogSourceProfile = profile });
+
+        Assert.Empty(result.Diagnostics);
+    }
+
     [Fact]
     public void ProfileStatesItsVersionFieldsAndReadinessRequirement() {
         SigmaLogSourceProfile profile = SigmaLogSourceProfile.WindowsSecurity;
@@ -352,7 +406,17 @@ public sealed class TestSigmaSecurityProfile {
         return EventDetectionEngine.Stream(new[] { observation }, plan).Any();
     }
 
-    private static EventObject Process(string image, string? commandLine, string? parent, int eventId = 4688) {
+    private static EventDetectionFinding[] Correlate(EventDetectionPlan plan, string lastImage, params string[] commandLines) =>
+        EventDetectionEngine.Stream(commandLines.Select((commandLine, index) => {
+            EventObject source = Process(
+                index == commandLines.Length - 1 ? lastImage : @"C:\Windows\net.exe",
+                commandLine,
+                WordPath,
+                recordId: index + 1);
+            return EventObservation.Create(source, receivedTimeUtc: source.TimeCreated, processedTimeUtc: source.TimeCreated);
+        }), plan).ToArray();
+
+    private static EventObject Process(string image, string? commandLine, string? parent, int eventId = 4688, long recordId = 1) {
         var metadata = new NativeEventMetadata(
             "Microsoft-Windows-Security-Auditing",
             providerId: null,
@@ -363,7 +427,7 @@ public sealed class TestSigmaSecurityProfile {
             opcode: 0,
             keywords: 0,
             new DateTime(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc),
-            recordId: 1,
+            recordId: recordId,
             activityId: null,
             relatedActivityId: null,
             processId: 4,

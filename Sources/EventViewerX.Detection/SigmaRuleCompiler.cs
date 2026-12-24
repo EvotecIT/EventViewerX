@@ -360,7 +360,7 @@ public static class SigmaRuleCompiler {
                 EventIds = rule.Definition.EventIds,
                 Channels = rule.Definition.Channels,
                 Providers = rule.Definition.Providers,
-                Predicate = rule.Definition.Predicate
+                Predicate = RequireRecorded(rule, definition.GroupBy)
             }).ToArray();
             return definition;
         }
@@ -374,7 +374,6 @@ public static class SigmaRuleCompiler {
         definition.EventIds = source.Definition.EventIds;
         definition.Channels = source.Definition.Channels;
         definition.Providers = source.Definition.Providers;
-        definition.Predicate = source.Definition.Predicate;
         (int threshold, string? distinctField) = ParseCorrelationCondition(correlation, type);
         definition.Threshold = threshold;
         if (type == "event_count") {
@@ -387,7 +386,24 @@ public static class SigmaRuleCompiler {
                 "EVXSIGMA205",
                 $"Sigma correlation type '{type}' is unsupported. Supported types: event_count, value_count, temporal, temporal_ordered.");
         }
+        definition.Predicate = RequireRecorded(source, definition.GroupBy, definition.DistinctBy);
         return definition;
+    }
+
+    // Events whose correlation field was left empty are unrelated, not one group or one distinct value.
+    private static EventPredicate? RequireRecorded(CompiledBaseRule rule, params string?[] fields) {
+        EventPredicate? predicate = rule.Definition.Predicate;
+        if (rule.Contract == null || predicate == null) {
+            return predicate;
+        }
+        EventPredicate[] recorded = fields
+            .Where(static field => field != null && !SigmaFieldContract.IsSystemField(field))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Select(static field => SigmaKnownDataPredicate.IsNotEmpty(field!))
+            .ToArray();
+        return recorded.Length == 0
+            ? predicate
+            : EventPredicate.AllOf(new[] { predicate }.Concat(recorded).ToArray());
     }
 
     private static (int Threshold, string? Field) ParseCorrelationCondition(

@@ -14,8 +14,8 @@ must be portable between telemetry configurations.
 
 `WindowsSecurity` is for computers that collect the Security log but not
 Sysmon. It runs `process_creation` rules on Security event 4688 and refuses
-rules that need anything the event does not hold. See
-[Security log profile](#security-log-profile).
+rules that need anything the event does not hold. A rule that names another
+event ID keeps its strict behavior. See [Security log profile](#security-log-profile).
 
 `WindowsSysmonAndPowerShell` is an explicit, versioned telemetry profile. It
 maps well-known Sigma categories to exact Microsoft-Windows-Sysmon/Operational
@@ -66,7 +66,7 @@ adds one category to strict mode: `process_creation`, read from Security event
 | Sigma field | Event 4688 field | Available from |
 | --- | --- | --- |
 | `Image` | `NewProcessName` | every supported Windows version |
-| `ProcessId` | `NewProcessId` | every supported Windows version; decimal and hexadecimal IDs are compared as the same number |
+| `ProcessId` | `NewProcessId` | every supported Windows version; decimal and hexadecimal IDs are compared as the same number. A rule that names event ID 4688 must use `NewProcessId`, because the event's own `ProcessId` is the creator process |
 | `CommandLine` | `CommandLine` | Windows 8.1 and Windows Server 2012 R2, with the command line policy enabled |
 | `ParentImage` | `ParentProcessName` | Windows 10 and Windows Server 2016 |
 | `IntegrityLevel` | `MandatoryLabel` | Windows 10 and Windows Server 2016; level names are compared with their S-1-16 labels |
@@ -98,6 +98,9 @@ A rule matches only when the recorded fields prove the match. For example,
 `selection and not filter` does not match an event without a command line when
 the filter depends on that command line. Without this, every such event would
 pass the exclusion and be reported.
+
+Correlations follow the same rule. An event whose `group-by` or counted field is
+empty does not join a group or add to a count.
 
 ### What to enable
 

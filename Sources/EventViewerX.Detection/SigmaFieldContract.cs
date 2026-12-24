@@ -112,8 +112,10 @@ internal sealed class SigmaFieldContract {
     }
 
     private string? Explain(string name) {
+        // Security event 4688 has its own ProcessId, the creator, while Sigma means the created process.
         if (explicitEventId && string.Equals(name, "ProcessId", StringComparison.OrdinalIgnoreCase) &&
-            fields.ContainsKey(name)) {
+            fields.TryGetValue(name, out SigmaFieldMapping? processId) &&
+            string.Equals(processId.EventField, "NewProcessId", StringComparison.OrdinalIgnoreCase)) {
             return "'ProcessId' is ambiguous in a rule that names the event ID, because the event uses that name for the creator process; use 'NewProcessId'";
         }
         if (SystemFields.ContainsKey(name) || fields.ContainsKey(name)) {

@@ -82,7 +82,11 @@ internal static class SigmaKnownDataPredicate {
 
     private static EventPredicate HasValue(string field) => EventPredicate.AllOf(
         EventPredicate.Compare(field, EventPredicateOperator.IsNotNull),
-        EventPredicate.Not(EventPredicate.Compare(field, EventPredicateOperator.Equal, string.Empty)));
+        IsNotEmpty(field));
+
+    /// <summary>Rejects an empty value but lets an absent field through, which the engine reports itself.</summary>
+    internal static EventPredicate IsNotEmpty(string field) =>
+        EventPredicate.Not(EventPredicate.Compare(field, EventPredicateOperator.Equal, string.Empty));
 
     private static bool SelectsEmpty(EventPredicate predicate) =>
         predicate.Operator == EventPredicateOperator.IsNull ||
