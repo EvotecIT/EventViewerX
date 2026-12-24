@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Diagnostics;
 using Microsoft.Win32;
 
@@ -12,8 +13,15 @@ namespace EventViewerX;
 /// For a local log, each write confirms that the source is still registered
 /// and throws <see cref="InvalidOperationException"/> after it was removed.
 /// Remote writers check only when they are opened.
+/// Windows can refuse a write with "Access is denied" while any classic log or
+/// source is being added or removed. Such a write is repeated for a few
+/// milliseconds. A refusal that lasts, such as a missing permission, is thrown.
 /// </remarks>
 public sealed class ClassicEventWriter : IDisposable {
+    private const int RefusedWriteAttemptCount = 4;
+    private const int RefusedWriteDelayMilliseconds = 10;
+    private const int ErrorAccessDenied = 5;
+
     private readonly object _sync = new();
     private readonly EventLog _log;
     private readonly RegistryKey? _logRegistration;
@@ -110,16 +118,49 @@ public sealed class ClassicEventWriter : IDisposable {
                 throw new ObjectDisposedException(
                     nameof(ClassicEventWriter));
             }
-            ThrowIfSourceWasRemoved();
-            WriteCore(
-                message,
-                eventId,
-                entryType,
-                category,
-                replacementStrings,
-                rawData);
+            ExecuteWriteWithRetry(
+                () => {
+                    ThrowIfSourceWasRemoved();
+                    WriteCore(
+                        message,
+                        eventId,
+                        entryType,
+                        category,
+                        replacementStrings,
+                        rawData);
+                },
+                static milliseconds => Thread.Sleep(milliseconds));
         }
     }
+
+    // The Event Log service reloads its logs whenever one is added or removed, and meanwhile refuses single writes to any
+    // log, including settled logs with an open connection. The next attempt nearly always succeeds, so the first retry is
+    // immediate. A refused event was not recorded, so repeating it does not duplicate it.
+    internal static void ExecuteWriteWithRetry(
+        Action write,
+        Action<int> wait) {
+
+        for (int attempt = 1; ; attempt++) {
+            try {
+                write();
+                return;
+            } catch (Exception exception) when (
+                attempt < RefusedWriteAttemptCount &&
+                IsAccessDenied(exception)) {
+                if (attempt > 1) {
+                    wait((attempt - 1) *
+                         RefusedWriteDelayMilliseconds);
+                }
+            }
+        }
+    }
+
+    // EventLog wraps the error when it cannot connect and throws it directly when the write itself is refused.
+    private static bool IsAccessDenied(Exception exception) =>
+        (exception as Win32Exception ??
+         (exception as InvalidOperationException)?.InnerException
+             as Win32Exception)?.NativeErrorCode ==
+        ErrorAccessDenied;
 
     /// <summary>Closes the log connection.</summary>
     public void Dispose() {
