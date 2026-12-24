@@ -143,17 +143,24 @@ Writing every event as XML to a file:
 
 | Program | Threads | Processor time | Peak memory | Output |
 | --- | --- | ---: | ---: | ---: |
-| `evtx_dump` 0.17.0 | one | 78 ms | 8 MB | 72.4 MB |
-| | automatic | 188 ms | 61 MB | 72.4 MB |
-| EventViewerX, Native AOT | one | 516 ms | 59 MB | 71.1 MB |
-| | automatic | 594 ms | 66 MB | 71.1 MB |
-| EventViewerX, .NET 10 | one | 1,266 ms | 79 MB | 71.1 MB |
-| | automatic | 1,984 ms | 83 MB | 71.1 MB |
+| `evtx_dump` 0.17.0 | one | 94 ms | 8 MB | 72.4 MB |
+| | automatic | 203 ms | 61 MB | 72.4 MB |
+| EventViewerX, Native AOT | one | 297 ms | 26 MB | 71.1 MB |
+| | automatic | 344 ms | 29 MB | 71.1 MB |
+| EventViewerX, .NET 10 | one | 844 ms | 46 MB | 71.1 MB |
+| | automatic | 1,109 ms | 49 MB | 71.1 MB |
 
-`evtx_dump` writes its text directly and needs far less processor time. EventViewerX
-creates an `EventObject` and a string for each event, and .NET compiles the reader in
-every new process. The XML of all events is the same, apart from the XML declaration
-that `evtx_dump` writes before each one.
+`evtx_dump` still needs far less processor time and memory. The XML of all events is the
+same, apart from the XML declaration that `evtx_dump` writes before each one.
+
+`EventLogExporter.ExportFile` with an `EvtxSavedEventReader` writes the XML directly when
+events are read oldest first. Reading an `EventObject` for each event and writing its XML
+took 469 ms and 59 MB with Native AOT and 1,156 ms and 81 MB with .NET 10, on one thread.
+
+- **Start-up:** starting the process takes 16 ms with Native AOT and 31 ms with .NET 10.
+- **Compiling:** .NET compiles the reader in every new process. Later exports in the same
+  process take about 150 ms, not counting the output file. A program that runs one short
+  export can set `<TieredPGO>false</TieredPGO>`, which reduced 859 ms to 531 ms.
 
 Finding events with three Sigma rules that all three programs accept (event ID, a list
 of names, a prefix with an exclusion). All three found the same 8,440 matches:

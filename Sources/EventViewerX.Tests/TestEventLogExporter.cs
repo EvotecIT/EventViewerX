@@ -123,12 +123,15 @@ public sealed class TestEventLogExporter {
         Assert.Contains("cannot overwrite the source", exception.Message);
     }
 
-    [Fact]
-    public void BatchExportNeverOverwritesAnySourceEventLog() {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void BatchExportNeverOverwritesAnySourceEventLog(bool isFileUri) {
         using var fixture = new ExportFixture();
+        string source = isFileUri ? new Uri(fixture.SourcePath).AbsoluteUri : fixture.SourcePath;
         EventLogBatchQuery batch =
             EventLogBatchQuery.ForFiles(new[] {
-                fixture.CreateQuery(EventReadMode.Metadata)
+                new EventLogFileQuery(source) { ReadMode = EventReadMode.Metadata }
             });
 
         IOException exception = Assert.Throws<IOException>(() =>

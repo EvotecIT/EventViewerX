@@ -39,6 +39,13 @@ internal sealed class EvtxTextBuffer {
         return this;
     }
 
+    internal void Append(string value, char end) {
+        Reserve(value.Length + 1);
+        value.CopyTo(0, _characters, Length, value.Length);
+        Length += value.Length;
+        _characters[Length++] = end;
+    }
+
     internal EvtxTextBuffer Append(long value) {
         if (value >= 0) {
             return AppendUnsigned((ulong)value);
@@ -150,6 +157,18 @@ internal sealed class EvtxTextBuffer {
     }
 
     public override string ToString() => new(_characters, 0, Length);
+
+    /// <summary>Adds the text as UTF-8 to a buffer and returns the number of bytes.</summary>
+    internal int CopyUtf8To(ref byte[] buffer, int offset) {
+        // Most events contain only ASCII, so the exact size is worth asking for only when the usual one is too small.
+        if (buffer.Length - offset < Length * 3L) {
+            int required = checked(offset + System.Text.Encoding.UTF8.GetByteCount(_characters, 0, Length));
+            if (buffer.Length < required) {
+                Array.Resize(ref buffer, (int)Math.Min(int.MaxValue - 64, Math.Max(required, buffer.Length * 2L)));
+            }
+        }
+        return System.Text.Encoding.UTF8.GetBytes(_characters, 0, Length, buffer, offset);
+    }
 
     private void Reserve(int count) {
         if (_characters.Length - Length < count) {
