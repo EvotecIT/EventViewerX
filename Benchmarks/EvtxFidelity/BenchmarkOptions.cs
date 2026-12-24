@@ -115,7 +115,8 @@ internal sealed class BenchmarkOptions {
 
         if (outputPath != null) {
             outputPath = System.IO.Path.GetFullPath(outputPath);
-            if (File.Exists(outputPath) || Directory.Exists(outputPath)) {
+            if (File.Exists(outputPath) || Directory.Exists(outputPath) ||
+                string.Equals(outputPath, path, StringComparison.OrdinalIgnoreCase)) {
                 throw new ArgumentException(
                     "The benchmark output path must name a new file; existing files are never overwritten.");
             }
