@@ -98,7 +98,8 @@ internal static partial class Program {
             }));
         }
         if (options.Has("explain") || options.Has("dry-run")) {
-            return WriteJson(plan.Explain());
+            WriteJson(plan.Explain());
+            return incompleteSigma == null ? 0 : 2;
         }
 
         EventType[] types = ParseTypes(options.GetMany("type"));

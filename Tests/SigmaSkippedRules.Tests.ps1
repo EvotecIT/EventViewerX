@@ -21,7 +21,7 @@ detection:
         $Rule = Import-EVXSigmaRule -Path $script:Folder -WarningVariable Warnings -WarningAction SilentlyContinue
         $Rule.Definition.Title | Should -Be 'Rule for windows'
         "$Warnings" | Should -Match 'linux\.yml.*EVXSIGMA021'
-        "$Warnings" | Should -Match '1 of 2 Sigma rules run'
+        "$Warnings" | Should -Match '1 of 2 Sigma rules can run'
 
         $Skipped = (Test-EVXSigmaRule -Path $script:Folder).SkippedRules
         $Skipped.Title | Should -Be 'Rule for linux'

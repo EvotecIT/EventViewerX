@@ -49,11 +49,11 @@ public sealed partial class CmdletInvokeEVXDetection : AsyncPSCmdlet {
     [Parameter]
     public DateTime? EndTime { get; set; }
 
-    /// <summary>Explicit native rules. When omitted, the built-in packs are used. An empty list is an error.</summary>
+    /// <summary>Explicit native rules. Without Rule and Pack, the built-in packs are used. Empty lists alone are an error unless IncludeBuiltIn is set.</summary>
     [Parameter]
     public IEventDetectionRule[] Rule { get; set; } = Array.Empty<IEventDetectionRule>();
 
-    /// <summary>Explicit versioned packs. When omitted, the built-in packs are used. An empty list is an error.</summary>
+    /// <summary>Explicit versioned packs. Without Rule and Pack, the built-in packs are used. Empty lists alone are an error unless IncludeBuiltIn is set.</summary>
     [Parameter]
     public EventDetectionPack[] Pack { get; set; } = Array.Empty<EventDetectionPack>();
 

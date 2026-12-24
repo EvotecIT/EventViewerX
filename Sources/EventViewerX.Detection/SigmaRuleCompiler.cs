@@ -173,12 +173,7 @@ public static class SigmaRuleCompiler {
                 !TryGet(root, "correlation", out YamlNode? node) || node is not YamlMapping correlation) {
                 continue;
             }
-            string[] references;
-            try {
-                references = TextList(correlation, "rules");
-            } catch (InvalidDataException) {
-                continue;
-            }
+            string[] references = ReadableReferences(correlation);
             bool isGenerated = bool.TryParse(OptionalText(correlation, "generate"), out bool generate) && generate;
             string title = $"'{OptionalText(root, "title")}'";
             foreach (CompiledBaseRule rule in baseRules.Where(rule => references.Any(rule.IsNamed))) {
@@ -192,6 +187,19 @@ public static class SigmaRuleCompiler {
             titles.Remove(rule);
         }
         return titles;
+    }
+
+    // The correlation is refused when its list also holds something else, but it still names these rules.
+    private static string[] ReadableReferences(YamlMapping correlation) {
+        if (!TryGet(correlation, "rules", out YamlNode? node)) {
+            return Array.Empty<string>();
+        }
+        IEnumerable<YamlNode> items = node is YamlSequence sequence ? sequence : new[] { node! };
+        return items.Select(SigmaYaml.Resolve)
+            .OfType<YamlScalar>()
+            .Select(static item => item.AsString().Trim())
+            .Where(static item => item.Length > 0)
+            .ToArray();
     }
 
     /// <summary>Loads and compiles Sigma YAML from disk.</summary>

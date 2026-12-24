@@ -282,7 +282,7 @@ Accept wildcard characters: False
 ```
 
 ### -Pack
-Explicit versioned packs. When omitted, the built-in packs are used. An empty list is an error.
+Explicit versioned packs. Without Rule and Pack, the built-in packs are used. Empty lists alone are an error unless IncludeBuiltIn is set.
 
 ```yaml
 Type: EventDetectionPack[]
@@ -330,7 +330,7 @@ Accept wildcard characters: False
 ```
 
 ### -Rule
-Explicit native rules. When omitted, the built-in packs are used. An empty list is an error.
+Explicit native rules. Without Rule and Pack, the built-in packs are used. Empty lists alone are an error unless IncludeBuiltIn is set.
 
 ```yaml
 Type: IEventDetectionRule[]

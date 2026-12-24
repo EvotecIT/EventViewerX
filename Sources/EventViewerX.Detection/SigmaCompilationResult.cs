@@ -28,13 +28,13 @@ public sealed class SigmaCompilationResult {
     public bool IsSupported => Diagnostics.All(static item => item.Severity != SigmaDiagnosticSeverity.Error);
 
     /// <summary>
-    /// How many rules run and how many were skipped. Add it to <see cref="EventDetectionCoverage.WithFailures"/> when
+    /// How many rules can run and how many were skipped. Add it to <see cref="EventDetectionCoverage.WithFailures"/> when
     /// rules were skipped, so an empty result is not read as a result of all rules.
     /// </summary>
     public string Summary {
         get {
             int malformed = SkippedRules.Count(static rule => rule.IsMalformed);
-            string text = string.Format(CultureInfo.InvariantCulture, "{0:N0} of {1:N0} Sigma rules run.",
+            string text = string.Format(CultureInfo.InvariantCulture, "{0:N0} of {1:N0} Sigma rules can run.",
                 RuleCount - SkippedRules.Count, RuleCount);
             return SkippedRules.Count == 0
                 ? text

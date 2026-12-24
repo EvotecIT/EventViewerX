@@ -18,12 +18,13 @@ evx detect --log Security --sigma .\Rules --sigma-profile windows-security `
 
 - Each skipped rule is written to the error stream with its file, title or ID,
   diagnostic code and reason, followed by a total such as `713 of 2,410 Sigma
-  rules run. Skipped: 1,697 unsupported, 0 malformed.`
+  rules can run. Skipped: 1,697 unsupported, 0 malformed.`
 - `--sigma-skipped-jsonl` writes the same list to a file, one JSON object per
   line: `path`, `title`, `id`, `code`, `reason` and `malformed`.
 - The total is added to the detection coverage, so every finding and report
   carries it. The exit code is then 2, which means that the result is
-  incomplete, also when there are no findings.
+  incomplete, also when there are no findings. `--explain` and `--dry-run`
+  return 2 as well.
 - The command fails when no Sigma rule can run. `--sigma-require-all` also fails
   when any rule is skipped.
 

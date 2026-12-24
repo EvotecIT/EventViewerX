@@ -35,7 +35,7 @@ public sealed class TestSigmaRuleSets : IDisposable {
             ],
             result.SkippedRules.Select(static rule => (Path.GetFileName(rule.Path)!, rule.Title, rule.Code, rule.IsMalformed)));
         Assert.Contains("'Linux rule', which is skipped. EVXSIGMA021", result.SkippedRules[2].Reason);
-        Assert.Equal("1 of 6 Sigma rules run. Skipped: 4 unsupported, 1 malformed.", result.Summary);
+        Assert.Equal("1 of 6 Sigma rules can run. Skipped: 4 unsupported, 1 malformed.", result.Summary);
         Assert.False(result.IsSupported);
         Assert.Throws<InvalidDataException>(() => result.CompilePlan());
     }
@@ -77,10 +77,12 @@ public sealed class TestSigmaRuleSets : IDisposable {
         Assert.Equal(code, result.SkippedRules.SingleOrDefault(static rule => rule.Title == "Correlation")?.Code);
     }
 
-    [Fact]
-    public void CorrelationWithAnInvalidGenerateValueDoesNotLeaveItsBaseRuleRunning() {
+    [Theory]
+    [InlineData("base_rule", "generate: []")]
+    [InlineData("base_rule, {}", "generate: false")]
+    public void MalformedCorrelationDoesNotLeaveItsBaseRuleRunning(string rules, string generate) {
         Write("a.yml", Rule("Base", "base_rule"));
-        Write("b.yml", Correlation("Correlation", "base_rule").Replace("generate: false", "generate: []"));
+        Write("b.yml", Correlation("Correlation", rules).Replace("generate: false", generate));
 
         Assert.Empty(SigmaRuleCompiler.Load(_folder).Rules);
     }
@@ -117,9 +119,10 @@ public sealed class TestSigmaRuleSets : IDisposable {
 
 #if NET10_0
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task DetectReportsSkippedRulesInFindingsAndFile(bool requireAll) {
+    [InlineData(null)]
+    [InlineData("--explain")]
+    [InlineData("--sigma-require-all")]
+    public async Task DetectReportsSkippedRulesInFindingsAndFile(string? option) {
         Write("a.yml", Rule("Service changed", "service_changed"));
         Write("b.yml", Rule("Linux rule", "linux_rule", "linux"));
         string skippedPath = Path.Combine(_folder, "skipped.jsonl");
@@ -130,7 +133,7 @@ public sealed class TestSigmaRuleSets : IDisposable {
         };
         string[] arguments = [
             typeof(Cli.EventNotificationMailDelivery).Assembly.Location, "detect", "--path", log, "--portable-evtx", "--max", "0",
-            "--sigma", _folder, "--sigma-skipped-jsonl", skippedPath, .. requireAll ? ["--sigma-require-all"] : Array.Empty<string>()
+            "--sigma", _folder, "--sigma-skipped-jsonl", skippedPath, .. option == null ? Array.Empty<string>() : [option]
         ];
         foreach (string argument in arguments) { start.ArgumentList.Add(argument); }
         using Process process = Process.Start(start) ?? throw new InvalidOperationException("CLI process did not start.");
@@ -143,19 +146,22 @@ public sealed class TestSigmaRuleSets : IDisposable {
             if (!process.HasExited) { process.Kill(entireProcessTree: true); await process.WaitForExitAsync(); }
         }
 
-        const string summary = "1 of 2 Sigma rules run. Skipped: 1 unsupported, 0 malformed.";
+        const string summary = "1 of 2 Sigma rules can run. Skipped: 1 unsupported, 0 malformed.";
         Assert.Contains(summary, await error);
         using JsonDocument skipped = JsonDocument.Parse(Assert.Single(File.ReadAllLines(skippedPath)));
         Assert.Equal("Linux rule", skipped.RootElement.GetProperty("title").GetString());
         Assert.Equal("EVXSIGMA021", skipped.RootElement.GetProperty("code").GetString());
         string[] findings = (await output).Split('\n', StringSplitOptions.RemoveEmptyEntries);
-        if (requireAll) {
+        if (option == "--sigma-require-all") {
             Assert.Equal(1, process.ExitCode);
             Assert.Empty(findings);
             return;
         }
         Assert.Equal(2, process.ExitCode);
         Assert.NotEmpty(findings);
+        if (option == "--explain") {
+            return;
+        }
         using JsonDocument finding = JsonDocument.Parse(findings[0]);
         Assert.Contains(summary, finding.RootElement.GetProperty("coverage").GetProperty("failures")
             .EnumerateArray().Select(static item => item.GetString()));
