@@ -97,44 +97,31 @@ public static class SigmaRuleCompiler {
         }
 
         SigmaSkippedRule[] skippedBaseRules = SkippedDocuments(documents, diagnostics);
-        // Base rules of a skipped correlation, with the title of that correlation.
-        var unused = new Dictionary<CompiledBaseRule, string>();
         for (int index = 0; index < documents.Count; index++) {
             if (documents[index].Root is not YamlMapping root || !TryGet(root, "correlation", out _)) {
                 continue;
             }
-            int compiled = correlations.Count;
             if (!invalidSchemaDocuments.Contains(index)) {
                 TryCompileCorrelation(root, index, documents, baseRules, skippedBaseRules, diagnostics, correlations);
             }
-            if (correlations.Count == compiled) {
-                AddBaseRulesOfSkippedCorrelation(root, baseRules, unused);
-            }
         }
 
-        var referenced = new HashSet<CompiledBaseRule>();
-        foreach (CompiledCorrelation correlation in correlations) {
-            if (!correlation.GenerateBaseRules) {
-                referenced.UnionWith(correlation.ReferencedRules);
-            }
-            foreach (CompiledBaseRule rule in correlation.ReferencedRules) {
-                unused.Remove(rule);
-            }
-        }
+        // On its own, a base rule would report every single event that its correlation only counts.
+        IReadOnlyDictionary<CompiledBaseRule, string> correlationOnly = FindCorrelationOnlyRules(documents, baseRules);
+        var used = new HashSet<CompiledBaseRule>(correlations.SelectMany(static correlation => correlation.ReferencedRules));
         foreach (SigmaDiagnostic diagnostic in diagnostics) {
             diagnostic.Path = documents[diagnostic.DocumentIndex].Path;
         }
-        // On its own, a base rule would report every single event that its correlation only counts.
         SigmaSkippedRule[] skipped = SkippedDocuments(documents, diagnostics)
-            .Concat(unused.Select(item => Skipped(
+            .Concat(correlationOnly.Where(item => !used.Contains(item.Key)).Select(item => Skipped(
                 documents,
                 item.Key.DocumentIndex,
                 "EVXSIGMA211",
-                $"Only the correlation '{item.Value}' uses this rule, and that correlation is skipped.")))
+                $"Only skipped correlations use this rule: {item.Value}.")))
             .OrderBy(static rule => rule.DocumentIndex)
             .ToArray();
         IEventDetectionRule[] rules = baseRules
-            .Where(rule => !referenced.Contains(rule) && !unused.ContainsKey(rule))
+            .Where(rule => !correlationOnly.ContainsKey(rule))
             .Select(static rule => (IEventDetectionRule)new EventDetectionRule(rule.Definition))
             .Concat(correlations.Select(static correlation =>
                 (IEventDetectionRule)new EventDetectionRule(correlation.Definition)))
@@ -170,24 +157,41 @@ public static class SigmaRuleCompiler {
             reason);
     }
 
-    private static void AddBaseRulesOfSkippedCorrelation(
-        YamlMapping root,
-        IReadOnlyList<CompiledBaseRule> baseRules,
-        IDictionary<CompiledBaseRule, string> unused) {
+    /// <summary>
+    /// Returns the rules that do not run on their own, with the titles of the correlations that name them. These are the
+    /// rules that at least one correlation names, when none of those correlations sets generate to true. It makes no
+    /// difference whether a correlation runs or is skipped, or in which order the documents are.
+    /// </summary>
+    private static IReadOnlyDictionary<CompiledBaseRule, string> FindCorrelationOnlyRules(
+        IReadOnlyList<SourceDocument> documents,
+        IReadOnlyList<CompiledBaseRule> baseRules) {
 
-        string[] references;
-        try {
-            YamlMapping correlation = Mapping(root, "correlation");
-            if (bool.TryParse(OptionalText(correlation, "generate"), out bool generate) && generate) {
-                return;
+        var titles = new Dictionary<CompiledBaseRule, string>();
+        var generated = new HashSet<CompiledBaseRule>();
+        foreach (SourceDocument document in documents) {
+            if (document.Root is not YamlMapping root ||
+                !TryGet(root, "correlation", out YamlNode? node) || node is not YamlMapping correlation) {
+                continue;
             }
-            references = TextList(correlation, "rules");
-        } catch (InvalidDataException) {
-            return;
+            string[] references;
+            try {
+                references = TextList(correlation, "rules");
+            } catch (InvalidDataException) {
+                continue;
+            }
+            bool isGenerated = bool.TryParse(OptionalText(correlation, "generate"), out bool generate) && generate;
+            string title = $"'{OptionalText(root, "title")}'";
+            foreach (CompiledBaseRule rule in baseRules.Where(rule => references.Any(rule.IsNamed))) {
+                if (isGenerated) {
+                    generated.Add(rule);
+                }
+                titles[rule] = titles.TryGetValue(rule, out string? others) ? others + ", " + title : title;
+            }
         }
-        foreach (CompiledBaseRule rule in baseRules.Where(rule => references.Any(rule.IsNamed))) {
-            unused[rule] = OptionalText(root, "title");
+        foreach (CompiledBaseRule rule in generated) {
+            titles.Remove(rule);
         }
+        return titles;
     }
 
     /// <summary>Loads and compiles Sigma YAML from disk.</summary>
@@ -409,8 +413,7 @@ public static class SigmaRuleCompiler {
                     documentIndex));
                 return;
             }
-            bool generate = OptionalBoolean(correlation, "generate");
-            correlations.Add(new CompiledCorrelation(definition, related, generate));
+            correlations.Add(new CompiledCorrelation(definition, related));
         } catch (SigmaConditionException exception) {
             diagnostics.Add(Error(exception.Code, exception.Message, documentIndex));
         } catch (InvalidDataException exception) {
@@ -768,10 +771,6 @@ public static class SigmaRuleCompiler {
         return sequence.Select(item => Scalar(item, $"Sigma {key} item").Trim()).ToArray();
     }
 
-    private static bool OptionalBoolean(YamlMapping mapping, string key) =>
-        TryGet(mapping, key, out YamlNode? node) &&
-        bool.TryParse(Scalar(node!, $"Sigma {key}"), out bool value) && value;
-
     private static bool TryGet(YamlMapping mapping, string key, out YamlNode? value) =>
         SigmaYaml.TryGet(mapping, key, out value);
 
@@ -836,17 +835,14 @@ public static class SigmaRuleCompiler {
     private sealed class CompiledCorrelation {
         internal CompiledCorrelation(
             EventDetectionRuleDefinition definition,
-            IReadOnlyList<CompiledBaseRule> referencedRules,
-            bool generateBaseRules) {
+            IReadOnlyList<CompiledBaseRule> referencedRules) {
 
             Definition = definition;
             ReferencedRules = referencedRules;
-            GenerateBaseRules = generateBaseRules;
         }
 
         internal EventDetectionRuleDefinition Definition { get; }
         internal IReadOnlyList<CompiledBaseRule> ReferencedRules { get; }
-        internal bool GenerateBaseRules { get; }
     }
 
     private readonly struct LogSourceSelectors {

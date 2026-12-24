@@ -86,20 +86,33 @@ public sealed class TestSigmaRuleSets : IDisposable {
     }
 
     [Theory]
-    [InlineData(false, false, new[] { "Working correlation" })]
-    [InlineData(true, false, new[] { "Base", "Working correlation" })]
-    [InlineData(true, true, new[] { "Base" })]
-    public void SkippedCorrelationLeavesABaseRuleThatIsNeededElsewhere(bool generate, bool onlyRefused, string[] expected) {
+    [InlineData("skipped", "skipped", false, true)]
+    [InlineData("skipped", "skipped generate", true, false)]
+    [InlineData("skipped generate", "skipped", true, false)]
+    [InlineData("running", "skipped", false, false)]
+    [InlineData("skipped", "running", false, false)]
+    [InlineData("running", "skipped generate", true, false)]
+    [InlineData("skipped generate", "running", true, false)]
+    [InlineData("running generate", "skipped", true, false)]
+    [InlineData("skipped", "running generate", true, false)]
+    [InlineData("running", "running generate", true, false)]
+    [InlineData("running generate", "running", true, false)]
+    public void BaseRuleRunsWhenAnyOfItsCorrelationsGeneratesIt(string first, string second, bool runs, bool isReported) {
         Write("a.yml", Rule("Base", "base_rule"));
-        Write("b.yml", Correlation("Refused correlation", "base_rule", "[TargetUserName, IpAddress]", generate));
-        if (!onlyRefused) {
-            Write("c.yml", Correlation("Working correlation", "base_rule", generate: generate));
-        }
+        Write("b.yml", CreateCorrelation("First", first));
+        Write("c.yml", CreateCorrelation("Second", second));
 
         SigmaCompilationResult result = SigmaRuleCompiler.Load(_folder);
 
-        Assert.Equal(expected, result.Rules.Select(static rule => rule.Definition.Title));
-        Assert.Equal("Refused correlation", Assert.Single(result.SkippedRules).Title);
+        Assert.Equal(runs, result.Rules.Any(static rule => rule.Definition.Title == "Base"));
+        SigmaSkippedRule? skipped = result.SkippedRules.SingleOrDefault(static rule => rule.Title == "Base");
+        Assert.Equal(isReported ? "Only skipped correlations use this rule: 'First', 'Second'." : null, skipped?.Reason);
+
+        static string CreateCorrelation(string title, string kind) => Correlation(
+            title,
+            "base_rule",
+            kind.StartsWith("skipped", StringComparison.Ordinal) ? "[TargetUserName, IpAddress]" : "[TargetUserName]",
+            kind.EndsWith("generate", StringComparison.Ordinal));
     }
 
 #if NET10_0
