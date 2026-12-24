@@ -27509,7 +27509,7 @@ Strict is lossless and rejects categories without exact native selectors.</maml:
       <command:noun>EVXEvent</command:noun>
       <maml:description>
         <maml:para>Writes classic Event Log entries or registered manifest/ETW events.</maml:para>
-        <maml:para>The Classic parameter set writes through a registered classic source. Manifest parameter sets resolve the registered event schema, validate native values, and write positional, named, or typed payloads.</maml:para>
+        <maml:para>The Classic parameter set writes through a registered classic source. Manifest parameter sets resolve the registered event schema, validate native values, and write positional, named, or typed payloads. Both accept pipeline input and reuse one connection for all piped events.</maml:para>
       </maml:description>
     </command:details>
     <maml:description>
@@ -27519,7 +27519,19 @@ Strict is lossless and rejects categories without exact native selectors.</maml:
     <command:syntax>
       <command:syntaxItem parameterSetName="ByIdPayload">
         <maml:name>Write-EVXEvent</maml:name>
-        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="1" aliases="EventId">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>ActivityId</maml:name>
+          <maml:description>
+            <maml:para>Activity identifier stored with a manifest event. When omitted, Windows uses the calling thread's current activity.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Guid</command:parameterValue>
+          <dev:type>
+            <maml:name>Guid</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByPropertyName)" position="1" aliases="EventId">
           <maml:name>Id</maml:name>
           <maml:description>
             <maml:para>Event identifier declared by the provider manifest.</maml:para>
@@ -27551,6 +27563,18 @@ Strict is lossless and rejects categories without exact native selectors.</maml:
           <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
           <dev:type>
             <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>RelatedActivityId</maml:name>
+          <maml:description>
+            <maml:para>Identifier of the activity that started this one, stored with a manifest event.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Guid</command:parameterValue>
+          <dev:type>
+            <maml:name>Guid</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -27592,6 +27616,18 @@ Strict is lossless and rejects categories without exact native selectors.</maml:
       </command:syntaxItem>
       <command:syntaxItem parameterSetName="ByIdData">
         <maml:name>Write-EVXEvent</maml:name>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>ActivityId</maml:name>
+          <maml:description>
+            <maml:para>Activity identifier stored with a manifest event. When omitted, Windows uses the calling thread's current activity.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Guid</command:parameterValue>
+          <dev:type>
+            <maml:name>Guid</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
         <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="2" aliases="none">
           <maml:name>Data</maml:name>
           <maml:description>
@@ -27604,7 +27640,7 @@ Strict is lossless and rejects categories without exact native selectors.</maml:
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="1" aliases="EventId">
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByPropertyName)" position="1" aliases="EventId">
           <maml:name>Id</maml:name>
           <maml:description>
             <maml:para>Event identifier declared by the provider manifest.</maml:para>
@@ -27624,6 +27660,18 @@ Strict is lossless and rejects categories without exact native selectors.</maml:
           <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
           <dev:type>
             <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>RelatedActivityId</maml:name>
+          <maml:description>
+            <maml:para>Identifier of the activity that started this one, stored with a manifest event.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Guid</command:parameterValue>
+          <dev:type>
+            <maml:name>Guid</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -27665,6 +27713,18 @@ Strict is lossless and rejects categories without exact native selectors.</maml:
       </command:syntaxItem>
       <command:syntaxItem parameterSetName="ByNameData">
         <maml:name>Write-EVXEvent</maml:name>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>ActivityId</maml:name>
+          <maml:description>
+            <maml:para>Activity identifier stored with a manifest event. When omitted, Windows uses the calling thread's current activity.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Guid</command:parameterValue>
+          <dev:type>
+            <maml:name>Guid</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
         <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="2" aliases="none">
           <maml:name>Data</maml:name>
           <maml:description>
@@ -27697,6 +27757,18 @@ Strict is lossless and rejects categories without exact native selectors.</maml:
           <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
           <dev:type>
             <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>RelatedActivityId</maml:name>
+          <maml:description>
+            <maml:para>Identifier of the activity that started this one, stored with a manifest event.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Guid</command:parameterValue>
+          <dev:type>
+            <maml:name>Guid</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -27738,7 +27810,7 @@ Strict is lossless and rejects categories without exact native selectors.</maml:
       </command:syntaxItem>
       <command:syntaxItem parameterSetName="Classic">
         <maml:name>Write-EVXEvent</maml:name>
-        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="True (ByPropertyName)" position="named" aliases="none">
           <maml:name>AdditionalFields</maml:name>
           <maml:description>
             <maml:para>Additional replacement strings stored with the classic entry.</maml:para>
@@ -27750,7 +27822,7 @@ Strict is lossless and rejects categories without exact native selectors.</maml:
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="True (ByPropertyName)" position="named" aliases="none">
           <maml:name>Category</maml:name>
           <maml:description>
             <maml:para>Classic event category.</maml:para>
@@ -27774,7 +27846,7 @@ Strict is lossless and rejects categories without exact native selectors.</maml:
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="EntryType">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="True (ByPropertyName)" position="named" aliases="EntryType">
           <maml:name>EventLogEntryType</maml:name>
           <maml:description>
             <maml:para>Classic event entry severity.</maml:para>
@@ -27793,7 +27865,7 @@ Strict is lossless and rejects categories without exact native selectors.</maml:
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="2" aliases="EventId">
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByPropertyName)" position="2" aliases="EventId">
           <maml:name>Id</maml:name>
           <maml:description>
             <maml:para>Event identifier declared by the provider manifest.</maml:para>
@@ -27829,10 +27901,10 @@ Strict is lossless and rejects categories without exact native selectors.</maml:
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="3" aliases="none">
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByValue, ByPropertyName)" position="3" aliases="none">
           <maml:name>Message</maml:name>
           <maml:description>
-            <maml:para>Message written to the classic event source.</maml:para>
+            <maml:para>Message written to the classic event source. Accepts strings from the pipeline, or objects with Message, Id, EntryType, Category and AdditionalFields properties, and reuses one log connection.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -27878,7 +27950,19 @@ Strict is lossless and rejects categories without exact native selectors.</maml:
       </command:syntaxItem>
     </command:syntax>
     <command:parameters>
-      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>ActivityId</maml:name>
+        <maml:description>
+          <maml:para>Activity identifier stored with a manifest event. When omitted, Windows uses the calling thread's current activity.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">Guid</command:parameterValue>
+        <dev:type>
+          <maml:name>Guid</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="True (ByPropertyName)" position="named" aliases="none">
         <maml:name>AdditionalFields</maml:name>
         <maml:description>
           <maml:para>Additional replacement strings stored with the classic entry.</maml:para>
@@ -27890,7 +27974,7 @@ Strict is lossless and rejects categories without exact native selectors.</maml:
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="True (ByPropertyName)" position="named" aliases="none">
         <maml:name>Category</maml:name>
         <maml:description>
           <maml:para>Classic event category.</maml:para>
@@ -27926,7 +28010,7 @@ Strict is lossless and rejects categories without exact native selectors.</maml:
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="EntryType">
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="True (ByPropertyName)" position="named" aliases="EntryType">
         <maml:name>EventLogEntryType</maml:name>
         <maml:description>
           <maml:para>Classic event entry severity.</maml:para>
@@ -27957,7 +28041,7 @@ Strict is lossless and rejects categories without exact native selectors.</maml:
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="1" aliases="EventId">
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByPropertyName)" position="1" aliases="EventId">
         <maml:name>Id</maml:name>
         <maml:description>
           <maml:para>Event identifier declared by the provider manifest.</maml:para>
@@ -27993,10 +28077,10 @@ Strict is lossless and rejects categories without exact native selectors.</maml:
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="3" aliases="none">
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByValue, ByPropertyName)" position="3" aliases="none">
         <maml:name>Message</maml:name>
         <maml:description>
-          <maml:para>Message written to the classic event source.</maml:para>
+          <maml:para>Message written to the classic event source. Accepts strings from the pipeline, or objects with Message, Id, EntryType, Category and AdditionalFields properties, and reuses one log connection.</maml:para>
         </maml:description>
         <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
         <dev:type>
@@ -28025,6 +28109,18 @@ Strict is lossless and rejects categories without exact native selectors.</maml:
         <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
         <dev:type>
           <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>RelatedActivityId</maml:name>
+        <maml:description>
+          <maml:para>Identifier of the activity that started this one, stored with a manifest event.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">Guid</command:parameterValue>
+        <dev:type>
+          <maml:name>Guid</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -28070,6 +28166,26 @@ Strict is lossless and rejects categories without exact native selectors.</maml:
         <dev:code>Write-EVXEvent -ProviderName Contoso.Scanner -EventName ScanCompleted -Data @{ FindingCount = 7; ComputerName = $env:COMPUTERNAME }</dev:code>
         <dev:remarks>
           <maml:para>Maps values to the manifest's canonical order by field name and writes the event.</maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>Write many classic events through one connection</maml:title>
+        <maml:introduction>
+          <maml:para>PS&gt; </maml:para>
+        </maml:introduction>
+        <dev:code>Get-Content .\import.log | Write-EVXEvent -LogName Application -ProviderName Contoso-App -Id 1000</dev:code>
+        <dev:remarks>
+          <maml:para>Checks the source and opens the log once, then writes one event per line.</maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>Correlate events of one operation</maml:title>
+        <maml:introduction>
+          <maml:para>PS&gt; </maml:para>
+        </maml:introduction>
+        <dev:code>$activity = New-Guid; Write-EVXEvent -ProviderName Contoso.Scanner -EventName ScanCompleted -Data @{ FindingCount = 7; ComputerName = $env:COMPUTERNAME } -ActivityId $activity</dev:code>
+        <dev:remarks>
+          <maml:para>Get-EVXEvent returns the same value in the ActivityId property.</maml:para>
         </dev:remarks>
       </command:example>
       <command:example>

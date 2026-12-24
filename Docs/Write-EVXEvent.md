@@ -8,22 +8,22 @@ schema: 2.0.0
 ## SYNOPSIS
 Writes classic Event Log entries or registered manifest/ETW events.
 
-The Classic parameter set writes through a registered classic source. Manifest parameter sets resolve the registered event schema, validate native values, and write positional, named, or typed payloads.
+The Classic parameter set writes through a registered classic source. Manifest parameter sets resolve the registered event schema, validate native values, and write positional, named, or typed payloads. Both accept pipeline input and reuse one connection for all piped events.
 
 ## SYNTAX
 ### ByIdPayload (Default)
 ```powershell
-Write-EVXEvent [-ProviderName] <string> [-Id] <int> [[-Payload] <Object[]>] [-Version <Byte>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Write-EVXEvent [-ProviderName] <string> [-Id] <int> [[-Payload] <Object[]>] [-Version <Byte>] [-ActivityId <Guid>] [-RelatedActivityId <Guid>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### ByIdData
 ```powershell
-Write-EVXEvent [-ProviderName] <string> [-Id] <int> [-Data] <IDictionary> [-Version <Byte>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Write-EVXEvent [-ProviderName] <string> [-Id] <int> [-Data] <IDictionary> [-Version <Byte>] [-ActivityId <Guid>] [-RelatedActivityId <Guid>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### ByNameData
 ```powershell
-Write-EVXEvent [-ProviderName] <string> [-EventName] <string> [-Data] <IDictionary> [-Version <Byte>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Write-EVXEvent [-ProviderName] <string> [-EventName] <string> [-Data] <IDictionary> [-Version <Byte>] [-ActivityId <Guid>] [-RelatedActivityId <Guid>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### Classic
@@ -47,12 +47,42 @@ Maps values to the manifest's canonical order by field name and writes the event
 
 ### EXAMPLE 2
 ```powershell
+PS> Get-Content .\import.log | Write-EVXEvent -LogName Application -ProviderName Contoso-App -Id 1000
+```
+
+Checks the source and opens the log once, then writes one event per line.
+
+### EXAMPLE 3
+```powershell
+PS> $activity = New-Guid; Write-EVXEvent -ProviderName Contoso.Scanner -EventName ScanCompleted -Data @{ FindingCount = 7; ComputerName = $env:COMPUTERNAME } -ActivityId $activity
+```
+
+Get-EVXEvent returns the same value in the ActivityId property.
+
+### EXAMPLE 4
+```powershell
 PS> Write-EVXEvent -ProviderName Microsoft-Windows-PowerShell -Id 45090 -Payload Workflow, Running
 ```
 
 Uses the positional compatibility surface for an existing Windows provider.
 
 ## PARAMETERS
+
+### -ActivityId
+Activity identifier stored with a manifest event. When omitted, Windows uses the calling thread's current activity.
+
+```yaml
+Type: Guid
+Parameter Sets: ByIdPayload, ByIdData, ByNameData
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
 
 ### -AdditionalFields
 Additional replacement strings stored with the classic entry.
@@ -66,7 +96,7 @@ Possible values:
 Required: False
 Position: named
 Default value: None
-Accept pipeline input: False
+Accept pipeline input: True (ByPropertyName)
 Accept wildcard characters: False
 ```
 
@@ -82,7 +112,7 @@ Possible values:
 Required: False
 Position: named
 Default value: None
-Accept pipeline input: False
+Accept pipeline input: True (ByPropertyName)
 Accept wildcard characters: False
 ```
 
@@ -130,7 +160,7 @@ Possible values: Error, Warning, Information, SuccessAudit, FailureAudit
 Required: False
 Position: named
 Default value: None
-Accept pipeline input: False
+Accept pipeline input: True (ByPropertyName)
 Accept wildcard characters: False
 ```
 
@@ -162,7 +192,7 @@ Possible values:
 Required: True
 Position: 1
 Default value: None
-Accept pipeline input: False
+Accept pipeline input: True (ByPropertyName)
 Accept wildcard characters: False
 ```
 
@@ -199,7 +229,7 @@ Accept wildcard characters: False
 ```
 
 ### -Message
-Message written to the classic event source.
+Message written to the classic event source. Accepts strings from the pipeline, or objects with Message, Id, EntryType, Category and AdditionalFields properties, and reuses one log connection.
 
 ```yaml
 Type: String
@@ -210,7 +240,7 @@ Possible values:
 Required: True
 Position: 3
 Default value: None
-Accept pipeline input: False
+Accept pipeline input: True (ByValue, ByPropertyName)
 Accept wildcard characters: False
 ```
 
@@ -241,6 +271,22 @@ Possible values:
 
 Required: True
 Position: 0
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -RelatedActivityId
+Identifier of the activity that started this one, stored with a manifest event.
+
+```yaml
+Type: Guid
+Parameter Sets: ByIdPayload, ByIdData, ByNameData
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False

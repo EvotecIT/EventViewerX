@@ -349,50 +349,26 @@ public static class ClassicEventLogManager {
     /// </summary>
     public static void Write(ClassicEventWriteRequest request) {
         ValidateWriteRequest(request);
-        bool sourceExists = SourceExists(
+        using ClassicEventWriter writer = ClassicEventWriter.Open(
             request.SourceName,
             request.LogName,
-            request.MachineName);
-        if (!sourceExists) {
-            if (!request.CreateSourceIfMissing) {
-                throw new InvalidOperationException(
-                    $"Event source '{request.SourceName}' is not registered to log '{request.LogName}'. Register it with ClassicEventLogManager.EnsureSource or enable CreateSourceIfMissing explicitly.");
-            }
-            EnsureSource(new ClassicEventSourceConfiguration {
-                SourceName = request.SourceName,
-                LogName = request.LogName,
-                MachineName = request.MachineName
-            });
-        }
-
-        using EventLog log = OpenLog(
-            request.LogName,
             request.MachineName,
-            request.SourceName);
-        string[] replacementStrings =
-            request.ReplacementStrings?.ToArray() ??
-            Array.Empty<string>();
-        if (request.RawData == null &&
-            replacementStrings.Length == 0) {
-            log.WriteEntry(
-                request.Message,
-                request.EntryType,
-                request.EventId,
-                checked((short)request.Category));
-            return;
-        }
-
-        var instance = new EventInstance(
+            request.CreateSourceIfMissing);
+        writer.Write(
+            request.Message,
             request.EventId,
+            request.EntryType,
             request.Category,
-            request.EntryType);
-        string[] insertionStrings = new[] { request.Message }
-            .Concat(replacementStrings)
-            .ToArray();
-        log.WriteEvent(
-            instance,
-            request.RawData,
-            insertionStrings);
+            request.ReplacementStrings,
+            request.RawData);
+    }
+
+    internal static InvalidOperationException CreateMissingSourceException(
+        string sourceName,
+        string logName) {
+
+        return new InvalidOperationException(
+            $"Event source '{sourceName}' is not registered to log '{logName}'. Register it with ClassicEventLogManager.EnsureSource or enable CreateSourceIfMissing explicitly.");
     }
 
     private static bool ApplyConfiguration(
@@ -428,7 +404,7 @@ public static class ClassicEventLogManager {
         return changed;
     }
 
-    private static EventLog OpenLog(
+    internal static EventLog OpenLog(
         string logName,
         string? machineName,
         string? sourceName = null) {
@@ -594,24 +570,37 @@ public static class ClassicEventLogManager {
             request.LogName,
             nameof(request.LogName),
             "Log");
-        if (request.Message == null) {
-            throw new ArgumentNullException(nameof(request.Message));
+        ValidateEvent(
+            request.Message,
+            request.EventId,
+            request.EntryType,
+            request.Category);
+    }
+
+    internal static void ValidateEvent(
+        string message,
+        int eventId,
+        EventLogEntryType entryType,
+        int category) {
+
+        if (message == null) {
+            throw new ArgumentNullException(nameof(message));
         }
-        if (request.Category is < 0 or > short.MaxValue) {
+        if (category is < 0 or > short.MaxValue) {
             throw new ArgumentOutOfRangeException(
-                nameof(request.Category),
+                nameof(category),
                 $"Category must be between 0 and {short.MaxValue}.");
         }
-        if (request.EventId is < 0 or > ushort.MaxValue) {
+        if (eventId is < 0 or > ushort.MaxValue) {
             throw new ArgumentOutOfRangeException(
-                nameof(request.EventId),
+                nameof(eventId),
                 $"EventId must be between 0 and {ushort.MaxValue}.");
         }
         if (!Enum.IsDefined(
                 typeof(EventLogEntryType),
-                request.EntryType)) {
+                entryType)) {
             throw new ArgumentOutOfRangeException(
-                nameof(request.EntryType));
+                nameof(entryType));
         }
     }
 
