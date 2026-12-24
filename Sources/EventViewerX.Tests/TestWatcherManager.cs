@@ -542,7 +542,7 @@ namespace EventViewerX.Tests {
                         _ = info.EndTime;
                     });
 
-            Task stop = Task.Run(info.Stop);
+            Task stop = DedicatedThread.Run(info.Stop);
 
             Assert.True(
                 stop.Wait(TimeSpan.FromSeconds(5)),
@@ -713,7 +713,7 @@ namespace EventViewerX.Tests {
             names[$"U:{reservedName}"] = reserved;
             using var cancellation =
                 new CancellationTokenSource();
-            Task<WatcherInfo> waiting = Task.Run(() =>
+            Task<WatcherInfo> waiting = DedicatedThread.Run(() =>
                 WatcherManager.StartWatcher(
                     reservedName,
                     Environment.MachineName,
