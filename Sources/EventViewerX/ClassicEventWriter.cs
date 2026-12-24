@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Security;
 using Microsoft.Win32;
 
 namespace EventViewerX;
@@ -16,6 +17,7 @@ namespace EventViewerX;
 /// Windows can refuse a write with "Access is denied" while any classic log or
 /// source is being added or removed. Such a write is repeated for a few
 /// milliseconds. A refusal that lasts, such as a missing permission, is thrown.
+/// The same applies when .NET overlooks the registered source at that moment.
 /// </remarks>
 public sealed class ClassicEventWriter : IDisposable {
     private const int RefusedWriteAttemptCount = 4;
@@ -136,6 +138,8 @@ public sealed class ClassicEventWriter : IDisposable {
     // The Event Log service reloads its logs whenever one is added or removed, and meanwhile refuses single writes to any
     // log, including settled logs with an open connection. The next attempt nearly always succeeds, so the first retry is
     // immediate. A refused event was not recorded, so repeating it does not duplicate it.
+    // Before its first write, EventLog also searches every log for the source. A log that is removed during that search can
+    // make it miss a registered source, which this class has already confirmed. Nothing has been written by then.
     internal static void ExecuteWriteWithRetry(
         Action write,
         Action<int> wait) {
@@ -146,7 +150,8 @@ public sealed class ClassicEventWriter : IDisposable {
                 return;
             } catch (Exception exception) when (
                 attempt < RefusedWriteAttemptCount &&
-                IsAccessDenied(exception)) {
+                (IsAccessDenied(exception) ||
+                 IsFailedSourceSearch(exception))) {
                 if (attempt > 1) {
                     wait((attempt - 1) *
                          RefusedWriteDelayMilliseconds);
@@ -161,6 +166,12 @@ public sealed class ClassicEventWriter : IDisposable {
          (exception as InvalidOperationException)?.InnerException
              as Win32Exception)?.NativeErrorCode ==
         ErrorAccessDenied;
+
+    // EventLog reports a log mismatch, or missing access to other logs when the account cannot read all of them. The
+    // messages are localized, so an invalid event, which has the same exception type, is also tried again before it fails.
+    private static bool IsFailedSourceSearch(Exception exception) =>
+        exception.GetType() == typeof(ArgumentException) ||
+        exception is SecurityException;
 
     /// <summary>Closes the log connection.</summary>
     public void Dispose() {
