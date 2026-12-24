@@ -21,6 +21,8 @@
 - **Breaking:** remove `EventReportHtmlOptions`, `Show-EVXEvent -DrawerPlacement` and `evx report --drawer-placement`. Details now open in a drawer at the side on every screen.
 - **Breaking:** `EventReportEmailRenderer.RenderAsync` takes `maximumProblems` (3) instead of `maximumRows`, and `evx report --email-rows` is now `--email-problems`.
 - Run Sigma process creation rules without Sysmon: the new `WindowsSecurity` telemetry profile (`--sigma-profile windows-security`) reads Security event 4688. It supports 713 of 2,410 public Windows rules, compared with 253 in strict mode, and refuses rules that need fields the event does not hold.
+- `EventLogExporter` writes XML from `EvtxSavedEventReader` without creating an object for each event. This needs about a third less processor time and half the memory.
+- `EventLogExporter.ExportFile` as XML and `ExportBatch` now use the `SavedEventReader` of the query. Before, they read the file with Windows and gave no warning.
 - `evx detect` checks rules while it reads and keeps only the events that a rule can use. With 40,000 sign-ins and 8,440 findings it needs about half the processor time and 213 MB instead of 566 MB. Findings, evidence and limits are the same. Commands with a trace or report file still keep every event.
 - `evx detect` reads every event when one of its rules names no event ID. Before, another rule's event IDs limited what was read, and the rule missed events without a warning.
 - Add the `ProcessCreation` event type. `Test-EVXReadiness -Type ProcessCreation` checks the audit policy and whether command lines are recorded.

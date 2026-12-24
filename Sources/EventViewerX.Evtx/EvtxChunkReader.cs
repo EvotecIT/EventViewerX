@@ -4,12 +4,14 @@ namespace EventViewerX.Evtx;
 
 /// <summary>Settings that every chunk of one read shares.</summary>
 internal sealed class EvtxReadContext {
-    internal EvtxReadContext(string? xpath, bool isLiteral, bool verifyChecksums, bool isEngineRead, bool includePayload) {
+    internal EvtxReadContext(string? xpath, bool isLiteral, bool verifyChecksums, bool isEngineRead, bool includePayload,
+        bool writesXml = false) {
         XPath = xpath;
         IsLiteral = isLiteral;
         VerifyChecksums = verifyChecksums;
         IsEngineRead = isEngineRead;
         IncludePayload = includePayload;
+        WritesXml = writesXml;
     }
 
     internal string? XPath { get; }
@@ -20,6 +22,20 @@ internal sealed class EvtxReadContext {
     internal bool IsEngineRead { get; }
     /// <summary>Gets whether records need their raw XML and event data.</summary>
     internal bool IncludePayload { get; }
+    /// <summary>Gets whether the caller wants only the XML of each event, as UTF-8.</summary>
+    internal bool WritesXml { get; }
+}
+
+/// <summary>One event of a chunk: a record, or its XML when the read writes XML.</summary>
+internal readonly struct EvtxEvent {
+    internal EvtxEvent(SavedEventRecord? record, ArraySegment<byte> xml) {
+        Record = record;
+        Xml = xml;
+    }
+
+    internal SavedEventRecord? Record { get; }
+    /// <summary>Gets the UTF-8 text. It is valid until the next event is read.</summary>
+    internal ArraySegment<byte> Xml { get; }
 }
 
 /// <summary>
@@ -34,7 +50,9 @@ internal sealed class EvtxChunkReader {
     private readonly EvtxBinXmlRenderer _renderer = new();
     private readonly List<EvtxDamage> _damages = new();
     private readonly List<BufferedRecord> _buffered = new();
-    private IEnumerator<SavedEventRecord>? _records;
+    private byte[] _xml = Array.Empty<byte>();
+    private int _xmlLength;
+    private IEnumerator<BufferedRecord>? _records;
     private ExceptionDispatchInfo? _error;
     private SavedEventReadDiagnostic? _failure;
     private Task? _task;
@@ -45,6 +63,8 @@ internal sealed class EvtxChunkReader {
     internal EvtxChunkReader(EvtxReadContext context, EvtxXPathMatcher? matcher = null) {
         _context = context;
         _matcher = matcher ?? new EvtxXPathMatcher(context.XPath);
+        // A filter can use every field.
+        _renderer.Projector.ReadsOnlySystem = context.WritesXml && _matcher.MatchesEveryRecord;
     }
 
     internal byte[] Buffer { get; } = new byte[EvtxContainer.ChunkSize];
@@ -53,7 +73,7 @@ internal sealed class EvtxChunkReader {
     internal void Open(int length, long chunkIndex, CancellationToken cancellationToken) {
         _damages.Clear();
         _buffered.Clear();
-        _nextBuffered = _reportedDamages = _bufferedCharacters = 0;
+        _nextBuffered = _reportedDamages = _bufferedCharacters = _xmlLength = 0;
         _error = null;
         _failure = null;
         _task = null;
@@ -81,13 +101,13 @@ internal sealed class EvtxChunkReader {
         List<EvtxDamage> damages,
         Action<SavedEventReadDiagnostic>? diagnosticHandler,
         CancellationToken cancellationToken,
-        out SavedEventRecord? record) {
+        out EvtxEvent output) {
 
         Wait();
         cancellationToken.ThrowIfCancellationRequested();
         if (_nextBuffered == _buffered.Count && _error == null && _records != null) {
             _buffered.Clear();
-            _nextBuffered = 0;
+            _nextBuffered = _xmlLength = 0;
             ReadNext();
         }
         if (_nextBuffered < _buffered.Count) {
@@ -95,11 +115,11 @@ internal sealed class EvtxChunkReader {
             // The caller can keep the record longer than this chunk.
             _buffered[_nextBuffered++] = default;
             ReportDamages(damages, next.DamageCount);
-            record = next.Record;
+            output = new EvtxEvent(next.Record, new ArraySegment<byte>(_xml, next.XmlStart, next.XmlLength));
             return true;
         }
         ReportDamages(damages, _damages.Count);
-        record = null;
+        output = default;
         if (_error != null) {
             if (_error.SourceException is OperationCanceledException) {
                 // The worker sees a linked token. The caller expects its own.
@@ -129,7 +149,7 @@ internal sealed class EvtxChunkReader {
     private bool ReadNext() {
         try {
             if (_records!.MoveNext()) {
-                _buffered.Add(new BufferedRecord(_records.Current, _damages.Count));
+                _buffered.Add(_records.Current);
                 return true;
             }
         } catch (Exception exception) {
@@ -150,12 +170,17 @@ internal sealed class EvtxChunkReader {
         }
     }
 
-    private IEnumerable<SavedEventRecord> Decode(int length, long chunkIndex, CancellationToken cancellationToken) {
+    private IEnumerable<BufferedRecord> Decode(int length, long chunkIndex, CancellationToken cancellationToken) {
         foreach (EvtxRecord source in EvtxContainer.ReadRecords(
                      Buffer, length, chunkIndex, AddDamage, cancellationToken, _context.VerifyChecksums)) {
-            if (Decode(source) is { } record) {
+            if (_context.WritesXml) {
+                int start = _xmlLength;
+                if (TryWriteXml(source)) {
+                    yield return new BufferedRecord(null, start, _xmlLength - start, _damages.Count);
+                }
+            } else if (Decode(source) is { } record) {
                 record.FileOffset = source.FileOffset;
-                yield return record;
+                yield return new BufferedRecord(record, 0, 0, _damages.Count);
             }
         }
     }
@@ -167,16 +192,10 @@ internal sealed class EvtxChunkReader {
         System.Xml.Linq.XDocument? document = null;
         var fields = new SavedEventXmlFields();
         try {
-            _renderer.Load(source);
-            if (_matcher.CanRejectBeforeRendering(_renderer)) {
+            if (!TryRender(source, out bool? isMatch)) {
                 return null;
             }
-            _renderer.Render();
             EvtxEventProjector projector = _renderer.Projector;
-            bool? isMatch = projector.IsReadable ? _matcher.IsMatch(projector) : null;
-            if (isMatch == false) {
-                return null;
-            }
             if (isMatch == null ||
                 !projector.TryRead(fields, _context.IncludePayload && !(_context.IsEngineRead && projector.IsDataInXml()))) {
                 xml = _renderer.GetXml();
@@ -189,15 +208,7 @@ internal sealed class EvtxChunkReader {
                 EvtxDamageKind.Record, source.RecordNumber, source.FileOffset, exception.Message));
             return null;
         } catch (Exception exception) {
-            _failure = new SavedEventReadDiagnostic {
-                Code = "EVXEVTX201",
-                Severity = SavedEventReadDiagnosticSeverity.Error,
-                Message = $"Record {source.RecordNumber} could not be rendered as XML: {exception.Message}",
-                FileOffset = source.FileOffset
-            };
-            throw new InvalidDataException(
-                $"EVTX record {source.RecordNumber} could not be rendered without weakening fidelity.",
-                exception);
+            throw CreateFailure(source, exception);
         }
         if (document != null && !_matcher.IsMatch(document)) {
             return null;
@@ -215,6 +226,66 @@ internal sealed class EvtxChunkReader {
         }
     }
 
+    /// <summary>Renders a record. Returns false when the filter rejects it, and no match result when it needs a document.</summary>
+    private bool TryRender(in EvtxRecord source, out bool? isMatch) {
+        isMatch = false;
+        _renderer.Load(source);
+        if (_matcher.CanRejectBeforeRendering(_renderer)) {
+            return false;
+        }
+        _renderer.Render();
+        isMatch = _renderer.Projector.IsReadable ? _matcher.IsMatch(_renderer.Projector) : null;
+        return isMatch != false;
+    }
+
+    /// <summary>
+    /// Adds the XML of a record to the buffer. It accepts, skips and reports the same records as
+    /// <see cref="Decode(in EvtxRecord)"/>, which reads all fields of an event.
+    /// </summary>
+    private bool TryWriteXml(in EvtxRecord source) {
+        try {
+            if (!TryRender(source, out bool? isMatch)) {
+                return false;
+            }
+            if (isMatch == null || !int.TryParse(
+                    _renderer.Projector.ReadEventId(),
+                    System.Globalization.NumberStyles.Integer,
+                    System.Globalization.CultureInfo.InvariantCulture,
+                    out _)) {
+                string xml = _renderer.GetXml();
+                System.Xml.Linq.XDocument document = ParseDocument(xml);
+                if (!_matcher.IsMatch(document)) {
+                    return false;
+                }
+                try {
+                    _ = SavedEventXmlProjector.Create(xml, document, source.RecordNumber, source.WrittenUtc);
+                } catch (InvalidDataException exception) {
+                    throw new EvtxDamagedDataException(exception.Message);
+                }
+            }
+            _xmlLength += _renderer.CopyUtf8To(ref _xml, _xmlLength);
+            return true;
+        } catch (EvtxDamagedDataException exception) {
+            AddDamage(new EvtxDamage(
+                EvtxDamageKind.Record, source.RecordNumber, source.FileOffset, exception.Message));
+            return false;
+        } catch (Exception exception) {
+            throw CreateFailure(source, exception);
+        }
+    }
+
+    private InvalidDataException CreateFailure(in EvtxRecord source, Exception exception) {
+        _failure = new SavedEventReadDiagnostic {
+            Code = "EVXEVTX201",
+            Severity = SavedEventReadDiagnosticSeverity.Error,
+            Message = $"Record {source.RecordNumber} could not be rendered as XML: {exception.Message}",
+            FileOffset = source.FileOffset
+        };
+        return new InvalidDataException(
+            $"EVTX record {source.RecordNumber} could not be rendered without weakening fidelity.",
+            exception);
+    }
+
     /// <summary>
     /// Separates a damaged structure, such as a repeated attribute, from text that XML cannot represent.
     /// Only the first one can be skipped as damage.
@@ -229,12 +300,16 @@ internal sealed class EvtxChunkReader {
     }
 
     private readonly struct BufferedRecord {
-        internal BufferedRecord(SavedEventRecord record, int damageCount) {
+        internal BufferedRecord(SavedEventRecord? record, int xmlStart, int xmlLength, int damageCount) {
             Record = record;
+            XmlStart = xmlStart;
+            XmlLength = xmlLength;
             DamageCount = damageCount;
         }
 
-        internal SavedEventRecord Record { get; }
+        internal SavedEventRecord? Record { get; }
+        internal int XmlStart { get; }
+        internal int XmlLength { get; }
         internal int DamageCount { get; }
     }
 }

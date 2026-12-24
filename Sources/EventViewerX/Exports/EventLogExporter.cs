@@ -366,10 +366,13 @@ public static class EventLogExporter {
 
         if (format == EventExportFormat.Xml) {
             using var writer = new EventXmlWriter(stream);
-            long count = EventLogEngine.CopyFileXml(
-                query,
-                writer.EventStream,
-                cancellationToken);
+            long count = query.SavedEventReader == null
+                ? EventLogEngine.CopyFileXml(query, writer.EventStream, cancellationToken)
+                : EventLogEngine.CopySavedFileXml(query, writer.EventStream, cancellationToken) ??
+                  WriteXmlEvents(
+                      EventLogEngine.ReadFile(CopyFileQuery(query, EventReadMode.RawXml), cancellationToken),
+                      writer,
+                      cancellationToken);
             writer.Complete();
             return count;
         }
@@ -398,15 +401,9 @@ public static class EventLogExporter {
         EventLogChannelQuery xmlQuery = CopyChannelQuery(
             query,
             EventReadMode.RawXml);
-        long count = 0;
         using var writer = new EventXmlWriter(stream);
-        foreach (EventObject eventObject in EventLogEngine.ReadChannel(
-                     xmlQuery,
-                     cancellationToken)) {
-            cancellationToken.ThrowIfCancellationRequested();
-            writer.WriteXml(eventObject.XMLData);
-            count++;
-        }
+        long count = WriteXmlEvents(
+            EventLogEngine.ReadChannel(xmlQuery, cancellationToken), writer, cancellationToken);
         writer.Complete();
         return count;
     }
@@ -431,16 +428,9 @@ public static class EventLogExporter {
             CopyStructuredQuery(
                 query,
                 EventReadMode.RawXml);
-        long count = 0;
         using var writer = new EventXmlWriter(stream);
-        foreach (EventObject eventObject in
-                 EventLogEngine.ReadStructured(
-                     xmlQuery,
-                     cancellationToken)) {
-            cancellationToken.ThrowIfCancellationRequested();
-            writer.WriteXml(eventObject.XMLData);
-            count++;
-        }
+        long count = WriteXmlEvents(
+            EventLogEngine.ReadStructured(xmlQuery, cancellationToken), writer, cancellationToken);
         writer.Complete();
         return count;
     }
@@ -464,14 +454,23 @@ public static class EventLogExporter {
                 cancellationToken);
         }
 
-        long count = 0;
         using var writer = new EventXmlWriter(stream);
+        long count = WriteXmlEvents(events, writer, cancellationToken);
+        writer.Complete();
+        return count;
+    }
+
+    private static long WriteXmlEvents(
+        IEnumerable<EventObject> events,
+        EventXmlWriter writer,
+        CancellationToken cancellationToken) {
+
+        long count = 0;
         foreach (EventObject eventObject in events) {
             cancellationToken.ThrowIfCancellationRequested();
             writer.WriteXml(eventObject.XMLData);
             count++;
         }
-        writer.Complete();
         return count;
     }
 
@@ -557,6 +556,8 @@ public static class EventLogExporter {
         EventReadMode readMode) {
 
         return new EventLogFileQuery(source.Path) {
+            SavedEventReader = source.SavedEventReader,
+            SavedEventDiagnosticHandler = source.SavedEventDiagnosticHandler,
             XPath = source.XPath,
             Oldest = source.Oldest,
             ReadMode = readMode,

@@ -5,7 +5,7 @@ namespace EventViewerX.Evtx;
 /// Provider-formatted messages are unavailable without Windows provider resources.
 /// Raw XML is compact, retains the event's XML namespace and formats values as Windows does.
 /// </summary>
-public sealed class EvtxSavedEventReader : ISavedEventReader {
+public sealed class EvtxSavedEventReader : ISavedEventReader, ISavedEventXmlReader {
     // More threads used clearly more processor time and were hardly faster.
     private const int AutomaticParallelism = 4;
     private int _maximumParallelism;
@@ -32,11 +32,63 @@ public sealed class EvtxSavedEventReader : ISavedEventReader {
             throw new ArgumentNullException(nameof(query));
         }
         var matcher = new EvtxXPathMatcher(query.XPath);
-        using FileStream stream = File.Open(
-            Path.GetFullPath(query.Path),
-            FileMode.Open,
-            FileAccess.Read,
-            FileShare.ReadWrite | FileShare.Delete);
+        using FileStream stream = OpenFile(query);
+        EvtxReadContext context = CreateContext(query, stream, writesXml: false, diagnosticHandler, cancellationToken);
+        IEnumerable<SavedEventRecord> records = ReadForward(stream, context, matcher, diagnosticHandler, cancellationToken)
+            .Select(static item => item.Record!);
+        if (query.Oldest) {
+            foreach (SavedEventRecord record in records) {
+                yield return record;
+            }
+            yield break;
+        }
+
+        diagnosticHandler?.Invoke(new SavedEventReadDiagnostic {
+            Code = "EVXEVTX101",
+            Severity = SavedEventReadDiagnosticSeverity.Information,
+            Message = query.MaxEvents > 0
+                ? $"Newest-first EVTX enumeration retains at most the newest {query.MaxEvents} matching record(s) because the parser streams chunks forward."
+                : "Newest-first EVTX enumeration buffers all matching records because the parser streams chunks forward. Use Oldest=true or set MaxEvents for bounded-memory streaming."
+        });
+        foreach (SavedEventRecord record in NewestFirstSavedEventBuffer.Read(records, query.MaxEvents, cancellationToken)) {
+            yield return record;
+        }
+    }
+
+    long ISavedEventXmlReader.CopyXml(
+        EventLogFileQuery query,
+        Stream destination,
+        Action<SavedEventReadDiagnostic>? diagnosticHandler,
+        CancellationToken cancellationToken) {
+
+        var matcher = new EvtxXPathMatcher(query.XPath);
+        using FileStream stream = OpenFile(query);
+        EvtxReadContext context = CreateContext(query, stream, writesXml: true, diagnosticHandler, cancellationToken);
+        long count = 0;
+        foreach (EvtxEvent item in ReadForward(stream, context, matcher, diagnosticHandler, cancellationToken)) {
+            destination.Write(item.Xml.Array!, item.Xml.Offset, item.Xml.Count);
+            count++;
+            if (query.MaxEvents > 0 && count >= query.MaxEvents) {
+                break;
+            }
+        }
+        return count;
+    }
+
+    private static FileStream OpenFile(EventLogFileQuery query) => File.Open(
+        Path.GetFullPath(query.Path),
+        FileMode.Open,
+        FileAccess.Read,
+        FileShare.ReadWrite | FileShare.Delete);
+
+    /// <summary>Reports the state of the file and returns the settings for its chunks.</summary>
+    private EvtxReadContext CreateContext(
+        EventLogFileQuery query,
+        FileStream stream,
+        bool writesXml,
+        Action<SavedEventReadDiagnostic>? diagnosticHandler,
+        CancellationToken cancellationToken) {
+
         EvtxContainer container = EvtxContainer.Open(stream);
         ReportHeaderIntegrity(container, diagnosticHandler);
         ReportChunkHeaders(stream, container.DeclaredChunkCount, diagnosticHandler, cancellationToken);
@@ -52,36 +104,13 @@ public sealed class EvtxSavedEventReader : ISavedEventReader {
         // An invalid checksum only adds a diagnostic, so nobody needs it without a handler.
         // A custom reader can pass the engine's query on to this one. It then needs complete records.
         bool isEngineRead = query.IsEngineRead && ReferenceEquals(query.SavedEventReader, this);
-        var context = new EvtxReadContext(
+        return new EvtxReadContext(
             query.XPath,
             literalBinXml,
             verifyChecksums: diagnosticHandler != null,
             isEngineRead,
-            includePayload: !isEngineRead || query.ReadMode is not (EventReadMode.Metadata or EventReadMode.Message));
-        int parallelism = MaximumParallelism > 0
-            ? MaximumParallelism
-            : Math.Min(Environment.ProcessorCount, AutomaticParallelism);
-        if (query.Oldest) {
-            foreach (SavedEventRecord record in ReadForward(
-                         stream, context, matcher, parallelism, diagnosticHandler, cancellationToken)) {
-                yield return record;
-            }
-            yield break;
-        }
-
-        diagnosticHandler?.Invoke(new SavedEventReadDiagnostic {
-            Code = "EVXEVTX101",
-            Severity = SavedEventReadDiagnosticSeverity.Information,
-            Message = query.MaxEvents > 0
-                ? $"Newest-first EVTX enumeration retains at most the newest {query.MaxEvents} matching record(s) because the parser streams chunks forward."
-                : "Newest-first EVTX enumeration buffers all matching records because the parser streams chunks forward. Use Oldest=true or set MaxEvents for bounded-memory streaming."
-        });
-        foreach (SavedEventRecord record in NewestFirstSavedEventBuffer.Read(
-                     ReadForward(stream, context, matcher, parallelism, diagnosticHandler, cancellationToken),
-                     query.MaxEvents,
-                     cancellationToken)) {
-            yield return record;
-        }
+            includePayload: !isEngineRead || query.ReadMode is not (EventReadMode.Metadata or EventReadMode.Message),
+            writesXml);
     }
 
     /// <summary>Checks whether the first record stores its event directly instead of using a template.</summary>
@@ -102,19 +131,21 @@ public sealed class EvtxSavedEventReader : ISavedEventReader {
         return false;
     }
 
-    private static IEnumerable<SavedEventRecord> ReadForward(
+    private IEnumerable<EvtxEvent> ReadForward(
         Stream stream,
         EvtxReadContext context,
         EvtxXPathMatcher matcher,
-        int parallelism,
         Action<SavedEventReadDiagnostic>? diagnosticHandler,
         CancellationToken cancellationToken) {
 
+        int parallelism = MaximumParallelism > 0
+            ? MaximumParallelism
+            : Math.Min(Environment.ProcessorCount, AutomaticParallelism);
         var damages = new List<EvtxDamage>();
         try {
-            foreach (SavedEventRecord record in ReadForwardRecords(
+            foreach (EvtxEvent item in ReadForwardRecords(
                          stream, context, matcher, parallelism, damages, diagnosticHandler, cancellationToken)) {
-                yield return record;
+                yield return item;
             }
         } finally {
             // The consumer can stop at MaxEvents or dispose early. Known parser failures
@@ -123,7 +154,7 @@ public sealed class EvtxSavedEventReader : ISavedEventReader {
         }
     }
 
-    private static IEnumerable<SavedEventRecord> ReadForwardRecords(
+    private static IEnumerable<EvtxEvent> ReadForwardRecords(
         Stream stream,
         EvtxReadContext context,
         EvtxXPathMatcher matcher,
@@ -153,8 +184,8 @@ public sealed class EvtxSavedEventReader : ISavedEventReader {
                 OpenChunks(readAhead - 1);
                 current.Wait();
                 OpenChunks(readAhead);
-                while (current.TryRead(damages, diagnosticHandler, cancellationToken, out SavedEventRecord? record)) {
-                    yield return record!;
+                while (current.TryRead(damages, diagnosticHandler, cancellationToken, out EvtxEvent item)) {
+                    yield return item;
                 }
                 idle.Push(current);
                 if (parallelism > 1) {

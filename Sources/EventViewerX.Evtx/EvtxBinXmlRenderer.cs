@@ -26,6 +26,8 @@ internal sealed class EvtxBinXmlRenderer {
     /// <summary>Gets the XML of the last rendered record.</summary>
     internal string GetXml() => _output.ToString();
 
+    internal int CopyUtf8To(ref byte[] buffer, int offset) => _output.CopyUtf8To(ref buffer, offset);
+
     /// <summary>Parses a record so that a filter can check it before rendering.</summary>
     internal void Load(in EvtxRecord record) {
         if (_chunkIndex != record.ChunkIndex) {
@@ -106,6 +108,11 @@ internal sealed class EvtxBinXmlRenderer {
             _parser.CountTokens(1 + element.Content.Count);
             return;
         }
+        if (element.OnlySlot >= 0 &&
+            GetValue(values, element.OnlySlot) is { Type: < EvtxValueType.BinXml } value) {
+            RenderValueElement(element, value, depth);
+            return;
+        }
         int arraySlot = element.HasContentSubstitution || element.HasAttributeSubstitution
             ? FindArraySlot(element, values)
             : -1;
@@ -129,6 +136,27 @@ internal sealed class EvtxBinXmlRenderer {
                 new EvtxBinXmlValue(size == 0 ? EvtxValueType.Null : itemType, offset, length));
             offset += size;
         } while (offset < end);
+    }
+
+    /// <summary>Writes an element with a fixed start tag and one plain value, which is what most events consist of.</summary>
+    private void RenderValueElement(EvtxBinXmlElement element, in EvtxBinXmlValue value, int depth) {
+        _parser.CountToken(depth);
+        _parser.CountTokens(element.FixedStartTokens + 1);
+        if (element.IsUnusual) {
+            _output.MarkUnusual();
+        }
+        int parent = _projector.BeginElement(element.Name);
+        foreach (EvtxBinXmlAttribute attribute in element.Attributes) {
+            _projector.AddAttribute(attribute.Name, attribute.FixedValue!);
+        }
+        _output.Append(element.FixedStart!, '>');
+        _projector.BeginContent();
+        CountValueBytes(value.Length);
+        EvtxValueFormatter.Append(_output, _parser.Chunk, value.Offset, value.Length, value.Type, isAttribute: false);
+        _projector.EndContent();
+        _output.Append(element.FixedEnd!);
+        _projector.EndElement(parent);
+        CheckOutputLength();
     }
 
     private void RenderElement(

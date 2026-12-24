@@ -77,6 +77,10 @@ internal sealed class EvtxBinXmlElement {
     internal bool IsUnusual { get; private set; }
     /// <summary>Gets the start tag up to its end when it is the same in every record.</summary>
     internal string? FixedStart { get; private set; }
+    /// <summary>Gets the end tag when the start tag is fixed.</summary>
+    internal string? FixedEnd { get; private set; }
+    /// <summary>Gets the substitution slot when a fixed start tag and one value are the whole element, otherwise -1.</summary>
+    internal int OnlySlot { get; private set; } = -1;
     /// <summary>Gets the tokens that <see cref="FixedStart"/> stands for.</summary>
     internal int FixedStartTokens { get; private set; }
 
@@ -102,6 +106,10 @@ internal sealed class EvtxBinXmlElement {
         if (isFixed && length <= MaximumFixedStartLength) {
             FixedStart = "<" + Name + string.Concat(Attributes.Select(static attribute =>
                 $" {attribute.Name}=\"{(attribute.Value.Count == 0 ? string.Empty : attribute.Value[0].Markup)}\""));
+            FixedEnd = "</" + Name + ">";
+            if (Content.Count == 1 && HasContentSubstitution) {
+                OnlySlot = Content[0].Slot;
+            }
         }
     }
 

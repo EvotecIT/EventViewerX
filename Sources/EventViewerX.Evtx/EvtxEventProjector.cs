@@ -19,6 +19,7 @@ internal sealed class EvtxEventProjector {
     private int _textCount;
     private int _current = -1;
     private int _textStart;
+    private bool _isStopped;
 
     internal EvtxEventProjector(EvtxTextBuffer xml) => _xml = xml;
 
@@ -31,10 +32,19 @@ internal sealed class EvtxEventProjector {
     internal void Clear() {
         _elementCount = _attributeCount = _textCount = _textStart = 0;
         _current = -1;
+        _isStopped = false;
     }
+
+    /// <summary>
+    /// Gets or sets whether the elements after System are ignored. Only <see cref="ReadEventId"/> can be used then.
+    /// </summary>
+    internal bool ReadsOnlySystem { get; set; }
 
     /// <summary>Adds an element before its start tag is written. Returns the element that contains it.</summary>
     internal int BeginElement(string name) {
+        if (_isStopped) {
+            return 0;
+        }
         int parent = _current;
         if (parent >= 0) {
             EndText();
@@ -59,6 +69,9 @@ internal sealed class EvtxEventProjector {
         AddAttribute(new Attribute(name, null, start, _xml.Length - start));
 
     private void AddAttribute(in Attribute attribute) {
+        if (_isStopped) {
+            return;
+        }
         Add(ref _attributes, ref _attributeCount, attribute);
         _elements[_current].EndAttribute = _attributeCount;
     }
@@ -71,14 +84,19 @@ internal sealed class EvtxEventProjector {
 
     /// <summary>Marks the end of an element and returns to the one that contains it.</summary>
     internal void EndElement(int parent) {
+        if (_isStopped) {
+            return;
+        }
         _elements[_current].EndElement = _elementCount;
         _elements[_current].EndText = _textCount;
+        // Element 0 is the event, so this is its own System element and not one inside event data.
+        _isStopped = ReadsOnlySystem && parent == 0 && _elements[_current].Name == "System";
         _current = parent;
         _textStart = _xml.Length;
     }
 
     private void EndText() {
-        if (_xml.Length > _textStart) {
+        if (_xml.Length > _textStart && !_isStopped) {
             Add(ref _texts, ref _textCount, new TextRange(_textStart, _xml.Length - _textStart));
         }
     }
@@ -100,6 +118,12 @@ internal sealed class EvtxEventProjector {
             }
         }
         return true;
+    }
+
+    /// <summary>Gets the text of the event ID, or null when the event has no System element.</summary>
+    internal string? ReadEventId() {
+        int system = FindElement("System");
+        return system < 0 ? null : ReadValue(FindChild(system, "EventID"));
     }
 
     /// <summary>Reads the fields, or returns false when the event has no System element.</summary>

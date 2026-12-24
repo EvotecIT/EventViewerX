@@ -292,19 +292,7 @@ public static partial class EventLogEngine {
         EventLogFileQuery query,
         CancellationToken cancellationToken) {
 
-        EventReadModeValidation.EnsureDefined(query.ReadMode, nameof(query));
-        if (query.MaxEvents < 0) {
-            throw new ArgumentOutOfRangeException(nameof(query), "Maximum events must be greater than or equal to zero.");
-        }
-        if (query.IncludeBookmark || !string.IsNullOrWhiteSpace(query.BookmarkXml)) {
-            throw new NotSupportedException(
-                "The configured saved-event reader does not provide Windows bookmark semantics. " +
-                "Use record identifiers for portable checkpoints or omit SavedEventReader to use the Windows Eventing API.");
-        }
-        string path = FileSystemPathIdentity.GetFullPath(
-            query.Path.Trim().Trim('"', '\''));
-        EnsureFileReadable(path);
-        query.IsEngineRead = true;
+        string path = PrepareSavedFileQuery(query);
         long returned = 0;
         foreach (SavedEventRecord record in query.SavedEventReader!.Read(
                      query,
@@ -320,6 +308,41 @@ public static partial class EventLogEngine {
                 yield break;
             }
         }
+    }
+
+    /// <summary>Checks a query for its saved-event reader and returns the full path of the file.</summary>
+    private static string PrepareSavedFileQuery(EventLogFileQuery query) {
+        EventReadModeValidation.EnsureDefined(query.ReadMode, nameof(query));
+        if (query.MaxEvents < 0) {
+            throw new ArgumentOutOfRangeException(nameof(query), "Maximum events must be greater than or equal to zero.");
+        }
+        if (query.IncludeBookmark || !string.IsNullOrWhiteSpace(query.BookmarkXml)) {
+            throw new NotSupportedException(
+                "The configured saved-event reader does not provide Windows bookmark semantics. " +
+                "Use record identifiers for portable checkpoints or omit SavedEventReader to use the Windows Eventing API.");
+        }
+        string path = FileSystemPathIdentity.GetFullPath(
+            query.Path.Trim().Trim('"', '\''));
+        EnsureFileReadable(path);
+        query.IsEngineRead = true;
+        return path;
+    }
+
+    /// <summary>
+    /// Writes the raw XML of a file through the query's saved-event reader. Returns null when that reader
+    /// can only return events.
+    /// </summary>
+    internal static long? CopySavedFileXml(
+        EventLogFileQuery query,
+        Stream destination,
+        CancellationToken cancellationToken) {
+
+        if (!query.Oldest || query.SavedEventReader is not ISavedEventXmlReader reader) {
+            return null;
+        }
+        EventLogFileQuery snapshot = EventLogQuerySnapshot.Copy(query);
+        PrepareSavedFileQuery(snapshot);
+        return reader.CopyXml(snapshot, destination, snapshot.SavedEventDiagnosticHandler, cancellationToken);
     }
 
     internal static IEnumerable<string> ReadFileXml(
