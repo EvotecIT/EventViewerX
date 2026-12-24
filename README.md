@@ -1420,13 +1420,13 @@ EventViewerX uses the Windows `wevtapi` contract, DnsClientX for optional
 bounded DNS enrichment, and Microsoft/BCL packages such as
 `System.Diagnostics.EventLog`, `System.DirectoryServices` for optional Group
 Policy enrichment, and compatibility packages required by the .NET Framework
-target. `EventViewerX.Detection` adds YamlDotNet for Sigma import, while
+target. `EventViewerX.Detection` adds OfficeIMO.Yaml for Sigma import, while
 `EventViewerX.Storage` adds the DbaClientX SQLite provider. `EventViewerX.Evtx`
-adds the cross-platform managed EVTX parser dependency and the optional
-caller-owned `evtx_dump` process adapter. PSEventViewer composes those
-assemblies into one user-facing module and exposes them through
-`-PortableEvtx` and `-PortableEvtxExecutable`; it has no PowerShell helper-module
-dependency. The PowerShell 7 managed payload is architecture-neutral for
+adds the cross-platform managed EVTX parser dependency, which brings
+YamlDotNet, and the optional caller-owned `evtx_dump` process adapter.
+PSEventViewer composes those assemblies into one user-facing module and exposes
+them through `-PortableEvtx` and `-PortableEvtxExecutable`; it has no PowerShell
+helper-module dependency. The PowerShell 7 managed payload is architecture-neutral for
 query, detection, reporting, portable EVTX analysis, and storage; SQLite is
 selected from bundled win-x64, win-x86, or win-arm64 native assets at runtime.
 The Windows PowerShell 5.1 payload remains x64 and the module entry script

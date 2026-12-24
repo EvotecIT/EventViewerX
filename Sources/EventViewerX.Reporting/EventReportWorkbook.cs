@@ -4,19 +4,21 @@ using OfficeIMO.Excel;
 namespace EventViewerX.Reporting;
 
 /// <summary>Fonts, colours, and fills shared by the Excel reports.</summary>
-internal static class EventReportExcelStyle {
+internal static class EventReportWorkbook {
     // Readers and templates built around these reports expect Calibri and the Office accent colours,
     // which also drive the table style and chart series.
     private static readonly OfficeTheme Theme = CreateTheme();
 
-    internal static ExcelDocument CreateDocument(string path) =>
+    internal static ExcelDocument Create(string path) =>
         ExcelDocument.Create(path, new ExcelCreateOptions { Theme = Theme });
 
-    internal static ExcelReportOptions CreateReportOptions() => new() {
-        Theme = Theme,
-        SectionHeaderFill = OfficeColor.Parse("#D9E1F2"),
-        KeyFill = OfficeColor.Parse("#F2F2F2")
-    };
+    /// <summary>Adds a worksheet whose light heading and label fills keep the dark cell text readable.</summary>
+    internal static ExcelReportBuilder AddReportSheet(ExcelDocument document, string name) =>
+        document.AddSheet(name).Report(new ExcelReportOptions {
+            Theme = Theme,
+            SectionHeaderFill = OfficeColor.Parse("#D9E1F2"),
+            KeyFill = OfficeColor.Parse("#F2F2F2")
+        });
 
     private static OfficeTheme CreateTheme() {
         var calibri = new OfficeThemeFont("Calibri", new[] { "Carlito", "Arial", "sans-serif" });

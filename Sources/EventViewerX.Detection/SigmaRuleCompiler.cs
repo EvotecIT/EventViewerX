@@ -1,8 +1,7 @@
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
-using YamlDotNet.Core;
-using YamlDotNet.RepresentationModel;
+using OfficeIMO.Yaml;
 
 namespace EventViewerX.Sigma;
 
@@ -16,24 +15,27 @@ public static class SigmaRuleCompiler {
         if (string.IsNullOrWhiteSpace(yaml)) {
             throw new ArgumentException("Sigma YAML cannot be empty.", nameof(yaml));
         }
-        var diagnostics = new List<SigmaDiagnostic>();
-        var stream = new YamlStream();
+        YamlDocument document;
         try {
-            stream.Load(new StringReader(yaml));
-        } catch (YamlException exception) {
-            diagnostics.Add(new SigmaDiagnostic(
-                "EVXSIGMA001",
-                SigmaDiagnosticSeverity.Error,
-                "Sigma YAML is invalid: " + exception.Message,
-                0));
-            return new SigmaCompilationResult(Array.Empty<IEventDetectionRule>(), diagnostics);
+            document = SigmaYaml.Parse(yaml);
+        } catch (InvalidDataException exception) {
+            return new SigmaCompilationResult(
+                Array.Empty<IEventDetectionRule>(),
+                new List<SigmaDiagnostic> { Error("EVXSIGMA001", "Sigma YAML is invalid: " + exception.Message, 0) });
         }
+        using (document) {
+            return Compile(document.Documents.Select(static part => part.Root).ToArray(), options);
+        }
+    }
 
+    /// <summary>Compiles already parsed document roots as one unit; diagnostics refer to positions in the list.</summary>
+    internal static SigmaCompilationResult Compile(IReadOnlyList<YamlNode> documents, SigmaCompilationOptions? options) {
+        var diagnostics = new List<SigmaDiagnostic>();
         var baseRules = new List<CompiledBaseRule>();
         var correlations = new List<CompiledCorrelation>();
         var invalidSchemaDocuments = new HashSet<int>();
-        for (int index = 0; index < stream.Documents.Count; index++) {
-            if (stream.Documents[index].RootNode is not YamlMappingNode root) {
+        for (int index = 0; index < documents.Count; index++) {
+            if (documents[index] is not YamlMapping root) {
                 diagnostics.Add(Error("EVXSIGMA002", "A Sigma document root must be a mapping.", index));
                 continue;
             }
@@ -68,9 +70,9 @@ public static class SigmaRuleCompiler {
             }
         }
 
-        for (int index = 0; index < stream.Documents.Count; index++) {
+        for (int index = 0; index < documents.Count; index++) {
             if (!invalidSchemaDocuments.Contains(index) &&
-                stream.Documents[index].RootNode is YamlMappingNode root && TryGet(root, "correlation", out _)) {
+                documents[index] is YamlMapping root && TryGet(root, "correlation", out _)) {
                 TryCompileCorrelation(root, index, baseRules, diagnostics, correlations);
             }
         }
@@ -161,7 +163,7 @@ public static class SigmaRuleCompiler {
     }
 
     private static void TryCompileBaseRule(
-        YamlMappingNode root,
+        YamlMapping root,
         int documentIndex,
         SigmaCompilationOptions? options,
         ICollection<SigmaDiagnostic> diagnostics,
@@ -171,7 +173,7 @@ public static class SigmaRuleCompiler {
             string title = RequiredText(root, "title");
             string sourceId = OptionalText(root, "id");
             string name = OptionalText(root, "name");
-            string sourceHash = Hash(root.ToString());
+            string sourceHash = Hash(SigmaYaml.CanonicalText(root));
             if (sourceId.Length == 0) {
                 sourceId = "generated-" + sourceHash.Substring(0, 24).ToLowerInvariant();
                 diagnostics.Add(new SigmaDiagnostic(
@@ -180,9 +182,9 @@ public static class SigmaRuleCompiler {
                     $"Sigma rule '{title}' has no id; a deterministic source-derived ID was assigned.",
                     documentIndex));
             }
-            YamlMappingNode detection = Mapping(root, "detection");
+            YamlMapping detection = Mapping(root, "detection");
             var selections = new Dictionary<string, EventPredicate>(StringComparer.OrdinalIgnoreCase);
-            foreach (KeyValuePair<YamlNode, YamlNode> item in detection.Children) {
+            foreach (YamlMappingEntry item in detection) {
                 string selectionName = Scalar(item.Key, "Sigma detection key");
                 if (string.Equals(selectionName, "condition", StringComparison.OrdinalIgnoreCase) ||
                     string.Equals(selectionName, "timeframe", StringComparison.OrdinalIgnoreCase)) {
@@ -236,7 +238,7 @@ public static class SigmaRuleCompiler {
     }
 
     private static void TryCompileCorrelation(
-        YamlMappingNode root,
+        YamlMapping root,
         int documentIndex,
         IReadOnlyList<CompiledBaseRule> baseRules,
         ICollection<SigmaDiagnostic> diagnostics,
@@ -245,11 +247,11 @@ public static class SigmaRuleCompiler {
         try {
             string title = RequiredText(root, "title");
             string sourceId = OptionalText(root, "id");
-            string documentHash = Hash(root.ToString());
+            string documentHash = Hash(SigmaYaml.CanonicalText(root));
             if (sourceId.Length == 0) {
                 sourceId = "generated-" + documentHash.Substring(0, 24).ToLowerInvariant();
             }
-            YamlMappingNode correlation = Mapping(root, "correlation");
+            YamlMapping correlation = Mapping(root, "correlation");
             if (TryGet(correlation, "aliases", out _)) {
                 throw new SigmaConditionException(
                     "EVXSIGMA200",
@@ -308,8 +310,8 @@ public static class SigmaRuleCompiler {
     }
 
     private static EventDetectionRuleDefinition CorrelationDefinition(
-        YamlMappingNode root,
-        YamlMappingNode correlation,
+        YamlMapping root,
+        YamlMapping correlation,
         string sourceId,
         string sourceHash,
         string title,
@@ -377,10 +379,10 @@ public static class SigmaRuleCompiler {
     }
 
     private static (int Threshold, string? Field) ParseCorrelationCondition(
-        YamlMappingNode correlation,
+        YamlMapping correlation,
         string type) {
 
-        YamlMappingNode condition = Mapping(correlation, "condition");
+        YamlMapping condition = Mapping(correlation, "condition");
         string? field = OptionalText(condition, "field");
         int? threshold = null;
         foreach (string comparison in new[] { "gte", "gt", "eq", "lt", "lte", "neq" }) {
@@ -412,13 +414,13 @@ public static class SigmaRuleCompiler {
     }
 
     private static LogSourceSelectors CompileLogSource(
-        YamlMappingNode root,
+        YamlMapping root,
         EventPredicate predicate,
         SigmaCompilationOptions? options,
         int documentIndex,
         ICollection<SigmaDiagnostic> diagnostics) {
 
-        if (!TryGet(root, "logsource", out YamlNode? node) || node is not YamlMappingNode logSource) {
+        if (!TryGet(root, "logsource", out YamlNode? node) || node is not YamlMapping logSource) {
             diagnostics.Add(new SigmaDiagnostic(
                 "EVXSIGMA020",
                 SigmaDiagnosticSeverity.Warning,
@@ -548,14 +550,14 @@ public static class SigmaRuleCompiler {
         };
     }
 
-    private static YamlMappingNode Mapping(YamlMappingNode parent, string key) {
-        if (!TryGet(parent, key, out YamlNode? node) || node is not YamlMappingNode mapping) {
+    private static YamlMapping Mapping(YamlMapping parent, string key) {
+        if (!TryGet(parent, key, out YamlNode? node) || node is not YamlMapping mapping) {
             throw new InvalidDataException($"Sigma {key} must be a mapping.");
         }
         return mapping;
     }
 
-    private static string RequiredText(YamlMappingNode mapping, string key) {
+    private static string RequiredText(YamlMapping mapping, string key) {
         string value = OptionalText(mapping, key);
         if (value.Length == 0) {
             throw new InvalidDataException($"Sigma {key} is required.");
@@ -563,45 +565,37 @@ public static class SigmaRuleCompiler {
         return value;
     }
 
-    private static string OptionalText(YamlMappingNode mapping, string key) =>
-        TryGet(mapping, key, out YamlNode? node) && node is YamlScalarNode scalar
-            ? scalar.Value?.Trim() ?? string.Empty
+    private static string OptionalText(YamlMapping mapping, string key) =>
+        TryGet(mapping, key, out YamlNode? node) && node is YamlScalar scalar
+            ? scalar.AsString().Trim()
             : string.Empty;
 
-    private static string[] TextList(YamlMappingNode mapping, string key) {
+    private static string[] TextList(YamlMapping mapping, string key) {
         if (!TryGet(mapping, key, out YamlNode? node)) {
             return Array.Empty<string>();
         }
-        if (node is YamlScalarNode scalar) {
-            string? scalarValue = scalar.Value;
-            return string.IsNullOrWhiteSpace(scalarValue) ? Array.Empty<string>() : new[] { scalarValue!.Trim() };
+        if (node is YamlScalar scalar) {
+            string scalarValue = scalar.AsString();
+            return string.IsNullOrWhiteSpace(scalarValue) ? Array.Empty<string>() : new[] { scalarValue.Trim() };
         }
-        if (node is not YamlSequenceNode sequence) {
+        if (node is not YamlSequence sequence) {
             throw new InvalidDataException($"Sigma {key} must be a scalar or list.");
         }
-        return sequence.Children.Select(item => Scalar(item, $"Sigma {key} item").Trim()).ToArray();
+        return sequence.Select(item => Scalar(item, $"Sigma {key} item").Trim()).ToArray();
     }
 
-    private static bool OptionalBoolean(YamlMappingNode mapping, string key) =>
+    private static bool OptionalBoolean(YamlMapping mapping, string key) =>
         TryGet(mapping, key, out YamlNode? node) &&
         bool.TryParse(Scalar(node!, $"Sigma {key}"), out bool value) && value;
 
-    private static bool TryGet(YamlMappingNode mapping, string key, out YamlNode? value) {
-        foreach (KeyValuePair<YamlNode, YamlNode> item in mapping.Children) {
-            if (item.Key is YamlScalarNode scalar && string.Equals(scalar.Value, key, StringComparison.OrdinalIgnoreCase)) {
-                value = item.Value;
-                return true;
-            }
-        }
-        value = null;
-        return false;
-    }
+    private static bool TryGet(YamlMapping mapping, string key, out YamlNode? value) =>
+        SigmaYaml.TryGet(mapping, key, out value);
 
     private static string Scalar(YamlNode node, string description) {
-        if (node is not YamlScalarNode scalar || scalar.Value == null) {
+        if (SigmaYaml.Resolve(node) is not YamlScalar scalar) {
             throw new InvalidDataException(description + " must be a scalar.");
         }
-        return scalar.Value;
+        return scalar.AsString();
     }
 
     private static string Hash(string value) {

@@ -220,9 +220,9 @@ public static partial class EventReportCsvRenderer {
             new UTF8Encoding(encoderShouldEmitUTF8Identifier: false),
             64 * 1024,
             leaveOpen: false);
-        using var csvWriter = CsvDocument.CreateWriter(
-            textWriter,
-            options.CreateWriterOptions(leaveOpen: true));
+        CsvWriterOptions writerOptions = options.CreateWriterOptions();
+        writerOptions.LeaveOpen = true;
+        using CsvRowWriter csvWriter = CsvDocument.CreateWriter(textWriter, writerOptions);
         write(csvWriter);
     }
 

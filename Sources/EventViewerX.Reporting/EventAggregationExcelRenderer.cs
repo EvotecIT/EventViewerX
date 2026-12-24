@@ -22,13 +22,13 @@ public static class EventAggregationExcelRenderer {
             Directory.CreateDirectory(directory!);
         }
         string reportTitle = string.IsNullOrWhiteSpace(title) ? "EventViewerX aggregation" : title!;
-        using var document = EventReportExcelStyle.CreateDocument(fullPath);
+        using var document = EventReportWorkbook.Create(fullPath);
         document.Properties.Title = reportTitle;
         document.Properties.Author = "EventViewerX";
         document.Properties.Keywords = "windows,event log,aggregation,trend";
         document.ApplicationProperties.Company = "Evotec";
         document.ApplicationProperties.ApplicationName = "EventViewerX.Reporting";
-        var sheet = document.AddSheet("Aggregation").Report(EventReportExcelStyle.CreateReportOptions());
+        var sheet = EventReportWorkbook.AddReportSheet(document, "Aggregation");
         sheet.Title(reportTitle, result.Diagnostic ?? $"{result.ExecutionMode} over {result.InputRows:N0} source rows")
             .KpiRow(new (string, object?)[] {
                 ("Groups", result.Rows.Count),
@@ -107,9 +107,11 @@ public static class EventAggregationExcelRenderer {
                 }
                 return item;
             }).ToList();
+            string[] chartColumnNames = new[] { "Bucket" }.Concat(chartColumns.Select(static binding => binding.Value)).ToArray();
             ExcelTable chartTable = sheet.AddTable(chartRows, "Chart data", configure: options => {
                 options.HeaderCase = HeaderCase.Raw;
-                options.Columns = new[] { "Bucket" }.Concat(chartColumns.Select(static binding => binding.Value)).ToArray();
+                options.Columns = chartColumnNames;
+                options.MaxCells = EventReportExcelRenderer.GetCellCount(chartRows, chartColumnNames);
             }, style: ExcelTableStyle.TableStyleLight9);
             sheet.Sheet.AddDashboardChart(new ExcelDashboardChartOptions {
                 Preset = ExcelDashboardChartPreset.Trend,

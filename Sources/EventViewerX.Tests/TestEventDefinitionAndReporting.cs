@@ -1276,6 +1276,55 @@ public sealed class TestEventDefinitionAndReporting {
         }
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ExcelReportWritesSectionsWithoutEvents(bool includeFilledSection) {
+        static EventReportSectionSchema Section(string name) => new() {
+            Name = name,
+            DisplayName = name,
+            Kind = EventReportSectionKind.Custom,
+            Columns = new[] {
+                new EventReportColumnSchema {
+                    Name = "Details",
+                    ValueTypeName = EventReportColumnSchema.GetStableTypeName(typeof(string))
+                }
+            }
+        };
+        var row = new EventReportRow {
+            Type = "Filled",
+            EventId = 1,
+            RecordId = 1,
+            Values = new Dictionary<string, object?> { ["Details"] = "present" }
+        };
+        EventReport report = includeFilledSection
+            ? EventReportEngine.CreateStored(new[] { row }, new[] { Section("Empty"), Section("Filled") })
+            : EventReportEngine.CreateStored(Array.Empty<EventReportRow>(), new[] { Section("Empty") });
+        string path = Path.Combine(Path.GetTempPath(), $"evx-empty-section-{Guid.NewGuid():N}.xlsx");
+        try {
+            EventReportExcelRenderer.Save(report, path);
+            using ZipArchive archive = ZipFile.OpenRead(path);
+            XNamespace spreadsheet = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+            XDocument Load(string name) {
+                using Stream stream = archive.GetEntry(name)!.Open();
+                return XDocument.Load(stream);
+            }
+            string[] sheets = Load("xl/workbook.xml").Descendants(spreadsheet + "sheet")
+                .Select(static sheet => sheet.Attribute("name")!.Value).ToArray();
+            Assert.Equal(includeFilledSection
+                ? new[] { "Summary", "Empty", "Filled", "Event Provenance", "Coverage" }
+                : new[] { "Summary", "Empty", "Event Provenance", "Coverage" }, sheets);
+            // Only event rows get a height of their own: one on the filled sheet and one on the provenance sheet.
+            int[] sizedRows = Enumerable.Range(1, sheets.Length)
+                .Select(index => Load($"xl/worksheets/sheet{index}.xml").Descendants(spreadsheet + "row")
+                    .Count(static item => item.Attribute("customHeight")?.Value is "1" or "true"))
+                .ToArray();
+            Assert.Equal(includeFilledSection ? new[] { 0, 0, 1, 1, 0 } : new[] { 0, 0, 0, 0 }, sizedRows);
+        } finally {
+            File.Delete(path);
+        }
+    }
+
     private static string[] TableColumns(XDocument table, XNamespace spreadsheet) => table
         .Descendants(spreadsheet + "tableColumn")
         .Select(static column => column.Attribute("name")?.Value ?? string.Empty)

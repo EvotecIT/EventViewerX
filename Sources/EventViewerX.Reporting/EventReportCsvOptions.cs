@@ -16,8 +16,7 @@ public sealed class EventReportCsvOptions {
     /// <summary>Whether a ZIP bundle contains source coverage and failure status.</summary>
     public bool IncludeCoverage { get; set; } = true;
 
-    internal CsvWriterOptions CreateWriterOptions(bool leaveOpen = false) => new() {
-        LeaveOpen = leaveOpen,
+    internal CsvWriterOptions CreateWriterOptions() => new() {
         Delimiter = Delimiter,
         Encoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false),
         FormulaInjectionPolicy = EscapeFormulaValues
