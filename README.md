@@ -903,6 +903,10 @@ evx detect --type ActiveDirectoryAuthentication --since 1.00:00:00 `
     --report-html .\Authentication-Posture.html
 ```
 
+`--sigma` also accepts a rule folder. Unsupported rules are skipped and listed;
+`--sigma-require-all` fails instead. See
+[Sigma compatibility](Docs/Sigma-Compatibility.md#rule-sets-with-unsupported-rules).
+
 The built-in report catalog covers collection coverage, eventing integrity,
 authentication posture, identity lifecycle, privileged access, Group Policy,
 Certificate Services, execution and persistence, detection health, unknown

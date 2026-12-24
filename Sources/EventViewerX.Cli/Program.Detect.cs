@@ -27,6 +27,11 @@ internal static partial class Program {
         SigmaCompilationOptions? sigmaOptions = ResolveSigmaCompilationOptions(
             options.Get("sigma-profile"),
             sigmaPaths.Length > 0);
+        string? skippedSigmaPath = options.Get("sigma-skipped-jsonl");
+        if (sigmaPaths.Length == 0 && (skippedSigmaPath != null || options.Has("sigma-require-all"))) {
+            throw new ArgumentException("--sigma-require-all and --sigma-skipped-jsonl require at least one --sigma input.");
+        }
+        string? incompleteSigma = null;
         bool explicitContent = packPaths.Length > 0 || sigmaPaths.Length > 0;
         if (!explicitContent || options.Has("include-built-in")) {
             EventDetectionPack[] builtIn = EventDetectionCatalog.GetBuiltInPacks().ToArray();
@@ -48,12 +53,22 @@ internal static partial class Program {
                 sigmaPaths,
                 sigmaOptions);
             foreach (SigmaDiagnostic diagnostic in result.Diagnostics) {
-                Console.Error.WriteLine($"{diagnostic.Severity} {diagnostic.Code}: {diagnostic.Message}");
+                if (diagnostic.Severity != SigmaDiagnosticSeverity.Error) {
+                    Console.Error.WriteLine($"{diagnostic.Severity} {diagnostic.Code}: {diagnostic.Message}");
+                }
             }
-            if (!result.IsSupported) {
-                throw new InvalidDataException("The Sigma input set contains unsupported or invalid behavior.");
+            foreach (SigmaSkippedRule rule in result.SkippedRules) {
+                Console.Error.WriteLine(rule);
             }
-            rules.AddRange(result.Rules);
+            WriteSkippedSigmaRules(result.SkippedRules, skippedSigmaPath);
+            Console.Error.WriteLine(result.Summary);
+            if (result.SkippedRules.Count > 0) {
+                if (options.Has("sigma-require-all")) {
+                    throw new InvalidDataException("--sigma-require-all was set and not every Sigma rule can run.");
+                }
+                incompleteSigma = result.Summary;
+            }
+            rules.AddRange(result.GetRules(requireAll: false));
         }
         EventDetectionPlan plan = EventDetectionPlan.Compile(rules, tuning);
         if (options.Has("test-fixtures")) {
@@ -283,6 +298,10 @@ internal static partial class Program {
                         "Stored history ingestion coverage was not supplied. Pass --coverage with a versioned EventDetectionCoverage document before treating an empty historical result as clean."
                     })
                 : CreateDetectionCoverage(types, logName, paths, input, plan, options, sourceFailureSnapshot);
+        if (incompleteSigma != null) {
+            // Every finding and report says that some rules did not run, and the exit code is 2.
+            coverage = coverage.WithFailures(new[] { incompleteSigma });
+        }
         EventDetectionExecutionResult execution;
         if (storedSource) {
             var historicalQuery = new EventStoreQuery {
@@ -365,6 +384,23 @@ internal static partial class Program {
             }
         }
         return execution.IsComplete ? 0 : 2;
+    }
+
+    private static void WriteSkippedSigmaRules(IReadOnlyList<SigmaSkippedRule> rules, string? path) {
+        using StreamWriter? writer = CreateJsonLinesWriter(path);
+        if (writer == null) {
+            return;
+        }
+        foreach (SigmaSkippedRule rule in rules) {
+            writer.WriteLine(JsonSerializer.Serialize(new {
+                path = rule.Path,
+                title = rule.Title,
+                id = rule.Id,
+                code = rule.Code,
+                reason = rule.Reason,
+                malformed = rule.IsMalformed
+            }, JsonOptions));
+        }
     }
 
     private static SigmaCompilationOptions? ResolveSigmaCompilationOptions(

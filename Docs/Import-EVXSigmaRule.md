@@ -10,15 +10,17 @@ Imports supported Sigma YAML as native EventViewerX detection rules.
 
 The YAML adapter is separate from the detection engine because it adds a YAML dependency. Imported rules execute in the same bounded native engine as built-in rules.
 
+Rules that EventViewerX does not support, and malformed files, are skipped with a warning that names the file, the rule and the reason. The import fails when no rule can run. Use RequireAll to fail when any rule is skipped, and Test-EVXSigmaRule to get the skipped rules as objects.
+
 ## SYNTAX
 ### Rule (Default)
 ```powershell
-Import-EVXSigmaRule [-Path] <string[]> [-TelemetryProfile <string>] [<CommonParameters>]
+Import-EVXSigmaRule [-Path] <string[]> [-TelemetryProfile <string>] [-RequireAll] [<CommonParameters>]
 ```
 
 ### Pack
 ```powershell
-Import-EVXSigmaRule [-Path] <string[]> -AsPack -PackId <string> -Version <string> [-TelemetryProfile <string>] [<CommonParameters>]
+Import-EVXSigmaRule [-Path] <string[]> -AsPack -PackId <string> -Version <string> [-TelemetryProfile <string>] [-RequireAll] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -36,6 +38,13 @@ $rules = Import-EVXSigmaRule -Path .\rules\*.yml; Get-EVXEvent -LogName Security
 Compiles each file once and evaluates it with the shared EventViewerX detection engine.
 
 ### EXAMPLE 2
+```powershell
+Import-EVXSigmaRule -Path .\rules -TelemetryProfile WindowsSecurity -RequireAll
+```
+
+Reads the folder with its subfolders and fails when any rule is unsupported or any file is malformed.
+
+### EXAMPLE 3
 ```powershell
 Import-EVXSigmaRule -Path .\rule.yml -AsPack -PackId contoso.windows -Version 1.0.0
 ```
@@ -77,7 +86,7 @@ Accept wildcard characters: False
 ```
 
 ### -Path
-One or more Sigma YAML files to import.
+One or more Sigma YAML files to import. A folder is read with its subfolders.
 
 ```yaml
 Type: String[]
@@ -90,6 +99,22 @@ Position: 0
 Default value: None
 Accept pipeline input: True (ByValue, ByPropertyName)
 Accept wildcard characters: True
+```
+
+### -RequireAll
+Fails when any rule is unsupported or any file is malformed, instead of skipping it with a warning.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Rule, Pack
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
 ```
 
 ### -TelemetryProfile

@@ -24,6 +24,8 @@
 - `EventLogExporter` writes XML from `EvtxSavedEventReader` without creating an object for each event. This needs about a third less processor time and half the memory.
 - `EventLogExporter.ExportFile` as XML and `ExportBatch` now use the `SavedEventReader` of the query. Before, they read the file with Windows and gave no warning.
 - `evx detect` checks rules while it reads and keeps only the events that a rule can use. With 40,000 sign-ins and 8,440 findings it needs about half the processor time and 213 MB instead of 566 MB. Findings, evidence and limits are the same. Commands with a trace or report file still keep every evaluated event.
+- **Breaking:** `evx detect --sigma` and `Import-EVXSigmaRule` run the supported rules of a set and skip the rest. Before, one unsupported rule or malformed file stopped everything. Each skipped rule is listed with its reason, the total is part of the coverage, and `evx` returns exit code 2. `--sigma-skipped-jsonl` writes the list to a file. Use `--sigma-require-all` or `-RequireAll` to fail as before.
+- `--sigma` accepts folders and wildcards, and `Import-EVXSigmaRule` and `Test-EVXSigmaRule` accept folders.
 - `evx detect` with `--log` or `--path` now accepts rules with any number of event IDs. Before, more than 22 failed, so `--include-built-in` needed `--event-id`. `--collector` now works; it always failed. `--log ForwardedEvents` now works with event IDs, providers and time limits.
 - `evx detect` reads every event when one of its rules names no event ID. Before, another rule's event IDs limited what was read, and the rule missed events without a warning.
 - Add the `ProcessCreation` event type. `Test-EVXReadiness -Type ProcessCreation` checks the audit policy and whether command lines are recorded.

@@ -102,6 +102,8 @@ Imports supported Sigma YAML as native EventViewerX detection rules.
 
 The YAML adapter is separate from the detection engine because it adds a YAML dependency. Imported rules execute in the same bounded native engine as built-in rules.
 
+Rules that EventViewerX does not support, and malformed files, are skipped with a warning that names the file, the rule and the reason. The import fails when no rule can run. Use RequireAll to fail when any rule is skipped, and Test-EVXSigmaRule to get the skipped rules as objects.
+
 ### [Install-EVXProviderPackage](Install-EVXProviderPackage.md)
 Installs or upgrades a portable custom Windows event provider package.
 

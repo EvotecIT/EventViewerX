@@ -3,11 +3,17 @@ namespace PSEventViewer;
 /// <summary>
 /// <para type="synopsis">Imports supported Sigma YAML as native EventViewerX detection rules.</para>
 /// <para type="description">The YAML adapter is separate from the detection engine because it adds a YAML dependency. Imported rules execute in the same bounded native engine as built-in rules.</para>
+/// <para type="description">Rules that EventViewerX does not support, and malformed files, are skipped with a warning that names the file, the rule and the reason. The import fails when no rule can run. Use RequireAll to fail when any rule is skipped, and Test-EVXSigmaRule to get the skipped rules as objects.</para>
 /// </summary>
 /// <example>
 ///   <summary>Run imported Sigma rules over queried events</summary>
 ///   <code>$rules = Import-EVXSigmaRule -Path .\rules\*.yml; Get-EVXEvent -LogName Security | Invoke-EVXDetection -Rule $rules</code>
 ///   <para>Compiles each file once and evaluates it with the shared EventViewerX detection engine.</para>
+/// </example>
+/// <example>
+///   <summary>Import a rule folder only when every rule is supported</summary>
+///   <code>Import-EVXSigmaRule -Path .\rules -TelemetryProfile WindowsSecurity -RequireAll</code>
+///   <para>Reads the folder with its subfolders and fails when any rule is unsupported or any file is malformed.</para>
 /// </example>
 /// <example>
 ///   <summary>Create a versioned EventViewerX pack</summary>
@@ -21,7 +27,7 @@ public sealed class CmdletImportEVXSigmaRule : PSCmdlet {
     private readonly List<string> _resolvedPaths = new();
     private readonly HashSet<string> _resolvedPathIdentities = new(FileSystemPathIdentity.Comparer);
 
-    /// <summary>One or more Sigma YAML files to import.</summary>
+    /// <summary>One or more Sigma YAML files to import. A folder is read with its subfolders.</summary>
     [Parameter(Mandatory = true, Position = 0, ValueFromPipeline = true, ValueFromPipelineByPropertyName = true)]
     [Alias("FullName")]
     [SupportsWildcards]
@@ -36,6 +42,10 @@ public sealed class CmdletImportEVXSigmaRule : PSCmdlet {
     [Parameter]
     [ValidateSet("Strict", "WindowsSecurity", "WindowsSysmonAndPowerShell")]
     public string TelemetryProfile { get; set; } = "Strict";
+
+    /// <summary>Fails when any rule is unsupported or any file is malformed, instead of skipping it with a warning.</summary>
+    [Parameter]
+    public SwitchParameter RequireAll { get; set; }
 
     /// <summary>Returns one versioned EventViewerX pack instead of individual rules.</summary>
     [Parameter(Mandatory = true, ParameterSetName = "Pack")]
@@ -70,14 +80,25 @@ public sealed class CmdletImportEVXSigmaRule : PSCmdlet {
                 WriteVerbose($"{diagnostic.Code}: {diagnostic.Message}");
             }
         }
-        if (!result.IsSupported) {
-            string errors = string.Join(" ", result.Diagnostics
-                .Where(static item => item.Severity == SigmaDiagnosticSeverity.Error)
-                .Select(static item => $"{item.Code}: {item.Message}"));
-            throw new PSArgumentException($"Sigma import failed. {errors}", nameof(Path));
+        if (RequireAll && result.SkippedRules.Count > 0) {
+            throw new PSArgumentException(
+                $"Sigma import failed. {result.Summary} {string.Join(" ", result.SkippedRules)}",
+                nameof(Path));
+        }
+        IReadOnlyList<IEventDetectionRule> rules;
+        try {
+            rules = result.GetRules(requireAll: false);
+        } catch (InvalidDataException exception) {
+            throw new PSArgumentException("Sigma import failed. " + exception.Message, nameof(Path));
+        }
+        if (result.SkippedRules.Count > 0) {
+            foreach (SigmaSkippedRule rule in result.SkippedRules) {
+                WriteWarning(rule.ToString());
+            }
+            WriteWarning(result.Summary);
         }
         if (!AsPack) {
-            foreach (IEventDetectionRule rule in result.Rules) {
+            foreach (IEventDetectionRule rule in rules) {
                 WriteObject(rule, enumerateCollection: false);
             }
             return;
@@ -85,7 +106,7 @@ public sealed class CmdletImportEVXSigmaRule : PSCmdlet {
         EventDetectionPack pack = EventDetectionPack.Create(
             PackId!,
             Version!,
-            result.Rules.Select(static rule => rule.Definition));
+            rules.Select(static rule => rule.Definition));
         WriteObject(pack, enumerateCollection: false);
     }
 
