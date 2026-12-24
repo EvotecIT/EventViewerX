@@ -14,6 +14,18 @@ public sealed class ManifestEventWriteResult {
     /// <summary>Native Windows status code. Zero indicates success.</summary>
     public uint NativeStatus { get; internal set; }
 
-    /// <summary>Whether Windows accepted the event.</summary>
+    /// <summary>
+    /// Whether an event log channel or trace session was collecting this event
+    /// when it was written. When false, the event was not recorded anywhere,
+    /// even though Windows reports success. This is what happens when the
+    /// destination channel is disabled. When true, the listener can also be a
+    /// trace session rather than the destination channel.
+    /// </summary>
+    public bool HasListener { get; internal set; }
+
+    /// <summary>
+    /// Whether Windows accepted the write call. Windows also accepts events
+    /// that nobody collects; check <see cref="HasListener"/> as well.
+    /// </summary>
     public bool Success => NativeStatus == 0;
 }

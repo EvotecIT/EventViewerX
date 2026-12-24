@@ -143,3 +143,92 @@ Describe 'Write-EVXEvent manifest provider writer' {
             Should -Be $WinEvent.Properties.Value
     }
 }
+
+Describe 'Write-EVXEvent read-back from disposable logs' {
+    BeforeDiscovery {
+        $Principal = [Security.Principal.WindowsPrincipal]::new(
+            [Security.Principal.WindowsIdentity]::GetCurrent())
+        $IsElevated = $Principal.IsInRole(
+            [Security.Principal.WindowsBuiltInRole]::Administrator)
+    }
+
+    It 'records piped strings and objects through one classic source' -Skip:(-not $IsElevated) {
+        $LogName = 'EVX' + [guid]::NewGuid().ToString('N') + 'Piped'
+        try {
+            New-EVXLog -LogName $LogName -ProviderName $LogName -Confirm:$false | Out-Null
+
+            'first', 'second' |
+                Write-EVXEvent -LogName $LogName -ProviderName $LogName -Id 10 -ErrorAction Stop
+            @(
+                [pscustomobject]@{ Message = 'third'; Id = 11; EntryType = 'Error'; AdditionalFields = @('a', 'b') }
+                [pscustomobject]@{ Message = 'fourth'; Id = 12 }
+            ) | Write-EVXEvent -LogName $LogName -ProviderName $LogName -ErrorAction Stop
+
+            $Events = @(Get-WinEvent -LogName $LogName -Oldest)
+            $Events.Id | Should -Be @(10, 10, 11, 12)
+            $Events.ForEach({ $_.Properties[0].Value }) |
+                Should -Be @('first', 'second', 'third', 'fourth')
+            $Events[2].Properties.Value | Should -Be @('third', 'a', 'b')
+            # Values of one object do not carry over to the next.
+            $Events.Level | Should -Be @(4, 4, 2, 4)
+            $Events[3].Properties.Count | Should -Be 1
+        } finally {
+            if ([EventViewerX.ClassicEventLogManager]::LogExists($LogName)) {
+                Remove-EVXLog -LogName $LogName -Confirm:$false | Out-Null
+            }
+        }
+    }
+
+    It 'returns activity identifiers and warns once when the channel is disabled' -Skip:(-not $IsElevated) {
+        $ProviderName = 'EVX' + [guid]::NewGuid().ToString('N')
+        $PackagePath = Join-Path $TestDrive "$ProviderName.evxprovider"
+        $Installed = $false
+        try {
+            New-EVXProviderPackage -OutputPath $PackagePath -Confirm:$false -ErrorAction Stop -Definition @{
+                ProviderName = $ProviderName
+                ProviderGuid = [guid]::NewGuid()
+                Version      = '1.0.0'
+                Channels     = @(
+                    @{ Id = 'Operational'; Name = "$ProviderName/Operational"; Type = 'Operational'; Enabled = $true }
+                    @{ Id = 'Disabled'; Name = "$ProviderName/Disabled"; Type = 'Operational'; Enabled = $false }
+                )
+                Events       = @(
+                    @{ Name = 'Recorded'; Id = 1; Channel = 'Operational'; Message = '{Name}'; Fields = @{ Name = 'String' } }
+                    @{ Name = 'Lost'; Id = 2; Channel = 'Disabled'; Message = '{Name}'; Fields = @{ Name = 'String' } }
+                )
+            } | Out-Null
+            Install-EVXProviderPackage -Path $PackagePath -Confirm:$false -ErrorAction Stop | Out-Null
+            $Installed = $true
+
+            $Activity = [guid]::NewGuid()
+            $Related = [guid]::NewGuid()
+            $Result = Write-EVXEvent -ProviderName $ProviderName -EventName Recorded -Data @{ Name = 'one' } `
+                -ActivityId $Activity -RelatedActivityId $Related -WarningVariable RecordedWarning -ErrorAction Stop
+            $Result.HasListener | Should -BeTrue
+            $RecordedWarning | Should -BeNullOrEmpty
+            Write-EVXEvent -ProviderName $ProviderName -Id 1 -Payload 'two' `
+                -ActivityId $Activity -RelatedActivityId $Related -ErrorAction Stop | Out-Null
+
+            foreach ($Attempt in 1..50) {
+                $Events = @(Get-EVXEvent -LogName "$ProviderName/Operational" -ReadMode Full -ErrorAction SilentlyContinue)
+                if ($Events.Count -ge 2) { break }
+                Start-Sleep -Milliseconds 100
+            }
+            $Events.Count | Should -Be 2
+            $Events.ActivityId | Should -Be @($Activity, $Activity)
+            $Events.RelatedActivityId | Should -Be @($Related, $Related)
+
+            $Lost = @{ Name = 'a' }, @{ Name = 'b' } |
+                Write-EVXEvent -ProviderName $ProviderName -EventName Lost `
+                    -WarningVariable LostWarning -WarningAction SilentlyContinue -ErrorAction Stop
+            $Lost.Success | Should -Be @($true, $true)
+            $Lost.HasListener | Should -Be @($false, $false)
+            @($LostWarning).Count | Should -Be 1
+            [string] $LostWarning[0] | Should -BeLike "*$ProviderName/Disabled*"
+        } finally {
+            if ($Installed) {
+                Uninstall-EVXProviderPackage -ProviderName $ProviderName -RemoveFiles -Confirm:$false | Out-Null
+            }
+        }
+    }
+}

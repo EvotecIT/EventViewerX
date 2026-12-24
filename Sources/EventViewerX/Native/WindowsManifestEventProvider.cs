@@ -2,7 +2,7 @@ using System.Runtime.InteropServices;
 
 namespace EventViewerX.Native;
 
-internal sealed class WindowsManifestEventProvider :
+internal sealed unsafe class WindowsManifestEventProvider :
     IManifestEventProvider {
 
     [StructLayout(LayoutKind.Sequential)]
@@ -23,42 +23,83 @@ internal sealed class WindowsManifestEventProvider :
         internal uint Reserved;
     }
 
-    public uint Write(
+    public ManifestEventNativeResult Write(
         ManifestEventDefinition definition,
-        IReadOnlyList<object?> payload) {
+        IReadOnlyList<object?> payload,
+        Guid? activityId,
+        Guid? relatedActivityId) {
 
-        Guid providerId = definition.ProviderId;
-        uint status = EventRegister(
-            ref providerId,
-            IntPtr.Zero,
-            IntPtr.Zero,
+        uint status = Register(
+            definition.ProviderId,
             out ulong registrationHandle);
         if (status != 0) {
-            return status;
+            return new ManifestEventNativeResult(status, hasListener: false);
         }
 
         try {
-            var descriptor = new EventDescriptor {
-                Id = checked((ushort)definition.Id),
-                Version = definition.Version,
-                Channel = definition.Channel,
-                Level = definition.Level,
-                Opcode = definition.Opcode,
-                Task = definition.Task,
-                Keyword = unchecked((ulong)definition.Keywords)
-            };
-            using var buffer =
-                new ManifestEventPayloadBuffer(definition, payload);
-            return EventWrite(
+            return WriteRegistered(
                 registrationHandle,
-                ref descriptor,
-                checked((uint)buffer.Descriptors.Length),
-                buffer.Descriptors.Length == 0
-                    ? null
-                    : buffer.Descriptors);
+                definition,
+                payload,
+                activityId,
+                relatedActivityId);
         } finally {
-            EventUnregister(registrationHandle);
+            Unregister(registrationHandle);
         }
+    }
+
+    internal static uint Register(
+        Guid providerId,
+        out ulong registrationHandle) {
+
+        return EventRegister(
+            ref providerId,
+            IntPtr.Zero,
+            IntPtr.Zero,
+            out registrationHandle);
+    }
+
+    internal static void Unregister(ulong registrationHandle) {
+        EventUnregister(registrationHandle);
+    }
+
+    internal static ManifestEventNativeResult WriteRegistered(
+        ulong registrationHandle,
+        ManifestEventDefinition definition,
+        IReadOnlyList<object?> payload,
+        Guid? activityId,
+        Guid? relatedActivityId) {
+
+        var descriptor = new EventDescriptor {
+            Id = checked((ushort)definition.Id),
+            Version = definition.Version,
+            Channel = definition.Channel,
+            Level = definition.Level,
+            Opcode = definition.Opcode,
+            Task = definition.Task,
+            Keyword = unchecked((ulong)definition.Keywords)
+        };
+        using var buffer =
+            new ManifestEventPayloadBuffer(definition, payload);
+        // EventWriteTransfer reports success when no session collects the
+        // event, so the enabled state has to be read separately.
+        bool hasListener = EventEnabled(
+            registrationHandle,
+            ref descriptor);
+        Guid activity = activityId.GetValueOrDefault();
+        Guid relatedActivity = relatedActivityId.GetValueOrDefault();
+        // A null activity keeps the calling thread's current activity ID,
+        // which is also what EventWrite does.
+        uint status = EventWriteTransfer(
+            registrationHandle,
+            ref descriptor,
+            activityId.HasValue ? &activity : null,
+            relatedActivityId.HasValue ? &relatedActivity : null,
+            checked((uint)buffer.Descriptors.Length),
+            buffer.Descriptors.Length == 0
+                ? null
+                : buffer.Descriptors);
+        return new ManifestEventNativeResult(status, hasListener);
     }
 
     [DllImport("advapi32.dll", ExactSpelling = true)]
@@ -69,9 +110,17 @@ internal sealed class WindowsManifestEventProvider :
         out ulong registrationHandle);
 
     [DllImport("advapi32.dll", ExactSpelling = true)]
-    private static extern uint EventWrite(
+    [return: MarshalAs(UnmanagedType.U1)]
+    private static extern bool EventEnabled(
+        ulong registrationHandle,
+        ref EventDescriptor eventDescriptor);
+
+    [DllImport("advapi32.dll", ExactSpelling = true)]
+    private static extern uint EventWriteTransfer(
         ulong registrationHandle,
         ref EventDescriptor eventDescriptor,
+        Guid* activityId,
+        Guid* relatedActivityId,
         uint userDataCount,
         [In] EventDataDescriptor[]? userData);
 

@@ -21,4 +21,13 @@ public sealed class ManifestEventWriteRequest {
         get;
         set;
     } = Array.Empty<object?>();
+
+    /// <summary>
+    /// Optional activity identifier stored with the event. When null, Windows
+    /// uses the calling thread's current activity identifier.
+    /// </summary>
+    public Guid? ActivityId { get; set; }
+
+    /// <summary>Optional identifier of the activity that started this one.</summary>
+    public Guid? RelatedActivityId { get; set; }
 }

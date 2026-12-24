@@ -4,13 +4,25 @@ namespace PSEventViewer;
 
 /// <summary>
 /// <para type="synopsis">Writes classic Event Log entries or registered manifest/ETW events.</para>
-/// <para type="description">The Classic parameter set writes through a registered classic source. Manifest parameter sets resolve the registered event schema, validate native values, and write positional, named, or typed payloads.</para>
+/// <para type="description">The Classic parameter set writes through a registered classic source. Manifest parameter sets resolve the registered event schema, validate native values, and write positional, named, or typed payloads. Both accept pipeline input and reuse one connection for all piped events.</para>
 /// </summary>
 /// <example>
 ///   <summary>Write a package-managed event by friendly name</summary>
 ///   <prefix>PS> </prefix>
 ///   <code>Write-EVXEvent -ProviderName Contoso.Scanner -EventName ScanCompleted -Data @{ FindingCount = 7; ComputerName = $env:COMPUTERNAME }</code>
 ///   <para>Maps values to the manifest's canonical order by field name and writes the event.</para>
+/// </example>
+/// <example>
+///   <summary>Write many classic events through one connection</summary>
+///   <prefix>PS> </prefix>
+///   <code>Get-Content .\import.log | Write-EVXEvent -LogName Application -ProviderName Contoso-App -Id 1000</code>
+///   <para>Checks the source and opens the log once, then writes one event per line.</para>
+/// </example>
+/// <example>
+///   <summary>Correlate events of one operation</summary>
+///   <prefix>PS> </prefix>
+///   <code>$activity = New-Guid; Write-EVXEvent -ProviderName Contoso.Scanner -EventName ScanCompleted -Data @{ FindingCount = 7; ComputerName = $env:COMPUTERNAME } -ActivityId $activity</code>
+///   <para>Get-EVXEvent returns the same value in the ActivityId property.</para>
 /// </example>
 /// <example>
 ///   <summary>Write any registered provider by identifier</summary>
@@ -26,8 +38,10 @@ namespace PSEventViewer;
     ConfirmImpact = ConfirmImpact.Medium)]
 [Alias("Write-EVXEntry")]
 [OutputType(typeof(ManifestEventWriteResult))]
-public sealed class CmdletWriteEVXEvent : PSCmdlet {
+public sealed class CmdletWriteEVXEvent : PSCmdlet, IDisposable {
     private ResolvedManifestEventWriter? _namedWriter;
+    private ClassicEventWriter? _classicWriter;
+    private bool _missingListenerReported;
 
     /// <summary>
     /// <para>Name of a registered local manifest event provider.</para>
@@ -55,6 +69,7 @@ public sealed class CmdletWriteEVXEvent : PSCmdlet {
     [Parameter(
         Mandatory = true,
         Position = 2,
+        ValueFromPipelineByPropertyName = true,
         ParameterSetName = "Classic")]
     [ValidateRange(0, ushort.MaxValue)]
     public int Id { get; set; }
@@ -69,22 +84,27 @@ public sealed class CmdletWriteEVXEvent : PSCmdlet {
     [Parameter(ParameterSetName = "Classic")]
     public string? MachineName { get; set; }
 
-    /// <summary>Message written to the classic event source.</summary>
-    [Parameter(Mandatory = true, Position = 3, ParameterSetName = "Classic")]
+    /// <summary>Message written to the classic event source. Accepts strings from the pipeline, or objects with Message, Id, EntryType, Category and AdditionalFields properties, and reuses one log connection.</summary>
+    [Parameter(
+        Mandatory = true,
+        Position = 3,
+        ValueFromPipeline = true,
+        ValueFromPipelineByPropertyName = true,
+        ParameterSetName = "Classic")]
     public string Message { get; set; } = string.Empty;
 
     /// <summary>Classic event entry severity.</summary>
     [Alias("EntryType")]
-    [Parameter(ParameterSetName = "Classic")]
+    [Parameter(ValueFromPipelineByPropertyName = true, ParameterSetName = "Classic")]
     public System.Diagnostics.EventLogEntryType EventLogEntryType { get; set; } =
         System.Diagnostics.EventLogEntryType.Information;
 
     /// <summary>Classic event category.</summary>
-    [Parameter(ParameterSetName = "Classic")]
+    [Parameter(ValueFromPipelineByPropertyName = true, ParameterSetName = "Classic")]
     public int Category { get; set; }
 
     /// <summary>Additional replacement strings stored with the classic entry.</summary>
-    [Parameter(ParameterSetName = "Classic")]
+    [Parameter(ValueFromPipelineByPropertyName = true, ParameterSetName = "Classic")]
     public string[]? AdditionalFields { get; set; }
 
     /// <summary>Registers a missing classic source before writing. Registration normally requires elevation.</summary>
@@ -136,6 +156,22 @@ public sealed class CmdletWriteEVXEvent : PSCmdlet {
     [ValidateNotNull]
     public IDictionary Data { get; set; } = null!;
 
+    /// <summary>
+    /// <para>Activity identifier stored with a manifest event. When omitted, Windows uses the current thread's activity, which PowerShell sets for each pipeline.</para>
+    /// </summary>
+    [Parameter(ParameterSetName = "ByIdPayload")]
+    [Parameter(ParameterSetName = "ByIdData")]
+    [Parameter(ParameterSetName = "ByNameData")]
+    public Guid? ActivityId { get; set; }
+
+    /// <summary>
+    /// <para>Identifier of the activity that started this one, stored with a manifest event.</para>
+    /// </summary>
+    [Parameter(ParameterSetName = "ByIdPayload")]
+    [Parameter(ParameterSetName = "ByIdData")]
+    [Parameter(ParameterSetName = "ByNameData")]
+    public Guid? RelatedActivityId { get; set; }
+
     /// <summary>Writes the schema-validated event and returns the native result.</summary>
     protected override void ProcessRecord() {
         if (ParameterSetName == "Classic") {
@@ -171,7 +207,9 @@ public sealed class CmdletWriteEVXEvent : PSCmdlet {
                             Id,
                             Version);
                 result = _namedWriter.Write(
-                    ToNamedValues(Data));
+                    ToNamedValues(Data),
+                    ActivityId,
+                    RelatedActivityId);
             } else {
                 result = ManifestEventWriter.Write(
                     new ManifestEventWriteRequest {
@@ -179,13 +217,23 @@ public sealed class CmdletWriteEVXEvent : PSCmdlet {
                         Id = Id,
                         Version = Version,
                         Payload = Payload ??
-                                  Array.Empty<object?>()
+                                  Array.Empty<object?>(),
+                        ActivityId = ActivityId,
+                        RelatedActivityId = RelatedActivityId
                     });
             }
             if (!result.Success) {
                 throw new Win32Exception(
                     checked((int)result.NativeStatus),
                     $"Windows rejected manifest event {identity} from provider '{ProviderName}'.");
+            }
+            if (!result.HasListener && !_missingListenerReported) {
+                _missingListenerReported = true;
+                WriteWarning(
+                    $"Windows accepted event {identity} from provider '{ProviderName}', but nothing was collecting it, so it was not recorded. " +
+                    (string.IsNullOrWhiteSpace(result.Definition.LogName)
+                        ? "The event has no destination log."
+                        : $"Check that the log '{result.Definition.LogName}' is enabled."));
             }
             WriteObject(result);
         } catch (Exception exception) {
@@ -207,18 +255,17 @@ public sealed class CmdletWriteEVXEvent : PSCmdlet {
         }
 
         try {
-            ClassicEventLogManager.Write(
-                new ClassicEventWriteRequest {
-                    SourceName = ProviderName,
-                    LogName = LogName,
-                    Message = Message,
-                    EntryType = EventLogEntryType,
-                    Category = Category,
-                    EventId = Id,
-                    MachineName = MachineName,
-                    ReplacementStrings = AdditionalFields,
-                    CreateSourceIfMissing = CreateSource.IsPresent
-                });
+            _classicWriter ??= ClassicEventWriter.Open(
+                ProviderName,
+                LogName,
+                MachineName,
+                CreateSource.IsPresent);
+            _classicWriter.Write(
+                Message,
+                Id,
+                EventLogEntryType,
+                Category,
+                AdditionalFields);
         } catch (Exception exception) {
             WriteError(
                 new ErrorRecord(
@@ -229,16 +276,10 @@ public sealed class CmdletWriteEVXEvent : PSCmdlet {
         }
     }
 
-    /// <summary>Releases the cached provider registration after pipeline input completes.</summary>
-    protected override void EndProcessing() {
+    /// <summary>Releases the cached provider registration and log connection when the pipeline ends, fails, or stops.</summary>
+    public void Dispose() {
         _namedWriter?.Dispose();
-        _namedWriter = null;
-    }
-
-    /// <summary>Releases the cached provider registration when the pipeline stops.</summary>
-    protected override void StopProcessing() {
-        _namedWriter?.Dispose();
-        _namedWriter = null;
+        _classicWriter?.Dispose();
     }
 
     private static IReadOnlyDictionary<string, object?> ToNamedValues(
