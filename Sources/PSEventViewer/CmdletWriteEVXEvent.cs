@@ -193,8 +193,8 @@ public sealed class CmdletWriteEVXEvent : PSCmdlet, IDisposable {
             return;
         }
 
+        ManifestEventWriteResult result;
         try {
-            ManifestEventWriteResult result;
             if (named) {
                 _namedWriter ??=
                     ParameterSetName == "ByNameData"
@@ -227,14 +227,6 @@ public sealed class CmdletWriteEVXEvent : PSCmdlet, IDisposable {
                     checked((int)result.NativeStatus),
                     $"Windows rejected manifest event {identity} from provider '{ProviderName}'.");
             }
-            if (!result.HasListener && !_missingListenerReported) {
-                _missingListenerReported = true;
-                WriteWarning(
-                    $"Windows accepted event {identity} from provider '{ProviderName}', but nothing was listening for it, so it was probably not recorded. " +
-                    (string.IsNullOrWhiteSpace(result.Definition.LogName)
-                        ? "The event has no destination log."
-                        : $"Check that the log '{result.Definition.LogName}' is enabled."));
-            }
             WriteObject(result);
         } catch (Exception exception) {
             WriteError(
@@ -243,6 +235,18 @@ public sealed class CmdletWriteEVXEvent : PSCmdlet, IDisposable {
                     "EVXManifestEventWriteFailed",
                     ErrorCategory.WriteError,
                     target));
+            return;
+        }
+
+        // Warn last: a stopping warning preference must not hide the result
+        // of an event that Windows already accepted.
+        if (!result.HasListener && !_missingListenerReported) {
+            _missingListenerReported = true;
+            WriteWarning(
+                $"Windows accepted event {identity} from provider '{ProviderName}', but nothing was listening just before the write, so it was probably not recorded. " +
+                (string.IsNullOrWhiteSpace(result.Definition.LogName)
+                    ? "The event has no destination log."
+                    : $"Check that the log '{result.Definition.LogName}' is enabled."));
         }
     }
 

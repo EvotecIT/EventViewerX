@@ -568,8 +568,8 @@ if (!result.HasListener) {
 
 `Success` only means that Windows accepted the call. `HasListener` is read
 immediately before the write. It is a hint, not a delivery receipt: a listener
-can start or stop in between, and it can be a trace session rather than the
-channel. Check `IsEnabled` from `Get-EVXLog` when a specific log matters.
+can start or stop in between or filter the event out, and it can be a trace
+session rather than the channel. Check `IsEnabled` from `Get-EVXLog` when a specific log matters.
 Windows adds manifest events to the log shortly after the call returns.
 
 The README compares the [ways to write](../README.md#which-way-should-i-write).

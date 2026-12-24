@@ -243,6 +243,19 @@ Describe 'Write-EVXEvent read-back from disposable logs' {
             $Lost.HasListener | Should -Be @($false, $false)
             @($LostWarning).Count | Should -Be 1
             [string] $LostWarning[0] | Should -BeLike "*$ProviderName/Disabled*"
+
+            # A stopping warning still leaves the result of the accepted write.
+            $Accepted = $null
+            try {
+                Write-EVXEvent -ProviderName $ProviderName -EventName Lost -Data @{ Name = 'c' } `
+                    -OutVariable Accepted -WarningAction Stop | Out-Null
+                $Stopped = $false
+            } catch {
+                $Stopped = $true
+            }
+            $Stopped | Should -BeTrue
+            @($Accepted).Count | Should -Be 1
+            $Accepted[0].Success | Should -BeTrue
         } finally {
             if ($Installed) {
                 Uninstall-EVXProviderPackage -ProviderName $ProviderName -RemoveFiles -Confirm:$false | Out-Null

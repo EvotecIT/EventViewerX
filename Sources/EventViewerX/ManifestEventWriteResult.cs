@@ -19,8 +19,8 @@ public sealed class ManifestEventWriteResult {
     /// event immediately before it was written. False usually means that the
     /// destination channel is disabled and the event was not recorded, even
     /// though Windows reports success. This is not a delivery receipt: a
-    /// listener can start or stop in between, and it can be a trace session
-    /// rather than the destination channel.
+    /// listener can start or stop in between or filter the event out, and it
+    /// can be a trace session rather than the destination channel.
     /// </summary>
     public bool HasListener { get; internal set; }
 
