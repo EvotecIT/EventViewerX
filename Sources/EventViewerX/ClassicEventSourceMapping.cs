@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Diagnostics.Eventing.Reader;
 using System.Runtime.InteropServices;
 
 namespace EventViewerX;
@@ -27,10 +28,10 @@ internal static class ClassicEventSourceMapping {
         Unavailable
     }
 
-    /// <summary>Record numbers of one log. An empty log has the oldest record 0.</summary>
+    /// <summary>Record numbers of one log.</summary>
     internal readonly struct Records {
         internal Records(uint oldest, uint count) {
-            Oldest = oldest;
+            Oldest = count == 0 ? 0 : oldest;
             Count = count;
         }
 
@@ -50,8 +51,7 @@ internal static class ClassicEventSourceMapping {
     internal static void WaitUntilMapped(
         string sourceName,
         string logName,
-        string? machineName,
-        bool logExisted) {
+        string? machineName) {
 
         if (string.Equals(
                 logName,
@@ -65,8 +65,7 @@ internal static class ClassicEventSourceMapping {
             () => GetState(
                 sourceName,
                 logName,
-                machineName,
-                logExisted),
+                machineName),
             static () => Thread.Sleep(DelayMilliseconds));
     }
 
@@ -98,40 +97,69 @@ internal static class ClassicEventSourceMapping {
     internal static State GetState(
         string sourceName,
         string logName,
-        string? machineName,
-        bool logExisted) {
+        string? machineName) {
 
         try {
             Records before = Read(FallbackLogName, machineName);
             Records source = Read(sourceName, machineName);
-            // Only a log that already had events can match the Application log by chance.
-            Records? log = logExisted
-                ? Read(logName, machineName)
-                : null;
             Records after = Read(FallbackLogName, machineName);
-            return Compare(before, source, log, after);
+            return Compare(
+                before,
+                source,
+                after,
+                () => ReadChannel(logName, machineName));
         } catch (Win32Exception exception) {
             return exception.NativeErrorCode == ErrorAccessDenied
                 ? State.Undetermined
                 : State.Unavailable;
+        } catch (UnauthorizedAccessException) {
+            return State.Undetermined;
+        } catch (EventLogException) {
+            return State.Unavailable;
         }
     }
 
     internal static State Compare(
         Records fallbackBefore,
         Records source,
-        Records? existingLog,
-        Records fallbackAfter) {
+        Records fallbackAfter,
+        Func<Records?> readLog) {
 
+        if (fallbackAfter.Count < fallbackBefore.Count) {
+            // The Application log was cleared or dropped old events meanwhile, so the readings cannot be compared.
+            return State.Undetermined;
+        }
         if (!source.IsBetween(fallbackBefore, fallbackAfter)) {
             return State.Mapped;
         }
-        return source.Count == 0 ||
-               existingLog?.IsBetween(
-                   fallbackBefore,
-                   fallbackAfter) == true
+        // Both logs can be empty, or hold the same record numbers by chance.
+        return readLog()?.IsBetween(
+                fallbackBefore,
+                fallbackAfter) == true
             ? State.Undetermined
             : State.Fallback;
+    }
+
+    // Unlike opening a log by source name, this never leads to the Application log instead.
+    private static Records? ReadChannel(
+        string logName,
+        string? machineName) {
+
+        try {
+            using var session =
+                EventLogTarget.IsLocalMachine(machineName)
+                    ? new EventLogSession()
+                    : new EventLogSession(machineName);
+            EventLogInformation log =
+                session.GetLogInformation(
+                    logName,
+                    PathType.LogName);
+            return new Records(
+                unchecked((uint)log.OldestRecordNumber.GetValueOrDefault()),
+                unchecked((uint)log.RecordCount.GetValueOrDefault()));
+        } catch (EventLogNotFoundException) {
+            return null;
+        }
     }
 
     private static Records Read(

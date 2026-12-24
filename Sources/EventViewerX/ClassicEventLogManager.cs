@@ -171,6 +171,11 @@ public static class ClassicEventLogManager {
                     CategoryCount =
                         supplied.CategoryCount
                 });
+        } else {
+            ClassicEventSourceMapping.WaitUntilMapped(
+                sourceName,
+                configuration.LogName,
+                configuration.MachineName);
         }
 
         bool updated = ApplyConfiguration(configuration);
@@ -201,6 +206,11 @@ public static class ClassicEventLogManager {
                 configuration.SourceName,
                 configuration.LogName,
                 configuration.MachineName)) {
+            // Another caller can have registered it a moment ago.
+            ClassicEventSourceMapping.WaitUntilMapped(
+                configuration.SourceName,
+                configuration.LogName,
+                configuration.MachineName);
             return false;
         }
         string? registeredLog =
@@ -269,8 +279,7 @@ public static class ClassicEventLogManager {
         ClassicEventSourceMapping.WaitUntilMapped(
             configuration.SourceName,
             configuration.LogName,
-            configuration.MachineName,
-            logExisted);
+            configuration.MachineName);
         return created;
     }
 
@@ -572,8 +581,8 @@ public static class ClassicEventLogManager {
             hasSource(expectedLogName!)) {
             return expectedLogName;
         }
+        SecurityException? inaccessible = null;
         for (int listing = 0; listing < 2; listing++) {
-            SecurityException? inaccessible = null;
             foreach (string logName in listLogNames()) {
                 try {
                     if (hasSource(logName)) {
@@ -583,10 +592,10 @@ public static class ClassicEventLogManager {
                     inaccessible ??= exception;
                 }
             }
-            if (inaccessible != null) {
-                // The source can be registered to the log this account cannot read, such as Security.
-                throw inaccessible;
-            }
+        }
+        if (inaccessible != null) {
+            // The source can be registered to the log this account cannot read, such as Security.
+            throw inaccessible;
         }
         return null;
     }

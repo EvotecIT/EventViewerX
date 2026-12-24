@@ -1,3 +1,4 @@
+using System.Security;
 using Xunit;
 using Mapping = EventViewerX.ClassicEventSourceMapping;
 
@@ -19,6 +20,13 @@ public sealed class TestClassicSourceRaces {
 
         Assert.Equal("EVXLog", ClassicEventLogManager.FindSourceLog("Application", () => complete, HasSource));
         Assert.Null(ClassicEventLogManager.FindSourceLog("Application", () => skipped, HasSource));
+
+        // A log this account cannot read does not end the search before the second listing.
+        listings = new Queue<string[]>(new[] { new[] { "Security" }, new[] { "Security", "EVXLog" } });
+        static bool HasSourceOrThrow(string log) => log == "Security" ? throw new SecurityException() : HasSource(log);
+        Assert.Equal("EVXLog", ClassicEventLogManager.FindSourceLog(null, listings.Dequeue, HasSourceOrThrow));
+        Assert.Throws<SecurityException>(() =>
+            ClassicEventLogManager.FindSourceLog(null, static () => new[] { "Security" }, HasSourceOrThrow));
     }
 
     [Fact]
@@ -47,11 +55,18 @@ public sealed class TestClassicSourceRaces {
         var after = new Mapping.Records(102, 51);
         var empty = new Mapping.Records(0, 0);
 
-        Assert.Equal(Mapping.State.Fallback, Mapping.Compare(before, new Mapping.Records(101, 50), null, after));
-        Assert.Equal(Mapping.State.Mapped, Mapping.Compare(before, empty, null, after));
-        Assert.Equal(Mapping.State.Mapped, Mapping.Compare(before, new Mapping.Records(101, 5), null, after));
-        Assert.Equal(Mapping.State.Undetermined, Mapping.Compare(empty, empty, null, empty));
-        Assert.Equal(Mapping.State.Undetermined, Mapping.Compare(before, before, before, after));
+        Mapping.State Compare(Mapping.Records first, Mapping.Records source, Mapping.Records last, Mapping.Records? log) =>
+            Mapping.Compare(first, source, last, () => log);
+
+        Assert.Equal(Mapping.State.Fallback, Compare(before, new Mapping.Records(101, 50), after, empty));
+        Assert.Equal(Mapping.State.Fallback, Compare(before, before, after, log: null));
+        Assert.Equal(Mapping.State.Fallback, Compare(empty, empty, empty, new Mapping.Records(1, 5)));
+        Assert.Equal(Mapping.State.Mapped, Compare(before, empty, after, empty));
+        Assert.Equal(Mapping.State.Mapped, Compare(before, new Mapping.Records(101, 5), after, empty));
+        Assert.Equal(Mapping.State.Undetermined, Compare(empty, empty, empty, empty));
+        Assert.Equal(Mapping.State.Undetermined, Compare(before, before, after, before));
+        // Cleared between the readings.
+        Assert.Equal(Mapping.State.Undetermined, Compare(before, empty, empty, empty));
     }
 
     // Windows uses the Application log for a source it does not know, as it does for a source it has not loaded yet.
@@ -59,11 +74,12 @@ public sealed class TestClassicSourceRaces {
     public void WindowsReportsWhereASourceLeads() {
         if (!OperatingSystem.IsWindows()) return;
 
-        Assert.Equal(
-            Mapping.State.Mapped,
-            Mapping.GetState("Service Control Manager", "System", machineName: null, logExisted: true));
-        Assert.Equal(
+        // Undetermined is possible while the two logs hold the same record numbers, for example when both are empty.
+        Assert.NotEqual(
             Mapping.State.Fallback,
-            Mapping.GetState("EVXUnknown" + Guid.NewGuid().ToString("N"), "System", machineName: null, logExisted: true));
+            Mapping.GetState("Service Control Manager", "System", machineName: null));
+        Assert.NotEqual(
+            Mapping.State.Mapped,
+            Mapping.GetState("EVXUnknown" + Guid.NewGuid().ToString("N"), "System", machineName: null));
     }
 }
