@@ -42,24 +42,32 @@ public sealed class TestDetectionSourceQuery {
     }
 
     [Theory]
-    [InlineData("Security", 4624, 0, true)]
-    [InlineData("Security", 9999, 0, false)]
-    [InlineData("System", 4624, 0, false)]
-    [InlineData("Security", 4624, -2, false)]
-    [InlineData("Security", 4624, 2, false)]
-    public void CollectorReturnsMatchingEventsOfTheRequestedLog(string originalLogName, int eventId, int hours, bool isMatch) {
+    [InlineData("Security", 4624, true)]
+    [InlineData("Security", 9999, false)]
+    [InlineData("System", 4624, false)]
+    public void CollectorReturnsMatchingEventsOfTheRequestedLog(string originalLogName, int eventId, bool isMatch) {
         EventLogBatchQuery query = DetectionSourceQuery.ForLog("Security", machineName: null, isCollector: true,
-            new EventFilter {
-                EventIds = [4624, .. Enumerable.Range(1, 30)], StartTime = Time.AddHours(-1), EndTime = Time.AddHours(1)
-            }, maximumEvents: 0);
+            new EventFilter { EventIds = [4624, .. Enumerable.Range(1, 30)] }, maximumEvents: 0);
 
         EventLogChannelQuery channel = Assert.Single(query.ChannelQueries);
         Assert.Equal("ForwardedEvents", channel.LogName);
         Assert.Equal("*", channel.XPath);
-        // These limits would end the read at the first late event, but forwarded events are not in time order.
+        Assert.Equal(isMatch, channel.ManagedPredicate!(CreateForwardedEvent(originalLogName, eventId, Time)));
+    }
+
+    [Theory]
+    [InlineData("Security", true)]
+    [InlineData("ForwardedEvents", false)]
+    public void TimeLimitsFindForwardedEventsThatArriveOutOfOrder(string logName, bool isCollector) {
+        EventLogChannelQuery channel = Assert.Single(DetectionSourceQuery.ForLog(logName, machineName: null, isCollector,
+            new EventFilter { StartTime = Time.AddHours(-1), EndTime = Time.AddHours(1) }, maximumEvents: 0).ChannelQueries);
+        int[] hoursInArrivalOrder = [0, 2, -2, 1, 3, -1];
+
+        // With these limits the reader stops at the first event after the end, here the second one.
         Assert.Null(channel.ManagedStartTimeUtc);
         Assert.Null(channel.ManagedEndTimeUtc);
-        Assert.Equal(isMatch, channel.ManagedPredicate!(CreateForwardedEvent(originalLogName, eventId, Time.AddHours(hours))));
+        Assert.Equal([0, 1, -1], hoursInArrivalOrder.Where(hours =>
+            channel.ManagedPredicate!(CreateForwardedEvent("Security", 4624, Time.AddHours(hours)))));
     }
 
     private static EventObject CreateForwardedEvent(string originalLogName, int eventId, DateTime timeUtc) => new SavedEventRecord {

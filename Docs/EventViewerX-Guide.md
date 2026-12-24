@@ -481,6 +481,8 @@ definitions, or the high-level query planner instead. Set
 `EventLogQueryOptions.MaxEventsScanned` when a generic collector query needs an
 explicit raw-scan ceiling; typed/custom queries use their `MaxCandidates`
 ceiling for the same purpose.
+`evx detect --log` and `--collector` are the exception: they read every forwarded
+event, because computers can deliver old events late.
 
 ## Catalog, health, and administration
 
