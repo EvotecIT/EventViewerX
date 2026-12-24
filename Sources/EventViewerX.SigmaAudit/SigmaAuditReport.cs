@@ -7,6 +7,7 @@ internal enum AuditScope {
 
 internal enum AuditProfile {
     Strict,
+    WindowsSecurity,
     WindowsSysmonAndPowerShell
 }
 
@@ -25,6 +26,7 @@ internal sealed class SigmaAuditReport {
     public required DateTime GeneratedAtUtc { get; init; }
     public required SigmaAuditSummary Summary { get; init; }
     public required IReadOnlyList<SigmaCategorySummary> Categories { get; init; }
+    public required IReadOnlyList<SigmaChannelSummary> Channels { get; init; }
     public required IReadOnlyList<SigmaDiagnosticSummary> Diagnostics { get; init; }
     public required IReadOnlyList<SigmaFileResult> Files { get; init; }
 }
@@ -47,6 +49,11 @@ internal sealed class SigmaCategorySummary {
     public required double SupportedPercent { get; init; }
 }
 
+internal sealed class SigmaChannelSummary {
+    public required string Channel { get; init; }
+    public required int CompiledRules { get; init; }
+}
+
 internal sealed class SigmaDiagnosticSummary {
     public required string Code { get; init; }
     public required string Severity { get; init; }
@@ -59,6 +66,7 @@ internal sealed class SigmaFileResult {
     public required string Category { get; init; }
     public required SigmaFileStatus Status { get; init; }
     public required int CompiledRules { get; init; }
+    public required IReadOnlyList<string> Channels { get; init; }
     public required IReadOnlyList<SigmaFileDiagnostic> Diagnostics { get; init; }
 }
 

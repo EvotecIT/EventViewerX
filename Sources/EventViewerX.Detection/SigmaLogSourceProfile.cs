@@ -3,7 +3,7 @@ namespace EventViewerX.Sigma;
 /// <summary>
 /// Describes a versioned, opt-in mapping from source-neutral Sigma categories to concrete Windows telemetry.
 /// </summary>
-public sealed class SigmaLogSourceProfile {
+public sealed partial class SigmaLogSourceProfile {
     private const string SysmonChannel = "Microsoft-Windows-Sysmon/Operational";
     private const string SysmonProvider = "Microsoft-Windows-Sysmon";
     private const string PowerShellChannel = "Microsoft-Windows-PowerShell/Operational";
@@ -14,7 +14,20 @@ public sealed class SigmaLogSourceProfile {
     public SigmaLogSourceProfile(
         string profileId,
         string version,
-        IEnumerable<SigmaLogSourceMapping> mappings) {
+        IEnumerable<SigmaLogSourceMapping> mappings)
+        : this(profileId, version, mappings, Array.Empty<EventType>()) {
+    }
+
+    /// <summary>Creates a validated, immutable telemetry profile that names the event types it depends on.</summary>
+    /// <param name="profileId">Stable profile identifier.</param>
+    /// <param name="version">Mapping contract version.</param>
+    /// <param name="mappings">Category mappings.</param>
+    /// <param name="requiredEventTypes">Event types to assess with <see cref="EventReadinessEngine"/> before relying on the profile.</param>
+    public SigmaLogSourceProfile(
+        string profileId,
+        string version,
+        IEnumerable<SigmaLogSourceMapping> mappings,
+        IEnumerable<EventType> requiredEventTypes) {
 
         if (string.IsNullOrWhiteSpace(profileId)) {
             throw new ArgumentException("Sigma profile ID cannot be empty.", nameof(profileId));
@@ -39,6 +52,8 @@ public sealed class SigmaLogSourceProfile {
         Mappings = Array.AsReadOnly(materialized
             .OrderBy(static mapping => mapping.Category, StringComparer.OrdinalIgnoreCase)
             .ToArray());
+        RequiredEventTypes = Array.AsReadOnly((requiredEventTypes ??
+            throw new ArgumentNullException(nameof(requiredEventTypes))).Distinct().ToArray());
     }
 
     /// <summary>Gets the stable profile identifier.</summary>
@@ -49,6 +64,12 @@ public sealed class SigmaLogSourceProfile {
 
     /// <summary>Gets the immutable category mappings.</summary>
     public IReadOnlyList<SigmaLogSourceMapping> Mappings { get; }
+
+    /// <summary>
+    /// Gets the event types whose audit policy and configuration the profile depends on. Pass them to a readiness
+    /// check. The list is empty when the profile has no typed requirements.
+    /// </summary>
+    public IReadOnlyList<EventType> RequiredEventTypes { get; }
 
     /// <summary>
     /// Gets the built-in profile that binds supported endpoint categories to Sysmon and PowerShell telemetry.

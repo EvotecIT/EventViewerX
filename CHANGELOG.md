@@ -18,6 +18,9 @@
 - Classic log state reports the size and overflow behavior the service uses. Sizes below 1028 KB are reported as 1028, the smallest size Windows uses.
 - **Breaking:** remove `EventReportHtmlOptions`, `Show-EVXEvent -DrawerPlacement` and `evx report --drawer-placement`. Details now open in a drawer at the side on every screen.
 - **Breaking:** `EventReportEmailRenderer.RenderAsync` takes `maximumProblems` (3) instead of `maximumRows`, and `evx report --email-rows` is now `--email-problems`.
+- Run Sigma process creation rules without Sysmon: the new `WindowsSecurity` telemetry profile (`--sigma-profile windows-security`) reads Security event 4688. It supports 713 of 2,410 public Windows rules, compared with 253 in strict mode, and refuses rules that need fields the event does not hold.
+- `evx detect` reads every event when one of its rules names no event ID. Before, another rule's event IDs limited what was read, and the rule missed events without a warning.
+- Add the `ProcessCreation` event type. `Test-EVXReadiness -Type ProcessCreation` checks the audit policy and whether command lines are recorded.
 - Sigma rules are now read with OfficeIMO.Yaml instead of YamlDotNet, and checked against the Sigma schemas without JsonSchema.Net. Rule IDs and source hashes stay the same. YAML nested deeper than 64 levels returns `EVXSIGMA001` instead of throwing.
 - Excel and CSV reports now use OfficeIMO 4.0.1, which no longer needs the Open XML SDK. `evx` now sends email with Mailozaurr 3.1.6.
 - Write many classic events through one connection: add `ClassicEventWriter` and pipeline input for classic `Write-EVXEvent` calls. In the write benchmark this is about seven times faster than one call per event.

@@ -43,14 +43,15 @@ internal static class SigmaCorpusCompiler {
         SigmaCompilationResult compilation = SigmaRuleCompiler.Compile(
             documents.Select(static document => document.Root).ToArray(),
             options);
-        var compiledSourceIds = new HashSet<string>(
-            compilation.Rules.Select(static rule => rule.Definition.SourceId),
+        Dictionary<string, EventDetectionRuleDefinition> compiledRules = compilation.Rules.ToDictionary(
+            static rule => rule.Definition.SourceId,
+            static rule => rule.Definition,
             StringComparer.OrdinalIgnoreCase);
 
         return files.Select(file => ResultForFile(
             file,
             compilation,
-            compiledSourceIds)).ToArray();
+            compiledRules)).ToArray();
     }
 
     private static CorpusFile ReadFile(
@@ -112,7 +113,7 @@ internal static class SigmaCorpusCompiler {
     private static SigmaFileResult ResultForFile(
         CorpusFile file,
         SigmaCompilationResult compilation,
-        ISet<string> compiledSourceIds) {
+        IReadOnlyDictionary<string, EventDetectionRuleDefinition> compiledRulesById) {
 
         if (file.Error != null) {
             return ResultForUnreadableFile(file);
@@ -134,10 +135,12 @@ internal static class SigmaCorpusCompiler {
         var failedDocumentIndexes = new HashSet<int>(sourceDiagnostics
             .Where(static item => item.Severity == SigmaDiagnosticSeverity.Error)
             .Select(static item => item.DocumentIndex));
-        int compiledRules = file.Documents.Count(document =>
-            document.SourceId != null &&
-            compiledSourceIds.Contains(document.SourceId) &&
-            !failedDocumentIndexes.Contains(document.Index));
+        EventDetectionRuleDefinition[] compiledRules = file.Documents
+            .Where(document => document.SourceId != null &&
+                compiledRulesById.ContainsKey(document.SourceId) &&
+                !failedDocumentIndexes.Contains(document.Index))
+            .Select(document => compiledRulesById[document.SourceId!])
+            .ToArray();
         bool errors = sourceDiagnostics.Any(static item =>
             item.Severity == SigmaDiagnosticSeverity.Error);
         bool warnings = sourceDiagnostics.Any(static item =>
@@ -150,7 +153,8 @@ internal static class SigmaCorpusCompiler {
                 : warnings
                     ? SigmaFileStatus.SupportedWithWarnings
                     : SigmaFileStatus.Supported,
-            CompiledRules = compiledRules,
+            CompiledRules = compiledRules.Length,
+            Channels = compiledRules.Select(DescribeChannels).ToArray(),
             Diagnostics = diagnostics
         };
     }
@@ -161,6 +165,7 @@ internal static class SigmaCorpusCompiler {
             Category = file.Category,
             Status = SigmaFileStatus.Unsupported,
             CompiledRules = 0,
+            Channels = Array.Empty<string>(),
             Diagnostics = new[] {
                 new SigmaFileDiagnostic {
                     Code = "EVXSIGMAAUDIT001",
@@ -170,6 +175,19 @@ internal static class SigmaCorpusCompiler {
                 }
             }
         };
+
+    private static string DescribeChannels(EventDetectionRuleDefinition definition) {
+        // One step without a channel makes the whole correlation accept events from any log.
+        if (definition.Steps.Any(static step => step.Channels.Count() == 0)) {
+            return "(not restricted)";
+        }
+        string[] channels = definition.Channels
+            .Concat(definition.Steps.SelectMany(static step => step.Channels))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(static channel => channel, StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+        return channels.Length == 0 ? "(not restricted)" : string.Join(", ", channels);
+    }
 
     private static string Hash(string value) {
         using SHA256 sha = SHA256.Create();

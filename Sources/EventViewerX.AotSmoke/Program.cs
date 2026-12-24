@@ -7,7 +7,7 @@ if (args.SequenceEqual(new[] { "--custom-source" })) {
 
 EventTypeDefinition[] definitions = EventTypeCatalog.GetDefinitions().ToArray();
 EventTypeDefinition[] leaves = definitions.Where(static definition => !definition.IsComposite).ToArray();
-if (leaves.Length != 102 || leaves.Any(static definition =>
+if (leaves.Length != 103 || leaves.Any(static definition =>
         definition.RecordType == null || (definition.UnavailableReason == null ? definition.Sources.Count == 0 : definition.Sources.Count != 0) || definition.Fields.Count == 0)) {
     throw new InvalidOperationException(
         $"Explicit event projector catalog is incomplete: {leaves.Length} leaf definitions were available.");

@@ -18,14 +18,16 @@ internal static class SigmaSelectionCompiler {
             ["SourceIp"] = "IpAddress"
         };
 
-    internal static EventPredicate Compile(YamlNode source) {
+    internal static EventPredicate Compile(YamlNode source) => Compile(source, null);
+
+    internal static EventPredicate Compile(YamlNode source, SigmaFieldContract? contract) {
         YamlNode selection = SigmaYaml.Resolve(source);
         if (selection is YamlMapping mapping) {
-            EventPredicate[] fields = mapping.Select(CompileField).ToArray();
+            EventPredicate[] fields = mapping.Select(item => CompileField(item, contract)).ToArray();
             return Combine(fields, requireAll: true);
         }
         if (selection is YamlSequence sequence) {
-            EventPredicate[] values = sequence.Select(Compile).ToArray();
+            EventPredicate[] values = sequence.Select(item => Compile(item, contract)).ToArray();
             return Combine(values, requireAll: false);
         }
         if (selection is YamlScalar scalar) {
@@ -37,10 +39,10 @@ internal static class SigmaSelectionCompiler {
         throw new SigmaConditionException("EVXSIGMA120", "Unsupported Sigma selection node.");
     }
 
-    private static EventPredicate CompileField(YamlMappingEntry item) {
+    private static EventPredicate CompileField(YamlMappingEntry item, SigmaFieldContract? contract) {
         string expression = Scalar(item.Key, "Sigma selection field");
         string[] parts = expression.Split('|');
-        string field = MapField(parts[0]);
+        string field = contract == null ? MapField(parts[0]) : contract.MapField(parts[0]);
         string[] modifiers = parts.Skip(1)
             .Where(static value => !string.IsNullOrWhiteSpace(value))
             .Select(static value => value.Trim().ToLowerInvariant())
@@ -74,8 +76,24 @@ internal static class SigmaSelectionCompiler {
             ? values.ToArray()
             : new[] { item.Value };
         EventPredicate[] comparisons = nodes.Select(value =>
-            CreateComparison(field, modifier, ScalarOrNull(value), ignoreCase)).ToArray();
+            CreateFieldComparison(parts[0], field, modifier, ScalarOrNull(value), ignoreCase, contract)).ToArray();
         return Combine(comparisons, requireAll);
+    }
+
+    private static EventPredicate CreateFieldComparison(
+        string sigmaField,
+        string field,
+        string? modifier,
+        string? value,
+        bool ignoreCase,
+        SigmaFieldContract? contract) {
+
+        if (contract == null || value == null) {
+            return CreateComparison(field, modifier, value, ignoreCase);
+        }
+        return Combine(contract.MapValue(sigmaField, modifier, value)
+            .Select(mapped => CreateComparison(field, modifier, mapped, ignoreCase))
+            .ToArray(), requireAll: false);
     }
 
     private static EventPredicate CreateComparison(

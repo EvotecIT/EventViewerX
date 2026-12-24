@@ -96,7 +96,7 @@ Describe 'evx portable host' {
 
         $LASTEXITCODE | Should -Be 0
         $Definitions.Count | Should -Be ([Enum]::GetValues([EventViewerX.EventType]).Count)
-        @($Definitions | Where-Object { -not $_.IsComposite }).Count | Should -Be 102
+        @($Definitions | Where-Object { -not $_.IsComposite }).Count | Should -Be 103
         @($Definitions | Where-Object IsComposite).Count | Should -Be 14
         $Definitions.Name | Should -Contain 'GroupPolicyDirectoryAudit'
         $Definitions.Name | Should -Contain 'KerberosKdcRc4Audit'
@@ -601,6 +601,39 @@ level: medium
         $LASTEXITCODE | Should -Be 2
     }
 
+    It 'reads every event when one of the rules names no event ID' {
+        $AnyEventPath = Join-Path $TestDrive 'any-event.yml'
+        $OneEventPath = Join-Path $TestDrive 'one-event.yml'
+        @'
+title: Service control manager activity
+id: 71717171-7171-4171-8171-717171717171
+logsource:
+  product: windows
+  service: system
+detection:
+  selection:
+    Provider_Name: Service Control Manager
+  condition: selection
+'@ | Set-Content -LiteralPath $AnyEventPath -Encoding UTF8
+        @'
+title: Service installed
+id: 72727272-7272-4272-8272-727272727272
+logsource:
+  product: windows
+  service: system
+detection:
+  selection:
+    EventID: 7045
+  condition: selection
+'@ | Set-Content -LiteralPath $OneEventPath -Encoding UTF8
+
+        $Output = & $script:CliPath detect --path $script:FixturePath `
+            --sigma $AnyEventPath --sigma $OneEventPath
+
+        $LASTEXITCODE | Should -Be 0
+        [string] $Output | Should -Match '71717171-7171-4171-8171-717171717171'
+    }
+
     It 'marks typed detection incomplete when its source selectors exclude a native rule' {
         $SigmaPath = Join-Path $TestDrive 'typed-selector-coverage.yml'
         @'
@@ -749,6 +782,27 @@ level: medium
             --max 1
 
         $LASTEXITCODE | Should -Be 2
+    }
+
+    It 'accepts process creation rules with the Security log Sigma profile' {
+        $SigmaPath = Join-Path $TestDrive 'security-profile.yml'
+        @'
+title: Encoded PowerShell
+id: 41414141-4141-4141-8141-414141414141
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection:
+    Image|endswith: '\powershell.exe'
+    CommandLine|contains: ' -enc '
+  condition: selection
+'@ | Set-Content -LiteralPath $SigmaPath -Encoding UTF8
+
+        $Output = & $script:CliPath detect --path $script:FixturePath --sigma $SigmaPath `
+            --sigma-profile windows-security --explain
+        $LASTEXITCODE | Should -Be 0
+        [string] $Output | Should -Match '4688'
     }
 
     It 'rejects generic event ID and provider selectors on typed detection sources' {
