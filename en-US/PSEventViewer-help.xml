@@ -17910,7 +17910,7 @@ Strict is lossless and rejects categories without exact native selectors.</maml:
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>MaximumKilobytes</maml:name>
           <maml:description>
-            <maml:para>Maximum log size in kilobytes.</maml:para>
+            <maml:para>Maximum log size in kilobytes. The Event Log service raises anything below 1028 KB to that size.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int64</command:parameterValue>
           <dev:type>
@@ -17922,7 +17922,8 @@ Strict is lossless and rejects categories without exact native selectors.</maml:
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>OverflowAction</maml:name>
           <maml:description>
-            <maml:para>Overflow behavior when the log is full.</maml:para>
+            <maml:para>Overflow behavior when the log is full. Windows no longer overwrites events by age: with OverwriteOlder and&#xD;
+DoNotOverwrite a full log refuses new events until it is cleared.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">OverflowAction</command:parameterValue>
           <command:parameterValueGroup>
@@ -17951,7 +17952,8 @@ Strict is lossless and rejects categories without exact native selectors.</maml:
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>RetentionDays</maml:name>
           <maml:description>
-            <maml:para>Minimum days to retain events when using OverwriteOlder policy.</maml:para>
+            <maml:para>Minimum days to retain events when using OverwriteOlder policy. Windows stores the value but does not use it to&#xD;
+overwrite older events.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
           <dev:type>
@@ -18012,7 +18014,7 @@ Strict is lossless and rejects categories without exact native selectors.</maml:
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>MaximumKilobytes</maml:name>
         <maml:description>
-          <maml:para>Maximum log size in kilobytes.</maml:para>
+          <maml:para>Maximum log size in kilobytes. The Event Log service raises anything below 1028 KB to that size.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">Int64</command:parameterValue>
         <dev:type>
@@ -18024,7 +18026,8 @@ Strict is lossless and rejects categories without exact native selectors.</maml:
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>OverflowAction</maml:name>
         <maml:description>
-          <maml:para>Overflow behavior when the log is full.</maml:para>
+          <maml:para>Overflow behavior when the log is full. Windows no longer overwrites events by age: with OverwriteOlder and&#xD;
+DoNotOverwrite a full log refuses new events until it is cleared.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">OverflowAction</command:parameterValue>
         <command:parameterValueGroup>
@@ -18053,7 +18056,8 @@ Strict is lossless and rejects categories without exact native selectors.</maml:
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>RetentionDays</maml:name>
         <maml:description>
-          <maml:para>Minimum days to retain events when using OverwriteOlder policy.</maml:para>
+          <maml:para>Minimum days to retain events when using OverwriteOlder policy. Windows stores the value but does not use it to&#xD;
+overwrite older events.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
         <dev:type>
@@ -18092,9 +18096,9 @@ Strict is lossless and rejects categories without exact native selectors.</maml:
       </command:example>
       <command:example>
         <maml:title>Set size and overwrite policy</maml:title>
-        <dev:code>New-EVXLog -LogName MyApp -MaximumKilobytes 102400 -OverflowAction OverwriteOlder -RetentionDays 30</dev:code>
+        <dev:code>New-EVXLog -LogName MyApp -MaximumKilobytes 102400 -OverflowAction OverwriteAsNeeded</dev:code>
         <dev:remarks>
-          <maml:para>Limits the log to ~100 MB and retains events for 30 days.</maml:para>
+          <maml:para>Limits the log to 100 MB and overwrites the oldest events when it is full.</maml:para>
         </dev:remarks>
       </command:example>
       <command:example>

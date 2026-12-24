@@ -13,10 +13,10 @@ public sealed class ClassicEventLogConfiguration {
     /// <summary>Optional remote computer; null targets the local computer.</summary>
     public string? MachineName { get; set; }
 
-    /// <summary>Optional maximum size in kilobytes. Null preserves the current value.</summary>
+    /// <summary>Optional maximum size in kilobytes. The Event Log service raises anything below 1028 KB to that size. Null preserves the current value.</summary>
     public long? MaximumKilobytes { get; set; }
 
-    /// <summary>Optional overflow behavior. Null preserves the current Windows setting.</summary>
+    /// <summary>Optional overflow behavior. Windows no longer overwrites events by age, so a full log refuses new events with both OverwriteOlder and DoNotOverwrite. Null preserves the current Windows setting.</summary>
     public OverflowAction? OverflowAction { get; set; }
 
     /// <summary>Retention days used only with OverwriteOlder. Null preserves the current Windows setting.</summary>

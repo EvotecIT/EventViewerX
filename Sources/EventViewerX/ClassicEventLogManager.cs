@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Diagnostics.Eventing.Reader;
 using Microsoft.Win32;
 
 namespace EventViewerX;
@@ -13,6 +14,9 @@ public static class ClassicEventLogManager {
     private const int LogRemovalDelayMilliseconds = 100;
     private const int NewLogAvailabilityAttemptCount = 100;
     private const int NewLogAvailabilityDelayMilliseconds = 100;
+    // The Event Log service raises any smaller maximum to this size. Classic logs also have a 4 GB ceiling.
+    private const long ServiceMinimumKilobytes = 1028;
+    private const long ClassicMaximumKilobytes = 4194240;
 
     /// <summary>Returns whether a classic log exists. Operational failures are not converted to false.</summary>
     public static bool LogExists(
@@ -44,7 +48,10 @@ public static class ClassicEventLogManager {
                     StringComparison.OrdinalIgnoreCase));
     }
 
-    /// <summary>Returns a detached snapshot of a classic log and source.</summary>
+    /// <summary>
+    /// Returns a detached snapshot of a classic log and source. The maximum size and overflow behavior are the ones the
+    /// Event Log service uses, which can differ from the registry until the service restarts.
+    /// </summary>
     public static ClassicLogState GetState(
         string logName,
         string sourceName,
@@ -78,13 +85,51 @@ public static class ClassicEventLogManager {
         state.LogDisplayName = string.IsNullOrWhiteSpace(log.LogDisplayName)
             ? null
             : log.LogDisplayName;
-        state.MaximumKilobytes = log.MaximumKilobytes > int.MaxValue
+        ChannelPolicy? service = GetServicePolicy(logName, machineName);
+        if (service == null) {
+            return state;
+        }
+        long kilobytes = service.MaximumSizeInBytes.GetValueOrDefault() / 1024;
+        state.MaximumKilobytes = kilobytes > int.MaxValue
             ? int.MaxValue
-            : (int)log.MaximumKilobytes;
+            : (int)kilobytes;
+        OverflowAction overflowAction = GetEffectiveOverflowAction(
+            service.Mode,
+            log.OverflowAction);
         state.OverflowActionName =
-            ClassicLogOverflowActions.Normalize(log.OverflowAction);
-        state.MinimumRetentionDays = log.MinimumRetentionDays;
+            ClassicLogOverflowActions.Normalize(overflowAction);
+        state.MinimumRetentionDays = overflowAction switch {
+            OverflowAction.OverwriteAsNeeded => 0,
+            OverflowAction.DoNotOverwrite => -1,
+            _ => log.MinimumRetentionDays
+        };
         return state;
+    }
+
+    // The service knows only whether a full log overwrites its oldest events. The number of days for OverwriteOlder
+    // exists only in the registry, and the service treats it as "do not overwrite".
+    private static OverflowAction GetEffectiveOverflowAction(
+        EventLogMode? serviceMode,
+        OverflowAction registeredAction) {
+
+        if (serviceMode == EventLogMode.Circular) {
+            return OverflowAction.OverwriteAsNeeded;
+        }
+        return registeredAction == OverflowAction.OverwriteOlder
+            ? OverflowAction.OverwriteOlder
+            : OverflowAction.DoNotOverwrite;
+    }
+
+    private static ChannelPolicy? GetServicePolicy(
+        string logName,
+        string? machineName) {
+
+        try {
+            return EventLogChannelPolicyService.Get(logName, machineName);
+        } catch (EventLogNotFoundException) {
+            // Registered, but not loaded by the service yet.
+            return null;
+        }
     }
 
     /// <summary>Creates or updates a classic log and its source as one explicit desired-state operation.</summary>
@@ -259,13 +304,13 @@ public static class ClassicEventLogManager {
             using var session =
                 string.IsNullOrWhiteSpace(machineName) ||
                 EventLogTarget.IsLocalMachine(machineName)
-                    ? new System.Diagnostics.Eventing.Reader.EventLogSession()
-                    : new System.Diagnostics.Eventing.Reader.EventLogSession(machineName);
+                    ? new EventLogSession()
+                    : new EventLogSession(machineName);
             session.GetLogInformation(
                 logName,
-                System.Diagnostics.Eventing.Reader.PathType.LogName);
+                PathType.LogName);
             return true;
-        } catch (System.Diagnostics.Eventing.Reader.EventLogNotFoundException) {
+        } catch (EventLogNotFoundException) {
             return false;
         }
     }
@@ -395,31 +440,88 @@ public static class ClassicEventLogManager {
             insertionStrings);
     }
 
+    // Changing the registry, which is all the .NET EventLog class does, has no effect on a loaded log until the Event Log
+    // service restarts. The service applies its own channel configuration at once and saves it to the registry.
     private static bool ApplyConfiguration(
         ClassicEventLogConfiguration configuration) {
 
-        bool changed = false;
+        if (!configuration.MaximumKilobytes.HasValue &&
+            !configuration.OverflowAction.HasValue) {
+            return false;
+        }
+        WaitUntilLogIsAvailable(
+            configuration.LogName,
+            () => IsLogAvailable(
+                configuration.LogName,
+                configuration.MachineName),
+            static () => Thread.Sleep(
+                NewLogAvailabilityDelayMilliseconds));
+
         using EventLog log = OpenLog(
             configuration.LogName,
             configuration.MachineName);
-        if (configuration.MaximumKilobytes.HasValue &&
-            log.MaximumKilobytes !=
-            configuration.MaximumKilobytes.Value) {
-            log.MaximumKilobytes =
-                configuration.MaximumKilobytes.Value;
-            changed = true;
-        }
-        if (!configuration.OverflowAction.HasValue) {
-            return changed;
-        }
+        ChannelPolicy current =
+            EventLogChannelPolicyService.Get(
+                configuration.LogName,
+                configuration.MachineName)!;
+        OverflowAction currentAction = GetEffectiveOverflowAction(
+            current.Mode,
+            log.OverflowAction);
         OverflowAction overflowAction =
-            configuration.OverflowAction.Value;
+            configuration.OverflowAction ??
+            currentAction;
         int retention = overflowAction ==
             OverflowAction.OverwriteOlder
-            ? configuration.RetentionDays!.Value
+            ? configuration.RetentionDays ??
+              log.MinimumRetentionDays
             : 0;
-        if (log.OverflowAction != overflowAction ||
-            log.MinimumRetentionDays != retention) {
+        long? kilobytes = configuration.MaximumKilobytes.HasValue
+            ? GetEffectiveKilobytes(
+                configuration.MaximumKilobytes.Value)
+            : null;
+
+        var requested = new ChannelPolicy {
+            LogName = configuration.LogName,
+            MachineName = configuration.MachineName
+        };
+        if (kilobytes.HasValue &&
+            current.MaximumSizeInBytes != kilobytes * 1024) {
+            requested.MaximumSizeInBytes = kilobytes * 1024;
+        }
+        bool overwrites = overflowAction ==
+            OverflowAction.OverwriteAsNeeded;
+        if (overwrites != (current.Mode == EventLogMode.Circular)) {
+            requested.Mode = overwrites
+                ? EventLogMode.Circular
+                : EventLogMode.Retain;
+        }
+
+        bool changed = false;
+        if (requested.MaximumSizeInBytes.HasValue ||
+            requested.Mode.HasValue) {
+            ChannelPolicyApplyResult applied =
+                EventLogChannelPolicyService.ApplyDetailed(requested);
+            if (!applied.Success) {
+                throw new InvalidOperationException(
+                    $"The Event Log service did not accept the requested settings for classic log '{configuration.LogName}': {string.Join(" ", applied.Errors)}");
+            }
+            changed = true;
+        }
+
+        // The registry takes over when the service restarts. It can still hold an older value the service never read, and
+        // it is the only place for the number of days, which saving through the service replaces.
+        if (kilobytes.HasValue &&
+            GetRegistryKilobytes(log.MaximumKilobytes) !=
+            GetRegistryKilobytes(kilobytes.Value)) {
+            log.MaximumKilobytes =
+                GetRegistryKilobytes(kilobytes.Value);
+            changed = true;
+        }
+        if ((configuration.OverflowAction.HasValue ||
+             overflowAction == OverflowAction.OverwriteOlder) &&
+            (log.OverflowAction != overflowAction ||
+             overflowAction == OverflowAction.OverwriteOlder &&
+             log.MinimumRetentionDays != retention)) {
             log.ModifyOverflowPolicy(
                 overflowAction,
                 retention);
@@ -427,6 +529,13 @@ public static class ClassicEventLogManager {
         }
         return changed;
     }
+
+    private static long GetEffectiveKilobytes(long kilobytes) =>
+        Math.Max(kilobytes, ServiceMinimumKilobytes);
+
+    // The EventLog class accepts only multiples of 64 KB.
+    private static long GetRegistryKilobytes(long kilobytes) =>
+        GetEffectiveKilobytes(kilobytes) / 64 * 64;
 
     private static EventLog OpenLog(
         string logName,
@@ -485,10 +594,10 @@ public static class ClassicEventLogManager {
             configuration.LogName,
             nameof(configuration.LogName),
             "Log");
-        if (configuration.MaximumKilobytes is <= 0) {
+        if (configuration.MaximumKilobytes is <= 0 or > ClassicMaximumKilobytes) {
             throw new ArgumentOutOfRangeException(
                 nameof(configuration.MaximumKilobytes),
-                "MaximumKilobytes must be greater than zero when specified.");
+                $"MaximumKilobytes must be between 1 and {ClassicMaximumKilobytes} when specified.");
         }
         if (configuration.OverflowAction.HasValue &&
             !Enum.IsDefined(
@@ -527,9 +636,10 @@ public static class ClassicEventLogManager {
         }
         if (configuration.MaximumKilobytes.HasValue &&
             after.MaximumKilobytes !=
-            configuration.MaximumKilobytes.Value) {
+            GetEffectiveKilobytes(
+                configuration.MaximumKilobytes.Value)) {
             throw new InvalidOperationException(
-                $"Classic log '{configuration.LogName}' retained MaximumKilobytes={after.MaximumKilobytes} instead of {configuration.MaximumKilobytes.Value}.");
+                $"The Event Log service uses MaximumKilobytes={after.MaximumKilobytes} for classic log '{configuration.LogName}' instead of {configuration.MaximumKilobytes.Value}.");
         }
         if (!configuration.OverflowAction.HasValue) {
             return;
@@ -537,17 +647,14 @@ public static class ClassicEventLogManager {
         string requestedAction =
             ClassicLogOverflowActions.Normalize(
                 configuration.OverflowAction.Value);
-        int requestedRetention =
-            configuration.OverflowAction ==
-            OverflowAction.OverwriteOlder
-                ? configuration.RetentionDays!.Value
-                : 0;
         if (!string.Equals(
                 after.OverflowActionName,
                 requestedAction,
                 StringComparison.OrdinalIgnoreCase) ||
+            configuration.OverflowAction ==
+            OverflowAction.OverwriteOlder &&
             after.MinimumRetentionDays !=
-            requestedRetention) {
+            configuration.RetentionDays) {
             throw new InvalidOperationException(
                 $"Classic log '{configuration.LogName}' did not retain the requested overflow policy.");
         }

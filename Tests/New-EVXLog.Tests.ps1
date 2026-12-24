@@ -12,7 +12,7 @@ Describe 'New-EVXLog cmdlet' {
                 [EventViewerX.ClassicEventLogManager]::RemoveLog($script:log) | Out-Null
             }
 
-            $result = New-EVXLog -LogName $script:log -ProviderName $script:provider -MaximumKilobytes 1024 -OverflowAction OverwriteAsNeeded
+            $result = New-EVXLog -LogName $script:log -ProviderName $script:provider -MaximumKilobytes 131072 -OverflowAction DoNotOverwrite
             $result.CreatedLog | Should -BeTrue
             $result.CreatedSource | Should -BeTrue
             $result.After.LogExists | Should -BeTrue
@@ -20,6 +20,10 @@ Describe 'New-EVXLog cmdlet' {
             [System.Diagnostics.EventLog]::Exists($script:log) | Should -Be $true
             $info = Get-EVXLog -LogName $script:log
             $info.LogName | Should -Be $script:log
+            $service = [System.Diagnostics.Eventing.Reader.EventLogConfiguration]::new($script:log)
+            $service.MaximumSizeInBytes | Should -Be 128MB
+            $service.LogMode | Should -Be 'Retain'
+            $service.Dispose()
             Remove-EVXLog -LogName $script:log | Should -Be $true
             [System.Diagnostics.EventLog]::Exists($script:log) | Should -Be $false
         } finally {
