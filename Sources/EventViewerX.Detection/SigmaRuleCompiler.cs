@@ -15,27 +15,53 @@ public static class SigmaRuleCompiler {
         if (string.IsNullOrWhiteSpace(yaml)) {
             throw new ArgumentException("Sigma YAML cannot be empty.", nameof(yaml));
         }
-        YamlDocument document;
+        return Compile(new[] { new KeyValuePair<string?, string>(null, yaml) }, options);
+    }
+
+    // Each text is parsed on its own, so one malformed file does not hide the rules of the others.
+    private static SigmaCompilationResult Compile(
+        IEnumerable<KeyValuePair<string?, string>> textsByPath,
+        SigmaCompilationOptions? options) {
+
+        var sources = new List<SourceDocument>();
+        // The parsed files stay open until compilation has read their nodes.
+        var parsed = new List<YamlDocument>();
         try {
-            document = SigmaYaml.Parse(yaml);
-        } catch (InvalidDataException exception) {
-            return new SigmaCompilationResult(
-                Array.Empty<IEventDetectionRule>(),
-                new List<SigmaDiagnostic> { Error("EVXSIGMA001", "Sigma YAML is invalid: " + exception.Message, 0) });
-        }
-        using (document) {
-            return Compile(document.Documents.Select(static part => part.Root).ToArray(), options);
+            foreach (KeyValuePair<string?, string> text in textsByPath) {
+                try {
+                    YamlDocument document = SigmaYaml.Parse(text.Value);
+                    parsed.Add(document);
+                    if (document.Documents.Count == 0 || string.IsNullOrWhiteSpace(text.Value)) {
+                        throw new InvalidDataException("It contains no YAML document.");
+                    }
+                    sources.AddRange(document.Documents.Select(part => new SourceDocument(part.Root, text.Key)));
+                } catch (InvalidDataException exception) {
+                    sources.Add(new SourceDocument(text.Key, "Sigma YAML is invalid: " + exception.Message));
+                }
+            }
+            return Compile(sources, options);
+        } finally {
+            foreach (YamlDocument document in parsed) {
+                document.Dispose();
+            }
         }
     }
 
     /// <summary>Compiles already parsed document roots as one unit; diagnostics refer to positions in the list.</summary>
-    internal static SigmaCompilationResult Compile(IReadOnlyList<YamlNode> documents, SigmaCompilationOptions? options) {
+    internal static SigmaCompilationResult Compile(IReadOnlyList<YamlNode> documents, SigmaCompilationOptions? options) =>
+        Compile(documents.Select(static root => new SourceDocument(root, null)).ToArray(), options);
+
+    private static SigmaCompilationResult Compile(IReadOnlyList<SourceDocument> documents, SigmaCompilationOptions? options) {
         var diagnostics = new List<SigmaDiagnostic>();
         var baseRules = new List<CompiledBaseRule>();
         var correlations = new List<CompiledCorrelation>();
         var invalidSchemaDocuments = new HashSet<int>();
         for (int index = 0; index < documents.Count; index++) {
-            if (documents[index] is not YamlMapping root) {
+            if (documents[index].Error is string error) {
+                diagnostics.Add(Error("EVXSIGMA001", error, index));
+                continue;
+            }
+            if (documents[index].Root is not YamlMapping root) {
                 diagnostics.Add(Error("EVXSIGMA002", "A Sigma document root must be a mapping.", index));
                 continue;
             }
@@ -70,26 +96,110 @@ public static class SigmaRuleCompiler {
             }
         }
 
+        SigmaSkippedRule[] skippedBaseRules = SkippedDocuments(documents, diagnostics);
         for (int index = 0; index < documents.Count; index++) {
-            if (!invalidSchemaDocuments.Contains(index) &&
-                documents[index] is YamlMapping root && TryGet(root, "correlation", out _)) {
-                TryCompileCorrelation(root, index, baseRules, diagnostics, correlations);
+            if (documents[index].Root is not YamlMapping root || !TryGet(root, "correlation", out _)) {
+                continue;
+            }
+            if (!invalidSchemaDocuments.Contains(index)) {
+                TryCompileCorrelation(root, index, documents, baseRules, skippedBaseRules, diagnostics, correlations);
             }
         }
 
-        var referenced = new HashSet<CompiledBaseRule>();
-        foreach (CompiledCorrelation correlation in correlations) {
-            if (!correlation.GenerateBaseRules) {
-                referenced.UnionWith(correlation.ReferencedRules);
-            }
+        // On its own, a base rule would report every single event that its correlation only counts.
+        IReadOnlyDictionary<CompiledBaseRule, string> correlationOnly = FindCorrelationOnlyRules(documents, baseRules);
+        var used = new HashSet<CompiledBaseRule>(correlations.SelectMany(static correlation => correlation.ReferencedRules));
+        foreach (SigmaDiagnostic diagnostic in diagnostics) {
+            diagnostic.Path = documents[diagnostic.DocumentIndex].Path;
         }
+        SigmaSkippedRule[] skipped = SkippedDocuments(documents, diagnostics)
+            .Concat(correlationOnly.Where(item => !used.Contains(item.Key)).Select(item => Skipped(
+                documents,
+                item.Key.DocumentIndex,
+                "EVXSIGMA211",
+                $"Only skipped correlations use this rule: {item.Value}.")))
+            .OrderBy(static rule => rule.DocumentIndex)
+            .ToArray();
         IEventDetectionRule[] rules = baseRules
-            .Where(rule => !referenced.Contains(rule))
+            .Where(rule => !correlationOnly.ContainsKey(rule))
             .Select(static rule => (IEventDetectionRule)new EventDetectionRule(rule.Definition))
             .Concat(correlations.Select(static correlation =>
                 (IEventDetectionRule)new EventDetectionRule(correlation.Definition)))
             .ToArray();
-        return new SigmaCompilationResult(rules, diagnostics);
+        return new SigmaCompilationResult(rules, diagnostics, skipped, documents.Count);
+    }
+
+    private static SigmaSkippedRule[] SkippedDocuments(
+        IReadOnlyList<SourceDocument> documents,
+        IEnumerable<SigmaDiagnostic> diagnostics) => diagnostics
+            .Where(static item => item.Severity == SigmaDiagnosticSeverity.Error)
+            .GroupBy(static item => item.DocumentIndex)
+            .Select(group => Skipped(
+                documents,
+                group.Key,
+                group.First().Code,
+                string.Join(" ", group.Select(static item => item.Message))))
+            .ToArray();
+
+    private static SigmaSkippedRule Skipped(
+        IReadOnlyList<SourceDocument> documents,
+        int index,
+        string code,
+        string reason) {
+
+        var root = documents[index].Root as YamlMapping;
+        return new SigmaSkippedRule(
+            documents[index].Path,
+            index,
+            root == null ? string.Empty : OptionalText(root, "title"),
+            root == null ? string.Empty : OptionalText(root, "id"),
+            code,
+            reason);
+    }
+
+    /// <summary>
+    /// Returns the rules that do not run on their own, with the titles of the correlations that name them. These are the
+    /// rules that at least one correlation names, when none of those correlations sets generate to true. It makes no
+    /// difference whether a correlation runs or is skipped, or in which order the documents are.
+    /// </summary>
+    private static IReadOnlyDictionary<CompiledBaseRule, string> FindCorrelationOnlyRules(
+        IReadOnlyList<SourceDocument> documents,
+        IReadOnlyList<CompiledBaseRule> baseRules) {
+
+        var titles = new Dictionary<CompiledBaseRule, string>();
+        var generated = new HashSet<CompiledBaseRule>();
+        foreach (SourceDocument document in documents) {
+            if (document.Root is not YamlMapping root ||
+                !TryGet(root, "correlation", out YamlNode? node) || node is not YamlMapping correlation) {
+                continue;
+            }
+            string[] references = ReadableReferences(correlation);
+            bool isGenerated = bool.TryParse(OptionalText(correlation, "generate"), out bool generate) && generate;
+            string title = $"'{OptionalText(root, "title")}'";
+            foreach (CompiledBaseRule rule in baseRules.Where(rule => references.Any(rule.IsNamed))) {
+                if (isGenerated) {
+                    generated.Add(rule);
+                }
+                titles[rule] = titles.TryGetValue(rule, out string? others) ? others + ", " + title : title;
+            }
+        }
+        foreach (CompiledBaseRule rule in generated) {
+            titles.Remove(rule);
+        }
+        return titles;
+    }
+
+    // The correlation is refused when its list also holds something else, but it still names these rules.
+    private static string[] ReadableReferences(YamlMapping correlation) {
+        if (!TryGet(correlation, "rules", out YamlNode? node)) {
+            return Array.Empty<string>();
+        }
+        IEnumerable<YamlNode> items = node is YamlSequence sequence ? sequence : new[] { node! };
+        return items.Select(SigmaYaml.Resolve)
+            .OfType<YamlScalar>()
+            .Select(static item => item.AsString().Trim())
+            .Where(static item => item.Length > 0)
+            .ToArray();
     }
 
     /// <summary>Loads and compiles Sigma YAML from disk.</summary>
@@ -97,15 +207,18 @@ public static class SigmaRuleCompiler {
         if (string.IsNullOrWhiteSpace(path)) {
             throw new ArgumentException("Sigma path cannot be empty.", nameof(path));
         }
-        return CompileYaml(File.ReadAllText(Path.GetFullPath(path)));
+        return Load(path, null);
     }
 
-    /// <summary>Loads and compiles Sigma YAML from disk using explicitly selected compilation options.</summary>
+    /// <summary>
+    /// Loads and compiles Sigma YAML from disk using explicitly selected compilation options. The path can be a file, a
+    /// wildcard for files in one folder, or a folder, which is read with its subfolders.
+    /// </summary>
     public static SigmaCompilationResult Load(string path, SigmaCompilationOptions? options) {
         if (string.IsNullOrWhiteSpace(path)) {
             throw new ArgumentException("Sigma path cannot be empty.", nameof(path));
         }
-        return CompileYaml(File.ReadAllText(Path.GetFullPath(path)), options);
+        return Load(new[] { path }, options);
     }
 
     /// <summary>Loads several Sigma YAML files as one compilation unit so correlations can resolve across files.</summary>
@@ -113,21 +226,19 @@ public static class SigmaRuleCompiler {
         return Load(paths, null);
     }
 
-    /// <summary>Loads several Sigma YAML files as one compilation unit using explicitly selected compilation options.</summary>
+    /// <summary>
+    /// Loads several Sigma YAML files as one compilation unit using explicitly selected compilation options. Each path can
+    /// be a file, a wildcard for files in one folder, or a folder, which is read with its subfolders.
+    /// </summary>
     public static SigmaCompilationResult Load(IEnumerable<string> paths, SigmaCompilationOptions? options) {
         if (paths == null) {
             throw new ArgumentNullException(nameof(paths));
         }
-        string[] resolved = paths
-            .Where(static path => !string.IsNullOrWhiteSpace(path))
-            .Select(static path => Path.GetFullPath(path))
-            .ToArray();
+        string[] resolved = SigmaRuleFiles.Resolve(paths);
         if (resolved.Length == 0) {
             throw new ArgumentException("At least one Sigma path is required.", nameof(paths));
         }
-        return CompileYaml(string.Join(
-            Environment.NewLine + "---" + Environment.NewLine,
-            resolved.Select(File.ReadAllText)), options);
+        return Compile(resolved.Select(static path => new KeyValuePair<string?, string>(path, File.ReadAllText(path))), options);
     }
 
     /// <summary>Creates a native integrity-protected pack from fully supported Sigma input.</summary>
@@ -151,13 +262,10 @@ public static class SigmaRuleCompiler {
         SigmaCompilationOptions? options) {
 
         SigmaCompilationResult result = CompileYaml(yaml, options);
-        if (!result.IsSupported) {
-            _ = result.CompilePlan();
-        }
         return EventDetectionPack.Create(
             packId,
             version,
-            result.Rules.Select(static rule => rule.Definition),
+            result.GetRules(requireAll: true).Select(static rule => rule.Definition),
             authors,
             license);
     }
@@ -221,7 +329,7 @@ public static class SigmaRuleCompiler {
                     documentIndex));
                 return;
             }
-            rules.Add(new CompiledBaseRule(sourceId, name, definition, selectors.Contract));
+            rules.Add(new CompiledBaseRule(documentIndex, sourceId, name, definition, selectors.Contract));
         } catch (SigmaConditionException exception) {
             diagnostics.Add(Error(exception.Code, exception.Message, documentIndex));
         } catch (InvalidDataException exception) {
@@ -252,7 +360,9 @@ public static class SigmaRuleCompiler {
     private static void TryCompileCorrelation(
         YamlMapping root,
         int documentIndex,
+        IReadOnlyList<SourceDocument> documents,
         IReadOnlyList<CompiledBaseRule> baseRules,
+        IReadOnlyList<SigmaSkippedRule> skippedBaseRules,
         ICollection<SigmaDiagnostic> diagnostics,
         ICollection<CompiledCorrelation> correlations) {
 
@@ -273,6 +383,7 @@ public static class SigmaRuleCompiler {
             if (references.Length == 0) {
                 throw new InvalidDataException("Sigma correlation.rules requires at least one rule reference.");
             }
+            RequireNoSkippedRule(references, documents, baseRules, skippedBaseRules);
             CompiledBaseRule[] related = references.Select(reference => ResolveBaseRule(baseRules, reference)).ToArray();
             string sourceHash = Hash(
                 documentHash + "\n" +
@@ -310,8 +421,7 @@ public static class SigmaRuleCompiler {
                     documentIndex));
                 return;
             }
-            bool generate = OptionalBoolean(correlation, "generate");
-            correlations.Add(new CompiledCorrelation(definition, related, generate));
+            correlations.Add(new CompiledCorrelation(definition, related));
         } catch (SigmaConditionException exception) {
             diagnostics.Add(Error(exception.Code, exception.Message, documentIndex));
         } catch (InvalidDataException exception) {
@@ -518,13 +628,41 @@ public static class SigmaRuleCompiler {
         return new LogSourceSelectors(channels, providers, eventIds, contract);
     }
 
+    // Checked before the reference is resolved: a supported rule with the same name must not take the place of a skipped one.
+    private static void RequireNoSkippedRule(
+        IReadOnlyCollection<string> references,
+        IReadOnlyList<SourceDocument> documents,
+        IReadOnlyList<CompiledBaseRule> baseRules,
+        IEnumerable<SigmaSkippedRule> skippedBaseRules) {
+
+        foreach (SigmaSkippedRule rule in skippedBaseRules) {
+            if (documents[rule.DocumentIndex].Root is not YamlMapping root) {
+                continue;
+            }
+            string name = OptionalText(root, "name");
+            // The first rule with a duplicated ID still runs. A reference that also names that rule is fine.
+            CompiledBaseRule? first = rule.Code == "EVXSIGMA013"
+                ? baseRules.FirstOrDefault(item => string.Equals(
+                    rule.Id.Length == 0 ? item.Name : item.SourceId,
+                    rule.Id.Length == 0 ? name : rule.Id,
+                    StringComparison.OrdinalIgnoreCase))
+                : null;
+            if (references.Any(reference =>
+                    (string.Equals(rule.Id, reference, StringComparison.OrdinalIgnoreCase) ||
+                     string.Equals(name, reference, StringComparison.OrdinalIgnoreCase)) &&
+                    first?.IsNamed(reference) != true)) {
+                throw new SigmaConditionException(
+                    "EVXSIGMA210",
+                    $"The correlation needs the rule '{(rule.Title.Length == 0 ? rule.Id : rule.Title)}', which is skipped. {rule.Code}: {rule.Reason}");
+            }
+        }
+    }
+
     private static CompiledBaseRule ResolveBaseRule(
         IEnumerable<CompiledBaseRule> rules,
         string reference) {
 
-        CompiledBaseRule[] matches = rules.Where(rule =>
-            string.Equals(rule.SourceId, reference, StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(rule.Name, reference, StringComparison.OrdinalIgnoreCase)).ToArray();
+        CompiledBaseRule[] matches = rules.Where(rule => rule.IsNamed(reference)).ToArray();
         return matches.Length switch {
             1 => matches[0],
             0 => throw new InvalidDataException($"Sigma correlation references unknown rule '{reference}'."),
@@ -644,10 +782,6 @@ public static class SigmaRuleCompiler {
         return sequence.Select(item => Scalar(item, $"Sigma {key} item").Trim()).ToArray();
     }
 
-    private static bool OptionalBoolean(YamlMapping mapping, string key) =>
-        TryGet(mapping, key, out YamlNode? node) &&
-        bool.TryParse(Scalar(node!, $"Sigma {key}"), out bool value) && value;
-
     private static bool TryGet(YamlMapping mapping, string key, out YamlNode? value) =>
         SigmaYaml.TryGet(mapping, key, out value);
 
@@ -667,34 +801,59 @@ public static class SigmaRuleCompiler {
     private static SigmaDiagnostic Error(string code, string message, int documentIndex) =>
         new(code, SigmaDiagnosticSeverity.Error, message, documentIndex);
 
+    private sealed class SourceDocument {
+        internal SourceDocument(YamlNode root, string? path) {
+            Root = root;
+            Path = path;
+        }
+
+        internal SourceDocument(string? path, string error) {
+            Path = path;
+            Error = error;
+        }
+
+        internal YamlNode? Root { get; }
+        internal string? Path { get; }
+        internal string? Error { get; }
+    }
+
     private sealed class CompiledBaseRule {
-        internal CompiledBaseRule(string sourceId, string name, EventDetectionRuleDefinition definition, SigmaFieldContract? contract) {
+        internal CompiledBaseRule(
+            int documentIndex,
+            string sourceId,
+            string name,
+            EventDetectionRuleDefinition definition,
+            SigmaFieldContract? contract) {
+
+            DocumentIndex = documentIndex;
             SourceId = sourceId;
             Name = name;
             Definition = definition;
             Contract = contract;
         }
 
+        internal int DocumentIndex { get; }
         internal string SourceId { get; }
         internal string Name { get; }
         internal EventDetectionRuleDefinition Definition { get; }
         internal SigmaFieldContract? Contract { get; }
+
+        internal bool IsNamed(string reference) =>
+            string.Equals(SourceId, reference, StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(Name, reference, StringComparison.OrdinalIgnoreCase);
     }
 
     private sealed class CompiledCorrelation {
         internal CompiledCorrelation(
             EventDetectionRuleDefinition definition,
-            IReadOnlyList<CompiledBaseRule> referencedRules,
-            bool generateBaseRules) {
+            IReadOnlyList<CompiledBaseRule> referencedRules) {
 
             Definition = definition;
             ReferencedRules = referencedRules;
-            GenerateBaseRules = generateBaseRules;
         }
 
         internal EventDetectionRuleDefinition Definition { get; }
         internal IReadOnlyList<CompiledBaseRule> ReferencedRules { get; }
-        internal bool GenerateBaseRules { get; }
     }
 
     private readonly struct LogSourceSelectors {

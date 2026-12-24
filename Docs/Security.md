@@ -24,9 +24,10 @@ retention, delivery credentials, and response workflow.
 - Treat native packs and Sigma YAML as executable analysis configuration.
   Review their source, pin versions and content hashes, and require a trusted
   signature policy when rules come from outside the deployment owner.
-- EventViewerX rejects unsupported Sigma behavior rather than weakening it.
-  A successful import means the rule fits the documented EVX profile; it does
-  not certify the detection's quality or suitability for an environment.
+- EventViewerX rejects unsupported Sigma behavior rather than weakening it. Such
+  rules are skipped and listed, so check that list, or require every rule, before
+  you rely on a rule set. An imported rule fits the documented EVX profile; that
+  does not certify its quality or suitability for an environment.
 - Regex predicates can consume substantial CPU on adversarial input. Use
   reviewed patterns, bounded queries, rule candidate limits, and controlled
   pack sources. Do not accept arbitrary user-authored expressions in a

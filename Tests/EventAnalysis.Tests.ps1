@@ -1,4 +1,9 @@
 Describe 'Event analysis PowerShell surface' {
+    It 'does not run the built-in packs in place of an empty rule list' {
+        { Invoke-EVXDetection -Rule @() -Explain } | Should -Throw -ExpectedMessage '*no detection rule*'
+        (Invoke-EVXDetection -Rule @() -IncludeBuiltIn -Explain).Rules.Count | Should -BeGreaterThan 0
+    }
+
     It 'accepts typed and custom Get-EVXEvent records through the detection pipeline' {
         $Fixture = Join-Path $PSScriptRoot 'Logs\NamedFilterExamples.evtx'
         $Raw = Get-EVXEvent -Path $Fixture -Oldest -MaxEvents 1

@@ -30,10 +30,17 @@ Test-EVXSigmaRule -Path .\rules\suspicious-logon.yml
 
 Returns the compiled rules, diagnostics, and IsSupported status.
 
+### EXAMPLE 2
+```powershell
+(Test-EVXSigmaRule -Path .\rules -TelemetryProfile WindowsSecurity).SkippedRules | Export-Csv .\skipped.csv -NoTypeInformation
+```
+
+SkippedRules holds the file, title, ID and reason of each skipped rule. Rules holds the ones that can run.
+
 ## PARAMETERS
 
 ### -Path
-One or more Sigma YAML files to validate.
+One or more Sigma YAML files to validate. A folder is read with its subfolders.
 
 ```yaml
 Type: String[]

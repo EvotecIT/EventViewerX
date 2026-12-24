@@ -24,6 +24,11 @@
 - `EventLogExporter` writes XML from `EvtxSavedEventReader` without creating an object for each event. This needs about a third less processor time and half the memory.
 - `EventLogExporter.ExportFile` as XML and `ExportBatch` now use the `SavedEventReader` of the query. Before, they read the file with Windows and gave no warning.
 - `evx detect` checks rules while it reads and keeps only the events that a rule can use. With 40,000 sign-ins and 8,440 findings it needs about half the processor time and 213 MB instead of 566 MB. Findings, evidence and limits are the same. Commands with a trace or report file still keep every evaluated event.
+- **Breaking:** `evx detect --sigma` and `Import-EVXSigmaRule` run the supported rules of a set and skip the rest. Before, one unsupported rule or malformed file stopped everything. Each skipped rule is listed with its reason, the total is part of the coverage, and `evx` returns exit code 2. `--sigma-skipped-jsonl` writes the list to a file. Use `--sigma-require-all` or `-RequireAll` to fail as before.
+- `--sigma` accepts folders and wildcards, and `Import-EVXSigmaRule` and `Test-EVXSigmaRule` accept folders.
+- A Sigma rule that several correlations name now runs on its own when any of them sets `generate: true`. Before, another correlation without it kept the rule from running.
+- `Invoke-EVXDetection` fails when `-Rule` and `-Pack` supply only empty lists and `-IncludeBuiltIn` is not set. Before, it ran the built-in packs instead.
+- Saved events with a negative event ID are skipped and reported as damaged. Before, `EvtxSavedEventReader` stopped with an error.
 - `evx detect` with `--log` or `--path` now accepts rules with any number of event IDs. Before, more than 22 failed, so `--include-built-in` needed `--event-id`. `--collector` now works; it always failed. `--log ForwardedEvents` now works with event IDs, providers and time limits.
 - Queries of `ForwardedEvents` with a time limit now find events that arrived late. Before, reading stopped at the first event outside the time range. Such queries now read the whole log, so set a scan limit such as `-MaxEventsScanned` when a large log takes too long.
 - `evx detect` reads every event when one of its rules names no event ID. Before, another rule's event IDs limited what was read, and the rule missed events without a warning.

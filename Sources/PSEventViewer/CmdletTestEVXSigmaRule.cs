@@ -9,13 +9,18 @@ namespace PSEventViewer;
 ///   <code>Test-EVXSigmaRule -Path .\rules\suspicious-logon.yml</code>
 ///   <para>Returns the compiled rules, diagnostics, and IsSupported status.</para>
 /// </example>
+/// <example>
+///   <summary>List the rules of a folder that do not run</summary>
+///   <code>(Test-EVXSigmaRule -Path .\rules -TelemetryProfile WindowsSecurity).SkippedRules | Export-Csv .\skipped.csv -NoTypeInformation</code>
+///   <para>SkippedRules holds the file, title, ID and reason of each skipped rule. Rules holds the ones that can run.</para>
+/// </example>
 [Cmdlet(VerbsDiagnostic.Test, "EVXSigmaRule")]
 [OutputType(typeof(SigmaCompilationResult))]
 public sealed class CmdletTestEVXSigmaRule : PSCmdlet {
     private readonly List<string> _resolvedPaths = new();
     private readonly HashSet<string> _resolvedPathIdentities = new(FileSystemPathIdentity.Comparer);
 
-    /// <summary>One or more Sigma YAML files to validate.</summary>
+    /// <summary>One or more Sigma YAML files to validate. A folder is read with its subfolders.</summary>
     [Parameter(Mandatory = true, Position = 0, ValueFromPipeline = true, ValueFromPipelineByPropertyName = true)]
     [Alias("FullName")]
     [SupportsWildcards]

@@ -11461,6 +11461,7 @@ This cannot be combined with EventLogPath.</maml:para>
       <maml:description>
         <maml:para>Imports supported Sigma YAML as native EventViewerX detection rules.</maml:para>
         <maml:para>The YAML adapter is separate from the detection engine because it adds a YAML dependency. Imported rules execute in the same bounded native engine as built-in rules.</maml:para>
+        <maml:para>Rules that EventViewerX does not support, and malformed files, are skipped with a warning that names the file, the rule and the reason. The import fails when no rule can run. Use RequireAll to fail when any rule is skipped, and Test-EVXSigmaRule to get the skipped rules as objects.</maml:para>
       </maml:description>
     </command:details>
     <maml:description>
@@ -11473,11 +11474,23 @@ This cannot be combined with EventLogPath.</maml:para>
         <command:parameter required="true" variableLength="true" globbing="true" pipelineInput="True (ByValue, ByPropertyName)" position="0" aliases="FullName">
           <maml:name>Path</maml:name>
           <maml:description>
-            <maml:para>One or more Sigma YAML files to import.</maml:para>
+            <maml:para>One or more Sigma YAML files to import. A folder is read with its subfolders.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">String[]</command:parameterValue>
           <dev:type>
             <maml:name>String[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>RequireAll</maml:name>
+          <maml:description>
+            <maml:para>Fails when any rule is unsupported or any file is malformed, instead of skipping it with a warning.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -11532,11 +11545,23 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
         <command:parameter required="true" variableLength="true" globbing="true" pipelineInput="True (ByValue, ByPropertyName)" position="0" aliases="FullName">
           <maml:name>Path</maml:name>
           <maml:description>
-            <maml:para>One or more Sigma YAML files to import.</maml:para>
+            <maml:para>One or more Sigma YAML files to import. A folder is read with its subfolders.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">String[]</command:parameterValue>
           <dev:type>
             <maml:name>String[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>RequireAll</maml:name>
+          <maml:description>
+            <maml:para>Fails when any rule is unsupported or any file is malformed, instead of skipping it with a warning.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -11603,11 +11628,23 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
       <command:parameter required="true" variableLength="true" globbing="true" pipelineInput="True (ByValue, ByPropertyName)" position="0" aliases="FullName">
         <maml:name>Path</maml:name>
         <maml:description>
-          <maml:para>One or more Sigma YAML files to import.</maml:para>
+          <maml:para>One or more Sigma YAML files to import. A folder is read with its subfolders.</maml:para>
         </maml:description>
         <command:parameterValue required="true" variableLength="false">String[]</command:parameterValue>
         <dev:type>
           <maml:name>String[]</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>RequireAll</maml:name>
+        <maml:description>
+          <maml:para>Fails when any rule is unsupported or any file is malformed, instead of skipping it with a warning.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -11675,6 +11712,13 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
         <dev:code>$rules = Import-EVXSigmaRule -Path .\rules\*.yml; Get-EVXEvent -LogName Security | Invoke-EVXDetection -Rule $rules</dev:code>
         <dev:remarks>
           <maml:para>Compiles each file once and evaluates it with the shared EventViewerX detection engine.</maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>Import a rule folder only when every rule is supported</maml:title>
+        <dev:code>Import-EVXSigmaRule -Path .\rules -TelemetryProfile WindowsSecurity -RequireAll</dev:code>
+        <dev:remarks>
+          <maml:para>Reads the folder with its subfolders and fails when any rule is unsupported or any file is malformed.</maml:para>
         </dev:remarks>
       </command:example>
       <command:example>
@@ -12082,7 +12126,7 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Pack</maml:name>
           <maml:description>
-            <maml:para>Explicit versioned packs. When omitted, the built-in packs are used.</maml:para>
+            <maml:para>Explicit versioned packs. Without Rule and Pack, the built-in packs are used. Empty lists alone are an error unless IncludeBuiltIn is set.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">EventDetectionPack[]</command:parameterValue>
           <dev:type>
@@ -12131,7 +12175,7 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Rule</maml:name>
           <maml:description>
-            <maml:para>Explicit native rules. When omitted, the built-in packs are used.</maml:para>
+            <maml:para>Explicit native rules. Without Rule and Pack, the built-in packs are used. Empty lists alone are an error unless IncludeBuiltIn is set.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">IEventDetectionRule[]</command:parameterValue>
           <dev:type>
@@ -12374,7 +12418,7 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Pack</maml:name>
         <maml:description>
-          <maml:para>Explicit versioned packs. When omitted, the built-in packs are used.</maml:para>
+          <maml:para>Explicit versioned packs. Without Rule and Pack, the built-in packs are used. Empty lists alone are an error unless IncludeBuiltIn is set.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">EventDetectionPack[]</command:parameterValue>
         <dev:type>
@@ -12423,7 +12467,7 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Rule</maml:name>
         <maml:description>
-          <maml:para>Explicit native rules. When omitted, the built-in packs are used.</maml:para>
+          <maml:para>Explicit native rules. Without Rule and Pack, the built-in packs are used. Empty lists alone are an error unless IncludeBuiltIn is set.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">IEventDetectionRule[]</command:parameterValue>
         <dev:type>
@@ -27130,7 +27174,7 @@ has not selected a heartbeat-lag policy.</maml:para>
         <command:parameter required="true" variableLength="true" globbing="true" pipelineInput="True (ByValue, ByPropertyName)" position="0" aliases="FullName">
           <maml:name>Path</maml:name>
           <maml:description>
-            <maml:para>One or more Sigma YAML files to validate.</maml:para>
+            <maml:para>One or more Sigma YAML files to validate. A folder is read with its subfolders.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">String[]</command:parameterValue>
           <dev:type>
@@ -27165,7 +27209,7 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
       <command:parameter required="true" variableLength="true" globbing="true" pipelineInput="True (ByValue, ByPropertyName)" position="0" aliases="FullName">
         <maml:name>Path</maml:name>
         <maml:description>
-          <maml:para>One or more Sigma YAML files to validate.</maml:para>
+          <maml:para>One or more Sigma YAML files to validate. A folder is read with its subfolders.</maml:para>
         </maml:description>
         <command:parameterValue required="true" variableLength="false">String[]</command:parameterValue>
         <dev:type>
@@ -27220,6 +27264,13 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
         <dev:code>Test-EVXSigmaRule -Path .\rules\suspicious-logon.yml</dev:code>
         <dev:remarks>
           <maml:para>Returns the compiled rules, diagnostics, and IsSupported status.</maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>List the rules of a folder that do not run</maml:title>
+        <dev:code>(Test-EVXSigmaRule -Path .\rules -TelemetryProfile WindowsSecurity).SkippedRules | Export-Csv .\skipped.csv -NoTypeInformation</dev:code>
+        <dev:remarks>
+          <maml:para>SkippedRules holds the file, title, ID and reason of each skipped rule. Rules holds the ones that can run.</maml:para>
         </dev:remarks>
       </command:example>
     </command:examples>

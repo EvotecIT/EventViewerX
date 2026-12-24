@@ -605,7 +605,7 @@ internal static partial class Program {
             case "detect":
                 options.ValidateAllowed(
                     "type", "log", "path", "machine", "collector", "start", "end", "since", "max",
-                    "event-id", "provider", "portable-evtx", "portable-evtx-executable", "sigma", "sigma-profile", "pack", "include-built-in", "tuning", "explain", "dry-run",
+                    "event-id", "provider", "portable-evtx", "portable-evtx-executable", "sigma", "sigma-profile", "sigma-require-all", "sigma-skipped-jsonl", "pack", "include-built-in", "tuning", "explain", "dry-run",
                     "test-fixtures", "pack-coverage",
                     "maximum-observations", "maximum-groups", "maximum-state-observations", "maximum-state-bytes",
                     "write-findings-store", "jsonl", "report-html", "report-csv", "report-excel", "report-kind", "title",
@@ -691,7 +691,7 @@ internal static partial class Program {
             "  evx report (--type TYPE[,TYPE] | --definition FILE | --log LOG | --path FILE[,FILE] | --store FILE.db) [--summary Hour|Day|Week|Month] (--html FILE | --excel FILE | --csv FILE.csv|BUNDLE.zip | --email-html FILE | --bundle FILE.zip | --mail-profile ID --mail-to ADDRESS[,ADDRESS] [--mail-profile-store FILE] [--mail-dry-run]) [--privacy omit|pseudonymize [--privacy-key-file FILE (32 binary bytes)] [--retain-fields FIELD[,FIELD]] [--pseudonymize-fields FIELD[,FIELD]]] [--summary-file FILE.json] [--require-complete] [--drawer-placement Auto|Top|Right]\n" +
             "  evx bundle verify --path FILE.zip [--max-bytes N]\n" +
             "  evx measure (--preset PRESET | --type TYPE[,TYPE] | --definition FILE | --log LOG | --path FILE[,FILE] | --store FILE.db) [--portable-evtx | --portable-evtx-executable FILE with --path] [--group-by FIELD[,FIELD]] [--bucket Hour|Day|Week|Month] [--measure OPERATION:FIELD:NAME:RATE_UNIT] [--top N] [--html FILE | --excel FILE | --csv FILE] [--explain]\n" +
-            "  evx detect (--store FILE.db | --type TYPE[,TYPE] | --log LOG | --path FILE[,FILE]) [--coverage FILE with --store] [--portable-evtx | --portable-evtx-executable FILE with --path] [--sigma FILE[,FILE] [--sigma-profile strict|windows-security|windows-sysmon-powershell] | --pack FILE[,FILE]] [--include-built-in] [--tuning FILE] [--write-findings-store FILE.db] [--jsonl FILE] [--trace-jsonl FILE] [--report-kind KIND] [--report-html FILE | --report-csv FILE | --report-excel FILE] [--explain | --dry-run]\n" +
+            "  evx detect (--store FILE.db | --type TYPE[,TYPE] | --log LOG | --path FILE[,FILE]) [--coverage FILE with --store] [--portable-evtx | --portable-evtx-executable FILE with --path] [--sigma FILE|FOLDER[,...] [--sigma-profile strict|windows-security|windows-sysmon-powershell] [--sigma-require-all] [--sigma-skipped-jsonl FILE] | --pack FILE[,FILE]] [--include-built-in] [--tuning FILE] [--write-findings-store FILE.db] [--jsonl FILE] [--trace-jsonl FILE] [--report-kind KIND] [--report-html FILE | --report-csv FILE | --report-excel FILE] [--explain | --dry-run]\n" +
             "  evx detect --test-fixtures\n" +
             "  evx detect --pack-coverage [--pack FILE[,FILE]] [--include-built-in]\n" +
             "  evx kerberos-impact --store FILE.db [--start TIMESTAMP] [--end TIMESTAMP] [--max N] [--maximum-groups N] [--maximum-evidence-per-group N]\n" +

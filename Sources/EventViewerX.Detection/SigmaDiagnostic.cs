@@ -27,4 +27,6 @@ public sealed class SigmaDiagnostic {
     public string Message { get; }
     /// <summary>Zero-based YAML document index.</summary>
     public int DocumentIndex { get; }
+    /// <summary>File that holds the document, or null when the YAML was passed as text.</summary>
+    public string? Path { get; internal set; }
 }

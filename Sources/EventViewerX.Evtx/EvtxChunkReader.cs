@@ -252,7 +252,7 @@ internal sealed class EvtxChunkReader {
                     _renderer.Projector.ReadEventId(),
                     System.Globalization.NumberStyles.Integer,
                     System.Globalization.CultureInfo.InvariantCulture,
-                    out _)) {
+                    out int eventId) || eventId < 0) {
                 string xml = _renderer.GetXml();
                 System.Xml.Linq.XDocument document = ParseDocument(xml);
                 if (!_matcher.IsMatch(document)) {

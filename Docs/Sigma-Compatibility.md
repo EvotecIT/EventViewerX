@@ -2,8 +2,70 @@
 
 EventViewerX compiles supported Sigma YAML into the same immutable native
 detection plan used by built-in rules. It does not embed a second detection
-engine. Unsupported syntax or unsafe source assumptions remain explicit
-diagnostics and block import.
+engine. A rule with unsupported syntax or unsafe source assumptions does not
+run, and its diagnostic says why.
+
+## Rule sets with unsupported rules
+
+Point `evx detect --sigma` or `Import-EVXSigmaRule -Path` at a file, a wildcard
+or a folder, which is read with its subfolders. Rules that EventViewerX supports
+run. The others are skipped and reported:
+
+```powershell
+evx detect --log Security --sigma .\Rules --sigma-profile windows-security `
+    --jsonl .\Findings.jsonl --sigma-skipped-jsonl .\Skipped.jsonl
+```
+
+- Each skipped rule is written to the error stream with its file, title or ID,
+  diagnostic code and reason, followed by a total such as `713 of 2,410 Sigma
+  rules can run. Skipped: 1,697 unsupported, 0 malformed.`
+- `--sigma-skipped-jsonl` writes the same list to a file, one JSON object per
+  line: `path`, `title`, `id`, `code`, `reason` and `malformed`.
+- The total is added to the detection coverage, so every finding and report
+  carries it. The exit code is then 2, which means that the result is
+  incomplete, also when there are no findings. `--explain` and `--dry-run`
+  return 2 as well.
+- The command fails when no Sigma rule can run. `--sigma-require-all` also fails
+  when any rule is skipped.
+
+`malformed` marks files that are not valid Sigma YAML. A malformed file does not
+affect the rules in other files. If it held a correlation, the rules that the
+correlation names run on their own, because the file cannot be read. Repair the
+file or use `--sigma-require-all`.
+
+A correlation is skipped when it needs a skipped rule (`EVXSIGMA210`). A rule
+that a correlation names does not run on its own, because it would report every
+single event that the correlation only counts. It does run when at least one of
+its correlations sets `generate: true`, also when that correlation is skipped.
+When all correlations that name a rule are skipped and none sets
+`generate: true`, the rule is skipped too (`EVXSIGMA211`).
+
+`Import-EVXSigmaRule` works the same way: it warns about each skipped rule and
+fails when none can run, or with `-RequireAll` when any is skipped.
+`Invoke-EVXDetection` receives only the imported rules and fails when there are
+none. To keep the total in its findings, use the result of `Test-EVXSigmaRule`. In
+this example every rule in the folder reads the Security log. Declare and read
+other logs that your rules need:
+
+```powershell
+$sigma = Test-EVXSigmaRule -Path .\SecurityRules -TelemetryProfile WindowsSecurity
+$sigma.SkippedRules | Format-Table Title, Code, Reason
+
+# The Security log is expected and read. Add the total when rules were skipped.
+$coverage = [EventViewerX.EventDetectionCoverage]::FromJson('{
+    "schemaVersion": 1, "isDeclared": true,
+    "expectedChannels": ["Security"], "observedChannels": ["Security"]
+}')
+if ($sigma.SkippedRules.Count -gt 0) {
+    $coverage = $coverage.WithFailures([string[]]$sigma.Summary)
+}
+Get-EVXEvent -LogName Security -Oldest |
+    Invoke-EVXDetection -Rule $sigma.Rules -Coverage $coverage
+```
+
+In C#, `SigmaCompilationResult` has the same `SkippedRules` and `Summary`.
+`CompilePlan()` and `CompilePack` still require every rule.
+`CompilePlan(tuning, requireAll: false)` runs the supported ones.
 
 ## Three compilation modes
 

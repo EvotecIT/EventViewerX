@@ -49,11 +49,11 @@ public sealed partial class CmdletInvokeEVXDetection : AsyncPSCmdlet {
     [Parameter]
     public DateTime? EndTime { get; set; }
 
-    /// <summary>Explicit native rules. When omitted, the built-in packs are used.</summary>
+    /// <summary>Explicit native rules. Without Rule and Pack, the built-in packs are used. Empty lists alone are an error unless IncludeBuiltIn is set.</summary>
     [Parameter]
     public IEventDetectionRule[] Rule { get; set; } = Array.Empty<IEventDetectionRule>();
 
-    /// <summary>Explicit versioned packs. When omitted, the built-in packs are used.</summary>
+    /// <summary>Explicit versioned packs. Without Rule and Pack, the built-in packs are used. Empty lists alone are an error unless IncludeBuiltIn is set.</summary>
     [Parameter]
     public EventDetectionPack[] Pack { get; set; } = Array.Empty<EventDetectionPack>();
 
@@ -143,6 +143,20 @@ public sealed partial class CmdletInvokeEVXDetection : AsyncPSCmdlet {
             return;
         }
         await EvaluateMaterializedAsync(plan, packs).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Refuses an empty list, for example of a rule set without a supported rule. The built-in packs would run instead.
+    /// </summary>
+    private void ValidateExplicitContent() {
+        Rule ??= Array.Empty<IEventDetectionRule>();
+        Pack ??= Array.Empty<EventDetectionPack>();
+        bool isExplicit = MyInvocation.BoundParameters.ContainsKey(nameof(Rule)) ||
+            MyInvocation.BoundParameters.ContainsKey(nameof(Pack));
+        if (isExplicit && Rule.Length == 0 && Pack.Length == 0 && !IncludeBuiltIn) {
+            throw new PSArgumentException(
+                "Rule and Pack contain no detection rule. Omit both, or add IncludeBuiltIn, to run the built-in packs.");
+        }
     }
 
     private (EventDetectionPlan Plan, List<EventDetectionPack> Packs) CompilePlan() {
