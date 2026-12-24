@@ -26,6 +26,7 @@ public sealed partial class CmdletInvokeEVXDetection {
 
     /// <inheritdoc />
     protected override Task BeginProcessingAsync() {
+        ValidateExplicitContent();
         bool checkpoint = CheckpointIn != null || CheckpointOut != null;
         if (!Stream) {
             if (checkpoint || SourceIdentity != null || RetentionIdentity != null) { throw new PSArgumentException("Checkpoint and replay identities require Stream."); }

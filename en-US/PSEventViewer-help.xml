@@ -12126,7 +12126,7 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Pack</maml:name>
           <maml:description>
-            <maml:para>Explicit versioned packs. When omitted, the built-in packs are used.</maml:para>
+            <maml:para>Explicit versioned packs. When omitted, the built-in packs are used. An empty list is an error.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">EventDetectionPack[]</command:parameterValue>
           <dev:type>
@@ -12175,7 +12175,7 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Rule</maml:name>
           <maml:description>
-            <maml:para>Explicit native rules. When omitted, the built-in packs are used.</maml:para>
+            <maml:para>Explicit native rules. When omitted, the built-in packs are used. An empty list is an error.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">IEventDetectionRule[]</command:parameterValue>
           <dev:type>
@@ -12418,7 +12418,7 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Pack</maml:name>
         <maml:description>
-          <maml:para>Explicit versioned packs. When omitted, the built-in packs are used.</maml:para>
+          <maml:para>Explicit versioned packs. When omitted, the built-in packs are used. An empty list is an error.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">EventDetectionPack[]</command:parameterValue>
         <dev:type>
@@ -12467,7 +12467,7 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Rule</maml:name>
         <maml:description>
-          <maml:para>Explicit native rules. When omitted, the built-in packs are used.</maml:para>
+          <maml:para>Explicit native rules. When omitted, the built-in packs are used. An empty list is an error.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">IEventDetectionRule[]</command:parameterValue>
         <dev:type>

@@ -282,7 +282,7 @@ Accept wildcard characters: False
 ```
 
 ### -Pack
-Explicit versioned packs. When omitted, the built-in packs are used.
+Explicit versioned packs. When omitted, the built-in packs are used. An empty list is an error.
 
 ```yaml
 Type: EventDetectionPack[]
@@ -330,7 +330,7 @@ Accept wildcard characters: False
 ```
 
 ### -Rule
-Explicit native rules. When omitted, the built-in packs are used.
+Explicit native rules. When omitted, the built-in packs are used. An empty list is an error.
 
 ```yaml
 Type: IEventDetectionRule[]
