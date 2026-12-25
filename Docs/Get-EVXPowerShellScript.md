@@ -251,7 +251,8 @@ Accept wildcard characters: False
 ```
 
 ### -OutputPath
-Destination directory where retrieved scripts should be saved.
+Destination directory where retrieved scripts should be saved. Scripts saved there before are kept and their paths returned again.
+A file with other content is never replaced: the command reports an error for that script and saves the rest.
 
 ```yaml
 Type: String

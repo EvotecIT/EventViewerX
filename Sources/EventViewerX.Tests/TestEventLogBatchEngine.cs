@@ -786,6 +786,28 @@ namespace EventViewerX.Tests;
     }
 
     [Fact]
+    public void ALogThatFailsIsNamedAndDoesNotHideTheOthers() {
+        if (!OperatingSystem.IsWindows()) return;
+        const string missing = "EventViewerX-No-Such-Log";
+        var failures = new List<EventLogQueryFailure>();
+        EventLogBatchQuery Query(bool continueOnError) => EventQueryPlanner.CreateBatch(new EventQueryDefinition {
+            LogNames = new[] { "Application", missing },
+            Options = new EventLogQueryOptions {
+                ReadMode = EventReadMode.Metadata,
+                ContinueOnError = continueOnError,
+                FailureHandler = failures.Add
+            }
+        });
+
+        Assert.Equal("Application", Assert.Single(EventLogBatchEngine.Read(Query(continueOnError: true)).Take(1)).LogName);
+        EventLogQueryFailure failure = Assert.Single(failures);
+        Assert.Equal(missing, failure.Source);
+
+        Exception error = Assert.ThrowsAny<Exception>(() => EventLogBatchEngine.Read(Query(continueOnError: false)).Take(1).ToArray());
+        Assert.Contains(missing, error.Message);
+    }
+
+    [Fact]
     public void ParallelPrimingSerializesFailureHandlerCalls() {
         int active = 0;
         int maximumActive = 0;

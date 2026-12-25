@@ -9334,7 +9334,8 @@ This cannot be combined with EventLogPath.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="Path">
           <maml:name>OutputPath</maml:name>
           <maml:description>
-            <maml:para>Destination directory where retrieved scripts should be saved.</maml:para>
+            <maml:para>Destination directory where retrieved scripts should be saved. Scripts saved there before are kept and their paths returned again.&#xD;
+A file with other content is never replaced: the command reports an error for that script and saves the rest.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -9728,7 +9729,8 @@ This cannot be combined with EventLogPath.</maml:para>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="Path">
         <maml:name>OutputPath</maml:name>
         <maml:description>
-          <maml:para>Destination directory where retrieved scripts should be saved.</maml:para>
+          <maml:para>Destination directory where retrieved scripts should be saved. Scripts saved there before are kept and their paths returned again.&#xD;
+A file with other content is never replaced: the command reports an error for that script and saves the rest.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
         <dev:type>

@@ -230,7 +230,7 @@ public static partial class EventLogEngine {
             publisherMetadataPath: filePath,
             query.QueryXml,
             displayName: filePath ??
-                "structured event query",
+                EventLogStructuredQuerySource.Describe(query.ResolveSources()),
             containerLog: filePath ??
                 string.Empty,
             flags,

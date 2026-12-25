@@ -35,16 +35,16 @@ public static partial class EventLogBatchEngine {
         ValidateReadModes(query);
         ValidateConcurrency(query.MaxConcurrency);
 
-        EventSourceSnapshot[] sources = SnapshotSources(query);
+        Action<EventLogQueryFailure>? failureHandler =
+            CreateSerializedFailureHandler(
+                query.FailureHandler);
+        EventSourceSnapshot[] sources = SnapshotSources(query, failureHandler, executionInfo);
         bool oldest = sources[0].Oldest;
         if (sources.Any(source => source.Oldest != oldest)) {
             throw new ArgumentException(
                 "Every source in a batch must use the same ordering direction.",
                 nameof(query));
         }
-        Action<EventLogQueryFailure>? failureHandler =
-            CreateSerializedFailureHandler(
-                query.FailureHandler);
         return new EventLogBatchExecutionPlan(
             sources,
             oldest,
@@ -79,7 +79,10 @@ public static partial class EventLogBatchEngine {
         }
     }
 
-    private static EventSourceSnapshot[] SnapshotSources(EventLogBatchQuery query) {
+    private static EventSourceSnapshot[] SnapshotSources(
+        EventLogBatchQuery query,
+        Action<EventLogQueryFailure>? failureHandler,
+        EventQueryExecutionInfo? executionInfo) {
         long sourceLimit = query.MaxEvents;
         EventSourceSnapshot[] channels =
             query.ChannelQueries
@@ -127,13 +130,22 @@ public static partial class EventLogBatchEngine {
                 .ToArray();
         EventSourceSnapshot[] structured =
             structuredSources
-                .Select((structured, index) => {
+                .Select(structured => {
                     EventLogStructuredQuery snapshot =
                         EventLogQuerySnapshot.Copy(
                             structured,
                             sourceLimit);
+                    IReadOnlyList<EventLogStructuredQuerySource> logs = snapshot.ResolveSources();
+                    if (query.ContinueOnError && !snapshot.TolerateQueryErrors && logs.Count > 1) {
+                        // One native query reads all of these logs, so Windows has to skip and name the ones that fail.
+                        snapshot.TolerateQueryErrors = true;
+                        snapshot.FailureHandler = failure => {
+                            executionInfo?.RecordFailure();
+                            failureHandler?.Invoke(failure);
+                        };
+                    }
                     return new EventSourceSnapshot(
-                        $"StructuredQuery[{index}]",
+                        EventLogStructuredQuerySource.Describe(logs),
                         snapshot.MachineName,
                         snapshot.Oldest,
                         cancellationToken =>

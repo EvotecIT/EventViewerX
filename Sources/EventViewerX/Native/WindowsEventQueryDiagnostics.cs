@@ -35,7 +35,7 @@ internal static class WindowsEventQueryDiagnostics {
                 eventQuery.MachineName,
                 new Win32Exception(
                     status,
-                    $"Windows could not evaluate event query path '{source}'.")));
+                    $"Windows could not evaluate event query path '{source}': {new Win32Exception(status).Message}")));
         }
 
         if (failures.Count == 0) {

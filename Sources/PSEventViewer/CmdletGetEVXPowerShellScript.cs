@@ -1,5 +1,6 @@
 using EventViewerX;
 using System.Collections.Generic;
+using System.IO;
 using System.Management.Automation;
 using System.Threading.Tasks;
 
@@ -23,7 +24,10 @@ public sealed class CmdletGetEVXPowerShellScript : PowerShellScriptQueryCmdletBa
     [Parameter(Mandatory = true, ParameterSetName = "Execution")]
     public SwitchParameter Execution { get; set; }
 
-    /// <summary>Destination directory where retrieved scripts should be saved.</summary>
+    /// <summary>
+    /// Destination directory where retrieved scripts should be saved. Scripts saved there before are kept and their paths returned again.
+    /// A file with other content is never replaced: the command reports an error for that script and saves the rest.
+    /// </summary>
     [Alias("Path")]
     [Parameter(ParameterSetName = "Script")]
     public string? OutputPath { get; set; }
@@ -85,8 +89,15 @@ public sealed class CmdletGetEVXPowerShellScript : PowerShellScriptQueryCmdletBa
                 while (TryMoveNextRemote(scripts, machine, queryInfo)) {
                     RestoredPowerShellScript script = scripts.Current;
                     if (!string.IsNullOrEmpty(OutputPath)) {
-                        string path = script.Save(OutputPath!);
-                        WriteObject(path);
+                        try {
+                            WriteObject(script.Save(OutputPath!));
+                        } catch (IOException exception) when (exception.HResult == RestoredPowerShellScript.FileExistsResult) {
+                            WriteError(new ErrorRecord(
+                                exception,
+                                "EVXPowerShellScriptFileExists",
+                                ErrorCategory.ResourceExists,
+                                script.ScriptBlockId));
+                        }
                     } else {
                         WriteObject(script);
                     }
