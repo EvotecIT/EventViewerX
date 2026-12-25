@@ -13,7 +13,7 @@ public enum EventLogSessionOpenStatus {
     LocalSessionUnavailable,
     /// <summary>The host was skipped because it is temporarily cached as unreachable.</summary>
     NegativeCache,
-    /// <summary>The Event Log RPC endpoint preflight did not succeed.</summary>
+    /// <summary>The computer doesn't answer RPC requests, or the port of its event log service is blocked.</summary>
     RpcUnavailable,
     /// <summary>The Event Log session open attempt exceeded the timeout budget.</summary>
     Timeout,

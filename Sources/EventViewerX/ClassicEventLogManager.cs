@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Diagnostics.Eventing.Reader;
 using System.Security;
+using EventViewerX.Native;
 using Microsoft.Win32;
 
 namespace EventViewerX;
@@ -310,6 +311,13 @@ public static class ClassicEventLogManager {
         string logName,
         string? machineName) {
 
+        if (!EventLogTarget.IsLocalMachine(machineName)) {
+            EventLogPortCheck.EnsureOpen(
+                machineName!.Trim(),
+                Settings.RpcProbePort,
+                Settings.SessionTimeoutMs,
+                CancellationToken.None);
+        }
         try {
             using var session =
                 string.IsNullOrWhiteSpace(machineName) ||

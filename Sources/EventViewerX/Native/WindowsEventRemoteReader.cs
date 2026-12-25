@@ -109,6 +109,14 @@ internal static class WindowsEventRemoteReader {
             rpcEndpointPort,
             connectionTimeoutMilliseconds,
             rpcStatus);
+        EventLogPortCheck.EnsureOpen(
+            machineName,
+            rpcEndpointPort,
+            GetRemainingConnectionTimeout(
+                connectionBudget,
+                connectionTimeoutMilliseconds,
+                connectionTimeoutMessage),
+            cancellationToken);
         IDisposable operationSlot = BoundedNativeOperation.Acquire(
             GetRemainingConnectionTimeout(
                 connectionBudget,

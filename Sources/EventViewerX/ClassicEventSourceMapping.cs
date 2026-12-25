@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics.Eventing.Reader;
 using System.Runtime.InteropServices;
+using EventViewerX.Native;
 
 namespace EventViewerX;
 
@@ -114,7 +115,8 @@ internal static class ClassicEventSourceMapping {
                 : State.Unavailable;
         } catch (UnauthorizedAccessException) {
             return State.Undetermined;
-        } catch (EventLogException) {
+        } catch (Exception exception)
+            when (exception is EventLogException or TimeoutException) {
             return State.Unavailable;
         }
     }
@@ -145,6 +147,13 @@ internal static class ClassicEventSourceMapping {
         string logName,
         string? machineName) {
 
+        if (!EventLogTarget.IsLocalMachine(machineName)) {
+            EventLogPortCheck.EnsureOpen(
+                machineName!.Trim(),
+                Settings.RpcProbePort,
+                Settings.SessionTimeoutMs,
+                CancellationToken.None);
+        }
         try {
             using var session =
                 EventLogTarget.IsLocalMachine(machineName)
