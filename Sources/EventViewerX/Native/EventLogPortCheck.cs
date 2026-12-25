@@ -29,7 +29,8 @@ internal static class EventLogPortCheck {
         Func<string, int?>? findPort = null,
         Func<string, int, bool>? connects = null) {
 
-        if (rpcEndpointPort != RpcEndpointMapper.Port) {
+        if (rpcEndpointPort != RpcEndpointMapper.Port ||
+            Settings.RpcProbePort != RpcEndpointMapper.Port) {
             return;
         }
         Answer answer = Answers.AddOrUpdate(

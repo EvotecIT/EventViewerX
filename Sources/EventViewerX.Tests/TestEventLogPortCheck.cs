@@ -3,6 +3,7 @@ using Xunit;
 
 namespace EventViewerX.Tests;
 
+[Collection("NativeOperationLifetime")]
 public sealed class TestEventLogPortCheck {
     private static string NewHost() => $"evx-{Guid.NewGuid():N}.invalid";
 
@@ -46,6 +47,7 @@ public sealed class TestEventLogPortCheck {
 
         // This computer answers RPC on port 135, and 127.0.0.2 is not taken for the local computer.
         const string host = "127.0.0.2";
+        if (RpcEndpointProbe.Probe(host, 135, 2000, CancellationToken.None) != RpcEndpointProbeStatus.Connected) return;
         EventLogSessionManager.ClearHostCache(host);
         try {
             Assert.Throws<EventLogPortBlockedException>(() => EventLogPortCheck.EnsureOpen(
@@ -65,6 +67,19 @@ public sealed class TestEventLogPortCheck {
             Assert.Equal(EventLogRemoteQueryFailureKind.HostUnavailable, kind);
         } finally {
             EventLogSessionManager.ClearHostCache(host);
+        }
+    }
+
+    [Theory]
+    [InlineData(1135, 135)]
+    [InlineData(135, 1135)]
+    public void AnotherEndpointPortInTheQueryOrTheSettingsSkipsTheCheck(int queryPort, int settingsPort) {
+        int original = Settings.RpcProbePort;
+        try {
+            Settings.RpcProbePort = settingsPort;
+            EventLogPortCheck.EnsureOpen(NewHost(), queryPort, 30000, CancellationToken.None, static _ => 49665, static (_, _) => false);
+        } finally {
+            Settings.RpcProbePort = original;
         }
     }
 

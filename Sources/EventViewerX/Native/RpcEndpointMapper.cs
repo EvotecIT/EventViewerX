@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Net.Sockets;
+using System.Threading;
 
 namespace EventViewerX.Native;
 
@@ -18,7 +19,9 @@ internal static class RpcEndpointMapper {
 
     internal static int? FindEventLogPort(string host) {
         try {
-            using TcpClient client = new() { ReceiveTimeout = TimeoutMs, SendTimeout = TimeoutMs };
+            using TcpClient client = new();
+            // One limit for the whole exchange. Socket timeouts start again with every byte that arrives.
+            using Timer limit = new(_ => client.Dispose(), null, TimeoutMs, Timeout.Infinite);
             if (!client.ConnectAsync(host, Port).Wait(TimeoutMs)) return null;
             NetworkStream stream = client.GetStream();
             Send(stream, Packet.Bind, WriteBind);
@@ -26,7 +29,7 @@ internal static class RpcEndpointMapper {
             Send(stream, Packet.Request, static writer => WriteMapRequest(writer, EventLogInterface));
             (Packet type, byte[] body) = Receive(stream);
             return type == Packet.Response ? ReadPort(body) : null;
-        } catch (Exception failure) when (failure is AggregateException or SocketException or IOException) {
+        } catch (Exception failure) when (failure is AggregateException or SocketException or IOException or InvalidOperationException) {
             return null;
         }
     }
