@@ -85,7 +85,7 @@ public class RestoredPowerShellScript {
             contents = Script;
         }
         if (File.Exists(filePath)) {
-            return File.ReadAllText(filePath) == contents
+            return File.ReadAllBytes(filePath).SequenceEqual(FileEncoding.GetBytes(contents))
                 ? filePath
                 : throw new IOException(
                     $"'{filePath}' already exists with other content. Choose another folder, or move the file and try again.",
@@ -108,6 +108,9 @@ public class RestoredPowerShellScript {
         return filePath;
     }
 
+    private static readonly System.Text.UTF8Encoding FileEncoding =
+        new(encoderShouldEmitUTF8Identifier: false);
+
     internal static void WriteNewFile(
         string path,
         string contents,
@@ -123,8 +126,7 @@ public class RestoredPowerShellScript {
             created = true;
             using var writer = new StreamWriter(
                 stream,
-                new System.Text.UTF8Encoding(
-                    encoderShouldEmitUTF8Identifier: false));
+                FileEncoding);
             if (write == null) {
                 writer.Write(contents);
             } else {

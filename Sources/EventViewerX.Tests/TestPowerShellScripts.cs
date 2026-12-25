@@ -401,6 +401,11 @@ namespace EventViewerX.Tests {
                 IOException error = Assert.Throws<IOException>(() => script.Save(destination, addComment: false));
                 Assert.Contains("already exists with other content", error.Message);
                 Assert.Equal("Get-Date", File.ReadAllText(savedPath));
+
+                script.ScriptBlockId = "marked";
+                script.Script = "\uFEFFGet-Date";
+                savedPath = script.Save(destination, addComment: false);
+                Assert.Equal(savedPath, script.Save(destination, addComment: false));
             } finally {
                 if (Directory.Exists(destination)) {
                     Directory.Delete(destination, recursive: true);

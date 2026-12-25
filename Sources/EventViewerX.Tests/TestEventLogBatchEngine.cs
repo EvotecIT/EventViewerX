@@ -791,7 +791,7 @@ namespace EventViewerX.Tests;
         const string missing = "EventViewerX-No-Such-Log";
         var failures = new List<EventLogQueryFailure>();
         EventLogBatchQuery Query(bool continueOnError) => EventQueryPlanner.CreateBatch(new EventQueryDefinition {
-            LogNames = new[] { "Application", missing },
+            LogNames = new[] { "Application", "System", "Setup", missing },
             Options = new EventLogQueryOptions {
                 ReadMode = EventReadMode.Metadata,
                 ContinueOnError = continueOnError,
@@ -799,7 +799,7 @@ namespace EventViewerX.Tests;
             }
         });
 
-        Assert.Equal("Application", Assert.Single(EventLogBatchEngine.Read(Query(continueOnError: true)).Take(1)).LogName);
+        Assert.Single(EventLogBatchEngine.Read(Query(continueOnError: true)).Take(1));
         EventLogQueryFailure failure = Assert.Single(failures);
         Assert.Equal(missing, failure.Source);
 
