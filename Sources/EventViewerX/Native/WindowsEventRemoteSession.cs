@@ -1,5 +1,6 @@
 using System;
 using System.ComponentModel;
+using System.Diagnostics;
 using System.Net;
 using System.Runtime.InteropServices;
 using System.Threading;
@@ -73,13 +74,23 @@ internal static class WindowsEventRemoteSession {
 
         string timeoutMessage =
             $"Timed out opening the Windows Event Log session to '{machineName}' after {timeoutMilliseconds} ms.";
+        var budget = Stopwatch.StartNew();
+        EventLogPortCheck.EnsureOpen(
+            machineName,
+            Settings.RpcProbePort,
+            timeoutMilliseconds,
+            cancellationToken);
+        int remaining = WindowsEventRemoteReader.GetRemainingConnectionTimeout(
+            budget,
+            timeoutMilliseconds,
+            timeoutMessage);
         return BoundedNativeOperation.Execute(
             () => Open(
                 machineName,
                 credential,
                 authentication,
-                timeoutMilliseconds),
-            timeoutMilliseconds,
+                remaining),
+            remaining,
             timeoutMessage,
             cancellationToken,
             static lateSession => lateSession.Dispose());

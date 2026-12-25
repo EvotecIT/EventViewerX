@@ -245,6 +245,32 @@ public static class EventLogSessionManager {
                 rpcCachedUntilUtc);
         }
 
+        if (rpcProbeStatusOverride == null && rpcProbeOverride == null) {
+            try {
+                EventLogPortCheck.EnsureOpen(
+                    normalizedHost,
+                    Settings.RpcProbePort,
+                    RemainingSessionBudget(budget, stopwatch),
+                    cancellationToken);
+            } catch (Exception exception)
+                when (exception is EventLogPortBlockedException or TimeoutException) {
+                if (emitDiagnostics) {
+                    Settings._logger.WriteWarning($"{operation}: {exception.Message}");
+                }
+                return SessionFailure(
+                    machineName,
+                    targetHost,
+                    operation,
+                    channel,
+                    exception is TimeoutException
+                        ? EventLogSessionOpenStatus.Timeout
+                        : EventLogSessionOpenStatus.RpcUnavailable,
+                    exception.Message,
+                    budget,
+                    exception.GetType().Name);
+            }
+        }
+
         try {
             int sessionBudget = RemainingSessionBudget(budget, stopwatch);
             if (sessionBudget <= 0) {
@@ -438,17 +464,21 @@ public static class EventLogSessionManager {
     }
 
     /// <summary>
-    /// Clears any cached unreachable state for a specific host.
+    /// Clears what is remembered about reaching a specific host.
     /// </summary>
     public static void ClearHostCache(string host) {
         ClearNegativeCache(host);
+        if (!string.IsNullOrWhiteSpace(host)) {
+            EventLogPortCheck.Forget(host.Trim());
+        }
     }
 
     /// <summary>
-    /// Clears all cached unreachable hosts.
+    /// Clears what is remembered about reaching any host.
     /// </summary>
     public static void ClearAllHostCache() {
         _unreachable.Clear();
+        EventLogPortCheck.ForgetAll();
     }
 
     private static RpcEndpointProbeStatus RpcProbe(

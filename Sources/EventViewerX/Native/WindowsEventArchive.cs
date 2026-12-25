@@ -186,6 +186,11 @@ internal static class WindowsEventArchive {
         try {
             IntPtr sessionHandle = IntPtr.Zero;
             if (remote) {
+                EventLogPortCheck.EnsureOpen(
+                    machineName,
+                    query.RpcEndpointPort,
+                    query.RemoteConnectionTimeoutMilliseconds,
+                    cancellationToken);
                 session = WindowsEventRemoteSession.Open(
                     machineName,
                     query.Credential,
@@ -244,6 +249,11 @@ internal static class WindowsEventArchive {
         try {
             IntPtr sessionHandle = IntPtr.Zero;
             if (remote) {
+                EventLogPortCheck.EnsureOpen(
+                    machineName,
+                    query.RpcEndpointPort,
+                    query.RemoteConnectionTimeoutMilliseconds,
+                    cancellationToken);
                 session = WindowsEventRemoteSession.Open(
                     machineName,
                     query.Credential,
