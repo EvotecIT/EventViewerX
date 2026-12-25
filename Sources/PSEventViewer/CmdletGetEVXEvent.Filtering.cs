@@ -225,7 +225,7 @@ public sealed partial class CmdletGetEVXEvent {
             throw new ItemNotFoundException(
                 $"No event channels match pattern(s) '{string.Join(", ", values)}' on '{machineName ?? Environment.MachineName}'.");
         }
-        return channels;
+        return EventLogCatalog.WithMissingNames(channels, values);
     }
 
     private void ValidateRawXPathCombination(

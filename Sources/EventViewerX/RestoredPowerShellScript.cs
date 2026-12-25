@@ -4,6 +4,9 @@ namespace EventViewerX;
 /// Represents a reconstructed PowerShell script from event logs.
 /// </summary>
 public class RestoredPowerShellScript {
+    /// <summary>The error Windows gives for a file that already exists.</summary>
+    internal const int FileExistsResult = unchecked((int)0x80070050);
+
     /// <summary>
     /// Identifier of the script block.
     /// </summary>
@@ -45,8 +48,11 @@ public class RestoredPowerShellScript {
     public IDictionary<string, string?> Data { get; set; } = new Dictionary<string, string?>();
 
     /// <summary>
-    /// Saves the script to the specified directory.
+    /// Saves the script to the specified directory. A script that was saved there before stays as it is, and a file with
+    /// other content is never replaced.
     /// </summary>
+    /// <returns>Path of the saved script.</returns>
+    /// <exception cref="IOException">The file exists with other content or cannot be written.</exception>
     public string Save(string directory, bool addComment = true, bool unblock = false) {
         EventObject primary = Event ?? throw new InvalidOperationException("No event data available to save script.");
         string destination = Path.GetFullPath(directory);
@@ -78,6 +84,13 @@ public class RestoredPowerShellScript {
         } else {
             contents = Script;
         }
+        if (File.Exists(filePath)) {
+            return File.ReadAllBytes(filePath).SequenceEqual(FileEncoding.GetBytes(contents))
+                ? filePath
+                : throw new IOException(
+                    $"'{filePath}' already exists with other content. Choose another folder, or move the file and try again.",
+                    FileExistsResult);
+        }
 
         bool created = false;
         try {
@@ -95,6 +108,9 @@ public class RestoredPowerShellScript {
         return filePath;
     }
 
+    private static readonly System.Text.UTF8Encoding FileEncoding =
+        new(encoderShouldEmitUTF8Identifier: false);
+
     internal static void WriteNewFile(
         string path,
         string contents,
@@ -110,8 +126,7 @@ public class RestoredPowerShellScript {
             created = true;
             using var writer = new StreamWriter(
                 stream,
-                new System.Text.UTF8Encoding(
-                    encoderShouldEmitUTF8Identifier: false));
+                FileEncoding);
             if (write == null) {
                 writer.Write(contents);
             } else {

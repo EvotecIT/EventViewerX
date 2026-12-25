@@ -33,7 +33,7 @@ internal sealed class WindowsEventHandleEnumerator : IDisposable {
             _query.Dispose();
             throw new Win32Exception(
                 error,
-                $"Failed to query Windows event source '{eventQuery.DisplayName}': {new Win32Exception(error).Message}");
+                $"Failed to query Windows event source '{WindowsEventQueryDiagnostics.DescribeFailedSources(eventQuery)}': {new Win32Exception(error).Message}");
         }
         _cancellationRegistration = cancellationToken.Register(
             static state =>

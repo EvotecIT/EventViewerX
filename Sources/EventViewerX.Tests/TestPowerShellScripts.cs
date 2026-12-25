@@ -381,7 +381,7 @@ namespace EventViewerX.Tests {
         }
 
         [Fact]
-        public void RestoredScriptSaveRefusesToOverwriteItsDeterministicDestination() {
+        public void RestoredScriptSaveKeepsAnEarlierCopyAndRefusesToReplaceOtherContent() {
             string destination = Path.Combine(Path.GetTempPath(), "EventViewerX.Tests." + Guid.NewGuid().ToString("N"));
             try {
                 EventObject eventObject = CreateEventObject();
@@ -396,8 +396,16 @@ namespace EventViewerX.Tests {
                 };
 
                 string savedPath = script.Save(destination, addComment: false);
-                Assert.Throws<IOException>(() => script.Save(destination, addComment: false));
+                Assert.Equal(savedPath, script.Save(destination, addComment: false));
+                script.Script = "Get-Process";
+                IOException error = Assert.Throws<IOException>(() => script.Save(destination, addComment: false));
+                Assert.Contains("already exists with other content", error.Message);
                 Assert.Equal("Get-Date", File.ReadAllText(savedPath));
+
+                script.ScriptBlockId = "marked";
+                script.Script = "\uFEFFGet-Date";
+                savedPath = script.Save(destination, addComment: false);
+                Assert.Equal(savedPath, script.Save(destination, addComment: false));
             } finally {
                 if (Directory.Exists(destination)) {
                     Directory.Delete(destination, recursive: true);

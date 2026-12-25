@@ -74,8 +74,9 @@ public static class EventQueryPlanner {
                     cancellationToken)
                 .ToArray();
             if (channels.Length == 0) {
-                throw new ArgumentException("The channel patterns did not match any event logs.", nameof(definition));
+                throw new ArgumentException($"No event log matches '{string.Join("', '", definition.LogNames!)}'.", nameof(definition));
             }
+            channels = EventLogCatalog.WithMissingNames(channels, definition.LogNames!);
             EventFilter filter = ResolveProviderPatterns(
                 definition.Filter,
                 catalog,

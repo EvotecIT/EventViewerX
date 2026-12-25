@@ -217,6 +217,14 @@ public static partial class EventLogCatalog {
         return channels;
     }
 
+    /// <summary>
+    /// Adds the exact names that match no log, so that the query reports them instead of leaving them out unnoticed.
+    /// </summary>
+    internal static string[] WithMissingNames(IReadOnlyList<string> channels, IEnumerable<string> requested) => channels
+        .Concat(requested.Where(static name => !string.IsNullOrWhiteSpace(name) && !ContainsWildcard(name)).Select(static name => name.Trim()))
+        .Distinct(StringComparer.OrdinalIgnoreCase)
+        .ToArray();
+
     private static bool IsAnalyticOrDebug(
         EventLogSession session,
         string logName,

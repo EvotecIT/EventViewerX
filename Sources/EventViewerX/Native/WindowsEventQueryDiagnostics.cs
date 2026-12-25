@@ -13,6 +13,50 @@ internal static class WindowsEventQueryDiagnostics {
             return;
         }
 
+        List<EventLogQueryFailure> failures = ReadFailures(query, eventQuery);
+        if (failures.Count == 0) {
+            return;
+        }
+        if (eventQuery.FailureHandler == null) {
+            throw new EventLogStructuredQueryException(failures);
+        }
+        foreach (EventLogQueryFailure failure in failures) {
+            eventQuery.FailureHandler(failure);
+        }
+    }
+
+    /// <summary>
+    /// Names the logs that made a query of several logs fail. Windows tells which ones only when it may skip them, so
+    /// the query is opened once more that way.
+    /// </summary>
+    internal static string DescribeFailedSources(NativeEventQuery eventQuery) {
+        if (eventQuery.Path != null ||
+            (eventQuery.Flags & WindowsEventNativeMethods.QueryFlags.ChannelPath) == 0) {
+            return eventQuery.DisplayName;
+        }
+        using WindowsEventNativeMethods.EventHandle query = WindowsEventNativeMethods.EvtQuery(
+            eventQuery.Session,
+            eventQuery.Path,
+            eventQuery.XPath,
+            eventQuery.Flags | WindowsEventNativeMethods.QueryFlags.TolerateQueryErrors);
+        if (query.IsInvalid) {
+            return eventQuery.DisplayName;
+        }
+        try {
+            string[] sources = ReadFailures(query, eventQuery)
+                .Select(static failure => failure.Source)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToArray();
+            return sources.Length == 0 ? eventQuery.DisplayName : string.Join(", ", sources);
+        } catch (Win32Exception) {
+            return eventQuery.DisplayName;
+        }
+    }
+
+    private static List<EventLogQueryFailure> ReadFailures(
+        WindowsEventNativeMethods.EventHandle query,
+        NativeEventQuery eventQuery) {
+
         string[] names = ReadStringArray(
             query,
             WindowsEventNativeMethods.QueryPropertyId.Names);
@@ -35,18 +79,9 @@ internal static class WindowsEventQueryDiagnostics {
                 eventQuery.MachineName,
                 new Win32Exception(
                     status,
-                    $"Windows could not evaluate event query path '{source}'.")));
+                    $"Windows could not evaluate event query path '{source}': {new Win32Exception(status).Message}")));
         }
-
-        if (failures.Count == 0) {
-            return;
-        }
-        if (eventQuery.FailureHandler == null) {
-            throw new EventLogStructuredQueryException(failures);
-        }
-        foreach (EventLogQueryFailure failure in failures) {
-            eventQuery.FailureHandler(failure);
-        }
+        return failures;
     }
 
     private static string[] ReadStringArray(
