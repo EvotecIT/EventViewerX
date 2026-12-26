@@ -199,6 +199,15 @@ public sealed class CmdletExportEVXEvent : PSCmdlet {
         CultureInfo.GetCultureInfo("en-US");
 
     /// <summary>
+    /// Returns the messages of remote events exactly as the remote computer writes them. By default this computer writes
+    /// them when both computers write the same text, which saves a network round trip per event. The first events of every
+    /// kind and one in 256 after that are compared, and kinds that differ keep the remote text. Codes such as %%1936 that
+    /// the remote computer can't name are named. Local sources ignore this option.
+    /// </summary>
+    [Parameter]
+    public SwitchParameter RemoteMessageText { get; set; }
+
+    /// <summary>
     /// Culture used when provider resources do not contain MessageCulture.
     /// </summary>
     [Parameter]
@@ -311,6 +320,7 @@ public sealed class CmdletExportEVXEvent : PSCmdlet {
                 Credential = Credential?.GetNetworkCredential(),
                 Authentication = Authentication,
                 MessageCulture = MessageCulture,
+                RemoteMessageText = RemoteMessageText,
                 FallbackMessageCulture = FallbackMessageCulture,
                 RemoteConnectionTimeoutMilliseconds =
                     RemoteConnectionTimeoutMilliseconds,

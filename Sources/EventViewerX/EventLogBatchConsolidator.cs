@@ -219,6 +219,7 @@ public static class EventLogBatchConsolidator {
                 Oldest = profile.Oldest,
                 ReadMode = profile.ReadMode,
                 MessageCulture = profile.MessageCulture,
+                RemoteMessageText = profile.RemoteMessageText,
                 FallbackMessageCulture =
                     profile.FallbackMessageCulture,
                 MaxEvents = profile.MaxEvents,
@@ -407,6 +408,8 @@ public static class EventLogBatchConsolidator {
         internal bool Oldest { get; set; }
         internal EventReadMode ReadMode { get; set; }
         internal CultureInfo? MessageCulture { get; set; }
+        internal bool RemoteMessageText { get; set; }
+
         internal CultureInfo? FallbackMessageCulture {
             get;
             set;
@@ -442,6 +445,7 @@ public static class EventLogBatchConsolidator {
                 Oldest = query.Oldest,
                 ReadMode = query.ReadMode,
                 MessageCulture = query.MessageCulture,
+                RemoteMessageText = query.RemoteMessageText,
                 FallbackMessageCulture =
                     query.FallbackMessageCulture,
                 MaxEvents = query.MaxEvents,
@@ -493,6 +497,7 @@ public static class EventLogBatchConsolidator {
                 Oldest = query.Oldest,
                 ReadMode = query.ReadMode,
                 MessageCulture = query.MessageCulture,
+                RemoteMessageText = query.RemoteMessageText,
                 FallbackMessageCulture =
                     query.FallbackMessageCulture,
                 MaxEvents = query.MaxEvents,
@@ -522,6 +527,8 @@ public static class EventLogBatchConsolidator {
                 ManagedStartTimeUtc != other.ManagedStartTimeUtc ||
                 ManagedEndTimeUtc != other.ManagedEndTimeUtc ||
                 IncludeBookmark != other.IncludeBookmark ||
+                MachineName != null && (ReadMode is EventReadMode.Message or EventReadMode.StructuredDataAndMessage or EventReadMode.Full) &&
+                RemoteMessageText != other.RemoteMessageText ||
                 !string.Equals(
                     MessageCulture?.Name,
                     other.MessageCulture?.Name,

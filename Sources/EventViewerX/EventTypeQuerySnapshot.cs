@@ -48,6 +48,7 @@ internal static class EventTypeQuerySnapshot {
             BufferCapacity = source.BufferCapacity,
             MessageCulture = CopyCulture(
                 source.MessageCulture),
+            RemoteMessageText = source.RemoteMessageText,
             FallbackMessageCulture = CopyCulture(
                 source.FallbackMessageCulture),
             Enrichment = CopyEnrichment(

@@ -23,6 +23,7 @@ internal static class EventLogQuerySnapshot {
             Oldest = source.Oldest,
             ReadMode = source.ReadMode,
             MessageCulture = CopyCulture(source.MessageCulture),
+            RemoteMessageText = source.RemoteMessageText,
             FallbackMessageCulture =
                 CopyCulture(source.FallbackMessageCulture),
             MaxEvents = ApplyLimit(source.MaxEvents, outerLimit),
@@ -90,6 +91,7 @@ internal static class EventLogQuerySnapshot {
             Oldest = source.Oldest,
             ReadMode = source.ReadMode,
             MessageCulture = CopyCulture(source.MessageCulture),
+            RemoteMessageText = source.RemoteMessageText,
             FallbackMessageCulture =
                 CopyCulture(source.FallbackMessageCulture),
             MaxEvents = ApplyLimit(source.MaxEvents, outerLimit),

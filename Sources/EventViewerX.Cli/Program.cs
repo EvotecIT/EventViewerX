@@ -251,9 +251,9 @@ internal static partial class Program {
             throw new ArgumentException(
                 "--checkpoint is only valid for live collector ingestion with --write-store.");
         }
-        if (stored && (options.Has("resolve-dns") || options.Has("concurrency") || options.Has("read-mode"))) {
+        if (stored && (options.Has("resolve-dns") || options.Has("concurrency") || options.Has("read-mode") || options.Has("remote-message-text"))) {
             throw new ArgumentException(
-                "--resolve-dns, --concurrency, and --read-mode are live event-source options and cannot be combined with --store.");
+                "--resolve-dns, --concurrency, --read-mode, and --remote-message-text are live event-source options and cannot be combined with --store.");
         }
         if (!stored && (options.Get("definition-name") != null || options.Get("source") != null ||
                         options.Get("provider") != null || options.Get("summary") != null)) {
@@ -334,6 +334,7 @@ internal static partial class Program {
         request.MaxConcurrency = options.GetInt("concurrency", 8);
         request.Oldest = options.Has("oldest");
         request.ReadMode = ParseEnum(options.Get("read-mode"), EventReadMode.StructuredDataAndMessage, "--read-mode");
+        request.RemoteMessageText = options.Has("remote-message-text");
         request.ResolveDns = options.Has("resolve-dns");
         request.Title = options.Get("title");
         request.Predicate = CombinePredicates(preset?.Predicate, ParsePredicate(options.Get("where")));
@@ -569,7 +570,7 @@ internal static partial class Program {
                 options.ValidateAllowed(
                     "preset", "type", "definition", "definition-name", "log", "path", "event-id", "record-id",
                     "machine", "collector", "source", "provider", "start", "end", "since", "max",
-                    "max-candidates", "concurrency", "oldest", "read-mode", "portable-evtx", "portable-evtx-executable", "resolve-dns", "title", "where", "explain",
+                    "max-candidates", "concurrency", "oldest", "read-mode", "remote-message-text", "portable-evtx", "portable-evtx-executable", "resolve-dns", "title", "where", "explain",
                     "store", "write-store", "checkpoint", "context-store", "context-authorization", "stream", "summary-file", "require-complete",
                     "duplicates", "occurrence-window", "maximum-occurrence-observations", "maximum-occurrence-groups");
                 break;
@@ -577,7 +578,7 @@ internal static partial class Program {
                 options.ValidateAllowed(
                     "preset", "type", "definition", "definition-name", "log", "path", "event-id", "record-id",
                     "machine", "collector", "source", "provider", "start", "end", "since", "max",
-                    "max-candidates", "concurrency", "oldest", "read-mode", "portable-evtx", "portable-evtx-executable", "resolve-dns", "title",
+                    "max-candidates", "concurrency", "oldest", "read-mode", "remote-message-text", "portable-evtx", "portable-evtx-executable", "resolve-dns", "title",
                     "html", "excel", "csv", "email-html", "mail-profile", "mail-profile-store", "mail-to", "mail-dry-run", "email-problems", "where",
                     "store", "write-store", "summary", "context-store", "context-authorization",
                     "privacy", "privacy-key-file", "retain-fields", "pseudonymize-fields", "bundle", "bundle-max-bytes", "summary-file", "require-complete",
@@ -588,7 +589,7 @@ internal static partial class Program {
                 options.ValidateAllowed(
                     "preset", "type", "definition", "definition-name", "log", "path", "event-id", "record-id",
                     "machine", "collector", "source", "provider", "start", "end", "since", "max",
-                    "max-candidates", "concurrency", "oldest", "read-mode", "portable-evtx", "portable-evtx-executable", "resolve-dns", "title", "where", "store", "explain",
+                    "max-candidates", "concurrency", "oldest", "read-mode", "remote-message-text", "portable-evtx", "portable-evtx-executable", "resolve-dns", "title", "where", "store", "explain",
                     "group-by", "bucket", "timezone", "measure", "top", "top-scope", "ranking-measure",
                     "window-start", "window-end", "maximum-groups", "maximum-distinct", "maximum-state-bytes",
                     "html", "excel", "csv", "context-store", "context-authorization",
@@ -688,7 +689,7 @@ internal static partial class Program {
             "  evx diagnostics read --path FILE [--checkpoint FILE.json] [--utc-offset-minutes N] [--live] [--max-records N]\n" +
             "  evx investigation create --directory NEW_DIR [--log FILE[,FILE]] [--dsreg FILE] [--facts FILE] [--registry FILE] [--attachment FILE] [--context User|SYSTEM|Unknown] [--captured-at OFFSET_TIMESTAMP] [--expected-join Entra|Hybrid|Domain|Unjoined] [--html FILE [--include-sensitive]]\n" +
             "  evx investigation inspect|replay --directory DIR [--allow-different-engine with replay] [--html FILE [--include-sensitive]]\n" +
-            "  evx query  (--type TYPE[,TYPE] | --definition FILE | --log LOG | --path FILE[,FILE] | --store FILE.db [--type TYPE[,TYPE] | --definition FILE | --definition-name NAME]) [--portable-evtx | --portable-evtx-executable FILE with --path] [--context-store CONTEXT.db with --type GroupPolicyDirectoryAudit] [--where JSON_OR_FILE (typed/store)] [--write-store FILE.db [--checkpoint NAME]] [--stream for JSONL without retaining rows] [--read-mode Metadata|Message|StructuredData|StructuredDataAndMessage|Full] [--summary-file FILE.json] [--require-complete (exit 2 on incomplete input)] [--explain] [--since 01:00:00] [--max N]\n" +
+            "  evx query  (--type TYPE[,TYPE] | --definition FILE | --log LOG | --path FILE[,FILE] | --store FILE.db [--type TYPE[,TYPE] | --definition FILE | --definition-name NAME]) [--portable-evtx | --portable-evtx-executable FILE with --path] [--context-store CONTEXT.db with --type GroupPolicyDirectoryAudit] [--where JSON_OR_FILE (typed/store)] [--write-store FILE.db [--checkpoint NAME]] [--stream for JSONL without retaining rows] [--read-mode Metadata|Message|StructuredData|StructuredDataAndMessage|Full] [--remote-message-text] [--summary-file FILE.json] [--require-complete (exit 2 on incomplete input)] [--explain] [--since 01:00:00] [--max N]\n" +
             "  evx report (--type TYPE[,TYPE] | --definition FILE | --log LOG | --path FILE[,FILE] | --store FILE.db) [--summary Hour|Day|Week|Month] (--html FILE | --excel FILE | --csv FILE.csv|BUNDLE.zip | --email-html FILE | --bundle FILE.zip | --mail-profile ID --mail-to ADDRESS[,ADDRESS] [--mail-profile-store FILE] [--mail-dry-run]) [--privacy omit|pseudonymize [--privacy-key-file FILE (32 binary bytes)] [--retain-fields FIELD[,FIELD]] [--pseudonymize-fields FIELD[,FIELD]]] [--summary-file FILE.json] [--require-complete] [--drawer-placement Auto|Top|Right]\n" +
             "  evx bundle verify --path FILE.zip [--max-bytes N]\n" +
             "  evx measure (--preset PRESET | --type TYPE[,TYPE] | --definition FILE | --log LOG | --path FILE[,FILE] | --store FILE.db) [--portable-evtx | --portable-evtx-executable FILE with --path] [--group-by FIELD[,FIELD]] [--bucket Hour|Day|Week|Month] [--measure OPERATION:FIELD:NAME:RATE_UNIT] [--top N] [--html FILE | --excel FILE | --csv FILE] [--explain]\n" +

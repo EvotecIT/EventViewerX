@@ -57,6 +57,14 @@ public sealed class EventLogChannelQuery {
     /// </summary>
     public CultureInfo? MessageCulture { get; set; }
 
+    /// <summary>
+    /// Returns the messages of remote events exactly as the remote computer writes them. By default this computer writes
+    /// them when both computers write the same text, which saves a network round trip per event. The first events of every
+    /// kind and one in 256 after that are compared, and kinds that differ keep the remote text. Codes such as %%1936 that
+    /// the remote computer can't name are named. Local sources ignore this option.
+    /// </summary>
+    public bool RemoteMessageText { get; set; }
+
     /// <summary>Fallback culture used when provider resources do not contain MessageCulture.</summary>
     public CultureInfo? FallbackMessageCulture { get; set; }
 

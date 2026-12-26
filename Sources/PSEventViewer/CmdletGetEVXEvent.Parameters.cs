@@ -9,6 +9,22 @@ public sealed partial class CmdletGetEVXEvent {
     public PSReference? ExecutionInfo { get; set; }
 
     /// <summary>
+    /// Returns the messages of remote events exactly as the remote computer writes them. By default this computer writes
+    /// them when both computers write the same text, which saves a network round trip per event. The first events of every
+    /// kind and one in 256 after that are compared, and kinds that differ keep the remote text. Codes such as %%1936 that
+    /// the remote computer can't name are named. Local sources ignore this option.
+    /// </summary>
+    [Parameter(Mandatory = false, ParameterSetName = "Channel")]
+    [Parameter(Mandatory = false, ParameterSetName = "Type")]
+    [Parameter(Mandatory = false, ParameterSetName = "Preset")]
+    [Parameter(Mandatory = false, ParameterSetName = "Definition")]
+    [Parameter(Mandatory = false, ParameterSetName = "TypedFilter")]
+    [Parameter(Mandatory = false, ParameterSetName = "Hashtable")]
+    [Parameter(Mandatory = false, ParameterSetName = "Xml")]
+    [Parameter(Mandatory = false, ParameterSetName = "Provider")]
+    public SwitchParameter RemoteMessageText { get; set; }
+
+    /// <summary>
     /// Culture used when provider resources do not contain MessageCulture.
     /// Get-EVXEvent requests en-US by default, then falls back to the current UI culture
     /// so deterministic English is preferred without discarding locally available messages.

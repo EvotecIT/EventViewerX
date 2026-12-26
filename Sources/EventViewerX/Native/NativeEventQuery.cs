@@ -12,6 +12,7 @@ internal readonly struct NativeEventQuery {
         string? publisherMetadataPath = null,
         int messageLocale = 0,
         int fallbackMessageLocale = 0,
+        bool remoteMessageText = false,
         int nextTimeoutMilliseconds = 0,
         bool includeBookmark = false,
         string? bookmarkXml = null,
@@ -28,6 +29,7 @@ internal readonly struct NativeEventQuery {
         PublisherMetadataPath = publisherMetadataPath;
         MessageLocale = messageLocale;
         FallbackMessageLocale = fallbackMessageLocale;
+        RemoteMessageText = remoteMessageText;
         NextTimeoutMilliseconds = nextTimeoutMilliseconds;
         IncludeBookmark = includeBookmark;
         BookmarkXml = bookmarkXml;
@@ -45,6 +47,7 @@ internal readonly struct NativeEventQuery {
     internal string? PublisherMetadataPath { get; }
     internal int MessageLocale { get; }
     internal int FallbackMessageLocale { get; }
+    internal bool RemoteMessageText { get; }
     internal int NextTimeoutMilliseconds { get; }
     internal bool IncludeBookmark { get; }
     internal string? BookmarkXml { get; }
@@ -66,6 +69,7 @@ internal readonly struct NativeEventQuery {
             nativePath,
             MessageLocale,
             FallbackMessageLocale,
+            RemoteMessageText,
             NextTimeoutMilliseconds,
             IncludeBookmark,
             BookmarkXml,

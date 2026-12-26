@@ -797,6 +797,21 @@ XML always streams the raw native event XML and ignores this value.</maml:para>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>RemoteMessageText</maml:name>
+          <maml:description>
+            <maml:para>Returns the messages of remote events exactly as the remote computer writes them. By default this computer writes&#xD;
+them when both computers write the same text, which saves a network round trip per event. The first events of every&#xD;
+kind and one in 256 after that are compared, and kinds that differ keep the remote text. Codes such as %%1936 that&#xD;
+the remote computer can't name are named. Local sources ignore this option.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>SkipHash</maml:name>
           <maml:description>
             <maml:para>Skips the final SHA-256 pass. Use this for maximum throughput when another system&#xD;
@@ -1157,6 +1172,21 @@ XML always streams the raw native event XML and ignores this value.</maml:para>
           <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
           <dev:type>
             <maml:name>Int32</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>RemoteMessageText</maml:name>
+          <maml:description>
+            <maml:para>Returns the messages of remote events exactly as the remote computer writes them. By default this computer writes&#xD;
+them when both computers write the same text, which saves a network round trip per event. The first events of every&#xD;
+kind and one in 256 after that are compared, and kinds that differ keep the remote text. Codes such as %%1936 that&#xD;
+the remote computer can't name are named. Local sources ignore this option.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -1527,6 +1557,21 @@ XML always streams the raw native event XML and ignores this value.</maml:para>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>RemoteMessageText</maml:name>
+          <maml:description>
+            <maml:para>Returns the messages of remote events exactly as the remote computer writes them. By default this computer writes&#xD;
+them when both computers write the same text, which saves a network round trip per event. The first events of every&#xD;
+kind and one in 256 after that are compared, and kinds that differ keep the remote text. Codes such as %%1936 that&#xD;
+the remote computer can't name are named. Local sources ignore this option.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>RemoteReadTimeoutMilliseconds</maml:name>
           <maml:description>
             <maml:para>Maximum time without remote read progress. Zero keeps the read unbounded.</maml:para>
@@ -1831,6 +1876,21 @@ XML always streams the raw native event XML and ignores this value.</maml:para>
           <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
           <dev:type>
             <maml:name>Int32</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>RemoteMessageText</maml:name>
+          <maml:description>
+            <maml:para>Returns the messages of remote events exactly as the remote computer writes them. By default this computer writes&#xD;
+them when both computers write the same text, which saves a network round trip per event. The first events of every&#xD;
+kind and one in 256 after that are compared, and kinds that differ keep the remote text. Codes such as %%1936 that&#xD;
+the remote computer can't name are named. Local sources ignore this option.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -2200,6 +2260,21 @@ XML always streams the raw native event XML and ignores this value.</maml:para>
         <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
         <dev:type>
           <maml:name>Int32</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>RemoteMessageText</maml:name>
+        <maml:description>
+          <maml:para>Returns the messages of remote events exactly as the remote computer writes them. By default this computer writes&#xD;
+them when both computers write the same text, which saves a network round trip per event. The first events of every&#xD;
+kind and one in 256 after that are compared, and kinds that differ keep the remote text. Codes such as %%1936 that&#xD;
+the remote computer can't name are named. Local sources ignore this option.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -3726,6 +3801,21 @@ Typed queries default to StructuredDataAndMessage; other query sets default to M
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>RemoteMessageText</maml:name>
+          <maml:description>
+            <maml:para>Returns the messages of remote events exactly as the remote computer writes them. By default this computer writes&#xD;
+them when both computers write the same text, which saves a network round trip per event. The first events of every&#xD;
+kind and one in 256 after that are compared, and kinds that differ keep the remote text. Codes such as %%1936 that&#xD;
+the remote computer can't name are named. Local sources ignore this option.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>SessionTimeoutMs</maml:name>
           <maml:description>
             <maml:para>Overrides both remote connection and no-progress read timeouts in milliseconds.&#xD;
@@ -4237,6 +4327,21 @@ Typed queries default to StructuredDataAndMessage; other query sets default to M
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
             <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>RemoteMessageText</maml:name>
+          <maml:description>
+            <maml:para>Returns the messages of remote events exactly as the remote computer writes them. By default this computer writes&#xD;
+them when both computers write the same text, which saves a network round trip per event. The first events of every&#xD;
+kind and one in 256 after that are compared, and kinds that differ keep the remote text. Codes such as %%1936 that&#xD;
+the remote computer can't name are named. Local sources ignore this option.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -5236,6 +5341,21 @@ Typed queries default to StructuredDataAndMessage; other query sets default to M
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>RemoteMessageText</maml:name>
+          <maml:description>
+            <maml:para>Returns the messages of remote events exactly as the remote computer writes them. By default this computer writes&#xD;
+them when both computers write the same text, which saves a network round trip per event. The first events of every&#xD;
+kind and one in 256 after that are compared, and kinds that differ keep the remote text. Codes such as %%1936 that&#xD;
+the remote computer can't name are named. Local sources ignore this option.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ResolveDns</maml:name>
           <maml:description>
             <maml:para>Resolves reverse-DNS names for supported typed events after projection. DNS failures remain visible on the&#xD;
@@ -5858,6 +5978,21 @@ Typed queries default to StructuredDataAndMessage; other query sets default to M
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>RemoteMessageText</maml:name>
+          <maml:description>
+            <maml:para>Returns the messages of remote events exactly as the remote computer writes them. By default this computer writes&#xD;
+them when both computers write the same text, which saves a network round trip per event. The first events of every&#xD;
+kind and one in 256 after that are compared, and kinds that differ keep the remote text. Codes such as %%1936 that&#xD;
+the remote computer can't name are named. Local sources ignore this option.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ResolveDns</maml:name>
           <maml:description>
             <maml:para>Resolves reverse-DNS names for supported typed events after projection. DNS failures remain visible on the&#xD;
@@ -6314,6 +6449,21 @@ Typed queries default to StructuredDataAndMessage; other query sets default to M
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
             <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>RemoteMessageText</maml:name>
+          <maml:description>
+            <maml:para>Returns the messages of remote events exactly as the remote computer writes them. By default this computer writes&#xD;
+them when both computers write the same text, which saves a network round trip per event. The first events of every&#xD;
+kind and one in 256 after that are compared, and kinds that differ keep the remote text. Codes such as %%1936 that&#xD;
+the remote computer can't name are named. Local sources ignore this option.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -6834,6 +6984,21 @@ Typed queries default to StructuredDataAndMessage; other query sets default to M
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>RemoteMessageText</maml:name>
+          <maml:description>
+            <maml:para>Returns the messages of remote events exactly as the remote computer writes them. By default this computer writes&#xD;
+them when both computers write the same text, which saves a network round trip per event. The first events of every&#xD;
+kind and one in 256 after that are compared, and kinds that differ keep the remote text. Codes such as %%1936 that&#xD;
+the remote computer can't name are named. Local sources ignore this option.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>SessionTimeoutMs</maml:name>
           <maml:description>
             <maml:para>Overrides both remote connection and no-progress read timeouts in milliseconds.&#xD;
@@ -7270,6 +7435,21 @@ Typed queries default to StructuredDataAndMessage; other query sets default to M
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>RemoteMessageText</maml:name>
+          <maml:description>
+            <maml:para>Returns the messages of remote events exactly as the remote computer writes them. By default this computer writes&#xD;
+them when both computers write the same text, which saves a network round trip per event. The first events of every&#xD;
+kind and one in 256 after that are compared, and kinds that differ keep the remote text. Codes such as %%1936 that&#xD;
+the remote computer can't name are named. Local sources ignore this option.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>SessionTimeoutMs</maml:name>
           <maml:description>
             <maml:para>Overrides both remote connection and no-progress read timeouts in milliseconds.&#xD;
@@ -7608,6 +7788,21 @@ Typed queries default to StructuredDataAndMessage; other query sets default to M
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
             <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>RemoteMessageText</maml:name>
+          <maml:description>
+            <maml:para>Returns the messages of remote events exactly as the remote computer writes them. By default this computer writes&#xD;
+them when both computers write the same text, which saves a network round trip per event. The first events of every&#xD;
+kind and one in 256 after that are compared, and kinds that differ keep the remote text. Codes such as %%1936 that&#xD;
+the remote computer can't name are named. Local sources ignore this option.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -8260,6 +8455,21 @@ Typed queries default to StructuredDataAndMessage; other query sets default to M
         <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
         <dev:type>
           <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>RemoteMessageText</maml:name>
+        <maml:description>
+          <maml:para>Returns the messages of remote events exactly as the remote computer writes them. By default this computer writes&#xD;
+them when both computers write the same text, which saves a network round trip per event. The first events of every&#xD;
+kind and one in 256 after that are compared, and kinds that differ keep the remote text. Codes such as %%1936 that&#xD;
+the remote computer can't name are named. Local sources ignore this option.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>

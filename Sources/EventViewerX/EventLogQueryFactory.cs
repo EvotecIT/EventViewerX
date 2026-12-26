@@ -113,6 +113,7 @@ public static class EventLogQueryFactory {
                                 snapshot.ReadMode,
                             MessageCulture =
                                 snapshot.MessageCulture,
+                            RemoteMessageText = snapshot.RemoteMessageText,
                             FallbackMessageCulture =
                                 snapshot.FallbackMessageCulture,
                             IncludeBookmark =
@@ -164,6 +165,7 @@ public static class EventLogQueryFactory {
                     Oldest = options.Oldest,
                     ReadMode = readMode,
                     MessageCulture = options.MessageCulture,
+                    RemoteMessageText = options.RemoteMessageText,
                     FallbackMessageCulture = options.FallbackMessageCulture,
                     IncludeBookmark = options.IncludeBookmark,
                     BookmarkXml = options.BookmarkXml,
@@ -315,6 +317,7 @@ public static class EventLogQueryFactory {
             ReadMode = options.ReadMode,
             MessageCulture =
                 options.MessageCulture,
+            RemoteMessageText = options.RemoteMessageText,
             FallbackMessageCulture =
                 options.FallbackMessageCulture,
             IncludeBookmark =
@@ -469,6 +472,7 @@ public static class EventLogQueryFactory {
             ReadMode = options.ReadMode,
             MessageCulture =
                 options.MessageCulture,
+            RemoteMessageText = options.RemoteMessageText,
             FallbackMessageCulture =
                 options.FallbackMessageCulture,
             MaxEvents = options.MaxEvents,

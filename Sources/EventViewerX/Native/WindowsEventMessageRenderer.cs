@@ -14,8 +14,15 @@ internal sealed class WindowsEventMessageRenderer : IDisposable {
     private readonly int _fallbackLocale;
     private readonly NativeEventBuffer _messageBuffer;
     private readonly WindowsEventBookmarkRenderer _bookmarkRenderer;
+    private readonly WindowsEventLocalMessageText? _localText;
     private readonly BoundedDisposableCache<string, ProviderContext>
         _providers =
+            new(
+                MaximumProviderCacheEntries,
+                StringComparer.OrdinalIgnoreCase);
+
+    private readonly BoundedDisposableCache<string, ProviderContext>
+        _localProviders =
             new(
                 MaximumProviderCacheEntries,
                 StringComparer.OrdinalIgnoreCase);
@@ -24,9 +31,13 @@ internal sealed class WindowsEventMessageRenderer : IDisposable {
         IntPtr session,
         string? filePath,
         int locale = 0,
-        int fallbackLocale = 0) {
+        int fallbackLocale = 0,
+        bool preferLocalText = false) {
 
         _session = session;
+        _localText = preferLocalText && session != IntPtr.Zero && filePath == null
+            ? new WindowsEventLocalMessageText()
+            : null;
         _filePath = filePath;
         CultureInfo culture = locale == 0
             ? CultureInfo.CurrentUICulture
@@ -54,10 +65,7 @@ internal sealed class WindowsEventMessageRenderer : IDisposable {
         NativeEventMetadata metadata,
         bool includeBookmark = false) {
         ProviderContext provider = GetProvider(metadata.ProviderName);
-        FormatResult message = Format(
-            provider,
-            eventHandle,
-            WindowsEventNativeMethods.FormatMessageFlags.Event);
+        FormatResult message = FormatEvent(provider, eventHandle, metadata);
         string level = provider.GetLevel(
             metadata.Level,
             () => Format(provider, eventHandle, WindowsEventNativeMethods.FormatMessageFlags.Level).Text);
@@ -99,18 +107,41 @@ internal sealed class WindowsEventMessageRenderer : IDisposable {
             message.ErrorCode);
     }
 
+    private FormatResult FormatEvent(
+        ProviderContext provider,
+        IntPtr eventHandle,
+        NativeEventMetadata metadata) {
+
+        const WindowsEventNativeMethods.FormatMessageFlags flags = WindowsEventNativeMethods.FormatMessageFlags.Event;
+        if (_localText == null || !_localText.MayUse(metadata)) {
+            return Format(provider, eventHandle, flags);
+        }
+
+        ProviderContext localProvider = _localProviders.GetOrAdd(
+            metadata.ProviderName,
+            () => CreateProviderContext(metadata.ProviderName, IntPtr.Zero));
+        FormatResult local = Format(localProvider, eventHandle, flags);
+        if (!_localText.NeedsComparison(metadata) && WindowsEventLocalMessageText.IsComplete(local.Text)) {
+            return local;
+        }
+        FormatResult remote = Format(provider, eventHandle, flags);
+        return _localText.Compare(metadata, local.Text, remote.Text) ? local : remote;
+    }
+
     private ProviderContext GetProvider(string providerName) {
         return _providers.GetOrAdd(
             providerName,
             () => CreateProviderContext(
-                providerName));
+                providerName,
+                _session));
     }
 
     private ProviderContext CreateProviderContext(
-        string providerName) {
+        string providerName,
+        IntPtr session) {
 
         WindowsEventNativeMethods.EventHandle primary =
-            OpenProvider(providerName, _locale);
+            OpenProvider(providerName, _locale, session);
         int primaryError =
             primary.IsInvalid
                 ? Marshal.GetLastWin32Error()
@@ -122,7 +153,8 @@ internal sealed class WindowsEventMessageRenderer : IDisposable {
             _fallbackLocale != _locale) {
             fallback = OpenProvider(
                 providerName,
-                _fallbackLocale);
+                _fallbackLocale,
+                session);
             fallbackError = fallback.IsInvalid
                 ? Marshal.GetLastWin32Error()
                 : 0;
@@ -142,11 +174,12 @@ internal sealed class WindowsEventMessageRenderer : IDisposable {
 
     private WindowsEventNativeMethods.EventHandle OpenProvider(
         string providerName,
-        int locale) {
+        int locale,
+        IntPtr session) {
 
         WindowsEventNativeMethods.EventHandle handle =
             WindowsEventNativeMethods.EvtOpenPublisherMetadata(
-                _session,
+                session,
                 providerName,
                 _filePath,
                 locale,
@@ -156,7 +189,7 @@ internal sealed class WindowsEventMessageRenderer : IDisposable {
         }
         handle.Dispose();
         return WindowsEventNativeMethods.EvtOpenPublisherMetadata(
-            _session,
+            session,
             providerName,
             null,
             locale,
@@ -305,6 +338,7 @@ internal sealed class WindowsEventMessageRenderer : IDisposable {
 
     public void Dispose() {
         _providers.Dispose();
+        _localProviders.Dispose();
         _messageBuffer.Dispose();
         _bookmarkRenderer.Dispose();
     }

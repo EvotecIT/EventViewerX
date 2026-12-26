@@ -133,6 +133,7 @@ public static partial class EventDefinitionEngine {
                         BookmarkOffset = query.BookmarkOffset,
                         StrictBookmark = query.StrictBookmark,
                         MessageCulture = query.MessageCulture,
+                        RemoteMessageText = query.RemoteMessageText,
                         FallbackMessageCulture = query.FallbackMessageCulture,
                         RemoteConnectionTimeoutMilliseconds = query.RemoteConnectionTimeoutMilliseconds,
                         RemoteReadTimeoutMilliseconds = query.RemoteReadTimeoutMilliseconds,
@@ -200,6 +201,7 @@ public static partial class EventDefinitionEngine {
                 BookmarkOffset = query.BookmarkOffset,
                 StrictBookmark = query.StrictBookmark,
                 MessageCulture = query.MessageCulture,
+                RemoteMessageText = query.RemoteMessageText,
                 FallbackMessageCulture = query.FallbackMessageCulture,
                 RemoteConnectionTimeoutMilliseconds =
                     query.RemoteConnectionTimeoutMilliseconds,
@@ -511,6 +513,7 @@ public static partial class EventDefinitionEngine {
             RemoteReadTimeoutMilliseconds = query.RemoteReadTimeoutMilliseconds,
             BufferCapacity = query.BufferCapacity,
             MessageCulture = query.MessageCulture,
+            RemoteMessageText = query.RemoteMessageText,
             FallbackMessageCulture = query.FallbackMessageCulture,
             Predicate = query.Predicate?.Clone(),
             ResultPredicate = query.ResultPredicate,

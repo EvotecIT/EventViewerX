@@ -425,6 +425,25 @@ Get-EVXEvent `
 The result exposes render status. A missing provider resource is distinguishable
 from an event whose message is genuinely empty.
 
+### Read messages from remote computers
+
+A remote computer needs a network round trip to write each message. So
+`Get-EVXEvent` writes a message on this computer when both computers write the
+same text. It compares the first three events of each kind and one in 256 after
+that. Kinds that differ, or that only the remote computer knows, keep the remote
+text. A code the remote computer can't name, such as `%%1936`, is named when this
+computer knows it.
+
+Use `-RemoteMessageText` to get every message exactly as the remote computer
+writes it. This is slower:
+
+```powershell
+Get-EVXEvent -MachineName DC01 -LogName Security -EventId 4688 `
+    -MaxEvents 100 -RemoteMessageText
+```
+
+If you don't need messages, `-ReadMode StructuredData` is the fastest.
+
 ## Process large logs
 
 ### Stream instead of accumulating

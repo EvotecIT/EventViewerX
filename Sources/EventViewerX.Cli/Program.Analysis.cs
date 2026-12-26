@@ -83,6 +83,7 @@ internal static partial class Program {
             MaxEvents = options.GetLong("max"),
             MaxCandidates = options.GetLong("max-candidates"),
             MaxConcurrency = options.GetInt("concurrency", 8),
+            RemoteMessageText = options.Has("remote-message-text"),
             Oldest = true
         };
         if (options.Get("since") is string since) {
