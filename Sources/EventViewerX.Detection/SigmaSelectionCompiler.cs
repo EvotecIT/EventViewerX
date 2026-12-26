@@ -60,6 +60,7 @@ internal static class SigmaSelectionCompiler {
         if (behavior.Length > 1 ||
             anyDash && modifier is not null and not "contains" and not "startswith" and not "endswith" ||
             base64Offset && (anyDash || modifier != "contains" ||
+                modifiers.Count(static value => value == "base64offset") > 1 ||
                 Array.IndexOf(modifiers, "base64offset") > Array.IndexOf(modifiers, "contains"))) {
             throw new SigmaConditionException(
                 "EVXSIGMA121",

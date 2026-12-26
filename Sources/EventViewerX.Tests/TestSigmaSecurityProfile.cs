@@ -428,6 +428,7 @@ public sealed class TestSigmaSecurityProfile {
     [Theory]
     [InlineData("contains|base64offset", "powershell", "EVXSIGMA121")]
     [InlineData("base64offset", "powershell", "EVXSIGMA121")]
+    [InlineData("base64offset|contains|base64offset", "powershell", "EVXSIGMA121")]
     [InlineData("windash|base64offset|contains", "powershell", "EVXSIGMA121")]
     [InlineData("re|windash", "powershell", "EVXSIGMA121")]
     [InlineData("contains|endswith", "powershell", "EVXSIGMA121")]
