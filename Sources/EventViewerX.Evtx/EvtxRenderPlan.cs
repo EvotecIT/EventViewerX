@@ -136,6 +136,11 @@ internal sealed class EvtxRenderPlanBuilder {
     }
 
     private bool TryAdd(EvtxBinXmlAttribute attribute, int depth) {
+        // Omitting the attribute would also skip its other values. One of them can be an array, which repeats the element.
+        if (attribute.Value.Count > 1 &&
+            attribute.Value.Exists(static node => node.Kind == EvtxBinXmlNodeKind.OptionalSubstitution)) {
+            return false;
+        }
         _tokens += 1 + attribute.Value.Count;
         int firstSkip = _steps.Count;
         int skips = 0;

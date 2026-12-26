@@ -40,6 +40,30 @@ public sealed class TestEvtxRenderPlan {
         TryRead(CreateFile(Plain, Plain, Plain, Plain, changed, Plain, changed));
     }
 
+    [Fact]
+    public void AnArrayInAnOmittedAttributeStillRepeatsItsElement() {
+        var file = new SyntheticEvtx();
+        uint template = 0;
+        for (int number = 0; number < 6; number++) {
+            (byte, byte[])[] values = [Null, number > 3 ? ((byte)0x81, Encoding.Unicode.GetBytes("a\0b\0")) : ((byte)0x01, Encoding.Unicode.GetBytes("a"))];
+            file.AddRecord(record => {
+                record.Fragment();
+                if (template == 0) {
+                    template = record.Position + 10;
+                    record.TemplateInstance(definition => definition.Event(data => data
+                        .Element("Data", text => text.Text("x"), [("Name", name => name.Substitution(0, optional: true).Substitution(1))])), values);
+                } else {
+                    record.TemplateReference(template).Values(values);
+                }
+            });
+        }
+
+        SavedEventRecord[] records = TryRead(file)!;
+
+        Assert.Contains("<Data>x</Data></EventData>", records[3].RawXml, StringComparison.Ordinal);
+        Assert.Contains("<Data>x</Data><Data>x</Data></EventData>", records[5].RawXml, StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData(0)]
     [InlineData(1)]
