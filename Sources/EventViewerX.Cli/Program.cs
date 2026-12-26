@@ -220,9 +220,9 @@ internal static partial class Program {
             }
             if (options.Get("preset") != null || options.Get("definition") != null || options.Get("log") != null ||
                 options.Get("where") != null || options.GetMany("event-id").Length > 0 ||
-                options.GetMany("record-id").Length > 0 || options.Has("resolve-dns") || options.Has("read-mode") || options.Has("remote-message-text") || options.Get("checkpoint") != null) {
+                options.GetMany("record-id").Length > 0 || options.Has("resolve-dns") || options.Has("read-mode") || options.Get("checkpoint") != null) {
                 throw new ArgumentException(
-                    "--context-store cannot be combined with --preset, --definition, --log, --where, --event-id, --record-id, --resolve-dns, --read-mode, --remote-message-text, or --checkpoint.");
+                    "--context-store cannot be combined with --preset, --definition, --log, --where, --event-id, --record-id, --resolve-dns, --read-mode, or --checkpoint.");
             }
         } else if (options.Get("context-authorization") != null) {
             throw new ArgumentException("--context-authorization requires --context-store.");

@@ -59,11 +59,12 @@ public class TestLocalMessageText {
     }
 
     [Theory]
-    [InlineData(null, false)]
-    [InlineData("server.example.test", true)]
-    public void OnlyRemoteQueriesMustAgreeOnTheOptionToBeCombined(string? machine, bool refused) {
+    [InlineData(null, EventReadMode.Message, false)]
+    [InlineData("server.example.test", EventReadMode.RawXml, false)]
+    [InlineData("server.example.test", EventReadMode.Message, true)]
+    public void OnlyRemoteQueriesWithMessagesMustAgreeOnTheOptionToBeCombined(string? machine, EventReadMode mode, bool refused) {
         var query = EventLogBatchQuery.ForChannels(new[] { true, false }.Select(remote =>
-            new EventLogChannelQuery(remote ? "System" : "Application") { MachineName = machine, RemoteMessageText = remote }));
+            new EventLogChannelQuery(remote ? "System" : "Application") { MachineName = machine, ReadMode = mode, RemoteMessageText = remote }));
         Exception? error = Record.Exception(() => EventLogBatchConsolidator.Consolidate(query));
         Assert.Equal(refused, error is ArgumentException);
         Assert.True(refused || error == null, error?.Message);

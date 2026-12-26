@@ -46,7 +46,7 @@ internal static partial class Program {
                     EventReportRequest request = CreateRequest(options);
                     if (privacy == null && options.Has("bundle")) {
                         queryJson = JsonSerializer.Serialize(new { request.Types, request.LogName, request.Paths,
-                            request.ReadMode, request.Predicate, request.EventIds, request.RecordIds, request.MachineNames,
+                            request.ReadMode, request.RemoteMessageText, request.Predicate, request.EventIds, request.RecordIds, request.MachineNames,
                             request.Collectors, request.CollectorLogName, request.StartTime, request.EndTime,
                             request.TimePeriod, request.MaxEvents, request.MaxCandidates, request.Oldest }, JsonOptions);
                         definitionJson = request.Definition == null ? null : JsonSerializer.Serialize(request.Definition, JsonOptions);

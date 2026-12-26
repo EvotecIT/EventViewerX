@@ -527,7 +527,8 @@ public static class EventLogBatchConsolidator {
                 ManagedStartTimeUtc != other.ManagedStartTimeUtc ||
                 ManagedEndTimeUtc != other.ManagedEndTimeUtc ||
                 IncludeBookmark != other.IncludeBookmark ||
-                MachineName != null && RemoteMessageText != other.RemoteMessageText ||
+                MachineName != null && (ReadMode is EventReadMode.Message or EventReadMode.StructuredDataAndMessage or EventReadMode.Full) &&
+                RemoteMessageText != other.RemoteMessageText ||
                 !string.Equals(
                     MessageCulture?.Name,
                     other.MessageCulture?.Name,
