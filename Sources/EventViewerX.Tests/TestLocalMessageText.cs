@@ -55,6 +55,17 @@ public class TestLocalMessageText {
         Assert.All(batch.StructuredQueries, query => Assert.True(query.PreferLocalMessageText));
     }
 
+    [Theory]
+    [InlineData(null, false)]
+    [InlineData("server.example.test", true)]
+    public void OnlyRemoteQueriesMustAgreeOnTheOptionToBeCombined(string? machine, bool refused) {
+        var query = EventLogBatchQuery.ForChannels(new[] { true, false }.Select(prefer =>
+            new EventLogChannelQuery(prefer ? "System" : "Application") { MachineName = machine, PreferLocalMessageText = prefer }));
+        Exception? error = Record.Exception(() => EventLogBatchConsolidator.Consolidate(query));
+        Assert.Equal(refused, error is ArgumentException);
+        Assert.True(refused || error == null, error?.Message);
+    }
+
     private static NativeEventMetadata Event(int id, byte version) =>
         new("Provider", null, id, null, null, null, null, null, DateTime.UtcNow, 1, null, null, null, null, "Security", "server.example.test", null, version);
 }
