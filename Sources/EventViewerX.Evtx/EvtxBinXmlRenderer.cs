@@ -104,13 +104,22 @@ internal sealed class EvtxBinXmlRenderer {
         RenderElement(fragment.Root, fragment.Values, depth);
 
     private void RenderElement(EvtxBinXmlElement element, EvtxBinXmlValue[] values, int depth) {
-        if (IsOmitted(element, values)) {
-            _parser.CountTokens(1 + element.Content.Count);
-            return;
-        }
-        if (element.OnlySlot >= 0 &&
-            GetValue(values, element.OnlySlot) is { Type: < EvtxValueType.BinXml } value) {
-            RenderValueElement(element, value, depth);
+        if (element.OnlySlot >= 0) {
+            bool isOmitted = element.Dependency < values.Length && values[element.Dependency].IsNull;
+            if (!isOmitted) {
+                EvtxBinXmlValue value = GetValue(values, element.OnlySlot);
+                isOmitted = element.IsOnlySlotOptional && value.IsNull;
+                if (!isOmitted && value.Type < EvtxValueType.BinXml) {
+                    RenderValueElement(element, value, depth);
+                    return;
+                }
+            }
+            if (isOmitted) {
+                _parser.CountTokens(2);
+                return;
+            }
+        } else if (IsOmitted(element, values)) {
+            _parser.CountTokens(1 + element.Nodes.Length);
             return;
         }
         int arraySlot = element.HasContentSubstitution || element.HasAttributeSubstitution
@@ -144,6 +153,14 @@ internal sealed class EvtxBinXmlRenderer {
         _parser.CountTokens(element.FixedStartTokens + 1);
         if (element.IsUnusual) {
             _output.MarkUnusual();
+        }
+        if (_projector.IsStopped) {
+            _output.Append(element.FixedStart!, '>');
+            CountValueBytes(value.Length);
+            EvtxValueFormatter.Append(_output, _parser.Chunk, value.Offset, value.Length, value.Type, isAttribute: false);
+            _output.Append(element.FixedEnd!);
+            CheckOutputLength();
+            return;
         }
         int parent = _projector.BeginElement(element.Name);
         foreach (EvtxBinXmlAttribute attribute in element.Attributes) {
@@ -181,14 +198,16 @@ internal sealed class EvtxBinXmlRenderer {
         } else {
             RenderStart(element, values, arraySlot, arrayItem);
         }
-        if (element.Content.Count == 0) {
+        if (element.Nodes.Length == 0) {
             _output.Append(" />");
             _projector.EndElement(parent);
             return;
         }
         _output.Append('>');
         _projector.BeginContent();
-        foreach (EvtxBinXmlNode node in element.Content) {
+        EvtxBinXmlNode[] nodes = element.Nodes;
+        for (int index = 0; index < nodes.Length; index++) {
+            ref readonly EvtxBinXmlNode node = ref nodes[index];
             _parser.CountToken(depth);
             if (node.Kind == EvtxBinXmlNodeKind.Element) {
                 RenderElement(node.Element!, values, depth + 1);

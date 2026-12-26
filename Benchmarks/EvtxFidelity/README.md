@@ -160,7 +160,12 @@ took 469 ms and 59 MB with Native AOT and 1,156 ms and 81 MB with .NET 10, on on
 - **Start-up:** starting the process takes 16 ms with Native AOT and 31 ms with .NET 10.
 - **Compiling:** .NET compiles the reader in every new process. Later exports in the same
   process take about 150 ms, not counting the output file. A program that runs one short
-  export can set `<TieredPGO>false</TieredPGO>`, which reduced 859 ms to 531 ms.
+  export can set `<TieredPGO>false</TieredPGO>`, which reduced 859 ms to 531 ms. Setting
+  `<TieredCompilation>false</TieredCompilation>` instead halved the processor cycles of a
+  single export. It suits only programs that run one long job, because start-up gets slower.
+- **Native build options:** `<IlcInstructionSet>x86-64-v3</IlcInstructionSet>` with
+  `<OptimizationPreference>Speed</OptimizationPreference>` needed a quarter fewer cycles.
+  The program then needs a processor with AVX2.
 
 Finding events with three Sigma rules that all three programs accept (event ID, a list
 of names, a prefix with an exclusion). All three found the same 8,440 matches:
