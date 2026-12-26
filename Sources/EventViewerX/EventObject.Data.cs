@@ -5,6 +5,7 @@ using System.Xml;
 namespace EventViewerX {
     public partial class EventObject {
         private static readonly string[] NewLineSeparators = { "\r\n", "\n" };
+        private static readonly System.Text.UTF8Encoding StrictUtf8 = new(false, throwOnInvalidBytes: true);
 
         internal void InitializeSavedPayload(IReadOnlyDictionary<string, string> values) {
             _data = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -20,6 +21,44 @@ namespace EventViewerX {
         internal void OverlaySavedPayload(IReadOnlyDictionary<string, string> values) {
             _savedData = values;
             _savedXml = XMLData;
+        }
+
+        /// <summary>Gets whether the fields are held in memory.</summary>
+        internal bool IsPayloadParsed => _payloadParsed;
+
+        /// <summary>Writes the values of another parser into the fields. The XML does not hold them all.</summary>
+        internal void AddSavedPayload(IReadOnlyDictionary<string, string> values) {
+            Dictionary<string, string> data = Data;
+            foreach (KeyValuePair<string, string> value in values) {
+                data[value.Key] = value.Value;
+            }
+            _canParseAgain = false;
+        }
+
+        /// <summary>
+        /// Lowers what an event needs while it waits: the XML is held as UTF-8, and fields that were read from it are
+        /// dropped and read again on the next use. Nothing else may use or have changed the event.
+        /// </summary>
+        internal void Compact() {
+            if (_payloadParsed && _canParseAgain) {
+                _payloadParsed = false;
+                _data = null;
+                _nicIdentifiers = null;
+                _attachments = null;
+            }
+            // The parser values that are still laid over the fields hold on to the text themselves.
+            if (_xmlUtf8 != null || string.IsNullOrEmpty(_xml) || _savedData is { Count: > 0 }) {
+                return;
+            }
+            try {
+                _xmlUtf8 = StrictUtf8.GetBytes(_xml);
+            } catch (System.Text.EncoderFallbackException) {
+                // The text has half of a surrogate pair, which UTF-8 cannot hold.
+                return;
+            }
+            _xml = string.Empty;
+            _savedData = null;
+            _savedXml = null;
         }
 
         private void EnsurePayloadParsed() {
@@ -50,6 +89,7 @@ namespace EventViewerX {
                         ExtractNicIdentifiers(data) ??
                         new List<string>();
                     _attachments = attachments;
+                    _canParseAgain = _savedData == null || _savedData.Count == 0;
                     if (_savedData != null) {
                         foreach (KeyValuePair<string, string> value in _savedData) {
                             data[value.Key] = value.Value;

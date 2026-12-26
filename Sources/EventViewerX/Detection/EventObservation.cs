@@ -8,6 +8,7 @@ public sealed class EventObservation {
     private static readonly ConcurrentDictionary<Type, TypedMemberAccessor[]> TypedMemberAccessors = new();
 
     private string? _identity;
+    private bool _isDeferred;
 
     private EventObservation(
         EventObject source,
@@ -44,7 +45,7 @@ public sealed class EventObservation {
     /// </summary>
     internal static EventObservation CreateDeferred(EventObject source, ISavedEventData? data = null) {
         DateTime now = DateTime.UtcNow;
-        return new EventObservation(source, identity: null, GenericTypeName, now, now, fields: null, data);
+        return new EventObservation(source, identity: null, GenericTypeName, now, now, fields: null, data) { _isDeferred = true };
     }
 
     /// <summary>Creates a canonical observation from a raw event and optional typed projection.</summary>
@@ -155,6 +156,19 @@ public sealed class EventObservation {
     public IReadOnlyDictionary<string, object?> Fields => RuleFields.All;
     /// <summary>The same fields for rules, which read only a few of them.</summary>
     internal EventObservationFields RuleFields { get; }
+    /// <summary>The size that rule state counts for this observation, once something asked for it.</summary>
+    internal long? EstimatedBytes { get; set; }
+    /// <summary>
+    /// Drops what can be read from the event again. Nothing else may use the event. An observation that was not
+    /// created with <see cref="CreateDeferred"/> stays as it is, because its fields can have another source.
+    /// </summary>
+    internal void Compact() {
+        if (_isDeferred) {
+            RuleFields.Release();
+            SourceEvent.Compact();
+        }
+    }
+
     /// <summary>Original detached event snapshot for evidence drill-down.</summary>
     public EventObject SourceEvent { get; }
 

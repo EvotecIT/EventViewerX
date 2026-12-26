@@ -126,6 +126,86 @@ public sealed partial class TestEventDetection {
             Assert.Single(input.Evaluate(EventDetectionCoverage.Create()).Findings).Status);
     }
 
+    [Theory]
+    [InlineData("plain", true)]
+    [InlineData("Zażółć \uD83D\uDE00", true)]
+    [InlineData("half a pair", false)]
+    public void AnEventKeptForEvaluationReadsTheSameAfterItIsCompacted(string text, bool isXmlReleased) {
+        // UTF-8 cannot hold half of a surrogate pair. The test runner would replace it in a parameter.
+        string xml = "<Event><EventData><Data Name=\"Payload\">" + text + "</Data></EventData></Event>" +
+            (isXmlReleased ? string.Empty : "<!--" + (char)0xD83D + "-->");
+        EventObject source = CreateSaved(xml, new Dictionary<string, string>());
+        EventObservation observation = EventObservation.CreateDeferred(source);
+        Dictionary<string, string> data = source.Data;
+        IReadOnlyDictionary<string, object?> fields = observation.Fields;
+        Assert.Equal(text, data["Payload"]);
+
+        observation.Compact();
+        observation.Compact();
+
+        Assert.Equal(xml, source.XMLData);
+        // The text is created again when it was released.
+        Assert.Equal(!isXmlReleased, ReferenceEquals(source.XMLData, source.XMLData));
+        Assert.NotSame(data, source.Data);
+        Assert.Equal(data, source.Data);
+        Assert.Equal(fields, observation.Fields);
+        source.XMLData = "replaced";
+        Assert.Equal("replaced", source.XMLData);
+    }
+
+    [Fact]
+    public void ReleasingEventsFromRuleStateDoesNotReadTheirFieldsAgain() {
+        // The window of two minutes releases each event long after its evaluation.
+        EventDetectionPlan plan = EventDetectionPlan.Compile(new[] { new EventDetectionRule(new EventDetectionRuleDefinition {
+            RuleId = "threshold", Title = "Threshold", Kind = EventDetectionRuleKind.Threshold,
+            EventIds = new[] { 4624 }, Threshold = 50, Window = TimeSpan.FromMinutes(2), GroupBy = "Payload"
+        }) });
+        var input = new EventDetectionInput(plan, new EventDetectionEngineOptions(), keepAll: false);
+        EventObject[] events = Enumerable.Range(0, 10).Select(index => CreateSaved(
+            "<Event><EventData><Data Name=\"Payload\">x</Data></EventData></Event>",
+            new Dictionary<string, string>(), time: Utc(10, 0).AddMinutes(index))).ToArray();
+        foreach (EventObject source in events) {
+            input.Add(source, typedRecord: null);
+        }
+
+        input.Evaluate(EventDetectionCoverage.Create());
+
+        Assert.Equal(events.Length, input.KeptCount);
+        Assert.All(events, static source => Assert.False(source.IsPayloadParsed));
+    }
+
+    [Fact]
+    public void CompactingKeepsFieldsThatTheXmlDoesNotHold() {
+        const string xml = "<Event><EventData><Data Name=\"Payload\">from XML</Data></EventData></Event>";
+        var values = new Dictionary<string, string> { ["Payload"] = "from the parser" };
+
+        // Before and after the fields are first read.
+        EventObject unread = CreateSaved(xml, values);
+        unread.Compact();
+        Assert.Equal("from the parser", unread.Data["Payload"]);
+        EventObject read = CreateSaved(xml, values);
+        _ = read.Data;
+        read.Compact();
+        Assert.Equal("from the parser", read.Data["Payload"]);
+        Assert.Equal(xml, read.XMLData);
+
+        // Another reader's values are written into the fields at once.
+        EventObject external = CreateSaved(xml, new Dictionary<string, string> { ["Payload"] = "from another parser", ["Leaf"] = "nested" }, isFinal: false);
+        external.Compact();
+        Assert.Equal("from another parser", external.Data["Payload"]);
+        Assert.Equal("nested", external.Data["Leaf"]);
+
+        EventObject assigned = CreateEvent(4624, Utc(10, 0), 1, "Security", "Provider");
+        assigned.Data["Payload"] = "assigned";
+        assigned.Compact();
+        Assert.Equal("assigned", assigned.Data["Payload"]);
+    }
+
+    private static EventObject CreateSaved(string xml, Dictionary<string, string> values, bool isFinal = true, DateTime? time = null) => new SavedEventRecord {
+        EventId = 4624, RecordId = 1, ProviderName = "Provider", Channel = "Security", Computer = "host.example.test",
+        TimeCreatedUtc = time ?? Utc(10, 0), RawXml = xml, Data = values, IsFinal = isFinal
+    }.ToEventObject("synthetic.evtx", EventReadMode.StructuredData);
+
     [Fact]
     public void FieldsReadOneByOneAreThoseOfTheCompleteDictionary() {
         EventObject source = CreateEvent(4624, Utc(10, 0), 1, "Security", "Provider");

@@ -188,7 +188,11 @@ public static partial class EventDetectionEngine {
                 "this group will remain incomplete until its active window expires."));
         }
 
-        private static long EstimateObservationBytes(EventObservation observation) {
+        // Releasing an event must subtract what retaining it added, without reading its fields again.
+        private static long EstimateObservationBytes(EventObservation observation) =>
+            observation.EstimatedBytes ??= CalculateObservationBytes(observation);
+
+        private static long CalculateObservationBytes(EventObservation observation) {
             long bytes = 256L +
                          StringBytes(observation.Identity) +
                          StringBytes(observation.TypeName) +
