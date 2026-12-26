@@ -59,6 +59,12 @@ public sealed class EventLogFileQuery {
     /// </summary>
     internal bool IsEngineRead { get; set; }
 
+    /// <summary>
+    /// Lets our own reader mark events that no rule can use, see <see cref="EventObject.IsUsedByRule"/>. Every event is
+    /// still returned, but a marked one has no XML and no data. Other readers ignore it.
+    /// </summary>
+    internal SavedEventRuleFilter? RuleFilter { get; set; }
+
     /// <summary>Materializes a native bookmark for every returned event.</summary>
     public bool IncludeBookmark { get; set; }
 

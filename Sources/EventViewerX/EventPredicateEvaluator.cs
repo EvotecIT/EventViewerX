@@ -108,11 +108,25 @@ public static class EventPredicateEvaluator {
         switch (predicate.Kind) {
             case EventPredicateKind.All: {
                 Func<object, bool>[] children = predicate.Children.Select(CompileCore).ToArray();
-                return record => children.All(child => child(record));
+                return record => {
+                    foreach (Func<object, bool> child in children) {
+                        if (!child(record)) {
+                            return false;
+                        }
+                    }
+                    return true;
+                };
             }
             case EventPredicateKind.Any: {
                 Func<object, bool>[] children = predicate.Children.Select(CompileCore).ToArray();
-                return record => children.Any(child => child(record));
+                return record => {
+                    foreach (Func<object, bool> child in children) {
+                        if (child(record)) {
+                            return true;
+                        }
+                    }
+                    return false;
+                };
             }
             case EventPredicateKind.Not: {
                 Func<object, bool> child = CompileCore(predicate.Children[0]);
@@ -174,6 +188,11 @@ public static class EventPredicateEvaluator {
     }
 
     private static object? ResolveValue(object record, string field) {
+        if (record is EventObservationFields observationFields) {
+            // The names are compared without case already, so there is nothing else to search.
+            observationFields.TryGetValue(field, out object? observationValue);
+            return observationValue;
+        }
         if (record is IReadOnlyDictionary<string, object?> fields) {
             return fields.TryGetValue(field, out object? dictionaryValue)
                 ? dictionaryValue
@@ -291,10 +310,10 @@ public static class EventPredicateEvaluator {
             return actual != null;
         }
         if (comparison == EventPredicateOperator.NotIn) {
-            return !expectedValues.Any(expected => Equal(actual, expected, ignoreCase));
+            return !EqualsAny(actual, expectedValues, ignoreCase);
         }
         if (comparison == EventPredicateOperator.In) {
-            return expectedValues.Any(expected => Equal(actual, expected, ignoreCase));
+            return EqualsAny(actual, expectedValues, ignoreCase);
         }
         if (actual == null) {
             return comparison == EventPredicateOperator.NotEqual && expectedValues[0] != null;
@@ -336,6 +355,15 @@ public static class EventPredicateEvaluator {
             default:
                 throw new InvalidOperationException($"Unsupported predicate operator '{comparison}'.");
         }
+    }
+
+    private static bool EqualsAny(object? actual, IReadOnlyList<string?> expectedValues, bool ignoreCase) {
+        for (int index = 0; index < expectedValues.Count; index++) {
+            if (Equal(actual, expectedValues[index], ignoreCase)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static bool Equal(object? actual, string? expected, bool ignoreCase) {

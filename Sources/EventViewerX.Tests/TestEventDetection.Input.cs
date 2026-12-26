@@ -126,6 +126,71 @@ public sealed partial class TestEventDetection {
             Assert.Single(input.Evaluate(EventDetectionCoverage.Create()).Findings).Status);
     }
 
+    [Fact]
+    public void FieldsReadOneByOneAreThoseOfTheCompleteDictionary() {
+        EventObject source = CreateEvent(4624, Utc(10, 0), 1, "Security", "Provider");
+        source.Data["Payload"] = "value";
+        source.Data["Message"] = "replaced by the event";
+        source.Data["SubjectUserName"] = " alice ";
+        source.Data["SubjectDomainName"] = "CONTOSO";
+        source.Data["TargetUserName"] = "bob";
+        source.Data["SourceNetworkAddress"] = "192.0.2.1";
+        IReadOnlyDictionary<string, object?> expected = EventObservation.Create(source).Fields;
+
+        foreach (string name in expected.Keys.Concat(new[] { "payload", "WHO", "missing" })) {
+            bool exists = EventObservation.CreateDeferred(source).RuleFields.TryGetValue(name, out object? value);
+            Assert.Equal(expected.TryGetValue(name, out object? expectedValue), exists);
+            Assert.Equal(expectedValue, value);
+        }
+
+        Assert.Equal(expected, EventObservation.CreateDeferred(source).Fields);
+        Assert.Equal("CONTOSO\\alice", expected["Who"]);
+        Assert.Equal("192.0.2.1", expected["IpAddress"]);
+    }
+
+#if NET10_0
+    [Theory]
+    [InlineData(0)]
+    [InlineData(20)]
+    public void EventsRejectedByTheReaderLeaveTheFindingsUnchanged(long maximumObservations) {
+        string path = Path.GetFullPath(Path.Combine(
+            AppContext.BaseDirectory, "..", "..", "..", "..", "..", "Tests", "Logs", "NamedFilterExamples.evtx"));
+        EventObject[] all = EventLogEngine.ReadFile(CreateQuery(filter: null)).ToArray();
+        // One value of one event keeps most of the others out.
+        KeyValuePair<string, string> wanted = all.SelectMany(static item => item.Data)
+            .First(static item => item.Key.Length > 0 && item.Value.Length > 3 && !item.Value.Contains('\n'));
+        EventDetectionPlan plan = EventDetectionPlan.Compile(new[] { new EventDetectionRule(new EventDetectionRuleDefinition {
+            RuleId = "value", Title = "Value",
+            Predicate = EventPredicate.Compare(wanted.Key, EventPredicateOperator.Equal, wanted.Value)
+        }) });
+        var options = new EventDetectionEngineOptions(maximumObservations);
+        var complete = new EventDetectionInput(plan, options, keepAll: true);
+        var filtered = new EventDetectionInput(plan, options, keepAll: false);
+
+        foreach (EventObject source in all) {
+            complete.Add(source, typedRecord: null);
+        }
+        int rejected = 0;
+        foreach (EventObject source in EventLogEngine.ReadFile(CreateQuery(filtered.RuleFilter))) {
+            rejected += source.IsUsedByRule == false ? 1 : 0;
+            filtered.Add(source, typedRecord: null);
+        }
+
+        Assert.Null(complete.RuleFilter);
+        Assert.True(rejected > 0);
+        Assert.Equal(complete.Count, filtered.Count);
+        string[] expected = complete.Evaluate(EventDetectionCoverage.Create()).Findings.Select(static finding => EventAnalysisJson.Serialize(finding)).ToArray();
+        Assert.NotEmpty(expected);
+        Assert.Equal(expected,
+            filtered.Evaluate(EventDetectionCoverage.Create()).Findings.Select(static finding => EventAnalysisJson.Serialize(finding)));
+
+        EventLogFileQuery CreateQuery(SavedEventRuleFilter? filter) => new(path) {
+            Oldest = true, ReadMode = EventReadMode.StructuredData,
+            SavedEventReader = new EventViewerX.Evtx.EvtxSavedEventReader(), RuleFilter = filter
+        };
+    }
+#endif
+
     private static EventDetectionPlan CreateMixedPlan() {
         static EventDetectionRule Rule(string id, EventDetectionRuleKind kind, Action<EventDetectionRuleDefinition> set) {
             var definition = new EventDetectionRuleDefinition { RuleId = id, Title = id, Kind = kind };

@@ -70,7 +70,16 @@ public sealed class SavedEventRecord {
     /// </summary>
     internal bool IsFinal { get; set; }
 
+    /// <summary>Set by our own reader when a rule filter already needed the event and rejected it.</summary>
+    internal EventObject? RejectedEvent { get; set; }
+
+    /// <summary>Set by our own reader when a rule filter accepted this event.</summary>
+    internal bool IsAcceptedByRule { get; set; }
+
     internal EventObject ToEventObject(string sourcePath, EventReadMode readMode) {
+        if (RejectedEvent != null) {
+            return RejectedEvent;
+        }
         Validate();
         var metadata = new NativeEventMetadata(
             ProviderName,
@@ -134,6 +143,7 @@ public sealed class SavedEventRecord {
             result.InitializeSavedPayload(Data);
         }
         result.QuerySourceKind = EventLogQuerySourceKind.File;
+        result.IsUsedByRule = IsAcceptedByRule ? true : null;
         return result;
     }
 

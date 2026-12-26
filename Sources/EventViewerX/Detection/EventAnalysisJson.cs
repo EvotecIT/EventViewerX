@@ -73,7 +73,7 @@ public static class EventAnalysisJson {
             FalsePositives = finding.FalsePositives,
             References = finding.References,
             Entities = finding.Entities,
-            Coverage = ParseElement(finding.Coverage.ToJson()),
+            Coverage = finding.Coverage.JsonElement,
             Explanation = finding.Explanation,
             CompletenessDiagnostic = finding.CompletenessDiagnostic
         }, Options(indented));
@@ -124,10 +124,5 @@ public static class EventAnalysisJson {
         };
         EventJson.AddStringEnumConverters(options);
         return options;
-    }
-
-    private static JsonElement ParseElement(string json) {
-        using JsonDocument document = JsonDocument.Parse(json);
-        return document.RootElement.Clone();
     }
 }
