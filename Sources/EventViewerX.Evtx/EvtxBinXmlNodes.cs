@@ -81,6 +81,12 @@ internal sealed class EvtxBinXmlElement {
     internal string? FixedEnd { get; private set; }
     /// <summary>Gets the substitution slot when a fixed start tag and one value are the whole element, otherwise -1.</summary>
     internal int OnlySlot { get; private set; } = -1;
+    /// <summary>Gets whether a null value in <see cref="OnlySlot"/> removes the element.</summary>
+    internal bool IsOnlySlotOptional { get; private set; }
+    /// <summary>
+    /// Gets the content for rendering. Every record walks it, and an array costs less than the list it comes from.
+    /// </summary>
+    internal EvtxBinXmlNode[] Nodes { get; private set; } = Array.Empty<EvtxBinXmlNode>();
     /// <summary>Gets the tokens that <see cref="FixedStart"/> stands for.</summary>
     internal int FixedStartTokens { get; private set; }
 
@@ -101,6 +107,7 @@ internal sealed class EvtxBinXmlElement {
                 (attribute.Name == "xmlns" &&
                  attribute.FixedValue?.StartsWith("http://www.w3.org/", StringComparison.Ordinal) != false);
         }
+        Nodes = Content.ToArray();
         HasContentSubstitution = Content.Exists(static node => node.IsSubstitution);
         // Names are stored once per chunk, so many elements could otherwise repeat a very long one.
         if (isFixed && length <= MaximumFixedStartLength) {
@@ -109,6 +116,7 @@ internal sealed class EvtxBinXmlElement {
             FixedEnd = "</" + Name + ">";
             if (Content.Count == 1 && HasContentSubstitution) {
                 OnlySlot = Content[0].Slot;
+                IsOnlySlotOptional = Content[0].Kind == EvtxBinXmlNodeKind.OptionalSubstitution;
             }
         }
     }
