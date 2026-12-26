@@ -220,7 +220,7 @@ internal readonly struct EvtxRecord {
     internal DateTime? WrittenUtc {
         get {
             long fileTime = BitConverter.ToInt64(Chunk, Offset + 16);
-            return EvtxValueFormatter.IsSupportedFileTime(fileTime) ? DateTime.FromFileTimeUtc(fileTime) : null;
+            return EvtxValueFormatter.IsSupportedFileTime(fileTime) ? EvtxValueFormatter.ToDateTime(fileTime) : null;
         }
     }
 }
