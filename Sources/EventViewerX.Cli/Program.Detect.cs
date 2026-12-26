@@ -161,6 +161,8 @@ internal static partial class Program {
         // Traces and reports list every event. Findings need only the events that a rule can use.
         bool listsEveryEvent = new[] { "trace-jsonl", "report-html", "report-csv", "report-excel" }
             .Any(name => options.Get(name) != null);
+        // Traces and reports also show the message text.
+        EventReadMode readMode = listsEveryEvent ? EventReadMode.StructuredDataAndMessage : plan.ReadMode;
         var input = new EventDetectionInput(plan, engineOptions, listsEveryEvent);
         var sourceFailures = new ConcurrentQueue<string>();
         Action<SavedEventReadDiagnostic>? savedEventDiagnosticHandler = portableEvtx
@@ -232,7 +234,7 @@ internal static partial class Program {
                         break;
                     }
                     EventLogBatchQuery query = DetectionSourceQuery.ForLog(
-                        logName, target, useCollectorLog, filter, ProbeLimit(max, remaining));
+                        logName, target, useCollectorLog, filter, ProbeLimit(max, remaining), readMode);
                     await foreach (EventObject source in EventLogEngine.ReadBatchAsync(query)) {
                         if (max > 0 && input.Count >= max) {
                             sourceFailures.Enqueue(
@@ -260,7 +262,7 @@ internal static partial class Program {
                         break;
                     }
                     EventLogBatchQuery query = DetectionSourceQuery.ForFile(
-                        path, savedEventReader, savedEventDiagnosticHandler, filter, ProbeLimit(max, remaining));
+                        path, savedEventReader, savedEventDiagnosticHandler, filter, ProbeLimit(max, remaining), readMode);
                     await foreach (EventObject source in EventLogEngine.ReadBatchAsync(query)) {
                         if (max > 0 && input.Count >= max) {
                             sourceFailures.Enqueue(

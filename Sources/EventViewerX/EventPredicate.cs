@@ -10,6 +10,8 @@ namespace EventViewerX;
 /// Serializable filter tree shared by typed C#, PowerShell, CLI, JSON, reporting, and storage queries.
 /// </summary>
 public sealed partial class EventPredicate {
+    private const int MaximumNodes = 2048;
+
     private static readonly JsonSerializerOptions JsonOptions = CreateJsonOptions();
 
     /// <summary>Node kind.</summary>
@@ -112,6 +114,11 @@ public sealed partial class EventPredicate {
         ValidateNode(this, "Predicate", depth: 0, refCount: new NodeCounter());
     }
 
+    /// <summary>Returns whether a comparison in this tree reads the field.</summary>
+    internal bool ReadsField(string field) => Kind == EventPredicateKind.Comparison
+        ? string.Equals(Field, field, StringComparison.OrdinalIgnoreCase)
+        : Children.Any(child => child.ReadsField(field));
+
     private static EventPredicate CreateGroup(
         EventPredicateKind kind,
         params EventPredicate[] predicates) {
@@ -134,8 +141,8 @@ public sealed partial class EventPredicate {
             throw new InvalidDataException("Predicate nesting cannot exceed 32 levels.");
         }
         refCount.Value++;
-        if (refCount.Value > 512) {
-            throw new InvalidDataException("A predicate cannot contain more than 512 nodes.");
+        if (refCount.Value > MaximumNodes) {
+            throw new InvalidDataException($"A predicate cannot contain more than {MaximumNodes} nodes.");
         }
         if (!Enum.IsDefined(typeof(EventPredicateKind), predicate.Kind)) {
             throw new InvalidDataException($"{path}.Kind is not supported.");
