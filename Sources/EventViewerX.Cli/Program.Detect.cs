@@ -265,7 +265,7 @@ internal static partial class Program {
                         path, savedEventReader, savedEventDiagnosticHandler, filter, ProbeLimit(max, remaining), readMode,
                         // Typed fields need the complete event.
                         detectionProjection == null ? input.RuleFilter : null);
-                    // The portable reader already reads ahead on other threads, so a second queue only adds work.
+                    // Nothing else runs meanwhile, so a queue between reading and checking only adds work.
                     foreach (EventObject source in EventLogBatchEngine.Read(query)) {
                         if (max > 0 && input.Count >= max) {
                             sourceFailures.Enqueue(

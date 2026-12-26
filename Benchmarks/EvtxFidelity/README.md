@@ -173,7 +173,12 @@ of names, a prefix with an exclusion). All three found the same 8,440 matches:
 | The same command before it dropped unused events | 9,734 ms | 566 MB |
 
 `evx detect` checks each event while it reads and keeps only those that a rule can use.
-It still needs more processor time and memory than the other two. It keeps the matching
+Since these runs, rules also check an event before its XML and `Data` are created. On the
+same file, with both versions measured in turn on a busy machine, the median of nine runs
+went from 3,484 ms and 210 MB to 1,734 ms and 144 MB, with byte-identical findings. The
+other programs were not measured again, so don't compare these values with the table.
+
+`evx detect` still needs more memory than the other two. It keeps the matching
 events until every file is read, because rules that combine events need them in time
 order, and each finding carries its evidence. `--maximum-observations` limits how many
 events are evaluated. Traces and reports list every evaluated event, so they keep all of those.
