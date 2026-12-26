@@ -17,8 +17,8 @@ evx detect --log Security --sigma .\Rules --sigma-profile windows-security `
 ```
 
 - Each skipped rule is written to the error stream with its file, title or ID,
-  diagnostic code and reason, followed by a total such as `713 of 2,410 Sigma
-  rules can run. Skipped: 1,697 unsupported, 0 malformed.`
+  diagnostic code and reason, followed by a total such as `741 of 2,410 Sigma
+  rules can run. Skipped: 1,669 unsupported, 0 malformed.`
 - `--sigma-skipped-jsonl` writes the same list to a file, one JSON object per
   line: `path`, `title`, `id`, `code`, `reason` and `malformed`.
 - The total is added to the detection coverage, so every finding and report
@@ -66,6 +66,21 @@ Get-EVXEvent -LogName Security -Oldest |
 In C#, `SigmaCompilationResult` has the same `SkippedRules` and `Summary`.
 `CompilePlan()` and `CompilePack` still require every rule.
 `CompilePlan(tuning, requireAll: false)` runs the supported ones.
+
+## Value modifiers
+
+`contains`, `startswith`, `endswith`, `re`, `cidr` and `exists` compare a value.
+`all` and `cased` can accompany them. Two modifiers change the value first:
+
+- `windash` accepts a hyphen, slash, en dash, em dash or horizontal bar in front
+  of an option, so ` -enc` also finds ` /enc`. A dash inside a word is compared
+  as it is. Use it with `contains`, `startswith`, `endswith` or an exact value.
+- `base64offset|contains` finds the value inside Base64 text, whatever stands in
+  front of it. The value is encoded as UTF-8. A value with a wildcard, or one too
+  short to find at every position, is refused (`EVXSIGMA129`).
+
+Other combinations are refused with `EVXSIGMA121` and other modifiers with
+`EVXSIGMA122`.
 
 ## Three compilation modes
 
@@ -208,24 +223,21 @@ For the 2,410 Windows rules at that commit:
 
 | Mode | Supported | Unsupported | Compatibility |
 | --- | ---: | ---: | ---: |
-| Strict | 253 | 2,157 | 10.50% |
-| Windows Security 1.0.0 | 713 | 1,697 | 29.59% |
-| Windows Sysmon and PowerShell 1.0.0 | 2,213 | 197 | 91.83% |
+| Strict | 256 | 2,154 | 10.62% |
+| Windows Security 1.0.0 | 741 | 1,669 | 30.75% |
+| Windows Sysmon and PowerShell 1.0.0 | 2,306 | 104 | 95.68% |
 
-With the Windows Security profile, 603 of the 713 rules read only the Security
-log: 143 that strict mode already supports and 460 of the 1,185
-`process_creation` rules. The other 110 select other channels, mostly System and
-Application, or no channel, exactly as in strict mode. Of the 1,697 unsupported
-rules, 884 belong to categories the profile does not map, 635 need fields event
-4688 does not hold, 90 combine unsupported modifiers, 74 name a service without
-an exact channel mapping, and 14 use other unsupported constructs. The audit
-report lists compiled rules by channel.
+With the Windows Security profile, 629 of the 741 rules read only the Security
+log: 144 that strict mode already supports and 485 of the 1,185
+`process_creation` rules. The other 112 select other channels, mostly System and
+Application, or no channel, exactly as in strict mode. Of the 1,669 unsupported
+rules, 886 belong to categories the profile does not map, 698 need fields event
+4688 does not hold, 74 name a service without an exact channel mapping, and 11
+use unsupported constructs. The audit report lists compiled rules by channel.
 
-The 197 rules left by the Sysmon and PowerShell profile are not silently approximated. The leading diagnostic
-classes are 90 unsupported field/operator constructs, 74 source contracts that
-still lack a safe exact mapping, 19 intentionally unmapped categories, 6
-unsupported conditions, 5 unsupported correlation constructs, and 3 other
-unsupported selection constructs.
+The 104 rules left by the Sysmon and PowerShell profile are not silently
+approximated: 74 name a service without a safe exact mapping, 19 belong to
+intentionally unmapped categories, and 11 use unsupported constructs.
 
 Run the audit from a pinned, clean sparse checkout whose corpus root contains
 the materialized `windows` directory:

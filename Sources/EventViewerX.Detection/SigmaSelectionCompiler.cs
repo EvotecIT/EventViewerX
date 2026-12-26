@@ -50,13 +50,22 @@ internal static class SigmaSelectionCompiler {
         bool requireAll = modifiers.Contains("all", StringComparer.Ordinal);
         bool ignoreCase = !modifiers.Contains("cased", StringComparer.Ordinal) &&
             !modifiers.Contains("re", StringComparer.Ordinal);
-        string[] behavior = modifiers.Where(static value => value is not "all" and not "cased").ToArray();
-        if (behavior.Length > 1) {
+        bool anyDash = modifiers.Contains("windash", StringComparer.Ordinal);
+        bool base64Offset = modifiers.Contains("base64offset", StringComparer.Ordinal);
+        string[] behavior = modifiers
+            .Where(static value => value is not "all" and not "cased" and not "windash" and not "base64offset")
+            .ToArray();
+        string? modifier = behavior.Length == 1 ? behavior[0] : null;
+        // An encoded value starts somewhere inside a longer text, and its dashes are no longer readable.
+        if (behavior.Length > 1 ||
+            anyDash && modifier is not null and not "contains" and not "startswith" and not "endswith" ||
+            base64Offset && (anyDash || modifier != "contains" ||
+                Array.IndexOf(modifiers, "base64offset") > Array.IndexOf(modifiers, "contains"))) {
             throw new SigmaConditionException(
                 "EVXSIGMA121",
-                $"Sigma field '{expression}' combines unsupported modifiers. Only 'all' or 'cased' may accompany one value modifier.");
+                $"Sigma field '{expression}' combines unsupported modifiers. 'all' and 'cased' may accompany one value modifier, " +
+                "'windash' also a text comparison, and 'base64offset' must come before 'contains'.");
         }
-        string? modifier = behavior.SingleOrDefault();
         if (modifier is not null and not "contains" and not "startswith" and not "endswith" and
             not "re" and not "cidr" and not "exists") {
             throw new SigmaConditionException(
@@ -76,7 +85,8 @@ internal static class SigmaSelectionCompiler {
             ? values.ToArray()
             : new[] { item.Value };
         EventPredicate[] comparisons = nodes.Select(value =>
-            CreateFieldComparison(parts[0], field, modifier, ScalarOrNull(value), ignoreCase, contract)).ToArray();
+            CreateFieldComparison(
+                parts[0], field, modifier, ScalarOrNull(value), ignoreCase, anyDash, base64Offset, contract)).ToArray();
         return Combine(comparisons, requireAll);
     }
 
@@ -86,13 +96,19 @@ internal static class SigmaSelectionCompiler {
         string? modifier,
         string? value,
         bool ignoreCase,
+        bool anyDash,
+        bool base64Offset,
         SigmaFieldContract? contract) {
 
-        if (contract == null || value == null) {
-            return CreateComparison(field, modifier, value, ignoreCase);
+        if (value == null) {
+            return CreateComparison(field, modifier, value, ignoreCase, anyDash);
         }
-        return Combine(contract.MapValue(sigmaField, modifier, value)
-            .Select(mapped => CreateComparison(field, modifier, mapped, ignoreCase))
+        string[] values = contract == null ? new[] { value } : contract.MapValue(sigmaField, modifier, value);
+        if (base64Offset) {
+            values = values.SelectMany(SigmaStringPattern.EncodeBase64AtEachOffset).ToArray();
+        }
+        return Combine(values
+            .Select(mapped => CreateComparison(field, modifier, mapped, ignoreCase, anyDash))
             .ToArray(), requireAll: false);
     }
 
@@ -100,7 +116,8 @@ internal static class SigmaSelectionCompiler {
         string field,
         string? modifier,
         string? value,
-        bool ignoreCase) {
+        bool ignoreCase,
+        bool anyDash) {
 
         if (value == null) {
             if (modifier != null) {
@@ -112,7 +129,7 @@ internal static class SigmaSelectionCompiler {
         }
 
         if (modifier is null or "contains" or "startswith" or "endswith") {
-            return SigmaStringPattern.Compile(field, value, modifier, ignoreCase);
+            return SigmaStringPattern.Compile(field, value, modifier, ignoreCase, anyDash);
         }
         EventPredicateOperator comparison = modifier switch {
             "contains" => EventPredicateOperator.Contains,

@@ -391,6 +391,70 @@ public sealed class TestSigmaSecurityProfile {
         Assert.Equal(WordPath, record.ParentProcessName);
     }
 
+    [Theory]
+    [InlineData("contains|windash", " -enc ", "a.exe -enc AAAA", true)]
+    [InlineData("contains|windash", " -enc ", "a.exe /ENC AAAA", true)]
+    [InlineData("contains|windash", " /enc ", "a.exe \u2013enc AAAA", true)]
+    [InlineData("contains|windash", " -enc ", "a.exe \u2014enc AAAA", true)]
+    [InlineData("contains|windash", " -enc ", "a.exe \u2015enc AAAA", true)]
+    [InlineData("contains|windash", " -enc ", "a.exe +enc AAAA", false)]
+    [InlineData("contains|windash", " -a -b", "a.exe /a \u2013b", true)]
+    [InlineData("contains|windash", " -*x", "a.exe /yx", false)]
+    [InlineData("contains|windash", "*-x", "a.exe /x", true)]
+    [InlineData("contains|windash", "/anti-virus", "a.exe -anti-virus", true)]
+    [InlineData("contains|windash", "/anti-virus", "a.exe -anti/virus", false)]
+    [InlineData("windash|endswith", " -x", "a.exe /x", true)]
+    [InlineData("windash|endswith", " -x", "a.exe /xy", false)]
+    [InlineData("contains|cased|windash", " -Enc", "a.exe /enc", false)]
+    public void WindashAcceptsEveryDashInFrontOfAnOption(string modifiers, string value, string commandLine, bool expected) =>
+        Assert.Equal(expected, Matches(Selecting(modifiers, value), Process(PowerShellPath, commandLine, WordPath)));
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("x")]
+    [InlineData("xy")]
+    [InlineData("xyz")]
+    public void Base64OffsetFindsTheValueAtEveryPositionOfAnEncodedText(string before) {
+        EventDetectionPlan plan = Selecting("base64offset|contains", "IEX (New-Object");
+        string Encode(string text) => Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(before + text));
+
+        foreach (string after in new[] { "", " ", " N", " Ne" }) {
+            Assert.True(Matches(plan, Process(PowerShellPath, "a.exe " + Encode("IEX (New-Object" + after), WordPath)));
+        }
+        Assert.False(Matches(plan, Process(PowerShellPath, "a.exe " + Encode("IEX (Old-Object"), WordPath)));
+        Assert.False(Matches(plan, Process(PowerShellPath, "IEX (New-Object", WordPath)));
+    }
+
+    [Theory]
+    [InlineData("contains|base64offset", "powershell", "EVXSIGMA121")]
+    [InlineData("base64offset", "powershell", "EVXSIGMA121")]
+    [InlineData("windash|base64offset|contains", "powershell", "EVXSIGMA121")]
+    [InlineData("re|windash", "powershell", "EVXSIGMA121")]
+    [InlineData("contains|endswith", "powershell", "EVXSIGMA121")]
+    [InlineData("base64offset|contains", "power*shell", "EVXSIGMA129")]
+    [InlineData("base64offset|contains", "a", "EVXSIGMA129")]
+    public void ValueModifiersThatCannotBeCombinedAreRefused(string modifiers, string value, string code) {
+        SigmaCompilationResult result = Compile(Selection(modifiers, value));
+
+        Assert.False(result.IsSupported);
+        Assert.Equal(code, Assert.Single(result.Diagnostics).Code);
+    }
+
+    [Fact]
+    public void RuleWithAThousandValuesIsSupported() {
+        string values = string.Concat(Enumerable.Range(0, 1000).Select(static index => $"\n      - 'value{index:0000}'"));
+        EventDetectionPlan plan = Compile("  selection:\n    CommandLine|contains:" + values + "\n  condition: selection\n").CompilePlan();
+
+        Assert.True(Matches(plan, Process(PowerShellPath, "a.exe value0999", WordPath)));
+        Assert.False(Matches(plan, Process(PowerShellPath, "a.exe value1000", WordPath)));
+    }
+
+    private static EventDetectionPlan Selecting(string modifiers, string value) =>
+        Compile(Selection(modifiers, value)).CompilePlan();
+
+    private static string Selection(string modifiers, string value) =>
+        $"  selection:\n    CommandLine|{modifiers}: '{value}'\n  condition: selection\n";
+
     private static SigmaCompilationOptions Options() => new() {
         LogSourceProfile = SigmaLogSourceProfile.WindowsSecurity
     };
