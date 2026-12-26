@@ -134,6 +134,16 @@ public sealed class EventDetectionCoverage {
         },
         indented ? IndentedJsonOptions : CompactJsonOptions);
 
+    /// <summary>Gets <see cref="ToJson"/> as an element. All findings of a run share the coverage, so it is created once.</summary>
+    internal JsonElement JsonElement => (JsonElement)(_jsonElement ??= CreateJsonElement());
+
+    private object? _jsonElement;
+
+    private object CreateJsonElement() {
+        using JsonDocument document = JsonDocument.Parse(ToJson());
+        return document.RootElement.Clone();
+    }
+
     /// <summary>Restores a versioned immutable coverage snapshot.</summary>
     public static EventDetectionCoverage FromJson(string json) {
         if (string.IsNullOrWhiteSpace(json)) {

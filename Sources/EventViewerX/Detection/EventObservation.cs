@@ -1,22 +1,25 @@
-using System.Collections.ObjectModel;
 using System.Reflection;
 
 namespace EventViewerX;
 
 /// <summary>Canonical report-neutral event view consumed by detection and correlation engines.</summary>
 public sealed class EventObservation {
+    private const string GenericTypeName = "Generic";
     private static readonly ConcurrentDictionary<Type, TypedMemberAccessor[]> TypedMemberAccessors = new();
+
+    private string? _identity;
 
     private EventObservation(
         EventObject source,
-        string identity,
+        string? identity,
         string typeName,
         DateTime receivedTimeUtc,
         DateTime processedTimeUtc,
-        IReadOnlyDictionary<string, object?> fields) {
+        Dictionary<string, object?>? fields,
+        ISavedEventData? data = null) {
 
         SourceEvent = source;
-        Identity = identity;
+        _identity = identity;
         TypeName = typeName;
         EventId = source.Id;
         RecordId = source.RecordId;
@@ -28,7 +31,20 @@ public sealed class EventObservation {
         EventTimeUtc = source.TimeCreated.ToUniversalTime();
         ReceivedTimeUtc = receivedTimeUtc;
         ProcessedTimeUtc = processedTimeUtc;
-        Fields = fields;
+        RuleFields = new EventObservationFields(this, data);
+        if (fields != null) {
+            RuleFields.Complete(fields);
+        }
+    }
+
+    /// <summary>
+    /// Creates an observation of an event without a typed projection. Its identity and fields are read from the event
+    /// when they are first used, so the event must not change afterwards.
+    /// <paramref name="data"/> stands in for the data of an event that a reader has not completed yet.
+    /// </summary>
+    internal static EventObservation CreateDeferred(EventObject source, ISavedEventData? data = null) {
+        DateTime now = DateTime.UtcNow;
+        return new EventObservation(source, identity: null, GenericTypeName, now, now, fields: null, data);
     }
 
     /// <summary>Creates a canonical observation from a raw event and optional typed projection.</summary>
@@ -52,7 +68,7 @@ public sealed class EventObservation {
 
         string? candidateTypeName = typedRecord?.TypeName;
         string typeName = string.IsNullOrWhiteSpace(candidateTypeName)
-            ? typedRecord?.GetType().Name ?? "Generic"
+            ? typedRecord?.GetType().Name ?? GenericTypeName
             : candidateTypeName!;
         var fields = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
         foreach (KeyValuePair<string, string> item in source.Data) {
@@ -61,16 +77,14 @@ public sealed class EventObservation {
         if (typedRecord != null) {
             AddTypedMembers(fields, typedRecord);
         }
-        AddCanonicalAliases(fields, source);
         string identity = EventCheckpointBoundaryIdentity.Create(source);
-        AddCanonicalFields(fields, source, identity, typeName);
         return new EventObservation(
             source,
             identity,
             typeName,
             received,
             processed,
-            new ReadOnlyDictionary<string, object?>(fields));
+            fields);
     }
 
     internal static EventObservation Restore(
@@ -97,14 +111,13 @@ public sealed class EventObservation {
         }
         string restoredIdentity = identity.Trim();
         string restoredTypeName = typeName.Trim();
-        AddCanonicalFields(fields, source, restoredIdentity, restoredTypeName);
         return new EventObservation(
             source,
             restoredIdentity,
             restoredTypeName,
             receivedTimeUtc.ToUniversalTime(),
             processedTimeUtc.ToUniversalTime(),
-            new ReadOnlyDictionary<string, object?>(fields));
+            fields);
     }
 
     /// <summary>Creates a canonical observation retaining the custom definition name and projected field values.</summary>
@@ -115,7 +128,7 @@ public sealed class EventObservation {
     }
 
     /// <summary>Stable SHA-256 evidence identity.</summary>
-    public string Identity { get; }
+    public string Identity => _identity ??= EventCheckpointBoundaryIdentity.Create(SourceEvent);
     /// <summary>Projected EventViewerX type name, or Generic for a raw event.</summary>
     public string TypeName { get; }
     /// <summary>Windows event identifier.</summary>
@@ -139,7 +152,9 @@ public sealed class EventObservation {
     /// <summary>UTC time at which detection processing began.</summary>
     public DateTime ProcessedTimeUtc { get; }
     /// <summary>Case-insensitive canonical and typed fields.</summary>
-    public IReadOnlyDictionary<string, object?> Fields { get; }
+    public IReadOnlyDictionary<string, object?> Fields => RuleFields.All;
+    /// <summary>The same fields for rules, which read only a few of them.</summary>
+    internal EventObservationFields RuleFields { get; }
     /// <summary>Original detached event snapshot for evidence drill-down.</summary>
     public EventObject SourceEvent { get; }
 
@@ -150,67 +165,6 @@ public sealed class EventObservation {
         foreach (TypedMemberAccessor accessor in accessors) {
             fields[accessor.Name] = accessor.GetValue(typedRecord);
         }
-    }
-
-    private static void AddCanonicalAliases(IDictionary<string, object?> fields, EventObject source) {
-        AddAccountAlias(fields, source, "Who", "SubjectDomainName", "SubjectUserName");
-        AddAccountAlias(fields, source, "ObjectAffected", "TargetDomainName", "TargetUserName");
-        if (!fields.ContainsKey("IpAddress")) {
-            string address = source.GetDataValueOrEmpty(KnownEventField.IpAddress);
-            if (address.Length == 0) {
-                address = source.GetDataValueOrEmpty("SourceNetworkAddress");
-            }
-            if (address.Length != 0) {
-                fields["IpAddress"] = address;
-            }
-        }
-    }
-
-    private static void AddCanonicalFields(
-        IDictionary<string, object?> fields,
-        EventObject source,
-        string identity,
-        string typeName) {
-
-        fields["Identity"] = identity;
-        fields["Type"] = typeName;
-        fields["TypeName"] = typeName;
-        fields["EventId"] = source.Id;
-        fields["Id"] = source.Id;
-        fields["RecordId"] = source.RecordId;
-        fields["ProviderName"] = source.ProviderName;
-        fields["Provider"] = source.ProviderName;
-        fields["SourceLog"] = source.OriginalLogName;
-        fields["LogName"] = source.OriginalLogName;
-        fields["ContainerLog"] = source.ContainerLogName;
-        fields["SourceComputer"] = source.SourceComputer;
-        fields["Computer"] = source.SourceComputer;
-        fields["CollectorComputer"] = source.CollectorComputer;
-        fields["ActivityId"] = source.ActivityId;
-        fields["RelatedActivityId"] = source.RelatedActivityId;
-        fields["ProcessId"] = source.ProcessId;
-        fields["ThreadId"] = source.ThreadId;
-        fields["Message"] = source.Message;
-        fields["EventTimeUtc"] = source.TimeCreated.ToUniversalTime();
-        fields["TimeCreated"] = source.TimeCreated.ToUniversalTime();
-    }
-
-    private static void AddAccountAlias(
-        IDictionary<string, object?> fields,
-        EventObject source,
-        string alias,
-        string domainField,
-        string accountField) {
-
-        if (fields.ContainsKey(alias)) {
-            return;
-        }
-        string account = source.GetDataValueOrEmpty(accountField);
-        if (account.Length == 0) {
-            return;
-        }
-        string domain = source.GetDataValueOrEmpty(domainField);
-        fields[alias] = domain.Length == 0 ? account : domain + "\\" + account;
     }
 
     private static TypedMemberAccessor[] CreateTypedMemberAccessors(

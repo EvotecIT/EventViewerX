@@ -240,6 +240,12 @@ public partial class EventObject {
     public EventLogQuerySourceKind QuerySourceKind { get; internal set; }
 
     /// <summary>
+    /// Gets or sets what <see cref="EventLogFileQuery.RuleFilter"/> decided, or null when it was not asked or not certain.
+    /// An event with the value false has no XML and no data.
+    /// </summary>
+    internal bool? IsUsedByRule { get; set; }
+
+    /// <summary>
     /// Creates an event snapshot and releases the supplied native event record.
     /// </summary>
     /// <param name="eventRecord">Event record whose ownership is transferred to this constructor.</param>

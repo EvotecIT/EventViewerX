@@ -104,13 +104,17 @@ public sealed class EvtxSavedEventReader : ISavedEventReader, ISavedEventXmlRead
         // An invalid checksum only adds a diagnostic, so nobody needs it without a handler.
         // A custom reader can pass the engine's query on to this one. It then needs complete records.
         bool isEngineRead = query.IsEngineRead && ReferenceEquals(query.SavedEventReader, this);
+        bool includePayload = !isEngineRead || query.ReadMode is not (EventReadMode.Metadata or EventReadMode.Message);
         return new EvtxReadContext(
             query.XPath,
             literalBinXml,
             verifyChecksums: diagnosticHandler != null,
             isEngineRead,
-            includePayload: !isEngineRead || query.ReadMode is not (EventReadMode.Metadata or EventReadMode.Message),
-            writesXml);
+            includePayload,
+            writesXml,
+            isEngineRead && includePayload ? query.RuleFilter : null,
+            query.Path,
+            query.ReadMode);
     }
 
     /// <summary>Checks whether the first record stores its event directly instead of using a template.</summary>

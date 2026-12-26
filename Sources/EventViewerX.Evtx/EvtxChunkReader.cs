@@ -5,13 +5,16 @@ namespace EventViewerX.Evtx;
 /// <summary>Settings that every chunk of one read shares.</summary>
 internal sealed class EvtxReadContext {
     internal EvtxReadContext(string? xpath, bool isLiteral, bool verifyChecksums, bool isEngineRead, bool includePayload,
-        bool writesXml = false) {
+        bool writesXml = false, SavedEventRuleFilter? ruleFilter = null, string path = "", EventReadMode readMode = default) {
         XPath = xpath;
         IsLiteral = isLiteral;
         VerifyChecksums = verifyChecksums;
         IsEngineRead = isEngineRead;
         IncludePayload = includePayload;
         WritesXml = writesXml;
+        RuleFilter = ruleFilter;
+        Path = path;
+        ReadMode = readMode;
     }
 
     internal string? XPath { get; }
@@ -24,6 +27,10 @@ internal sealed class EvtxReadContext {
     internal bool IncludePayload { get; }
     /// <summary>Gets whether the caller wants only the XML of each event, as UTF-8.</summary>
     internal bool WritesXml { get; }
+    /// <summary>Gets the filter that finds events which no rule can use, for an engine read with payload.</summary>
+    internal SavedEventRuleFilter? RuleFilter { get; }
+    internal string Path { get; }
+    internal EventReadMode ReadMode { get; }
 }
 
 /// <summary>One event of a chunk: a record, or its XML when the read writes XML.</summary>
@@ -48,6 +55,7 @@ internal sealed class EvtxChunkReader {
     private readonly EvtxReadContext _context;
     private readonly EvtxXPathMatcher _matcher;
     private readonly EvtxBinXmlRenderer _renderer = new();
+    private readonly EvtxEventData _data;
     private readonly List<EvtxDamage> _damages = new();
     private readonly List<BufferedRecord> _buffered = new();
     private byte[] _xml = Array.Empty<byte>();
@@ -63,6 +71,7 @@ internal sealed class EvtxChunkReader {
     internal EvtxChunkReader(EvtxReadContext context, EvtxXPathMatcher? matcher = null) {
         _context = context;
         _matcher = matcher ?? new EvtxXPathMatcher(context.XPath);
+        _data = new EvtxEventData(_renderer.Projector);
         // A filter can use every field.
         _renderer.Projector.ReadsOnlySystem = context.WritesXml && _matcher.MatchesEveryRecord;
     }
@@ -191,11 +200,18 @@ internal sealed class EvtxChunkReader {
         // Stays null when the renderer already located the fields and the filter needs no document.
         System.Xml.Linq.XDocument? document = null;
         var fields = new SavedEventXmlFields();
+        bool? isUsedByRule = null;
         try {
             if (!TryRender(source, out bool? isMatch)) {
                 return null;
             }
             EvtxEventProjector projector = _renderer.Projector;
+            if (isMatch == true && _context.RuleFilter != null) {
+                isUsedByRule = AskRules(source, fields, out SavedEventRecord? rejected);
+                if (rejected != null) {
+                    return rejected;
+                }
+            }
             if (isMatch == null ||
                 !projector.TryRead(fields, _context.IncludePayload && !(_context.IsEngineRead && projector.IsDataInXml()))) {
                 xml = _renderer.GetXml();
@@ -218,12 +234,44 @@ internal sealed class EvtxChunkReader {
                 ? SavedEventXmlProjector.Create(xml, fields, source.RecordNumber, source.WrittenUtc)
                 : SavedEventXmlProjector.Create(xml, document, source.RecordNumber, source.WrittenUtc);
             record.IsFinal = _context.IsEngineRead;
+            record.IsAcceptedByRule = isUsedByRule == true;
             return record;
         } catch (InvalidDataException exception) {
             AddDamage(new EvtxDamage(
                 EvtxDamageKind.Record, source.RecordNumber, source.FileOffset, exception.Message));
             return null;
         }
+    }
+
+    /// <summary>
+    /// Returns whether a rule can use the rendered event, or null when that needs the complete event. An event that no
+    /// rule can use is returned with its System values only.
+    /// </summary>
+    private bool? AskRules(in EvtxRecord source, SavedEventXmlFields fields, out SavedEventRecord? rejected) {
+        rejected = null;
+        if (!_data.Open() || !_renderer.Projector.TryRead(fields, includeData: false)) {
+            return null;
+        }
+        SavedEventRecord record;
+        EventObject candidate;
+        try {
+            record = SavedEventXmlProjector.Create(string.Empty, fields, source.RecordNumber, source.WrittenUtc);
+            record.IsFinal = true;
+            candidate = record.ToEventObject(_context.Path, _context.ReadMode);
+        } catch (Exception exception) when (exception is InvalidDataException or ArgumentException) {
+            // Reading the complete event reports the error at the usual place.
+            return null;
+        }
+        bool isUsed = _context.RuleFilter!(candidate, _data);
+        if (_data.IsUncertain) {
+            return null;
+        }
+        if (!isUsed) {
+            candidate.IsUsedByRule = false;
+            record.RejectedEvent = candidate;
+            rejected = record;
+        }
+        return isUsed;
     }
 
     /// <summary>Renders a record. Returns false when the filter rejects it, and no match result when it needs a document.</summary>
