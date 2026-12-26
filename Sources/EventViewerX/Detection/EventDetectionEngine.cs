@@ -271,13 +271,21 @@ public static partial class EventDetectionEngine {
 
         EventObservation[] ordered = kept.ToArray();
         Array.Sort(ordered, CompareObservations);
-        EventDetectionFinding[] findings = StreamCore(ordered, plan, options, default, unusedObservations).ToArray();
+        EventDetectionFinding[] findings = StreamCore(ReadCompact(ordered), plan, options, default, unusedObservations).ToArray();
         long limit = options.MaximumObservations;
         bool isLimitReached = limit > 0 && ordered.Length + unusedObservations > limit;
         return new EventDetectionExecutionResult(
             isLimitReached ? ordered.Take(ordered.Length - 1).ToArray() : ordered,
             findings,
             options.Coverage ?? EventDetectionCoverage.Unknown());
+    }
+
+    /// <summary>Drops the fields of each event after its evaluation. A rule that needs them later reads them again.</summary>
+    private static IEnumerable<EventObservation> ReadCompact(EventObservation[] observations) {
+        foreach (EventObservation observation in observations) {
+            yield return observation;
+            observation.Compact();
+        }
     }
 
     /// <summary>Projects raw events and materializes a bounded dry run.</summary>

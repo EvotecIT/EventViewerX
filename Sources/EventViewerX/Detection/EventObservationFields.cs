@@ -59,6 +59,9 @@ internal sealed class EventObservationFields : IReadOnlyDictionary<string, objec
     /// <summary>Gets the complete dictionary and creates it when it is first used.</summary>
     internal IReadOnlyDictionary<string, object?> All => _all ??= CreateAll();
 
+    /// <summary>Drops the dictionary of a deferred observation, which is created again when something reads it.</summary>
+    internal void Release() => _all = null;
+
     /// <summary>
     /// Completes a dictionary that holds the event data and the fields of a typed projection. Common names are added
     /// when they do not exist yet, and the fields that every event has replace others with the same name.

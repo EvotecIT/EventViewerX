@@ -57,6 +57,7 @@ internal sealed class EventDetectionInput {
         bool keep = _keepAll || (source.IsUsedByRule ?? CanUse(observation));
         if (keep) {
             _kept.Add(observation);
+            observation.Compact();
         }
         // Events are evaluated in time order, so the latest one is the one beyond the limit.
         if (_options.MaximumObservations > 0 &&

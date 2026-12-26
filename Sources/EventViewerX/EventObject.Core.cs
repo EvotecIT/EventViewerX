@@ -23,6 +23,8 @@ public partial class EventObject {
     private Dictionary<string, string>? _data;
     private IReadOnlyDictionary<string, string>? _savedData;
     private string? _savedXml;
+    private string _xml = string.Empty;
+    private byte[]? _xmlUtf8;
     private readonly string _message;
     private Dictionary<string, string>? _messageData;
     private string[]? _messageLines;
@@ -33,6 +35,7 @@ public partial class EventObject {
     private bool _payloadParsingEnabled;
     private bool _includeAttachments;
     private volatile bool _payloadParsed;
+    private bool _canParseAgain;
 
     /// <summary>Time and date when the event was created.</summary>
     public DateTime TimeCreated { get; }
@@ -216,7 +219,13 @@ public partial class EventObject {
     }
 
     /// <summary>Raw event XML, when requested by <see cref="ReadMode"/>.</summary>
-    public string XMLData { get; set; } = string.Empty;
+    public string XMLData {
+        get => _xmlUtf8 == null ? _xml : StrictUtf8.GetString(_xmlUtf8);
+        set {
+            _xml = value;
+            _xmlUtf8 = null;
+        }
+    }
 
     /// <summary>Machine name or file path from which the event was queried.</summary>
     public string QueriedMachine { get; set; } = string.Empty;
