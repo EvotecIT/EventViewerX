@@ -1208,8 +1208,8 @@ already retained in the store; `--read-mode` applies to channel and file sources
 The default read mode is `StructuredDataAndMessage`. Select `StructuredData` to
 skip provider-message formatting; `Message` and fields derived from the message
 are then unavailable. Generic queries also accept `Metadata` and `Message`.
-When you read the messages of a remote computer, `--local-message-text` writes
-them on this computer where both write the same text, which is much faster.
+Messages of remote computers are written on this computer when both write the
+same text, which is much faster. `--remote-message-text` turns this off.
 Typed and custom projections require `StructuredData`,
 `StructuredDataAndMessage`, or `Full`. Raw XML uses the raw event reader because
 normalized rows do not retain XML. `Full` materializes additional provider data

@@ -28,18 +28,21 @@ public class TestLocalMessageText {
         Assert.Equal(expected, WindowsEventLocalMessageText.IsComplete(message));
 
     [Fact]
-    public void AKindIsWrittenLocallyAfterThreeMatchesAndNeverAfterADifference() {
+    public void AKindIsWrittenLocallyAfterThreeMatchesUntilAComparisonDiffers() {
         var text = new WindowsEventLocalMessageText();
         NativeEventMetadata started = Event(4688, 2);
         for (int match = 0; match < 3; match++) {
-            Assert.False(text.IsProven(started));
+            Assert.True(text.NeedsComparison(started));
             Assert.True(text.Compare(started, "Started", "Started"));
         }
-        Assert.True(text.IsProven(started));
-        Assert.False(text.IsProven(Event(4688, 1)));
+        Assert.True(text.NeedsComparison(Event(4688, 1)));
 
-        // An event this computer cannot write completely is compared again, and the kind stays remote from then on.
-        Assert.False(text.Compare(started, "Started %5", "Started now"));
+        int written = 0;
+        while (!text.NeedsComparison(started)) {
+            Assert.True(++written < 1000, "The kind is never compared again.");
+        }
+        Assert.True(written > 200);
+        Assert.False(text.Compare(started, "Started", "Started now"));
         Assert.False(text.MayUse(started));
         Assert.True(text.MayUse(Event(4688, 1)));
     }
@@ -48,19 +51,19 @@ public class TestLocalMessageText {
     public void QueryPlansKeepTheOption() {
         EventLogBatchQuery batch = EventQueryPlanner.CreateBatch(new EventQueryDefinition {
             LogNames = new[] { "System", "Application" },
-            Options = new EventLogQueryOptions { PreferLocalMessageText = true }
+            Options = new EventLogQueryOptions { RemoteMessageText = true }
         });
         Assert.True(batch.ChannelQueries.Count + batch.StructuredQueries.Count > 0);
-        Assert.All(batch.ChannelQueries, query => Assert.True(query.PreferLocalMessageText));
-        Assert.All(batch.StructuredQueries, query => Assert.True(query.PreferLocalMessageText));
+        Assert.All(batch.ChannelQueries, query => Assert.True(query.RemoteMessageText));
+        Assert.All(batch.StructuredQueries, query => Assert.True(query.RemoteMessageText));
     }
 
     [Theory]
     [InlineData(null, false)]
     [InlineData("server.example.test", true)]
     public void OnlyRemoteQueriesMustAgreeOnTheOptionToBeCombined(string? machine, bool refused) {
-        var query = EventLogBatchQuery.ForChannels(new[] { true, false }.Select(prefer =>
-            new EventLogChannelQuery(prefer ? "System" : "Application") { MachineName = machine, PreferLocalMessageText = prefer }));
+        var query = EventLogBatchQuery.ForChannels(new[] { true, false }.Select(remote =>
+            new EventLogChannelQuery(remote ? "System" : "Application") { MachineName = machine, RemoteMessageText = remote }));
         Exception? error = Record.Exception(() => EventLogBatchConsolidator.Consolidate(query));
         Assert.Equal(refused, error is ArgumentException);
         Assert.True(refused || error == null, error?.Message);

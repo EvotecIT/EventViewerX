@@ -303,7 +303,7 @@ public static partial class EventTypeEngine {
                                 query.StrictBookmark,
                             MessageCulture =
                                 query.MessageCulture,
-                            PreferLocalMessageText = query.PreferLocalMessageText,
+                            RemoteMessageText = query.RemoteMessageText,
                             FallbackMessageCulture =
                                 query.FallbackMessageCulture,
                             RemoteConnectionTimeoutMilliseconds =
@@ -389,7 +389,7 @@ public static partial class EventTypeEngine {
                 BookmarkOffset = query.BookmarkOffset,
                 StrictBookmark = query.StrictBookmark,
                 MessageCulture = query.MessageCulture,
-                PreferLocalMessageText = query.PreferLocalMessageText,
+                RemoteMessageText = query.RemoteMessageText,
                 FallbackMessageCulture = query.FallbackMessageCulture,
                 RemoteConnectionTimeoutMilliseconds =
                     query.RemoteConnectionTimeoutMilliseconds,

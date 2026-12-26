@@ -5,27 +5,35 @@ namespace EventViewerX.Native;
 
 /// <summary>
 /// Decides for which kinds of remote events this computer's provider writes the same message as the remote computer.
-/// A kind (provider, event ID with its qualifiers, and version) starts out unknown. Its first events are written on both computers, and only
-/// a kind whose messages match is written locally from then on.
+/// A kind (provider, event ID with its qualifiers, and version) starts out unknown. Its first events are written on both
+/// computers, and only a kind whose messages match is written locally from then on. One event in 256 is still compared.
 /// </summary>
 internal sealed class WindowsEventLocalMessageText {
     private const int RequiredMatches = 3;
+    private const int RecheckInterval = 256;
     private const int Different = -1;
     private const int MaximumKinds = 16384;
-    private readonly Dictionary<(string Provider, int Id, int Qualifiers, int Version), int> _matches = new();
+    private readonly Dictionary<(string Provider, int Id, int Qualifiers, int Version), long> _events = new();
 
     internal bool MayUse(NativeEventMetadata metadata) =>
-        _matches.TryGetValue(Kind(metadata), out int matches) ? matches != Different : _matches.Count < MaximumKinds;
+        _events.TryGetValue(Kind(metadata), out long events) ? events != Different : _events.Count < MaximumKinds;
 
-    internal bool IsProven(NativeEventMetadata metadata) =>
-        _matches.TryGetValue(Kind(metadata), out int matches) && matches >= RequiredMatches;
+    /// <summary>Whether the next event of a kind has to be written on both computers.</summary>
+    internal bool NeedsComparison(NativeEventMetadata metadata) {
+        var kind = Kind(metadata);
+        if (!_events.TryGetValue(kind, out long events) || events < RequiredMatches || events % RecheckInterval == 0) {
+            return true;
+        }
+        _events[kind] = events + 1;
+        return false;
+    }
 
     /// <summary>Records one event written on both computers. Returns whether the local message can be used for it.</summary>
     internal bool Compare(NativeEventMetadata metadata, string local, string remote) {
         var kind = Kind(metadata);
         bool same = IsComplete(local) && Matches(local, remote);
-        _matches.TryGetValue(kind, out int matches);
-        _matches[kind] = same ? Math.Min(matches + 1, RequiredMatches) : Different;
+        _events.TryGetValue(kind, out long events);
+        _events[kind] = same ? events + 1 : Different;
         return same;
     }
 

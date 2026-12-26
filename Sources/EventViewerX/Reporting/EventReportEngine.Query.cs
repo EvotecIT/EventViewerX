@@ -82,7 +82,7 @@ public static partial class EventReportEngine {
                 MaxConcurrency = request.MaxConcurrency,
                 Oldest = request.Oldest,
                 ReadMode = request.ReadMode,
-                PreferLocalMessageText = request.PreferLocalMessageText,
+                RemoteMessageText = request.RemoteMessageText,
                 Credential = request.Credential,
                 Authentication = request.Authentication,
                 ContinueOnRemoteFailure = request.ContinueOnRemoteFailure,
@@ -139,7 +139,7 @@ public static partial class EventReportEngine {
             MaxConcurrency = request.MaxConcurrency,
             Oldest = request.Oldest,
             ReadMode = request.ReadMode,
-            PreferLocalMessageText = request.PreferLocalMessageText,
+            RemoteMessageText = request.RemoteMessageText,
             Credential = request.Credential,
             Authentication = request.Authentication,
             ContinueOnRemoteFailure = request.ContinueOnRemoteFailure,
@@ -218,7 +218,7 @@ public static partial class EventReportEngine {
                 XPath = EventFilterCompiler.BuildXPath(targetFilter),
                 Oldest = request.Oldest,
                 ReadMode = request.ReadMode,
-                PreferLocalMessageText = request.PreferLocalMessageText,
+                RemoteMessageText = request.RemoteMessageText,
                 BookmarkXml = request.BookmarkXmlResolver?.Invoke(
                     target,
                     request.LogName!)

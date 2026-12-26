@@ -51,7 +51,7 @@ public static class GroupPolicyAuditEngine {
             RemoteReadTimeoutMilliseconds = snapshot.RemoteReadTimeoutMilliseconds,
             BufferCapacity = snapshot.BufferCapacity,
             MessageCulture = snapshot.MessageCulture,
-            PreferLocalMessageText = snapshot.PreferLocalMessageText,
+            RemoteMessageText = snapshot.RemoteMessageText,
             FallbackMessageCulture = snapshot.FallbackMessageCulture,
             ContinueOnRemoteFailure = snapshot.ContinueOnRemoteFailure,
             StrictBookmark = snapshot.StrictCheckpoint,
@@ -253,7 +253,7 @@ public static class GroupPolicyAuditEngine {
             RemoteReadTimeoutMilliseconds = query.RemoteReadTimeoutMilliseconds,
             BufferCapacity = query.BufferCapacity,
             MessageCulture = query.MessageCulture,
-            PreferLocalMessageText = query.PreferLocalMessageText,
+            RemoteMessageText = query.RemoteMessageText,
             FallbackMessageCulture = query.FallbackMessageCulture,
             ContinueOnRemoteFailure = query.ContinueOnRemoteFailure
         };

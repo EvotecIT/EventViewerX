@@ -121,7 +121,7 @@ internal sealed class WindowsEventMessageRenderer : IDisposable {
             metadata.ProviderName,
             () => CreateProviderContext(metadata.ProviderName, IntPtr.Zero));
         FormatResult local = Format(localProvider, eventHandle, flags);
-        if (_localText.IsProven(metadata) && WindowsEventLocalMessageText.IsComplete(local.Text)) {
+        if (!_localText.NeedsComparison(metadata) && WindowsEventLocalMessageText.IsComplete(local.Text)) {
             return local;
         }
         FormatResult remote = Format(provider, eventHandle, flags);

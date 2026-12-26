@@ -75,7 +75,7 @@ public static partial class EventLogEngine {
         int messageLocale = query.MessageCulture?.LCID ?? 0;
         int fallbackMessageLocale =
             query.FallbackMessageCulture?.LCID ?? 0;
-        bool preferLocalMessageText = query.PreferLocalMessageText;
+        bool remoteMessageText = query.RemoteMessageText;
         bool includeBookmark = query.IncludeBookmark;
         long maxEvents = query.MaxEvents;
         int remoteConnectionTimeoutMilliseconds =
@@ -110,7 +110,7 @@ public static partial class EventLogEngine {
             readMode,
             messageLocale,
             fallbackMessageLocale,
-            preferLocalMessageText,
+            remoteMessageText,
             includeBookmark,
             maxEvents,
             remoteConnectionTimeoutMilliseconds,
@@ -239,7 +239,7 @@ public static partial class EventLogEngine {
             query.ReadMode,
             query.MessageCulture?.LCID ?? 0,
             query.FallbackMessageCulture?.LCID ?? 0,
-            query.PreferLocalMessageText,
+            query.RemoteMessageText,
             query.IncludeBookmark,
             query.MaxEvents,
             query.RemoteConnectionTimeoutMilliseconds,
@@ -503,7 +503,7 @@ public static partial class EventLogEngine {
         EventReadMode readMode,
         int messageLocale,
         int fallbackMessageLocale,
-        bool preferLocalMessageText,
+        bool remoteMessageText,
         bool includeBookmark,
         long maxEvents,
         int remoteConnectionTimeoutMilliseconds,
@@ -539,7 +539,7 @@ public static partial class EventLogEngine {
             readMode,
             messageLocale,
             fallbackMessageLocale,
-            preferLocalMessageText,
+            remoteMessageText,
             includeBookmark,
             maxEvents,
             remoteConnectionTimeoutMilliseconds,
@@ -572,7 +572,7 @@ public static partial class EventLogEngine {
         EventReadMode readMode,
         int messageLocale,
         int fallbackMessageLocale,
-        bool preferLocalMessageText,
+        bool remoteMessageText,
         bool includeBookmark,
         long maxEvents,
         int remoteConnectionTimeoutMilliseconds,
@@ -609,7 +609,7 @@ public static partial class EventLogEngine {
                 readMode,
                 messageLocale,
                 fallbackMessageLocale,
-                preferLocalMessageText,
+                remoteMessageText,
                 includeBookmark,
                 nativeMaxEvents,
                 remoteConnectionTimeoutMilliseconds,
@@ -634,7 +634,7 @@ public static partial class EventLogEngine {
                     publisherMetadataPath,
                 messageLocale: messageLocale,
                 fallbackMessageLocale: fallbackMessageLocale,
-                preferLocalMessageText: preferLocalMessageText,
+                remoteMessageText: remoteMessageText,
                 includeBookmark: includeBookmark,
                 bookmarkXml: bookmarkXml,
                 bookmarkOffset: bookmarkOffset,

@@ -9,10 +9,10 @@ public sealed partial class CmdletGetEVXEvent {
     public PSReference? ExecutionInfo { get; set; }
 
     /// <summary>
-    /// Writes the messages of remote events with this computer's providers when they match the remote computer's, which
-    /// saves a network round trip per event. The first events of every kind are written on both computers, and kinds
-    /// that differ or that this computer doesn't know keep the remote computer's messages. Codes such as %%1936 that the
-    /// remote computer can't name are named. Local sources ignore this option.
+    /// Returns the messages of remote events exactly as the remote computer writes them. By default this computer writes
+    /// them when both computers write the same text, which saves a network round trip per event. The first events of every
+    /// kind and one in 256 after that are compared, and kinds that differ keep the remote text. Codes such as %%1936 that
+    /// the remote computer can't name are named. Local sources ignore this option.
     /// </summary>
     [Parameter(Mandatory = false, ParameterSetName = "Channel")]
     [Parameter(Mandatory = false, ParameterSetName = "Type")]
@@ -22,7 +22,7 @@ public sealed partial class CmdletGetEVXEvent {
     [Parameter(Mandatory = false, ParameterSetName = "Hashtable")]
     [Parameter(Mandatory = false, ParameterSetName = "Xml")]
     [Parameter(Mandatory = false, ParameterSetName = "Provider")]
-    public SwitchParameter PreferLocalMessageText { get; set; }
+    public SwitchParameter RemoteMessageText { get; set; }
 
     /// <summary>
     /// Culture used when provider resources do not contain MessageCulture.
