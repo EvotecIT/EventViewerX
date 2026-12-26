@@ -23,6 +23,9 @@ namespace EventViewerX {
             _savedXml = XMLData;
         }
 
+        /// <summary>Gets whether the fields are held in memory.</summary>
+        internal bool IsPayloadParsed => _payloadParsed;
+
         /// <summary>Writes the values of another parser into the fields. The XML does not hold them all.</summary>
         internal void AddSavedPayload(IReadOnlyDictionary<string, string> values) {
             Dictionary<string, string> data = Data;

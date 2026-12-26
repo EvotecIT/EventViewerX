@@ -154,6 +154,27 @@ public sealed partial class TestEventDetection {
     }
 
     [Fact]
+    public void ReleasingEventsFromRuleStateDoesNotReadTheirFieldsAgain() {
+        // The window of two minutes releases each event long after its evaluation.
+        EventDetectionPlan plan = EventDetectionPlan.Compile(new[] { new EventDetectionRule(new EventDetectionRuleDefinition {
+            RuleId = "threshold", Title = "Threshold", Kind = EventDetectionRuleKind.Threshold,
+            EventIds = new[] { 4624 }, Threshold = 50, Window = TimeSpan.FromMinutes(2), GroupBy = "Payload"
+        }) });
+        var input = new EventDetectionInput(plan, new EventDetectionEngineOptions(), keepAll: false);
+        EventObject[] events = Enumerable.Range(0, 10).Select(index => CreateSaved(
+            "<Event><EventData><Data Name=\"Payload\">x</Data></EventData></Event>",
+            new Dictionary<string, string>(), time: Utc(10, 0).AddMinutes(index))).ToArray();
+        foreach (EventObject source in events) {
+            input.Add(source, typedRecord: null);
+        }
+
+        input.Evaluate(EventDetectionCoverage.Create());
+
+        Assert.Equal(events.Length, input.KeptCount);
+        Assert.All(events, static source => Assert.False(source.IsPayloadParsed));
+    }
+
+    [Fact]
     public void CompactingKeepsFieldsThatTheXmlDoesNotHold() {
         const string xml = "<Event><EventData><Data Name=\"Payload\">from XML</Data></EventData></Event>";
         var values = new Dictionary<string, string> { ["Payload"] = "from the parser" };
@@ -180,9 +201,9 @@ public sealed partial class TestEventDetection {
         Assert.Equal("assigned", assigned.Data["Payload"]);
     }
 
-    private static EventObject CreateSaved(string xml, Dictionary<string, string> values, bool isFinal = true) => new SavedEventRecord {
+    private static EventObject CreateSaved(string xml, Dictionary<string, string> values, bool isFinal = true, DateTime? time = null) => new SavedEventRecord {
         EventId = 4624, RecordId = 1, ProviderName = "Provider", Channel = "Security", Computer = "host.example.test",
-        TimeCreatedUtc = Utc(10, 0), RawXml = xml, Data = values, IsFinal = isFinal
+        TimeCreatedUtc = time ?? Utc(10, 0), RawXml = xml, Data = values, IsFinal = isFinal
     }.ToEventObject("synthetic.evtx", EventReadMode.StructuredData);
 
     [Fact]

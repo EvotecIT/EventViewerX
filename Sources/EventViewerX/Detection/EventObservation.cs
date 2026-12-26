@@ -156,6 +156,8 @@ public sealed class EventObservation {
     public IReadOnlyDictionary<string, object?> Fields => RuleFields.All;
     /// <summary>The same fields for rules, which read only a few of them.</summary>
     internal EventObservationFields RuleFields { get; }
+    /// <summary>The size that rule state counts for this observation, once something asked for it.</summary>
+    internal long? EstimatedBytes { get; set; }
     /// <summary>
     /// Drops what can be read from the event again. Nothing else may use the event. An observation that was not
     /// created with <see cref="CreateDeferred"/> stays as it is, because its fields can have another source.
