@@ -23,6 +23,15 @@ namespace EventViewerX {
             _savedXml = XMLData;
         }
 
+        /// <summary>Writes the values of another parser into the fields. The XML does not hold them all.</summary>
+        internal void AddSavedPayload(IReadOnlyDictionary<string, string> values) {
+            Dictionary<string, string> data = Data;
+            foreach (KeyValuePair<string, string> value in values) {
+                data[value.Key] = value.Value;
+            }
+            _canParseAgain = false;
+        }
+
         /// <summary>
         /// Lowers what an event needs while it waits: the XML is held as UTF-8, and fields that were read from it are
         /// dropped and read again on the next use. Nothing else may use or have changed the event.

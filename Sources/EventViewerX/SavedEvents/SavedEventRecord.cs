@@ -135,9 +135,7 @@ public sealed class SavedEventRecord {
             if (IsFinal) {
                 result.OverlaySavedPayload(Data);
             } else {
-                foreach (KeyValuePair<string, string> item in Data) {
-                    result.Data[item.Key] = item.Value;
-                }
+                result.AddSavedPayload(Data);
             }
         } else if (readsStructuredData) {
             result.InitializeSavedPayload(Data);

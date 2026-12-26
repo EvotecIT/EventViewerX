@@ -168,15 +168,21 @@ public sealed partial class TestEventDetection {
         Assert.Equal("from the parser", read.Data["Payload"]);
         Assert.Equal(xml, read.XMLData);
 
+        // Another reader's values are written into the fields at once.
+        EventObject external = CreateSaved(xml, new Dictionary<string, string> { ["Payload"] = "from another parser", ["Leaf"] = "nested" }, isFinal: false);
+        external.Compact();
+        Assert.Equal("from another parser", external.Data["Payload"]);
+        Assert.Equal("nested", external.Data["Leaf"]);
+
         EventObject assigned = CreateEvent(4624, Utc(10, 0), 1, "Security", "Provider");
         assigned.Data["Payload"] = "assigned";
         assigned.Compact();
         Assert.Equal("assigned", assigned.Data["Payload"]);
     }
 
-    private static EventObject CreateSaved(string xml, Dictionary<string, string> values) => new SavedEventRecord {
+    private static EventObject CreateSaved(string xml, Dictionary<string, string> values, bool isFinal = true) => new SavedEventRecord {
         EventId = 4624, RecordId = 1, ProviderName = "Provider", Channel = "Security", Computer = "host.example.test",
-        TimeCreatedUtc = Utc(10, 0), RawXml = xml, Data = values, IsFinal = true
+        TimeCreatedUtc = Utc(10, 0), RawXml = xml, Data = values, IsFinal = isFinal
     }.ToEventObject("synthetic.evtx", EventReadMode.StructuredData);
 
     [Fact]
