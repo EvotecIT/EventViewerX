@@ -42,44 +42,101 @@ public sealed class TestEvtxRenderPlan {
 
     [Fact]
     public void ATemplateFirstUsedByARejectedPlanStillCountsTowardsTheLimit() {
+        // The repeated value stays just below the limit unless its definition is counted.
+        SyntheticEvtx file = CreateNested(
+            definition => definition.Event(data => data.Element("Data", content => {
+                for (int index = 0; index < 99; index++) {
+                    content.Substitution(0, 0x21);
+                }
+                for (int index = 0; index < 100; index++) {
+                    content.Element("P");
+                }
+            })),
+            inner => inner.Element("Inner", content => {
+                for (int index = 0; index < 500; index++) {
+                    content.Element("V");
+                }
+            }),
+            plainRecords: 2);
+
+        InvalidDataException error = Assert.Throws<InvalidDataException>(() => TemporaryEvtx.Read(file.ToArray()));
+        Assert.Contains("tokens", error.ToString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AnEventIdInAnInsertedValueComesBeforeTheOneOfTheTemplate() {
+        SyntheticEvtx file = CreateNested(
+            definition => definition.Element("Event", root => root
+                .Element("System", system => DefineSystem(system.Substitution(0, 0x21)))
+                .Element("EventData")),
+            inner => inner.Element("EventID", value => value.Text("abc")),
+            plainRecords: 4);
+
+        // The first ID counts, and it is not a number.
+        Assert.Equal(4, TryRead(file)!.Length);
+    }
+
+    [Fact]
+    public void AFilterCountsATemplateThatItFoundFirst() {
+        SyntheticEvtx file = CreateNested(
+            definition => definition.Element("Event", root => {
+                root.Element("System", system => DefineSystem(system));
+                for (int index = 0; index < 99; index++) {
+                    root.Substitution(0, 0x21);
+                }
+                root.Element("EventData", data => {
+                    for (int index = 0; index < 100; index++) {
+                        data.Element("P");
+                    }
+                });
+            }),
+            inner => inner.Element("Inner", content => {
+                for (int index = 0; index < 500; index++) {
+                    content.Element("V");
+                }
+            }),
+            plainRecords: 1);
+
+        foreach (string xpath in new[] { "*", "*[System[(EventID=4624)]]" }) {
+            InvalidDataException error = Assert.Throws<InvalidDataException>(() => TemporaryEvtx.Read(file.ToArray(), xpath: xpath));
+            Assert.Contains("tokens", error.ToString(), StringComparison.Ordinal);
+        }
+    }
+
+    private static SyntheticEvtx DefineSystem(SyntheticEvtx system) => system
+        .Element("Provider", null, [("Name", value => value.Text("Synthetic"))])
+        .Element("EventID", value => value.Text("4624"))
+        .Element("TimeCreated", null, [("SystemTime", value => value.Text("2026-01-02T03:04:05.0000000Z"))])
+        .Element("EventRecordID", value => value.Text("1"))
+        .Element("Channel", value => value.Text("Synthetic"))
+        .Element("Computer", value => value.Text("host.example.test"));
+
+    /// <summary>Creates records whose only value is a number, and a last one whose value is an event fragment.</summary>
+    private static SyntheticEvtx CreateNested(Action<SyntheticEvtx> outer, Action<SyntheticEvtx> inner, int plainRecords) {
         var file = new SyntheticEvtx();
         uint template = 0;
-        for (int number = 0; number < 3; number++) {
+        for (int number = 0; number <= plainRecords; number++) {
             file.AddRecord(record => {
                 record.Fragment();
                 if (template == 0) {
                     template = record.Position + 10;
-                    record.TemplateInstance(definition => definition.Event(data => data.Element("Data", content => {
-                        for (int index = 0; index < 99; index++) {
-                            content.Substitution(0, 0x21);
-                        }
-                        for (int index = 0; index < 100; index++) {
-                            content.Element("P");
-                        }
-                    })), ((byte)0x04, new byte[] { 7 }));
+                    record.TemplateInstance(outer, ((byte)0x04, new byte[] { 7 }));
                     return;
                 }
                 record.TemplateReference(template);
-                if (number == 1) {
+                if (number < plainRecords) {
                     record.Values(((byte)0x04, new byte[] { 7 }));
                     return;
                 }
-                // The repeated value stays just below the limit unless its definition is counted.
                 record.U32(1);
                 uint specification = record.Position;
                 record.U32(0);
                 uint start = record.Position;
-                record.Fragment().TemplateInstance(definition => definition.Element("Inner", inner => {
-                    for (int index = 0; index < 500; index++) {
-                        inner.Element("V");
-                    }
-                })).U8(0);
+                record.Fragment().TemplateInstance(inner).U8(0);
                 record.Patch(specification, (record.Position - start) | 0x21u << 16);
             });
         }
-
-        InvalidDataException error = Assert.Throws<InvalidDataException>(() => TemporaryEvtx.Read(file.ToArray()));
-        Assert.Contains("tokens", error.ToString(), StringComparison.Ordinal);
+        return file;
     }
 
     [Fact]

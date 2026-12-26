@@ -69,7 +69,8 @@ internal sealed class EvtxRenderPlanBuilder {
             if (element.Name == "System" || element.Nodes.Length == 0 || element.Nodes[0].Element is not { Name: "System" } system) {
                 return null;
             }
-            eventId = Array.Find(system.Nodes, static node => node.Element is { Name: "EventID" }).Element;
+            // A value inserted before the event ID can contain another one, which then counts.
+            eventId = Array.Find(system.Nodes, static node => node.IsSubstitution || node.Element is { Name: "EventID" }).Element;
             if (eventId is not { Nodes: { Length: 1 } nodes } || nodes[0].Element != null) {
                 return null;
             }

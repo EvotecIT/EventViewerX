@@ -75,9 +75,9 @@ internal sealed class EvtxBinXmlParser {
 
     /// <summary>Reads fragments that rendering reads again, so their tokens don't count twice.</summary>
     internal List<EvtxBinXmlTemplateInstance> PeekFragments(int start, int end) {
-        int tokens = _tokens;
+        int tokens = TokensWithoutDefinitions;
         List<EvtxBinXmlTemplateInstance> fragments = ReadFragments(start, end);
-        _tokens = tokens;
+        TokensWithoutDefinitions = tokens;
         return fragments;
     }
 
