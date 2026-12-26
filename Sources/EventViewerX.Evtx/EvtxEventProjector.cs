@@ -26,6 +26,9 @@ internal sealed class EvtxEventProjector {
     /// <summary>Gets whether the fields can be read without the strict XML parser.</summary>
     internal bool IsReadable => !_xml.IsUnusual;
 
+    /// <summary>Gets whether the rest of the event is ignored, see <see cref="ReadsOnlySystem"/>.</summary>
+    internal bool IsStopped => _isStopped;
+
     /// <summary>Gets the number of elements. Element 0 is the event itself.</summary>
     internal int ElementCount => _elementCount;
 

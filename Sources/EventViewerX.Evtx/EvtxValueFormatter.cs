@@ -8,6 +8,11 @@ internal static class EvtxValueFormatter {
     private const string HexDigits = "0123456789ABCDEF";
     // DateTime.MaxValue expressed as a FILETIME.
     private const long MaximumFileTime = 2_650_467_743_999_999_999;
+    // Ticks of 1601-01-01.
+    private const long FileTimeEpochTicks = 504_911_232_000_000_000;
+    // DateTime.FromFileTimeUtc asks Windows about every value, because a time can include leap seconds. While Windows
+    // counts none up to now, every time until now only needs an addition.
+    private static readonly long LastPlainFileTime = GetLastPlainFileTime();
 #if NETFRAMEWORK
     private static readonly Encoding Ansi = Encoding.GetEncoding(1252);
 #else
@@ -15,6 +20,11 @@ internal static class EvtxValueFormatter {
 #endif
 
     internal static bool IsSupportedFileTime(long fileTime) => fileTime >= 0 && fileTime <= MaximumFileTime;
+
+    /// <summary>Converts a supported FILETIME to the UTC time that Windows shows for it.</summary>
+    internal static DateTime ToDateTime(long fileTime) => fileTime <= LastPlainFileTime
+        ? new DateTime(FileTimeEpochTicks + fileTime, DateTimeKind.Utc)
+        : DateTime.FromFileTimeUtc(fileTime);
 
     /// <summary>Appends one scalar value as element text or as part of an attribute value.</summary>
     internal static void Append(
@@ -189,11 +199,16 @@ internal static class EvtxValueFormatter {
             AppendHex(output, unchecked((ulong)fileTime));
             return;
         }
-        DateTime time = DateTime.FromFileTimeUtc(fileTime);
+        DateTime time = ToDateTime(fileTime);
         output.AppendDigits((ulong)time.Year, 4).Append('-').AppendDigits((ulong)time.Month, 2).Append('-')
             .AppendDigits((ulong)time.Day, 2).Append('T').AppendDigits((ulong)time.Hour, 2).Append(':')
             .AppendDigits((ulong)time.Minute, 2).Append(':').AppendDigits((ulong)time.Second, 2).Append('.')
             .AppendDigits((ulong)(time.Ticks % TimeSpan.TicksPerSecond), 7).Append('Z');
+    }
+
+    private static long GetLastPlainFileTime() {
+        long now = DateTime.UtcNow.Ticks - FileTimeEpochTicks;
+        return DateTime.FromFileTimeUtc(now).Ticks == FileTimeEpochTicks + now ? now : -1;
     }
 
     private static void AppendSystemTime(EvtxTextBuffer output, byte[] data, int offset) {
