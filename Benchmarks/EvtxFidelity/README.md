@@ -157,6 +157,10 @@ same, apart from the XML declaration that `evtx_dump` writes before each one.
 events are read oldest first. Reading an `EventObject` for each event and writing its XML
 took 469 ms and 59 MB with Native AOT and 1,156 ms and 81 MB with .NET 10, on one thread.
 
+- **Fixed text:** since these runs, the text that every event of a template shares is copied
+  in one piece. On the same file, with both versions measured in turn on a busy machine, the
+  median of seven runs fell from 1,039 to 668 million processor cycles with Native AOT and from
+  3,118 to 2,878 million with .NET 10, where compiling takes most of the time. The XML files are identical.
 - **Start-up:** starting the process takes 16 ms with Native AOT and 31 ms with .NET 10.
 - **Compiling:** .NET compiles the reader in every new process. Later exports in the same
   process take about 150 ms, not counting the output file. A program that runs one short

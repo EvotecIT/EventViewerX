@@ -20,6 +20,8 @@ internal sealed class EvtxEventProjector {
     private int _current = -1;
     private int _textStart;
     private bool _isStopped;
+    private int _eventIdStart = -1;
+    private int _eventIdLength;
 
     internal EvtxEventProjector(EvtxTextBuffer xml) => _xml = xml;
 
@@ -36,6 +38,17 @@ internal sealed class EvtxEventProjector {
         _elementCount = _attributeCount = _textCount = _textStart = 0;
         _current = -1;
         _isStopped = false;
+        _eventIdStart = -1;
+    }
+
+    /// <summary>Keeps only the event ID, for text that is written without reporting its elements.</summary>
+    internal void Stop() => _isStopped = true;
+
+    internal bool HasEventId => _eventIdStart >= 0;
+
+    internal void SetEventId(int start, int length) {
+        _eventIdStart = start;
+        _eventIdLength = length;
     }
 
     /// <summary>
@@ -171,6 +184,9 @@ internal sealed class EvtxEventProjector {
 
     /// <summary>Gets the text of the event ID, or null when the event has no System element.</summary>
     internal string? ReadEventId() {
+        if (_eventIdStart >= 0) {
+            return ToText(_eventIdStart, _eventIdLength);
+        }
         int system = FindElement("System");
         return system < 0 ? null : ReadValue(FindChild(system, "EventID"));
     }
@@ -332,7 +348,7 @@ internal sealed class EvtxEventProjector {
         return slot;
     }
 
-    private static bool IsSame(string text, char[] characters, int start, int length) {
+    internal static bool IsSame(string text, char[] characters, int start, int length) {
         if (text.Length != length) {
             return false;
         }
