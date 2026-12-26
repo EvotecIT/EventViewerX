@@ -503,6 +503,7 @@ public static class EventLogExporter {
             Oldest = source.Oldest,
             ReadMode = readMode,
             MessageCulture = source.MessageCulture,
+            PreferLocalMessageText = source.PreferLocalMessageText,
             FallbackMessageCulture = source.FallbackMessageCulture,
             MaxEvents = source.MaxEvents,
             BatchSourceIdentity =
@@ -531,6 +532,7 @@ public static class EventLogExporter {
             Oldest = source.Oldest,
             ReadMode = readMode,
             MessageCulture = source.MessageCulture,
+            PreferLocalMessageText = source.PreferLocalMessageText,
             FallbackMessageCulture =
                 source.FallbackMessageCulture,
             MaxEvents = source.MaxEvents,

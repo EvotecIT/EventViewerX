@@ -13,22 +13,22 @@ Uses the EventViewerX native engine and writes directly to the destination witho
 ## SYNTAX
 ### Path (Default)
 ```powershell
-Export-EVXEvent [-Path] <string[]> [-OutputPath] <string> [-Format <EventExportFormat>] [-ReadMode <EventReadMode>] [-FilterXPath <string>] [-Filter <EventFilter>] [-EventId <int[]>] [-Level <Level[]>] [-StartTime <DateTime>] [-EndTime <DateTime>] [-TimePeriod <TimePeriod>] [-Oldest] [-MaxEvents <long>] [-MessageCulture <cultureinfo>] [-FallbackMessageCulture <cultureinfo>] [-Force] [-SkipHash] [-ArchiveResources] [-WhatIf] [-Confirm] [<CommonParameters>]
+Export-EVXEvent [-Path] <string[]> [-OutputPath] <string> [-Format <EventExportFormat>] [-ReadMode <EventReadMode>] [-FilterXPath <string>] [-Filter <EventFilter>] [-EventId <int[]>] [-Level <Level[]>] [-StartTime <DateTime>] [-EndTime <DateTime>] [-TimePeriod <TimePeriod>] [-Oldest] [-MaxEvents <long>] [-MessageCulture <cultureinfo>] [-PreferLocalMessageText] [-FallbackMessageCulture <cultureinfo>] [-Force] [-SkipHash] [-ArchiveResources] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### Channel
 ```powershell
-Export-EVXEvent [-LogName] <string[]> [-OutputPath] <string> [-MachineName <string>] [-Credential <pscredential>] [-Authentication <EventLogAuthentication>] [-Format <EventExportFormat>] [-ReadMode <EventReadMode>] [-FilterXPath <string>] [-Filter <EventFilter>] [-EventId <int[]>] [-Level <Level[]>] [-StartTime <DateTime>] [-EndTime <DateTime>] [-TimePeriod <TimePeriod>] [-Oldest] [-MaxEvents <long>] [-RemoteConnectionTimeoutMilliseconds <int>] [-RemoteReadTimeoutMilliseconds <int>] [-BufferCapacity <int>] [-MessageCulture <cultureinfo>] [-FallbackMessageCulture <cultureinfo>] [-Force] [-SkipHash] [-ArchiveResources] [-WhatIf] [-Confirm] [<CommonParameters>]
+Export-EVXEvent [-LogName] <string[]> [-OutputPath] <string> [-MachineName <string>] [-Credential <pscredential>] [-Authentication <EventLogAuthentication>] [-Format <EventExportFormat>] [-ReadMode <EventReadMode>] [-FilterXPath <string>] [-Filter <EventFilter>] [-EventId <int[]>] [-Level <Level[]>] [-StartTime <DateTime>] [-EndTime <DateTime>] [-TimePeriod <TimePeriod>] [-Oldest] [-MaxEvents <long>] [-RemoteConnectionTimeoutMilliseconds <int>] [-RemoteReadTimeoutMilliseconds <int>] [-BufferCapacity <int>] [-MessageCulture <cultureinfo>] [-PreferLocalMessageText] [-FallbackMessageCulture <cultureinfo>] [-Force] [-SkipHash] [-ArchiveResources] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### Provider
 ```powershell
-Export-EVXEvent [-ProviderName] <string[]> [-OutputPath] <string> [-MachineName <string>] [-Credential <pscredential>] [-Authentication <EventLogAuthentication>] [-Format <EventExportFormat>] [-ReadMode <EventReadMode>] [-Filter <EventFilter>] [-EventId <int[]>] [-Level <Level[]>] [-StartTime <DateTime>] [-EndTime <DateTime>] [-TimePeriod <TimePeriod>] [-Oldest] [-MaxEvents <long>] [-RemoteConnectionTimeoutMilliseconds <int>] [-RemoteReadTimeoutMilliseconds <int>] [-BufferCapacity <int>] [-MessageCulture <cultureinfo>] [-FallbackMessageCulture <cultureinfo>] [-Force] [-SkipHash] [-ArchiveResources] [-WhatIf] [-Confirm] [<CommonParameters>]
+Export-EVXEvent [-ProviderName] <string[]> [-OutputPath] <string> [-MachineName <string>] [-Credential <pscredential>] [-Authentication <EventLogAuthentication>] [-Format <EventExportFormat>] [-ReadMode <EventReadMode>] [-Filter <EventFilter>] [-EventId <int[]>] [-Level <Level[]>] [-StartTime <DateTime>] [-EndTime <DateTime>] [-TimePeriod <TimePeriod>] [-Oldest] [-MaxEvents <long>] [-RemoteConnectionTimeoutMilliseconds <int>] [-RemoteReadTimeoutMilliseconds <int>] [-BufferCapacity <int>] [-MessageCulture <cultureinfo>] [-PreferLocalMessageText] [-FallbackMessageCulture <cultureinfo>] [-Force] [-SkipHash] [-ArchiveResources] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### Xml
 ```powershell
-Export-EVXEvent [-FilterXml] <string> [-OutputPath] <string> [-MachineName <string>] [-Credential <pscredential>] [-Authentication <EventLogAuthentication>] [-Format <EventExportFormat>] [-ReadMode <EventReadMode>] [-Oldest] [-MaxEvents <long>] [-RemoteConnectionTimeoutMilliseconds <int>] [-RemoteReadTimeoutMilliseconds <int>] [-BufferCapacity <int>] [-MessageCulture <cultureinfo>] [-FallbackMessageCulture <cultureinfo>] [-Force] [-SkipHash] [-ArchiveResources] [-TolerateQueryErrors] [-WhatIf] [-Confirm] [<CommonParameters>]
+Export-EVXEvent [-FilterXml] <string> [-OutputPath] <string> [-MachineName <string>] [-Credential <pscredential>] [-Authentication <EventLogAuthentication>] [-Format <EventExportFormat>] [-ReadMode <EventReadMode>] [-Oldest] [-MaxEvents <long>] [-RemoteConnectionTimeoutMilliseconds <int>] [-RemoteReadTimeoutMilliseconds <int>] [-BufferCapacity <int>] [-MessageCulture <cultureinfo>] [-PreferLocalMessageText] [-FallbackMessageCulture <cultureinfo>] [-Force] [-SkipHash] [-ArchiveResources] [-TolerateQueryErrors] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -385,6 +385,25 @@ Possible values:
 
 Required: True
 Position: 0
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -PreferLocalMessageText
+Writes the messages of remote events with this computer's providers when they match the remote computer's, which
+saves a network round trip per event. The first events of every kind are written on both computers, and kinds
+that differ or that this computer doesn't know keep the remote computer's messages. Codes such as %%1936 that the
+remote computer can't name are named. Local sources ignore this option.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Path, Channel, Provider, Xml
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False

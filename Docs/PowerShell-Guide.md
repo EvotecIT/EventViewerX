@@ -425,6 +425,22 @@ Get-EVXEvent `
 The result exposes render status. A missing provider resource is distinguishable
 from an event whose message is genuinely empty.
 
+### Read messages from remote computers faster
+
+The remote computer normally writes every message, which costs a network round
+trip per event. `-PreferLocalMessageText` writes them on this computer instead:
+
+```powershell
+Get-EVXEvent -MachineName DC01 -LogName Security -EventId 4688 `
+    -MaxEvents 5000 -PreferLocalMessageText
+```
+
+The first three events of each kind are written on both computers. Only kinds
+whose messages match are then written locally, so different Windows versions and
+applications that exist only on the remote computer keep the remote text. A code
+the remote computer can't name, such as `%%1936`, is named when this computer
+knows it. If you don't need messages, `-ReadMode StructuredData` is faster still.
+
 ## Process large logs
 
 ### Stream instead of accumulating

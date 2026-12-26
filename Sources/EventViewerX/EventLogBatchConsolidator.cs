@@ -219,6 +219,7 @@ public static class EventLogBatchConsolidator {
                 Oldest = profile.Oldest,
                 ReadMode = profile.ReadMode,
                 MessageCulture = profile.MessageCulture,
+                PreferLocalMessageText = profile.PreferLocalMessageText,
                 FallbackMessageCulture =
                     profile.FallbackMessageCulture,
                 MaxEvents = profile.MaxEvents,
@@ -407,6 +408,8 @@ public static class EventLogBatchConsolidator {
         internal bool Oldest { get; set; }
         internal EventReadMode ReadMode { get; set; }
         internal CultureInfo? MessageCulture { get; set; }
+        internal bool PreferLocalMessageText { get; set; }
+
         internal CultureInfo? FallbackMessageCulture {
             get;
             set;
@@ -442,6 +445,7 @@ public static class EventLogBatchConsolidator {
                 Oldest = query.Oldest,
                 ReadMode = query.ReadMode,
                 MessageCulture = query.MessageCulture,
+                PreferLocalMessageText = query.PreferLocalMessageText,
                 FallbackMessageCulture =
                     query.FallbackMessageCulture,
                 MaxEvents = query.MaxEvents,
@@ -493,6 +497,7 @@ public static class EventLogBatchConsolidator {
                 Oldest = query.Oldest,
                 ReadMode = query.ReadMode,
                 MessageCulture = query.MessageCulture,
+                PreferLocalMessageText = query.PreferLocalMessageText,
                 FallbackMessageCulture =
                     query.FallbackMessageCulture,
                 MaxEvents = query.MaxEvents,
@@ -522,6 +527,7 @@ public static class EventLogBatchConsolidator {
                 ManagedStartTimeUtc != other.ManagedStartTimeUtc ||
                 ManagedEndTimeUtc != other.ManagedEndTimeUtc ||
                 IncludeBookmark != other.IncludeBookmark ||
+                PreferLocalMessageText != other.PreferLocalMessageText ||
                 !string.Equals(
                     MessageCulture?.Name,
                     other.MessageCulture?.Name,

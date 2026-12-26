@@ -776,6 +776,21 @@ Keep that directory alongside the exported EVTX when copying it.</maml:para>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PreferLocalMessageText</maml:name>
+          <maml:description>
+            <maml:para>Writes the messages of remote events with this computer's providers when they match the remote computer's, which&#xD;
+saves a network round trip per event. The first events of every kind are written on both computers, and kinds&#xD;
+that differ or that this computer doesn't know keep the remote computer's messages. Codes such as %%1936 that the&#xD;
+remote computer can't name are named. Local sources ignore this option.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ReadMode</maml:name>
           <maml:description>
             <maml:para>Amount of event data projected into CSV or JSON Lines records.&#xD;
@@ -1124,6 +1139,21 @@ Keep that directory alongside the exported EVTX when copying it.</maml:para>
           <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
           <dev:type>
             <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PreferLocalMessageText</maml:name>
+          <maml:description>
+            <maml:para>Writes the messages of remote events with this computer's providers when they match the remote computer's, which&#xD;
+saves a network round trip per event. The first events of every kind are written on both computers, and kinds&#xD;
+that differ or that this computer doesn't know keep the remote computer's messages. Codes such as %%1936 that the&#xD;
+remote computer can't name are named. Local sources ignore this option.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -1481,6 +1511,21 @@ Keep that directory alongside the exported EVTX when copying it.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PreferLocalMessageText</maml:name>
+          <maml:description>
+            <maml:para>Writes the messages of remote events with this computer's providers when they match the remote computer's, which&#xD;
+saves a network round trip per event. The first events of every kind are written on both computers, and kinds&#xD;
+that differ or that this computer doesn't know keep the remote computer's messages. Codes such as %%1936 that the&#xD;
+remote computer can't name are named. Local sources ignore this option.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
         <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="0" aliases="none">
           <maml:name>ProviderName</maml:name>
           <maml:description>
@@ -1798,6 +1843,21 @@ Keep that directory alongside the exported EVTX when copying it.</maml:para>
           <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
           <dev:type>
             <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PreferLocalMessageText</maml:name>
+          <maml:description>
+            <maml:para>Writes the messages of remote events with this computer's providers when they match the remote computer's, which&#xD;
+saves a network round trip per event. The first events of every kind are written on both computers, and kinds&#xD;
+that differ or that this computer doesn't know keep the remote computer's messages. Codes such as %%1936 that the&#xD;
+remote computer can't name are named. Local sources ignore this option.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -2155,6 +2215,21 @@ Keep that directory alongside the exported EVTX when copying it.</maml:para>
         <command:parameterValue required="true" variableLength="false">String[]</command:parameterValue>
         <dev:type>
           <maml:name>String[]</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>PreferLocalMessageText</maml:name>
+        <maml:description>
+          <maml:para>Writes the messages of remote events with this computer's providers when they match the remote computer's, which&#xD;
+saves a network round trip per event. The first events of every kind are written on both computers, and kinds&#xD;
+that differ or that this computer doesn't know keep the remote computer's messages. Codes such as %%1936 that the&#xD;
+remote computer can't name are named. Local sources ignore this option.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -3679,6 +3754,21 @@ The executable remains caller-owned and is never downloaded or updated by EventV
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PreferLocalMessageText</maml:name>
+          <maml:description>
+            <maml:para>Writes the messages of remote events with this computer's providers when they match the remote computer's, which&#xD;
+saves a network round trip per event. The first events of every kind are written on both computers, and kinds&#xD;
+that differ or that this computer doesn't know keep the remote computer's messages. Codes such as %%1936 that the&#xD;
+remote computer can't name are named. Local sources ignore this option.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ReadMode</maml:name>
           <maml:description>
             <maml:para>Controls per-event materialization. Metadata skips provider messages, XML, attachments, and bookmarks;&#xD;
@@ -4186,6 +4276,21 @@ For example, use en-US for deterministic English output.</maml:para>
           <maml:name>Oldest</maml:name>
           <maml:description>
             <maml:para>Reads events from oldest to newest when querying files.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PreferLocalMessageText</maml:name>
+          <maml:description>
+            <maml:para>Writes the messages of remote events with this computer's providers when they match the remote computer's, which&#xD;
+saves a network round trip per event. The first events of every kind are written on both computers, and kinds&#xD;
+that differ or that this computer doesn't know keep the remote computer's messages. Codes such as %%1936 that the&#xD;
+remote computer can't name are named. Local sources ignore this option.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -5189,6 +5294,21 @@ The executable remains caller-owned and is never downloaded or updated by EventV
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PreferLocalMessageText</maml:name>
+          <maml:description>
+            <maml:para>Writes the messages of remote events with this computer's providers when they match the remote computer's, which&#xD;
+saves a network round trip per event. The first events of every kind are written on both computers, and kinds&#xD;
+that differ or that this computer doesn't know keep the remote computer's messages. Codes such as %%1936 that the&#xD;
+remote computer can't name are named. Local sources ignore this option.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ReadMode</maml:name>
           <maml:description>
             <maml:para>Controls per-event materialization. Metadata skips provider messages, XML, attachments, and bookmarks;&#xD;
@@ -5792,6 +5912,21 @@ The executable remains caller-owned and is never downloaded or updated by EventV
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PreferLocalMessageText</maml:name>
+          <maml:description>
+            <maml:para>Writes the messages of remote events with this computer's providers when they match the remote computer's, which&#xD;
+saves a network round trip per event. The first events of every kind are written on both computers, and kinds&#xD;
+that differ or that this computer doesn't know keep the remote computer's messages. Codes such as %%1936 that the&#xD;
+remote computer can't name are named. Local sources ignore this option.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
         <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
           <maml:name>Preset</maml:name>
           <maml:description>
@@ -6267,6 +6402,21 @@ The executable remains caller-owned and is never downloaded or updated by EventV
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
             <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PreferLocalMessageText</maml:name>
+          <maml:description>
+            <maml:para>Writes the messages of remote events with this computer's providers when they match the remote computer's, which&#xD;
+saves a network round trip per event. The first events of every kind are written on both computers, and kinds&#xD;
+that differ or that this computer doesn't know keep the remote computer's messages. Codes such as %%1936 that the&#xD;
+remote computer can't name are named. Local sources ignore this option.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -6774,6 +6924,21 @@ For example, use en-US for deterministic English output.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PreferLocalMessageText</maml:name>
+          <maml:description>
+            <maml:para>Writes the messages of remote events with this computer's providers when they match the remote computer's, which&#xD;
+saves a network round trip per event. The first events of every kind are written on both computers, and kinds&#xD;
+that differ or that this computer doesn't know keep the remote computer's messages. Codes such as %%1936 that the&#xD;
+remote computer can't name are named. Local sources ignore this option.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
         <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="Source,Provider">
           <maml:name>ProviderName</maml:name>
           <maml:description>
@@ -7223,6 +7388,21 @@ For example, use en-US for deterministic English output.</maml:para>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PreferLocalMessageText</maml:name>
+          <maml:description>
+            <maml:para>Writes the messages of remote events with this computer's providers when they match the remote computer's, which&#xD;
+saves a network round trip per event. The first events of every kind are written on both computers, and kinds&#xD;
+that differ or that this computer doesn't know keep the remote computer's messages. Codes such as %%1936 that the&#xD;
+remote computer can't name are named. Local sources ignore this option.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ReadMode</maml:name>
           <maml:description>
             <maml:para>Controls per-event materialization. Metadata skips provider messages, XML, attachments, and bookmarks;&#xD;
@@ -7557,6 +7737,21 @@ For example, use en-US for deterministic English output.</maml:para>
           <maml:name>Oldest</maml:name>
           <maml:description>
             <maml:para>Reads events from oldest to newest when querying files.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PreferLocalMessageText</maml:name>
+          <maml:description>
+            <maml:para>Writes the messages of remote events with this computer's providers when they match the remote computer's, which&#xD;
+saves a network round trip per event. The first events of every kind are written on both computers, and kinds&#xD;
+that differ or that this computer doesn't know keep the remote computer's messages. Codes such as %%1936 that the&#xD;
+remote computer can't name are named. Local sources ignore this option.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -8183,6 +8378,21 @@ The executable remains caller-owned and is never downloaded or updated by EventV
         <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
         <dev:type>
           <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>PreferLocalMessageText</maml:name>
+        <maml:description>
+          <maml:para>Writes the messages of remote events with this computer's providers when they match the remote computer's, which&#xD;
+saves a network round trip per event. The first events of every kind are written on both computers, and kinds&#xD;
+that differ or that this computer doesn't know keep the remote computer's messages. Codes such as %%1936 that the&#xD;
+remote computer can't name are named. Local sources ignore this option.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>

@@ -222,7 +222,8 @@ internal static class WindowsEventReader {
             query.Session,
             query.PublisherMetadataPath,
             query.MessageLocale,
-            query.FallbackMessageLocale);
+            query.FallbackMessageLocale,
+            query.PreferLocalMessageText);
         foreach (NativeEventMessage message in ReadEvents(
                      query,
                      cancellationToken,
@@ -272,7 +273,8 @@ internal static class WindowsEventReader {
             query.Session,
             query.PublisherMetadataPath,
             query.MessageLocale,
-            query.FallbackMessageLocale);
+            query.FallbackMessageLocale,
+            query.PreferLocalMessageText);
         using var payloadRenderer = new WindowsEventPayloadRenderer();
         foreach (NativeEventFull full in ReadEvents(
                      query,

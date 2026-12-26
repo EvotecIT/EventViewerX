@@ -119,6 +119,14 @@ public sealed class EventLogStructuredQuery {
     /// <summary>Culture requested for provider messages and display names.</summary>
     public CultureInfo? MessageCulture { get; set; }
 
+    /// <summary>
+    /// Writes the messages of remote events with this computer's providers when they match the remote computer's, which
+    /// saves a network round trip per event. The first events of every kind are written on both computers, and kinds
+    /// that differ or that this computer doesn't know keep the remote computer's messages. Codes such as %%1936 that the
+    /// remote computer can't name are named. Local sources ignore this option.
+    /// </summary>
+    public bool PreferLocalMessageText { get; set; }
+
     /// <summary>Fallback culture used when provider resources do not contain MessageCulture.</summary>
     public CultureInfo? FallbackMessageCulture { get; set; }
 
@@ -176,6 +184,7 @@ public sealed class EventLogStructuredQuery {
             Oldest = Oldest,
             ReadMode = ReadMode,
             MessageCulture = MessageCulture,
+            PreferLocalMessageText = PreferLocalMessageText,
             FallbackMessageCulture = FallbackMessageCulture,
             MaxEvents = MaxEvents,
             BatchSourceIdentity = BatchSourceIdentity,

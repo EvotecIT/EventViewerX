@@ -208,6 +208,7 @@ public static class EventQueryPlanner {
         query.Oldest = options.Oldest;
         query.ReadMode = options.ReadMode;
         query.MessageCulture = options.MessageCulture;
+        query.PreferLocalMessageText = options.PreferLocalMessageText;
         query.FallbackMessageCulture = options.FallbackMessageCulture;
         query.MaxEvents = options.MaxEvents;
         query.IncludeBookmark = options.IncludeBookmark;
@@ -240,6 +241,7 @@ public static class EventQueryPlanner {
         query.Oldest = options.Oldest;
         query.ReadMode = options.ReadMode;
         query.MessageCulture = options.MessageCulture;
+        query.PreferLocalMessageText = options.PreferLocalMessageText;
         query.FallbackMessageCulture = options.FallbackMessageCulture;
         query.MaxEvents = options.MaxEvents;
         query.IncludeBookmark = options.IncludeBookmark;
@@ -268,6 +270,7 @@ public static class EventQueryPlanner {
             Oldest = options.Oldest,
             ReadMode = options.ReadMode,
             MessageCulture = options.MessageCulture,
+            PreferLocalMessageText = options.PreferLocalMessageText,
             FallbackMessageCulture = options.FallbackMessageCulture,
             MaxEvents = options.MaxEvents,
             MaxEventsScanned = options.MaxEventsScanned,

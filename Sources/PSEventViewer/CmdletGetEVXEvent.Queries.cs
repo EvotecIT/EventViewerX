@@ -62,6 +62,7 @@ public sealed partial class CmdletGetEVXEvent {
                     enrichmentOptions,
                 MessageCulture =
                     MessageCulture,
+                PreferLocalMessageText = PreferLocalMessageText,
                 FallbackMessageCulture =
                     FallbackMessageCulture,
                 Credential =
@@ -136,6 +137,7 @@ public sealed partial class CmdletGetEVXEvent {
             RemoteReadTimeoutMilliseconds = EffectiveRemoteReadTimeoutMilliseconds,
             BufferCapacity = BufferCapacity > 0 ? BufferCapacity : 64,
             MessageCulture = MessageCulture,
+            PreferLocalMessageText = PreferLocalMessageText,
             FallbackMessageCulture = FallbackMessageCulture,
             Predicate = predicate,
             ResultPredicate = MessageRegex == null ? null : record => MessageMatches(record.SourceEvent),

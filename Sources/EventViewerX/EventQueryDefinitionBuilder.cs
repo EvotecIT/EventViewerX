@@ -119,6 +119,14 @@ public sealed class EventLogQueryOptionsBuilder {
     public EventReadMode ReadMode { get; set; } = EventReadMode.Message;
     /// <summary>Requested provider-message culture.</summary>
     public CultureInfo? MessageCulture { get; set; }
+    /// <summary>
+    /// Writes the messages of remote events with this computer's providers when they match the remote computer's, which
+    /// saves a network round trip per event. The first events of every kind are written on both computers, and kinds
+    /// that differ or that this computer doesn't know keep the remote computer's messages. Codes such as %%1936 that the
+    /// remote computer can't name are named. Local sources ignore this option.
+    /// </summary>
+    public bool PreferLocalMessageText { get; set; }
+
     /// <summary>Fallback provider-resource culture.</summary>
     public CultureInfo? FallbackMessageCulture { get; set; }
     /// <summary>Maximum merged results. Zero is unlimited.</summary>
@@ -169,6 +177,7 @@ public sealed class EventLogQueryOptionsBuilder {
             Oldest = Oldest,
             ReadMode = ReadMode,
             MessageCulture = CopyCulture(MessageCulture),
+            PreferLocalMessageText = PreferLocalMessageText,
             FallbackMessageCulture = CopyCulture(FallbackMessageCulture),
             MaxEvents = MaxEvents,
             MaxEventsScanned = MaxEventsScanned,

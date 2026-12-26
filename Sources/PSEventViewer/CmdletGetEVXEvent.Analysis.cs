@@ -59,6 +59,7 @@ public sealed partial class CmdletGetEVXEvent {
             RemoteReadTimeoutMilliseconds = EffectiveRemoteReadTimeoutMilliseconds,
             BufferCapacity = BufferCapacity > 0 ? BufferCapacity : 64,
             MessageCulture = MessageCulture,
+            PreferLocalMessageText = PreferLocalMessageText,
             FallbackMessageCulture = FallbackMessageCulture,
             ContinueOnRemoteFailure = ContinueOnError.IsPresent || (targets?.Count ?? 0) > 1
         };

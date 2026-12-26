@@ -37,6 +37,12 @@ public sealed class EventReportRequest {
     /// </summary>
     public EventReadMode ReadMode { get; set; } = EventReadMode.StructuredDataAndMessage;
 
+    /// <summary>
+    /// Writes the messages of remote events with this computer's providers when they match the remote computer's. See
+    /// <see cref="EventLogQueryOptions.PreferLocalMessageText"/>.
+    /// </summary>
+    public bool PreferLocalMessageText { get; set; }
+
     /// <summary>Optional corruption and fidelity diagnostic sink for saved-event paths.</summary>
     public Action<SavedEventReadDiagnostic>? SavedEventDiagnosticHandler { get; set; }
 
