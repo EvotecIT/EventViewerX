@@ -120,6 +120,52 @@ internal sealed class EvtxEventProjector {
         return true;
     }
 
+    /// <summary>
+    /// Finds the EventData that follows System, or -1 when the event has no data. Returns false for data that
+    /// <see cref="EventObject"/> names or orders in another way than by the Name attribute.
+    /// </summary>
+    internal bool TryFindNamedData(out int eventData) {
+        eventData = -1;
+        if (_elementCount < 2 || _elements[1].Name != "System") {
+            return false;
+        }
+        int payload = _elements[1].EndElement;
+        if (FindElement("UserData") >= 0) {
+            return false;
+        }
+        int found = FindElement("EventData");
+        if (found < 0) {
+            return true;
+        }
+        if (found != payload) {
+            return false;
+        }
+        for (int index = FirstChild(found); index >= 0; index = NextChild(found, index)) {
+            if (string.IsNullOrWhiteSpace(FindAttribute(index, "Name"))) {
+                return false;
+            }
+        }
+        eventData = found;
+        return true;
+    }
+
+    /// <summary>Gets the first element inside another one, or -1.</summary>
+    internal int FirstChild(int parent) => parent + 1 < _elements[parent].EndElement ? parent + 1 : -1;
+
+    /// <summary>Gets the element after another one inside the same parent, or -1.</summary>
+    internal int NextChild(int parent, int child) =>
+        _elements[child].EndElement < _elements[parent].EndElement ? _elements[child].EndElement : -1;
+
+    /// <summary>Returns whether the text of an element has this character, which must not need escaping.</summary>
+    internal bool ContainsInValue(int element, char character) {
+        for (int index = _elements[element].FirstText; index < _elements[element].EndText; index++) {
+            if (Array.IndexOf(_xml.Characters, character, _texts[index].Start, _texts[index].Length) >= 0) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /// <summary>Gets the text of the event ID, or null when the event has no System element.</summary>
     internal string? ReadEventId() {
         int system = FindElement("System");

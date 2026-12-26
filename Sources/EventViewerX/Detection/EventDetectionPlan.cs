@@ -193,18 +193,18 @@ public sealed partial class EventDetectionPlan {
     /// as well, because the evaluation reports the failure. It is added to <paramref name="failedRules"/> and not run
     /// again here, because a failure can be a slow regular expression.
     /// </summary>
-    internal bool CanUse(EventObservation observation, int maximumCandidateRules, HashSet<CompiledRule> failedRules) {
+    internal bool CanUse(EventObservation observation, int maximumCandidateRules, ConcurrentDictionary<CompiledRule, bool> failedRules) {
         CompiledRule[] candidates = GetCandidates(observation);
         if (candidates.Length > maximumCandidateRules) {
             return true;
         }
         foreach (CompiledRule rule in candidates) {
             try {
-                if (failedRules.Contains(rule) || rule.Matches(observation) && !rule.IsSuppressed(observation)) {
+                if (failedRules.ContainsKey(rule) || rule.Matches(observation) && !rule.IsSuppressed(observation)) {
                     return true;
                 }
             } catch (Exception exception) when (exception is not OutOfMemoryException and not StackOverflowException) {
-                failedRules.Add(rule);
+                failedRules.TryAdd(rule, true);
                 return true;
             }
         }
@@ -339,11 +339,11 @@ public sealed partial class EventDetectionPlan {
                    (EventTypeNames.Count == 0 || EventTypeNames.Contains(observation.TypeName)) &&
                    (Channels.Count == 0 || Channels.Contains(observation.SourceLog)) &&
                    (Providers.Count == 0 || Providers.Contains(observation.ProviderName)) &&
-                   (_predicate == null || _predicate(observation.Fields));
+                   (_predicate == null || _predicate(observation.RuleFields));
         }
 
         internal bool MatchesPredicate(EventObservation observation) =>
-            _predicate == null || _predicate(observation.Fields);
+            _predicate == null || _predicate(observation.RuleFields);
 
         internal bool IsSuppressed(EventObservation observation) {
             for (int index = 0; index < _suppressions.Length; index++) {
@@ -431,7 +431,7 @@ public sealed partial class EventDetectionPlan {
             (EventTypeNames.Count == 0 || EventTypeNames.Contains(observation.TypeName)) &&
             (Channels.Count == 0 || Channels.Contains(observation.SourceLog)) &&
             (Providers.Count == 0 || Providers.Contains(observation.ProviderName)) &&
-            (_predicate == null || _predicate(observation.Fields));
+            (_predicate == null || _predicate(observation.RuleFields));
     }
 
     private sealed class CompiledSuppression {
@@ -453,7 +453,7 @@ public sealed partial class EventDetectionPlan {
         internal bool Matches(EventObservation observation) =>
             (!StartTimeUtc.HasValue || observation.EventTimeUtc >= StartTimeUtc.Value) &&
             (!EndTimeUtc.HasValue || observation.EventTimeUtc <= EndTimeUtc.Value) &&
-            _predicate(observation.Fields);
+            _predicate(observation.RuleFields);
     }
 
     private sealed class EventDetectionTuningSnapshot {

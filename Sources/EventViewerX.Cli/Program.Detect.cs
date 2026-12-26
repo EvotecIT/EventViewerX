@@ -262,8 +262,11 @@ internal static partial class Program {
                         break;
                     }
                     EventLogBatchQuery query = DetectionSourceQuery.ForFile(
-                        path, savedEventReader, savedEventDiagnosticHandler, filter, ProbeLimit(max, remaining), readMode);
-                    await foreach (EventObject source in EventLogEngine.ReadBatchAsync(query)) {
+                        path, savedEventReader, savedEventDiagnosticHandler, filter, ProbeLimit(max, remaining), readMode,
+                        // Typed fields need the complete event.
+                        detectionProjection == null ? input.RuleFilter : null);
+                    // Nothing else runs meanwhile, so a queue between reading and checking only adds work.
+                    foreach (EventObject source in EventLogBatchEngine.Read(query)) {
                         if (max > 0 && input.Count >= max) {
                             sourceFailures.Enqueue(
                                 $"The generic source result limit of {max} observations was reached while reading file '{Path.GetFullPath(path)}'; later matching events were not evaluated.");
