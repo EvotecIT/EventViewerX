@@ -30,7 +30,8 @@
     <!-- Commands are short-lived, so the runtime spends more on collecting profiles than it gets back from them. -->
     <TieredPGO>false</TieredPGO>
     <!-- Archives are built for one platform, so they can ship precompiled code. The .NET tool package runs everywhere. -->
-    <PublishReadyToRun Condition="'$(RuntimeIdentifier)' != ''">true</PublishReadyToRun>
+    <!-- A restore for one platform sets RuntimeIdentifiers and has to download the compiler already. -->
+    <PublishReadyToRun Condition="'$(RuntimeIdentifier)$(RuntimeIdentifiers)' != ''">true</PublishReadyToRun>
     <!-- One image for everything would include the framework and all packages again. -->
     <PublishReadyToRunComposite>false</PublishReadyToRunComposite>
   </PropertyGroup>
