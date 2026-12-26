@@ -191,7 +191,7 @@ events are evaluated. Traces and reports list every evaluated event, so they kee
 Kept events now hold their XML as UTF-8 and drop their parsed fields after evaluation,
 which lowered the same run from 136 MB to 117 MB. Much of the rest is memory that .NET uses
 before it collects garbage. Setting the environment variable `DOTNET_GCgen0size=0x400000`
-lowers it to about 95 MB. No setting in `evx.runtimeconfig.json` had this effect.
+lowers it to about 95 MB. The garbage collector settings tried in `evx.runtimeconfig.json` did not.
 
 The portability tests compare every element, attribute, and value of the retained
 fixtures with the XML that Windows returns. They also cover damaged headers,
