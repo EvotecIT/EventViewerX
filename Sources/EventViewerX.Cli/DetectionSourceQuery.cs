@@ -55,11 +55,13 @@ internal static class DetectionSourceQuery {
         Action<SavedEventReadDiagnostic>? diagnosticHandler,
         EventFilter filter,
         long maximumEvents,
-        EventReadMode readMode) =>
+        EventReadMode readMode,
+        SavedEventRuleFilter? ruleFilter = null) =>
         CreateBatch(EventLogBatchQuery.ForFiles(
             EventFilterPartitioner.Partition(filter).Select(partition => new EventLogFileQuery(path) {
                 XPath = EventFilterCompiler.BuildXPath(partition),
                 SavedEventReader = savedEventReader,
+                RuleFilter = ruleFilter,
                 SavedEventDiagnosticHandler = diagnosticHandler,
                 Oldest = true,
                 ReadMode = readMode

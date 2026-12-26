@@ -59,6 +59,7 @@ internal static class EventLogQuerySnapshot {
             XPath = source.XPath,
             Oldest = source.Oldest,
             ReadMode = source.ReadMode,
+            RuleFilter = source.RuleFilter,
             SavedEventReader = source.SavedEventReader,
             SavedEventDiagnosticHandler = source.SavedEventDiagnosticHandler,
             MessageCulture = CopyCulture(source.MessageCulture),

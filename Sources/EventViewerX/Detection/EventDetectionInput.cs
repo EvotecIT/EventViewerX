@@ -9,7 +9,8 @@ internal sealed class EventDetectionInput {
     private readonly EventDetectionEngineOptions _options;
     private readonly bool _keepAll;
     private readonly List<EventObservation> _kept = new();
-    private readonly HashSet<EventDetectionPlan.CompiledRule> _failedRules = new();
+    // A reader can check events on several threads.
+    private readonly ConcurrentDictionary<EventDetectionPlan.CompiledRule, bool> _failedRules = new();
     private readonly DistinctNames _typeNames = new();
     private readonly DistinctNames _sourceLogs = new();
     private readonly DistinctNames _providerNames = new();
@@ -23,6 +24,14 @@ internal sealed class EventDetectionInput {
         _keepAll = keepAll;
     }
 
+    /// <summary>
+    /// Gets the filter with which a reader can already drop the data of events that no rule can use, or null when
+    /// every event is kept. Such events still have to be added, because they are counted.
+    /// </summary>
+    internal SavedEventRuleFilter? RuleFilter => _keepAll
+        ? null
+        : (source, data) => CanUse(EventObservation.CreateDeferred(source, data));
+
     /// <summary>Gets the number of events added, including those that were not kept.</summary>
     internal long Count { get; private set; }
 
@@ -31,8 +40,12 @@ internal sealed class EventDetectionInput {
     internal IReadOnlyList<string> SourceLogs => _sourceLogs.Values;
     internal IReadOnlyList<string> ProviderNames => _providerNames.Values;
 
+    /// <summary>Adds an event, which must not change until the evaluation is finished.</summary>
     internal void Add(EventObject source, EventTypeRecord? typedRecord) {
-        EventObservation observation = EventObservation.Create(source, typedRecord);
+        // Most events match no rule, so their fields and identity are created only when something reads them.
+        EventObservation observation = typedRecord == null
+            ? EventObservation.CreateDeferred(source)
+            : EventObservation.Create(source, typedRecord);
         Count++;
         _typeNames.Add(observation.TypeName);
         _sourceLogs.Add(observation.SourceLog);
@@ -41,7 +54,7 @@ internal sealed class EventDetectionInput {
         if (_options.MaximumObservations > 0 && Count - 1 > _options.MaximumObservations) {
             return;
         }
-        bool keep = _keepAll || _plan.CanUse(observation, _options.MaximumCandidateRules, _failedRules);
+        bool keep = _keepAll || (source.IsUsedByRule ?? CanUse(observation));
         if (keep) {
             _kept.Add(observation);
         }
@@ -52,6 +65,9 @@ internal sealed class EventDetectionInput {
             _isLastKept = keep;
         }
     }
+
+    private bool CanUse(EventObservation observation) =>
+        _plan.CanUse(observation, _options.MaximumCandidateRules, _failedRules);
 
     internal EventDetectionExecutionResult Evaluate(EventDetectionCoverage coverage) {
         if (_options.MaximumObservations > 0 && Count > _options.MaximumObservations && !_isLastKept) {

@@ -7,7 +7,8 @@ namespace EventViewerX.Portability.Tests;
 /// <summary>Reads EVTX bytes through the public reader, which accepts file paths only.</summary>
 internal static class TemporaryEvtx {
     /// <summary>
-    /// Returns the records and checks that writing their XML directly gives the same text, diagnostics and error.
+    /// Returns the records and checks that writing their XML directly gives the same text, diagnostics and error,
+    /// and that rules see the same fields before an event is created.
     /// </summary>
     internal static SavedEventRecord[] Read(
         byte[] bytes,
@@ -31,6 +32,7 @@ internal static class TemporaryEvtx {
             });
             if (!cancellationToken.IsCancellationRequested) {
                 AssertSameXml(query, records, diagnostics, error, cancellationToken);
+                RuleFilterCheck.AssertSameEvents(path, xpath);
             }
             if (error != null) {
                 System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(error).Throw();

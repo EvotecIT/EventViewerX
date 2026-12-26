@@ -160,7 +160,12 @@ took 469 ms and 59 MB with Native AOT and 1,156 ms and 81 MB with .NET 10, on on
 - **Start-up:** starting the process takes 16 ms with Native AOT and 31 ms with .NET 10.
 - **Compiling:** .NET compiles the reader in every new process. Later exports in the same
   process take about 150 ms, not counting the output file. A program that runs one short
-  export can set `<TieredPGO>false</TieredPGO>`, which reduced 859 ms to 531 ms.
+  export can set `<TieredPGO>false</TieredPGO>`, which reduced 859 ms to 531 ms. Setting
+  `<TieredCompilation>false</TieredCompilation>` instead halved the processor cycles of a
+  single export. It suits only programs that run one long job, because start-up gets slower.
+- **Native build options:** `<IlcInstructionSet>x86-64-v3</IlcInstructionSet>` with
+  `<OptimizationPreference>Speed</OptimizationPreference>` needed a quarter fewer cycles.
+  The program then needs a processor with AVX2.
 
 Finding events with three Sigma rules that all three programs accept (event ID, a list
 of names, a prefix with an exclusion). All three found the same 8,440 matches:
@@ -173,7 +178,12 @@ of names, a prefix with an exclusion). All three found the same 8,440 matches:
 | The same command before it dropped unused events | 9,734 ms | 566 MB |
 
 `evx detect` checks each event while it reads and keeps only those that a rule can use.
-It still needs more processor time and memory than the other two. It keeps the matching
+Since these runs, rules also check an event before its XML and `Data` are created. On the
+same file, with both versions measured in turn on a busy machine, the median of nine runs
+went from 3,484 ms and 210 MB to 1,734 ms and 144 MB, with byte-identical findings. The
+other programs were not measured again, so don't compare these values with the table.
+
+`evx detect` still needs more memory than the other two. It keeps the matching
 events until every file is read, because rules that combine events need them in time
 order, and each finding carries its evidence. `--maximum-observations` limits how many
 events are evaluated. Traces and reports list every evaluated event, so they keep all of those.
