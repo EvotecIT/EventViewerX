@@ -29,6 +29,10 @@
     <InvariantGlobalization>false</InvariantGlobalization>
     <!-- Commands are short-lived, so the runtime spends more on collecting profiles than it gets back from them. -->
     <TieredPGO>false</TieredPGO>
+    <!-- Archives are built for one platform, so they can ship precompiled code. The .NET tool package runs everywhere. -->
+    <PublishReadyToRun Condition="'$(RuntimeIdentifier)' != ''">true</PublishReadyToRun>
+    <!-- One image for everything would include the framework and all packages again. -->
+    <PublishReadyToRunComposite>false</PublishReadyToRunComposite>
   </PropertyGroup>
   <ItemGroup>
     <None Include="..\..\README.md" Pack="true" PackagePath="" />
@@ -44,4 +48,17 @@
     <ProjectReference Include="..\EventViewerX.Evtx\EventViewerX.Evtx.csproj" />
     <PackageReference Include="Mailozaurr" Version="3.1.6" />
   </ItemGroup>
+  <!--
+    Precompiled code more than doubles an assembly. Only packages that most commands load are worth it, so the
+    others, mainly for reports and mail, are still compiled when they are used.
+  -->
+  <ItemGroup>
+    <PrecompiledPackageAssembly Include="OfficeIMO.Yaml.dll;System.Text.Json.dll" />
+  </ItemGroup>
+  <Target Name="ExcludePackagesFromReadyToRun" BeforeTargets="_PrepareForReadyToRunCompilation" Condition="'$(PublishReadyToRun)' == 'true'">
+    <ItemGroup>
+      <PublishReadyToRunExclude Include="@(RuntimeCopyLocalItems->'%(Filename)%(Extension)')" />
+      <PublishReadyToRunExclude Remove="@(PrecompiledPackageAssembly)" />
+    </ItemGroup>
+  </Target>
 </Project>
