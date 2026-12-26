@@ -13,7 +13,8 @@ internal static class DetectionSourceQuery {
         string? machineName,
         bool isCollector,
         EventFilter filter,
-        long maximumEvents) {
+        long maximumEvents,
+        EventReadMode readMode) {
 
         if (isCollector || string.Equals(
                 logName, ForwardedEventsQuerySafety.ChannelName, StringComparison.OrdinalIgnoreCase)) {
@@ -24,7 +25,7 @@ internal static class DetectionSourceQuery {
                 filter,
                 new EventLogQueryOptions {
                     Oldest = true,
-                    ReadMode = EventReadMode.StructuredDataAndMessage,
+                    ReadMode = readMode,
                     MaxEvents = maximumEvents
                 });
             if (!isCollector) {
@@ -43,7 +44,7 @@ internal static class DetectionSourceQuery {
                 MachineName = machineName,
                 XPath = EventFilterCompiler.BuildXPath(partition),
                 Oldest = true,
-                ReadMode = EventReadMode.StructuredDataAndMessage
+                ReadMode = readMode
             })), maximumEvents);
     }
 
@@ -53,14 +54,15 @@ internal static class DetectionSourceQuery {
         ISavedEventReader? savedEventReader,
         Action<SavedEventReadDiagnostic>? diagnosticHandler,
         EventFilter filter,
-        long maximumEvents) =>
+        long maximumEvents,
+        EventReadMode readMode) =>
         CreateBatch(EventLogBatchQuery.ForFiles(
             EventFilterPartitioner.Partition(filter).Select(partition => new EventLogFileQuery(path) {
                 XPath = EventFilterCompiler.BuildXPath(partition),
                 SavedEventReader = savedEventReader,
                 SavedEventDiagnosticHandler = diagnosticHandler,
                 Oldest = true,
-                ReadMode = EventReadMode.StructuredDataAndMessage
+                ReadMode = readMode
             })), maximumEvents);
 
     private static EventLogBatchQuery CreateBatch(EventLogBatchQuery batch, long maximumEvents) {

@@ -3,6 +3,54 @@ using Xunit;
 namespace EventViewerX.Tests;
 
 public sealed partial class TestEventDetection {
+    [Fact]
+    public void PlanAsksForTheMessageTextOnlyWhenARuleReadsIt() {
+        EventPredicate user = EventPredicate.Compare("User", EventPredicateOperator.Equal, "a");
+        EventPredicate message = EventPredicate.Not(EventPredicate.AnyOf(
+            user, EventPredicate.Compare("message", EventPredicateOperator.Contains, "b")));
+        EventDetectionRuleDefinition Rule(Action<EventDetectionRuleDefinition>? change = null) {
+            var rule = new EventDetectionRuleDefinition {
+                RuleId = "TEST-MESSAGE", Version = "1.0.0", Title = "Test", EventIds = new[] { 1 }, Predicate = user
+            };
+            change?.Invoke(rule);
+            return rule;
+        }
+        EventReadMode Mode(EventDetectionRuleDefinition rule, EventDetectionTuning? tuning = null) =>
+            EventDetectionPlan.Compile(new[] { new EventDetectionRule(rule) }, tuning).ReadMode;
+        void Count(EventDetectionRuleDefinition rule) {
+            rule.Threshold = 2;
+            rule.Window = TimeSpan.FromMinutes(5);
+        }
+
+        Assert.Equal(EventReadMode.StructuredData, Mode(Rule()));
+        Assert.Equal(EventReadMode.StructuredDataAndMessage, Mode(Rule(rule => rule.Predicate = message)));
+        Assert.Equal(EventReadMode.StructuredDataAndMessage, Mode(Rule(rule => {
+            rule.EventIds = Array.Empty<int>();
+            rule.EventTypes = new[] { EventType.ADUserLogon };
+        })));
+        Assert.Equal(EventReadMode.StructuredDataAndMessage, Mode(Rule(rule => {
+            Count(rule);
+            rule.Kind = EventDetectionRuleKind.Threshold;
+            rule.GroupBy = "Message";
+        })));
+        Assert.Equal(EventReadMode.StructuredDataAndMessage, Mode(Rule(rule => {
+            Count(rule);
+            rule.Kind = EventDetectionRuleKind.DistinctValue;
+            rule.GroupBy = "User";
+            rule.DistinctBy = "Message";
+        })));
+        Assert.Equal(EventReadMode.StructuredDataAndMessage, Mode(Rule(rule => {
+            rule.Kind = EventDetectionRuleKind.Temporal;
+            rule.Window = TimeSpan.FromMinutes(5);
+            rule.Steps = new[] {
+                new EventDetectionStepDefinition { Name = "one", EventIds = new[] { 1 } },
+                new EventDetectionStepDefinition { Name = "two", EventIds = new[] { 1 }, Predicate = message }
+            };
+        })));
+        Assert.Equal(EventReadMode.StructuredDataAndMessage, Mode(Rule(), new EventDetectionTuning(
+            suppressions: new[] { new EventDetectionSuppression("TEST-MESSAGE", message, reason: "test") })));
+    }
+
     [Theory]
     [InlineData(0, 10_000)]
     [InlineData(400, 10_000)]

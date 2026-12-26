@@ -41,6 +41,9 @@ public sealed partial class EventDetectionPlan {
                 rule.Definition.Steps.SelectMany(static step => step.EventTypes)))
             .Distinct()
             .ToArray());
+        ReadMode = RequiredEventTypes.Count > 0 || rules.Any(static rule => rule.ReadsMessage)
+            ? EventReadMode.StructuredDataAndMessage
+            : EventReadMode.StructuredData;
         PlanHash = ComputePlanHash(rules);
     }
 
@@ -49,6 +52,12 @@ public sealed partial class EventDetectionPlan {
 
     /// <summary>Typed projections required to evaluate this plan.</summary>
     public IReadOnlyList<EventType> RequiredEventTypes { get; }
+
+    /// <summary>
+    /// Least data the rules need from each event. Windows formats the message text of every event separately, which takes
+    /// most of the time of a remote read, so it is requested only when a rule or suppression reads it or uses an event type.
+    /// </summary>
+    public EventReadMode ReadMode { get; }
 
     /// <summary>SHA-256 identity of the effective tuned rules and suppressions in evaluation order.</summary>
     public string PlanHash { get; }
@@ -307,6 +316,18 @@ public sealed partial class EventDetectionPlan {
         internal HashSet<string> IndexEventTypeNames { get; }
         internal HashSet<string> IndexChannels { get; }
         internal HashSet<string> IndexProviders { get; }
+        internal bool ReadsMessage =>
+            IsMessage(Definition.GroupBy) || IsMessage(Definition.DistinctBy) ||
+            new[] { Definition.Predicate }
+                .Concat(Definition.Steps.Select(static step => step.Predicate))
+                .Concat(SuppressionDefinitions.Select(static suppression => suppression.Predicate))
+                .Any(static predicate => predicate?.ReadsField(MessageField) == true);
+
+        private const string MessageField = "Message";
+
+        private static bool IsMessage(string? field) =>
+            string.Equals(field, MessageField, StringComparison.OrdinalIgnoreCase);
+
         internal bool MayMatchSelectors(EventObservation observation) =>
             (IndexEventIds.Count == 0 || IndexEventIds.Contains(observation.EventId)) &&
             (IndexEventTypeNames.Count == 0 || IndexEventTypeNames.Contains(observation.TypeName)) &&

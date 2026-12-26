@@ -23,7 +23,7 @@ public sealed class TestDetectionSourceQuery {
             .Where(source => eventIds.Contains(source.Id)).Select(static source => source.RecordId);
 
         long?[] actual = EventLogBatchEngine.Read(DetectionSourceQuery.ForFile(
-                path, reader, diagnosticHandler: null, new EventFilter { EventIds = eventIds }, maximumEvents))
+                path, reader, diagnosticHandler: null, new EventFilter { EventIds = eventIds }, maximumEvents, EventReadMode.StructuredData))
             .Select(static source => source.RecordId).ToArray();
 
         Assert.Equal(maximumEvents == 0 ? expected : expected.Take(maximumEvents), actual);
@@ -33,7 +33,7 @@ public sealed class TestDetectionSourceQuery {
     [Fact]
     public void LargeFilterForALogIsOneQueryWithValidFilters() {
         EventLogBatchQuery query = DetectionSourceQuery.ForLog("Application", machineName: null, isCollector: false,
-            new EventFilter { EventIds = Enumerable.Range(1, 87).ToArray() }, maximumEvents: 5);
+            new EventFilter { EventIds = Enumerable.Range(1, 87).ToArray() }, maximumEvents: 5, EventReadMode.StructuredData);
 
         Assert.Equal(5, query.MaxEvents);
         Assert.True(EventLogBatchEngine.Read(query).Count() <= 5);
@@ -47,7 +47,7 @@ public sealed class TestDetectionSourceQuery {
     [InlineData("System", 4624, false)]
     public void CollectorReturnsMatchingEventsOfTheRequestedLog(string originalLogName, int eventId, bool isMatch) {
         EventLogBatchQuery query = DetectionSourceQuery.ForLog("Security", machineName: null, isCollector: true,
-            new EventFilter { EventIds = [4624, .. Enumerable.Range(1, 30)] }, maximumEvents: 0);
+            new EventFilter { EventIds = [4624, .. Enumerable.Range(1, 30)] }, maximumEvents: 0, EventReadMode.StructuredData);
 
         EventLogChannelQuery channel = Assert.Single(query.ChannelQueries);
         Assert.Equal("ForwardedEvents", channel.LogName);
