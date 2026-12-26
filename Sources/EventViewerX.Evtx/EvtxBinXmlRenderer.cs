@@ -10,6 +10,7 @@ internal sealed class EvtxBinXmlRenderer {
     private readonly EvtxBinXmlParser _parser = new();
     private readonly EvtxTextBuffer _output = new();
     private readonly EvtxEventProjector _projector;
+    private readonly EvtxRenderPlanBuilder _plans = new();
     private List<EvtxBinXmlTemplateInstance> _fragments = new();
     private int _valueBytes;
     private long _chunkIndex = -1;
@@ -56,7 +57,7 @@ internal sealed class EvtxBinXmlRenderer {
             return false;
         }
         // The complete event counts these tokens again.
-        int tokens = _parser.Tokens;
+        int tokens = _parser.TokensWithoutDefinitions;
         int root = _projector.BeginElement(record.Root.Name);
         int parent = _projector.BeginElement(system.Name);
         foreach (EvtxBinXmlAttribute attribute in system.Attributes) {
@@ -72,7 +73,7 @@ internal sealed class EvtxBinXmlRenderer {
         }
         _projector.EndElement(parent);
         _projector.EndElement(root);
-        _parser.Tokens = tokens;
+        _parser.TokensWithoutDefinitions = tokens;
         return _projector.IsReadable;
     }
 
@@ -93,7 +94,9 @@ internal sealed class EvtxBinXmlRenderer {
         _valueBytes = 0;
         // The event itself always stays, even if an optional slot next to System is null.
         EvtxBinXmlTemplateInstance record = _fragments[0];
-        RenderElement(record.Root, record.Values, 0, -1, default);
+        if (!_projector.ReadsOnlySystem || !TryRenderPlan(record)) {
+            RenderElement(record.Root, record.Values, 0, -1, default);
+        }
         _chunkCharacters += _output.Length;
         if (_chunkCharacters > MaximumChunkCharacters) {
             throw new InvalidDataException("The rendered records of one EVTX chunk exceed their character bound.");
@@ -102,6 +105,100 @@ internal sealed class EvtxBinXmlRenderer {
 
     private void RenderFragment(in EvtxBinXmlTemplateInstance fragment, int depth) =>
         RenderElement(fragment.Root, fragment.Values, depth);
+
+    /// <summary>
+    /// Writes the event from the plan of its template. Returns false, with nothing written, when a value needs the
+    /// general way. That includes damaged ones, so that they are always reported in the same way.
+    /// </summary>
+    private bool TryRenderPlan(in EvtxBinXmlTemplateInstance record) {
+        if (record.Root.GetPlan(_plans, isEvent: true) is not { } plan) {
+            return false;
+        }
+        int tokens = _parser.TokensWithoutDefinitions;
+        _projector.Stop();
+        bool isWritten = false;
+        try {
+            isWritten = TryRun(plan, record.Values, 0) && _projector.HasEventId;
+        } catch (Exception exception) when (exception is EvtxDamagedDataException or InvalidDataException) {
+            // The general way finds the same problem again.
+        }
+        if (!isWritten) {
+            _output.Clear();
+            _projector.Clear();
+            _parser.TokensWithoutDefinitions = tokens;
+            _valueBytes = 0;
+        }
+        return isWritten;
+    }
+
+    private bool TryRun(EvtxRenderPlan plan, EvtxBinXmlValue[] values, int depth) {
+        if (depth + plan.Depth >= EvtxBinXmlParser.MaximumDepth) {
+            return false;
+        }
+        _parser.CountTokens(plan.Tokens);
+        EvtxRenderStep[] steps = plan.Steps;
+        int eventIdStart = -1;
+        for (int index = 0; index < steps.Length; index++) {
+            ref readonly EvtxRenderStep step = ref steps[index];
+            switch (step.Kind) {
+                case EvtxRenderStepKind.Text:
+                    _output.Append(step.Text!);
+                    break;
+                case EvtxRenderStepKind.ContentValue:
+                case EvtxRenderStepKind.AttributeValue:
+                    EvtxBinXmlValue value = GetValue(values, step.Slot);
+                    if (value.Type >= EvtxValueType.BinXml) {
+                        if (step.Kind != EvtxRenderStepKind.ContentValue || value.Type != EvtxValueType.BinXml ||
+                            eventIdStart >= 0) {
+                            return false;
+                        }
+                        CountValueBytes(value.Length);
+                        if (!TryRunFragments(value, depth + step.Depth + 1)) {
+                            return false;
+                        }
+                        break;
+                    }
+                    CountValueBytes(value.Length);
+                    EvtxValueFormatter.Append(_output, _parser.Chunk, value.Offset, value.Length, value.Type,
+                        step.Kind == EvtxRenderStepKind.AttributeValue);
+                    CheckOutputLength();
+                    break;
+                case EvtxRenderStepKind.SkipIfNull:
+                    if (GetValue(values, step.Slot).IsNull) {
+                        _parser.CountTokens(-step.SkippedTokens);
+                        index = step.Target - 1;
+                    }
+                    break;
+                case EvtxRenderStepKind.SkipIfDependencyNull:
+                    if (step.Slot < values.Length && values[step.Slot].IsNull) {
+                        _parser.CountTokens(-step.SkippedTokens);
+                        index = step.Target - 1;
+                    }
+                    break;
+                case EvtxRenderStepKind.BeginEventId:
+                    eventIdStart = _output.Length;
+                    break;
+                case EvtxRenderStepKind.EndEventId:
+                    _projector.SetEventId(eventIdStart, _output.Length - eventIdStart);
+                    eventIdStart = -1;
+                    break;
+            }
+        }
+        CheckOutputLength();
+        return true;
+    }
+
+    private bool TryRunFragments(in EvtxBinXmlValue nested, int depth) {
+        foreach (EvtxBinXmlTemplateInstance fragment in
+                 _parser.ReadFragments(nested.Offset, nested.Offset + nested.Length)) {
+            if (fragment.Root.GetPlan(_plans, isEvent: false) is not { } plan) {
+                RenderFragment(fragment, depth);
+            } else if (!TryRun(plan, fragment.Values, depth)) {
+                return false;
+            }
+        }
+        return true;
+    }
 
     private void RenderElement(EvtxBinXmlElement element, EvtxBinXmlValue[] values, int depth) {
         if (element.OnlySlot >= 0) {

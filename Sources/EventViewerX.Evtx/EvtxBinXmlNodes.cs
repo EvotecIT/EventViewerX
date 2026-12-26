@@ -60,6 +60,10 @@ internal sealed class EvtxBinXmlElement {
     internal const int NoDependency = 0xFFFF;
     private const int MaximumFixedStartLength = 1024;
     private const int MaximumComparedAttributes = 32;
+    private const int UsesBeforePlan = 2;
+    private EvtxRenderPlan? _plan;
+    private bool _isEventPlan;
+    private int _uses;
 
     internal EvtxBinXmlElement(string name, int dependency) {
         Name = name;
@@ -89,6 +93,18 @@ internal sealed class EvtxBinXmlElement {
     internal EvtxBinXmlNode[] Nodes { get; private set; } = Array.Empty<EvtxBinXmlNode>();
     /// <summary>Gets the tokens that <see cref="FixedStart"/> stands for.</summary>
     internal int FixedStartTokens { get; private set; }
+
+    /// <summary>
+    /// Gets the plan for writing this element, or null when the general way has to be used. Creating a plan takes
+    /// longer than writing the element once, so the first records do without.
+    /// </summary>
+    internal EvtxRenderPlan? GetPlan(EvtxRenderPlanBuilder builder, bool isEvent) {
+        if (_plan == null && _uses <= UsesBeforePlan && ++_uses > UsesBeforePlan) {
+            _isEventPlan = isEvent;
+            _plan = builder.TryCreate(this, isEvent);
+        }
+        return _isEventPlan == isEvent ? _plan : null;
+    }
 
     /// <summary>Records what stays the same in every record that uses this element.</summary>
     internal void Seal() {
