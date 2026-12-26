@@ -41,6 +41,48 @@ public sealed class TestEvtxRenderPlan {
     }
 
     [Fact]
+    public void ATemplateFirstUsedByARejectedPlanStillCountsTowardsTheLimit() {
+        var file = new SyntheticEvtx();
+        uint template = 0;
+        for (int number = 0; number < 3; number++) {
+            file.AddRecord(record => {
+                record.Fragment();
+                if (template == 0) {
+                    template = record.Position + 10;
+                    record.TemplateInstance(definition => definition.Event(data => data.Element("Data", content => {
+                        for (int index = 0; index < 99; index++) {
+                            content.Substitution(0, 0x21);
+                        }
+                        for (int index = 0; index < 100; index++) {
+                            content.Element("P");
+                        }
+                    })), ((byte)0x04, new byte[] { 7 }));
+                    return;
+                }
+                record.TemplateReference(template);
+                if (number == 1) {
+                    record.Values(((byte)0x04, new byte[] { 7 }));
+                    return;
+                }
+                // The repeated value stays just below the limit unless its definition is counted.
+                record.U32(1);
+                uint specification = record.Position;
+                record.U32(0);
+                uint start = record.Position;
+                record.Fragment().TemplateInstance(definition => definition.Element("Inner", inner => {
+                    for (int index = 0; index < 500; index++) {
+                        inner.Element("V");
+                    }
+                })).U8(0);
+                record.Patch(specification, (record.Position - start) | 0x21u << 16);
+            });
+        }
+
+        InvalidDataException error = Assert.Throws<InvalidDataException>(() => TemporaryEvtx.Read(file.ToArray()));
+        Assert.Contains("tokens", error.ToString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void AnArrayInAnOmittedAttributeStillRepeatsItsElement() {
         var file = new SyntheticEvtx();
         uint template = 0;

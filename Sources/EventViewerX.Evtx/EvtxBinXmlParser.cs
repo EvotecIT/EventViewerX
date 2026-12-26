@@ -25,6 +25,7 @@ internal sealed class EvtxBinXmlParser {
     private int _position;
     private int _end;
     private int _tokens;
+    private int _definitionTokens;
 
     internal byte[] Chunk => _chunk;
 
@@ -36,7 +37,7 @@ internal sealed class EvtxBinXmlParser {
         }
         _chunk = record.Chunk;
         _chunkLength = record.ChunkLength;
-        _tokens = 0;
+        _tokens = _definitionTokens = 0;
         _recordValuesUsed = false;
     }
 
@@ -80,10 +81,13 @@ internal sealed class EvtxBinXmlParser {
         return fragments;
     }
 
-    /// <summary>Gets or sets the tokens counted for this record. A partial rendering restores the earlier count.</summary>
-    internal int Tokens {
-        get => _tokens;
-        set => _tokens = value;
+    /// <summary>
+    /// Gets or sets the tokens of this record apart from template definitions. Definitions stay cached when a record
+    /// is written again from the start, so their tokens have to stay counted.
+    /// </summary>
+    internal int TokensWithoutDefinitions {
+        get => _tokens - _definitionTokens;
+        set => _tokens = value + _definitionTokens;
     }
 
     internal void CountToken(int depth) {
@@ -166,6 +170,8 @@ internal sealed class EvtxBinXmlParser {
 
         int savedPosition = _position;
         int savedEnd = _end;
+        int savedTokens = _tokens;
+        int savedDefinitionTokens = _definitionTokens;
         try {
             _position = start;
             _end = start + (int)length;
@@ -176,6 +182,8 @@ internal sealed class EvtxBinXmlParser {
                 ReadElement(0, isTemplate: true),
                 TemplateHeaderSize + (int)length);
             _templates.Add(offset, definition);
+            // This includes the definitions inside this one, which were counted before.
+            _definitionTokens = savedDefinitionTokens + _tokens - savedTokens;
             return definition;
         } finally {
             _position = savedPosition;

@@ -57,7 +57,7 @@ internal sealed class EvtxBinXmlRenderer {
             return false;
         }
         // The complete event counts these tokens again.
-        int tokens = _parser.Tokens;
+        int tokens = _parser.TokensWithoutDefinitions;
         int root = _projector.BeginElement(record.Root.Name);
         int parent = _projector.BeginElement(system.Name);
         foreach (EvtxBinXmlAttribute attribute in system.Attributes) {
@@ -73,7 +73,7 @@ internal sealed class EvtxBinXmlRenderer {
         }
         _projector.EndElement(parent);
         _projector.EndElement(root);
-        _parser.Tokens = tokens;
+        _parser.TokensWithoutDefinitions = tokens;
         return _projector.IsReadable;
     }
 
@@ -114,7 +114,7 @@ internal sealed class EvtxBinXmlRenderer {
         if (record.Root.GetPlan(_plans, isEvent: true) is not { } plan) {
             return false;
         }
-        int tokens = _parser.Tokens;
+        int tokens = _parser.TokensWithoutDefinitions;
         _projector.Stop();
         bool isWritten = false;
         try {
@@ -125,7 +125,7 @@ internal sealed class EvtxBinXmlRenderer {
         if (!isWritten) {
             _output.Clear();
             _projector.Clear();
-            _parser.Tokens = tokens;
+            _parser.TokensWithoutDefinitions = tokens;
             _valueBytes = 0;
         }
         return isWritten;
