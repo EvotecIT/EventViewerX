@@ -280,6 +280,33 @@ public static partial class EventDetectionEngine {
             options.Coverage ?? EventDetectionCoverage.Unknown());
     }
 
+    /// <summary>
+    /// Evaluates like <see cref="EvaluateKept"/>, but returns each finding when it is made and lets go of the events
+    /// that no rule needs any more. This empties <paramref name="kept"/>.
+    /// </summary>
+    internal static IEnumerable<EventDetectionFinding> StreamKept(
+        List<EventObservation> kept,
+        long unusedObservations,
+        EventDetectionPlan plan,
+        EventDetectionEngineOptions options) {
+
+        EventObservation?[] ordered = kept.ToArray();
+        kept.Clear();
+        kept.Capacity = 0;
+        Array.Sort(ordered, CompareObservations);
+        return StreamCore(Take(ordered), plan, options, default, unusedObservations);
+
+        static IEnumerable<EventObservation> Take(EventObservation?[] observations) {
+            for (int index = 0; index < observations.Length; index++) {
+                EventObservation observation = observations[index]!;
+                observations[index] = null;
+                yield return observation;
+                // A rule that combines events can still hold it.
+                observation.Compact();
+            }
+        }
+    }
+
     /// <summary>Drops the fields of each event after its evaluation. A rule that needs them later reads them again.</summary>
     private static IEnumerable<EventObservation> ReadCompact(EventObservation[] observations) {
         foreach (EventObservation observation in observations) {

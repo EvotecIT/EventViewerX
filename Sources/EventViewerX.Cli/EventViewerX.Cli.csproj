@@ -36,6 +36,13 @@
     <PublishReadyToRunComposite>false</PublishReadyToRunComposite>
   </PropertyGroup>
   <ItemGroup>
+    <!--
+      .NET takes this limit from the processor cache otherwise, so on a large processor it collects late and a command
+      that reads many events needs far more memory. This is the limit that it uses on a small one.
+    -->
+    <RuntimeHostConfigurationOption Include="System.GC.Gen0MaxBudget" Value="6291456" />
+  </ItemGroup>
+  <ItemGroup>
     <None Include="..\..\README.md" Pack="true" PackagePath="" />
     <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
       <_Parameter1>EventViewerX.Tests</_Parameter1>
