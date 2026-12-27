@@ -43,7 +43,8 @@ public static partial class EventDetectionEngine {
             EvictExpiredStates(observation.EventTimeUtc);
 
             List<EventDetectionFinding> findings = _findings;
-            EventDetectionPlan.CompiledRule[] candidates = _plan.GetCandidates(observation);
+            bool isSettled = observation.SettledMatches != null;
+            EventDetectionPlan.CompiledRule[] candidates = observation.SettledMatches ?? _plan.GetCandidates(observation);
             if (candidates.Length > _options.MaximumCandidateRules) {
                 findings.Add(CreateIncomplete(
                     observation,
@@ -57,7 +58,7 @@ public static partial class EventDetectionEngine {
                     continue;
                 }
                 try {
-                    if (!rule.Matches(observation) || rule.IsSuppressed(observation)) {
+                    if (!isSettled && (!rule.Matches(observation) || rule.IsSuppressed(observation))) {
                         continue;
                     }
                     switch (rule.Definition.Kind) {

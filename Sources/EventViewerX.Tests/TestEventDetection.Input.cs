@@ -69,6 +69,7 @@ public sealed partial class TestEventDetection {
         var options = new EventDetectionEngineOptions(
             maximumObservations, maximumGroups: 6, maximumCandidateRules: maximumCandidateRules);
         var input = new EventDetectionInput(plan, options, keepAll: false);
+        var findingsOnly = new EventDetectionInput(plan, options, keepAll: false, findingsOnly: true);
         var all = new List<EventObservation>();
         var random = new Random(17);
         for (int index = 0; index < 400; index++) {
@@ -84,6 +85,7 @@ public sealed partial class TestEventDetection {
             source.Data["TaskId"] = random.Next(0, 9).ToString();
             source.Data["User"] = random.Next(0, 4) == 0 ? "service" : "user" + random.Next(0, 3);
             input.Add(source, typedRecord: null);
+            findingsOnly.Add(source, typedRecord: null);
             all.Add(EventObservation.Create(source));
         }
 
@@ -94,6 +96,9 @@ public sealed partial class TestEventDetection {
         Assert.Equal(
             expected.Findings.Select(static finding => EventAnalysisJson.Serialize(finding)),
             actual.Findings.Select(static finding => EventAnalysisJson.Serialize(finding)));
+        Assert.Equal(
+            expected.Findings.Select(static finding => EventAnalysisJson.Serialize(finding)),
+            findingsOnly.Stream(coverage).Select(static finding => EventAnalysisJson.Serialize(finding)));
         Assert.Equal(expected.IsComplete, actual.IsComplete);
         Assert.Equal(400, input.Count);
         if (maximumCandidateRules == 10_000 && maximumObservations is 0 or >= 150) {
@@ -124,6 +129,49 @@ public sealed partial class TestEventDetection {
         Assert.Equal(2, input.KeptCount);
         Assert.Equal(EventDetectionFindingStatus.Error,
             Assert.Single(input.Evaluate(EventDetectionCoverage.Create()).Findings).Status);
+    }
+
+    [Fact]
+    public void FindingsOfARuleThatFailsLaterStopAtItsFirstErrorInTimeOrder() {
+        static EventDetectionRule Rule(string id, EventPredicate? predicate) => new(new EventDetectionRuleDefinition {
+            RuleId = id, Title = id, EventIds = new[] { 4624 }, Predicate = predicate
+        });
+        EventDetectionPlan plan = EventDetectionPlan.Compile(new[] {
+            Rule("always", predicate: null),
+            Rule("timeout", EventPredicate.Compare("Payload", EventPredicateOperator.MatchesRegex, "^(a+)+$"))
+        });
+        // The event that makes the rule fail is read last but is the second one in time.
+        (string Payload, int Second)[] events = { ("a", 1), ("a", 3), (new string('a', 30000) + "!", 2) };
+        var input = new EventDetectionInput(plan, new EventDetectionEngineOptions(), keepAll: false, findingsOnly: true);
+        foreach ((string payload, int second) in events) {
+            EventObject source = CreateEvent(4624, Utc(10, 0).AddSeconds(second), second, "Security", "Provider");
+            source.Data["Payload"] = payload;
+            input.Add(source, typedRecord: null);
+        }
+
+        Assert.Equal(
+            new[] { "always Matched", "timeout Matched", "always Matched", "timeout Error", "always Matched" },
+            input.Stream(EventDetectionCoverage.Create()).Select(static finding => $"{finding.RuleId} {finding.Status}"));
+    }
+
+    [Fact]
+    public void OnlyEventsThatACombiningRuleNeedsStayReadableForFindings() {
+        var input = new EventDetectionInput(
+            CreateMixedPlan(), new EventDetectionEngineOptions(), keepAll: false, findingsOnly: true);
+        for (int index = 0; index < 4; index++) {
+            // One event for rules that look at single events, and three that reach the threshold.
+            EventObject source = CreateEvent(index == 0 ? 7 : 3, Utc(10, 0).AddSeconds(index), index, "Tasks", "Provider");
+            source.Data["User"] = "user1";
+            input.Add(source, typedRecord: null);
+        }
+
+        EventDetectionFinding[] findings = input.Stream(EventDetectionCoverage.Create()).ToArray();
+        EventDetectionFinding single = Assert.Single(findings, static finding => finding.RuleId == "rule-released");
+        EventDetectionFinding threshold = Assert.Single(findings, static finding => finding.RuleId == "rule-threshold");
+
+        Assert.Throws<InvalidOperationException>(() => single.Evidence[0].SourceEvent);
+        Assert.All(threshold.Evidence, static item => Assert.Equal("user1", item.SourceEvent.Data["User"]));
+        Assert.Throws<InvalidOperationException>(() => input.Evaluate(EventDetectionCoverage.Create()));
     }
 
     [Theory]
@@ -291,6 +339,9 @@ public sealed partial class TestEventDetection {
                 rule.EventIds = new[] { 1 };
                 rule.Predicate = EventPredicate.Compare("User", EventPredicateOperator.Equal, "user1");
             }),
+            // No rule that combines events uses this ID, so these events are released at once when only findings are needed.
+            Rule("rule-released", EventDetectionRuleKind.Stateless, rule => rule.EventIds = new[] { 7 }),
+            Rule("rule-released-suppressed", EventDetectionRuleKind.Stateless, rule => rule.EventIds = new[] { 7 }),
             Rule("unmatched-1", EventDetectionRuleKind.Stateless, NeverMatches),
             Rule("unmatched-2", EventDetectionRuleKind.Stateless, NeverMatches),
             Rule("rule-suppressed", EventDetectionRuleKind.Stateless, rule => rule.EventIds = new[] { 2 }),
@@ -321,6 +372,9 @@ public sealed partial class TestEventDetection {
                 rule.GroupBy = "TaskId";
                 rule.CoverageScope = "server01/tasks/all";
             })
-        }, new EventDetectionTuning(suppressions: new[] { new EventDetectionSuppression("rule-suppressed", service) }));
+        }, new EventDetectionTuning(suppressions: new[] {
+            new EventDetectionSuppression("rule-suppressed", service),
+            new EventDetectionSuppression("rule-released-suppressed", service)
+        }));
     }
 }

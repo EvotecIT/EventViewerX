@@ -8,6 +8,7 @@ internal sealed class EventDetectionInput {
     private readonly EventDetectionPlan _plan;
     private readonly EventDetectionEngineOptions _options;
     private readonly bool _keepAll;
+    private readonly bool _findingsOnly;
     private readonly List<EventObservation> _kept = new();
     // A reader can check events on several threads.
     private readonly ConcurrentDictionary<EventDetectionPlan.CompiledRule, bool> _failedRules = new();
@@ -17,8 +18,21 @@ internal sealed class EventDetectionInput {
     private EventObservation? _last;
     private bool _isLastKept;
 
-    /// <summary>Creates the input. <paramref name="keepAll"/> also keeps the events that no rule matches, for reports.</summary>
-    internal EventDetectionInput(EventDetectionPlan plan, EventDetectionEngineOptions options, bool keepAll) {
+    /// <summary>
+    /// Creates the input. <paramref name="keepAll"/> also keeps the events that no rule matches, for reports.
+    /// <paramref name="findingsOnly"/> releases an event as soon as its findings are certain. Then only
+    /// <see cref="Stream"/> can be used, and the evidence of a finding has no event to read.
+    /// </summary>
+    internal EventDetectionInput(
+        EventDetectionPlan plan,
+        EventDetectionEngineOptions options,
+        bool keepAll,
+        bool findingsOnly = false) {
+
+        if (keepAll && findingsOnly) {
+            throw new ArgumentException("Events cannot be kept and released at the same time.", nameof(findingsOnly));
+        }
+        _findingsOnly = findingsOnly;
         _plan = plan;
         _options = options;
         _keepAll = keepAll;
@@ -57,7 +71,16 @@ internal sealed class EventDetectionInput {
         bool keep = _keepAll || (source.IsUsedByRule ?? CanUse(observation));
         if (keep) {
             _kept.Add(observation);
-            observation.Compact();
+            // Another record can use the event of a typed one, and reordering counts the size of its fields.
+            EventDetectionPlan.CompiledRule[]? matches =
+                _findingsOnly && typedRecord == null && _options.EventTimeOrdering == null
+                    ? _plan.GetSettledMatches(observation, _options.MaximumCandidateRules, _failedRules)
+                    : null;
+            if (matches != null) {
+                observation.Settle(matches);
+            } else {
+                observation.Compact();
+            }
         }
         // Events are evaluated in time order, so the latest one is the one beyond the limit.
         if (_options.MaximumObservations > 0 &&
@@ -70,7 +93,26 @@ internal sealed class EventDetectionInput {
     private bool CanUse(EventObservation observation) =>
         _plan.CanUse(observation, _options.MaximumCandidateRules, _failedRules);
 
+    /// <summary>Evaluates the events and keeps all of them and their findings.</summary>
     internal EventDetectionExecutionResult Evaluate(EventDetectionCoverage coverage) {
+        if (_findingsOnly) {
+            throw new InvalidOperationException("The events were released. Read the findings one at a time.");
+        }
+        long unused = CompleteInput();
+        return EventDetectionEngine.EvaluateKept(_kept, unused, _plan, _options.WithCoverage(coverage));
+    }
+
+    /// <summary>
+    /// Evaluates the events and returns the same findings one at a time, without keeping what was evaluated.
+    /// It can be used once, because the events are gone afterwards.
+    /// </summary>
+    internal IEnumerable<EventDetectionFinding> Stream(EventDetectionCoverage coverage) {
+        long unused = CompleteInput();
+        return EventDetectionEngine.StreamKept(_kept, unused, _plan, _options.WithCoverage(coverage));
+    }
+
+    /// <summary>Adds the event beyond the limit when it is missing and returns the number of events that no rule can use.</summary>
+    private long CompleteInput() {
         if (_options.MaximumObservations > 0 && Count > _options.MaximumObservations && !_isLastKept) {
             _kept.Add(_last!);
             _isLastKept = true;
@@ -78,8 +120,7 @@ internal sealed class EventDetectionInput {
         long evaluated = _options.MaximumObservations > 0
             ? Math.Min(Count, _options.MaximumObservations + 1)
             : Count;
-        return EventDetectionEngine.EvaluateKept(
-            _kept, evaluated - _kept.Count, _plan, _options.WithCoverage(coverage));
+        return evaluated - _kept.Count;
     }
 
     private sealed class DistinctNames {

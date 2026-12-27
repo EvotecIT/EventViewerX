@@ -211,6 +211,40 @@ public sealed partial class EventDetectionPlan {
         return false;
     }
 
+    /// <summary>
+    /// Gets the rules that match when each of them looks at this observation alone. Returns null when the complete
+    /// evaluation has to decide: a rule combines events, a rule failed, or there are too many candidates.
+    /// </summary>
+    internal CompiledRule[]? GetSettledMatches(
+        EventObservation observation,
+        int maximumCandidateRules,
+        ConcurrentDictionary<CompiledRule, bool> failedRules) {
+
+        CompiledRule[] candidates = GetCandidates(observation);
+        if (candidates.Length > maximumCandidateRules) {
+            return null;
+        }
+        var matches = new List<CompiledRule>(1);
+        foreach (CompiledRule rule in candidates) {
+            if (failedRules.ContainsKey(rule)) {
+                return null;
+            }
+            try {
+                if (!rule.Matches(observation) || rule.IsSuppressed(observation)) {
+                    continue;
+                }
+            } catch (Exception exception) when (exception is not OutOfMemoryException and not StackOverflowException) {
+                failedRules.TryAdd(rule, true);
+                return null;
+            }
+            if (rule.Definition.Kind != EventDetectionRuleKind.Stateless) {
+                return null;
+            }
+            matches.Add(rule);
+        }
+        return matches.ToArray();
+    }
+
     private static Dictionary<int, CompiledRule[]> BuildIndex(
         IReadOnlyList<CompiledRule> rules,
         Func<CompiledRule, IEnumerable<int>> values) {
