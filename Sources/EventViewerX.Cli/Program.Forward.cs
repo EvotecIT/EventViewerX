@@ -129,7 +129,9 @@ internal static partial class Program {
                     complete &= !diagnostic.AffectsCompleteness;
                 }, filter, remaining, readMode);
             foreach (EventObject source in EventLogBatchEngine.Read(query, token)) {
-                await SendOrNameAsync(forwarder, source, $"'{path}'", token).ConfigureAwait(false);
+                if (!await TrySendAsync(forwarder, source, token).ConfigureAwait(false)) {
+                    await WriteTooLargeAsync($"'{path}'", source.Id, source.RecordId).ConfigureAwait(false);
+                }
                 sent++;
             }
         }
@@ -137,18 +139,18 @@ internal static partial class Program {
         return complete;
     }
 
-    /// <summary>Sends an event, or names it when it is too large for the target.</summary>
-    internal static async Task SendOrNameAsync(
-        EventForwarder forwarder, EventObject source, string origin, CancellationToken token) {
-
+    /// <summary>Sends an event and returns false when it is too large for the target.</summary>
+    internal static async Task<bool> TrySendAsync(EventForwarder forwarder, EventObject source, CancellationToken token) {
         long rejected = forwarder.Rejected;
         await forwarder.SendAsync(source, token).ConfigureAwait(false);
-        if (forwarder.Rejected > rejected) {
-            await Console.Error.WriteLineAsync(
-                $"{origin}: event {source.Id} with record number {source.RecordId} is too large for the target and was not sent.")
-                .ConfigureAwait(false);
-        }
+        return forwarder.Rejected == rejected;
     }
+
+    /// <param name="origin">Log or file that holds the event.</param>
+    /// <param name="eventId">Event ID.</param>
+    /// <param name="recordId">Record number in that log or file.</param>
+    internal static Task WriteTooLargeAsync(string origin, int eventId, long? recordId) => Console.Error.WriteLineAsync(
+        $"{origin}: event {eventId} with record number {recordId} is too large for the target and was not sent.");
 
     /// <summary>Sends the findings and returns whether all of them were small enough for the target.</summary>
     private static async Task<bool> ForwardFindingsAsync(

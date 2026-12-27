@@ -38,6 +38,8 @@ evx forward --log Security,System --follow --checkpoint-store C:\ProgramData\evx
   each start of the command until a position is saved, so use `--start` when the first run must not move its beginning.
 - `--checkpoint-store` keeps the position of each log. It moves only after the target accepted the events, so a restart
   continues where delivery stopped. `--since` and `--start` no longer matter once a position is saved.
+- With `--end` and a saved position, a run without `--follow` stops at the first event after that time. A log of forwarded
+  events is not in time order, so earlier events behind that one are sent by a later run.
 - While the target is unavailable, nothing is queued on this computer. The events stay in the Windows log and are sent
   when the target is back. Make the log large enough for the longest outage you expect.
 - If the log was cleared or has already overwritten events that were not sent, the command stops and says so. With

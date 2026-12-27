@@ -88,11 +88,16 @@ internal sealed class LogForwarder {
             return 0;
         }
 
-        EventFilter filter = _filter;
+        EventFilter filter = _filter.Clone();
         if (_hasStarted) {
             // The start time only chooses where the first run begins. A relative one would skip events after an outage.
-            filter = _filter.Clone();
             filter.StartTime = null;
+        }
+        // A log can hold events out of time order. With a saved position the run therefore ends at the first event
+        // after the end time, because a position behind that event would leave it out for good.
+        DateTime? end = _store == null ? null : filter.EndTime?.ToUniversalTime();
+        if (end != null) {
+            filter.EndTime = null;
         }
         EventLogBatchQuery query = EventLogQueryFactory.ForChannels(
             new[] { _logName }, new[] { _machineName }, filter,
@@ -107,15 +112,23 @@ internal sealed class LogForwarder {
             });
         long count = 0;
         string? last = null;
+        bool reachedEnd = false;
         await foreach (EventObject source in EventLogEngine.ReadBatchAsync(query, cancellationToken).ConfigureAwait(false)) {
             string bookmark = source.BookmarkXml ??
                 throw new InvalidDataException($"An event of '{_logName}' has no bookmark.");
+            if (source.TimeCreated.ToUniversalTime() > end) {
+                reachedEnd = true;
+                break;
+            }
             if (count == 0 && _position != null && Position.FromBookmark(bookmark).RecordId != _position.RecordId + 1) {
                 // The log can have overwritten events between the first check and the query.
                 await ValidatePositionAsync(cancellationToken).ConfigureAwait(false);
             }
             // Waiting for an event that is too large would hold back every later one, so it is named and left in the log.
-            await Program.SendOrNameAsync(forwarder, source, $"'{_logName}' on {Computer}", cancellationToken).ConfigureAwait(false);
+            if (!await Program.TrySendAsync(forwarder, source, cancellationToken).ConfigureAwait(false)) {
+                await Program.WriteTooLargeAsync(
+                    $"'{_logName}' on {Computer}", source.Id, Position.FromBookmark(bookmark).RecordId).ConfigureAwait(false);
+            }
             last = bookmark;
             if (++count % EventsPerPosition == 0) {
                 await forwarder.FlushAsync(cancellationToken).ConfigureAwait(false);
@@ -129,7 +142,7 @@ internal sealed class LogForwarder {
         await forwarder.FlushAsync(cancellationToken).ConfigureAwait(false);
         Position? reached = last == null ? null : Position.FromBookmark(last);
         // Later events that this run left out are still to be sent.
-        bool stoppedEarly = maximumEvents > 0 && count >= maximumEvents || _filter.EndTime != null;
+        bool stoppedEarly = maximumEvents > 0 && count >= maximumEvents || reachedEnd;
         if (!stoppedEarly && (reached == null || newest.RecordId > reached.RecordId)) {
             reached = newest;
         }
