@@ -159,15 +159,17 @@ public sealed partial class TestEventDetection {
         var input = new EventDetectionInput(
             CreateMixedPlan(), new EventDetectionEngineOptions(), keepAll: false, findingsOnly: true);
         for (int index = 0; index < 4; index++) {
-            // One event for the rule that looks at single events, and three that reach the threshold.
-            EventObject source = CreateEvent(index == 0 ? 2 : 3, Utc(10, 0).AddSeconds(index), index, "Tasks", "Provider");
+            // One event for rules that look at single events, and three that reach the threshold.
+            EventObject source = CreateEvent(index == 0 ? 7 : 3, Utc(10, 0).AddSeconds(index), index, "Tasks", "Provider");
             source.Data["User"] = "user1";
             input.Add(source, typedRecord: null);
         }
 
-        EventDetectionFinding threshold = Assert.Single(
-            input.Stream(EventDetectionCoverage.Create()), static finding => finding.RuleId == "rule-threshold");
+        EventDetectionFinding[] findings = input.Stream(EventDetectionCoverage.Create()).ToArray();
+        EventDetectionFinding single = Assert.Single(findings, static finding => finding.RuleId == "rule-released");
+        EventDetectionFinding threshold = Assert.Single(findings, static finding => finding.RuleId == "rule-threshold");
 
+        Assert.Throws<InvalidOperationException>(() => single.Evidence[0].SourceEvent);
         Assert.All(threshold.Evidence, static item => Assert.Equal("user1", item.SourceEvent.Data["User"]));
         Assert.Throws<InvalidOperationException>(() => input.Evaluate(EventDetectionCoverage.Create()));
     }
@@ -337,6 +339,9 @@ public sealed partial class TestEventDetection {
                 rule.EventIds = new[] { 1 };
                 rule.Predicate = EventPredicate.Compare("User", EventPredicateOperator.Equal, "user1");
             }),
+            // No rule that combines events uses this ID, so these events are released at once when only findings are needed.
+            Rule("rule-released", EventDetectionRuleKind.Stateless, rule => rule.EventIds = new[] { 7 }),
+            Rule("rule-released-suppressed", EventDetectionRuleKind.Stateless, rule => rule.EventIds = new[] { 7 }),
             Rule("unmatched-1", EventDetectionRuleKind.Stateless, NeverMatches),
             Rule("unmatched-2", EventDetectionRuleKind.Stateless, NeverMatches),
             Rule("rule-suppressed", EventDetectionRuleKind.Stateless, rule => rule.EventIds = new[] { 2 }),
@@ -367,6 +372,9 @@ public sealed partial class TestEventDetection {
                 rule.GroupBy = "TaskId";
                 rule.CoverageScope = "server01/tasks/all";
             })
-        }, new EventDetectionTuning(suppressions: new[] { new EventDetectionSuppression("rule-suppressed", service) }));
+        }, new EventDetectionTuning(suppressions: new[] {
+            new EventDetectionSuppression("rule-suppressed", service),
+            new EventDetectionSuppression("rule-released-suppressed", service)
+        }));
     }
 }

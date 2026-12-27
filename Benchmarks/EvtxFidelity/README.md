@@ -187,10 +187,10 @@ same file, with both versions measured in turn on a busy machine, the median of 
 went from 3,484 ms and 210 MB to 1,734 ms and 144 MB, with byte-identical findings. The
 other programs were not measured again, so don't compare these values with the table.
 
-`evx detect` still needs more memory than the other two. It keeps the matching
-events until every file is read, because rules that combine events need them in time
-order, and each finding carries its evidence. `--maximum-observations` limits how many
-events are evaluated. Traces and reports list every evaluated event, so they keep all of those.
+`evx detect` still needs more memory than Chainsaw. Rules that combine events need them in
+time order, so those events are kept until every file is read. The same applies to events
+of a rule that failed, of typed sources, and with more candidate rules than the limit.
+`--maximum-observations` limits how many events are evaluated. Traces and reports list every evaluated event, so they keep all of those.
 
 Kept events now hold their XML as UTF-8 and drop their parsed fields after evaluation,
 which lowered the same run from 136 MB to 117 MB.

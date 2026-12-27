@@ -396,14 +396,26 @@ internal static partial class Program {
     /// <summary>Writes each finding as one line of JSON and returns whether every rule was evaluated completely.</summary>
     private static bool WriteFindings(IEnumerable<EventDetectionFinding> findings, string? path) {
         bool isComplete = true;
-        using StreamWriter? writer = CreateJsonLinesWriter(path);
-        foreach (EventDetectionFinding finding in findings) {
-            isComplete &= finding.Status == EventDetectionFindingStatus.Matched;
-            string json = EventAnalysisJson.Serialize(finding);
-            if (writer != null) {
-                writer.WriteLine(json);
-            } else {
-                Console.WriteLine(json);
+        // The rules run while this writes, so an interrupted run must not replace the findings of an earlier one.
+        string? temporary = string.IsNullOrWhiteSpace(path) ? null : $"{Path.GetFullPath(path)}.{Guid.NewGuid():N}.tmp";
+        try {
+            using (StreamWriter? writer = CreateJsonLinesWriter(temporary)) {
+                foreach (EventDetectionFinding finding in findings) {
+                    isComplete &= finding.Status == EventDetectionFindingStatus.Matched;
+                    string json = EventAnalysisJson.Serialize(finding);
+                    if (writer != null) {
+                        writer.WriteLine(json);
+                    } else {
+                        Console.WriteLine(json);
+                    }
+                }
+            }
+            if (temporary != null) {
+                File.Move(temporary, path!, overwrite: true);
+            }
+        } finally {
+            if (temporary != null) {
+                File.Delete(temporary);
             }
         }
         return isComplete;
