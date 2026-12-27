@@ -44,7 +44,7 @@ Splunk is reached through its HTTP Event Collector, Microsoft Sentinel through t
 
 ### EXAMPLE 1
 ```powershell
-Get-EVXEvent -LogName Security -EventId 4625 -TimePeriod LastHour | Send-EVXEvent -SplunkUri https://splunk.example.com:8088 -SplunkToken (Read-Host -AsSecureString)
+Get-EVXEvent -LogName Security -EventId 4625 -TimePeriod Last1Hour | Send-EVXEvent -SplunkUri https://splunk.example.com:8088 -SplunkToken (Read-Host -AsSecureString)
 ```
 
 Returns the number of delivered events when Splunk has accepted all batches.

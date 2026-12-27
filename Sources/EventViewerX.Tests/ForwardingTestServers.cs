@@ -16,7 +16,7 @@ internal sealed class LoopbackHttpServer : IDisposable {
 
     internal LoopbackHttpServer(Func<Request, (int, string)> answer) {
         _answer = answer;
-        while (true) {
+        for (int attempt = 1; ; attempt++) {
             var probe = new TcpListener(IPAddress.Loopback, 0);
             probe.Start();
             int port = ((IPEndPoint)probe.LocalEndpoint).Port;
@@ -27,8 +27,9 @@ internal sealed class LoopbackHttpServer : IDisposable {
                 _listener.Start();
                 Address = new Uri($"http://localhost:{port}");
                 break;
-            } catch (HttpListenerException) {
+            } catch (HttpListenerException) when (attempt < 5) {
                 // Another program took the port.
+                _listener.Close();
             }
         }
         _ = RunAsync();
@@ -37,6 +38,9 @@ internal sealed class LoopbackHttpServer : IDisposable {
     internal Uri Address { get; }
 
     internal List<Request> Requests { get; } = new();
+
+    /// <summary>Headers of every answer that reports a failure.</summary>
+    internal Dictionary<string, string> FailureHeaders { get; } = new();
 
     private async Task RunAsync() {
         try {
@@ -58,6 +62,11 @@ internal sealed class LoopbackHttpServer : IDisposable {
                 }
                 (int status, string text) = _answer(request);
                 context.Response.StatusCode = status;
+                foreach (KeyValuePair<string, string> header in FailureHeaders) {
+                    if (status >= 400) {
+                        context.Response.Headers[header.Key] = header.Value;
+                    }
+                }
                 byte[] bytes = Encoding.UTF8.GetBytes(text);
                 await context.Response.OutputStream.WriteAsync(bytes);
                 context.Response.Close();

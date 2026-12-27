@@ -10,7 +10,7 @@ namespace PSEventViewer;
 /// </summary>
 /// <example>
 ///   <summary>Send failed sign-ins of the last hour to Splunk</summary>
-///   <code>Get-EVXEvent -LogName Security -EventId 4625 -TimePeriod LastHour | Send-EVXEvent -SplunkUri https://splunk.example.com:8088 -SplunkToken (Read-Host -AsSecureString)</code>
+///   <code>Get-EVXEvent -LogName Security -EventId 4625 -TimePeriod Last1Hour | Send-EVXEvent -SplunkUri https://splunk.example.com:8088 -SplunkToken (Read-Host -AsSecureString)</code>
 ///   <para>Returns the number of delivered events when Splunk has accepted all batches.</para>
 /// </example>
 /// <example>
@@ -134,7 +134,7 @@ public sealed class CmdletSendEVXEvent : AsyncPSCmdlet {
     protected override async Task ProcessRecordAsync() {
         foreach (PSObject item in InputObject) {
             object? value = item?.BaseObject;
-            if (value is not (EventObject or EventTypeRecord or EventDetectionFinding)) {
+            if (value is not (EventObject or EventTypeRecord or CustomEventRecord or EventDetectionFinding)) {
                 WriteError(new ErrorRecord(
                     new ArgumentException($"'{value?.GetType().FullName ?? "null"}' is not an event or a detection finding."),
                     "UnsupportedInput", ErrorCategory.InvalidArgument, item));
@@ -146,6 +146,7 @@ public sealed class CmdletSendEVXEvent : AsyncPSCmdlet {
             Task delivery = value switch {
                 EventObject source => _forwarder.SendAsync(source, CancelToken),
                 EventTypeRecord record => _forwarder.SendAsync(record.SourceEvent, CancelToken),
+                CustomEventRecord record => _forwarder.SendAsync(record.SourceEvent, CancelToken),
                 _ => _forwarder.SendAsync((EventDetectionFinding)value, CancelToken)
             };
             await WaitAsync(delivery).ConfigureAwait(false);

@@ -13,8 +13,9 @@ C# programs use `EventForwarder` with a `SplunkForwardTarget`, `SentinelForwardT
 ## Delivery
 
 Records are sent in order and in batches of up to 1,000 records or 1 MB. A batch is tried up to five times when the
-failure can pass on its own, such as throttling, a server error or a lost connection. A wait that the server asks for
-is respected. Other failures, such as a rejected token, stop the command at once.
+failure can pass on its own, such as throttling, a server error or a lost connection. A wait of up to one hour that the
+server asks for is respected. When it asks for more, the command stops, or tries again after that time with `--follow`.
+Other failures, such as a rejected token, stop the command at once.
 
 When the answer to a batch is lost, the batch is sent again. A SIEM can therefore hold a record twice. The computer, log
 name and record ID together identify an event.
@@ -23,7 +24,8 @@ Splunk and Sentinel confirm each batch. Syslog has no confirmation: records in t
 connection breaks can be lost, and UDP can lose any message. Use TLS where you can.
 
 An event that is too large for the target is sent without its XML and, if needed, without its message, and is counted as
-reduced. A record that is still too large is counted as rejected, and `evx` returns exit code 2.
+reduced. A record that is still too large is counted as rejected, and `evx` returns exit code 2 when it ends. `evx forward`
+names each rejected event and continues, so that one event does not hold back all later ones.
 
 ## Follow logs continuously
 
@@ -34,11 +36,13 @@ evx forward --log Security,System --follow --checkpoint-store C:\ProgramData\evx
 
 - The first run starts with new events. Add `--since 1.00:00:00` or `--start` to begin earlier.
 - `--checkpoint-store` keeps the position of each log. It moves only after the target accepted the events, so a restart
-  continues where delivery stopped.
+  continues where delivery stopped. `--since` and `--start` no longer matter once a position is saved.
 - While the target is unavailable, nothing is queued on this computer. The events stay in the Windows log and are sent
   when the target is back. Make the log large enough for the longest outage you expect.
 - If the log was cleared or has already overwritten events that were not sent, the command stops and says so. With
-  `--ignore-stale-bookmark` it prints the same message and continues with the oldest event that is left.
+  `--ignore-stale-bookmark` it prints the same message and continues with the oldest event that is left. A log that was
+  deleted and created again starts its record numbers at 1. This is noticed while they are below the saved position.
+- A lost connection to the target or to another computer is tried again. A missing log or denied access stops the command.
 - `--event-id` and `--provider` select events. A different selection has its own position. Use a different
   `--checkpoint-consumer` for each target that shares a store.
 - Logs are read every five seconds. Change this with `--interval`.
@@ -50,7 +54,7 @@ Without `--follow`, the command sends what the log holds and ends. With a checkp
 Create an HTTP Event Collector token, then use the address of the collector:
 
 ```powershell
-Get-EVXEvent -LogName Security -EventId 4625 -TimePeriod LastHour |
+Get-EVXEvent -LogName Security -EventId 4625 -TimePeriod Last1Hour |
     Send-EVXEvent -SplunkUri https://splunk.example.com:8088 -SplunkToken (Read-Host -AsSecureString)
 ```
 

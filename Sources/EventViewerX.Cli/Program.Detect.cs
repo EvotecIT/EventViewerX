@@ -357,9 +357,6 @@ internal static partial class Program {
                 Console.WriteLine(json);
             }
         }
-        if (forwardTarget != null) {
-            await ForwardFindingsAsync(forwardTarget, execution.Findings).ConfigureAwait(false);
-        }
         string? html = options.Get("report-html");
         string? csv = options.Get("report-csv");
         string? excel = options.Get("report-excel");
@@ -394,7 +391,10 @@ internal static partial class Program {
                 Console.WriteLine(EventReportExcelRenderer.Save(snapshot.PresentationReport, excel));
             }
         }
-        return execution.IsComplete ? 0 : 2;
+        // Last, so that an unavailable target does not cost the reports.
+        bool delivered = forwardTarget == null ||
+            await ForwardFindingsAsync(forwardTarget, execution.Findings).ConfigureAwait(false);
+        return execution.IsComplete && delivered ? 0 : 2;
     }
 
     private static void WriteSkippedSigmaRules(IReadOnlyList<SigmaSkippedRule> rules, string? path) {

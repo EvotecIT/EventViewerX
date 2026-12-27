@@ -89,6 +89,75 @@ public sealed class TestEventForwarding {
         await Assert.ThrowsAsync<EventForwardException>(() => forwarder.SendAsync(source));
     }
 
+    [Theory]
+    [InlineData("0")]
+    [InlineData("7200")]
+    public async Task AnAnswerThatCannotBeReadIsStillJudgedByItsStatus(string retryAfter) {
+        int attempts = 0;
+        using var server = new LoopbackHttpServer(_ => Interlocked.Increment(ref attempts) == 1 ? (503, "{}") : (200, "{}")) {
+            FailureHeaders = { ["Content-Type"] = "text/plain; charset=unknown-encoding", ["Retry-After"] = retryAfter }
+        };
+        using var forwarder = new EventForwarder(
+            new SplunkForwardTarget(server.Address, "test-token", allowUnencrypted: true), Fast);
+
+        await forwarder.SendAsync(ReadEvents()[0]);
+        if (retryAfter == "0") {
+            await forwarder.FlushAsync();
+            Assert.Equal(1, forwarder.GetStatistics().Delivered);
+            return;
+        }
+
+        // Two hours are longer than a delivery waits, and trying earlier would ignore the server.
+        EventForwardException failure = await Assert.ThrowsAsync<EventForwardException>(() => forwarder.FlushAsync());
+        Assert.True(failure.IsTransient);
+        Assert.Equal(TimeSpan.FromHours(2), failure.RetryAfter);
+        Assert.Single(server.Requests);
+    }
+
+    [Fact]
+    public async Task CancellingAFlushDoesNotWaitForAnEarlierDelivery() {
+        using var release = new ManualResetEventSlim();
+        using var server = new LoopbackHttpServer(_ => {
+            release.Wait(TimeSpan.FromSeconds(30));
+            return (200, "{}");
+        });
+        using var forwarder = new EventForwarder(
+            new SplunkForwardTarget(server.Address, "test-token", allowUnencrypted: true),
+            new EventForwarderOptions { MaximumBatchRecords = 1 });
+        EventObject source = ReadEvents()[0];
+        await forwarder.SendAsync(source);
+        // Starts the delivery of the first event, without a token.
+        await forwarder.SendAsync(source);
+        using var cancellation = new CancellationTokenSource(TimeSpan.FromMilliseconds(100));
+
+        Task flush = forwarder.FlushAsync(cancellation.Token);
+        try {
+            Assert.Same(flush, await Task.WhenAny(flush, Task.Delay(TimeSpan.FromSeconds(10))));
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => flush);
+        } finally {
+            release.Set();
+        }
+    }
+
+    [Fact]
+    public async Task ASingleRecordStaysWithinTheBatchLimit() {
+        using var server = new LoopbackHttpServer(static _ => (200, "{}"));
+        var target = new SplunkForwardTarget(server.Address, "test-token", allowUnencrypted: true);
+        EventObject source = CreateEvent(1, new string('x', 200));
+        async Task SendAsync(int maximumBatchBytes) {
+            using var forwarder = new EventForwarder(target, new EventForwarderOptions { MaximumBatchBytes = maximumBatchBytes });
+            await forwarder.SendAsync(source);
+            await forwarder.FlushAsync();
+        }
+
+        await SendAsync(100_000);
+        int complete = Encoding.UTF8.GetByteCount(Assert.Single(server.Requests).Body);
+        // The record without its line feed is exactly as long as the limit, so the event is sent without its message.
+        await SendAsync(complete - 1);
+
+        Assert.InRange(Encoding.UTF8.GetByteCount(server.Requests[1].Body), 1, complete - 1);
+    }
+
     [Fact]
     public void AnUnencryptedAddressNeedsConsent() {
         Assert.Throws<ArgumentException>(() => new SplunkForwardTarget(new Uri("http://splunk.example.com:8088"), "token"));
@@ -259,7 +328,7 @@ public sealed class TestEventForwarding {
                 using var forwarder = new EventForwarder(target, Fast);
                 var source = new EventViewerX.Cli.LogForwarder(
                     log, null, new EventFilter(), EventReadMode.StructuredData, store, "test", acceptGap: false);
-                await source.ForwardAsync(forwarder, onlyNew: false, maximumEvents: 3, CancellationToken.None);
+                await source.ForwardAsync(forwarder, maximumEvents: 3, CancellationToken.None);
             }
 
             await RunAsync();
@@ -277,6 +346,68 @@ public sealed class TestEventForwarding {
         } finally {
             Directory.Delete(folder, recursive: true);
         }
+    }
+
+    [Fact]
+    public async Task AFilteredLogContinuesWhenNoMatchFollowsTheSavedPosition() {
+        const string log = "Application";
+        string folder = Directory.CreateTempSubdirectory("evx-forward-").FullName;
+        try {
+            var store = new EventViewerX.Storage.EventStore(Path.Combine(folder, "positions.db"));
+            EventObject saved = EventLogEngine.ReadChannel(new EventLogChannelQuery(log) {
+                ReadMode = EventReadMode.Metadata, IncludeBookmark = true, MaxEvents = 2
+            }).Last();
+            using var server = new LoopbackHttpServer(static _ => (200, "{}"));
+            using var forwarder = new EventForwarder(new SplunkForwardTarget(server.Address, "token", allowUnencrypted: true), Fast);
+            // No event has this ID.
+            var source = new EventViewerX.Cli.LogForwarder(
+                log, null, new EventFilter { EventIds = new[] { 64999 } }, EventReadMode.StructuredData, store, "test", acceptGap: false);
+            await store.AdvanceCheckpointAsync(new EventViewerX.Storage.EventStoreCheckpoint {
+                Consumer = "test", Computer = source.Computer, Container = source.Container,
+                RecordId = saved.RecordId, BookmarkXml = saved.BookmarkXml
+            }, null, CancellationToken.None);
+
+            Assert.Equal(0, await source.ForwardAsync(forwarder, maximumEvents: 0, CancellationToken.None));
+
+            // The next run does not search the same events again.
+            EventViewerX.Storage.EventStoreCheckpoint? reached =
+                await store.GetCheckpointAsync("test", source.Computer, source.Container, CancellationToken.None);
+            Assert.True(reached!.RecordId > saved.RecordId);
+        } finally {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task ARunWithAnEndTimeLeavesLaterEventsForTheNextRun() {
+        const string log = "Application";
+        string folder = Directory.CreateTempSubdirectory("evx-forward-").FullName;
+        try {
+            var store = new EventViewerX.Storage.EventStore(Path.Combine(folder, "positions.db"));
+            using var server = new LoopbackHttpServer(static _ => (200, "{}"));
+            using var forwarder = new EventForwarder(new SplunkForwardTarget(server.Address, "token", allowUnencrypted: true), Fast);
+            async Task<long> RunAsync(EventFilter filter) => await new EventViewerX.Cli.LogForwarder(
+                log, null, filter, EventReadMode.StructuredData, store, "test", acceptGap: false)
+                .ForwardAsync(forwarder, maximumEvents: 2, CancellationToken.None);
+
+            Assert.Equal(0, await RunAsync(new EventFilter { EndTime = new DateTime(2000, 1, 1, 0, 0, 0, DateTimeKind.Utc) }));
+
+            Assert.Equal(2, await RunAsync(new EventFilter()));
+        } finally {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [Theory]
+    [InlineData(1722, true)]
+    [InlineData(1753, true)]
+    [InlineData(1460, true)]
+    [InlineData(5, false)]
+    [InlineData(15007, false)]
+    [InlineData(15001, false)]
+    public void OnlyFailuresThatCanPassAreTriedAgainWhileFollowing(int error, bool isPassing) {
+        Assert.Equal(isPassing, EventViewerX.Cli.Program.IsPassing(new System.ComponentModel.Win32Exception(error)));
+        Assert.True(EventViewerX.Cli.Program.IsPassing(new TimeoutException()));
     }
 #endif
 

@@ -8,7 +8,9 @@ namespace EventViewerX.Forwarding;
 /// <remarks>An instance is used by one caller at a time. After a failure, create a new one and continue from the last
 /// position that <see cref="FlushAsync"/> confirmed.</remarks>
 public sealed class EventForwarder : IDisposable {
-    private static readonly TimeSpan LongestRequestedDelay = TimeSpan.FromMinutes(5);
+    private static readonly TimeSpan LongestRequestedDelay = TimeSpan.FromHours(1);
+    // Room for what a target adds around a record.
+    private const int SeparatorBytes = 16;
     private readonly EventForwardTarget _target;
     private readonly EventForwarderOptions _options;
     private readonly IEventForwardTransport _transport;
@@ -34,8 +36,12 @@ public sealed class EventForwarder : IDisposable {
         _options = (options ?? new EventForwarderOptions()).Snapshot();
         _transport = target.CreateTransport(_options);
         _maximumBatchBytes = Math.Min(_options.MaximumBatchBytes, _transport.MaximumBatchBytes);
-        _maximumRecordBytes = Math.Min(_maximumBatchBytes, _transport.MaximumRecordBytes);
+        // A single record and its separators are a batch too.
+        _maximumRecordBytes = Math.Min(Math.Max(1, _maximumBatchBytes - SeparatorBytes), _transport.MaximumRecordBytes);
     }
+
+    /// <summary>Gets the number of records that were too large to send.</summary>
+    internal long Rejected => Interlocked.Read(ref _rejected);
 
     /// <summary>Adds an event to the current batch and starts a delivery when the batch is full.</summary>
     /// <exception cref="EventForwardException">An earlier batch could not be delivered.</exception>
@@ -74,7 +80,7 @@ public sealed class EventForwarder : IDisposable {
     public async Task FlushAsync(CancellationToken cancellationToken = default) {
         ThrowIfUnusable(cancellationToken);
         await StartDeliveryAsync(cancellationToken).ConfigureAwait(false);
-        await _delivery.ConfigureAwait(false);
+        await WaitForDeliveryAsync(cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Returns the current delivery counts.</summary>
@@ -110,8 +116,7 @@ public sealed class EventForwarder : IDisposable {
             _reduced++;
         }
         bool full = _filling.Count >= _options.MaximumBatchRecords ||
-                    // Room for the separators that a target adds around a record.
-                    _filling.Count > 0 && _filling.Content.Length + _record.Length + 16 > _maximumBatchBytes;
+                    _filling.Count > 0 && _filling.Content.Length + _record.Length + SeparatorBytes > _maximumBatchBytes;
         if (full) {
             return AddAfterDeliveryStartsAsync(cancellationToken);
         }
@@ -124,8 +129,21 @@ public sealed class EventForwarder : IDisposable {
         _transport.Append(_filling, _record);
     }
 
-    private async Task StartDeliveryAsync(CancellationToken cancellationToken) {
+    /// <summary>Waits for the current delivery. The delivery can belong to an earlier call with another token.</summary>
+    private async Task WaitForDeliveryAsync(CancellationToken cancellationToken) {
+        if (!_delivery.IsCompleted && cancellationToken.CanBeCanceled) {
+            var cancelled = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            using CancellationTokenRegistration registration = cancellationToken.Register(
+                static state => ((TaskCompletionSource<bool>)state!).TrySetResult(true), cancelled);
+            if (await Task.WhenAny(_delivery, cancelled.Task).ConfigureAwait(false) != _delivery) {
+                throw new OperationCanceledException(cancellationToken);
+            }
+        }
         await _delivery.ConfigureAwait(false);
+    }
+
+    private async Task StartDeliveryAsync(CancellationToken cancellationToken) {
+        await WaitForDeliveryAsync(cancellationToken).ConfigureAwait(false);
         if (_filling.Count == 0) {
             return;
         }
@@ -162,6 +180,11 @@ public sealed class EventForwarder : IDisposable {
             if (!failure.IsTransient) {
                 throw failure;
             }
+            if (failure.RetryAfter > LongestRequestedDelay) {
+                throw new EventForwardException(
+                    $"{failure.Message.TrimEnd('.')}. It asks to wait {failure.RetryAfter.Value.TotalMinutes:0} minutes.",
+                    isTransient: true, failure.StatusCode, failure.RetryAfter, failure);
+            }
             if (attempt >= _options.MaximumAttempts) {
                 throw new EventForwardException(
                     $"{failure.Message.TrimEnd('.')}. Gave up after {attempt} attempt(s).",
@@ -169,7 +192,7 @@ public sealed class EventForwarder : IDisposable {
             }
             TimeSpan wait = delay;
             if (failure.RetryAfter is TimeSpan requested && requested > wait) {
-                wait = requested < LongestRequestedDelay ? requested : LongestRequestedDelay;
+                wait = requested;
             }
             // Forwarders that lost the same server do not all return at the same moment.
             wait += TimeSpan.FromMilliseconds(delay.TotalMilliseconds * 0.2 * _jitter.NextDouble());

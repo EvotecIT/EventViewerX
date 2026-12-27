@@ -20412,7 +20412,7 @@ overwrite older events.</maml:para>
     <command:examples>
       <command:example>
         <maml:title>Send failed sign-ins of the last hour to Splunk</maml:title>
-        <dev:code>Get-EVXEvent -LogName Security -EventId 4625 -TimePeriod LastHour | Send-EVXEvent -SplunkUri https://splunk.example.com:8088 -SplunkToken (Read-Host -AsSecureString)</dev:code>
+        <dev:code>Get-EVXEvent -LogName Security -EventId 4625 -TimePeriod Last1Hour | Send-EVXEvent -SplunkUri https://splunk.example.com:8088 -SplunkToken (Read-Host -AsSecureString)</dev:code>
         <dev:remarks>
           <maml:para>Returns the number of delivered events when Splunk has accepted all batches.</maml:para>
         </dev:remarks>

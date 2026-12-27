@@ -71,13 +71,17 @@ internal static partial class Program {
                 bool onlyNew = follow && filter.StartTime == null;
                 long sent = 0;
                 do {
+                    TimeSpan wait = interval;
                     try {
+                        foreach (LogForwarder source in sources) {
+                            await source.InitializeAsync(onlyNew, token).ConfigureAwait(false);
+                        }
                         foreach (LogForwarder source in sources) {
                             long remaining = Remaining(maximum, sent);
                             if (maximum > 0 && remaining == 0) {
                                 break;
                             }
-                            sent += await source.ForwardAsync(forwarder, onlyNew, remaining, token).ConfigureAwait(false);
+                            sent += await source.ForwardAsync(forwarder, remaining, token).ConfigureAwait(false);
                         }
                     } catch (Exception exception) when (follow && IsPassing(exception)) {
                         // The position moves only after delivery, so the next pass sends the same events again.
@@ -85,9 +89,12 @@ internal static partial class Program {
                         totals.Add(forwarder.GetStatistics());
                         forwarder.Dispose();
                         forwarder = new EventForwarder(target, forwarderOptions);
+                        if (exception is EventForwardException { RetryAfter: TimeSpan requested } && requested > wait) {
+                            wait = requested;
+                        }
                     }
                     if (follow) {
-                        await Task.Delay(interval, token).ConfigureAwait(false);
+                        await Task.Delay(wait, token).ConfigureAwait(false);
                     }
                 } while (follow);
             }
@@ -130,7 +137,8 @@ internal static partial class Program {
         return complete;
     }
 
-    private static async Task ForwardFindingsAsync(
+    /// <summary>Sends the findings and returns whether all of them were small enough for the target.</summary>
+    private static async Task<bool> ForwardFindingsAsync(
         EventForwardTarget target, IReadOnlyList<EventDetectionFinding> findings) {
 
         using var forwarder = new EventForwarder(target);
@@ -144,13 +152,18 @@ internal static partial class Program {
             totals.Add(forwarder.GetStatistics());
             Console.Error.WriteLine(totals);
         }
-        if (totals.Rejected > 0) {
-            throw new InvalidOperationException($"{totals.Rejected} finding(s) are too large for {target.Description}.");
-        }
+        return totals.Rejected == 0;
     }
 
-    private static bool IsPassing(Exception exception) => exception is
-        EventForwardException { IsTransient: true } or EventLogException or System.ComponentModel.Win32Exception;
+    /// <summary>Returns whether a later pass can succeed. A missing log or a refused sign-in needs a change first.</summary>
+    internal static bool IsPassing(Exception exception) => exception switch {
+        EventForwardException failure => failure.IsTransient,
+        TimeoutException => true,
+        // The network, the RPC endpoint mapper or the Event Log service is not available, or did not answer in time.
+        System.ComponentModel.Win32Exception failure => failure.NativeErrorCode is
+            53 or 64 or 121 or 1231 or 1460 or 1717 or 1722 or 1723 or 1726 or 1727 or 1753 or 1818,
+        _ => false
+    };
 
     private sealed class ForwardTotals {
         internal ForwardTotals(string target) => Target = target;

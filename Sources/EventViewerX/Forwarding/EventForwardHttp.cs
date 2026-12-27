@@ -85,6 +85,9 @@ internal sealed class EventForwardHttp : IDisposable {
                 throw new EventForwardException(
                     $"{_targetDescription} closed the connection before it answered: {exception.Message}",
                     isTransient: true, innerException: exception);
+            } catch (InvalidOperationException) when (!cancellationToken.IsCancellationRequested) {
+                // The answer names an unknown character set. Its status still says what happened.
+                text = string.Empty;
             }
             if (response.IsSuccessStatusCode) {
                 return text;

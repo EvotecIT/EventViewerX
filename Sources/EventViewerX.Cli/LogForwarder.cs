@@ -20,6 +20,7 @@ internal sealed class LogForwarder {
     private Position? _position;
     private EventStoreCheckpoint? _checkpoint;
     private bool _isInitialized;
+    private bool _hasStarted;
 
     internal LogForwarder(
         string logName, string? machineName, EventFilter filter, EventReadMode readMode,
@@ -44,28 +45,39 @@ internal sealed class LogForwarder {
 
     internal string Container { get; }
 
+    /// <summary>
+    /// Finds the position to start from. Every log needs this before the first delivery, because a target that is
+    /// unavailable would otherwise move the start of the logs that come later.
+    /// </summary>
+    /// <param name="onlyNew">Without a saved position, starts at the end of the log.</param>
+    /// <param name="cancellationToken">Stops reading.</param>
+    internal async Task InitializeAsync(bool onlyNew, CancellationToken cancellationToken) {
+        if (_isInitialized) {
+            return;
+        }
+        if (_store != null) {
+            _checkpoint = await _store.GetCheckpointAsync(_consumer, Computer, Container, cancellationToken)
+                .ConfigureAwait(false);
+            _position = _checkpoint?.BookmarkXml == null ? null : Position.FromBookmark(_checkpoint.BookmarkXml);
+            _hasStarted = _position != null;
+        }
+        if (_position == null && onlyNew &&
+            await ReadEdgeAsync(oldest: false, cancellationToken).ConfigureAwait(false) is Position newest) {
+            await SaveAsync(newest, cancellationToken).ConfigureAwait(false);
+        }
+        _isInitialized = true;
+    }
+
     /// <summary>Forwards what the log holds now, after the saved position.</summary>
     /// <param name="forwarder">Destination.</param>
-    /// <param name="onlyNew">Without a saved position, starts at the end of the log.</param>
     /// <param name="maximumEvents">Zero for no limit.</param>
     /// <param name="cancellationToken">Stops reading.</param>
     internal async Task<long> ForwardAsync(
-        EventForwarder forwarder, bool onlyNew, long maximumEvents, CancellationToken cancellationToken) {
+        EventForwarder forwarder, long maximumEvents, CancellationToken cancellationToken) {
 
+        await InitializeAsync(onlyNew: false, cancellationToken).ConfigureAwait(false);
         // Read before the events. A filter can skip everything up to here, and the next pass must not search it again.
         Position? newest = await ReadEdgeAsync(oldest: false, cancellationToken).ConfigureAwait(false);
-        if (!_isInitialized) {
-            if (_store != null) {
-                _checkpoint = await _store.GetCheckpointAsync(_consumer, Computer, Container, cancellationToken)
-                    .ConfigureAwait(false);
-                _position = _checkpoint?.BookmarkXml == null ? null : Position.FromBookmark(_checkpoint.BookmarkXml);
-            }
-            _isInitialized = true;
-            if (_position == null && onlyNew && newest != null) {
-                await SaveAsync(newest, cancellationToken).ConfigureAwait(false);
-                return 0;
-            }
-        }
         if (_position != null) {
             if (newest?.RecordId == _position.RecordId) {
                 return 0;
@@ -76,19 +88,34 @@ internal sealed class LogForwarder {
             return 0;
         }
 
+        EventFilter filter = _filter;
+        if (_hasStarted) {
+            // The start time only chooses where the first run begins. A relative one would skip events after an outage.
+            filter = _filter.Clone();
+            filter.StartTime = null;
+        }
         EventLogBatchQuery query = EventLogQueryFactory.ForChannels(
-            new[] { _logName }, new[] { _machineName }, _filter,
+            new[] { _logName }, new[] { _machineName }, filter,
             new EventLogQueryOptions {
                 Oldest = true,
                 ReadMode = _readMode,
                 MaxEvents = maximumEvents,
                 IncludeBookmark = true,
-                BookmarkXml = _position?.BookmarkXml
+                BookmarkXml = _position?.BookmarkXml,
+                // The filter can exclude the saved event. Windows then refuses a strict position after the last match.
+                StrictBookmark = false
             });
         long count = 0;
         string? last = null;
         await foreach (EventObject source in EventLogEngine.ReadBatchAsync(query, cancellationToken).ConfigureAwait(false)) {
+            long rejected = forwarder.Rejected;
             await forwarder.SendAsync(source, cancellationToken).ConfigureAwait(false);
+            if (forwarder.Rejected > rejected) {
+                // Waiting for this event would hold back every later one, so it is named and left in the log.
+                await Console.Error.WriteLineAsync(
+                    $"'{_logName}' on {Computer}: event {source.Id} with record number {source.RecordId} is too large for the target and was not sent.")
+                    .ConfigureAwait(false);
+            }
             last = source.BookmarkXml ?? throw new InvalidDataException($"An event of '{_logName}' has no bookmark.");
             if (++count % EventsPerPosition == 0) {
                 await forwarder.FlushAsync(cancellationToken).ConfigureAwait(false);
@@ -97,7 +124,8 @@ internal sealed class LogForwarder {
         }
         await forwarder.FlushAsync(cancellationToken).ConfigureAwait(false);
         Position? reached = last == null ? null : Position.FromBookmark(last);
-        bool stoppedEarly = maximumEvents > 0 && count >= maximumEvents;
+        // Later events that this run left out are still to be sent.
+        bool stoppedEarly = maximumEvents > 0 && count >= maximumEvents || _filter.EndTime != null;
         if (!stoppedEarly && (reached == null || newest.RecordId > reached.RecordId)) {
             reached = newest;
         }
@@ -152,6 +180,7 @@ internal sealed class LogForwarder {
             }, _checkpoint, cancellationToken).ConfigureAwait(false);
         }
         _position = position;
+        _hasStarted = true;
     }
 
     /// <summary>
