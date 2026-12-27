@@ -396,29 +396,37 @@ internal static partial class Program {
     /// <summary>Writes each finding as one line of JSON and returns whether every rule was evaluated completely.</summary>
     private static bool WriteFindings(IEnumerable<EventDetectionFinding> findings, string? path) {
         bool isComplete = true;
-        // The rules run while this writes, so an interrupted run must not replace the findings of an earlier one.
-        string? temporary = string.IsNullOrWhiteSpace(path) ? null : $"{Path.GetFullPath(path)}.{Guid.NewGuid():N}.tmp";
-        try {
-            using (StreamWriter? writer = CreateJsonLinesWriter(temporary)) {
-                foreach (EventDetectionFinding finding in findings) {
-                    isComplete &= finding.Status == EventDetectionFindingStatus.Matched;
-                    string json = EventAnalysisJson.Serialize(finding);
-                    if (writer != null) {
-                        writer.WriteLine(json);
-                    } else {
-                        Console.WriteLine(json);
-                    }
-                }
+        if (string.IsNullOrWhiteSpace(path)) {
+            foreach (EventDetectionFinding finding in findings) {
+                isComplete &= finding.Status == EventDetectionFindingStatus.Matched;
+                Console.WriteLine(EventAnalysisJson.Serialize(finding));
             }
-            if (temporary != null) {
-                File.Move(temporary, path!, overwrite: true);
-            }
-        } finally {
-            if (temporary != null) {
-                File.Delete(temporary);
+            return isComplete;
+        }
+        // The rules run while this writes, so an interrupted run must not touch the findings of an earlier one. The
+        // file itself is written again instead of replaced, which keeps its permissions.
+        using FileStream complete = CreatePrivateTemporaryFile();
+        using (var buffer = new StreamWriter(complete, new UTF8Encoding(false), bufferSize: 65536, leaveOpen: true)) {
+            foreach (EventDetectionFinding finding in findings) {
+                isComplete &= finding.Status == EventDetectionFindingStatus.Matched;
+                buffer.WriteLine(EventAnalysisJson.Serialize(finding));
             }
         }
+        complete.Position = 0;
+        using StreamWriter writer = CreateJsonLinesWriter(path)!;
+        complete.CopyTo(writer.BaseStream);
         return isComplete;
+    }
+
+    /// <summary>Creates a file in the temporary folder of the user that only the user can read. Closing it deletes it.</summary>
+    private static FileStream CreatePrivateTemporaryFile() {
+        var options = new FileStreamOptions {
+            Mode = FileMode.CreateNew, Access = FileAccess.ReadWrite, Options = FileOptions.DeleteOnClose
+        };
+        if (!OperatingSystem.IsWindows()) {
+            options.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
+        }
+        return new FileStream(Path.Combine(Path.GetTempPath(), $"evx-{Guid.NewGuid():N}.tmp"), options);
     }
 
     private static void WriteSkippedSigmaRules(IReadOnlyList<SigmaSkippedRule> rules, string? path) {
