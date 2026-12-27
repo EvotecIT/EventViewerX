@@ -163,7 +163,13 @@ internal static partial class Program {
         var totals = new ForwardTotals(target.Description);
         try {
             foreach (EventDetectionFinding finding in findings) {
+                long rejected = forwarder.Rejected;
                 await forwarder.SendAsync(finding).ConfigureAwait(false);
+                if (forwarder.Rejected > rejected) {
+                    await Console.Error.WriteLineAsync(
+                        $"The finding of rule '{finding.RuleId}' at {finding.StartTimeUtc:O} with evidence {finding.EvidenceIdentities.FirstOrDefault()} is too large for the target and was not sent.")
+                        .ConfigureAwait(false);
+                }
             }
             await forwarder.FlushAsync().ConfigureAwait(false);
         } finally {

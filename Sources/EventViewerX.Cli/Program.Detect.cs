@@ -166,7 +166,8 @@ internal static partial class Program {
         // Traces and reports also show the message text.
         EventReadMode readMode = listsEveryEvent ? EventReadMode.StructuredDataAndMessage : plan.ReadMode;
         string? findingStore = options.Get("write-findings-store");
-        bool writesOnlyFindings = !storedSource && !listsEveryEvent && findingStore == null;
+        // Forwarded findings carry their events as evidence and are sent after the output is written.
+        bool writesOnlyFindings = !storedSource && !listsEveryEvent && findingStore == null && forwardTarget == null;
         // Several typed records can share one event, so those events have to stay complete.
         var input = new EventDetectionInput(
             plan, engineOptions, listsEveryEvent, findingsOnly: writesOnlyFindings && types.Length == 0);

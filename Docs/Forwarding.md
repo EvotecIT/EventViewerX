@@ -24,8 +24,8 @@ Splunk and Sentinel confirm each batch. Syslog has no confirmation: records in t
 connection breaks can be lost, and UDP can lose any message. Use TLS where you can.
 
 An event that is too large for the target is sent without its XML and, if needed, without its message, and is counted as
-reduced. A record that is still too large is counted as rejected, and `evx` returns exit code 2 when it ends. `evx forward`
-names each rejected event and continues, so that one event does not hold back all later ones.
+reduced. A record that is still too large is counted as rejected, and `evx` returns exit code 2 when it ends. The command
+names each rejected event or finding and continues, so that one event does not hold back all later ones.
 
 ## Follow logs continuously
 
