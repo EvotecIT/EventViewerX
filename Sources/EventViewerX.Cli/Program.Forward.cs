@@ -51,6 +51,9 @@ internal static partial class Program {
                 : ParseDate(options.Get("start")),
             EndTime = ParseDate(options.Get("end"))
         };
+        if (filter.StartTime > filter.EndTime) {
+            throw new ArgumentException("The start time must not be later than --end.");
+        }
         bool includeXml = options.Has("include-xml");
         EventReadMode readMode = includeXml ? EventReadMode.Full : EventReadMode.StructuredDataAndMessage;
         var forwarderOptions = new EventForwarderOptions { IncludeXml = includeXml };
