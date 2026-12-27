@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Send events and detection findings to Splunk (HTTP Event Collector), Microsoft Sentinel (Logs Ingestion API) or a syslog server (RFC 5424 over TLS, TCP or UDP) with `Send-EVXEvent`, `evx forward`, `evx detect --to` or `EventForwarder`. `evx forward --follow` keeps sending new events, waits out an unavailable server without queueing on the computer, and continues after a restart. See [Docs/Forwarding.md](Docs/Forwarding.md).
 - The HTML report now leads with the problems it found, their impact, evidence, likely cause and next steps. Repeated events are one problem, and every event stays in a filterable table.
 - Reports show who changed which users, groups, computers, Group Policy objects and OUs with the value before and after, where accounts were locked out, sign-ins and their results, Kerberos service tickets with outdated encryption, who looked up group members, restarts with their downtime, and how long administrative access lasted.
 - The email explains the first problems and lists the others by title instead of repeating event rows.

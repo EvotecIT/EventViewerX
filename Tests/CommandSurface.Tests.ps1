@@ -36,6 +36,7 @@ Describe 'PSEventViewer v4 command surface' {
             'Remove-EVXSource'
             'Reset-EVXEventCheckpoint'
             'Restore-EVXStore'
+            'Send-EVXEvent'
             'Set-EVXCollectorSubscription'
             'Set-EVXLog'
             'Show-EVXEvent'

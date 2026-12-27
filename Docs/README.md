@@ -183,6 +183,13 @@ Restores an EventViewerX store from a validated backup.
 
 Validates the backup before replacement, uses an atomic recovery file, and restores the original database automatically when post-replacement validation fails. Stop active readers and writers first.
 
+### [Send-EVXEvent](Send-EVXEvent.md)
+Sends events and detection findings to Splunk, Microsoft Sentinel or a syslog server.
+
+Accepts events from Get-EVXEvent and findings from Invoke-EVXDetection, sends them in batches and repeats a batch after a failure that can pass, such as throttling or a lost connection. A batch whose answer was lost is sent again, so a target can receive a record twice.
+
+Splunk is reached through its HTTP Event Collector, Microsoft Sentinel through the Azure Monitor Logs Ingestion API, and syslog servers with RFC 5424 messages that contain JSON. To forward a log continuously, use the evx forward command.
+
 ### [Set-EVXCollectorSubscription](Set-EVXCollectorSubscription.md)
 Applies a typed local WEC subscription definition or changes its enabled state.
 

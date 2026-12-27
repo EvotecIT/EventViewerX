@@ -1,0 +1,170 @@
+using System.Globalization;
+using System.Xml.Linq;
+using EventViewerX.Forwarding;
+using EventViewerX.Storage;
+
+namespace EventViewerX.Cli;
+
+/// <summary>Reads new events of one log after a saved position and forwards them.</summary>
+/// <remarks>The log itself keeps the events while a target is unavailable, so nothing is queued on this computer.</remarks>
+internal sealed class LogForwarder {
+    // Limits how much is sent again after a failure in a long backlog.
+    private const int EventsPerPosition = 5000;
+    private readonly string _logName;
+    private readonly string? _machineName;
+    private readonly EventFilter _filter;
+    private readonly EventReadMode _readMode;
+    private readonly EventStore? _store;
+    private readonly string _consumer;
+    private readonly bool _acceptGap;
+    private Position? _position;
+    private EventStoreCheckpoint? _checkpoint;
+    private bool _isInitialized;
+
+    internal LogForwarder(
+        string logName, string? machineName, EventFilter filter, EventReadMode readMode,
+        EventStore? store, string consumer, bool acceptGap) {
+
+        _logName = logName;
+        _machineName = machineName;
+        _filter = filter;
+        _readMode = readMode;
+        _store = store;
+        _consumer = consumer;
+        _acceptGap = acceptGap;
+        Computer = string.IsNullOrWhiteSpace(machineName) ? Environment.MachineName : machineName!;
+        string selection = string.Join(";",
+            string.Join(",", (filter.EventIds ?? Array.Empty<int>()).OrderBy(static id => id)),
+            string.Join(",", (filter.ProviderNames ?? Array.Empty<string>())
+                .Select(static name => name.ToUpperInvariant()).OrderBy(static name => name, StringComparer.Ordinal)));
+        Container = Program.CreateWatchCheckpointContainer(logName, "forward:" + selection);
+    }
+
+    internal string Computer { get; }
+
+    internal string Container { get; }
+
+    /// <summary>Forwards what the log holds now, after the saved position.</summary>
+    /// <param name="forwarder">Destination.</param>
+    /// <param name="onlyNew">Without a saved position, starts at the end of the log.</param>
+    /// <param name="maximumEvents">Zero for no limit.</param>
+    /// <param name="cancellationToken">Stops reading.</param>
+    internal async Task<long> ForwardAsync(
+        EventForwarder forwarder, bool onlyNew, long maximumEvents, CancellationToken cancellationToken) {
+
+        // Read before the events. A filter can skip everything up to here, and the next pass must not search it again.
+        Position? newest = await ReadEdgeAsync(oldest: false, cancellationToken).ConfigureAwait(false);
+        if (!_isInitialized) {
+            if (_store != null) {
+                _checkpoint = await _store.GetCheckpointAsync(_consumer, Computer, Container, cancellationToken)
+                    .ConfigureAwait(false);
+                _position = _checkpoint?.BookmarkXml == null ? null : Position.FromBookmark(_checkpoint.BookmarkXml);
+            }
+            _isInitialized = true;
+            if (_position == null && onlyNew && newest != null) {
+                await SaveAsync(newest, cancellationToken).ConfigureAwait(false);
+                return 0;
+            }
+        }
+        if (_position != null) {
+            if (newest?.RecordId == _position.RecordId) {
+                return 0;
+            }
+            await ValidatePositionAsync(newest, cancellationToken).ConfigureAwait(false);
+        }
+        if (newest == null) {
+            return 0;
+        }
+
+        EventLogBatchQuery query = EventLogQueryFactory.ForChannels(
+            new[] { _logName }, new[] { _machineName }, _filter,
+            new EventLogQueryOptions {
+                Oldest = true,
+                ReadMode = _readMode,
+                MaxEvents = maximumEvents,
+                IncludeBookmark = true,
+                BookmarkXml = _position?.BookmarkXml
+            });
+        long count = 0;
+        string? last = null;
+        await foreach (EventObject source in EventLogEngine.ReadBatchAsync(query, cancellationToken).ConfigureAwait(false)) {
+            await forwarder.SendAsync(source, cancellationToken).ConfigureAwait(false);
+            last = source.BookmarkXml ?? throw new InvalidDataException($"An event of '{_logName}' has no bookmark.");
+            if (++count % EventsPerPosition == 0) {
+                await forwarder.FlushAsync(cancellationToken).ConfigureAwait(false);
+                await SaveAsync(Position.FromBookmark(last), cancellationToken).ConfigureAwait(false);
+            }
+        }
+        await forwarder.FlushAsync(cancellationToken).ConfigureAwait(false);
+        Position? reached = last == null ? null : Position.FromBookmark(last);
+        bool stoppedEarly = maximumEvents > 0 && count >= maximumEvents;
+        if (!stoppedEarly && (reached == null || newest.RecordId > reached.RecordId)) {
+            reached = newest;
+        }
+        if (reached != null) {
+            await SaveAsync(reached, cancellationToken).ConfigureAwait(false);
+        }
+        return count;
+    }
+
+    private async Task ValidatePositionAsync(Position? newest, CancellationToken cancellationToken) {
+        Position? oldest = newest == null ? null : await ReadEdgeAsync(oldest: true, cancellationToken).ConfigureAwait(false);
+        try {
+            new EventStoreCheckpoint { RecordId = _position!.RecordId }
+                .ValidateAvailableRange(oldest?.RecordId, newest?.RecordId);
+        } catch (InvalidDataException exception) {
+            if (!_acceptGap) {
+                throw new InvalidDataException(
+                    $"'{_logName}' on {Computer}: {exception.Message} Use --ignore-stale-bookmark to continue with the oldest event that is left.",
+                    exception);
+            }
+            await Console.Error.WriteLineAsync(
+                $"'{_logName}' on {Computer}: {exception.Message} Continuing with the oldest event that is left.")
+                .ConfigureAwait(false);
+            _position = null;
+        }
+    }
+
+    private async Task<Position?> ReadEdgeAsync(bool oldest, CancellationToken cancellationToken) {
+        EventLogBatchQuery query = EventLogBatchQuery.ForChannels(new[] {
+            new EventLogChannelQuery(_logName) {
+                MachineName = _machineName,
+                Oldest = oldest,
+                ReadMode = EventReadMode.Metadata,
+                MaxEvents = 1,
+                IncludeBookmark = true
+            }
+        });
+        await foreach (EventObject source in EventLogEngine.ReadBatchAsync(query, cancellationToken).ConfigureAwait(false)) {
+            return source.BookmarkXml is string bookmark ? Position.FromBookmark(bookmark) : null;
+        }
+        return null;
+    }
+
+    private async Task SaveAsync(Position position, CancellationToken cancellationToken) {
+        if (_store != null) {
+            _checkpoint = await _store.AdvanceCheckpointAsync(new EventStoreCheckpoint {
+                Consumer = _consumer,
+                Computer = Computer,
+                Container = Container,
+                RecordId = position.RecordId,
+                BookmarkXml = position.BookmarkXml
+            }, _checkpoint, cancellationToken).ConfigureAwait(false);
+        }
+        _position = position;
+    }
+
+    /// <summary>
+    /// The record number comes from the bookmark. A forwarded event keeps the number it had on its own computer, which
+    /// says nothing about its place in this log.
+    /// </summary>
+    private sealed record Position(string BookmarkXml, long RecordId) {
+        internal static Position FromBookmark(string bookmarkXml) {
+            string? value = XElement.Parse(bookmarkXml).Elements()
+                .FirstOrDefault(static element => element.Name.LocalName == "Bookmark")?.Attribute("RecordId")?.Value;
+            return long.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out long recordId)
+                ? new Position(bookmarkXml, recordId)
+                : throw new InvalidDataException("The event bookmark has no record number.");
+        }
+    }
+}

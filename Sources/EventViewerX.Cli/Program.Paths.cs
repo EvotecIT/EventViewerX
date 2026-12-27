@@ -40,6 +40,7 @@ internal static partial class Program {
                 Inputs("pack");
                 Input("tuning");
                 Input("coverage");
+                Input("secret-file");
                 Input("portable-evtx-executable");
                 Store("store");
                 Store("write-findings-store");
@@ -57,6 +58,12 @@ internal static partial class Program {
                 Output("outbox");
                 Output("jsonl");
                 Output("ready-file");
+                Output("summary-file");
+                break;
+            case "forward":
+                Inputs("path");
+                Input("secret-file");
+                Store("checkpoint-store");
                 Output("summary-file");
                 break;
             case "diagnostics":

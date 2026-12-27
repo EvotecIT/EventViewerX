@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using EventViewerX.Reporting;
 using EventViewerX.Evtx;
+using EventViewerX.Forwarding;
 using EventViewerX.Sigma;
 using EventViewerX.Storage;
 
@@ -15,6 +16,7 @@ internal static partial class Program {
             throw new ArgumentException(
                 "--portable-evtx and --portable-evtx-executable are mutually exclusive. Select one portable EVTX engine.");
         }
+        EventForwardTarget? forwardTarget = ForwardTargetOptions.Create(options);
         EventDetectionTuning? tuning = options.Get("tuning") is string tuningPath
             ? JsonSerializer.Deserialize<EventDetectionTuning>(
                 await File.ReadAllTextAsync(Path.GetFullPath(tuningPath)).ConfigureAwait(false),
@@ -354,6 +356,9 @@ internal static partial class Program {
             } else {
                 Console.WriteLine(json);
             }
+        }
+        if (forwardTarget != null) {
+            await ForwardFindingsAsync(forwardTarget, execution.Findings).ConfigureAwait(false);
         }
         string? html = options.Get("report-html");
         string? csv = options.Get("report-csv");
