@@ -193,9 +193,27 @@ order, and each finding carries its evidence. `--maximum-observations` limits ho
 events are evaluated. Traces and reports list every evaluated event, so they keep all of those.
 
 Kept events now hold their XML as UTF-8 and drop their parsed fields after evaluation,
-which lowered the same run from 136 MB to 117 MB. Much of the rest is memory that .NET uses
-before it collects garbage. Setting the environment variable `DOTNET_GCgen0size=0x400000`
-lowers it to about 95 MB. The garbage collector settings tried in `evx.runtimeconfig.json` did not.
+which lowered the same run from 136 MB to 117 MB.
+
+Later changes were measured with 9,680 matches in the same kind of file (median of seven
+runs, both versions in turn, findings byte-identical):
+
+| `evx detect --portable-evtx` | Before | After |
+| --- | ---: | ---: |
+| Peak memory | 126 MB | 74 MB |
+| Peak memory without any match | 76 MB | 57 MB |
+| Processor time | 1,438 ms | 1,344 ms |
+
+- **Matches:** findings are written one at a time. An event that only single-event rules use
+  is released when they have decided, and just its identity, time and rules are kept. Rules
+  that combine events still need the complete event. With one such rule the run went from
+  128 MB to 86 MB. `--write-findings-store`, traces and reports keep the events as before.
+- **Garbage collection:** .NET derives how much it allocates before it collects from the
+  processor cache, 192 MB on the measured computer. `System.GC.Gen0MaxBudget` in
+  `evx.runtimeconfig.json` now limits this to 6 MB, so the gain is smaller on a processor with
+  a small cache. A program that uses the library can set the same value.
+
+About 47 MB is needed to start and load the rules.
 
 The portability tests compare every element, attribute, and value of the retained
 fixtures with the XML that Windows returns. They also cover damaged headers,

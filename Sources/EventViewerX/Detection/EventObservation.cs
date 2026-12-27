@@ -9,6 +9,7 @@ public sealed class EventObservation {
 
     private string? _identity;
     private bool _isDeferred;
+    private EventObject? _sourceEvent;
 
     private EventObservation(
         EventObject source,
@@ -19,7 +20,7 @@ public sealed class EventObservation {
         Dictionary<string, object?>? fields,
         ISavedEventData? data = null) {
 
-        SourceEvent = source;
+        _sourceEvent = source;
         _identity = identity;
         TypeName = typeName;
         EventId = source.Id;
@@ -163,14 +164,32 @@ public sealed class EventObservation {
     /// created with <see cref="CreateDeferred"/> stays as it is, because its fields can have another source.
     /// </summary>
     internal void Compact() {
-        if (_isDeferred) {
+        if (_isDeferred && _sourceEvent != null) {
             RuleFields.Release();
-            SourceEvent.Compact();
+            _sourceEvent.Compact();
         }
     }
 
+    /// <summary>
+    /// The rules that match this observation, once they are known and need nothing else from it. Null means that the
+    /// evaluation still has to find them.
+    /// </summary>
+    internal EventDetectionPlan.CompiledRule[]? SettledMatches { get; private set; }
+
+    /// <summary>
+    /// Keeps the matching rules instead of the event and its fields, which cannot be read afterwards. Only an
+    /// evaluation that returns nothing but findings may use this.
+    /// </summary>
+    internal void Settle(EventDetectionPlan.CompiledRule[] matches) {
+        _identity = Identity;
+        SettledMatches = matches;
+        RuleFields.Release();
+        _sourceEvent = null;
+    }
+
     /// <summary>Original detached event snapshot for evidence drill-down.</summary>
-    public EventObject SourceEvent { get; }
+    public EventObject SourceEvent => _sourceEvent
+        ?? throw new InvalidOperationException("The event was released after its rules were evaluated.");
 
     private static void AddTypedMembers(IDictionary<string, object?> fields, EventTypeRecord typedRecord) {
         TypedMemberAccessor[] accessors = TypedMemberAccessors.GetOrAdd(
