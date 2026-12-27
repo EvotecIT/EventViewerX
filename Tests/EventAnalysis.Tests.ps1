@@ -26,6 +26,8 @@ Describe 'Event analysis PowerShell surface' {
 
         { $null = @($Typed | Invoke-EVXDetection -ErrorAction Stop) } | Should -Not -Throw
         { $null = @($Custom | Invoke-EVXDetection -ErrorAction Stop) } | Should -Not -Throw
+        # Fails before the connection when the record type is not supported.
+        { $Raw, $Typed, $Custom | Send-EVXEvent -SyslogServer 'localhost' -WhatIf -ErrorAction Stop } | Should -Not -Throw
     }
 
     It 'accepts mixed string and hashtable measures through the pipeline' {

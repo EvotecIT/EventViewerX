@@ -40,6 +40,7 @@
         <PackageReference Include="System.Threading.Tasks.Extensions" Version="4.6.3" />
         <Reference Include="System.IO.Compression" />
         <Reference Include="System.IO.Compression.FileSystem" />
+        <Reference Include="System.Net.Http" />
     </ItemGroup>
     <ItemGroup>
         <PackageReference Include="DnsClientX" Version="2.3.3" />

@@ -37,6 +37,7 @@ internal static partial class Program {
                 "measure" => await MeasureAsync(options).ConfigureAwait(false),
                 "detect" => await DetectAsync(options).ConfigureAwait(false),
                 "kerberos-impact" => await KerberosImpactAsync(options).ConfigureAwait(false),
+                "forward" => await ForwardAsync(options).ConfigureAwait(false),
                 "watch" => await WatchAsync(options).ConfigureAwait(false),
                 "store" => await StoreAsync(options).ConfigureAwait(false),
                 "collector" => Collector(options),
@@ -605,13 +606,21 @@ internal static partial class Program {
                     "outbox-maximum-bytes", "outbox-maximum-pending-batches");
                 break;
             case "detect":
-                options.ValidateAllowed(
+                options.ValidateAllowed(new[] {
                     "type", "log", "path", "machine", "collector", "start", "end", "since", "max",
                     "event-id", "provider", "portable-evtx", "portable-evtx-executable", "sigma", "sigma-profile", "sigma-require-all", "sigma-skipped-jsonl", "pack", "include-built-in", "tuning", "explain", "dry-run",
                     "test-fixtures", "pack-coverage",
                     "maximum-observations", "maximum-groups", "maximum-state-observations", "maximum-state-bytes",
                     "write-findings-store", "jsonl", "report-html", "report-csv", "report-excel", "report-kind", "title",
-                    "store", "coverage", "trace-jsonl");
+                    "store", "coverage", "trace-jsonl"
+                }.Concat(ForwardTargetOptions.Names).ToArray());
+                break;
+            case "forward":
+                options.ValidateAllowed(new[] {
+                    "log", "path", "machine", "event-id", "provider", "start", "end", "since", "max", "portable-evtx",
+                    "include-xml", "follow", "interval", "checkpoint-store", "checkpoint-consumer", "ignore-stale-bookmark",
+                    "summary-file"
+                }.Concat(ForwardTargetOptions.Names).ToArray());
                 break;
             case "kerberos-impact":
                 options.ValidateAllowed("store", "start", "end", "since", "max",
@@ -693,10 +702,15 @@ internal static partial class Program {
             "  evx report (--type TYPE[,TYPE] | --definition FILE | --log LOG | --path FILE[,FILE] | --store FILE.db) [--summary Hour|Day|Week|Month] (--html FILE | --excel FILE | --csv FILE.csv|BUNDLE.zip | --email-html FILE | --bundle FILE.zip | --mail-profile ID --mail-to ADDRESS[,ADDRESS] [--mail-profile-store FILE] [--mail-dry-run]) [--privacy omit|pseudonymize [--privacy-key-file FILE (32 binary bytes)] [--retain-fields FIELD[,FIELD]] [--pseudonymize-fields FIELD[,FIELD]]] [--summary-file FILE.json] [--require-complete] [--drawer-placement Auto|Top|Right]\n" +
             "  evx bundle verify --path FILE.zip [--max-bytes N]\n" +
             "  evx measure (--preset PRESET | --type TYPE[,TYPE] | --definition FILE | --log LOG | --path FILE[,FILE] | --store FILE.db) [--portable-evtx | --portable-evtx-executable FILE with --path] [--group-by FIELD[,FIELD]] [--bucket Hour|Day|Week|Month] [--measure OPERATION:FIELD:NAME:RATE_UNIT] [--top N] [--html FILE | --excel FILE | --csv FILE] [--explain]\n" +
-            "  evx detect (--store FILE.db | --type TYPE[,TYPE] | --log LOG | --path FILE[,FILE]) [--coverage FILE with --store] [--portable-evtx | --portable-evtx-executable FILE with --path] [--sigma FILE|FOLDER[,...] [--sigma-profile strict|windows-security|windows-sysmon-powershell] [--sigma-require-all] [--sigma-skipped-jsonl FILE] | --pack FILE[,FILE]] [--include-built-in] [--tuning FILE] [--write-findings-store FILE.db] [--jsonl FILE] [--trace-jsonl FILE] [--report-kind KIND] [--report-html FILE | --report-csv FILE | --report-excel FILE] [--explain | --dry-run]\n" +
+            "  evx detect (--store FILE.db | --type TYPE[,TYPE] | --log LOG | --path FILE[,FILE]) [--coverage FILE with --store] [--portable-evtx | --portable-evtx-executable FILE with --path] [--sigma FILE|FOLDER[,...] [--sigma-profile strict|windows-security|windows-sysmon-powershell] [--sigma-require-all] [--sigma-skipped-jsonl FILE] | --pack FILE[,FILE]] [--include-built-in] [--tuning FILE] [--write-findings-store FILE.db] [--jsonl FILE] [--trace-jsonl FILE] [--report-kind KIND] [--report-html FILE | --report-csv FILE | --report-excel FILE] [--to splunk|sentinel|syslog with the target options of forward] [--explain | --dry-run]\n" +
             "  evx detect --test-fixtures\n" +
             "  evx detect --pack-coverage [--pack FILE[,FILE]] [--include-built-in]\n" +
             "  evx kerberos-impact --store FILE.db [--start TIMESTAMP] [--end TIMESTAMP] [--max N] [--maximum-groups N] [--maximum-evidence-per-group N]\n" +
+            "  evx forward (--log LOG[,LOG] [--machine HOST] | --path FILE[,FILE] [--portable-evtx]) TARGET [--event-id ID[,ID]] [--provider NAME[,NAME]] [--since 01:00:00 | --start TIMESTAMP] [--end TIMESTAMP] [--max N] [--include-xml] [--checkpoint-store FILE.db [--checkpoint-consumer NAME] [--ignore-stale-bookmark]] [--follow [--interval 00:00:05]] [--summary-file FILE]\n" +
+            "      TARGET: --to splunk --url https://HOST:8088 [--index NAME] [--certificate-sha256 HEX] [--allow-unencrypted] SECRET\n" +
+            "              --to sentinel --url https://ENDPOINT --rule-id dcr-ID --stream NAME --tenant ID --client-id ID [--cloud Public|USGovernment|China] SECRET\n" +
+            "              --to syslog --server HOST[:PORT] [--protocol Tls|Tcp|Udp] [--framing OctetCounting|LineFeed] [--facility N] [--maximum-message-bytes N] [--certificate-sha256 HEX]\n" +
+            "      SECRET: --secret-env NAME | --secret-file FILE (the Splunk token or the Entra client secret)\n" +
             "  evx watch  (--type TYPE[,TYPE] | --definition FILE) [--machine HOST | --collector WEC] [--checkpoint-store FILE.db] [--checkpoint-consumer NAME] [--ignore-stale-bookmark] [--jsonl FILE] [--outbox DIR | --mail-profile ID --mail-to ADDRESS[,ADDRESS] [--mail-profile-store FILE] [--mail-dry-run]] [--interval 00:05:00] [--delivery-queue-capacity N] [--notification-buffer-capacity N] [--outbox-maximum-batch-bytes N] [--outbox-maximum-bytes N] [--outbox-maximum-pending-batches N] [--dead-letter-after N] [--retry-delay 00:01:00] [--maximum-retry-delay 01:00:00] [--stop-after N] [--timeout 01:00:00] [--ready-file FILE] [--summary-file FILE]\n" +
             "  evx collector create --name NAME --type TYPE[,TYPE] (--source HOST[,HOST] | --source-initiated --collector-host WEC) [--allowed-source-sddl SDDL] [--output FILE] [--apply]\n" +
             "  evx collector readiness\n" +

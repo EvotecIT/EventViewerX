@@ -924,6 +924,9 @@ set is not reported as complete when required telemetry is absent.
 
 ## Typed reports, Excel, HTML, and email
 
+[Splunk, Microsoft Sentinel and syslog](Docs/Forwarding.md) describes how to send
+events and findings to a SIEM, once or continuously.
+
 [Privacy policies and evidence exports](Docs/Evidence-Exports.md) describe detached
 payload omission and keyed pseudonymization, original-history preservation, and
 portable bundles with normalized rows, schemas, completion evidence and checksums.

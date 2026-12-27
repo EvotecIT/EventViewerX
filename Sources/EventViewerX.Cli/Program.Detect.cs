@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using EventViewerX.Reporting;
 using EventViewerX.Evtx;
+using EventViewerX.Forwarding;
 using EventViewerX.Sigma;
 using EventViewerX.Storage;
 
@@ -15,6 +16,7 @@ internal static partial class Program {
             throw new ArgumentException(
                 "--portable-evtx and --portable-evtx-executable are mutually exclusive. Select one portable EVTX engine.");
         }
+        EventForwardTarget? forwardTarget = ForwardTargetOptions.Create(options);
         EventDetectionTuning? tuning = options.Get("tuning") is string tuningPath
             ? JsonSerializer.Deserialize<EventDetectionTuning>(
                 await File.ReadAllTextAsync(Path.GetFullPath(tuningPath)).ConfigureAwait(false),
@@ -164,7 +166,8 @@ internal static partial class Program {
         // Traces and reports also show the message text.
         EventReadMode readMode = listsEveryEvent ? EventReadMode.StructuredDataAndMessage : plan.ReadMode;
         string? findingStore = options.Get("write-findings-store");
-        bool writesOnlyFindings = !storedSource && !listsEveryEvent && findingStore == null;
+        // Forwarded findings carry their events as evidence and are sent after the output is written.
+        bool writesOnlyFindings = !storedSource && !listsEveryEvent && findingStore == null && forwardTarget == null;
         // Several typed records can share one event, so those events have to stay complete.
         var input = new EventDetectionInput(
             plan, engineOptions, listsEveryEvent, findingsOnly: writesOnlyFindings && types.Length == 0);
@@ -390,7 +393,10 @@ internal static partial class Program {
                 Console.WriteLine(EventReportExcelRenderer.Save(snapshot.PresentationReport, excel));
             }
         }
-        return execution.IsComplete ? 0 : 2;
+        // Last, so that an unavailable target does not cost the reports.
+        bool delivered = forwardTarget == null ||
+            await ForwardFindingsAsync(forwardTarget, execution.Findings).ConfigureAwait(false);
+        return execution.IsComplete && delivered ? 0 : 2;
     }
 
     /// <summary>Writes each finding as one line of JSON and returns whether every rule was evaluated completely.</summary>
