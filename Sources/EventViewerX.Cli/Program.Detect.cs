@@ -396,10 +396,12 @@ internal static partial class Program {
     /// <summary>Writes each finding as one line of JSON and returns whether every rule was evaluated completely.</summary>
     private static bool WriteFindings(IEnumerable<EventDetectionFinding> findings, string? path) {
         bool isComplete = true;
-        if (string.IsNullOrWhiteSpace(path)) {
+        if (string.IsNullOrWhiteSpace(path) || findings is IReadOnlyCollection<EventDetectionFinding>) {
+            using StreamWriter? direct = CreateJsonLinesWriter(path);
+            TextWriter output = direct ?? Console.Out;
             foreach (EventDetectionFinding finding in findings) {
                 isComplete &= finding.Status == EventDetectionFindingStatus.Matched;
-                Console.WriteLine(EventAnalysisJson.Serialize(finding));
+                output.WriteLine(EventAnalysisJson.Serialize(finding));
             }
             return isComplete;
         }
