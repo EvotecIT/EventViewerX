@@ -34,7 +34,8 @@ $env:HEC_TOKEN = '...'
 evx forward --log Security,System --follow --checkpoint-store C:\ProgramData\evx\forward.db --to splunk --url https://splunk.example.com:8088 --secret-env HEC_TOKEN
 ```
 
-- The first run starts with new events. Add `--since 1.00:00:00` or `--start` to begin earlier.
+- The first run starts with new events. Add `--since 1.00:00:00` or `--start` to begin earlier. `--since` counts back from
+  each start of the command until a position is saved, so use `--start` when the first run must not move its beginning.
 - `--checkpoint-store` keeps the position of each log. It moves only after the target accepted the events, so a restart
   continues where delivery stopped. `--since` and `--start` no longer matter once a position is saved.
 - While the target is unavailable, nothing is queued on this computer. The events stay in the Windows log and are sent

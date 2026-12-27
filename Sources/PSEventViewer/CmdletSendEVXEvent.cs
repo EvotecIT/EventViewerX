@@ -143,13 +143,12 @@ public sealed class CmdletSendEVXEvent : AsyncPSCmdlet {
             if (_forwarder == null) {
                 continue;
             }
-            Task delivery = value switch {
+            await WaitAsync(() => value switch {
                 EventObject source => _forwarder.SendAsync(source, CancelToken),
                 EventTypeRecord record => _forwarder.SendAsync(record.SourceEvent, CancelToken),
                 CustomEventRecord record => _forwarder.SendAsync(record.SourceEvent, CancelToken),
                 _ => _forwarder.SendAsync((EventDetectionFinding)value, CancelToken)
-            };
-            await WaitAsync(delivery).ConfigureAwait(false);
+            }).ConfigureAwait(false);
         }
     }
 
@@ -158,7 +157,7 @@ public sealed class CmdletSendEVXEvent : AsyncPSCmdlet {
         if (_forwarder == null) {
             return;
         }
-        await WaitAsync(_forwarder.FlushAsync(CancelToken)).ConfigureAwait(false);
+        await WaitAsync(() => _forwarder.FlushAsync(CancelToken)).ConfigureAwait(false);
         EventForwardStatistics statistics = _forwarder.GetStatistics();
         if (statistics.Rejected > 0) {
             WriteWarning($"{statistics.Rejected} record(s) were not sent because they are too large for {statistics.Target}.");
@@ -169,9 +168,10 @@ public sealed class CmdletSendEVXEvent : AsyncPSCmdlet {
         WriteObject(statistics);
     }
 
-    private async Task WaitAsync(Task delivery) {
+    /// <summary>Reports a failure with the counts. An earlier batch can fail before the next one is started.</summary>
+    private async Task WaitAsync(Func<Task> deliver) {
         try {
-            await delivery.ConfigureAwait(false);
+            await deliver().ConfigureAwait(false);
         } catch (EventForwardException exception) {
             EventForwardStatistics statistics = _forwarder!.GetStatistics();
             ThrowTerminatingError(new ErrorRecord(

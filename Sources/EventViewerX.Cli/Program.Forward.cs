@@ -129,12 +129,25 @@ internal static partial class Program {
                     complete &= !diagnostic.AffectsCompleteness;
                 }, filter, remaining, readMode);
             foreach (EventObject source in EventLogBatchEngine.Read(query, token)) {
-                await forwarder.SendAsync(source, token).ConfigureAwait(false);
+                await SendOrNameAsync(forwarder, source, $"'{path}'", token).ConfigureAwait(false);
                 sent++;
             }
         }
         await forwarder.FlushAsync(token).ConfigureAwait(false);
         return complete;
+    }
+
+    /// <summary>Sends an event, or names it when it is too large for the target.</summary>
+    internal static async Task SendOrNameAsync(
+        EventForwarder forwarder, EventObject source, string origin, CancellationToken token) {
+
+        long rejected = forwarder.Rejected;
+        await forwarder.SendAsync(source, token).ConfigureAwait(false);
+        if (forwarder.Rejected > rejected) {
+            await Console.Error.WriteLineAsync(
+                $"{origin}: event {source.Id} with record number {source.RecordId} is too large for the target and was not sent.")
+                .ConfigureAwait(false);
+        }
     }
 
     /// <summary>Sends the findings and returns whether all of them were small enough for the target.</summary>

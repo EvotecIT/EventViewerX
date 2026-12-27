@@ -82,7 +82,7 @@ internal sealed class LogForwarder {
             if (newest?.RecordId == _position.RecordId) {
                 return 0;
             }
-            await ValidatePositionAsync(newest, cancellationToken).ConfigureAwait(false);
+            await ValidatePositionAsync(cancellationToken).ConfigureAwait(false);
         }
         if (newest == null) {
             return 0;
@@ -108,19 +108,23 @@ internal sealed class LogForwarder {
         long count = 0;
         string? last = null;
         await foreach (EventObject source in EventLogEngine.ReadBatchAsync(query, cancellationToken).ConfigureAwait(false)) {
-            long rejected = forwarder.Rejected;
-            await forwarder.SendAsync(source, cancellationToken).ConfigureAwait(false);
-            if (forwarder.Rejected > rejected) {
-                // Waiting for this event would hold back every later one, so it is named and left in the log.
-                await Console.Error.WriteLineAsync(
-                    $"'{_logName}' on {Computer}: event {source.Id} with record number {source.RecordId} is too large for the target and was not sent.")
-                    .ConfigureAwait(false);
+            string bookmark = source.BookmarkXml ??
+                throw new InvalidDataException($"An event of '{_logName}' has no bookmark.");
+            if (count == 0 && _position != null && Position.FromBookmark(bookmark).RecordId != _position.RecordId + 1) {
+                // The log can have overwritten events between the first check and the query.
+                await ValidatePositionAsync(cancellationToken).ConfigureAwait(false);
             }
-            last = source.BookmarkXml ?? throw new InvalidDataException($"An event of '{_logName}' has no bookmark.");
+            // Waiting for an event that is too large would hold back every later one, so it is named and left in the log.
+            await Program.SendOrNameAsync(forwarder, source, $"'{_logName}' on {Computer}", cancellationToken).ConfigureAwait(false);
+            last = bookmark;
             if (++count % EventsPerPosition == 0) {
                 await forwarder.FlushAsync(cancellationToken).ConfigureAwait(false);
                 await SaveAsync(Position.FromBookmark(last), cancellationToken).ConfigureAwait(false);
+                await ValidatePositionAsync(cancellationToken).ConfigureAwait(false);
             }
+        }
+        if (count == 0 && _position != null) {
+            await ValidatePositionAsync(cancellationToken).ConfigureAwait(false);
         }
         await forwarder.FlushAsync(cancellationToken).ConfigureAwait(false);
         Position? reached = last == null ? null : Position.FromBookmark(last);
@@ -135,8 +139,10 @@ internal sealed class LogForwarder {
         return count;
     }
 
-    private async Task ValidatePositionAsync(Position? newest, CancellationToken cancellationToken) {
-        Position? oldest = newest == null ? null : await ReadEdgeAsync(oldest: true, cancellationToken).ConfigureAwait(false);
+    /// <summary>Checks that the log still holds every event after the position.</summary>
+    private async Task ValidatePositionAsync(CancellationToken cancellationToken) {
+        Position? oldest = await ReadEdgeAsync(oldest: true, cancellationToken).ConfigureAwait(false);
+        Position? newest = await ReadEdgeAsync(oldest: false, cancellationToken).ConfigureAwait(false);
         try {
             new EventStoreCheckpoint { RecordId = _position!.RecordId }
                 .ValidateAvailableRange(oldest?.RecordId, newest?.RecordId);
