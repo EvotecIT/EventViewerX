@@ -33,15 +33,16 @@ public sealed class EventLiveView {
     }
 
     /// <summary>Builds the current state.</summary>
-    /// <param name="rows">Most events to list, shared by the event types.</param>
+    /// <param name="rows">Most events to list, shared by the event types. Every type lists at least its newest event.</param>
     /// <returns>The view.</returns>
     public IWidget Build(int rows) {
         lock (_gate) {
             if (_parts.Count == 0) { return TextBlock.Plain(_waiting, ThemeToken.Muted); }
-            int each = Math.Max(3, Math.Min(Kept, rows / _parts.Count));
             var frames = new Rows { Gap = 1 };
-            foreach (Part part in _parts) {
-                frames.Add(EventConsoleViews.Latest(part.Summary, part.Layout, part.Newest.Take(each).ToArray()));
+            for (int index = 0; index < _parts.Count; index++) {
+                Part part = _parts[index];
+                int count = Math.Max(1, rows / _parts.Count + (index < rows % _parts.Count ? 1 : 0));
+                frames.Add(EventConsoleViews.Latest(part.Summary, part.Layout, part.Newest.Take(count).ToArray()));
             }
             return frames;
         }

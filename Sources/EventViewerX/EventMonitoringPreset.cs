@@ -10,7 +10,7 @@ public enum EventMonitoringPreset {
     FirewallRuleActivity,
     /// <summary>Microsoft Defender events 1116, 1117, and 5007.</summary>
     DefenderSecurity,
-    /// <summary>Account lockouts and unlocks with the failed sign-ins (4625) and Kerberos failures (4771, 4772) around them.</summary>
+    /// <summary>Account lockouts and unlocks with the failed sign-ins (4625) and Kerberos failures (4771) around them.</summary>
     AccountLockouts
 }
 

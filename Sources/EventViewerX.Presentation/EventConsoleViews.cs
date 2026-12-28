@@ -67,12 +67,11 @@ public static partial class EventConsoleViews {
 
     /// <summary>Totals with the newest events, for a result that is still arriving.</summary>
     internal static IWidget Latest(EventSummary summary, EventReportSection layout, IReadOnlyList<EventReportRow> newest) {
-        bool computers = newest.Select(static row => row.SourceComputer).Distinct(StringComparer.OrdinalIgnoreCase).Skip(1).Any();
         bool generic = layout.Kind == EventReportSectionKind.Generic;
         // Columns stay in place while events arrive, so none is left out for being empty.
         IReadOnlyList<EventViewColumn> columns = ColumnsOf(layout).Columns;
         List<Repeated> shown = Repeats(newest, generic ? GenericKey : row => TypedKey(row, columns));
-        return Rows(summary.Build(), "Newest events", generic ? GenericRows(shown, computers) : TypedRows(shown, columns, computers), 0, null);
+        return Rows(summary.Build(), "Newest events", generic ? GenericRows(shown, summary.HasSeveralComputers) : TypedRows(shown, columns, summary.HasSeveralComputers), 0, null);
     }
 
     /// <summary>Consecutive events that would look the same.</summary>
