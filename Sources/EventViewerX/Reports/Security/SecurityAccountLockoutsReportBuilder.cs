@@ -75,11 +75,7 @@ internal sealed class SecurityAccountLockoutsReportBuilder {
         if (string.IsNullOrWhiteSpace(targetUser)) {
             targetUser = Get(data, "TargetUserName") ?? string.Empty;
         }
-        if (string.IsNullOrWhiteSpace(targetDomain)) {
-            targetDomain = Get(data, "TargetDomainName") ?? string.Empty;
-        }
-
-        var caller = SecurityEventText.NormalizePlaceholder(Get(data, "CallerComputerName") ?? string.Empty);
+        var caller = SecurityEventText.NormalizePlaceholder(rule.CallerComputerName);
 
         var subjectUser = rule.Who;
         if (string.IsNullOrWhiteSpace(subjectUser)) {

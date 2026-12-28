@@ -45,11 +45,12 @@ public class ADUserLockouts : EventRuleBase {
         Computer = SourceEvent.ComputerName;
         Action = SourceEvent.MessageSubject;
 
-        var caller = SourceEvent.GetValueFromDataDictionary("CallerComputerName");
-        CallerComputerName = string.IsNullOrWhiteSpace(caller) ? string.Empty : caller.Trim();
+        // Windows stores the calling computer in TargetDomainName, which holds the account's domain in other events.
+        CallerComputerName = SourceEvent.GetDataValueOrEmpty(KnownEventField.TargetDomainName).Trim();
         ComputerLockoutOn = CallerComputerName;
 
-        UserAffected = SourceEvent.GetTargetAccountOrEmpty();
+        // The event doesn't name the account's domain. It is the one of the domain controller that recorded the lockout.
+        UserAffected = SourceEvent.GetValueFromDataDictionary(KnownEventField.TargetUserName, KnownEventField.SubjectDomainName, "\\", reverseOrder: true);
 
         Who = SourceEvent.GetSubjectAccountOrEmpty();
         When = SourceEvent.TimeCreated;

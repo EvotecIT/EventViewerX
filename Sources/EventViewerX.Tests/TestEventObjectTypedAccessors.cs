@@ -52,7 +52,7 @@ public class TestEventObjectTypedAccessors
         {
             ["Status"] = "0xC000006D",
             ["SubStatus"] = "0xC0000072",
-            ["FailureReason"] = "%%2304",
+            ["FailureReason"] = "%%2313",
             ["LogonType"] = "3"
         });
 
@@ -95,7 +95,7 @@ public class TestEventObjectTypedAccessors
             ["LogonType"] = "3",
             ["Status"] = "0xC000006D",
             ["SubStatus"] = "0xC0000072",
-            ["FailureReason"] = "%%2304",
+            ["FailureReason"] = "%%2313",
             ["LmPackageName"] = "NTLM V2",
             ["KeyLength"] = "128",
             ["ProcessId"] = "0x3e7",
@@ -162,11 +162,28 @@ public class TestEventObjectTypedAccessors
     }
 
     [Fact]
-    public void ADUserUnlocked_UsesKnownFieldTargetDomainName()
+    public void ADUserLockouts_ReadsTheCallingComputerThatWindowsStoresAsTargetDomain()
     {
         var eo = BuildEventObject(data: new Dictionary<string, string>(StringComparer.Ordinal)
         {
-            ["targetdomainname"] = "CONTOSO-DC",
+            ["TargetUserName"] = "john.smith",
+            ["TargetDomainName"] = "CLIENT01",
+            ["SubjectUserName"] = "DC01$",
+            ["SubjectDomainName"] = "CONTOSO"
+        });
+
+        var rule = new ADUserLockouts(eo);
+
+        Assert.Equal("CLIENT01", rule.CallerComputerName);
+        Assert.Equal("CONTOSO\\john.smith", rule.UserAffected);
+    }
+
+    [Fact]
+    public void ADUserUnlocked_NamesTheAccountWithItsDomain()
+    {
+        var eo = BuildEventObject(data: new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["targetdomainname"] = "contoso",
             ["targetusername"] = "john.smith",
             ["subjectusername"] = "admin",
             ["subjectdomainname"] = "contoso"
@@ -174,8 +191,7 @@ public class TestEventObjectTypedAccessors
 
         var rule = new ADUserUnlocked(eo);
 
-        Assert.Equal("CONTOSO-DC", rule.ComputerLockoutOn);
-        Assert.Equal("CONTOSO-DC\\john.smith", rule.UserAffected);
+        Assert.Equal("contoso\\john.smith", rule.UserAffected);
         Assert.Equal("contoso\\admin", rule.Who);
     }
 

@@ -21,8 +21,6 @@ public class ADUserUnlocked : EventRuleBase {
     public string Computer;
     /// <summary>Description of the action.</summary>
     public string Action;
-    /// <summary>Domain controller processing the unlock.</summary>
-    public string ComputerLockoutOn;
     /// <summary>User account that was unlocked.</summary>
     public string UserAffected;
     /// <summary>User performing the unlock.</summary>
@@ -37,8 +35,6 @@ public class ADUserUnlocked : EventRuleBase {
 
         Computer = SourceEvent.ComputerName;
         Action = SourceEvent.MessageSubject;
-
-        ComputerLockoutOn = SourceEvent.GetDataValueOrEmpty(KnownEventField.TargetDomainName);
 
         UserAffected = SourceEvent.GetTargetAccountOrEmpty();
 
