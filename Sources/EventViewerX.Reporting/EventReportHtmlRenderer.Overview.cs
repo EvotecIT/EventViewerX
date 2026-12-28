@@ -187,8 +187,9 @@ public static partial class EventReportHtmlRenderer {
         var changes = new HashSet<EventReportRow>(analysis.Changes.SelectMany(static issue => issue.Rows)
             .Concat(analysis.Actions.SelectMany(static action => action.Rows)).Where(row => !problems.Contains(row)));
         if (problems.Count + changes.Count == 0) {
-            RenderTimeChart(content, analysis, "When it happened", "events",
-                new TimeSeries("Events", OtherColor, analysis.Problems.SelectMany(static issue => issue.Rows).Concat(analysis.Activity.SelectMany(static item => item.Rows)).Select(RowTime)));
+            EventReportRow[] events = analysis.Problems.Where(static issue => !IsDetection(issue)).SelectMany(static issue => issue.Rows).Concat(analysis.Activity.SelectMany(static item => item.Rows)).ToArray();
+            RenderTimeChart(content, analysis, "When it happened", events.Length > 0 ? "events" : "findings",
+                new TimeSeries(events.Length > 0 ? "Events" : "Findings", OtherColor, (events.Length > 0 ? events : analysis.Problems.SelectMany(static issue => issue.Rows)).Select(RowTime)));
             return;
         }
         IEnumerable<DateTime> Problems(bool severe) => attention.SelectMany(static issue => issue.Rows.Select(row => (Row: row, Severity: IsDetection(issue) ? FindingSeverity(issue, row) : issue.Severity)))

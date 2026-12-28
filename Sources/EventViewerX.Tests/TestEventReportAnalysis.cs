@@ -476,7 +476,7 @@ public sealed class TestEventReportAnalysis {
         Assert.Equal(0, analysis.Timeline.Sum(static bucket => bucket.Changes));
         Assert.Equal(0, EventReportWording.EventCount(reduced));
         var options = new EventReportPrivacyOptions { PseudonymizedValueFields = new[] { "Kind" } };
-        Assert.NotEqual("Finding", EventReportPrivacy.Apply(report, options, new byte[32]).Rows[1].Values["Kind"]);
+        Assert.Throws<ArgumentException>(() => EventReportPrivacy.Apply(report, options, new byte[32]));
     }
 
     [Fact]

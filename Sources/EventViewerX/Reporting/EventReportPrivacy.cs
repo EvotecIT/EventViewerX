@@ -16,6 +16,10 @@ public static class EventReportPrivacy {
         if (retained.Overlaps(pseudonymized)) {
             throw new ArgumentException("A payload field cannot be both retained and pseudonymized.", nameof(options));
         }
+        if (pseudonymized.Contains(nameof(EventTimelineEntry.Kind)) && report.Rows.Any(static row => row.Event.Type == "IncidentTimeline")) {
+            // It only says "Observation" or "Finding", and counting events depends on it.
+            throw new ArgumentException("The Kind of timeline entries cannot be pseudonymized, because it tells events from findings.", nameof(options));
+        }
         bool needsKey = options.PseudonymizeSourceIdentities || pseudonymized.Count > 0;
         if (needsKey && (pseudonymizationKey == null || pseudonymizationKey.Length < 32)) {
             throw new ArgumentException("Pseudonymization requires a key containing at least 32 bytes.", nameof(pseudonymizationKey));
@@ -57,7 +61,7 @@ public static class EventReportPrivacy {
                 }
             }
             // The timeline repeats findings and events; without this, a reader can't tell which one an entry is.
-            if (source.Type == "IncidentTimeline" && !pseudonymized.Contains(nameof(EventTimelineEntry.Kind)) && source.Values.TryGetValue(nameof(EventTimelineEntry.Kind), out object? kind) &&
+            if (source.Type == "IncidentTimeline" && source.Values.TryGetValue(nameof(EventTimelineEntry.Kind), out object? kind) &&
                 Enum.TryParse(Convert.ToString(kind, System.Globalization.CultureInfo.InvariantCulture), out EventTimelineEntryKind known) && Enum.IsDefined(typeof(EventTimelineEntryKind), known)) {
                 values[nameof(EventTimelineEntry.Kind)] = known.ToString();
             }
