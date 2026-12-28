@@ -53,7 +53,7 @@ public static partial class EventReportHtmlRenderer {
                 aside.Span = 4;
                 if (findings.Length > 0) {
                     aside.Section("How serious the findings are", section => section.Distribution(distribution => {
-                        foreach (IGrouping<EventDetectionSeverity, FindingRow> group in findings.GroupBy(static finding => finding.Issue.Severity).OrderByDescending(static group => group.Key)) {
+                        foreach (IGrouping<EventDetectionSeverity, FindingRow> group in findings.GroupBy(static finding => finding.Severity).OrderByDescending(static group => group.Key)) {
                             distribution.Item(Severity(group.Key), group.Count(), item => {
                                 item.Tone = SeverityTone(group.Key);
                                 item.Target = FindingsWhere("severity", Severity(group.Key));
@@ -76,7 +76,7 @@ public static partial class EventReportHtmlRenderer {
             status.Target = "#" + target;
         });
         if (findings.Length > 0) {
-            int severe = findings.Count(static finding => finding.Issue.Severity >= EventDetectionSeverity.High);
+            int severe = findings.Count(static finding => finding.Severity >= EventDetectionSeverity.High);
             Add("Detections", Plural(findings.Length, "finding"), severe == 0 ? "None high or critical" : Number(severe) + " high or critical",
                 severe == 0 ? Tone.Muted : Tone.Danger, DetectionsPage);
         }
@@ -223,28 +223,28 @@ public static partial class EventReportHtmlRenderer {
     private static void RenderComputers(Content section, EventReport report, EventReportAnalysis analysis, EventReportIssue[] attention) {
         var problems = new HashSet<EventReportRow>(attention.SelectMany(static issue => issue.Rows));
         var changes = new HashSet<EventReportRow>(analysis.Changes.SelectMany(static issue => issue.Rows));
-        Dictionary<string, (int Problems, int Changes)> counts = report.Rows.Select(static row => row.Event)
+        // A detection report has findings instead of its own event rows. With both, only the events count.
+        bool recorded = report.Rows.Any(static row => IsEvent(row.Event));
+        (string Computer, int Count, int Problems, int Changes)[] computers = report.Rows.Select(static row => row.Event)
+            .Where(row => recorded ? IsEvent(row) : row.Type == "DetectionFinding").Where(static row => !string.IsNullOrWhiteSpace(row.SourceComputer))
             .GroupBy(static row => row.SourceComputer.Trim(), StringComparer.OrdinalIgnoreCase)
-            .ToDictionary(static group => group.Key, group => (group.Count(problems.Contains), group.Count(changes.Contains)), StringComparer.OrdinalIgnoreCase);
+            .Select(group => (group.Key, group.Count(), group.Count(problems.Contains), group.Count(changes.Contains))).ToArray();
         // Short names fit a phone; the full name is only needed when two computers share the short one.
         HashSet<string> shared = SharedShortNames(analysis);
-        if (analysis.Computers.Count > MaximumComputers) {
-            section.Text($"The {MaximumComputers} with the most {(problems.Count > 0 ? "problem events" : "events")}, of {Number(analysis.Computers.Count)}.", Quiet);
+        if (computers.Length > MaximumComputers) {
+            section.Text($"The {MaximumComputers} with the most {(problems.Count > 0 ? "problem events" : "events")}, of {Number(computers.Length)}.", Quiet);
         }
-        // A detection report has findings instead of its own event rows.
-        bool recorded = report.Rows.Any(static row => IsEvent(row.Event));
         section.Distribution(distribution => {
-            foreach (EventReportComputerCount computer in analysis.Computers
-                         .OrderByDescending(item => counts[item.Computer].Problems).ThenByDescending(static item => item.Count).Take(MaximumComputers)) {
-                (int problemCount, int changeCount) = counts[computer.Computer];
-                int issues = attention.Count(issue => issue.Computers.Any(item => string.Equals(item.Computer, computer.Computer, StringComparison.OrdinalIgnoreCase)));
-                distribution.Item(shared.Contains(ShortName(computer.Computer)) ? computer.Computer : ShortName(computer.Computer), computer.Count, item => {
-                    item.Unit = (recorded ? "event" : "finding") + (computer.Count == 1 ? string.Empty : "s");
+            foreach ((string computer, int count, int problemCount, int changeCount) in computers
+                         .OrderByDescending(static item => item.Problems).ThenByDescending(static item => item.Count).Take(MaximumComputers)) {
+                int issues = attention.Count(issue => issue.Computers.Any(item => string.Equals(item.Computer, computer, StringComparison.OrdinalIgnoreCase)));
+                distribution.Item(shared.Contains(ShortName(computer)) ? computer : ShortName(computer), count, item => {
+                    item.Unit = (recorded ? "event" : "finding") + (count == 1 ? string.Empty : "s");
                     item.Detail = issues == 0 ? "Nothing needs attention" : Plural(issues, "problem");
-                    item.Target = recorded ? ComputerEvents(computer.Computer) : FindingsWhere("computer", computer.Computer);
+                    item.Target = recorded ? ComputerEvents(computer) : FindingsWhere("computer", computer);
                     item.Segment("Problems", problemCount, Tone.Danger)
                         .Segment("Changes", changeCount, Tone.Info)
-                        .Segment("Everything else", computer.Count - problemCount - changeCount, Tone.Muted);
+                        .Segment("Everything else", count - problemCount - changeCount, Tone.Muted);
                 });
             }
         });

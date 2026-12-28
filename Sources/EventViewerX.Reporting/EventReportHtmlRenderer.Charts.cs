@@ -140,7 +140,7 @@ public static partial class EventReportHtmlRenderer {
     }
 
     /// <summary>The largest groups as bars.</summary>
-    private static void RenderCounted<T>(Content content, IEnumerable<T> items, Func<T, string> key, Tone tone, Func<string, string>? target = null, Func<IGrouping<string, T>, string?>? detail = null) =>
+    private static void RenderCounted<T>(Content content, IEnumerable<T> items, Func<T, string> key, Tone tone, Func<string, string?>? target = null, Func<IGrouping<string, T>, string?>? detail = null) =>
         content.Distribution(distribution => {
             foreach (IGrouping<string, T> group in items.GroupBy(key, StringComparer.OrdinalIgnoreCase)
                          .OrderByDescending(static group => group.Count()).ThenBy(static group => group.Key, StringComparer.OrdinalIgnoreCase).Take(8)) {

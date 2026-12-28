@@ -475,6 +475,8 @@ public sealed class TestEventReportAnalysis {
         Assert.Empty(analysis.Actions);
         Assert.Equal(0, analysis.Timeline.Sum(static bucket => bucket.Changes));
         Assert.Equal(0, EventReportWording.EventCount(reduced));
+        var options = new EventReportPrivacyOptions { PseudonymizedValueFields = new[] { "Kind" } };
+        Assert.NotEqual("Finding", EventReportPrivacy.Apply(report, options, new byte[32]).Rows[1].Values["Kind"]);
     }
 
     [Fact]
@@ -510,6 +512,18 @@ public sealed class TestEventReportAnalysis {
     }
 
     [Fact]
+    public void Findings_NameTheDomainOfALockedAccountInsteadOfTheCallingComputer() {
+        EventObject lockout = new SavedEventRecord {
+            EventId = 4740, RecordId = 1, ProviderName = Security, Channel = "Security", Computer = "DC01", TimeCreatedUtc = Start, RawXml = "<Event/>",
+            Data = new Dictionary<string, string> { ["TargetUserName"] = "alex", ["TargetDomainName"] = "PC022", ["SubjectUserName"] = "DC01$", ["SubjectDomainName"] = "CORP" }
+        }.ToEventObject("synthetic.evtx", EventReadMode.StructuredData);
+        EventObservation observation = EventObservation.Create(lockout);
+
+        Assert.Equal(@"CORP\alex", EventReportProjectionFactory.FindingAccount(observation));
+        Assert.Equal("PC022", EventReportProjectionFactory.FindingAddress(observation));
+    }
+
+    [Fact]
     public void Findings_AccountsOfDomainsWithTheSameFirstLabelStayApart() {
         EventReport report = Report(new[] { "alex@corp.example.com", "alex@corp.example.org", @"CORP\robin" }.Select(static (account, index) =>
             Row(Security, 4625, index, ("RuleId", "synthetic-rule"), ("Severity", "Medium"), ("Tags", "attack.t1110"), ("Account", account))));
@@ -539,7 +553,7 @@ public sealed class TestEventReportAnalysis {
             .Select(static finding => EventReportProjectionFactory.Create(finding).Row).ToArray();
 
         Assert.All(rows.Where(static row => row.EventId == 4625), static row => Assert.Equal(@"EVOTEC\fixture-user", row.Values["Account"]));
-        Assert.All(rows.Where(static row => row.EventId == 4740), static row => Assert.Equal(@"EVOTEC\fixture-user", row.Values["Account"]));
+        Assert.All(rows.Where(static row => row.EventId == 4740), static row => Assert.Equal("fixture-user", row.Values["Account"]));
         Assert.All(rows.Where(static row => row.EventId == 4728), static row =>
             Assert.Equal((@"EVOTEC\fixture-admin", "Domain Admins"), (row.Values["Account"], row.Values["Target"])));
     }

@@ -117,6 +117,7 @@ public sealed partial class CmdletInvokeEVXDetection : AsyncPSCmdlet {
             EventObject raw => raw.ReadMode,
             EventTypeRecord typed => typed.SourceEvent.ReadMode,
             CustomEventRecord custom => custom.SourceEvent.ReadMode,
+            EventObservation observation => observation.SourceEvent.ReadMode,
             _ => null
         };
         if (read is EventReadMode.Metadata or EventReadMode.Message && !_warnedAboutFields) {

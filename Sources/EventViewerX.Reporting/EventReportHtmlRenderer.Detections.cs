@@ -48,23 +48,20 @@ public static partial class EventReportHtmlRenderer {
     private static string FindingsWhere(string column, string value) =>
         DatasetView.ViewTarget(FindingGrid, AllView, target => target.Filter(column, FilterOperator.Equal, value));
 
-    private static string FindingsOf(FindingRow[] findings, string account) =>
-        FindingsWith("account", findings.Where(finding => finding.Accounts.Contains(account, StringComparer.OrdinalIgnoreCase)).Select(static finding => finding.Account), account);
+    private static string? FindingsOf(FindingRow[] findings, string account) =>
+        FindingsWith("account", findings.Where(finding => finding.Accounts.Contains(account, StringComparer.OrdinalIgnoreCase)).Select(static finding => finding.Account));
 
     // One finding can name several accounts, and the grid keeps them in one cell. A search for "admin" would also list
-    // "administrator", so the link names the cells instead.
-    private static string FindingsWith(string column, IEnumerable<string?> cells, string name, string? rule = null) =>
-        DatasetView.ViewTarget(FindingGrid, AllView, target => {
-            object[] values = cells.OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase).ToArray<object>();
-            if (values.Length > 25) {
-                target.Filter(column, FilterOperator.Contains, name);
-            } else {
-                target.Filter(column, FilterOperator.In, values);
-            }
+    // "administrator", so the link names the cells instead. A link holds a thousand of them; without a link is better than a wrong list.
+    private static string? FindingsWith(string column, IEnumerable<string?> cells, string? rule = null) {
+        object[] values = cells.OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase).ToArray<object>();
+        return values.Length is 0 or > 1000 ? null : DatasetView.ViewTarget(FindingGrid, AllView, target => {
+            target.Filter(column, FilterOperator.In, values);
             if (rule != null) {
                 target.Filter("rule", FilterOperator.Equal, rule);
             }
         });
+    }
 
     /// <summary>Which rules matched, when, for whom and where from, then every finding.</summary>
     private static void RenderDetections(AppPage page, EventReportAnalysis analysis, FindingRow[] findings) {
@@ -119,14 +116,14 @@ public static partial class EventReportHtmlRenderer {
         (FindingRow Finding, string Address)[] located = findings.SelectMany(static finding => finding.Addresses.Select(address => (finding, address))).ToArray();
         if (located.Length > 0) {
             sections.Add(("From where", section => RenderCounted(section, located, static item => item.Address, Tone.Neutral,
-                address => FindingsWith("address", located.Where(item => string.Equals(item.Address, address, StringComparison.OrdinalIgnoreCase)).Select(static item => item.Finding.Address), address),
+                address => FindingsWith("address", located.Where(item => string.Equals(item.Address, address, StringComparison.OrdinalIgnoreCase)).Select(static item => item.Finding.Address)),
                 static group => Plural(group.SelectMany(static item => item.Finding.Accounts).Distinct(StringComparer.OrdinalIgnoreCase).Count(), "account"))));
         }
         (FindingRow Finding, string Technique)[] techniques = findings
             .SelectMany(static finding => finding.Techniques.Select(technique => (finding, technique))).ToArray();
         if (techniques.Length > 0) {
             sections.Add(("ATT&CK techniques", section => RenderCounted(section, techniques, static item => item.Technique, Tone.Neutral,
-                technique => FindingsWith("technique", techniques.Where(item => item.Technique == technique).Select(static item => item.Finding.Technique), technique),
+                technique => FindingsWith("technique", techniques.Where(item => item.Technique == technique).Select(static item => item.Finding.Technique)),
                 static group => Plural(group.Select(static item => item.Finding.Rule).Distinct().Count(), "rule"))));
         }
         return sections;
@@ -186,7 +183,7 @@ public static partial class EventReportHtmlRenderer {
                 for (int column = 0; column < columns.Length; column++) {
                     int count = own[columns[column]].Count();
                     if (count > 0) {
-                        string target = FindingsWith("account", own[columns[column]].Select(static finding => finding.Account), account, own[columns[column]].First().Rule);
+                        string? target = FindingsWith("account", own[columns[column]].Select(static finding => finding.Account), own[columns[column]].First().Rule);
                         matrix.Cell(row, column, count, cell => {
                             cell.Tone = columns[column].Severity >= EventDetectionSeverity.High ? Tone.Danger : Tone.None;
                             cell.Target = target;

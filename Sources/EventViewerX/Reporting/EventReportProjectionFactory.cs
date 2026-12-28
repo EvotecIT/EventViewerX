@@ -251,15 +251,20 @@ internal static class EventReportProjectionFactory {
         string.Join(", ", evidence.Select(read).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase).Take(MaximumFindingNames));
 
     // Sign-in events are about the account that signs in. Everything else is about the account that did it.
-    private static string? FindingAccount(EventObservation observation) {
+    internal static string? FindingAccount(EventObservation observation) {
         string[] fields = IsSignIn(observation) ? AffectedAccountFields : ActorFields.Concat(AffectedAccountFields).ToArray();
         string? field = fields.FirstOrDefault(name => ObservedField(observation, name) != null);
         if (field == null) { return null; }
         string account = ObservedField(observation, field)!;
+        if (observation.EventId == 4740 && field != "UserAffected") {
+            // A raw lockout names the calling computer where other events name the domain. The controller that recorded it is in the right one.
+            account = account.Substring(account.IndexOf('\\') + 1);
+            return ObservedField(observation, "SubjectDomainName") is { } controller ? controller + "\\" + account : account;
+        }
         if (account.IndexOf('\\') >= 0 || account.IndexOf('@') >= 0) { return account; }
-        // Windows records the domain in a field of its own. A lockout has the calling computer there, so its domain is that of the controller.
+        // Windows records the domain in a field of its own.
         string? domain = field switch {
-            "TargetUserName" => ObservedField(observation, observation.EventId == 4740 ? "SubjectDomainName" : "TargetDomainName"),
+            "TargetUserName" => ObservedField(observation, "TargetDomainName"),
             "SubjectUserName" => ObservedField(observation, "SubjectDomainName"),
             "AccountName" => ObservedField(observation, "AccountDomain"),
             _ => null
@@ -270,7 +275,7 @@ internal static class EventReportProjectionFactory {
     private static string? FindingTarget(EventObservation observation) =>
         ObservedField(observation, IsSignIn(observation) ? new[] { "ServiceName" } : FindingTargetFields);
 
-    private static string? FindingAddress(EventObservation observation) {
+    internal static string? FindingAddress(EventObservation observation) {
         string? address = ObservedField(observation, AddressFields) ?? (ObservedField(observation, WorkstationFields)
             ?? (observation.EventId == 4740 ? ObservedField(observation, "TargetDomainName") : null))?.TrimStart('\\');
         return address == null ? null : EventActivityBuilder.CanonicalAddress(address);

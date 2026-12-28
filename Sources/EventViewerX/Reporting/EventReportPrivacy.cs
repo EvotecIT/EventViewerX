@@ -57,7 +57,7 @@ public static class EventReportPrivacy {
                 }
             }
             // The timeline repeats findings and events; without this, a reader can't tell which one an entry is.
-            if (source.Type == "IncidentTimeline" && source.Values.TryGetValue(nameof(EventTimelineEntry.Kind), out object? kind) &&
+            if (source.Type == "IncidentTimeline" && !pseudonymized.Contains(nameof(EventTimelineEntry.Kind)) && source.Values.TryGetValue(nameof(EventTimelineEntry.Kind), out object? kind) &&
                 Enum.TryParse(Convert.ToString(kind, System.Globalization.CultureInfo.InvariantCulture), out EventTimelineEntryKind known) && Enum.IsDefined(typeof(EventTimelineEntryKind), known)) {
                 values[nameof(EventTimelineEntry.Kind)] = known.ToString();
             }
