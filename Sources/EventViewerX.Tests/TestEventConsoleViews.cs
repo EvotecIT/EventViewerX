@@ -79,6 +79,37 @@ public class TestEventConsoleViews {
         Assert.Empty(unclear);
     }
 
+    [Theory]
+    [InlineData("User", @"CN=Smith\, Mia,OU=Sales,DC=corp,DC=example", "", "", "Smith, Mia")]
+    [InlineData("User", @"CN=Sales\\,OU=Groups,DC=corp", "", "", @"Sales\")]
+    [InlineData("User", "DC=pc01,DC=corp.example,CN=MicrosoftDNS,DC=DomainDnsZones,DC=corp,DC=example", "", "", "pc01.corp.example (DNS)")]
+    [InlineData("User", "N=1 is not a name", "", "", "N=1 is not a name")]
+    [InlineData("GpoName", "CN=Machine,CN={0A1B},CN=Policies,CN=System,DC=corp,DC=example", "", "", "{0A1B} Machine")]
+    [InlineData("FieldValue", "514", "FieldChanged", "userAccountControl", "disabled, normal account")]
+    [InlineData("FieldValue", "0", "FieldChanged", "lockoutTime", "not locked out")]
+    [InlineData("FieldValue", "0", "FieldChanged", "adminCount", "0")]
+    [InlineData("Action", "A directory service object was modified.", "OperationType", "Value Deleted", "Value Deleted")]
+    [InlineData("FieldValue", "[LDAP://cn={0A1B},cn=policies,cn=system,DC=corp;0][LDAP://cn={2C3D},cn=policies,cn=system,DC=corp;2]", "FieldChanged", "gPLink", "{0A1B}, {2C3D}")]
+    [InlineData("Action", "A user account was locked out.", "", "", "Locked out")]
+    [InlineData("Action", "Ein Benutzerkonto wurde gesperrt.", "", "", "Ein Benutzerkonto wurde gesperrt.")]
+    [InlineData("NewValue", @"HKLM\Defender\Result = 0x1", "OldValue", @"HKLM\Defender\Result = 0x0", "Result: 0x0 → 0x1")]
+    public void ReportsShowValuesTheWayPeopleReadThem(string field, string value, string other, string otherValue, string expected) =>
+        Assert.Equal(expected, EventViewValues.Text(Security(1, 0, (field, value), (other, otherValue)), field));
+
+    [Fact]
+    public void SeveralEventTypesStartWithAnOverview() {
+        EventReportRow[] rows = new[] { "GpoCreated", "GpoModified", "GpoDeleted" }.SelectMany(static (type, index) => Enumerable.Range(0, index + 1).Select(second => {
+            EventReportRow row = Security(5136, index * 100 + second, ("GpoName", "CN={0A1B},CN=Policies,CN=System,DC=corp"), ("Who", "mia"));
+            row.Type = type;
+            return row;
+        })).ToArray();
+        EventReportSectionSchema[] schemas = rows.Select(static row => row.Type).Distinct().Select(static type => EventReportSectionSchema.FromType(Enum.Parse<EventType>(type))).ToArray();
+
+        string text = Render(EventConsoleViews.Report(EventReportEngine.CreateStored(rows, schemas, "Policies")));
+
+        Assert.Contains("6 events · 3 event types", text);
+    }
+
     [Fact]
     public void FindingsAreListedWorstFirst() {
         EventDetectionFinding[] findings = FixtureFindings().GroupBy(static finding => finding.Severity)

@@ -1,3 +1,4 @@
+using ConsoleMonster;
 using ConsoleMonster.Frames;
 using ConsoleMonster.Layout;
 using ConsoleMonster.Presenters;
@@ -21,14 +22,21 @@ public static partial class EventConsoleViews {
     public static IWidget Report(EventReport report, FrameHint hint = FrameHint.None, string? more = null) {
         if (report == null) { throw new ArgumentNullException(nameof(report)); }
         var frames = new Rows { Gap = 1 };
+        var sections = new List<EventReportSection>();
+        bool answered = false;
         // Together with failed sign-ins, lockouts tell where the wrong passwords come from. That is the answer, so it comes first.
         if (report.Rows.Any(static row => row.EventId == 4740) && report.Rows.Any(static row => row.EventId != 4740)) {
             IReadOnlyList<EventReportLockout> lockouts = EventReportAnalyzer.Analyze(report).Lockouts;
-            if (lockouts.Any(static item => item.Failures.Count > 0 || item.Unlocks.Count > 0)) { frames.Add(Lockouts(lockouts, more)); }
+            if (lockouts.Any(static item => item.Failures.Count > 0 || item.Unlocks.Count > 0)) {
+                frames.Add(Lockouts(lockouts, more));
+                answered = true;
+            }
         }
         foreach (EventReportSection section in report.Sections.Where(static section => section.Rows.Count > 0)) {
-            frames.Add(Section(section, hint, more));
+            sections.Add(section);
         }
+        if (sections.Count > 2 && !answered) { frames.Add(Overview(sections)); }
+        foreach (EventReportSection section in sections) { frames.Add(Section(section, hint, more)); }
         return report.Rows.Count == 0 ? TextBlock.Plain("No events found.", ThemeToken.Muted) : frames;
     }
 
@@ -46,6 +54,41 @@ public static partial class EventConsoleViews {
         return section.Kind == EventReportSectionKind.Generic
             ? GenericRows(Single(section.Rows), computers: true)
             : TypedRows(Single(section.Rows), ColumnsOf(section).Columns, computers: true);
+    }
+
+    /// <summary>A result with several event types starts with what is in it and when each of them happened.</summary>
+    private static IWidget Overview(IReadOnlyList<EventReportSection> sections) {
+        var period = new EventActivity();
+        foreach (EventReportRow row in sections.SelectMany(static section => section.Rows)) { period.Add(row.TimeCreated, EventSummary.Weight(row)); }
+        DateTime first = period.First!.Value, last = period.Last!.Value;
+        bool strips = period.HasPeriod;
+        long serious = period.Total(EventWeight.Serious), warnings = period.Total(EventWeight.Warning);
+        DashboardFrame frame = Ui.DashboardFrame("Overview").Fact(DisplayText.Count(sections.Sum(static section => (long)section.Rows.Count), "event"))
+            .Fact(DisplayText.Count(sections.Count, "event type")).Fact(EventViewText.Period(first, last));
+        if (serious > 0) { frame.State(HealthState.Failing, serious, "errors and failed"); }
+        if (warnings > 0) { frame.State(HealthState.Warning, warnings, warnings == 1 ? "warning" : "warnings"); }
+        Table table = NewTable();
+        table.Column(new TableColumn("Event type") { IsKey = true, Priority = 100, MinWidth = 20 });
+        table.Column(new TableColumn("Events") { Priority = 95, MinWidth = 6, Alignment = HorizontalAlignment.Right });
+        if (strips) { table.Column(new TableColumn("Over time") { Priority = 80, MinWidth = StripParts, Presenter = new EventStrip.Presenter() }); }
+        table.Column(new TableColumn("Newest") { Priority = 85, MinWidth = 19 });
+        table.Column(new TableColumn("Computers") { Priority = 60, MinWidth = 9, MaxWidth = 36, MaxLines = 1 });
+        foreach (EventReportSection section in sections) {
+            var activity = new EventActivity(500);
+            foreach (EventReportRow row in section.Rows) { activity.Add(row.TimeCreated, EventSummary.Weight(row)); }
+            EventWeight weight = activity.Total(EventWeight.Serious) > 0 ? EventWeight.Serious : activity.Total(EventWeight.Warning) > 0 ? EventWeight.Warning : EventWeight.Other;
+            var cells = new List<TableCell> {
+                weight == EventWeight.Serious ? TableCell.ForStatus(StatusKind.Fail, section.DisplayName)
+                    : weight == EventWeight.Warning ? TableCell.ForStatus(StatusKind.Warn, section.DisplayName) : EventViewText.Cell(section.DisplayName),
+                new(section.Rows.Count.ToString("N0", System.Globalization.CultureInfo.CurrentCulture))
+            };
+            if (strips) { cells.Add(TableCell.FromValue(EventStrip.Bars(activity.Totals(first, last, StripParts), EventTimeline.Role(weight)))); }
+            cells.Add(new TableCell(EventViewText.Time(section.Rows.Max(static row => row.TimeCreated))));
+            string[] computers = section.Rows.Select(static row => EventViewText.ShortName(row.SourceComputer)).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+            cells.Add(EventViewText.Cell(string.Join(", ", computers.Take(4)) + (computers.Length > 4 ? " and " + Count(computers.Length - 4, "other") : string.Empty)));
+            table.Row(cells.ToArray());
+        }
+        return Rows(frame, "Event types", table, 0, null);
     }
 
     internal static EventViewColumns ColumnsOf(EventReportSection section) => section.Kind == EventReportSectionKind.Generic
@@ -91,7 +134,7 @@ public static partial class EventConsoleViews {
             table.Row(EventViewText.Level(newest.LevelValue, newest.Level, newest.AuditSucceeded == false), new TableCell(EventViewText.Number(newest.EventId)),
                 EventViewText.Cell(EventViewText.Provider(newest.Provider)), EventViewText.Cell(Description(newest)),
                 new TableCell(kind.Count().ToString("N0", System.Globalization.CultureInfo.CurrentCulture)),
-                TableCell.FromValue(EventStrip.Bars(activity.Totals(first, last, StripParts), kind.Key.Weight == EventWeight.Serious ? ThemeToken.Fail : ThemeToken.Warn)),
+                TableCell.FromValue(EventStrip.Bars(activity.Totals(first, last, StripParts), EventTimeline.Role(kind.Key.Weight))),
                 new TableCell(EventViewText.Time(newest.TimeCreated)));
         }
         frame.Section("Errors and warnings", content => {
@@ -150,18 +193,19 @@ public static partial class EventConsoleViews {
     }
 
     private static string TypedKey(EventReportRow row, IReadOnlyList<EventViewColumn> columns) => string.Join("\n",
-        new[] { EventViewText.Time(row.TimeCreated), row.SourceComputer }.Concat(columns.Select(column => EventViewText.Value(ValueOf(row, column)))));
+        new[] { EventViewText.Time(row.TimeCreated), row.SourceComputer }.Concat(columns.Select(column => EventViewValues.Text(row, column.Name))));
 
     private static string GenericKey(EventReportRow row) => string.Join("\n",
         EventViewText.Time(row.TimeCreated), row.SourceComputer, row.EventId, row.LevelValue, row.AuditSucceeded, row.Provider, row.Message,
         string.Join("\n", row.Values.Where(static item => !EventReportRow.IsCommonFieldName(item.Key)).Select(static item => item.Key + "=" + EventViewText.FullValue(item.Value))));
 
-    internal static object? ValueOf(EventReportRow row, EventViewColumn column) => row.Values.TryGetValue(column.Name, out object? value) ? value : null;
-
     /// <summary>When all rows are known, a column without values, or an action that never differs, only takes space.</summary>
     private static IReadOnlyList<EventViewColumn> Telling(EventViewColumns columns, IReadOnlyList<EventReportRow> rows) => columns.Columns
         .Where(column => {
-            string[] values = rows.Select(row => EventViewText.Value(ValueOf(row, column)))
+            // Some events are about the computer itself, which the header or its own column names.
+            if (column.Name == "ObjectAffected" && columns.Columns.Count > 1 && rows.All(static row => EventViewText.ShortName(EventViewValues.Text(row, "ObjectAffected"))
+                    .Equals(EventViewText.ShortName(row.SourceComputer), StringComparison.OrdinalIgnoreCase))) { return false; }
+            string[] values = rows.Select(row => EventViewValues.Text(row, column.Name))
                 .Distinct(StringComparer.Ordinal).Take(2).ToArray();
             return values.Length > 1 || values[0].Length > 0 && (column.Name != "Action" || rows.Count == 1);
         }).ToArray();
@@ -170,14 +214,14 @@ public static partial class EventConsoleViews {
         Table table = NewTable();
         table.Column(TimeColumn());
         foreach (EventViewColumn column in columns) {
-            table.Column(new TableColumn(column.Heading) { Key = column.Name, Priority = column.Priority, MinWidth = Math.Max(8, column.Heading.Length), MaxWidth = 44 });
+            table.Column(new TableColumn(column.Heading) { Key = column.Name, Priority = column.Priority, MinWidth = Math.Max(8, column.Heading.Length), MaxWidth = 48 });
         }
         bool counts = AddCount(table, rows);
         if (computers) { table.Column(ComputerColumn()); }
         foreach ((EventReportRow row, int count) in rows) {
             var cells = new List<TableCell> { new(EventViewText.Time(row.TimeCreated)) };
             foreach (EventViewColumn column in columns) {
-                object? value = ValueOf(row, column);
+                string value = EventViewValues.Text(row, column.Name);
                 cells.Add(column.Name == "Action" ? EventViewText.Action(value) : EventViewText.Cell(value));
             }
             if (counts) { cells.Add(CountCell(count)); }

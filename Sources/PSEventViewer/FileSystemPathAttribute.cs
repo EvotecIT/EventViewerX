@@ -9,37 +9,42 @@ internal sealed class FileSystemPathAttribute : ArgumentTransformationAttribute 
     /// <summary>The parameter also takes content or a name, so only text that names a file is a path.</summary>
     public bool ExistingFileOnly { get; set; }
 
+    /// <summary>The parameter expands patterns itself, so names with wildcard characters stay as they are.</summary>
+    public bool AcceptsPatterns { get; set; }
+
     /// <inheritdoc />
     public override object Transform(EngineIntrinsics engineIntrinsics, object inputData) {
         object? value = inputData is PSObject wrapper ? wrapper.BaseObject : inputData;
         switch (value) {
+            case string path when ExistingFileOnly:
+                // A plain word is the name of a stored definition, even when a file has the same name.
+                if (path.IndexOfAny(new[] { '\\', '/', '.' }) < 0) { return inputData; }
+                string file = Resolve(engineIntrinsics.SessionState, path);
+                return File.Exists(file) ? file : inputData;
             case string path:
-                string resolved = Resolve(engineIntrinsics.SessionState, path);
-                return ExistingFileOnly && !File.Exists(resolved) ? inputData : resolved;
-            case object[] items when !ExistingFileOnly:
-                return items.Select(item => Transform(engineIntrinsics, item)).ToArray();
-            case string[] paths:
-                return paths.Select(path => Resolve(engineIntrinsics.SessionState, path)).ToArray();
+                return AcceptsPatterns && WildcardPattern.ContainsWildcardCharacters(path) ? path : Resolve(engineIntrinsics.SessionState, path);
+            case FileInfo item when !ExistingFileOnly:
+                return item.FullName;
+            case IEnumerable<object> items when !ExistingFileOnly:
+                return items.Select(entry => Transform(engineIntrinsics, entry)).ToArray();
             default:
                 return inputData;
         }
     }
 
-    /// <summary>Returns the full path. Patterns, URIs, environment variables and full paths stay as they are.</summary>
+    /// <summary>Returns the full path of one file. URIs, environment variables and full paths stay as they are.</summary>
     internal static string Resolve(SessionState session, string path) {
-        string text = path?.Trim().Trim('"', '\'') ?? string.Empty;
-        if (text.Length == 0 || text[0] is '\\' or ':' or '%' || text.Contains("://") ||
-            text.Length > 2 && text[1] == ':' && text[2] is '\\' or '/' ||
-            WildcardPattern.ContainsWildcardCharacters(text)) {
-            return path!;
+        if (string.IsNullOrWhiteSpace(path) || path[0] is '\\' or ':' or '%' || path.Contains("://") ||
+            path.Length > 2 && path[1] == ':' && path[2] is '\\' or '/') {
+            return path;
         }
         try {
-            string resolved = session.Path.GetUnresolvedProviderPathFromPSPath(text, out ProviderInfo provider, out _);
+            string resolved = session.Path.GetUnresolvedProviderPathFromPSPath(path, out ProviderInfo provider, out _);
             // In the registry or another provider, a relative path still means the last file system location.
-            return provider.Name == "FileSystem" ? resolved : Path.Combine(session.Path.CurrentFileSystemLocation.ProviderPath, text);
+            return provider.Name == "FileSystem" ? resolved : Path.Combine(session.Path.CurrentFileSystemLocation.ProviderPath, path);
         } catch (Exception exception) when (exception is System.Management.Automation.DriveNotFoundException or ProviderNotFoundException or NotSupportedException or ArgumentException or PSInvalidOperationException) {
             // The command itself reports a path that cannot be used.
-            return path!;
+            return path;
         }
     }
 }

@@ -113,7 +113,7 @@ public sealed partial class CmdletGetEVXEvent : AsyncPSCmdlet {
     [Parameter(Mandatory = false, ParameterSetName = "Type")]
     [Parameter(Mandatory = false, ParameterSetName = "Preset")]
     [Parameter(Mandatory = false, ParameterSetName = "Definition")]
-    [FileSystemPath]
+    [FileSystemPath(AcceptsPatterns = true)]
     public string[] Path { get; set; } = Array.Empty<string>();
 
     /// <summary>

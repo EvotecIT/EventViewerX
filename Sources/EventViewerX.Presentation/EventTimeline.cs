@@ -34,6 +34,8 @@ internal sealed class EventTimeline : IWidget {
         _end = endUtc;
     }
 
+    internal static ThemeToken Role(EventWeight weight) => Roles[(int)weight];
+
     /// <inheritdoc />
     public Size Measure(Constraints constraints, RenderContext context) => new(constraints.MaxWidth, _rows + 3);
 
@@ -49,7 +51,8 @@ internal sealed class EventTimeline : IWidget {
         (long step, int bars, int size) = Fit(first + offset, last + offset, width);
         // Bars start at round local times: 14:00, 14:10 and so on.
         long origin = (first + offset).Ticks / step * step;
-        long[][] parts = _activity.Parts(new DateTime(origin - offset.Ticks, DateTimeKind.Utc), step, bars);
+        var start = new DateTime(origin - offset.Ticks, DateTimeKind.Utc);
+        long[][] parts = _activity.Parts(start, step, bars);
         long[] totals = parts.Select(static counts => counts.Sum()).ToArray();
         long peak = Math.Max(1, totals.Max());
         Style muted = context.Style(ThemeToken.Muted);
@@ -58,9 +61,9 @@ internal sealed class EventTimeline : IWidget {
         for (int bar = 0; bar < bars; bar++) {
             DrawBar(region, context, gutter + bar * size, size > 2 ? size - 1 : size, rows, parts[bar], totals[bar], peak);
         }
-        DrawTimes(region.Sub(gutter, rows + 1, width, 1), new DateTime(origin), step, bars, size, first + offset, last + offset, muted);
+        DrawTimes(region.Sub(gutter, rows + 1, width, 1), start, step, bars, size, first.ToLocalTime(), last.ToLocalTime(), muted);
         int busiest = Array.IndexOf(totals, totals.Max());
-        DrawCaption(region.Sub(gutter, rows + 2, width, 1), context, step, new DateTime(origin + busiest * step), totals[busiest]);
+        DrawCaption(region.Sub(gutter, rows + 2, width, 1), context, step, start.AddTicks(busiest * step).ToLocalTime(), totals[busiest]);
     }
 
     /// <summary>The shortest bar length, which shows the most, unless it leaves a good part of the width empty.</summary>
@@ -100,13 +103,13 @@ internal sealed class EventTimeline : IWidget {
         }
     }
 
-    private static void DrawTimes(Region region, DateTime origin, long step, int bars, int size, DateTime first, DateTime last, Style style) {
+    private static void DrawTimes(Region region, DateTime start, long step, int bars, int size, DateTime first, DateTime last, Style style) {
         string format = Format(step, first, last);
         int free = 0;
         for (int bar = 0; bar < bars; bar++) {
             int x = bar * size;
             if (x < free) { continue; }
-            string text = origin.AddTicks(bar * step).ToString(format, CultureInfo.InvariantCulture);
+            string text = start.AddTicks(bar * step).ToLocalTime().ToString(format, CultureInfo.InvariantCulture);
             if (x + text.Length > region.Width) { break; }
             region.Write(x, 0, text, style);
             // The same distance between all times is easier to read than as many as possible.

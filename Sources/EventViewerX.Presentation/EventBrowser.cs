@@ -76,10 +76,10 @@ public sealed class EventBrowser {
         var rows = new List<(object Item, string[] Values)>(findings.Count);
         foreach (EventDetectionFinding finding in findings.OrderByDescending(static finding => finding.Severity).ThenByDescending(static finding => finding.StartTimeUtc)) {
             string involved = EventViewFindings.Involved(finding);
-            rows.Add((finding, new[] { EventViewText.Time(finding.StartTimeUtc), finding.Severity.ToString(),
+            rows.Add((finding, new[] { EventViewText.Time(finding.StartTimeUtc), finding.Status == EventDetectionFindingStatus.Matched ? finding.Severity.ToString() : "incomplete",
                 EventViewText.OneLine(finding.Title) + (involved.Length == 0 ? string.Empty : ": " + involved), EventViewFindings.Computers(finding), EventViewFindings.Techniques(finding) }));
         }
-        return new EventBrowser("Detections", static item => EventConsoleViews.Finding((EventDetectionFinding)item),
+        return new EventBrowser("Detections", static item => EventConsoleViews.Finding((EventDetectionFinding)item, int.MaxValue),
             new[] { "Started", "Severity", Main, "Computer", "ATT&CK" }, rows);
     }
 

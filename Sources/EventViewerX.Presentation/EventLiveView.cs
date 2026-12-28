@@ -17,6 +17,7 @@ public sealed class EventLiveView {
     private readonly List<(EventReportSection Layout, EventReportRow Row)> _newest = new();
     private readonly EventActivity _activity = new();
     private readonly EventValueCounts _types = new();
+    private readonly EventValueCounts _computers = new();
     private readonly string _what;
     private readonly string _computer;
     private readonly DateTime _started;
@@ -50,6 +51,7 @@ public sealed class EventLiveView {
             EventWeight weight = EventSummary.Weight(row);
             _activity.Add(row.TimeCreated, weight);
             _types.Add(EventViewFeed.Name(section, row), weight);
+            _computers.Add(EventViewText.ShortName(row.SourceComputer), weight);
             _count++;
         }
     }
@@ -76,7 +78,7 @@ public sealed class EventLiveView {
             var body = new Rows();
             if (chart > 0) {
                 string[] names = { "errors and failed", "warnings", "other events" };
-                body.Add(new Panel(new EventTimeline(_activity, names, chart, _started, end), "Activity"), LayoutSize.Fixed(chart + 5));
+                body.Add(new Panel(new EventTimeline(_activity.Snapshot(), names, chart, _started, end), "Activity"), LayoutSize.Fixed(chart + 5));
             }
             int rows = Math.Max(3, height - (chart > 0 ? chart + 5 : 0) - 6);
             var feed = new Panel(Feed(rows), "Newest events");
@@ -150,6 +152,7 @@ public sealed class EventLiveView {
             left -= lines + 2;
         }
         Add("Event types", _types);
+        if (_computers.Distinct > 1) { Add("Computers", _computers); }
         foreach (Part part in _parts) {
             foreach (KeyValuePair<string, EventValueCounts> item in part.Summary.Breakdowns().Where(static item => item.Key is not ("Event" or "Computer") && item.Value.Distinct > 1)) {
                 Add(Escape(_parts.Count > 1 ? item.Key + " · " + part.Layout.DisplayName : item.Key), item.Value);

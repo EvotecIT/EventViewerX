@@ -47,14 +47,6 @@ internal static class EventViewText {
         return end < 0 || string.IsNullOrWhiteSpace(message.Substring(end)) ? message : message.Substring(end + 1);
     }
 
-    /// <summary>The name in a distinguished name, such as CN=Sales,OU=Groups,DC=corp. Other text stays.</summary>
-    internal static string ObjectName(string text) {
-        if (!text.StartsWith("CN=", StringComparison.OrdinalIgnoreCase) && !text.StartsWith("OU=", StringComparison.OrdinalIgnoreCase)) { return text; }
-        int end = 3;
-        while (end < text.Length && (text[end] != ',' || text[end - 1] == '\\')) { end++; }
-        return text.Substring(3, end - 3);
-    }
-
     /// <summary>A computer name without its domain. Addresses stay complete.</summary>
     internal static string ShortName(string? computer) {
         int dot = computer?.IndexOf('.') ?? -1;
@@ -72,7 +64,7 @@ internal static class EventViewText {
     internal static TableCell Action(object? value) {
         string text = Value(value);
         if (text.Length == 0) { return new TableCell("[muted]—[/]"); }
-        if (Contains(text, "removed") || Contains(text, "deleted") || Contains(text, "disabled") || Contains(text, "locked out")) {
+        if (Contains(text, "removed") || Contains(text, "unlinked") || Contains(text, "deleted") || Contains(text, "disabled") || Contains(text, "locked out")) {
             return new TableCell("[warn]" + Markup.Escape(text) + "[/]");
         }
         return Contains(text, "added") || Contains(text, "created") || Contains(text, "enabled")

@@ -17,7 +17,7 @@ internal static class EventViewFeed {
     };
 
     /// <summary>What was done, such as a member that was added or removed.</summary>
-    internal static string Action(EventReportRow row) => row.Values.TryGetValue("Action", out object? value) ? EventViewText.Value(value) : string.Empty;
+    internal static string Action(EventReportRow row) => EventViewValues.Text(row, "Action");
 
     /// <summary>What happened: the most telling values with their names, or the message.</summary>
     /// <param name="layout">Section that names the columns.</param>
@@ -26,8 +26,8 @@ internal static class EventViewFeed {
     internal static string Text(EventReportSection layout, EventReportRow row, bool action) {
         if (layout.Kind == EventReportSectionKind.Generic) { return EventConsoleViews.Description(row); }
         return string.Join(", ", EventConsoleViews.ColumnsOf(layout).Columns.Where(column => action || column.Name != "Action")
-            .Select(column => (column.Heading, Text: EventViewText.Value(EventConsoleViews.ValueOf(row, column))))
+            .Select(column => (column.Heading, Text: EventViewValues.Text(row, column.Name)))
             .Where(static item => item.Text.Length > 0)
-            .Select(static item => item.Heading switch { "From" => "from " + item.Text, "By" => "by " + item.Text, _ => EventViewText.ObjectName(item.Text) }));
+            .Select(static item => item.Heading switch { "From" => "from " + item.Text, "By" => "by " + item.Text, _ => item.Text }));
     }
 }

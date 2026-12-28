@@ -53,13 +53,12 @@ public static partial class EventConsoleViews {
         var failures = new EventActivity(500);
         foreach (EventReportRow row in item.Failures) { failures.Add(row.TimeCreated); }
         EventStrip strip = EventStrip.Bars(failures.Totals(first, last, StripParts), ThemeToken.Warn);
-        void Mark(IEnumerable<EventReportRow> rows, ThemeToken role, Glyph glyph) {
-            foreach (EventReportRow row in rows) {
-                strip.Mark((int)Math.Min(StripParts - 1, (row.TimeCreated.ToUniversalTime() - first).Ticks * StripParts / (last - first).Ticks), role, glyph);
-            }
+        // The last one in a part tells how it ended.
+        foreach ((EventReportRow row, bool locked) in item.Lockouts.Select(static row => (row, true)).Concat(item.Unlocks.Select(static row => (row, false)))
+                     .OrderBy(static mark => mark.row.TimeCreated.ToUniversalTime())) {
+            strip.Mark((int)Math.Min(StripParts - 1, (row.TimeCreated.ToUniversalTime() - first).Ticks * StripParts / (last - first).Ticks),
+                locked ? ThemeToken.Fail : ThemeToken.Pass, locked ? Glyph.Cross : Glyph.Check);
         }
-        Mark(item.Lockouts, ThemeToken.Fail, Glyph.Cross);
-        Mark(item.Unlocks, ThemeToken.Pass, Glyph.Check);
         return strip;
     }
 

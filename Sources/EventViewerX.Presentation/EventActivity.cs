@@ -52,6 +52,14 @@ internal sealed class EventActivity {
     internal double[] Totals(DateTime startUtc, DateTime endUtc, int parts) =>
         Parts(startUtc, Math.Max(1, (endUtc.Ticks - startUtc.Ticks) / parts + 1), parts).Select(static counts => (double)counts.Sum()).ToArray();
 
+    /// <summary>A copy that a chart can read while more events arrive.</summary>
+    internal EventActivity Snapshot() {
+        var copy = new EventActivity(_maximumSteps) { _step = _step, First = First, Last = Last };
+        foreach (KeyValuePair<long, long[]> item in _counts) { copy._counts.Add(item.Key, (long[])item.Value.Clone()); }
+        Array.Copy(_totals, copy._totals, Weights);
+        return copy;
+    }
+
     private void Widen() {
         _step *= 2;
         var wider = new Dictionary<long, long[]>();

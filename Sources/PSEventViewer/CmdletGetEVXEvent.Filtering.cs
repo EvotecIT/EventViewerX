@@ -161,12 +161,14 @@ public sealed partial class CmdletGetEVXEvent {
                 $"Parameter '{parameterName}' requires at least one non-empty value.");
         }
         foreach (string value in requestedPaths) {
-            string pathValue = FileSystemPathAttribute.Resolve(SessionState, value.Trim().Trim('"', '\''));
+            string pathValue = value.Trim().Trim('"', '\'');
+            // A file whose name has wildcard characters comes before the files that match the name as a pattern.
+            string literal = FileSystemPathAttribute.Resolve(SessionState, pathValue);
             string wildcardCandidate =
                 FileSystemPathIdentity.GetWildcardCandidate(pathValue);
-            if (!WildcardPattern.ContainsWildcardCharacters(wildcardCandidate) || File.Exists(pathValue)) {
+            if (!WildcardPattern.ContainsWildcardCharacters(wildcardCandidate) || File.Exists(literal)) {
                 paths.Add(FileSystemPathIdentity.GetFullPath(
-                    pathValue));
+                    literal));
                 continue;
             }
             if (FileSystemPathIdentity.IsWindowsExtendedLengthPath(pathValue)) {

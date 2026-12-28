@@ -49,7 +49,7 @@ public sealed class EventSummary {
             return;
         }
         foreach (KeyValuePair<string, EventValueCounts> field in _fields!) {
-            if (row.Values.TryGetValue(field.Key, out object? value)) { field.Value.Add(EventViewText.Value(value), weight); }
+            field.Value.Add(EventViewValues.Group(row, field.Key), weight);
         }
     }
 
@@ -64,6 +64,10 @@ public sealed class EventSummary {
         if (_computers.Distinct > 1) { frame.Fact(_computers.Total("computer")); }
         if (_activity.First is DateTime first && _activity.Last is DateTime last) {
             frame.Fact(EventViewText.Period(first, last));
+        }
+        // The table leaves out an action that never differs.
+        if (Count > 1 && _fields != null && _fields.TryGetValue("Action", out EventValueCounts? actions) && actions.Distinct == 1 && actions.Top(1)[0] is { Key.Length: < 25 } action && action.Value == Count) {
+            frame.Fact(action.Key);
         }
         if (_errors > 0) { frame.State(HealthState.Failing, _errors, _errors == 1 ? "error" : "errors"); }
         if (_warnings > 0) { frame.State(HealthState.Warning, _warnings, _warnings == 1 ? "warning" : "warnings"); }

@@ -80,7 +80,7 @@ internal static class EventViewFindings {
             if (who.Length > 0 && domain.Length > 0) { who = domain + "\\" + who; }
         }
         string target = EventViewColumns.Targets.Select(Read).FirstOrDefault(text => text.Length > 0 && !text.Equals(who, StringComparison.OrdinalIgnoreCase)) ?? string.Empty;
-        target = EventViewText.ObjectName(target);
+        target = EventViewValues.Name(target);
         return target.Length == 0 ? who : who.Length == 0 ? target : target + ", by " + who;
     }
 
