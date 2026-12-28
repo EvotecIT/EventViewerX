@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- `Write-EVXEvent` stores the values that cmdlets return. Before, a date from `Get-Date` in `-Data` was stored off by the time zone offset and without fractions of a second, and results of commands such as `Test-Path` or `Get-Random` failed. Switches and arrays of bytes work too. Events already written with such a date keep the wrong time.
+- Provider packages now contain the names of standard levels, opcodes and keywords, the right channel for every event, and value maps that Windows can find. Before, trace tools could not read a provider built with `New-EVXProviderPackage`. Installed packages keep working and can be removed as before. To correct one, raise its version, then build and install it again.
+- Writing an event now fails with a clear error instead of storing wrong data when text contains a null character, when an ANSI field cannot store a character, when a number is too large for a `Float` field, or when the template contains a structure.
+- ANSI fields with the output type `win:Utf8`, `win:Json` or `win:Xml` are written as UTF-8, which is how Windows reads them. Fields with a length accept text of exactly that length, and hexadecimal fields accept unsigned numbers.
+- The size limit for the fields of one event is 65,448 bytes, the most that Windows accepts. Before, slightly larger events passed our check and were refused by Windows.
+- `New-EVXProviderPackage` and `Test-EVXProviderDefinition` warn when the fields of an event come from a plain hashtable, because its order can change between builds. Use `[ordered] @{ ... }`.
 - Queries that return more than 64 events with messages now format them on up to eight threads (four for a remote computer), so `Get-EVXEvent` and `EventLogEngine` finish sooner on a computer with free processors. Events keep their order and text, and small queries work as before. The total processor work can grow by up to about 30 percent. Remote logs gain less, because the network takes most of that time.
 - `-MaxConcurrency` now also limits these threads. Use `-DisableParallel`, or `MaxConcurrency = 1` on a query, to stay on one thread.
 - `Get-EVXEvent` hands events to the PowerShell pipeline with about half the processor work per event.

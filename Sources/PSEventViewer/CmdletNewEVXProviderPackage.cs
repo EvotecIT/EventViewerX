@@ -92,7 +92,8 @@ public sealed class CmdletNewEVXProviderPackage : PSCmdlet {
                 ParameterSetName == "DefinitionPath"
                     ? EventProviderDefinitionJson.Load(definitionPath)
                     : PowerShellEventProviderDefinitionAdapter.Convert(
-                        Definition);
+                        Definition,
+                        WriteWarning);
             X509Certificate2? certificate =
                 PowerShellCertificateResolver.Resolve(
                     SigningCertificate,

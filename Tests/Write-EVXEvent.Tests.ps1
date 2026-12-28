@@ -197,6 +197,60 @@ Describe 'Write-EVXEvent read-back from disposable logs' {
         }
     }
 
+    It 'stores cmdlet output with its original value' -Skip:(-not $IsElevated) {
+        $ProviderName = 'EVX' + [guid]::NewGuid().ToString('N')
+        $PackagePath = Join-Path $TestDrive "$ProviderName.evxprovider"
+        $Installed = $false
+        try {
+            New-EVXProviderPackage -OutputPath $PackagePath -Confirm:$false -ErrorAction Stop -Definition @{
+                ProviderName = $ProviderName
+                ProviderGuid = [guid]::NewGuid()
+                Version      = '1.0.0'
+                Events       = @{
+                    Name   = 'Stored'
+                    Id     = 1
+                    Fields = [ordered] @{
+                        When   = 'DateTime'
+                        Exists = 'Boolean'
+                        Number = 'UInt32'
+                        Bytes  = @{ Type = 'Binary'; Length = '3' }
+                    }
+                }
+            } | Out-Null
+            Install-EVXProviderPackage -Path $PackagePath -Confirm:$false -ErrorAction Stop | Out-Null
+            $Installed = $true
+
+            $Now = Get-Date
+            $Data = @{
+                When   = $Now
+                Exists = Test-Path -LiteralPath $TestDrive
+                Number = Write-Output 5
+                Bytes  = @([byte] 1, [byte] 2, [byte] 3)
+            }
+            Write-EVXEvent -ProviderName $ProviderName -EventName Stored -Data $Data -ErrorAction Stop | Out-Null
+            $Data | Write-EVXEvent -ProviderName $ProviderName -EventName Stored -ErrorAction Stop | Out-Null
+            Write-EVXEvent -ProviderName $ProviderName -Id 1 -ErrorAction Stop `
+                -Payload $Data.When, $Data.Exists, $Data.Number, $Data.Bytes | Out-Null
+
+            foreach ($Attempt in 1..50) {
+                $Events = @(Get-WinEvent -LogName "$ProviderName/Operational" -ErrorAction SilentlyContinue)
+                if ($Events.Count -ge 3) { break }
+                Start-Sleep -Milliseconds 100
+            }
+            $Events.Count | Should -Be 3
+            foreach ($Record in $Events) {
+                $Record.Properties[0].Value.ToUniversalTime().Ticks | Should -Be $Now.ToUniversalTime().Ticks
+                $Record.Properties[1].Value | Should -BeTrue
+                $Record.Properties[2].Value | Should -Be 5
+                $Record.Properties[3].Value | Should -Be @(1, 2, 3)
+            }
+        } finally {
+            if ($Installed) {
+                Uninstall-EVXProviderPackage -ProviderName $ProviderName -RemoveFiles -Confirm:$false | Out-Null
+            }
+        }
+    }
+
     It 'returns activity identifiers and warns once when the channel is disabled' -Skip:(-not $IsElevated) {
         $ProviderName = 'EVX' + [guid]::NewGuid().ToString('N')
         $PackagePath = Join-Path $TestDrive "$ProviderName.evxprovider"

@@ -39,7 +39,8 @@ public sealed class CmdletTestEVXProviderDefinition : PSCmdlet {
                         SessionState.Path.GetUnresolvedProviderPathFromPSPath(
                             Path))
                     : PowerShellEventProviderDefinitionAdapter.Convert(
-                        Definition);
+                        Definition,
+                        WriteWarning);
             WriteObject(
                 EventProviderDefinitionValidator.Validate(
                     definition));

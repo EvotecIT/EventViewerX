@@ -351,6 +351,76 @@ public sealed class TestManifestEventWriter {
             Read(buffer.Descriptors[2]));
     }
 
+    [Theory]
+    [InlineData("win:UnicodeString", "", "ab\0cd")]
+    [InlineData("win:AnsiString", "", "ab\0cd")]
+    [InlineData("win:UnicodeString", "3", "abcd")]
+    [InlineData("win:AnsiString", "3", "abcd")]
+    public void RejectsTextThatWindowsWouldReadIncorrectly(
+        string inputType, string length, string text) {
+
+        if (!OperatingSystem.IsWindows()) return;
+        Assert.Throws<ArgumentException>(() =>
+            new ManifestEventPayloadBuffer(
+                CreateDefinition(Field("Text", inputType, length)),
+                new object?[] { text }));
+    }
+
+    [Fact]
+    public void RejectsCharactersTheAnsiCodePageCannotStore() {
+        if (!OperatingSystem.IsWindows()) return;
+        const int utf8 = 65001;
+        if (CodePagesEncodingProvider.Instance.GetEncoding(0)?.CodePage is null or utf8) return;
+
+        ArgumentException exception = Assert.Throws<ArgumentException>(() =>
+            new ManifestEventPayloadBuffer(
+                CreateDefinition(Field("Text", "win:AnsiString")),
+                new object?[] { "\u0928\u10D0" }));
+
+        Assert.Contains("ANSI code page", exception.Message);
+    }
+
+    [Theory]
+    [InlineData("win:Float", 1e300)]
+    [InlineData("win:Float", "1e500")]
+    [InlineData("win:HexInt32", 4294967296L)]
+    public void RejectsNumbersThatDoNotFit(string inputType, object value) {
+        Assert.Throws<OverflowException>(() =>
+            new ManifestEventPayloadBuffer(
+                CreateDefinition(Field("Value", inputType)),
+                new[] { value }));
+    }
+
+    [Fact]
+    public void AcceptsPayloadsUpToTheWindowsLimitOnly() {
+        ManifestEventDefinition definition = CreateDefinition(
+            Field("Length", "win:UInt32"),
+            Field("Bytes", "win:Binary", length: "Length"));
+        const int largest = 65448 - sizeof(uint);
+
+        new ManifestEventPayloadBuffer(
+            definition,
+            new object?[] { largest, new byte[largest] }).Dispose();
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            new ManifestEventPayloadBuffer(
+                definition,
+                new object?[] { largest + 1, new byte[largest + 1] }));
+    }
+
+    [Fact]
+    public void RefusesTemplatesWithStructures() {
+        const string template =
+            "<template xmlns=\"http://schemas.microsoft.com/win/2004/08/events\">" +
+            "<data name=\"Count\" inType=\"win:UInt32\"/>" +
+            "<struct name=\"Items\" count=\"Count\"><data name=\"Page\" inType=\"win:UInt64\"/></struct>" +
+            "</template>";
+
+        NotSupportedException exception = Assert.Throws<NotSupportedException>(() =>
+            ManifestEventWriter.ParsePayloadFields(template));
+
+        Assert.Contains("struct", exception.Message);
+    }
+
     [Fact]
     public void RejectsBinaryPayloadWithoutManifestLength() {
         ManifestEventDefinition definition = CreateDefinition(

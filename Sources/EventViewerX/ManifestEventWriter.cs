@@ -284,6 +284,15 @@ public static class ManifestEventWriter {
                 exception);
         }
 
+        if (document.Descendants().Any(static element =>
+                string.Equals(
+                    element.Name.LocalName,
+                    "struct",
+                    StringComparison.OrdinalIgnoreCase))) {
+            throw new NotSupportedException(
+                "The event template contains a structure (<struct>). Writing events with structures is not supported.");
+        }
+
         return document
             .Descendants()
             .Where(static element =>

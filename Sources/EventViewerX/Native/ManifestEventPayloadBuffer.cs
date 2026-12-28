@@ -6,7 +6,13 @@ using System.Security.Principal;
 namespace EventViewerX.Native;
 
 internal sealed class ManifestEventPayloadBuffer : IDisposable {
-    private const int MaximumPayloadBytes = 65482;
+    // An ETW event, including its 80-byte header, cannot exceed 64 KB.
+    // Windows accepts this payload and rejects one that is 8 bytes larger.
+    private const int MaximumPayloadBytes = 65448;
+    private const uint Utf8CodePage = 65001;
+    private const uint NoBestFitCharacters = 0x400;
+    private static readonly Encoding StrictUtf8 =
+        new UTF8Encoding(false, throwOnInvalidBytes: true);
     private readonly List<IntPtr> _allocations = new();
 
     internal ManifestEventPayloadBuffer(
@@ -193,9 +199,7 @@ internal sealed class ManifestEventPayloadBuffer : IDisposable {
                     RequireValue(field, value),
                     CultureInfo.InvariantCulture));
             case "float":
-                return BitConverter.GetBytes(Convert.ToSingle(
-                    RequireValue(field, value),
-                    CultureInfo.InvariantCulture));
+                return BitConverter.GetBytes(ConvertSingle(field, value));
             case "double":
                 return BitConverter.GetBytes(Convert.ToDouble(
                     RequireValue(field, value),
@@ -396,10 +400,14 @@ internal sealed class ManifestEventPayloadBuffer : IDisposable {
     }
 
     private static string NormalizeInputType(string inputType) {
-        string normalized = inputType?.Trim() ?? string.Empty;
-        if (normalized.Length == 0) {
-            return "unicodestring";
-        }
+        string normalized = NormalizeTypeName(inputType);
+        return normalized.Length == 0
+            ? "unicodestring"
+            : normalized;
+    }
+
+    private static string NormalizeTypeName(string typeName) {
+        string normalized = typeName?.Trim() ?? string.Empty;
         int separator = normalized.IndexOf(':');
         if (separator >= 0) {
             normalized = normalized.Substring(separator + 1);
@@ -426,44 +434,26 @@ internal sealed class ManifestEventPayloadBuffer : IDisposable {
         string text = Convert.ToString(
             value,
             CultureInfo.InvariantCulture) ?? string.Empty;
-        if (length.HasValue) {
-            int encodedBytes;
-            try {
-                encodedBytes = checked(
-                    length.Value * sizeof(char));
-            } catch (OverflowException) {
-                throw new ArgumentOutOfRangeException(
-                    field.Name,
-                    length.Value,
-                    $"Manifest payload field '{field.Name}' length is too large.");
-            }
+        if (!length.HasValue) {
+            RejectNullCharacter(field, text);
             ValidateFitsPayload(
                 field,
-                encodedBytes,
+                ((long)text.Length + 1) * sizeof(char),
                 remainingBytes);
-            return Encoding.Unicode.GetBytes(
-                PadFixedLengthString(
-                    field,
-                    text,
-                    length.Value));
+            return Encoding.Unicode.GetBytes(text + '\0');
         }
-        int nullTerminatedBytes;
-        try {
-            nullTerminatedBytes = checked(
-                (text.Length + 1) *
-                sizeof(char));
-        } catch (OverflowException) {
-            throw new ArgumentOutOfRangeException(
-                field.Name,
-                text.Length,
-                $"Manifest payload field '{field.Name}' is too large.");
-        }
+
         ValidateFitsPayload(
             field,
-            nullTerminatedBytes,
+            (long)length.Value * sizeof(char),
             remainingBytes);
+        ValidateFixedLength(
+            field,
+            text.Length,
+            length.Value,
+            "character(s)");
         return Encoding.Unicode.GetBytes(
-            text + '\0');
+            text.PadRight(length.Value, '\0'));
     }
 
     private static byte[] EncodeAnsiString(
@@ -475,82 +465,101 @@ internal sealed class ManifestEventPayloadBuffer : IDisposable {
         string text = Convert.ToString(
             value,
             CultureInfo.InvariantCulture) ?? string.Empty;
-        int size = WideCharToMultiByte(
+        if (!length.HasValue) {
+            RejectNullCharacter(field, text);
+            // A character needs at least one byte, so this limits the work.
+            ValidateFitsPayload(
+                field,
+                (long)text.Length + 1,
+                remainingBytes);
+            byte[] encoded = EncodeNarrowText(field, text);
+            ValidateFitsPayload(
+                field,
+                (long)encoded.Length + 1,
+                remainingBytes);
+            Array.Resize(ref encoded, encoded.Length + 1);
+            return encoded;
+        }
+
+        ValidateFitsPayload(
+            field,
+            length.Value,
+            remainingBytes);
+        // A character needs at least one byte, so longer text cannot fit.
+        ValidateFixedLength(
+            field,
+            text.Length,
+            length.Value,
+            "byte(s)");
+        byte[] fixedText = EncodeNarrowText(field, text);
+        ValidateFixedLength(
+            field,
+            fixedText.Length,
+            length.Value,
+            "byte(s)");
+        Array.Resize(ref fixedText, length.Value);
+        return fixedText;
+    }
+
+    /// <summary>
+    /// Encodes 8-bit text the way the output type is decoded: UTF-8 for
+    /// win:Utf8, win:Json, and win:Xml, otherwise the Windows ANSI code page.
+    /// </summary>
+    private static byte[] EncodeNarrowText(
+        ManifestEventPayloadField field,
+        string text) {
+
+        if (text.Length == 0) {
+            return Array.Empty<byte>();
+        }
+        bool utf8 = NormalizeTypeName(field.OutputType) is
+            "utf8" or "json" or "xml" ||
+            GetACP() == Utf8CodePage;
+        if (utf8) {
+            try {
+                return StrictUtf8.GetBytes(text);
+            } catch (EncoderFallbackException exception) {
+                throw new ArgumentException(
+                    $"Manifest payload field '{field.Name}' contains an incomplete Unicode character.",
+                    field.Name,
+                    exception);
+            }
+        }
+
+        // One UTF-16 character never needs more than two ANSI bytes.
+        byte[] bytes = new byte[checked(text.Length * 2)];
+        int written = WideCharToMultiByte(
             0,
-            0,
+            NoBestFitCharacters,
             text,
             text.Length,
-            null,
-            0,
+            bytes,
+            bytes.Length,
             IntPtr.Zero,
-            IntPtr.Zero);
-        if (size == 0 && text.Length > 0) {
+            out int lostCharacters);
+        if (written == 0) {
             throw new System.ComponentModel.Win32Exception(
                 Marshal.GetLastWin32Error(),
-                "Failed to measure the ANSI event payload.");
+                "Failed to encode the ANSI event payload.");
         }
-        if (length.HasValue) {
-            int paddingBytes =
-                Math.Max(
-                    0,
-                    length.Value - text.Length);
-            int encodedBytes;
-            try {
-                encodedBytes = checked(
-                    size + paddingBytes);
-            } catch (OverflowException) {
-                throw new ArgumentOutOfRangeException(
-                    field.Name,
-                    length.Value,
-                    $"Manifest payload field '{field.Name}' length is too large.");
-            }
-            ValidateFitsPayload(
-                field,
-                encodedBytes,
-                remainingBytes);
-            text = PadFixedLengthString(
-                field,
-                text,
-                length.Value);
-            size = WideCharToMultiByte(
-                0,
-                0,
-                text,
-                text.Length,
-                null,
-                0,
-                IntPtr.Zero,
-                IntPtr.Zero);
-            if (size == 0 && text.Length > 0) {
-                throw new System.ComponentModel.Win32Exception(
-                    Marshal.GetLastWin32Error(),
-                    "Failed to measure the fixed-length ANSI event payload.");
-            }
-        } else {
-            ValidateFitsPayload(
-                field,
-                checked(size + 1),
-                remainingBytes);
+        if (lostCharacters != 0) {
+            throw new ArgumentException(
+                $"Manifest payload field '{field.Name}' contains characters that the Windows ANSI code page cannot store. Use a UnicodeString field, or the output type win:Utf8.",
+                field.Name);
         }
-        byte[] bytes = new byte[
-            size + (length.HasValue ? 0 : 1)];
-        if (size > 0) {
-            int written = WideCharToMultiByte(
-                0,
-                0,
-                text,
-                text.Length,
-                bytes,
-                size,
-                IntPtr.Zero,
-                IntPtr.Zero);
-            if (written != size) {
-                throw new System.ComponentModel.Win32Exception(
-                    Marshal.GetLastWin32Error(),
-                    "Failed to encode the ANSI event payload.");
-            }
-        }
+        Array.Resize(ref bytes, written);
         return bytes;
+    }
+
+    private static void RejectNullCharacter(
+        ManifestEventPayloadField field,
+        string text) {
+
+        if (text.IndexOf('\0') >= 0) {
+            throw new ArgumentException(
+                $"Manifest payload field '{field.Name}' contains a null character. Windows ends the text there and would read the fields after it incorrectly.",
+                field.Name);
+        }
     }
 
     private static int GetMinimumEncodedSize(
@@ -589,7 +598,7 @@ internal sealed class ManifestEventPayloadBuffer : IDisposable {
 
     private static void ValidateFitsPayload(
         ManifestEventPayloadField field,
-        int encodedBytes,
+        long encodedBytes,
         int remainingBytes) {
 
         if (encodedBytes < 0 ||
@@ -600,26 +609,17 @@ internal sealed class ManifestEventPayloadBuffer : IDisposable {
         }
     }
 
-    private static string PadFixedLengthString(
+    private static void ValidateFixedLength(
         ManifestEventPayloadField field,
-        string value,
-        int length) {
+        int actual,
+        int length,
+        string unit) {
 
-        if (length == 0) {
-            if (value.Length == 0) {
-                return string.Empty;
-            }
+        if (actual > length) {
             throw new ArgumentException(
-                $"Manifest payload field '{field.Name}' requires length 0, but a non-empty value was supplied.",
+                $"Manifest payload field '{field.Name}' allows at most {length} {unit}, but {actual} were supplied.",
                 field.Name);
         }
-        int contentLength = length - 1;
-        if (value.Length > contentLength) {
-            throw new ArgumentException(
-                $"Manifest payload field '{field.Name}' allows at most {contentLength} character(s) before its null terminator, but {value.Length} were supplied.",
-                field.Name);
-        }
-        return value.PadRight(contentLength, '\0') + '\0';
     }
 
     private static void ValidateEncodedLength(
@@ -641,6 +641,20 @@ internal sealed class ManifestEventPayloadBuffer : IDisposable {
 
         if (value is byte[] bytes) {
             return bytes;
+        }
+        if (value is IEnumerable values and not string) {
+            var converted = new List<byte>();
+            foreach (object? item in values) {
+                if (converted.Count >= MaximumPayloadBytes) {
+                    throw new ArgumentOutOfRangeException(
+                        field.Name,
+                        $"Manifest payload field '{field.Name}' exceeds {MaximumPayloadBytes} bytes.");
+                }
+                converted.Add(Convert.ToByte(
+                    RequireValue(field, item),
+                    CultureInfo.InvariantCulture));
+            }
+            return converted.ToArray();
         }
         throw new ArgumentException(
             $"Manifest payload field '{field.Name}' requires a byte array.",
@@ -711,9 +725,14 @@ internal sealed class ManifestEventPayloadBuffer : IDisposable {
                 "hexadecimal integer.",
                 field.Name);
         }
-        return Convert.ToInt32(
+        long number = Convert.ToInt64(
             RequireValue(field, value),
             CultureInfo.InvariantCulture);
+        if (number < int.MinValue || number > uint.MaxValue) {
+            throw new OverflowException(
+                $"Manifest payload field '{field.Name}' requires a 32-bit value.");
+        }
+        return unchecked((int)number);
     }
 
     private static long ConvertHexInt64(
@@ -734,9 +753,37 @@ internal sealed class ManifestEventPayloadBuffer : IDisposable {
                 "hexadecimal integer.",
                 field.Name);
         }
+        // PowerShell reads a decimal literal above Int64 as a decimal.
+        if (value is ulong ||
+            value is decimal number && number > long.MaxValue) {
+            return unchecked((long)Convert.ToUInt64(
+                value,
+                CultureInfo.InvariantCulture));
+        }
         return Convert.ToInt64(
             RequireValue(field, value),
             CultureInfo.InvariantCulture);
+    }
+
+    private static float ConvertSingle(
+        ManifestEventPayloadField field,
+        object? value) {
+
+        object required = RequireValue(field, value);
+        float number = Convert.ToSingle(
+            required,
+            CultureInfo.InvariantCulture);
+        // Text such as "1e500" converts to infinity too, so only text without digits can mean it.
+        bool infinite = required is string text
+            ? !text.Any(char.IsDigit)
+            : double.IsInfinity(Convert.ToDouble(
+                required,
+                CultureInfo.InvariantCulture));
+        if (float.IsInfinity(number) && !infinite) {
+            throw new OverflowException(
+                $"Manifest payload field '{field.Name}' is too large for a 32-bit floating-point number.");
+        }
+        return number;
     }
 
     private static ulong ConvertPointer64(
@@ -838,8 +885,11 @@ internal sealed class ManifestEventPayloadBuffer : IDisposable {
         uint flags,
         string wideText,
         int wideCharacterCount,
-        byte[]? multiByteText,
+        byte[] multiByteText,
         int multiByteCount,
         IntPtr defaultCharacter,
-        IntPtr usedDefaultCharacter);
+        out int usedDefaultCharacter);
+
+    [DllImport("kernel32.dll", ExactSpelling = true)]
+    private static extern uint GetACP();
 }
