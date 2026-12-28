@@ -226,11 +226,13 @@ internal sealed class WindowsEventSplitReader : IDisposable {
                 _eventQuery.Path,
                 _eventQuery.XPath,
                 _eventQuery.Flags);
+            bool stopped;
             lock (_sync) {
                 _queries[part] = query;
+                stopped = IsStopped;
             }
             // Strict, so a part never starts at another event than the one it stands for.
-            opened = !query.IsInvalid && WindowsEventNativeMethods.EvtSeek(
+            opened = !stopped && !query.IsInvalid && WindowsEventNativeMethods.EvtSeek(
                 query,
                 1 + (long)part * ChunkSize,
                 _bookmark,
