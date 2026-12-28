@@ -22,6 +22,7 @@ internal sealed class WindowsEventBatchRenderer<TPart> : IDisposable {
     private readonly object _sync = new();
     private readonly int _concurrency;
     private readonly Func<IWindowsEventPartRenderer<TPart>> _createRenderer;
+    private readonly CancellationToken _cancellationToken;
     private readonly Stack<IWindowsEventPartRenderer<TPart>> _idle = new();
     private readonly List<IWindowsEventPartRenderer<TPart>> _renderers = new();
     private IntPtr[] _handles = Array.Empty<IntPtr>();
@@ -31,15 +32,18 @@ internal sealed class WindowsEventBatchRenderer<TPart> : IDisposable {
     private int _count;
     private int _chunks;
     private int _nextChunk;
+    private int _queuedHelpers;
     private int _activeHelpers;
     private bool _stopped;
 
     internal WindowsEventBatchRenderer(
         int concurrency,
-        Func<IWindowsEventPartRenderer<TPart>> createRenderer) {
+        Func<IWindowsEventPartRenderer<TPart>> createRenderer,
+        CancellationToken cancellationToken = default) {
 
         _concurrency = concurrency;
         _createRenderer = createRenderer;
+        _cancellationToken = cancellationToken;
     }
 
     /// <summary>Starts a batch. Every result of the previous one must have been taken.</summary>
@@ -57,8 +61,16 @@ internal sealed class WindowsEventBatchRenderer<TPart> : IDisposable {
             _chunks = chunks;
             _nextChunk = 0;
         }
-        for (int helper = 1; helper < _concurrency && helper < chunks; helper++) {
-            if (!WindowsEventRenderingThreads.TryQueue(Help)) {
+        while (TryReserveHelper()) {
+            bool queued = false;
+            try {
+                queued = WindowsEventRenderingThreads.TryQueue(Help);
+            } finally {
+                if (!queued) {
+                    ReleaseHelper();
+                }
+            }
+            if (!queued) {
                 break;
             }
         }
@@ -88,6 +100,27 @@ internal sealed class WindowsEventBatchRenderer<TPart> : IDisposable {
         return part;
     }
 
+    /// <summary>
+    /// Helpers of an earlier batch that have not finished, or not even started, count too. They would help with this
+    /// batch as well, so more of them could exceed the limit.
+    /// </summary>
+    private bool TryReserveHelper() {
+        lock (_sync) {
+            int helpers = _queuedHelpers + _activeHelpers;
+            if (helpers + 1 >= _concurrency || helpers + 1 >= _chunks) {
+                return false;
+            }
+            _queuedHelpers++;
+            return true;
+        }
+    }
+
+    private void ReleaseHelper() {
+        lock (_sync) {
+            _queuedHelpers--;
+        }
+    }
+
     private bool IsCompleted(int chunk) {
         lock (_sync) {
             return _completedChunks[chunk];
@@ -108,6 +141,7 @@ internal sealed class WindowsEventBatchRenderer<TPart> : IDisposable {
     private void Help() {
         // A helper that starts late finds nothing to claim, or helps with the batch that is current by then.
         lock (_sync) {
+            _queuedHelpers--;
             if (_stopped) {
                 return;
             }
@@ -132,10 +166,11 @@ internal sealed class WindowsEventBatchRenderer<TPart> : IDisposable {
         try {
             renderer = RentRenderer();
             for (; index < end && !Volatile.Read(ref _stopped); index++) {
+                _cancellationToken.ThrowIfCancellationRequested();
                 _parts[index] = renderer.Render(_handles[index]);
             }
         } catch (Exception exception) {
-            // Reading ends at the first failure, so the events after it are not needed.
+            // Reading ends at the first failure or when it is cancelled, so the events after it are not needed.
             _failures[index] = ExceptionDispatchInfo.Capture(exception);
         } finally {
             lock (_sync) {

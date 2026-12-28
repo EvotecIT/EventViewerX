@@ -137,6 +137,45 @@ public sealed class TestParallelMessageRendering {
     }
 
     [Fact]
+    public void ManyShortBatchesStayWithinTheThreadLimit() {
+        int active = 0;
+        int highest = 0;
+        using var batch = new WindowsEventBatchRenderer<int>(2, () => new FakeRenderer(value => {
+            int now = Interlocked.Increment(ref active);
+            int seen;
+            while (now > (seen = Volatile.Read(ref highest)) && Interlocked.CompareExchange(ref highest, now, seen) != seen) {
+            }
+            Thread.SpinWait(200);
+            Interlocked.Decrement(ref active);
+            return value;
+        }));
+        for (int round = 0; round < 2000; round++) {
+            batch.Start(Handles(16), 16);
+            Assert.Equal(Enumerable.Range(1, 16), Enumerable.Range(0, 16).Select(batch.Take).ToArray());
+        }
+        Assert.InRange(Volatile.Read(ref highest), 1, 2);
+    }
+
+    [Fact]
+    public void CancellationStopsRenderingTheRestOfABatch() {
+        using var cancellation = new CancellationTokenSource();
+        int rendered = 0;
+        using var batch = new WindowsEventBatchRenderer<int>(1, () => new FakeRenderer(value => {
+            rendered++;
+            if (value == 2) {
+                cancellation.Cancel();
+            }
+            return value;
+        }), cancellation.Token);
+        batch.Start(Handles(64), 64);
+
+        Assert.Equal(1, batch.Take(0));
+        Assert.Equal(2, batch.Take(1));
+        Assert.Throws<OperationCanceledException>(() => batch.Take(2));
+        Assert.Equal(2, rendered);
+    }
+
+    [Fact]
     public void StoppingEarlyWaitsForTheOtherThreadsAndReleasesTheirRenderers() {
         int active = 0;
         var renderers = new List<FakeRenderer>();

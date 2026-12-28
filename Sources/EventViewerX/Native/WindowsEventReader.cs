@@ -360,7 +360,10 @@ internal static class WindowsEventReader {
         }
 
         // Declared after the enumerator, so its threads have stopped before the event handles are closed.
-        using var renderer = new WindowsEventBatchRenderer<TPart>(concurrency, createPartRenderer);
+        using var renderer = new WindowsEventBatchRenderer<TPart>(
+            concurrency,
+            createPartRenderer,
+            cancellationToken);
         var handles = new IntPtr[WindowsEventHandleEnumerator.BatchSize];
         while (true) {
             int count = events.PendingCount;
@@ -411,13 +414,20 @@ internal static class WindowsEventReader {
     }
 
     private sealed class MessagePartRenderer : IWindowsEventPartRenderer<MessagePart> {
-        private readonly WindowsEventSystemRenderer _system = new();
+        private readonly WindowsEventSystemRenderer _system;
         private readonly WindowsEventMessageRenderer _message;
         private readonly bool _includeBookmark;
 
+        /// <summary>Owns the message renderer from here on, also when this constructor fails.</summary>
         internal MessagePartRenderer(WindowsEventMessageRenderer message, bool includeBookmark) {
             _message = message;
             _includeBookmark = includeBookmark;
+            try {
+                _system = new WindowsEventSystemRenderer();
+            } catch {
+                message.Dispose();
+                throw;
+            }
         }
 
         public MessagePart Render(IntPtr eventHandle) {
@@ -433,12 +443,18 @@ internal static class WindowsEventReader {
 
     private sealed class FullPartRenderer : IWindowsEventPartRenderer<FullPart> {
         private readonly MessagePartRenderer _message;
-        private readonly WindowsEventPayloadRenderer _payload = new();
+        private readonly WindowsEventPayloadRenderer _payload;
         private readonly bool _includeBookmark;
 
         internal FullPartRenderer(WindowsEventMessageRenderer message, bool includeBookmark) {
             _message = new MessagePartRenderer(message, includeBookmark: false);
             _includeBookmark = includeBookmark;
+            try {
+                _payload = new WindowsEventPayloadRenderer();
+            } catch {
+                _message.Dispose();
+                throw;
+            }
         }
 
         public FullPart Render(IntPtr eventHandle) {
