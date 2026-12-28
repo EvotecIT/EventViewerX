@@ -966,15 +966,18 @@ Get-EVXEvent -LogName Application -Level 1, 2 -MaxEvents 500 |
 The HTML report is one file that explains the events instead of listing them:
 
 - **Overview** says how many problems need attention, which to look at first,
-  and which computers they're on.
+  when they happened, and which computers and accounts they're on.
 - **Problems** groups repeated events. 12 refused sign-ins of one account are
   one problem with its impact, evidence, likely cause and next steps.
+- **Detections** appear in reports made with detection rules: what each rule's
+  match means, when it matched, for which account and from which address.
 - **Changes** show who changed which user, group, computer or policy, with the
   value before and after. Users, groups, computers, Group Policy, OUs and logs
   each get a page when something happened there.
 - **Lockouts**, **Sign-ins**, **Service tickets**, **Membership lookups** and
   **Restarts** answer the usual questions, such as which computer locked an
-  account or how long a server was down.
+  account, whether one address tried several
+  accounts, or how long a server was down.
 - **Events** keeps every event in a table with filters, search and export. Choose
   a row anywhere to open its details and the events behind it.
 

@@ -475,6 +475,65 @@ public sealed class TestEventReportAnalysis {
     }
 
     [Fact]
+    public void Findings_ReportSaysWhatTheBuiltInRulesMeanAndCountsEachEventOnce() {
+        EventObservation[] observations = EventDetectionCatalog.GetBuiltInFixtures().SelectMany(static fixture => fixture.Observations)
+            .GroupBy(static observation => observation.Identity, StringComparer.Ordinal).Select(static copies => copies.First()).ToArray();
+        EventDetectionFinding[] findings = EventDetectionEngine.Evaluate(observations, EventDetectionPlan.Compile(EventDetectionCatalog.GetBuiltInRules())).Findings
+            .Where(static finding => finding.Status == EventDetectionFindingStatus.Matched).ToArray();
+        EventReport report = EventDetectionReportEngine.Create(observations, findings).PresentationReport;
+
+        EventReportAnalysis analysis = EventReportAnalyzer.Analyze(report);
+        string html = ReportHtml.Expand(EventReportHtmlRenderer.Render(report), tables: false);
+
+        // The findings and the timeline that repeats them aren't more events.
+        Assert.Equal(observations.Length, EventReportWording.EventCount(report));
+        Assert.Contains("\"detections\"", html, StringComparison.Ordinal);
+        Assert.All(analysis.Problems, static issue => Assert.DoesNotContain("Observation matched", issue.Impact, StringComparison.Ordinal));
+        EventReportIssue cleared = Assert.Single(analysis.Problems, static issue => issue.Evidence.Any(static fact => fact.Value.StartsWith("EVX-EVENTING-0001", StringComparison.Ordinal)));
+        Assert.Contains("Security log", cleared.Impact, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Findings_AccountsKeepTheirDomainOnlyWhenTwoDomainsShareTheName() {
+        EventReport report = Report(new[] { @"CORP\alex", "alex@CORP.EXAMPLE.COM", @"LAB\alex", @"CORP\robin" }.Select(static (account, index) =>
+            Row(Security, 4625, index, ("RuleId", "synthetic-rule"), ("Severity", "Medium"), ("Account", account))));
+        foreach (EventReportRow row in report.Rows) {
+            row.Type = "DetectionFinding";
+        }
+
+        EventReportIssue issue = Assert.Single(EventReportAnalyzer.Analyze(report).Problems);
+
+        Assert.Equal(@"CORP\alex (2), LAB\alex (1), robin (1)", Assert.Single(issue.Evidence, static fact => fact.Label == "Accounts").Value);
+    }
+
+    [Fact]
+    public void Findings_NameTheAffectedAccountForSignInsAndTheActorForChanges() {
+        EventReportRow[] rows = EventDetectionEngine.Evaluate(
+                EventDetectionCatalog.GetBuiltInFixtures().SelectMany(static fixture => fixture.Observations).ToArray(),
+                EventDetectionPlan.Compile(EventDetectionCatalog.GetBuiltInRules())).Findings
+            .Select(static finding => EventReportProjectionFactory.Create(finding).Row).ToArray();
+
+        Assert.All(rows.Where(static row => row.EventId == 4625), static row => Assert.Equal(@"EVOTEC\fixture-user", row.Values["Account"]));
+        Assert.All(rows.Where(static row => row.EventId == 4740), static row => Assert.Equal("fixture-user", row.Values["Account"]));
+        Assert.All(rows.Where(static row => row.EventId == 4728), static row =>
+            Assert.Equal((@"EVOTEC\fixture-admin", "Domain Admins"), (row.Values["Account"], row.Values["Target"])));
+    }
+
+    [Fact]
+    public void Render_SignInsPointOutASourceThatTriedSeveralAccounts() {
+        string html = ReportHtml.Expand(EventReportHtmlRenderer.Render(Report(new[] {
+            Refused(0, "admin", "203.0.113.45"), Refused(1, "test", "203.0.113.45"), Refused(2, "guest", "203.0.113.45"),
+            Refused(3, "robin", "10.20.4.17"), Refused(4, "robin", "10.20.4.17"), Refused(5, "alex", "10.20.4.17")
+        })), tables: false);
+
+        Assert.Contains("203.0.113.45 was refused for 3 accounts", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("10.20.4.17 was refused for", html, StringComparison.Ordinal);
+
+        static EventReportRow Refused(int second, string account, string address) =>
+            Row(Security, 4625, second, ("TargetUserName", account), ("SubStatus", "0xc000006a"), ("IpAddress", address));
+    }
+
+    [Fact]
     public void Crashes_FollowUpWithoutItsOwnRecord_CountsAsAnotherCrash() {
         EventReportIssue issue = Assert.Single(Analyze(new[] {
             Row("Application Error", 1000, 0, ("AppName", "worker.exe")), Runtime(1), Runtime(86_400), Runtime(172_800)
