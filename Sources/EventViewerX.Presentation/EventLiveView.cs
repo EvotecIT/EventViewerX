@@ -110,7 +110,9 @@ public sealed class EventLiveView {
         bool types = _types.Distinct > 1;
         if (types) { table.Column(new TableColumn("Event") { Priority = 90, MinWidth = Math.Min(28, _types.Top(int.MaxValue).Max(static item => item.Key.Length) + 2), MaxWidth = 34, MaxLines = 1 }); }
         table.Column(new TableColumn("What happened") { IsKey = true, Priority = 95, MinWidth = 24, Flexible = true, MaxLines = 1 });
-        bool computers = _newest.Select(static item => item.Row.SourceComputer).Distinct(StringComparer.OrdinalIgnoreCase).Skip(1).Any();
+        bool computers = _newest.Select(static item => item.Row.SourceComputer).Distinct(StringComparer.OrdinalIgnoreCase).Skip(1).Any() ||
+            // A collector forwards events of other computers, and the header names only the collector.
+            _newest.Any(item => !EventConsoleViews.SameComputer(item.Row.SourceComputer, _computer));
         if (computers) { table.Column(new TableColumn("Computer") { Priority = 50, MinWidth = 8, MaxWidth = 20 }); }
         foreach ((EventReportSection layout, EventReportRow row, int count) in Repeats().Take(rows)) {
             var cells = new List<TableCell> { EventViewText.Muted(EventViewText.Time(row.TimeCreated).Substring(11)) };
@@ -130,7 +132,7 @@ public sealed class EventLiveView {
         var shown = new List<(EventReportSection Layout, EventReportRow Row, int Count)>();
         var places = new Dictionary<string, int>(StringComparer.Ordinal);
         foreach ((EventReportSection layout, EventReportRow row) in _newest) {
-            string key = string.Join("\n", EventViewText.Time(row.TimeCreated), layout.Name, row.EventId, row.SourceComputer, EventViewFeed.Text(layout, row, SeveralActions(layout)));
+            string key = EventConsoleViews.RepeatKey(layout, row);
             if (places.TryGetValue(key, out int place)) {
                 shown[place] = (layout, shown[place].Row, shown[place].Count + 1);
             } else {

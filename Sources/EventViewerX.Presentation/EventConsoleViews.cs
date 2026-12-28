@@ -203,7 +203,13 @@ public static partial class EventConsoleViews {
     }
 
     private static string TypedKey(EventReportRow row, IReadOnlyList<EventViewColumn> columns) => string.Join("\n",
-        new[] { EventViewText.Time(row.TimeCreated), row.SourceComputer }.Concat(columns.Select(column => EventViewValues.Text(row, column.Name))));
+        new[] { EventViewText.Time(row.TimeCreated), row.SourceComputer }.Concat(columns.Select(column =>
+            // Two objects can have the same short name, so the recorded value counts too.
+            EventViewValues.Text(row, column.Name) + "\n" + (row.Values.TryGetValue(column.Name, out object? value) ? EventViewText.FullValue(value) : string.Empty))));
+
+    /// <summary>The same for events that are the same thing happening again.</summary>
+    internal static string RepeatKey(EventReportSection layout, EventReportRow row) => layout.Name + "\n" + row.EventId + "\n" +
+        (layout.Kind == EventReportSectionKind.Generic ? GenericKey(row) : TypedKey(row, ColumnsOf(layout).Columns));
 
     private static string GenericKey(EventReportRow row) => string.Join("\n",
         EventViewText.Time(row.TimeCreated), row.SourceComputer, row.EventId, row.LevelValue, row.AuditSucceeded, row.Provider, row.Message,

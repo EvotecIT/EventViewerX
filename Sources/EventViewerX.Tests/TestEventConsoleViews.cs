@@ -214,6 +214,24 @@ public class TestEventConsoleViews {
     }
 
     [Fact]
+    public void LiveViewNamesTheComputerBehindACollector() {
+        var live = new EventLiveView("ServiceChanges", "COLLECTOR");
+        live.Add(Event(1, "Forwarded.", "DC01"));
+
+        Assert.Matches(@"Forwarded\. .*DC01", Render(live.Screen(160, 60)));
+    }
+
+    [Fact]
+    public void ObjectsWithTheSameShortNameKeepTheirOwnRows() {
+        EventReportRow[] rows = new[] { "Sales", "Sales", "IT" }.Select(static unit => Security(5136, 0, ("User", $"CN=Mia,OU={unit},DC=corp"), ("Who", "admin"))).ToArray();
+        foreach (EventReportRow row in rows) { row.Type = nameof(EventType.ADUserChangeDetailed); }
+
+        string text = Render(EventConsoleViews.Report(EventReportEngine.CreateStored(rows, new[] { EventReportSectionSchema.FromType(EventType.ADUserChangeDetailed) }, "Changes")));
+
+        Assert.Equal(2, text.Split('\n').Count(static line => line.Contains("Mia", StringComparison.Ordinal) && line.Contains("admin", StringComparison.Ordinal)));
+    }
+
+    [Fact]
     public void BrowserFiltersEveryColumnAndShowsTheSelectedEventInFull() {
         object[] events = Enumerable.Range(1, 40).Select(static id => (object)Event(id, $"Number{id}.\nSecond line [red]of {id}[/].")).ToArray();
         var screens = new ScreenCapture(160, 40);

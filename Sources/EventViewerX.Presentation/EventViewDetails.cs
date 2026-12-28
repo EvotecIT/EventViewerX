@@ -99,7 +99,7 @@ public static partial class EventConsoleViews {
     }
 
     /// <summary>A computer read by its short name is the one that reports its full name.</summary>
-    private static bool SameComputer(string? first, string? second) => string.Equals(first, second, StringComparison.OrdinalIgnoreCase) ||
+    internal static bool SameComputer(string? first, string? second) => string.Equals(first, second, StringComparison.OrdinalIgnoreCase) ||
         (first?.IndexOf('.') < 0 || second?.IndexOf('.') < 0) && string.Equals(EventViewText.ShortName(first), EventViewText.ShortName(second), StringComparison.OrdinalIgnoreCase);
 
     private static void Add(KeyValueList values, string name, object? value) {
