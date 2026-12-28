@@ -283,6 +283,17 @@ public abstract partial class AsyncPSCmdlet
 
         void PumpThroughDirectAccessBarrier()
         {
+            // Direct output is usually the only output. A record that another thread has already written is counted
+            // here, so with an empty pipe there is nothing to put before this access and the barrier can be skipped.
+            if (outPipe.Count == 0 &&
+                Volatile.Read(ref _acceptingHookWritesGeneration) == hookGeneration)
+            {
+                ThrowIfStopped();
+                if (_eventViewerLogger is not null)
+                    Settings.Logger = _eventViewerLogger;
+                return;
+            }
+
             PipelineItem? completionMarker = null;
             var barrier = new PipelineItem(
                 value: null,

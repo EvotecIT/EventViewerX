@@ -6,7 +6,7 @@ using System.Threading;
 namespace EventViewerX.Native;
 
 internal sealed class WindowsEventHandleEnumerator : IDisposable {
-    private const int BatchSize = 64;
+    internal const int BatchSize = 64;
     private readonly CancellationToken _cancellationToken;
     private readonly NativeEventQuery _eventQuery;
     private readonly IntPtr[] _handles = new IntPtr[BatchSize];
@@ -54,6 +54,28 @@ internal sealed class WindowsEventHandleEnumerator : IDisposable {
     }
 
     internal IntPtr Current { get; private set; }
+
+    /// <summary>Handles Windows returned that <see cref="MoveNext"/> has not reached yet.</summary>
+    internal int PendingCount => _returned - _index;
+
+    /// <summary>
+    /// Asks Windows for the next events once <see cref="MoveNext"/> has reached every earlier one. The copied handles
+    /// stay open until the enumerator has moved past them.
+    /// </summary>
+    internal bool TryReadPending(IntPtr[] handles) {
+        if (_disposed) {
+            throw new ObjectDisposedException(nameof(WindowsEventHandleEnumerator));
+        }
+        _cancellationToken.ThrowIfCancellationRequested();
+        CloseCurrent();
+        if (!ReadBatch()) {
+            return false;
+        }
+        CopyPending(handles);
+        return true;
+    }
+
+    internal void CopyPending(IntPtr[] handles) => Array.Copy(_handles, _index, handles, 0, PendingCount);
 
     internal void ReleaseCurrent() {
         CloseCurrent();

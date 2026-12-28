@@ -296,7 +296,8 @@ public sealed partial class CmdletGetEVXEvent : AsyncPSCmdlet {
     public Regex? MessageRegex { get; set; }
 
     /// <summary>
-    /// Maximum number of independent event sources opened concurrently.
+    /// Maximum number of independent event sources opened concurrently, and of threads that format the messages of one source.
+    /// Events keep their order.
     /// </summary>
     [Alias("NumberOfThreads")]
     [Parameter(Mandatory = false, ParameterSetName = "Channel")]
@@ -490,7 +491,7 @@ public sealed partial class CmdletGetEVXEvent : AsyncPSCmdlet {
     public Hashtable? NamedDataExcludeFilter { get; set; }
 
     /// <summary>
-    /// Disables parallel processing of queries.
+    /// Reads one source at a time and formats its messages on the same thread.
     /// </summary>
     [Parameter(Mandatory = false, ParameterSetName = "Channel")]
     [Parameter(Mandatory = false, ParameterSetName = "Type")]

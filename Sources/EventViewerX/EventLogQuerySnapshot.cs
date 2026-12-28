@@ -40,6 +40,7 @@ internal static class EventLogQuerySnapshot {
             RemoteReadTimeoutMilliseconds =
                 source.RemoteReadTimeoutMilliseconds,
             BufferCapacity = source.BufferCapacity,
+            MaxConcurrency = source.MaxConcurrency,
             RpcEndpointPort = source.RpcEndpointPort,
             BookmarkXml = source.BookmarkXml,
             BookmarkOffset = source.BookmarkOffset,
@@ -60,6 +61,7 @@ internal static class EventLogQuerySnapshot {
             Oldest = source.Oldest,
             ReadMode = source.ReadMode,
             RuleFilter = source.RuleFilter,
+            MaxConcurrency = source.MaxConcurrency,
             SavedEventReader = source.SavedEventReader,
             SavedEventDiagnosticHandler = source.SavedEventDiagnosticHandler,
             MessageCulture = CopyCulture(source.MessageCulture),
@@ -106,6 +108,7 @@ internal static class EventLogQuerySnapshot {
             RemoteReadTimeoutMilliseconds =
                 source.RemoteReadTimeoutMilliseconds,
             BufferCapacity = source.BufferCapacity,
+            MaxConcurrency = source.MaxConcurrency,
             RpcEndpointPort = source.RpcEndpointPort,
             BookmarkXml = source.BookmarkXml,
             BookmarkOffset = source.BookmarkOffset,

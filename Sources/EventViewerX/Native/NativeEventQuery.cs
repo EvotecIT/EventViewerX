@@ -19,7 +19,9 @@ internal readonly struct NativeEventQuery {
         long bookmarkOffset = 1,
         bool strictBookmark = true,
         string? machineName = null,
-        Action<EventLogQueryFailure>? failureHandler = null) {
+        Action<EventLogQueryFailure>? failureHandler = null,
+        long maximumEvents = 0,
+        int maximumConcurrency = 1) {
 
         Session = session;
         Path = path;
@@ -37,6 +39,8 @@ internal readonly struct NativeEventQuery {
         StrictBookmark = strictBookmark;
         MachineName = machineName;
         FailureHandler = failureHandler;
+        MaximumEvents = maximumEvents;
+        MaximumConcurrency = maximumConcurrency;
     }
 
     internal IntPtr Session { get; }
@@ -55,6 +59,10 @@ internal readonly struct NativeEventQuery {
     internal bool StrictBookmark { get; }
     internal string? MachineName { get; }
     internal Action<EventLogQueryFailure>? FailureHandler { get; }
+    /// <summary>Events the caller reads at most, or zero. Only saves work: the caller still stops by itself.</summary>
+    internal long MaximumEvents { get; }
+    /// <summary>Threads that may render the events. One renders all of them on the reading thread.</summary>
+    internal int MaximumConcurrency { get; }
 
     internal NativeEventQuery WithFileSource(
         string nativePath,
@@ -76,6 +84,8 @@ internal readonly struct NativeEventQuery {
             BookmarkOffset,
             StrictBookmark,
             MachineName,
-            FailureHandler);
+            FailureHandler,
+            MaximumEvents,
+            MaximumConcurrency);
     }
 }
