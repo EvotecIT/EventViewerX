@@ -65,6 +65,16 @@ public sealed class TestWindowsEventSplitReader {
         Assert.ThrowsAny<OperationCanceledException>(() => reader.Take(handles));
     }
 
+    [Theory]
+    [InlineData("<QueryList><Query Id='0' Path='Security'><Select Path='Security'>*</Select></Query></QueryList>", true)]
+    [InlineData("<QueryList><Query Id='0' Path='Security'><Select Path='Security'>*[System[EventID=1]]</Select></Query></QueryList>", false)]
+    [InlineData("<QueryList><Query Id='0' Path='Security'><Select Path='Security'>*</Select><Suppress Path='Security'>*[System[EventID=1]]</Suppress></Query></QueryList>", false)]
+    [InlineData("<QueryList><Query Id='0' Path='Security'><Select Path='Security'>*</Select><Select Path='System'>*</Select></Query></QueryList>", false)]
+    [InlineData("<QueryList><Query Id='0'><Select Path='Security'>*</Select></Query><Query Id='1'><Select Path='System'>*</Select></Query></QueryList>", false)]
+    public void OnlyAQueryListForOneWholeLogIsReadInParts(string queryList, bool expected) {
+        Assert.Equal(expected, WindowsEventSplitReader.SelectsOneWholeLog(queryList));
+    }
+
     private static List<string> ReadInParts(NativeEventQuery query, int skip) {
         using WindowsEventNativeMethods.EventHandle handle = Open(query);
         using var renderer = new WindowsEventXmlRenderer();

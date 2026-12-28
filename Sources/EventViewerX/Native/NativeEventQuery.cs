@@ -61,7 +61,7 @@ internal readonly struct NativeEventQuery {
     internal Action<EventLogQueryFailure>? FailureHandler { get; }
     /// <summary>Events the caller reads at most, or zero. Only saves work: the caller still stops by itself.</summary>
     internal long MaximumEvents { get; }
-    /// <summary>Threads that may render the events. One renders all of them on the reading thread.</summary>
+    /// <summary>Threads that may render the events, and parts that may read a remote log. One does everything on the reading thread.</summary>
     internal int MaximumConcurrency { get; }
 
     internal NativeEventQuery WithFileSource(

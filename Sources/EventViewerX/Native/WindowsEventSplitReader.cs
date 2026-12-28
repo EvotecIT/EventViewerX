@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading;
+using System.Xml.Linq;
 
 namespace EventViewerX.Native;
 
@@ -66,10 +68,19 @@ internal sealed class WindowsEventSplitReader : IDisposable {
     internal static bool CanSplit(NativeEventQuery query, int returned) =>
         query.Session != IntPtr.Zero &&
         query.MaximumConcurrency > 1 &&
-        query.Path != null &&
         (query.Flags & WindowsEventNativeMethods.QueryFlags.ChannelPath) != 0 &&
-        query.XPath == "*" &&
-        (query.MaximumEvents == 0 || query.MaximumEvents - returned >= ChunkSize);
+        (query.MaximumEvents == 0 || query.MaximumEvents - returned >= ChunkSize) &&
+        (query.Path != null ? query.XPath == "*" : SelectsOneWholeLog(query.XPath));
+
+    /// <summary>Whether a query list is only another way to ask for one log without a filter, as batches do.</summary>
+    internal static bool SelectsOneWholeLog(string queryList) {
+        XElement[] queries = XElement.Parse(queryList).Elements().ToArray();
+        XElement[] selectors = queries.Elements().ToArray();
+        return queries.Length == 1 &&
+               selectors.Length == 1 &&
+               selectors[0].Name.LocalName == "Select" &&
+               selectors[0].Value.Trim() == "*";
+    }
 
     /// <summary>
     /// Starts to read behind <paramref name="lastEvent"/>, the last event that <paramref name="query"/> returned. The query
