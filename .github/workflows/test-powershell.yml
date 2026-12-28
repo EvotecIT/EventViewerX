@@ -37,6 +37,16 @@ jobs:
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
 
+      # The module needs PowerShell 7.6 or later (.NET 10).
+      - name: Use PowerShell 7.6 when the runner has an older release
+        shell: pwsh
+        run: |
+          if ([Environment]::Version.Major -ge 10) { return }
+          $toolPath = Join-Path $env:RUNNER_TEMP "pwsh-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
+          dotnet tool install PowerShell --tool-path $toolPath --version '7.6.*'
+          if ($LASTEXITCODE -ne 0) { throw 'Could not install PowerShell 7.6.' }
+          $toolPath | Out-File -LiteralPath $env:GITHUB_PATH -Encoding utf8 -Append
+
       - name: Setup PowerShell modules
         run: |
           Install-PSResource -Name PSPublishModule -Version '[3.0.188,)' -Repository PSGallery -TrustRepository -Reinstall -Scope CurrentUser -ErrorAction Stop
@@ -115,6 +125,16 @@ jobs:
         uses: actions/setup-dotnet@v6
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      # The module needs PowerShell 7.6 or later (.NET 10).
+      - name: Use PowerShell 7.6 when the runner has an older release
+        shell: pwsh
+        run: |
+          if ([Environment]::Version.Major -ge 10) { return }
+          $toolPath = Join-Path $env:RUNNER_TEMP "pwsh-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
+          dotnet tool install PowerShell --tool-path $toolPath --version '7.6.*'
+          if ($LASTEXITCODE -ne 0) { throw 'Could not install PowerShell 7.6.' }
+          $toolPath | Out-File -LiteralPath $env:GITHUB_PATH -Encoding utf8 -Append
 
       - name: Install PowerShell modules
         shell: pwsh

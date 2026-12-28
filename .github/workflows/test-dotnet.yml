@@ -79,7 +79,7 @@ jobs:
       - name: Build solution
         run: dotnet build Sources/EventViewerX.sln --configuration ${{ env.BUILD_CONFIGURATION }} --no-restore
 
-      - name: Run tests (all TFMs)
+      - name: Run tests
         run: dotnet test Sources/EventViewerX.sln --configuration ${{ env.BUILD_CONFIGURATION }} --no-build --verbosity ${{ env.TEST_VERBOSITY }} --logger "console;verbosity=${{ env.TEST_VERBOSITY }}" --logger trx --collect:"XPlat Code Coverage"
         timeout-minutes: 30
 
@@ -89,21 +89,19 @@ jobs:
       - name: Publish and run NativeAOT public-path smoke tests
         shell: pwsh
         run: |
-          foreach ($framework in @('net8.0-windows', 'net10.0-windows')) {
-            $output = Join-Path $env:RUNNER_TEMP "eventviewerx-aot-smoke/$framework"
-            dotnet publish Sources/EventViewerX.AotSmoke/EventViewerX.AotSmoke.csproj `
-              --configuration Release --framework $framework --output $output
-            if ($LASTEXITCODE -ne 0) {
-              exit $LASTEXITCODE
-            }
-            & (Join-Path $output 'EventViewerX.AotSmoke.exe')
-            if ($LASTEXITCODE -ne 0) {
-              exit $LASTEXITCODE
-            }
-            & (Join-Path $output 'EventViewerX.AotSmoke.exe') --custom-source
-            if ($LASTEXITCODE -ne 0) {
-              exit $LASTEXITCODE
-            }
+          $output = Join-Path $env:RUNNER_TEMP 'eventviewerx-aot-smoke'
+          dotnet publish Sources/EventViewerX.AotSmoke/EventViewerX.AotSmoke.csproj `
+            --configuration Release --output $output
+          if ($LASTEXITCODE -ne 0) {
+            exit $LASTEXITCODE
+          }
+          & (Join-Path $output 'EventViewerX.AotSmoke.exe')
+          if ($LASTEXITCODE -ne 0) {
+            exit $LASTEXITCODE
+          }
+          & (Join-Path $output 'EventViewerX.AotSmoke.exe') --custom-source
+          if ($LASTEXITCODE -ne 0) {
+            exit $LASTEXITCODE
           }
 
       - name: Summarize failing tests

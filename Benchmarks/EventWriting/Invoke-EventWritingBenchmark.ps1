@@ -1,4 +1,4 @@
-#Requires -Version 7.4
+#Requires -Version 7.6
 #Requires -RunAsAdministrator
 <#
 .SYNOPSIS
@@ -35,7 +35,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $repositoryRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..\..')).Path
 $moduleRoot = Join-Path $repositoryRoot 'Sources\PSEventViewer\bin\Release'
-$fixturePath = Join-Path $PSScriptRoot 'bin\Release\net8.0-windows\EventWriting.BenchmarkFixture.dll'
+$fixturePath = Join-Path $PSScriptRoot 'bin\Release\net10.0-windows\EventWriting.BenchmarkFixture.dll'
 if ([string]::IsNullOrWhiteSpace($OutputRoot)) {
     $OutputRoot = Join-Path $repositoryRoot 'Ignore\Benchmarks\EventWriting'
 }
@@ -48,7 +48,7 @@ if (-not $SkipBuild) {
     }
 }
 
-Import-Module (Join-Path $moduleRoot 'net8.0\PSEventViewer.dll') -Force
+Import-Module (Join-Path $moduleRoot 'net10.0\PSEventViewer.dll') -Force
 $logName = 'EVXBench' + [guid]::NewGuid().ToString('N').Substring(0, 12)
 $providerName = "$logName-Provider"
 $packagePath = Join-Path $OutputRoot "$providerName.evxprovider"
@@ -84,7 +84,7 @@ try {
     $providerInstalled = $true
 
     $samples = foreach ($shell in @(
-            @{ Path = (Get-Process -Id $PID).Path; Framework = 'net8.0'; Name = 'core' }
+            @{ Path = (Get-Process -Id $PID).Path; Framework = 'net10.0'; Name = 'core' }
             @{ Path = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"; Framework = 'net472'; Name = 'desktop' }
         )) {
         $outputPath = Join-Path $OutputRoot "samples-$($shell.Name).json"

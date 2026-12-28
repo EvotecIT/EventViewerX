@@ -1,7 +1,7 @@
 # PSEventViewer PowerShell guide
 
 This guide is organized by task. All examples work in Windows PowerShell 5.1
-and PowerShell 7.4 or later on Windows unless a permission or feature is
+and PowerShell 7.6 or later on Windows unless a permission or feature is
 explicitly required.
 
 ```powershell

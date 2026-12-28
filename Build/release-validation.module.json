@@ -15,7 +15,6 @@
         "Id": "EventViewerX",
         "RequiredEntries": [
           "lib/net472/EventViewerX.dll",
-          "lib/net8.0/EventViewerX.dll",
           "lib/net10.0/EventViewerX.dll"
         ],
         "ForbiddenDependencies": [
@@ -30,7 +29,6 @@
         "Id": "EventViewerX.Detection",
         "RequiredEntries": [
           "lib/net472/EventViewerX.Detection.dll",
-          "lib/net8.0/EventViewerX.Detection.dll",
           "lib/net10.0/EventViewerX.Detection.dll"
         ],
         "RequiredDependencies": [
@@ -47,7 +45,6 @@
         "Id": "EventViewerX.Evtx",
         "RequiredEntries": [
           "lib/net472/EventViewerX.Evtx.dll",
-          "lib/net8.0/EventViewerX.Evtx.dll",
           "lib/net10.0/EventViewerX.Evtx.dll"
         ],
         "RequiredDependencies": [
@@ -64,7 +61,6 @@
         "Id": "EventViewerX.Reporting",
         "RequiredEntries": [
           "lib/net472/EventViewerX.Reporting.dll",
-          "lib/net8.0/EventViewerX.Reporting.dll",
           "lib/net10.0/EventViewerX.Reporting.dll"
         ],
         "RequiredDependencies": [
@@ -81,7 +77,6 @@
         "Id": "EventViewerX.Storage",
         "RequiredEntries": [
           "lib/net472/EventViewerX.Storage.dll",
-          "lib/net8.0/EventViewerX.Storage.dll",
           "lib/net10.0/EventViewerX.Storage.dll"
         ],
         "RequiredDependencies": [

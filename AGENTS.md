@@ -34,8 +34,8 @@ dotnet test Sources/EventViewerX.Portability.Tests/EventViewerX.Portability.Test
 ./Build/Test-ReleaseConfiguration.ps1; ./Build/Test-ReleasePlans.ps1   # after changing Build/*.json
 ```
 
-- Targets: libraries `net472;net8.0;net10.0`; cmdlets `net472;net8.0`; tests
-  `net8.0-windows;net10.0-windows`; CLI and portability tests `net10.0`.
+- Targets: libraries `net472;net10.0`; cmdlets `net472;net10.0`; tests
+  `net10.0-windows`; CLI and portability tests `net10.0`.
   SDK pinned in `global.json` (10.0.100).
 - Missing XML docs (CS1591) are errors. CI also builds Release with
   `-warnaserror -p:NuGetAudit=true`.

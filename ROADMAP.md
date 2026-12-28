@@ -80,7 +80,7 @@ retained history. Readiness `Unknown` remains distinct from `Pass` and `Fail`.
 
 Use focused contract tests for real regressions and direct fixture, package and
 rendered-output proof for the paths users run. Windows PowerShell 5.1 and 7,
-.NET Framework 4.7.2, .NET Standard 2.1, .NET 8 and .NET 10 retain their declared
+.NET Framework 4.7.2 and .NET 10 retain their declared
 boundaries. Portable EVTX reads do not imply portable live-channel access.
 
 Measure before changing hot paths. Compare the same fixture, counts,
