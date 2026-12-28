@@ -31,6 +31,7 @@ namespace PSEventViewer;
 [OutputType(typeof(EventDecisionReportSnapshot))]
 [OutputType(typeof(EventDetectionRuleTrace))]
 public sealed partial class CmdletInvokeEVXDetection : AsyncPSCmdlet {
+    private bool _warnedAboutFields;
     private readonly List<EventObject> _events = new();
 
     /// <summary>Detached, typed, or custom EventViewerX event to evaluate.</summary>
@@ -111,6 +112,10 @@ public sealed partial class CmdletInvokeEVXDetection : AsyncPSCmdlet {
         object? value = InputObject;
         while (value is PSObject wrapper && wrapper.BaseObject != value) {
             value = wrapper.BaseObject;
+        }
+        if (value is EventObject { ReadMode: EventReadMode.Metadata or EventReadMode.Message } && !_warnedAboutFields) {
+            _warnedAboutFields = true;
+            WriteWarning("The events were read without their fields, so rules that look at fields can't match them. Add -ReadMode StructuredDataAndMessage to Get-EVXEvent.");
         }
         if (Stream) {
             ProcessStreaming(value);

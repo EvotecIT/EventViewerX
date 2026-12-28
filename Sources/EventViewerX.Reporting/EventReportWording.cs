@@ -91,6 +91,13 @@ internal static class EventReportWording {
     /// </summary>
     internal static int EventCount(EventReport report) => report.Rows.Count(static row => IsEvent(row.Event) || IsObservation(row.Event));
 
+    /// <summary>What the report holds: events, or findings alone when they came without their events.</summary>
+    internal static (string Label, int Count) Contents(EventReport report) {
+        int events = EventCount(report);
+        int findings = events > 0 ? 0 : report.Rows.Count(static row => row.Type == "DetectionFinding");
+        return findings > 0 ? ("Findings", findings) : ("Events", events);
+    }
+
     /// <summary>A row of its own, rather than something a detection report says about other events.</summary>
     internal static bool IsEvent(EventReportRow row) => row.Type is not ("DetectionFinding" or "IncidentTimeline" or "DecisionMetric");
 

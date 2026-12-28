@@ -1,4 +1,15 @@
 Describe 'Event analysis PowerShell surface' {
+    It 'warns when events were read without the fields that rules need' {
+        $file = Join-Path $PSScriptRoot 'Logs\NamedFilterExamples.evtx'
+
+        $null = Get-EVXEvent -Path $file -MaxEvents 2 | Invoke-EVXDetection -WarningVariable without -WarningAction SilentlyContinue
+        $null = Get-EVXEvent -Path $file -MaxEvents 2 -ReadMode StructuredDataAndMessage | Invoke-EVXDetection -WarningVariable with -WarningAction SilentlyContinue
+
+        @($without) | Should -HaveCount 1
+        "$without" | Should -BeLike '*-ReadMode StructuredDataAndMessage*'
+        @($with) | Should -HaveCount 0
+    }
+
     It 'does not run the built-in packs in place of an empty rule list' {
         { Invoke-EVXDetection -Rule @() -Explain } | Should -Throw -ExpectedMessage '*no detection rule*'
         (Invoke-EVXDetection -Rule @() -IncludeBuiltIn -Explain).Rules.Count | Should -BeGreaterThan 0

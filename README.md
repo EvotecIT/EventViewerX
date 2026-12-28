@@ -887,7 +887,7 @@ Get-EVXEvent -Type ActiveDirectoryAuthentication -TimePeriod Last24Hours |
 # Validate first, then import and run supported Sigma rules.
 Test-EVXSigmaRule -Path .\Rules\SuspiciousLogon.yml
 $rules = Import-EVXSigmaRule -Path .\Rules\*.yml
-Get-EVXEvent -LogName Security -TimePeriod Last24Hours |
+Get-EVXEvent -LogName Security -TimePeriod Last24Hours -ReadMode StructuredDataAndMessage |
     Invoke-EVXDetection -Rule $rules
 
 # Inspect the immutable plan and declared source requirements.
@@ -976,8 +976,8 @@ The HTML report is one file that explains the events instead of listing them:
   each get a page when something happened there.
 - **Lockouts**, **Sign-ins**, **Service tickets**, **Membership lookups** and
   **Restarts** answer the usual questions, such as which computer locked an
-  account, whether one address tried several
-  accounts, or how long a server was down.
+  account, whether one address tried several accounts, or how long a server was
+  down.
 - **Events** keeps every event in a table with filters, search and export. Choose
   a row anywhere to open its details and the events behind it.
 

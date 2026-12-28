@@ -52,6 +52,7 @@ public static class EventReportEmailRenderer {
     private static EmailCard CreateSummary(EventReport report, EventReportAnalysis analysis, EventReportIssue[] attention, string verdict) {
         int changes = analysis.Actions.Count + CountOtherChanges(analysis);
         int review = analysis.Actions.Count(static action => action.Concern != null);
+        (string Label, int Count) contents = Contents(report);
         var card = new EmailCard();
         card.Add(new Heading(verdict) { Level = 2 });
         if (attention.Length == 0 && VerdictDetail(report, analysis) is { Length: > 0 } detail) {
@@ -62,7 +63,7 @@ public static class EventReportEmailRenderer {
                 new Kpi { Label = "Need attention", Value = Number(attention.Length), Tone = attention.Length == 0 ? Tone.Success : Tone.Danger, Lead = true },
                 new Kpi { Label = "Computers affected", Value = Number(AffectedComputers(attention)), Detail = "of " + Number(analysis.Computers.Count) },
                 new Kpi { Label = "Changes", Value = Number(changes), Detail = review == 0 ? null : Number(review) + " to review" },
-                new Kpi { Label = "Events", Value = Number(EventCount(report)) }
+                new Kpi { Label = contents.Label, Value = Number(contents.Count) }
             }
         });
         if (attention.Length > 0 && Incomplete(report) is { } incomplete) {

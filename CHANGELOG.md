@@ -30,6 +30,10 @@
 - `EventStore` writes events in about a third less time and with half the memory allocations. Existing stores keep working and still recognize the events they hold.
 - JSON Lines exports write to disk in large blocks instead of once or twice for every event. HTML and Excel reports do less work for each text value.
 - Reading a saved file for event types or definitions with many providers no longer fails with "The specified query is invalid". `ClientGroupPoliciesApplication` always failed on a file, and so did every query that included it.
+- The HTML report shows its problems and changes over time on the first page, with the computers and accounts behind them. The lockout and sign-in pages show sources and hours at a glance, and point out an address that was refused for several accounts.
+- Detection reports have a page for the findings: what a match of each built-in rule means, what to check first, and the accounts, addresses and days involved. Exports of findings have the new columns `Account`, `Target` and `Address`.
+- Detection reports no longer count findings and timeline entries as events.
+- `Invoke-EVXDetection` warns when events were read without their fields, which is the default of `Get-EVXEvent -LogName`. Rules that look at fields could not match such events, and nothing said so. Add `-ReadMode StructuredDataAndMessage`.
 
 ## 5.0.0
 

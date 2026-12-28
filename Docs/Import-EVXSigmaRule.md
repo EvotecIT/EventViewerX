@@ -32,7 +32,7 @@ The YAML adapter is separate from the detection engine because it adds a YAML de
 
 ### EXAMPLE 1
 ```powershell
-$rules = Import-EVXSigmaRule -Path .\rules\*.yml; Get-EVXEvent -LogName Security | Invoke-EVXDetection -Rule $rules
+$rules = Import-EVXSigmaRule -Path .\rules\*.yml; Get-EVXEvent -LogName Security -ReadMode StructuredDataAndMessage | Invoke-EVXDetection -Rule $rules
 ```
 
 Compiles each file once and evaluates it with the shared EventViewerX detection engine.
