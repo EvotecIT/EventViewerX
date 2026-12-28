@@ -185,7 +185,7 @@ internal sealed class WindowsEventSplitReader : IDisposable {
     private void Read(int part) {
         long number = part;
         try {
-            if (!Open(part)) {
+            if (IsStopped || !Open(part)) {
                 return;
             }
             WindowsEventNativeMethods.EventHandle query = _queries[part]!;
@@ -292,7 +292,7 @@ internal sealed class WindowsEventSplitReader : IDisposable {
         }
         var chunk = new Chunk(wanted) { IsLast = reachesLimit };
         try {
-            while (chunk.Count < wanted && !_stopped) {
+            while (chunk.Count < wanted && !IsStopped) {
                 Array.Clear(batch, 0, batch.Length);
                 int count = WindowsEventHandleEnumerator.ReadNext(
                     query,

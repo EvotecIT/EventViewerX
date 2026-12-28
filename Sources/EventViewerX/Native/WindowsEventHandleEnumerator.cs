@@ -118,6 +118,7 @@ internal sealed class WindowsEventHandleEnumerator : IDisposable {
             }
             _split.Dispose();
             _split = null;
+            _cancellationToken.ThrowIfCancellationRequested();
         }
         _returned = ReadNext(_query, _eventQuery, _handles, _handles.Length, _cancellationToken);
         return _returned > 0;
