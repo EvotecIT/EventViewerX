@@ -238,7 +238,7 @@ Stored monitoring preset whose event types and exact semantic predicate are appl
 Type: EventMonitoringPreset
 Parameter Sets: Store
 Aliases: None
-Possible values: AuthenticationHealth, ScheduledTaskActivity, FirewallRuleActivity, DefenderSecurity
+Possible values: AuthenticationHealth, ScheduledTaskActivity, FirewallRuleActivity, DefenderSecurity, AccountLockouts
 
 Required: False
 Position: named

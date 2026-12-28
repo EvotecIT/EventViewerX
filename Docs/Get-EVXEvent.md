@@ -840,7 +840,7 @@ Built-in monitoring preset combining canonical event types with exact semantic f
 Type: EventMonitoringPreset
 Parameter Sets: Preset
 Aliases: None
-Possible values: AuthenticationHealth, ScheduledTaskActivity, FirewallRuleActivity, DefenderSecurity
+Possible values: AuthenticationHealth, ScheduledTaskActivity, FirewallRuleActivity, DefenderSecurity, AccountLockouts
 
 Required: True
 Position: 0

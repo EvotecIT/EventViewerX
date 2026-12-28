@@ -9,7 +9,9 @@ public enum EventMonitoringPreset {
     /// <summary>Windows Firewall rule lifecycle events 4946 through 4948.</summary>
     FirewallRuleActivity,
     /// <summary>Microsoft Defender events 1116, 1117, and 5007.</summary>
-    DefenderSecurity
+    DefenderSecurity,
+    /// <summary>Account lockouts and unlocks with the failed sign-ins (4625) and Kerberos failures (4771, 4772) around them.</summary>
+    AccountLockouts
 }
 
 /// <summary>Resolved event types and optional exact predicate for a built-in monitoring preset.</summary>
@@ -58,6 +60,10 @@ public static class EventMonitoringPresetCatalog {
         EventMonitoringPreset.ScheduledTaskActivity => Simple(preset, EventType.ScheduledTaskActivity),
         EventMonitoringPreset.FirewallRuleActivity => Simple(preset, EventType.FirewallRuleActivity),
         EventMonitoringPreset.DefenderSecurity => Simple(preset, EventType.DefenderSecurity),
+        EventMonitoringPreset.AccountLockouts => new EventMonitoringPresetDefinition(
+            preset,
+            new[] { EventType.ADUserLockouts, EventType.ADUserUnlocked, EventType.ADUserLogonFailed, EventType.KerberosTicketFailure },
+            predicate: null),
         _ => throw new ArgumentOutOfRangeException(nameof(preset))
     };
 

@@ -23,6 +23,11 @@ public static partial class EventConsoleViews {
         foreach (EventReportSection section in report.Sections.Where(static section => section.Rows.Count > 0)) {
             frames.Add(Section(section, hint, more));
         }
+        // Lockouts alone are listed above. Together with failed sign-ins they tell where the wrong passwords come from.
+        if (report.Rows.Any(static row => row.EventId == 4740) && report.Rows.Any(static row => row.EventId != 4740)) {
+            IReadOnlyList<EventReportLockout> lockouts = EventReportAnalyzer.Analyze(report).Lockouts;
+            if (lockouts.Any(static item => item.Failures.Count > 0 || item.Unlocks.Count > 0)) { frames.Add(Lockouts(lockouts, more)); }
+        }
         return report.Rows.Count == 0 ? TextBlock.Plain("No events found.", ThemeToken.Muted) : frames;
     }
 
@@ -58,6 +63,16 @@ public static partial class EventConsoleViews {
         int left = section.Rows.Count - shown.Sum(static item => item.Count);
         Table table = generic ? GenericRows(shown, computers) : TypedRows(shown, columns, computers);
         return Rows(summary.Build(), "Events", table, left, more).FooterHint(left > 0 ? hint : FrameHint.None);
+    }
+
+    /// <summary>Totals with the newest events, for a result that is still arriving.</summary>
+    internal static IWidget Latest(EventSummary summary, EventReportSection layout, IReadOnlyList<EventReportRow> newest) {
+        bool computers = newest.Select(static row => row.SourceComputer).Distinct(StringComparer.OrdinalIgnoreCase).Skip(1).Any();
+        bool generic = layout.Kind == EventReportSectionKind.Generic;
+        // Columns stay in place while events arrive, so none is left out for being empty.
+        IReadOnlyList<EventViewColumn> columns = ColumnsOf(layout).Columns;
+        List<Repeated> shown = Repeats(newest, generic ? GenericKey : row => TypedKey(row, columns));
+        return Rows(summary.Build(), "Newest events", generic ? GenericRows(shown, computers) : TypedRows(shown, columns, computers), 0, null);
     }
 
     /// <summary>Consecutive events that would look the same.</summary>

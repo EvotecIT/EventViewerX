@@ -424,6 +424,22 @@ $env:CONSOLEMONSTER_DEFAULT_VIEWS = '0'
 `evx query`, `detect`, `measure`, `kerberos-impact` and `types` do the same in a terminal. They write JSON when the
 output goes to a file or another program, or with `--json`. `evx query --stream` always writes JSON lines.
 
+`evx watch` keeps a live view on screen until you press Ctrl+C: totals, what stands out and the newest events.
+
+```powershell
+evx watch --type ADUserLockouts,ADUserLogonFailed --machine DC01
+```
+
+To find out why an account keeps getting locked out, use the `AccountLockouts` preset on the domain controllers. It
+collects lockouts, unlocks and the failed sign-ins around them, and `evx` lists the computers that the wrong passwords
+came from.
+
+```powershell
+evx query --preset AccountLockouts --machine DC01,DC02 --since 1.00:00:00
+Get-EVXEvent -Preset AccountLockouts -MachineName DC01, DC02 -TimePeriod Last24Hours |
+    Show-EVXEvent -HtmlPath .\Lockouts.html
+```
+
 ## Choose a read mode
 
 Select the least expensive mode that contains the fields the next step needs.

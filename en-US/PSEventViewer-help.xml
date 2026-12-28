@@ -5928,6 +5928,7 @@ The executable remains caller-owned and is never downloaded or updated by EventV
             <command:parameterValue required="false" variableLength="false">ScheduledTaskActivity</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">FirewallRuleActivity</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">DefenderSecurity</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">AccountLockouts</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>EventMonitoringPreset</maml:name>
@@ -8403,6 +8404,7 @@ The executable remains caller-owned and is never downloaded or updated by EventV
           <command:parameterValue required="false" variableLength="false">ScheduledTaskActivity</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">FirewallRuleActivity</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">DefenderSecurity</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">AccountLockouts</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>EventMonitoringPreset</maml:name>
@@ -13529,6 +13531,7 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
             <command:parameterValue required="false" variableLength="false">ScheduledTaskActivity</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">FirewallRuleActivity</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">DefenderSecurity</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">AccountLockouts</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>EventMonitoringPreset</maml:name>
@@ -13920,6 +13923,7 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
           <command:parameterValue required="false" variableLength="false">ScheduledTaskActivity</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">FirewallRuleActivity</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">DefenderSecurity</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">AccountLockouts</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>EventMonitoringPreset</maml:name>
