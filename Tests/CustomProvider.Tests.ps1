@@ -43,6 +43,31 @@ Describe 'Custom manifest provider lifecycle' {
         (Test-EVXProviderDefinition $Definition).IsValid | Should -BeTrue
     }
 
+    It 'warns about field order only when a hashtable does not define it' {
+        $Definition = @{
+            ProviderName = 'Contoso.Order'
+            ProviderGuid = '3c1b9ec5-2c2e-4cb0-b4a9-52d3ab2c2f10'
+            Version      = '1.0.0'
+            Events       = @{
+                Name   = 'ScanCompleted'
+                Id     = 1000
+                Fields = @{ ComputerName = 'String'; FindingCount = 'UInt32' }
+            }
+        }
+        $Result = Test-EVXProviderDefinition $Definition -WarningVariable Unordered -WarningAction SilentlyContinue
+        $Result.IsValid | Should -BeTrue
+        @($Unordered).Count | Should -Be 1
+        [string] $Unordered[0] | Should -BeLike "*ScanCompleted*ordered*"
+
+        $Definition.Events.Fields = [ordered] @{ ComputerName = 'String'; FindingCount = 'UInt32' }
+        Test-EVXProviderDefinition $Definition -WarningVariable Ordered | Out-Null
+        $Ordered | Should -BeNullOrEmpty
+
+        $Definition.Events.Fields = @{ ComputerName = 'String' }
+        Test-EVXProviderDefinition $Definition -WarningVariable Single | Out-Null
+        $Single | Should -BeNullOrEmpty
+    }
+
     It 'rejects misspelled hashtable properties instead of ignoring them' {
         {
             @{

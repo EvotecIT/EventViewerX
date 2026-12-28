@@ -63,10 +63,10 @@ internal static class EventProviderBinXmlWriter {
         }
 
         output.WriteByte(EndElementToken);
-        output.WriteByte(0);
         output.PatchUInt32(
             eventDataSize,
             checked((uint)(output.Position - eventDataSize - 4)));
+        output.WriteByte(0);
         return output.ToArray();
     }
 

@@ -12,6 +12,7 @@ internal sealed class EventProviderMessageCatalog {
     private readonly Dictionary<string, uint> _ids =
         new(StringComparer.Ordinal);
     private readonly List<Entry> _entries = new();
+    private readonly HashSet<uint> _standardIds = new();
     private readonly HashSet<string> _cultures =
         new(StringComparer.OrdinalIgnoreCase);
 
@@ -114,6 +115,7 @@ internal sealed class EventProviderMessageCatalog {
                         .CreateFallbackEventMessage(eventDefinition),
                     eventDefinition.Fields));
         }
+        catalog.AddStandard(definition);
         return catalog;
     }
 
@@ -133,6 +135,37 @@ internal sealed class EventProviderMessageCatalog {
         return _entries.ToDictionary(
             static entry => entry.Id,
             entry => entry.Value(culture, _defaultCulture));
+    }
+
+    // Windows resolves standard names through the provider's own message table
+    // and rejects the whole provider when a referenced text is missing.
+    private void AddStandard(EventProviderDefinition definition) {
+        foreach (EventProviderEventDefinition item in definition.Events) {
+            AddStandard(
+                item.Level,
+                EventProviderStandardMetadata.LevelMessageId);
+            AddStandard(
+                item.Opcode,
+                EventProviderStandardMetadata.OpcodeMessageId);
+            foreach (string keyword in item.Keywords) {
+                AddStandard(
+                    keyword,
+                    EventProviderStandardMetadata.KeywordMessageId);
+            }
+        }
+    }
+
+    private void AddStandard(string name, Func<string, uint> messageId) {
+        if (!name.StartsWith("win:", StringComparison.Ordinal)) {
+            return;
+        }
+        uint id = messageId(name);
+        if (id != uint.MaxValue && _standardIds.Add(id)) {
+            _entries.Add(new Entry(
+                id,
+                new Dictionary<string, string>(),
+                EventProviderStandardMetadata.MessageText(name)));
+        }
     }
 
     private uint Get(string key) {

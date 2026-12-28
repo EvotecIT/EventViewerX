@@ -75,6 +75,24 @@ internal static class EventProviderStandardMetadata {
         return Keywords[name];
     }
 
+    /// <summary>English text the Windows SDK stores for a standard name.</summary>
+    internal static string MessageText(string name) {
+        return name switch {
+            "win:LogAlways" => "Log Always",
+            "win:Informational" => "Information",
+            "win:DC_Start" => "DCStart",
+            "win:DC_Stop" => "DCStop",
+            "win:ResponseTime" => "Response Time",
+            "win:WDIContext" => "WDI Context",
+            "win:WDIDiag" => "WDI Diag",
+            "win:AuditFailure" => "Audit Failure",
+            "win:AuditSuccess" => "Audit Success",
+            "win:CorrelationHint" => "Correlation Hint",
+            "win:EventlogClassic" => "Classic",
+            _ => name.Substring("win:".Length)
+        };
+    }
+
     internal static uint LevelMessageId(string name) {
         return 0x50000000U | Level(name);
     }

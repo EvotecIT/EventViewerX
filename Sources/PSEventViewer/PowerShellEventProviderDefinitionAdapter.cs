@@ -5,7 +5,8 @@ namespace PSEventViewer;
 
 internal static class PowerShellEventProviderDefinitionAdapter {
     internal static EventProviderDefinition Convert(
-        object inputObject) {
+        object inputObject,
+        Action<string> warn) {
 
         if (inputObject is EventProviderDefinition definition) {
             EventProviderDefinitionValidator.ValidateOrThrow(
@@ -18,13 +19,14 @@ internal static class PowerShellEventProviderDefinitionAdapter {
                 "Provider definition must be an EventProviderDefinition, hashtable, or custom object.",
                 nameof(inputObject));
         }
-        NormalizeRoot(root);
+        NormalizeRoot(root, warn);
         string json = JsonSerializer.Serialize(root);
         return EventProviderDefinitionJson.Parse(json);
     }
 
     private static void NormalizeRoot(
-        Dictionary<string, object?> root) {
+        Dictionary<string, object?> root,
+        Action<string> warn) {
 
         Alias(root, "Name", "ProviderName");
         Alias(root, "Id", "ProviderId", "ProviderGuid", "Guid");
@@ -67,7 +69,8 @@ internal static class PowerShellEventProviderDefinitionAdapter {
                  Dictionaries(root["Events"], "Events")) {
             NormalizeEvent(
                 eventDefinition,
-                culture);
+                culture,
+                warn);
         }
         foreach (string collection in new[] {
                      "Levels",
@@ -94,7 +97,8 @@ internal static class PowerShellEventProviderDefinitionAdapter {
 
     private static void NormalizeEvent(
         Dictionary<string, object?> eventDefinition,
-        string culture) {
+        string culture,
+        Action<string> warn) {
 
         Alias(eventDefinition, "Id", "EventId");
         if (!TryGet(
@@ -124,6 +128,11 @@ internal static class PowerShellEventProviderDefinitionAdapter {
         }
 
         if (fieldsValue is Dictionary<string, object?> fieldMap) {
+            if (fieldMap is UnorderedDictionary && fieldMap.Count > 1) {
+                warn(
+                    $"The fields of event '{Text(eventDefinition, "Name")}' come from a hashtable, which has no fixed order. " +
+                    "Another build can store them in a different order. Use [ordered] @{ ... } for Fields.");
+            }
             var fields = new List<object?>();
             foreach (KeyValuePair<string, object?> item in fieldMap) {
                 if (item.Value is Dictionary<string, object?> detailed) {
@@ -279,8 +288,10 @@ internal static class PowerShellEventProviderDefinitionAdapter {
             return ToPlain(wrapper.BaseObject);
         }
         if (value is IDictionary dictionary) {
-            var result = new Dictionary<string, object?>(
-                StringComparer.OrdinalIgnoreCase);
+            Dictionary<string, object?> result = dictionary is Hashtable
+                ? new UnorderedDictionary()
+                : new Dictionary<string, object?>(
+                    StringComparer.OrdinalIgnoreCase);
             foreach (DictionaryEntry entry in dictionary) {
                 string key = System.Convert.ToString(entry.Key) ??
                              string.Empty;
@@ -320,6 +331,13 @@ internal static class PowerShellEventProviderDefinitionAdapter {
                 ToPlain(property.Value);
         }
         return properties;
+    }
+
+    /// <summary>Values that came from a hashtable without a defined order.</summary>
+    private sealed class UnorderedDictionary : Dictionary<string, object?> {
+        internal UnorderedDictionary()
+            : base(StringComparer.OrdinalIgnoreCase) {
+        }
     }
 
     private static bool IsScalar(object value) {

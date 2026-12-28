@@ -205,6 +205,25 @@ Arrays and binary fields must declare a fixed dimension or reference an earlier
 numeric count/length field. The validator rejects ambiguous layouts before any
 manifest is compiled.
 
+In PowerShell, use `[ordered] @{ ... }` for `Fields`. A plain hashtable has no
+fixed order, so another build could store the fields in a different order.
+`New-EVXProviderPackage` and `Test-EVXProviderDefinition` warn about it.
+
+Values must fit the declared type:
+
+- Text cannot contain a null character. A string field with `Length` accepts up
+  to that many characters (bytes for `AnsiString`) and is filled with nulls.
+- `AnsiString` uses the Windows ANSI code page and rejects characters it cannot
+  store. With the output type `win:Utf8`, `win:Json`, or `win:Xml` it is UTF-8.
+- `Port` and `IPv4` output expect network byte order, as in `sockaddr_in`.
+  Windows does not convert the value. In PowerShell, swap the two bytes of a
+  port: `(($Port -band 0xFF) -shl 8) -bor ($Port -shr 8)`.
+- Fractions are rounded to the nearest whole number for integer fields.
+- One event can hold 65,448 bytes of field data.
+
+Writing events whose template contains a structure (`<struct>`) is not
+supported. Some Windows providers use them.
+
 ## Explicit channels and policy
 
 Use the expanded schema when the conventional operational channel is not
@@ -409,6 +428,15 @@ By default, package resources are retained so historical EVTX messages remain
 renderable. `-RemoveFiles` requests complete removal. Windows may keep a
 message resource DLL mapped briefly; the result then reports
 `FileRemovalPendingReboot = $true` and schedules safe removal.
+
+### Packages built with version 5.0.0 or earlier
+
+Installed packages keep working and can be uninstalled as before. Their
+resource DLL lacks the names of standard levels, opcodes, and keywords, and can
+name the wrong channel or leave value maps out. Trace tools that use the
+Windows trace decoder cannot read such a provider. To correct it, raise the
+package version, build it again, and install it. The event definitions can stay
+as they are, so existing events remain readable.
 
 ## Package contents and security boundary
 

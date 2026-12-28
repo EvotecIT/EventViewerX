@@ -99,9 +99,12 @@ public enum EventProviderFieldOutputType {
     Pid,
     /// <summary>Render as a thread identifier.</summary>
     Tid,
-    /// <summary>Render as a network port.</summary>
+    /// <summary>
+    /// Render as a network port. Windows expects the value in network byte
+    /// order, as in <c>sockaddr_in</c>, and does not convert it.
+    /// </summary>
     Port,
-    /// <summary>Render as an IPv4 address.</summary>
+    /// <summary>Render as an IPv4 address held in network byte order.</summary>
     IPv4,
     /// <summary>Render as an IPv6 address.</summary>
     IPv6,

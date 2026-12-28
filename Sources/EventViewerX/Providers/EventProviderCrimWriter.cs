@@ -56,7 +56,7 @@ internal static class EventProviderCrimWriter {
                 static item => item.Id,
                 static item => (item.Value, item.Keyword),
                 StringComparer.Ordinal);
-        WriteChannels(
+        uint[] channelOffsets = WriteChannels(
             output,
             elementPatches[5],
             definition,
@@ -98,7 +98,7 @@ internal static class EventProviderCrimWriter {
         List<KeywordMetadata> keywords = CreateKeywords(
             definition,
             messages);
-        WriteKeywords(
+        Dictionary<string, uint> keywordOffsets = WriteKeywords(
             output,
             elementPatches[3],
             keywords);
@@ -109,11 +109,21 @@ internal static class EventProviderCrimWriter {
             definition,
             messages,
             channelValues,
+            definition.Channels
+                .Select((channel, index) => new {
+                    channel.Id,
+                    Offset = channelOffsets[index]
+                })
+                .ToDictionary(
+                    static item => item.Id,
+                    static item => item.Offset,
+                    StringComparer.Ordinal),
             templateOffsets,
             levelOffsets,
             taskOffsets,
             opcodeOffsets,
-            keywords);
+            keywords,
+            keywordOffsets);
 
         output.PatchUInt32(
             providerSize,
@@ -141,7 +151,7 @@ internal static class EventProviderCrimWriter {
         output.WriteAscii(signature);
     }
 
-    private static void WriteChannels(
+    private static uint[] WriteChannels(
         EventProviderBinaryBuffer output,
         int offsetPatch,
         EventProviderDefinition definition,
@@ -152,8 +162,11 @@ internal static class EventProviderCrimWriter {
         int size = output.ReserveUInt32();
         output.WriteUInt32(checked((uint)definition.Channels.Count));
         var names = new List<int>(definition.Channels.Count);
+        var offsets = new uint[definition.Channels.Count];
         for (int index = 0; index < definition.Channels.Count; index++) {
-            output.WriteUInt32(checked((uint)index));
+            offsets[index] = checked((uint)output.Position);
+            // Channel reference flags. 1 would mark an imported channel.
+            output.WriteUInt32(0);
             names.Add(output.ReserveUInt32());
             output.WriteUInt32(checked((uint)(16 + index)));
             output.WriteUInt32(messages.ChannelMessageId(index));
@@ -163,6 +176,7 @@ internal static class EventProviderCrimWriter {
             output.WriteSizedUtf16(definition.Channels[index].Name);
         }
         output.PatchUInt32(size, checked((uint)(output.Position - start)));
+        return offsets;
     }
 
     private static Dictionary<string, uint> WriteMaps(
@@ -175,9 +189,14 @@ internal static class EventProviderCrimWriter {
         int start = output.Position - 4;
         int size = output.ReserveUInt32();
         output.WriteUInt32(checked((uint)definition.Maps.Count));
-        var mapPatches = new List<int>(definition.Maps.Count);
-        for (int index = 0; index < definition.Maps.Count; index++) {
-            mapPatches.Add(output.ReserveUInt32());
+        // Windows looks a map up by name with a binary search in this table.
+        var mapPatches = new int[definition.Maps.Count];
+        foreach (int index in Enumerable
+                     .Range(0, definition.Maps.Count)
+                     .OrderBy(
+                         index => definition.Maps[index].Name,
+                         StringComparer.Ordinal)) {
+            mapPatches[index] = output.ReserveUInt32();
         }
 
         var offsets = new Dictionary<string, uint>(StringComparer.Ordinal);
@@ -248,6 +267,7 @@ internal static class EventProviderCrimWriter {
             output.WriteGuid(CreateTemplateId(definition, eventDefinition));
             output.WriteBytes(
                 EventProviderBinXmlWriter.Write(eventDefinition.Fields));
+            output.Align(4);
             output.PatchUInt32(itemsOffset, checked((uint)output.Position));
 
             var namePatches = new List<int>(eventDefinition.Fields.Count);
@@ -362,13 +382,13 @@ internal static class EventProviderCrimWriter {
             static item => item.Name);
     }
 
-    private static void WriteKeywords(
+    private static Dictionary<string, uint> WriteKeywords(
         EventProviderBinaryBuffer output,
         int offsetPatch,
         IReadOnlyList<KeywordMetadata> keywords) {
 
         BeginElement(output, offsetPatch, "KEYW");
-        _ = WriteNamedTable(
+        return WriteNamedTable(
             output,
             keywords,
             static (buffer, item, namePatch) => {
@@ -418,11 +438,13 @@ internal static class EventProviderCrimWriter {
         EventProviderDefinition definition,
         EventProviderMessageCatalog messages,
         IReadOnlyDictionary<string, (byte Value, ulong Keyword)> channels,
+        IReadOnlyDictionary<string, uint> channelOffsets,
         IReadOnlyDictionary<int, uint> templateOffsets,
         IReadOnlyDictionary<string, uint> levelOffsets,
         IReadOnlyDictionary<string, uint> taskOffsets,
         IReadOnlyDictionary<string, uint> opcodeOffsets,
-        IReadOnlyList<KeywordMetadata> keywords) {
+        IReadOnlyList<KeywordMetadata> keywords,
+        IReadOnlyDictionary<string, uint> keywordOffsets) {
 
         BeginElement(output, offsetPatch, "EVNT");
         int start = output.Position - 4;
@@ -442,6 +464,8 @@ internal static class EventProviderCrimWriter {
             static item => item.Value,
             StringComparer.Ordinal);
 
+        var keywordReferences =
+            new List<(int Patch, uint[] Offsets)>();
         for (int index = 0; index < definition.Events.Count; index++) {
             EventProviderEventDefinition eventDefinition =
                 definition.Events[index];
@@ -486,12 +510,23 @@ internal static class EventProviderCrimWriter {
                 string.IsNullOrWhiteSpace(eventDefinition.Task)
                     ? 0
                     : taskOffsets[eventDefinition.Task]);
-            output.WriteUInt32(0);
-            output.WriteUInt32(0);
-            output.WriteUInt32(
-                taskDefinition?.EventGuid.HasValue == true
-                    ? 0x88U
-                    : 0x80U);
+            uint[] references = eventDefinition.Keywords
+                .Distinct(StringComparer.Ordinal)
+                .OrderBy(name => keywordValues[name])
+                .Select(name => keywordOffsets[name])
+                .ToArray();
+            output.WriteUInt32(checked((uint)references.Length));
+            keywordReferences.Add((output.ReserveUInt32(), references));
+            output.WriteUInt32(channelOffsets[eventDefinition.Channel]);
+        }
+        foreach ((int patch, uint[] offsets) in keywordReferences) {
+            if (offsets.Length == 0) {
+                continue;
+            }
+            output.PatchUInt32(patch, checked((uint)output.Position));
+            foreach (uint offset in offsets) {
+                output.WriteUInt32(offset);
+            }
         }
         output.PatchUInt32(size, checked((uint)(output.Position - start)));
     }

@@ -216,8 +216,9 @@ public sealed class CmdletWriteEVXEvent : PSCmdlet, IDisposable {
                         ProviderName = ProviderName,
                         Id = Id,
                         Version = Version,
-                        Payload = Payload ??
-                                  Array.Empty<object?>(),
+                        Payload = (Payload ?? Array.Empty<object?>())
+                            .Select(PowerShellEventValue.Unwrap)
+                            .ToArray(),
                         ActivityId = ActivityId,
                         RelatedActivityId = RelatedActivityId
                     });
@@ -310,7 +311,7 @@ public sealed class CmdletWriteEVXEvent : PSCmdlet, IDisposable {
                     $"Data field '{name}' was supplied more than once.",
                     nameof(values));
             }
-            result.Add(name, entry.Value);
+            result.Add(name, PowerShellEventValue.Unwrap(entry.Value));
         }
         return result;
     }
