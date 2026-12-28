@@ -7,7 +7,7 @@ internal sealed class BenchmarkOptions {
         "[--read-mode <mode>] [--xpath <expression>] [--warmup <count>] [--iterations <count>] " +
         "[--min-events-per-second <value>] [--max-bytes-per-event <value>] " +
         "[--minimum-identity-ratio <value>] [--minimum-exact-timestamp-ratio <value>] " +
-        "[--parallelism <count>] [--create-sign-ins <count>] [--output <path>]";
+        "[--parallelism <count>] [--order <oldest|newest>] [--create-sign-ins <count>] [--output <path>]";
 
     internal required string Path { get; init; }
     internal long MaximumEvents { get; init; }
@@ -21,6 +21,7 @@ internal sealed class BenchmarkOptions {
     internal double MinimumIdentityMatchRatio { get; init; } = 0.99;
     internal double MinimumExactTimestampRatio { get; init; }
     internal int Parallelism { get; init; }
+    internal bool Oldest { get; init; } = true;
     internal string? OutputPath { get; init; }
 
     internal static BenchmarkOptions Parse(string[] args) {
@@ -41,6 +42,7 @@ internal sealed class BenchmarkOptions {
         double minimumExactTimestampRatio = 0;
         string? outputPath = null;
         int parallelism = 0;
+        bool oldest = true;
         int signIns = 0;
         int index = 1;
 
@@ -99,6 +101,13 @@ internal sealed class BenchmarkOptions {
                 case "--parallelism":
                     parallelism = checked((int)ParseLong(value, "parallelism", minimum: 0, maximum: 64));
                     break;
+                case "--order":
+                    oldest = value.ToLowerInvariant() switch {
+                        "oldest" => true,
+                        "newest" => false,
+                        _ => throw new ArgumentException($"Unsupported order '{value}'. Use oldest or newest.")
+                    };
+                    break;
                 case "--create-sign-ins":
                     signIns = checked((int)ParseLong(value, "create-sign-ins", minimum: 1, maximum: 1_000_000));
                     break;
@@ -143,6 +152,7 @@ internal sealed class BenchmarkOptions {
             MinimumIdentityMatchRatio = minimumIdentityMatchRatio,
             MinimumExactTimestampRatio = minimumExactTimestampRatio,
             Parallelism = parallelism,
+            Oldest = oldest,
             OutputPath = outputPath
         };
     }

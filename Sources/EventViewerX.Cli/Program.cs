@@ -193,8 +193,8 @@ internal static partial class Program {
             if (ParseEnum(options.Get("duplicates"), EventDuplicateMode.None, "--duplicates") != EventDuplicateMode.None) {
                 throw new ArgumentException("--stream requires --duplicates None because occurrence grouping retains the selected window.");
             }
-            if ((options.Has("portable-evtx") || options.Get("portable-evtx-executable") != null) && !options.Has("oldest")) {
-                throw new ArgumentException("Portable EVTX --stream requires --oldest because newest-first portable readers buffer the matching source before delivering rows.");
+            if (options.Get("portable-evtx-executable") != null && !options.Has("oldest")) {
+                throw new ArgumentException("--stream with --portable-evtx-executable requires --oldest because that reader buffers newest-first events before delivering rows.");
             }
         }
         if (options.GetMany("machine").Length > 0 && options.GetMany("collector").Length > 0) {

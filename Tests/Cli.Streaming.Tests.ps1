@@ -18,14 +18,15 @@ Describe 'evx query streaming contracts' {
         }
     }
 
-    It 'preserves snapshot rows and completion evidence in native and forward portable streams' -TestCases @(
-        @{ ReaderOptions = @() }
+    It 'preserves snapshot rows and completion evidence in native and portable streams' -TestCases @(
+        @{ ReaderOptions = @('--oldest') }
+        @{ ReaderOptions = @('--portable-evtx', '--oldest') }
         @{ ReaderOptions = @('--portable-evtx') }
     ) {
         param($ReaderOptions)
         $SnapshotSummary = Join-Path $TestDrive 'snapshot.json'
         $StreamSummary = Join-Path $TestDrive 'stream.json'
-        $QueryOptions = @('query', '--path', $script:StreamingFixturePath, '--oldest', '--max', '2',
+        $QueryOptions = @('query', '--path', $script:StreamingFixturePath, '--max', '2',
             '--read-mode', 'StructuredData', '--require-complete') + $ReaderOptions
         $Snapshot = @(& $script:StreamingCliPath @QueryOptions --summary-file $SnapshotSummary)
         $LASTEXITCODE | Should -Be 2
@@ -38,11 +39,8 @@ Describe 'evx query streaming contracts' {
         (Get-Content -LiteralPath $StreamSummary -Raw | ConvertFrom-Json).IsComplete | Should -BeFalse
     }
 
-    It 'rejects portable reverse streaming before opening input or an executable' -TestCases @(
-        @{ ReaderOptions = @('--portable-evtx') }
-        @{ ReaderOptions = @('--portable-evtx-executable', 'missing-reader.exe') }
-    ) {
-        param($ReaderOptions)
+    It 'rejects reverse streaming with an executable before opening input or the executable' {
+        $ReaderOptions = @('--portable-evtx-executable', 'missing-reader.exe')
         $SummaryPath = Join-Path $TestDrive 'rejected-summary.json'
         $PreviousErrorActionPreference = $ErrorActionPreference
         $ErrorActionPreference = 'Continue'
