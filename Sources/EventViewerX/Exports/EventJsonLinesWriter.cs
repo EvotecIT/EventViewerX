@@ -6,14 +6,15 @@ using System.Text.Json;
 namespace EventViewerX.Exports;
 
 internal sealed class EventJsonLinesWriter : IEventExportWriter {
-    private static readonly byte[] NewLine = { (byte)'\n' };
     private readonly Stream _stream;
+    // The JSON writer flushes its stream after every event, so it must not get the file: that would write each event to disk.
+    private readonly MemoryStream _line = new(4096);
     private readonly List<string> _dataKeys = new();
     private readonly Utf8JsonWriter _writer;
 
     internal EventJsonLinesWriter(Stream stream) {
         _stream = stream;
-        _writer = new Utf8JsonWriter(stream, new JsonWriterOptions {
+        _writer = new Utf8JsonWriter(_line, new JsonWriterOptions {
             Indented = false,
             SkipValidation = false
         });
@@ -54,16 +55,18 @@ internal sealed class EventJsonLinesWriter : IEventExportWriter {
         _writer.WriteString("xml", eventObject.XMLData);
         _writer.WriteEndObject();
         _writer.Flush();
-        _stream.Write(NewLine, 0, NewLine.Length);
-        _writer.Reset(_stream);
+        _line.WriteByte((byte)'\n');
+        _stream.Write(_line.GetBuffer(), 0, checked((int)_line.Length));
+        _line.SetLength(0);
+        _writer.Reset(_line);
     }
 
     public void Complete() {
-        _writer.Flush();
         _stream.Flush();
     }
 
     public void Dispose() {
         _writer.Dispose();
+        _line.Dispose();
     }
 }

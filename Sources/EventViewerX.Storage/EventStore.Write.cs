@@ -150,13 +150,13 @@ public sealed partial class EventStore {
                     token).ConfigureAwait(false);
             }
             int inserted = 0;
+            using SQLitePreparedCommand insert = transaction.Prepare(InsertEventSql, EventParameterNames);
             foreach (EventReportRow row in rows) {
                 token.ThrowIfCancellationRequested();
                 string definitionName = canonicalNames.TryGetValue(row.Type, out string? canonicalName)
                     ? canonicalName
                     : row.Type;
-                inserted += await transaction.ExecuteNonQueryAsync(
-                    InsertEventSql,
+                inserted += await insert.ExecuteNonQueryAsync(
                     CreateEventParameters(row, definitionName, updatedAt),
                     token).ConfigureAwait(false);
             }
@@ -215,7 +215,36 @@ public sealed partial class EventStore {
         };
     }
 
-    private Dictionary<string, object?> CreateEventParameters(
+    // The values of CreateEventParameters are in this order.
+    private static readonly string[] EventParameterNames = {
+        "$key",
+        "$originalKey",
+        "$transportKind",
+        "$observationIdentity",
+        "$definition",
+        "$time",
+        "$eventId",
+        "$recordId",
+        "$provider",
+        "$sourceLog",
+        "$containerLog",
+        "$sourceComputer",
+        "$collectorComputer",
+        "$level",
+        "$levelValue",
+        "$activityId",
+        "$relatedActivityId",
+        "$processId",
+        "$threadId",
+        "$auditSucceeded",
+        "$message",
+        "$values",
+        "$received",
+        "$processed",
+        "$inserted"
+    };
+
+    private object?[] CreateEventParameters(
         EventReportRow row,
         string definitionName,
         string insertedAt) {
@@ -224,38 +253,39 @@ public sealed partial class EventStore {
             row.SourceKind,
             row.SourceLog,
             row.ContainerLog);
-        return new Dictionary<string, object?> {
-            ["$key"] = CreateEventKey(row, definitionName),
-            ["$originalKey"] = CreateOriginalEventKey(row, definitionName),
-            ["$transportKind"] = (int)transport,
-            ["$observationIdentity"] = row.ObservationIdentity ?? string.Empty,
-            ["$definition"] = definitionName,
-            ["$time"] = row.TimeCreated.ToUniversalTime().ToString("O", CultureInfo.InvariantCulture),
-            ["$eventId"] = row.EventId,
-            ["$recordId"] = row.RecordId,
-            ["$provider"] = row.Provider ?? string.Empty,
-            ["$sourceLog"] = row.SourceLog ?? string.Empty,
-            ["$containerLog"] = row.ContainerLog ?? string.Empty,
-            ["$sourceComputer"] = row.SourceComputer ?? string.Empty,
-            ["$collectorComputer"] = row.CollectorComputer ?? string.Empty,
-            ["$level"] = row.Level ?? string.Empty,
-            ["$levelValue"] = row.LevelValue,
-            ["$activityId"] = row.ActivityId?.ToString("D"),
-            ["$relatedActivityId"] = row.RelatedActivityId?.ToString("D"),
-            ["$processId"] = row.ProcessId,
-            ["$threadId"] = row.ThreadId,
-            ["$auditSucceeded"] = row.AuditSucceeded.HasValue ? row.AuditSucceeded.Value ? 1 : 0 : null,
-            ["$message"] = row.Message ?? string.Empty,
-            ["$values"] = EventJson.Serialize(row.Values, JsonOptions),
-            ["$received"] = row.ReceivedTimeUtc?.ToUniversalTime().ToString("O", CultureInfo.InvariantCulture),
-            ["$processed"] = row.ProcessedTimeUtc?.ToUniversalTime().ToString("O", CultureInfo.InvariantCulture),
-            ["$inserted"] = insertedAt
+        string originalKey = CreateOriginalEventKey(row, definitionName);
+        return new object?[] {
+            CreateEventKey(originalKey, row),
+            originalKey,
+            (int)transport,
+            row.ObservationIdentity ?? string.Empty,
+            definitionName,
+            row.TimeCreated.ToUniversalTime().ToString("O", CultureInfo.InvariantCulture),
+            row.EventId,
+            row.RecordId,
+            row.Provider ?? string.Empty,
+            row.SourceLog ?? string.Empty,
+            row.ContainerLog ?? string.Empty,
+            row.SourceComputer ?? string.Empty,
+            row.CollectorComputer ?? string.Empty,
+            row.Level ?? string.Empty,
+            row.LevelValue,
+            row.ActivityId?.ToString("D"),
+            row.RelatedActivityId?.ToString("D"),
+            row.ProcessId,
+            row.ThreadId,
+            row.AuditSucceeded.HasValue ? row.AuditSucceeded.Value ? 1 : 0 : null,
+            row.Message ?? string.Empty,
+            EventJson.Serialize(row.Values, JsonOptions),
+            row.ReceivedTimeUtc?.ToUniversalTime().ToString("O", CultureInfo.InvariantCulture),
+            row.ProcessedTimeUtc?.ToUniversalTime().ToString("O", CultureInfo.InvariantCulture),
+            insertedAt
         };
     }
 
-    private string CreateEventKey(EventReportRow row, string definitionName) {
+    private static string CreateEventKey(string originalKey, EventReportRow row) {
         string identity = string.Join("\0", new[] {
-            CreateOriginalEventKey(row, definitionName),
+            originalKey,
             row.RecordId?.ToString(CultureInfo.InvariantCulture) ?? string.Empty,
             NormalizeSqliteNoCaseIdentity(row.ContainerLog),
             NormalizeSqliteNoCaseIdentity(row.CollectorComputer)
@@ -342,7 +372,13 @@ public sealed partial class EventStore {
     private static string CreateSha256(string identity) {
         using SHA256 sha256 = SHA256.Create();
         byte[] hash = sha256.ComputeHash(Encoding.UTF8.GetBytes(identity));
-        return string.Concat(hash.Select(static value => value.ToString("x2", CultureInfo.InvariantCulture)));
+        const string digits = "0123456789abcdef";
+        var characters = new char[hash.Length * 2];
+        for (int index = 0; index < hash.Length; index++) {
+            characters[index * 2] = digits[hash[index] >> 4];
+            characters[(index * 2) + 1] = digits[hash[index] & 15];
+        }
+        return new string(characters);
     }
 
     private string CreateSemanticIdentity(IReadOnlyDictionary<string, object?> values) {

@@ -99,7 +99,8 @@ public sealed class EventLogChannelQuery {
 
     /// <summary>
     /// Maximum number of threads that format the events of this query. Events keep their order. The first events are
-    /// always formatted on the thread that reads them, and a value of one keeps the whole query there.
+    /// always formatted on the thread that reads them, and a value of one keeps the whole query there. Without a filter, a
+    /// remote log is also read in up to this many parts at the same time, but never more than four.
     /// </summary>
     public int MaxConcurrency { get; set; } = 8;
 
