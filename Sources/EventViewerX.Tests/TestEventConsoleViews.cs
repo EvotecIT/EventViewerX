@@ -128,6 +128,51 @@ public class TestEventConsoleViews {
     }
 
     [Fact]
+    public void LockoutsWithFailedSignInsSayWhereTheWrongPasswordsComeFrom() {
+        EventReportRow[] rows = {
+            Security(4625, 0, ("TargetUserName", "mia"), ("SubStatus", "0xc000006a"), ("WorkstationName", "PC022")),
+            Security(4740, 5, ("TargetUserName", "mia"), ("TargetDomainName", "PC022"))
+        };
+
+        string both = Render(EventConsoleViews.Report(EventReportEngine.CreateStored(rows, new[] { EventReportSectionSchema.CreateGeneric() }, "Lockouts")));
+        string alone = Render(EventConsoleViews.Report(EventReportEngine.CreateStored(rows.Skip(1).ToArray(), new[] { EventReportSectionSchema.CreateGeneric() }, "Lockouts")));
+
+        Assert.Matches(@"mia +1 +1 +PC022 .+ DC01 +not seen", both);
+        Assert.DoesNotContain("Account lockouts", alone);
+    }
+
+    [Fact]
+    public void LockoutPresetReadsEveryEventTheLockoutSummaryNeeds() {
+        IEnumerable<int> collected = EventTypeCatalog.GetSources(EventMonitoringPresetCatalog.Get(EventMonitoringPreset.AccountLockouts).Types)
+            .Where(static source => source.LogName == "Security").SelectMany(static source => source.EventIds);
+
+        Assert.Empty(new[] { 4625, 4740, 4767, 4771 }.Except(collected));
+    }
+
+    [Fact]
+    public void LiveViewCountsEveryEventAndKeepsTheNewestOnTop() {
+        var live = new EventLiveView("Waiting for events.");
+        Assert.Contains("Waiting for events.", Render(live.Build(10)));
+
+        foreach (int id in Enumerable.Range(1, 200)) { live.Add(Event(id, $"Number {id}.")); }
+        string text = Render(live.Build(10));
+
+        Assert.Contains("200 events", text);
+        Assert.InRange(text.IndexOf("Number 200.", StringComparison.Ordinal), 0, text.IndexOf("Number 199.", StringComparison.Ordinal));
+        Assert.Contains("Number 191.", text);
+        Assert.DoesNotContain("Number 190.", text);
+    }
+
+    [Fact]
+    public void LiveViewNamesTheComputerOfEveryRowOnceThereAreSeveral() {
+        var live = new EventLiveView("Waiting for events.");
+        live.Add(Event(1, "First.", "DC01"));
+        foreach (int id in Enumerable.Range(2, 3)) { live.Add(Event(id, "Later.", "DC02")); }
+
+        Assert.Matches(@"Later\. .*DC02", Render(live.Build(3)));
+    }
+
+    [Fact]
     public void ActivityKeepsEveryEventWhenThePeriodGrows() {
         var activity = new EventActivity();
         var start = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
@@ -148,20 +193,27 @@ public class TestEventConsoleViews {
 
     private static string Render(IWidget view) => Terminal.Render(view, TerminalProfile.Fixed(160, 60, ColorDepth.None, mode: OutputMode.Plain)).ToPlainText();
 
-    private static EventObject Event(int id, string message) => new(new MessageRecord(id, message), "DC01", EventReadMode.StructuredDataAndMessage);
+    private static EventReportRow Security(int eventId, int second, params (string Name, object? Value)[] values) => new() {
+        Type = "Generic", Provider = "Microsoft-Windows-Security-Auditing", EventId = eventId, RecordId = second + 1, SourceComputer = "DC01.corp.example.com",
+        TimeCreated = new DateTime(2026, 8, 16, 10, 0, 0, DateTimeKind.Utc).AddSeconds(second),
+        SourceLog = "Security", Message = "Synthetic event", Values = values.ToDictionary(static item => item.Name, static item => item.Value)
+    };
+
+    private static EventObject Event(int id, string message, string computer = "DC01") => new(new MessageRecord(id, message, computer), computer, EventReadMode.StructuredDataAndMessage);
 
     private sealed class MessageRecord : EventRecord {
         private readonly int _id;
         private readonly string _message;
 
-        internal MessageRecord(int id, string message) {
+        internal MessageRecord(int id, string message, string computer) {
+            MachineName = computer;
             _id = id;
             _message = message;
         }
 
         public override string ProviderName => "[bold]Contoso[/]";
         public override string LogName => "Application";
-        public override string MachineName => "DC01";
+        public override string MachineName { get; }
         public override int Id => 100 + _id % 2;
         public override byte? Level => 4;
         public override int? Task => 0;

@@ -23,6 +23,9 @@ public sealed class EventSummary {
     /// <summary>How many events were counted.</summary>
     public long Count { get; private set; }
 
+    /// <summary>With one computer, the header names it. With more, every row has to.</summary>
+    internal bool HasSeveralComputers => _computers.Distinct > 1;
+
     /// <summary>Counts the events of one part of a result.</summary>
     /// <param name="section">Report section whose rows are counted.</param>
     public void Add(EventReportSection section) {

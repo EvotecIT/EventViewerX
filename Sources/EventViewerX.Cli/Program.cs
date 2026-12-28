@@ -613,7 +613,7 @@ internal static partial class Program {
                 break;
             case "watch":
                 options.ValidateAllowed(
-                    "type", "definition", "machine", "collector", "jsonl", "outbox",
+                    "type", "definition", "machine", "collector", "json", "jsonl", "outbox",
                     "mail-profile", "mail-profile-store", "mail-to", "mail-dry-run", "interval", "stop-after", "timeout", "ready-file",
                     "summary-file", "title", "notification-buffer-capacity", "delivery-queue-capacity",
                     "dead-letter-after", "retry-delay", "maximum-retry-delay", "checkpoint-store",
@@ -707,7 +707,7 @@ internal static partial class Program {
     private static int Help() {
         Console.WriteLine($"EventViewerX {GetVersion()}\n\n" +
             "  evx --version\n" +
-            "  In a terminal, types, query, measure, detect and kerberos-impact show a readable view. Add --json, or send the output to a file or program, to get JSON. query --stream always writes JSON lines.\n\n" +
+            "  In a terminal, types, query, measure, detect and kerberos-impact show a readable view. Add --json, or send the output to a file or program, to get JSON. query --stream always writes JSON lines, and watch shows a live view.\n\n" +
             "  evx types [--type TYPE[,TYPE] | --definition FILE] [--json]\n" +
             "  evx schemas\n" +
             "  evx diagnostics code --value NUMBER [--kind Unknown|Win32|HResult|WindowsInstaller|ProcessExit]\n" +

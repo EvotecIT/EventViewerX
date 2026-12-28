@@ -103,6 +103,9 @@ internal static partial class Program {
             await mailDelivery.ValidateAsync(mailProfile!, mailRecipients).ConfigureAwait(false);
         }
         using StreamWriter? jsonLines = CreateJsonLinesWriter(options.Get("jsonl"));
+        EventWatchScreen? screen = ShowsViews(options) && EventWatchScreen.IsSupported
+            ? new EventWatchScreen(definition?.Name ?? string.Join(", ", types), string.IsNullOrWhiteSpace(machine) ? Environment.MachineName : machine!)
+            : null;
         bool bufferNotifications = !string.IsNullOrWhiteSpace(outbox) || mailProfile != null;
         EventStore? checkpointStore = string.IsNullOrWhiteSpace(checkpointStorePath)
             ? null
@@ -538,12 +541,15 @@ internal static partial class Program {
                 }
                 return;
             }
-            string serialized = JsonSerializer.Serialize(EventReportEngine.CreateRow(projected), JsonOptions);
+            screen?.Add(projected);
+            string serialized = screen != null && jsonLines == null
+                ? string.Empty
+                : JsonSerializer.Serialize(EventReportEngine.CreateRow(projected), JsonOptions);
             if (jsonLines != null) {
                 lock (jsonLines) {
                     jsonLines.WriteLine(serialized);
                 }
-            } else {
+            } else if (screen == null) {
                 lock (Console.Out) {
                     Console.WriteLine(serialized);
                 }
@@ -698,6 +704,7 @@ internal static partial class Program {
                 completed.TrySetResult(true);
             };
             Console.CancelKeyPress += handler;
+            screen?.Start(() => completed.TrySetResult(true));
             try {
                 Task wait = Task.WhenAny(completed.Task, deliveryQueue.Completion).Unwrap();
                 if (timeout.HasValue) {
@@ -719,6 +726,7 @@ internal static partial class Program {
             }
             deliveryQueue.Complete();
             await deliveryQueue.Completion.ConfigureAwait(false);
+            screen?.Dispose();
             Task queued;
             lock (flushTaskLock) {
                 queued = pendingFlush;
@@ -771,6 +779,7 @@ internal static partial class Program {
                 });
             }
         } finally {
+            screen?.Dispose();
             foreach (WatcherInfo watcher in watchers) {
                 watcher.Dispose();
             }
