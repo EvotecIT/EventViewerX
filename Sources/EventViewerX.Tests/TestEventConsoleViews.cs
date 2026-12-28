@@ -222,6 +222,18 @@ public class TestEventConsoleViews {
     }
 
     [Fact]
+    public void DetailsKeepTheRecordedPrivilegeNamesNextToTheirMeaning() {
+        EventReportRow row = Security(4672, 0);
+        row.Values = new Dictionary<string, object?> { ["Privileges"] = new List<string> { "SeShutdownPrivilege" }, ["PrivilegesTranslated"] = new List<string> { "Shut down the system" } };
+        row.Type = nameof(EventType.ADUserPrivilegeUse);
+
+        string text = Render(EventConsoleViews.Report(EventReportEngine.CreateStored(new[] { row }, new[] { EventReportSectionSchema.FromType(EventType.ADUserPrivilegeUse) }, "Privileges")));
+
+        Assert.Contains("SeShutdownPrivilege", text);
+        Assert.Contains("Shut down the system", text);
+    }
+
+    [Fact]
     public void ObjectsWithTheSameShortNameKeepTheirOwnRows() {
         EventReportRow[] rows = new[] { "Sales", "Sales", "IT" }.Select(static unit => Security(5136, 0, ("User", $"CN=Mia,OU={unit},DC=corp"), ("Who", "admin"))).ToArray();
         foreach (EventReportRow row in rows) { row.Type = nameof(EventType.ADUserChangeDetailed); }

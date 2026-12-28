@@ -22,8 +22,10 @@ public static partial class EventConsoleViews {
         if (typed) {
             string[] names = section.Columns.Select(static column => column.Name).ToArray();
             foreach (EventReportColumn column in section.Columns) {
-                if (EventViewColumns.IsRepeated(column.Name, names) || !row.Values.TryGetValue(column.Name, out object? value)) { continue; }
-                Add(values, EventViewColumns.Heading(column.Name), value);
+                // A list shows the translated value alone; here the recorded one stands next to it.
+                bool translated = names.Contains(column.Name + "Translated");
+                if (!translated && EventViewColumns.IsRepeated(column.Name, names) || !row.Values.TryGetValue(column.Name, out object? value)) { continue; }
+                Add(values, EventViewColumns.Heading(column.Name) + (translated ? " (as recorded)" : string.Empty), value);
             }
         }
         Add(values, "Event", EventViewText.Number(row.EventId) + (row.RecordId is long record ? " (record " + EventViewText.Number(record) + ")" : string.Empty));
