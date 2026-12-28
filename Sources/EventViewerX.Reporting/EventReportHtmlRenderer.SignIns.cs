@@ -33,58 +33,76 @@ public static partial class EventReportHtmlRenderer {
             kpis.Kpi("Not unlocked by anyone", Number(lockouts.Count(static lockout => !lockout.UnlockedAfter)),
                 static kpi => kpi.Detail = "a lockout can also end by itself");
         });
-        page.Tabs(tabs => {
-            tabs.Id = "lockouts-tabs";
-            tabs.Label = "Lockouts";
-            tabs.Tab("Accounts", tab => {
-                tab.Badge = Number(lockouts.Count);
-                tab.Queue(queue => {
+        page.Columns(columns => columns
+            .Column(main => {
+                main.Span = 8;
+                main.Section("Accounts", section => section.Queue(queue => {
                     queue.KeepOrder = true;
                     queue.Ranked = false;
-                    queue.Visible = 10;
+                    queue.Visible = 8;
                     foreach (EventReportLockout lockout in lockouts.Take(MaximumDrawers)) {
                         queue.Item(lockout.Account + " was locked out " + Times(lockout.Lockouts.Count), item => {
                             item.Detail = lockout.Sources.Count == 0
                                 ? "The events don't say which computer the wrong passwords came from."
                                 : "Wrong passwords came from " + string.Join(", ", lockout.Sources.Take(3).Select(ShortName)) + ".";
                             item.Tone = lockout.Lockouts.Count >= 3 ? Tone.Danger : lockout.Lockouts.Count == 2 ? Tone.Warning : Tone.Info;
-                            item.Status = lockout.UnlockedAfter ? "Unlocked" : "Not unlocked";
+                            item.Fact("Now", lockout.UnlockedAfter ? "Unlocked" : "Not unlocked by anyone");
                             item.Fact("Failed sign-ins", Number(lockout.Failures.Count));
                             item.Fact("Last lockout", Time(lockout.LastLockoutUtc) + " UTC");
                             item.Action = new NextStep { Label = "What happened", Target = "#" + LockoutDrawer(lockout.Account), Drawer = true };
                         });
                     }
+                }));
+            })
+            .Column(aside => {
+                aside.Span = 4;
+                aside.Section("Computers that locked them", section => {
+                    section.Text("Where the wrong password came from. Look there for a saved old one.", Quiet);
+                    RenderCounted(section, rows, static row => ShortName(LockoutSource(row.Value.Row) ?? Unnamed), Tone.Danger, detail: static group =>
+                        group.Select(static row => row.Value.Lockout.Account).Distinct(StringComparer.OrdinalIgnoreCase).ToArray() is { Length: > 2 } many
+                            ? Plural(many.Length, "account") : string.Join(", ", group.Select(static row => row.Value.Lockout.Account).Distinct(StringComparer.OrdinalIgnoreCase)));
                 });
+            }));
+        RenderTimeChart(page, analysis, "When it happened", "lockouts and failed sign-ins",
+            new TimeSeries("Lockouts", SevereColor, rows.Select(static row => RowTime(row.Value.Row))),
+            new TimeSeries("Failed sign-ins of these accounts", ProblemColor, lockouts.SelectMany(static lockout => lockout.Failures).Select(RowTime)));
+        DateTime[] lockedAt = rows.Select(static row => RowTime(row.Value.Row)).ToArray();
+        if (HasPattern(lockedAt)) {
+            page.Section("Days and hours", section => {
+                section.Text("Lockouts at the same hour every day usually come from something scheduled.", Quiet);
+                RenderHours(section, lockedAt, "lockouts");
             });
-            tabs.Tab("Where from", tab => RenderLockoutSources(tab, lockouts));
-            tabs.Tab("When", tab => RenderHours(tab, rows.Select(static row => EventAggregationEngine.NormalizeDateTimeUtc(row.Value.Row.TimeCreated)), "lockouts"));
-            tabs.Tab("All lockouts", tab => {
-                tab.Badge = Number(rows.Length);
-                ReportDataset<KeyValuePair<int, (EventReportLockout Lockout, EventReportRow Row)>> dataset = ReportDataset.Create("lockouts", rows, static columns => {
-                    columns.KeySelector = static item => RowKey(item.Key);
-                    columns.Column("time", static item => Utc(item.Value.Row.TimeCreated), static column => column.Label = "Time");
-                    columns.Column("account", static item => item.Value.Lockout.Account, static column => {
-                        column.Label = "Account";
-                        column.RowHeader = true;
-                    });
-                    columns.Column("source", static item => Text(LockoutSource(item.Value.Row)), static column => column.Label = "Locked out from");
-                    columns.Column("computer", static item => Text(string.Join(", ", item.Value.Lockout.RecordedOn(item.Value.Row))), static column => column.Label = "Recorded by");
-                    columns.Column("failures", static item => item.Value.Lockout.Failures.Count, static column => column.Label = "Failed sign-ins in this report");
-                    columns.Column("values", static item => Text(Recorded(item.Value.Row)), static column => Hide(column, "Recorded values"));
-                });
-                dataset.PrintRows = PrintedEvents;
-                tab.Grid(dataset, static view => {
-                    view.Id = LockoutGrid;
-                    view.Label = "Lockouts";
-                    view.TimeZone = GridTimeZone.Utc;
-                    view.Exports = GridExports.Office;
-                    view.OpenOnClick = true;
-                    view.Height = GridHeight.UpTo(GridPixels);
-                    view.SuggestedView(AllView, "All lockouts", static suggested => {
-                        suggested.Default = true;
-                        suggested.SortBy("time", SortDirection.Descending);
-                    });
-                });
+        }
+        if (lockouts.Count > 1 && Distinct(rows, static row => ShortName(LockoutSource(row.Value.Row) ?? Unnamed)) > 1) {
+            page.Section("Which computer locked which account", section => RenderLockoutSources(section, lockouts));
+        }
+        page.Section("All lockouts", section => RenderLockoutGrid(section, rows));
+    }
+
+    private static void RenderLockoutGrid(Content content, KeyValuePair<int, (EventReportLockout Lockout, EventReportRow Row)>[] rows) {
+        ReportDataset<KeyValuePair<int, (EventReportLockout Lockout, EventReportRow Row)>> dataset = ReportDataset.Create("lockouts", rows, static columns => {
+            columns.KeySelector = static item => RowKey(item.Key);
+            columns.Column("time", static item => Utc(item.Value.Row.TimeCreated), static column => column.Label = "Time");
+            columns.Column("account", static item => item.Value.Lockout.Account, static column => {
+                column.Label = "Account";
+                column.RowHeader = true;
+            });
+            columns.Column("source", static item => Text(LockoutSource(item.Value.Row)), static column => column.Label = "Locked out from");
+            columns.Column("computer", static item => Text(string.Join(", ", item.Value.Lockout.RecordedOn(item.Value.Row))), static column => column.Label = "Recorded by");
+            columns.Column("failures", static item => item.Value.Lockout.Failures.Count, static column => column.Label = "Failed sign-ins in this report");
+            columns.Column("values", static item => Text(Recorded(item.Value.Row)), static column => Hide(column, "Recorded values"));
+        });
+        dataset.PrintRows = PrintedEvents;
+        content.Grid(dataset, static view => {
+            view.Id = LockoutGrid;
+            view.Label = "Lockouts";
+            view.TimeZone = GridTimeZone.Utc;
+            view.Exports = GridExports.Office;
+            view.OpenOnClick = true;
+            view.Height = GridHeight.UpTo(GridPixels);
+            view.SuggestedView(AllView, "All lockouts", static suggested => {
+                suggested.Default = true;
+                suggested.SortBy("time", SortDirection.Descending);
             });
         });
     }
@@ -94,13 +112,13 @@ public static partial class EventReportHtmlRenderer {
 
     private static void RenderLockoutSources(Content content, IReadOnlyList<EventReportLockout> lockouts) {
         (string Account, string Source)[] pairs = lockouts.SelectMany(static lockout => lockout.Lockouts
-            .Select(row => (lockout.Account, Source: ShortName(LockoutSource(row) ?? "Not recorded")))).ToArray();
+            .Select(row => (lockout.Account, Source: ShortName(LockoutSource(row) ?? Unnamed)))).ToArray();
         string[] sources = pairs.GroupBy(static pair => pair.Source, StringComparer.OrdinalIgnoreCase).OrderByDescending(static group => group.Count())
             .Select(static group => group.Key).Take(8).ToArray();
         string[] accounts = lockouts.Select(static lockout => lockout.Account).Take(MatrixRows).ToArray();
-        content.Text("The computer named here sent the wrong password that locked the account.", Quiet);
         content.CountMatrix(matrix => {
             matrix.Title = "Lockouts per account and source computer";
+            matrix.Density = Density.Compact;
             matrix.Shading = CountShading.Count;
             foreach (string source in sources) {
                 matrix.Columns.Add(source);
@@ -122,11 +140,13 @@ public static partial class EventReportHtmlRenderer {
         EventReportSignIn[] signIns = analysis.SignIns.ToArray();
         EventReportSignIn[] refused = signIns.Where(static item => item.Refused).ToArray();
         EventReportSignIn[] weak = signIns.Where(static item => item.Weakness != null).ToArray();
+        IGrouping<string, EventReportSignIn>[] wide = WideSources(refused);
         int failures = refused.Sum(static item => item.Count);
         int accepted = signIns.Where(static item => item.Succeeded).Sum(static item => item.Count);
         page.Summary = (failures == 0 ? "No sign-in was refused." : Plural(failures, "sign-in") + (failures == 1 ? " was" : " were") + " refused for "
                 + Plural(Distinct(refused, static item => item.Account), "account") + ".")
-            + (weak.Length == 0 ? string.Empty : " " + Plural(Distinct(weak, static item => item.Account), "account") + " still rely on outdated protection.");
+            + (weak.Length == 0 ? string.Empty : " " + Plural(Distinct(weak, static item => item.Account), "account") + " still rely on outdated protection.")
+            + (wide.Length == 0 || !IsPublicAddress(wide[0].Key) ? string.Empty : " Look at " + wide[0].Key + " first: it was refused for " + Plural(Distinct(wide[0], static item => item.Account), "account") + ".");
         page.KpiStrip(kpis => {
             kpis.Kpi("Refused", Number(failures), kpi => {
                 kpi.Tone = failures == 0 ? Tone.Success : Tone.Danger;
@@ -141,63 +161,101 @@ public static partial class EventReportHtmlRenderer {
             });
             kpis.Kpi("Accounts", Number(Distinct(signIns, static item => item.Account)));
         });
-        page.Tabs(tabs => {
-            tabs.Id = "sign-ins-tabs";
-            tabs.Label = "Sign-ins";
-            if (refused.Length > 0) {
-                tabs.Tab("Refused", tab => {
-                    tab.Badge = Number(failures);
-                    tab.BadgeTone = Tone.Danger;
-                    tab.Columns(columns => columns
-                        .Column(column => {
-                            column.Span = 4;
-                            column.Section("Why", section => RenderSignInBars(section, refused, "refused", "result", static item => item.Result, Tone.Danger));
-                        })
-                        .Column(column => {
-                            column.Span = 4;
-                            column.Section("Whose account", section => RenderSignInBars(section, refused, "refused", "account", static item => item.Account, Tone.Danger));
-                        })
-                        .Column(column => {
-                            column.Span = 4;
-                            column.Section("From where", section => RenderSignInBars(section, refused, "refused", "origin", static item => item.Origin, Tone.Danger));
-                        }));
-                });
-                tabs.Tab("When refused", tab => RenderHours(tab, refused.SelectMany(static item => item.Rows)
-                    .Select(static row => EventAggregationEngine.NormalizeDateTimeUtc(row.TimeCreated)), "refused sign-ins"));
-            }
-            if (weak.Length > 0) {
-                tabs.Tab("Outdated protection", tab => {
-                    tab.Badge = Number(Distinct(weak, static item => item.Account));
-                    tab.BadgeTone = Tone.Warning;
-                    tab.Text("These keep working only while the old protocols stay allowed. Update or reconfigure them before turning the protocols off.", Quiet);
-                    tab.Columns(columns => {
-                        foreach (IGrouping<string, EventReportSignIn> group in weak.GroupBy(static item => item.Weakness!).OrderByDescending(static group => group.Sum(static item => item.Count))) {
-                            columns.Column(column => {
-                                column.Span = 4;
-                                column.Section(group.Key, section => RenderSignInBars(section, group.ToArray(), "weak", "account", static item => item.Account, Tone.Warning));
-                            });
-                        }
-                    });
-                });
-            }
-            tabs.Tab("How", tab => RenderSignInBars(tab, signIns, AllView, "method", static item => item.Method, Tone.Neutral));
-            tabs.Tab("All sign-ins", tab => {
-                tab.Badge = Number(signIns.Sum(static item => item.Count));
-                tab.Text("Sign-ins with the same account, origin and result are one row.", Quiet);
-                RenderSignInGrid(tab, signIns, refused.Length > 0, weak.Length > 0);
+        if (refused.Length > 0) {
+            RenderTimeChart(page, analysis, "When sign-ins were refused", "refused sign-ins",
+                new TimeSeries("Refused", SevereColor, refused.SelectMany(static item => item.Rows).Select(RowTime)));
+            RenderSideBySide(page, new (string, Action<Content>)[] {
+                ("Why", section => RenderSignInBars(section, refused, "refused", "result", static item => item.Result, Tone.Danger)),
+                ("Whose account", section => RenderSignInBars(section, refused, "refused", "account", static item => item.Account, Tone.Danger)),
+                ("From where", section => RenderSignInBars(section, refused, "refused", "origin", static item => item.Origin, Tone.Danger,
+                    static group => Plural(Distinct(group, static item => item.Account), "account")))
             });
+        }
+        if (wide.Length > 0) {
+            page.Section("One source, several accounts", section => {
+                section.Text("Someone trying passwords looks like this. So does a server that many people use, so check whether you know the address.", Quiet);
+                RenderWideSources(section, wide, signIns);
+            });
+        }
+        var habits = new List<(string, Action<Content>)>();
+        if (weak.Length > 0) {
+            habits.Add(("Outdated protection", section => {
+                section.Text("These keep working only while the old protocols stay allowed. Update or reconfigure them before turning the protocols off.", Quiet);
+                RenderSignInBars(section, weak, "weak", "account", static item => item.Account, Tone.Warning, static group => string.Join(", ", group.Select(static item => item.Weakness).Distinct()));
+            }));
+        }
+        habits.Add(("How accounts signed in", section => RenderSignInBars(section, signIns, AllView, "method", static item => item.Method, Tone.Neutral,
+            static group => group.Where(static item => item.Refused).Sum(static item => item.Count) is var no and > 0 ? Number(no) + " refused" : null)));
+        RenderSideBySide(page, habits);
+        DateTime[] refusedAt = refused.SelectMany(static item => item.Rows).Select(RowTime).ToArray();
+        if (HasPattern(refusedAt)) {
+            page.Section("Days and hours", section => RenderHours(section, refusedAt, "refused sign-ins"));
+        }
+        page.Section("All sign-ins", section => {
+            section.Text("Sign-ins with the same account, origin and result are one row.", Quiet);
+            RenderSignInGrid(section, signIns, refused.Length > 0, weak.Length > 0);
         });
+    }
+
+    // Two accounts can be one person with an administrative account.
+    private const int SeveralAccounts = 3;
+
+    private static IGrouping<string, EventReportSignIn>[] WideSources(IEnumerable<EventReportSignIn> refused) => refused
+        .Where(static item => item.Origin != Unnamed && !item.IsComputer)
+        .GroupBy(static item => item.Origin, StringComparer.OrdinalIgnoreCase)
+        .Where(static group => Distinct(group, static item => item.Account) >= SeveralAccounts)
+        .OrderByDescending(static group => IsPublicAddress(group.Key)).ThenByDescending(static group => group.Sum(static item => item.Count)).ToArray();
+
+    private static void RenderWideSources(Content content, IGrouping<string, EventReportSignIn>[] sources, EventReportSignIn[] signIns) => content.Queue(queue => {
+        queue.KeepOrder = true;
+        queue.Ranked = false;
+        queue.Visible = 5;
+        foreach (IGrouping<string, EventReportSignIn> source in sources.Take(MaximumDrawers)) {
+            string[] accounts = source.GroupBy(static item => item.Account, StringComparer.OrdinalIgnoreCase)
+                .OrderByDescending(static group => group.Sum(static item => item.Count)).Select(static group => group.Key).ToArray();
+            string[] accepted = signIns.Where(item => item.Succeeded && string.Equals(item.Origin, source.Key, StringComparison.OrdinalIgnoreCase))
+                .Select(static item => item.Account).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+            queue.Item(source.Key + " was refused for " + Plural(accounts.Length, "account"), item => {
+                item.Tone = !IsPublicAddress(source.Key) ? Tone.Info : accepted.Length > 0 ? Tone.Danger : Tone.Warning;
+                item.Detail = accepted.Length == 0 ? "No sign-in from it was accepted in this report."
+                    : "It also signed in as " + string.Join(", ", accepted.Take(3)) + (accepted.Length > 3 ? " and " + Number(accepted.Length - 3) + " more" : string.Empty) + ".";
+                if (IsPublicAddress(source.Key)) {
+                    item.Badge = "Internet address";
+                    item.BadgeTone = Tone.Warning;
+                }
+                item.Fact("Refused", Times(source.Sum(static row => row.Count)));
+                item.Fact("Accounts", string.Join(", ", accounts.Take(4)) + (accounts.Length > 4 ? " and " + Number(accounts.Length - 4) + " more" : string.Empty));
+                item.Fact("Last", Time(source.Max(static row => row.LastSeenUtc)) + " UTC");
+                item.Action = new NextStep { Label = "Show them", Target = DatasetView.ViewTarget(SignInGrid, AllView, target => target.Filter("origin", FilterOperator.Equal, source.Key)) };
+            });
+        }
+    });
+
+    /// <summary>Whether an address belongs to the internet rather than to a private or local range. False when it can't be told.</summary>
+    private static bool IsPublicAddress(string origin) {
+        if (!System.Net.IPAddress.TryParse(origin, out System.Net.IPAddress? address) || System.Net.IPAddress.IsLoopback(address)) {
+            return false;
+        }
+        byte[] bytes = address.GetAddressBytes();
+        return bytes.Length == 16
+            // Only 2000::/3 is routed on the internet.
+            ? (bytes[0] & 0xE0) == 0x20
+            : bytes[0] is not (0 or 10 or 127 or >= 224)
+                && !(bytes[0] == 172 && bytes[1] is >= 16 and <= 31) && !(bytes[0] == 192 && bytes[1] == 168)
+                && !(bytes[0] == 169 && bytes[1] == 254) && !(bytes[0] == 100 && bytes[1] is >= 64 and <= 127);
     }
 
     private static int Distinct<T>(IEnumerable<T> items, Func<T, string> value) =>
         items.Select(value).Distinct(StringComparer.OrdinalIgnoreCase).Count();
 
-    private static void RenderSignInBars(Content content, EventReportSignIn[] items, string view, string column, Func<EventReportSignIn, string> value, Tone tone) =>
+    private static void RenderSignInBars(Content content, EventReportSignIn[] items, string view, string column, Func<EventReportSignIn, string> value, Tone tone,
+        Func<IGrouping<string, EventReportSignIn>, string?>? detail = null) =>
         content.Distribution(distribution => {
             foreach (IGrouping<string, EventReportSignIn> group in items.GroupBy(value, StringComparer.OrdinalIgnoreCase)
                          .OrderByDescending(static group => group.Sum(static item => item.Count)).Take(8)) {
                 distribution.Item(group.Key, group.Sum(static item => item.Count), item => {
                     item.Tone = tone;
+                    item.Detail = detail?.Invoke(group);
                     item.Target = DatasetView.ViewTarget(SignInGrid, view, target => target.Filter(column, FilterOperator.Equal, group.Key));
                 });
             }
@@ -279,15 +337,8 @@ public static partial class EventReportHtmlRenderer {
                 kpis.Kpi("Longest downtime", Length(longest.Downtime!.Value), kpi => kpi.Detail = ShortName(longest.Computer));
             }
         });
-        page.Tabs(tabs => {
-            tabs.Id = "restarts-tabs";
-            tabs.Label = "Restarts and crashes";
-            tabs.Tab("All restarts", tab => {
-                tab.Badge = Number(restarts.Count);
-                RenderRestartGrid(tab, restarts, unexpected.Length > 0);
-            });
-            tabs.Tab("By computer and day", tab => RenderRestartMatrix(tab, restarts));
-        });
+        page.Section("Restarts", section => RenderRestartGrid(section, restarts, unexpected.Length > 0));
+        page.Section("By computer and day", section => RenderRestartMatrix(section, restarts));
     }
 
     private static void RenderRestartMatrix(Content content, IReadOnlyList<EventReportRestart> restarts) {
@@ -298,8 +349,9 @@ public static partial class EventReportHtmlRenderer {
         content.Text("Red cells had at least one crash, reset or power loss.", Quiet);
         content.CountMatrix(matrix => {
             matrix.Title = "Restarts per computer and day";
+            matrix.Density = Density.Compact;
             foreach (DateTime day in days) {
-                matrix.Columns.Add(day.ToString("d MMM", CultureInfo.InvariantCulture));
+                matrix.Columns.Add(OneLine(day.ToString("d MMM", CultureInfo.InvariantCulture)));
             }
             for (int row = 0; row < computers.Length; row++) {
                 matrix.Rows.Add(ShortName(computers[row].Key));

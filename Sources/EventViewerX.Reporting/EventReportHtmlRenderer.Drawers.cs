@@ -45,7 +45,8 @@ public static partial class EventReportHtmlRenderer {
         drawer.CopyForAi = true;
         drawer.Chip("Severity", Severity(issue.Severity), SeverityTone(issue.Severity));
         drawer.Chip("Area", issue.Area);
-        drawer.Chip("Events", Number(issue.Rows.Count));
+        string counted = IsDetection(issue) ? "finding" : "event";
+        drawer.Chip(IsDetection(issue) ? "Findings" : "Events", Number(issue.Rows.Count));
         if (issue.Impact.Length > 0) {
             drawer.Section("Why it matters", section => section.Text(issue.Impact));
         }
@@ -65,7 +66,7 @@ public static partial class EventReportHtmlRenderer {
                     facts.Fact(fact.Label, fact.Value);
                 }
             });
-            section.Link(issue.Rows.Count == 1 ? "Show the event" : "Show all " + Number(issue.Rows.Count) + " events", IssueEvents(name));
+            section.Link(issue.Rows.Count == 1 ? "Show the " + counted : "Show all " + Number(issue.Rows.Count) + " " + counted + "s", IssueEvents(issue, name));
         });
     }
 

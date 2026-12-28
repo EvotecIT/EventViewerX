@@ -71,7 +71,32 @@ internal static class EventReportWording {
         .Distinct(StringComparer.OrdinalIgnoreCase)
         .Count();
 
-    internal static int FailedSources(EventReport report) => report.Coverage.Count(static source => !source.Succeeded);
+    internal static int FailedSources(EventReport report) => report.Coverage.Count(static source => !source.Succeeded && !IsUnconfirmed(source));
+
+    /// <summary>Nobody said what the rules should have been able to read, or reading had trouble. No single source failed.</summary>
+    internal static bool IsUnconfirmed(EventReportCoverage source) => source.Status == "Detection coverage failure";
+
+    /// <summary>What the rules of a detection report need, as opposed to a computer and log that was queried.</summary>
+    internal static bool IsRuleNeed(EventReportCoverage source) => source.MachineName == "Detection" && !IsUnconfirmed(source);
+
+    /// <summary>"2 of 5 sources couldn't be read".</summary>
+    internal static string FailedText(EventReport report) => report.Coverage.Any(IsRuleNeed)
+        ? Number(FailedSources(report)) + " of the " + Number(report.Coverage.Count(static source => !IsUnconfirmed(source))) + " computers, logs and event types the rules need weren't read"
+        : report.Coverage.Count == 1 ? "The source couldn't be read"
+        : Number(FailedSources(report)) + " of " + Plural(report.Coverage.Count, "source") + " couldn't be read";
+
+    /// <summary>
+    /// How many events the report shows. A detection report also holds its findings, a timeline that repeats them and
+    /// its metrics; those aren't events.
+    /// </summary>
+    internal static int EventCount(EventReport report) => report.Rows.Count(static row => IsEvent(row.Event) || IsObservation(row.Event));
+
+    /// <summary>A row of its own, rather than something a detection report says about other events.</summary>
+    internal static bool IsEvent(EventReportRow row) => row.Type is not ("DetectionFinding" or "IncidentTimeline" or "DecisionMetric");
+
+    /// <summary>An event on the timeline of a detection report, as opposed to a finding there.</summary>
+    internal static bool IsObservation(EventReportRow row) => row.Type == "IncidentTimeline"
+        && EventIssueContext.Field(row, nameof(EventTimelineEntry.Kind)) != nameof(EventTimelineEntryKind.Finding);
 
     internal static string Verdict(EventReport report, EventReportAnalysis analysis) {
         EventReportIssue[] attention = NeedAttention(analysis);
@@ -111,7 +136,10 @@ internal static class EventReportWording {
         }
         int failed = FailedSources(report);
         if (failed > 0) {
-            return Number(failed) + " of " + Plural(report.Coverage.Count, "source") + " couldn't be read, so problems there aren't shown.";
+            return FailedText(report) + ", so problems there aren't shown.";
+        }
+        if (report.Coverage.Any(static source => !source.Succeeded)) {
+            return "It isn't certain that everything the rules need was read, so some problems may be missing.";
         }
         return report.ScanLimitReached
             ? "The query stopped at its limit, so there may be more events than this report shows."

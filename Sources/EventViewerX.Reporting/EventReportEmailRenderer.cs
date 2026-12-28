@@ -62,7 +62,7 @@ public static class EventReportEmailRenderer {
                 new Kpi { Label = "Need attention", Value = Number(attention.Length), Tone = attention.Length == 0 ? Tone.Success : Tone.Danger, Lead = true },
                 new Kpi { Label = "Computers affected", Value = Number(AffectedComputers(attention)), Detail = "of " + Number(analysis.Computers.Count) },
                 new Kpi { Label = "Changes", Value = Number(changes), Detail = review == 0 ? null : Number(review) + " to review" },
-                new Kpi { Label = "Events", Value = Number(report.Rows.Count) }
+                new Kpi { Label = "Events", Value = Number(EventCount(report)) }
             }
         });
         if (attention.Length > 0 && Incomplete(report) is { } incomplete) {
