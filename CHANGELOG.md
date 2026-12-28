@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Breaking:** .NET 8 and PowerShell 7.4 and 7.5 are no longer supported. The libraries target .NET Framework 4.7.2 and .NET 10, and PSEventViewer runs in Windows PowerShell 5.1 and PowerShell 7.6 or later.
 - `Write-EVXEvent` stores the values that cmdlets return. Before, a date from `Get-Date` in `-Data` was stored off by the time zone offset and without fractions of a second, and results of commands such as `Test-Path` or `Get-Random` failed. Switches and arrays of bytes work too. Events already written with such a date keep the wrong time.
 - Provider packages now contain the names of standard levels, opcodes and keywords, the right channel for every event, and value maps that Windows can find. Before, trace tools could not read a provider built with `New-EVXProviderPackage`. Installed packages keep working and can be removed as before. To correct one, raise its version, then build and install it again.
 - Writing an event now fails with a clear error instead of storing wrong data when text contains a null character, when an ANSI field cannot store a character, when a number is too large for a `Float` field, or when the template contains a structure.

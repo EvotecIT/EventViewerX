@@ -8,8 +8,8 @@ $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 
-$expectedFrameworks = @('net472', 'net8.0', 'net10.0')
-$expectedGroups = @('.NETFramework4.7.2', 'net8.0', 'net10.0')
+$expectedFrameworks = @('net472', 'net10.0')
+$expectedGroups = @('.NETFramework4.7.2', 'net10.0')
 $packages = @(
     'EventViewerX'
     'EventViewerX.Detection'

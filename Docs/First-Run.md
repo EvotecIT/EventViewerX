@@ -1,8 +1,8 @@
 # First run and a scheduled report
 
-The module runs on 64-bit Windows PowerShell 5.1 or PowerShell 7.4 and later on
-Windows. Its two module payloads target .NET Framework 4.7.2 and .NET 8. The
-five NuGet libraries target net472, net8.0 and net10.0. The separate `evx` CLI
+The module runs on 64-bit Windows PowerShell 5.1 or PowerShell 7.6 and later on
+Windows. Its two module payloads target .NET Framework 4.7.2 and .NET 10. The
+five NuGet libraries target net472 and net10.0. The separate `evx` CLI
 targets .NET 10.
 
 Install the module for the account that will run it. These commands inspect

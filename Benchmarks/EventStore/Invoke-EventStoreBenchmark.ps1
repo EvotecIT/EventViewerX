@@ -41,10 +41,10 @@ param(
 $ErrorActionPreference = 'Stop'
 $repositoryRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..\..')).Path
 $projectPath = Join-Path $repositoryRoot 'Sources\PSEventViewer\PSEventViewer.csproj'
-$runtimeRoot = Join-Path $repositoryRoot 'Sources\PSEventViewer\bin\Release\net8.0'
+$runtimeRoot = Join-Path $repositoryRoot 'Sources\PSEventViewer\bin\Release\net10.0'
 $specPath = Join-Path $PSScriptRoot 'event-store.benchmark.ps1'
 $fixtureProjectPath = Join-Path $PSScriptRoot 'EventStore.BenchmarkFixture.csproj'
-$fixtureAssemblyPath = Join-Path $PSScriptRoot 'bin\Release\net8.0-windows\EventStore.BenchmarkFixture.dll'
+$fixtureAssemblyPath = Join-Path $PSScriptRoot 'bin\Release\net10.0-windows\EventStore.BenchmarkFixture.dll'
 if ([string]::IsNullOrWhiteSpace($OutputRoot)) {
     $OutputRoot = Join-Path $repositoryRoot 'Ignore\Benchmarks\EventStore'
 }
@@ -66,11 +66,11 @@ $resolvedRowCounts = @($RowCount | ForEach-Object {
     } | Sort-Object -Unique)
 
 if (-not $SkipBuild.IsPresent) {
-    dotnet build $projectPath --configuration Release --framework net8.0
+    dotnet build $projectPath --configuration Release --framework net10.0
     if ($LASTEXITCODE -ne 0) {
         throw 'The PSEventViewer Release build failed before the event-store benchmark.'
     }
-    dotnet build $fixtureProjectPath --configuration Release --framework net8.0-windows
+    dotnet build $fixtureProjectPath --configuration Release --framework net10.0-windows
     if ($LASTEXITCODE -ne 0) {
         throw 'The compiled event-store benchmark fixture build failed.'
     }

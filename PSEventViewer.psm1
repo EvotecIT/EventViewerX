@@ -1,12 +1,15 @@
 ﻿# to speed up development adding direct path to binaries, instead of the the Lib folder
 $Development = $true
 $DevelopmentPath = "$PSScriptRoot\Sources\PSEventViewer\bin\Debug"
-$DevelopmentFolderCore = "net8.0"
+$DevelopmentFolderCore = "net10.0"
 $DevelopmentFolderDefault = "net472"
 $BinaryModules = @(
     "PSEventViewer.dll"
 )
 
+if ($PSEdition -eq 'Core' -and $PSVersionTable.PSVersion -lt [version] '7.6') {
+    throw "PSEventViewer requires PowerShell 7.6 or later, or Windows PowerShell 5.1. This is PowerShell $($PSVersionTable.PSVersion)."
+}
 if ($PSEdition -ne 'Core' -and [IntPtr]::Size -ne 8) {
     throw 'PSEventViewer requires a 64-bit Windows PowerShell 5.1 process. PowerShell 7 uses the architecture-neutral payload.'
 }
@@ -165,7 +168,7 @@ public sealed class PSEventViewerAssemblyLoadContext : AssemblyLoadContext {
         string path = Path.Combine(directory, simple + ".dll");
         if (simple.StartsWith("System.", StringComparison.Ordinal)) {
             // Share a host assembly when it satisfies the requested version. A bundled
-            // dependency such as System.Text.Json 10 must remain available on .NET 8 hosts.
+            // dependency such as System.Text.Json 10 must remain available when the host has an older one.
             foreach (Assembly hostAssembly in AssemblyLoadContext.Default.Assemblies) {
                 if (string.Equals(hostAssembly.GetName().Name, simple, StringComparison.OrdinalIgnoreCase) &&
                     hostAssembly.GetName().Version >= name.Version) {

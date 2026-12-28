@@ -31,7 +31,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $repositoryRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..\..')).Path
 $fixtureProject = Join-Path $PSScriptRoot 'EventProjection.BenchmarkFixture.csproj'
-$fixtureAssembly = Join-Path $PSScriptRoot 'bin\Release\net8.0-windows\EventViewerX.ProjectionBenchmark.dll'
+$fixtureAssembly = Join-Path $PSScriptRoot 'bin\Release\net10.0-windows\EventViewerX.ProjectionBenchmark.dll'
 $specPath = Join-Path $PSScriptRoot 'event-projection.benchmark.ps1'
 if ([string]::IsNullOrWhiteSpace($OutputRoot)) {
     $OutputRoot = Join-Path $repositoryRoot 'Ignore\Benchmarks\EventProjection'
@@ -47,7 +47,7 @@ if ([string]::IsNullOrWhiteSpace($OutputRoot)) {
     } | Sort-Object -Unique)
 
 if (-not $SkipBuild.IsPresent) {
-    dotnet build $fixtureProject --configuration Release --framework net8.0-windows --verbosity minimal
+    dotnet build $fixtureProject --configuration Release --framework net10.0-windows --verbosity minimal
     if ($LASTEXITCODE -ne 0) {
         throw 'The event-projection benchmark fixture build failed.'
     }

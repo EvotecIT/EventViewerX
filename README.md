@@ -138,18 +138,18 @@ Update an older installed copy before using 4.0 features:
 Update-Module -Name PSEventViewer
 ```
 
-The 4.0 module supports 64-bit Windows PowerShell 5.1 and PowerShell 7.4+ on
-Windows. Its payloads target net472 and net8.0. The five EventViewerX NuGet
-libraries target net472, net8.0, and net10.0.
+The module supports 64-bit Windows PowerShell 5.1 and PowerShell 7.6+ on
+Windows. Its payloads target net472 and net10.0. The five EventViewerX NuGet
+libraries target net472 and net10.0.
 The CLI project targets .NET 10. Its release configuration defines
 framework-dependent and runtime-bundled `PortableCompat` ZIPs. Use the
 [CLI commands](#portable-host-and-event-triggered-automation) for source builds and qualified artifact installation.
 
 ## Native AOT
 
-The .NET 8 and .NET 10 targets of EventViewerX, Detection, Evtx, Reporting and Storage are trim and Native AOT compatible. Library builds enable the trim, single-file and AOT analyzers and treat warnings as errors. Built-in rules use static factories in every discovery mode. Typed member access preserves the required properties and fields.
+The .NET 10 targets of EventViewerX, Detection, Evtx, Reporting and Storage are trim and Native AOT compatible. Library builds enable the trim, single-file and AOT analyzers and treat warnings as errors. Built-in rules use static factories in every discovery mode. Typed member access preserves the required properties and fields.
 
-The Windows native smoke publishes for both modern frameworks and exercises the default catalog, fixture-backed crash queries, managed predicates, crash timestamps and packed WER fields, observations, generated JSON, storage, evidence bundles, CSV/HTML/email reports, Sigma rules and saved EVTX templates. It also runs a bounded read-only System-log query. Fixture assertions run even when the machine has no crash events.
+The Windows native smoke publishes for .NET 10 and exercises the default catalog, fixture-backed crash queries, managed predicates, crash timestamps and packed WER fields, observations, generated JSON, storage, evidence bundles, CSV/HTML/email reports, Sigma rules and saved EVTX templates. It also runs a bounded read-only System-log query. Fixture assertions run even when the machine has no crash events.
 
 Library-owned JSON uses generated contracts. Native applications supply generated value contracts when calling the observation `EventAnalysisJson.Serialize` overload, `EventEvidenceBundle.Write`, or `new EventStore(path, valueTypes)`. An empty collection selects the built-in value contracts. Caller-owned field types require their own generated `JsonTypeInfo` entries.
 
