@@ -13,7 +13,7 @@ namespace EventViewerX.Native;
 /// </summary>
 /// <remarks>
 /// A remote computer needs far longer to send an event than this one needs to read it, and most of that is waiting. Every
-/// part has its own query. All of them count from the same event, so events that are written meanwhile move no part. A part
+/// part opens its own query, because Windows allows a query only on the thread that created it. All of them count from the same event, so events that are written meanwhile move no part. A part
 /// reads one chunk, skips the chunks of the others and reads the next one. Skipping costs the remote computer nothing as
 /// long as the query has no filter; with one it would have to look at the skipped events again.
 /// </remarks>
@@ -25,6 +25,7 @@ internal sealed class WindowsEventSplitReader : IDisposable {
 
     /// <summary>Threads that all queries of this process use together. The reads after that stay in one part.</summary>
     private const int MaximumThreads = 64;
+    private const int ErrorNotFound = 1168;
     private const int ThreadStackBytes = 256 * 1024;
     private static int _threads;
 
@@ -40,13 +41,13 @@ internal sealed class WindowsEventSplitReader : IDisposable {
     private int _parts;
     private int _partsToOpen;
     private bool _openFailed;
+    private bool _unavailable;
     private volatile bool _stopped;
     private long _current;
     private int _taken;
 
     private WindowsEventSplitReader(
         NativeEventQuery eventQuery,
-        WindowsEventNativeMethods.EventHandle query,
         WindowsEventNativeMethods.EventHandle bookmark,
         int parts,
         long maximumEvents,
@@ -55,11 +56,10 @@ internal sealed class WindowsEventSplitReader : IDisposable {
         _eventQuery = eventQuery;
         _bookmark = bookmark;
         _parts = parts;
-        _partsToOpen = parts - 1;
+        _partsToOpen = parts;
         _maximumEvents = maximumEvents;
         _cancellationToken = cancellationToken;
         _queries = new WindowsEventNativeMethods.EventHandle?[parts];
-        _queries[0] = query;
         _ready = new Chunk?[2 * parts];
         _cancellationRegistration = cancellationToken.Register(static state => ((WindowsEventSplitReader)state!).CancelReads(), this);
     }
@@ -83,13 +83,11 @@ internal sealed class WindowsEventSplitReader : IDisposable {
     }
 
     /// <summary>
-    /// Starts to read behind <paramref name="lastEvent"/>, the last event that <paramref name="query"/> returned. The query
-    /// stays with the caller, which uses it for nothing else until this instance is disposed. Returns null without having
-    /// touched the query when there are no threads for it.
+    /// Starts to read behind <paramref name="lastEvent"/>, the last event that the caller's own query returned. The caller
+    /// keeps that query where it is, in case <see cref="TryTake"/> can't be used. Returns null when there are no threads for it.
     /// </summary>
     internal static WindowsEventSplitReader? TryStart(
         NativeEventQuery eventQuery,
-        WindowsEventNativeMethods.EventHandle query,
         IntPtr lastEvent,
         int returned,
         CancellationToken cancellationToken) {
@@ -112,10 +110,9 @@ internal sealed class WindowsEventSplitReader : IDisposable {
         try {
             bookmark = WindowsEventNativeMethods.EvtCreateBookmark(null);
             if (!bookmark.IsInvalid && WindowsEventNativeMethods.EvtUpdateBookmark(bookmark, lastEvent)) {
-                reader = new WindowsEventSplitReader(eventQuery, query, bookmark, parts, remaining, cancellationToken);
+                reader = new WindowsEventSplitReader(eventQuery, bookmark, parts, remaining, cancellationToken);
                 bookmark = null;
-                // The first part uses the caller's query, so it starts last, when nothing can fail anymore.
-                for (int part = parts - 1; part >= 0; part--) {
+                for (int part = 0; part < parts; part++) {
                     reader.StartThread(part);
                     unstarted--;
                 }
@@ -132,28 +129,35 @@ internal sealed class WindowsEventSplitReader : IDisposable {
         return null;
     }
 
-    /// <summary>Copies the next events to the array and returns how many there are. None is the end.</summary>
-    internal int Take(IntPtr[] handles) {
+    /// <summary>
+    /// Copies the next events to the array and counts them. None is the end. Returns false, always before the first event,
+    /// when the parts can't read the log and the caller has to go on with its own query.
+    /// </summary>
+    internal bool TryTake(IntPtr[] handles, out int count) {
         lock (_sync) {
             while (true) {
                 _cancellationToken.ThrowIfCancellationRequested();
+                count = 0;
+                if (_unavailable) {
+                    return false;
+                }
                 Chunk? chunk = _ready[_current % _ready.Length];
                 if (chunk == null) {
                     Monitor.Wait(_sync);
                     continue;
                 }
-                int count = Math.Min(chunk.Count - _taken, handles.Length);
+                count = Math.Min(chunk.Count - _taken, handles.Length);
                 if (count > 0) {
                     Array.Copy(chunk.Handles, _taken, handles, 0, count);
                     Array.Clear(chunk.Handles, _taken, count);
                     _taken += count;
-                    return count;
+                    return true;
                 }
                 if (chunk.Failure != null) {
                     throw chunk.Failure;
                 }
                 if (chunk.IsLast) {
-                    return 0;
+                    return true;
                 }
                 _ready[_current % _ready.Length] = null;
                 _current++;
@@ -181,7 +185,7 @@ internal sealed class WindowsEventSplitReader : IDisposable {
     private void Read(int part) {
         long number = part;
         try {
-            if (part > 0 && !Open(part)) {
+            if (!Open(part)) {
                 return;
             }
             WindowsEventNativeMethods.EventHandle query = _queries[part]!;
@@ -194,7 +198,12 @@ internal sealed class WindowsEventSplitReader : IDisposable {
                 }
                 number += _parts;
                 if (_parts > 1 && !IsBehindLimit(number)) {
-                    SkipOtherParts(query);
+                    if (!SkipOtherParts(query)) {
+                        if (WaitForRoom(number)) {
+                            Publish(number, new Chunk(0) { IsLast = true });
+                        }
+                        return;
+                    }
                 }
             }
         } catch (Exception exception) {
@@ -205,7 +214,10 @@ internal sealed class WindowsEventSplitReader : IDisposable {
         }
     }
 
-    /// <summary>Opens the query of a part other than the first. When one part can't, the first one reads everything.</summary>
+    /// <summary>
+    /// Opens the query of a part. When a later part can't, the first one reads everything. When the first one can't, the
+    /// caller does.
+    /// </summary>
     private bool Open(int part) {
         bool opened = false;
         try {
@@ -224,19 +236,21 @@ internal sealed class WindowsEventSplitReader : IDisposable {
                 _bookmark,
                 0,
                 WindowsEventNativeMethods.SeekFlags.RelativeToBookmark | WindowsEventNativeMethods.SeekFlags.Strict);
-        } catch (Exception exception) when (exception is not OutOfMemoryException) {
-            // The first part reads the log alone, and reports the problem if it has it too.
+        } catch (Exception) {
+            // Whoever reads the log instead reports the problem if it has it too.
         } finally {
             lock (_sync) {
                 _partsToOpen--;
                 _openFailed |= !opened;
+                _unavailable |= !opened && part == 0;
                 if (_partsToOpen == 0 && _openFailed) {
                     _parts = 1;
                 }
                 Monitor.PulseAll(_sync);
             }
         }
-        return WaitForParts() && _parts > 1;
+        // The first part can start at once: its events come first however many parts there are.
+        return part == 0 ? opened : WaitForParts() && _parts > 1;
     }
 
     /// <summary>Waits until it is known whether every part could be opened. Returns false when reading stops.</summary>
@@ -245,7 +259,7 @@ internal sealed class WindowsEventSplitReader : IDisposable {
             while (_partsToOpen > 0 && !IsStopped) {
                 Monitor.Wait(_sync);
             }
-            return !IsStopped;
+            return !IsStopped && !_unavailable;
         }
     }
 
@@ -298,17 +312,22 @@ internal sealed class WindowsEventSplitReader : IDisposable {
         return chunk;
     }
 
-    private void SkipOtherParts(WindowsEventNativeMethods.EventHandle query) {
-        if (!WindowsEventNativeMethods.EvtSeek(
+    /// <summary>Skips the chunks of the other parts. Returns false when the log ends before the next own chunk.</summary>
+    private bool SkipOtherParts(WindowsEventNativeMethods.EventHandle query) {
+        // Without Strict, Windows may stay at the last event and return it again.
+        if (WindowsEventNativeMethods.EvtSeek(
                 query,
                 (long)(_parts - 1) * ChunkSize,
                 IntPtr.Zero,
                 0,
-                WindowsEventNativeMethods.SeekFlags.RelativeToCurrent)) {
-            throw new Win32Exception(
-                Marshal.GetLastWin32Error(),
-                $"Failed while reading Windows event source '{_eventQuery.DisplayName}'.");
+                WindowsEventNativeMethods.SeekFlags.RelativeToCurrent | WindowsEventNativeMethods.SeekFlags.Strict)) {
+            return true;
         }
+        int error = Marshal.GetLastWin32Error();
+        if (error == ErrorNotFound) {
+            return false;
+        }
+        throw new Win32Exception(error, $"Failed while reading Windows event source '{_eventQuery.DisplayName}'.");
     }
 
     private void Publish(long number, Chunk chunk) {
@@ -348,7 +367,7 @@ internal sealed class WindowsEventSplitReader : IDisposable {
         foreach (Chunk? chunk in _ready) {
             chunk?.Close();
         }
-        for (int part = 1; part < _queries.Length; part++) {
+        for (int part = 0; part < _queries.Length; part++) {
             _queries[part]?.Dispose();
         }
         _bookmark.Dispose();

@@ -56,13 +56,14 @@ public sealed class TestWindowsEventSplitReader {
         var handles = new IntPtr[First];
         Assert.Equal(First, WindowsEventHandleEnumerator.ReadNext(handle, query, handles, First, cancellation.Token));
         using WindowsEventSplitReader reader =
-            WindowsEventSplitReader.TryStart(query, handle, handles[First - 1], First, cancellation.Token)!;
+            WindowsEventSplitReader.TryStart(query, handles[First - 1], First, cancellation.Token)!;
         Close(handles, First);
-        Close(handles, reader.Take(handles));
+        Assert.True(reader.TryTake(handles, out int count));
+        Close(handles, count);
 
         cancellation.Cancel();
 
-        Assert.ThrowsAny<OperationCanceledException>(() => reader.Take(handles));
+        Assert.ThrowsAny<OperationCanceledException>(() => reader.TryTake(handles, out _));
     }
 
     [Theory]
@@ -87,13 +88,19 @@ public sealed class TestWindowsEventSplitReader {
                 handle, query, handles, Math.Min(First, skip - read), CancellationToken.None);
         }
         using WindowsEventSplitReader? reader =
-            WindowsEventSplitReader.TryStart(query, handle, handles[count - 1], skip, CancellationToken.None);
+            WindowsEventSplitReader.TryStart(query, handles[count - 1], skip, CancellationToken.None);
         Close(handles, count);
-        while (reader != null && (count = reader.Take(handles)) > 0) {
+        if (reader != null && !reader.TryTake(handles, out count)) {
+            // Only a log that ends here may refuse, so the query of the caller has nothing left either.
+            Assert.Equal(0, WindowsEventHandleEnumerator.ReadNext(handle, query, handles, First, CancellationToken.None));
+            return events;
+        }
+        while (reader != null && count > 0) {
             for (int index = 0; index < count; index++) {
                 events.Add(renderer.Render(handles[index]));
             }
             Close(handles, count);
+            Assert.True(reader.TryTake(handles, out count));
         }
         return events;
     }

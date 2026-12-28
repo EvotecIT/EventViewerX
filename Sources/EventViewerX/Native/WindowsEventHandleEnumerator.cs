@@ -98,7 +98,7 @@ internal sealed class WindowsEventHandleEnumerator : IDisposable {
             // The last event of the first batch marks where the parts begin, and its handle is still open here.
             _splitDecided = true;
             if (_returned == BatchSize && WindowsEventSplitReader.CanSplit(_eventQuery, _returned)) {
-                _split = WindowsEventSplitReader.TryStart(_eventQuery, _query, _handles[_index], _returned, _cancellationToken);
+                _split = WindowsEventSplitReader.TryStart(_eventQuery, _handles[_index], _returned, _cancellationToken);
             }
         }
 
@@ -112,8 +112,14 @@ internal sealed class WindowsEventHandleEnumerator : IDisposable {
         Array.Clear(_handles, 0, _handles.Length);
         _index = 0;
         _returned = 0;
-        _returned = _split?.Take(_handles) ??
-            ReadNext(_query, _eventQuery, _handles, _handles.Length, _cancellationToken);
+        if (_split != null) {
+            if (_split.TryTake(_handles, out _returned)) {
+                return _returned > 0;
+            }
+            _split.Dispose();
+            _split = null;
+        }
+        _returned = ReadNext(_query, _eventQuery, _handles, _handles.Length, _cancellationToken);
         return _returned > 0;
     }
 
