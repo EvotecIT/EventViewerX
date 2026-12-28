@@ -54,7 +54,7 @@
     <ProjectReference Include="..\EventViewerX.Storage\EventViewerX.Storage.csproj" />
     <ProjectReference Include="..\EventViewerX.Detection\EventViewerX.Detection.csproj" />
     <ProjectReference Include="..\EventViewerX.Evtx\EventViewerX.Evtx.csproj" />
-    <PackageReference Include="Mailozaurr" Version="3.1.6" />
+    <PackageReference Include="Mailozaurr" Version="4.0.0" />
   </ItemGroup>
   <!--
     Precompiled code more than doubles an assembly. Only packages that most commands load are worth it, so the

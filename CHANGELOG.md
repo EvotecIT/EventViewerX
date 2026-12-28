@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 5.0.0
 
 - Send events and detection findings to Splunk (HTTP Event Collector), Microsoft Sentinel (Logs Ingestion API) or a syslog server (RFC 5424 over TLS, TCP or UDP) with `Send-EVXEvent`, `evx forward`, `evx detect --to` or `EventForwarder`. `evx forward --follow` keeps sending new events, waits out an unavailable server without queueing on the computer, and continues after a restart. See [Docs/Forwarding.md](Docs/Forwarding.md).
 - The HTML report now leads with the problems it found, their impact, evidence, likely cause and next steps. Repeated events are one problem, and every event stays in a filterable table.
@@ -50,7 +50,7 @@
 - A computer that answers on port 135 but blocks the port of its event log service no longer holds up every other computer for about 42 seconds. It is now refused within about 3 seconds, and the error names the port and the firewall rules to enable. This applies to reading, exporting, clearing, subscriptions, log details and settings. `EventLogPortBlockedException` holds the computer and the port.
 - Add the `ProcessCreation` event type. `Test-EVXReadiness -Type ProcessCreation` checks the audit policy and whether command lines are recorded.
 - Sigma rules are now read with OfficeIMO.Yaml instead of YamlDotNet, and checked against the Sigma schemas without JsonSchema.Net. Rule IDs and source hashes stay the same. YAML nested deeper than 64 levels returns `EVXSIGMA001` instead of throwing.
-- Excel and CSV reports now use OfficeIMO 4.1.0, which no longer needs the Open XML SDK. `evx` now sends email with Mailozaurr 3.1.6.
+- Excel and CSV reports now use OfficeIMO 4.1.0, which no longer needs the Open XML SDK. `evx` now sends email with Mailozaurr 4.0.0.
 - Write many classic events through one connection: add `ClassicEventWriter` and pipeline input for classic `Write-EVXEvent` calls. In the write benchmark this is about seven times faster than one call per event.
 - Classic writes no longer fail at random with "Access is denied" while a log or source is being added or removed, for example right after `New-EVXLog`. Windows can refuse a single write to any log at that moment, so the write is repeated for a few milliseconds. A real missing permission is still reported.
 - Listing channel policies, log details or providers no longer fails, or reports an error, for a log or provider that is removed at that moment. One you name yourself still gives an error, and so does every other failure.
