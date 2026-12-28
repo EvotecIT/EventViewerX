@@ -37,7 +37,7 @@ public sealed class EventBrowser {
                 MaxLines = 1,
                 Flexible = main,
                 Width = index == 0 ? 19 : null,
-                MinWidth = main ? 20 : Math.Max(columns[index].Length, Math.Min(12, longest)),
+                MinWidth = main ? 20 : Math.Max(columns[index].Length, Math.Min(columns[index] == "Event" ? 22 : 12, longest)),
                 MaxWidth = main ? null : 28
             });
         }
