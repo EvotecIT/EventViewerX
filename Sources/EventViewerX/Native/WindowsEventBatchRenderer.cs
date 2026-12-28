@@ -61,7 +61,8 @@ internal sealed class WindowsEventBatchRenderer<TPart> : IDisposable {
             _chunks = chunks;
             _nextChunk = 0;
         }
-        while (TryReserveHelper()) {
+        int wanted = Math.Min(_concurrency, chunks) - 1;
+        for (int helper = 0; helper < wanted && TryReserveHelper(); helper++) {
             bool queued = false;
             try {
                 queued = WindowsEventRenderingThreads.TryQueue(Help);
