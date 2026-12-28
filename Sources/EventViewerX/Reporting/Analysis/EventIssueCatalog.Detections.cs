@@ -54,6 +54,12 @@ internal static partial class EventIssueCatalog {
     internal static IReadOnlyDictionary<EventReportRow, string[]> DetectionAccounts(IReadOnlyList<EventReportRow> findings) {
         var read = findings.Select(static row => (Row: row, Accounts: (Field(row, "Account") ?? string.Empty)
             .Split(new[] { ", " }, StringSplitOptions.RemoveEmptyEntries).Select(SplitAccount).ToArray())).ToArray();
+        // "corp.example.com" is CORP, unless another domain starts with the same label.
+        var ambiguous = new HashSet<string>(read.SelectMany(static item => item.Accounts).Select(static account => account.Domain).OfType<string>()
+            .Where(static domain => domain.IndexOf('.') >= 0).Distinct(StringComparer.Ordinal).GroupBy(static domain => domain.Split('.')[0], StringComparer.Ordinal)
+            .Where(static group => group.Count() > 1).Select(static group => group.Key), StringComparer.Ordinal);
+        read = read.Select(item => (item.Row, item.Accounts.Select(account => (account.Name,
+            account.Domain is { } domain && domain.IndexOf('.') >= 0 && !ambiguous.Contains(domain.Split('.')[0]) ? domain.Split('.')[0] : account.Domain)).ToArray())).ToArray();
         var shared = new HashSet<string>(read.SelectMany(static item => item.Accounts).Where(static account => account.Domain != null)
             .GroupBy(static account => account.Name, StringComparer.OrdinalIgnoreCase)
             .Where(static group => group.Select(static account => account.Domain).Distinct(StringComparer.OrdinalIgnoreCase).Count() > 1)
@@ -70,13 +76,13 @@ internal static partial class EventIssueCatalog {
             : at > 0 ? (account.Substring(0, at), Label(account.Substring(at + 1)))
             : (account, null);
 
-        static string? Label(string domain) => domain.Trim('.', '-', ' ') is { Length: > 0 } name ? name.Split('.')[0].ToUpperInvariant() : null;
+        static string? Label(string domain) => domain.Trim('.', '-', ' ') is { Length: > 0 } name ? name.ToUpperInvariant() : null;
     }
 
     /// <summary>The ATT&amp;CK technique numbers among a finding's tags, such as "T1110".</summary>
     internal static string[] DetectionTechniques(EventReportRow row) => (Field(row, nameof(EventDetectionFinding.Tags)) ?? string.Empty)
         .Split(new[] { ',', ' ' }, StringSplitOptions.RemoveEmptyEntries)
-        .Where(static tag => tag.Length >= 13 && tag.StartsWith("attack.t", StringComparison.OrdinalIgnoreCase) && char.IsDigit(tag[8]))
+        .Where(static tag => tag.Length >= 12 && tag.StartsWith("attack.t", StringComparison.OrdinalIgnoreCase) && char.IsDigit(tag[8]))
         .Select(static tag => tag.Substring(7).ToUpperInvariant()).Distinct(StringComparer.Ordinal).ToArray();
 
     /// <summary>"T1110 Brute Force"; the number alone for a technique without a known name.</summary>

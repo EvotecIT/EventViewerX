@@ -252,24 +252,34 @@ internal static class EventReportProjectionFactory {
 
     // Sign-in events are about the account that signs in. Everything else is about the account that did it.
     private static string? FindingAccount(EventObservation observation) {
-        string? account = IsSignIn(observation) ? ObservedField(observation, AffectedAccountFields)
-            : ObservedField(observation, ActorFields) ?? ObservedField(observation, AffectedAccountFields);
-        // A lockout names the calling computer where other events name the domain.
-        return observation.EventId == 4740 && account != null ? account.Substring(account.IndexOf('\\') + 1) : account;
+        string[] fields = IsSignIn(observation) ? AffectedAccountFields : ActorFields.Concat(AffectedAccountFields).ToArray();
+        string? field = fields.FirstOrDefault(name => ObservedField(observation, name) != null);
+        if (field == null) { return null; }
+        string account = ObservedField(observation, field)!;
+        if (account.IndexOf('\\') >= 0 || account.IndexOf('@') >= 0) { return account; }
+        // Windows records the domain in a field of its own. A lockout has the calling computer there, so its domain is that of the controller.
+        string? domain = field switch {
+            "TargetUserName" => ObservedField(observation, observation.EventId == 4740 ? "SubjectDomainName" : "TargetDomainName"),
+            "SubjectUserName" => ObservedField(observation, "SubjectDomainName"),
+            "AccountName" => ObservedField(observation, "AccountDomain"),
+            _ => null
+        };
+        return domain == null ? account : domain + "\\" + account;
     }
 
     private static string? FindingTarget(EventObservation observation) =>
         ObservedField(observation, IsSignIn(observation) ? new[] { "ServiceName" } : FindingTargetFields);
 
     private static string? FindingAddress(EventObservation observation) {
-        string? address = ObservedField(observation, AddressFields) ?? ObservedField(observation, WorkstationFields)?.TrimStart('\\');
-        return address?.StartsWith("::ffff:", StringComparison.OrdinalIgnoreCase) == true ? address.Substring(7) : address;
+        string? address = ObservedField(observation, AddressFields) ?? (ObservedField(observation, WorkstationFields)
+            ?? (observation.EventId == 4740 ? ObservedField(observation, "TargetDomainName") : null))?.TrimStart('\\');
+        return address == null ? null : EventActivityBuilder.CanonicalAddress(address);
     }
 
     private static bool IsSignIn(EventObservation observation) =>
         observation.EventId is 4624 or 4625 or 4740 or 4767 or 4768 or 4769 or 4771 or 4776;
 
-    private static string? ObservedField(EventObservation observation, string[] fields) {
+    private static string? ObservedField(EventObservation observation, params string[] fields) {
         foreach (string field in fields) {
             if (observation.Fields.TryGetValue(field, out object? value) &&
                 Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture)?.Trim() is { Length: > 0 } text && text.Trim('-', '\\', ' ').Length > 0) {

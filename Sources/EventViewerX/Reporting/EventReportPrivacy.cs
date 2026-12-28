@@ -56,6 +56,11 @@ public static class EventReportPrivacy {
                     values[item.Key] = Token(hmac!, item.Key, CopyScalar(item.Value, item.Key));
                 }
             }
+            // The timeline repeats findings and events; without this, a reader can't tell which one an entry is.
+            if (source.Type == "IncidentTimeline" && source.Values.TryGetValue(nameof(EventTimelineEntry.Kind), out object? kind) &&
+                Enum.TryParse(Convert.ToString(kind, System.Globalization.CultureInfo.InvariantCulture), out EventTimelineEntryKind known) && Enum.IsDefined(typeof(EventTimelineEntryKind), known)) {
+                values[nameof(EventTimelineEntry.Kind)] = known.ToString();
+            }
             return new EventReportRow {
                 TimeCreated = source.TimeCreated, ReceivedTimeUtc = source.ReceivedTimeUtc,
                 ProcessedTimeUtc = source.ProcessedTimeUtc, StoredTimeUtc = source.StoredTimeUtc,

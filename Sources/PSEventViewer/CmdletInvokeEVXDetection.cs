@@ -113,7 +113,13 @@ public sealed partial class CmdletInvokeEVXDetection : AsyncPSCmdlet {
         while (value is PSObject wrapper && wrapper.BaseObject != value) {
             value = wrapper.BaseObject;
         }
-        if (value is EventObject { ReadMode: EventReadMode.Metadata or EventReadMode.Message } && !_warnedAboutFields) {
+        EventReadMode? read = value switch {
+            EventObject raw => raw.ReadMode,
+            EventTypeRecord typed => typed.SourceEvent.ReadMode,
+            CustomEventRecord custom => custom.SourceEvent.ReadMode,
+            _ => null
+        };
+        if (read is EventReadMode.Metadata or EventReadMode.Message && !_warnedAboutFields) {
             _warnedAboutFields = true;
             WriteWarning("The events were read without their fields, so rules that look at fields can't match them. Add -ReadMode StructuredDataAndMessage to Get-EVXEvent.");
         }

@@ -24,6 +24,9 @@ public static partial class EventReportHtmlRenderer {
         internal string Key { get; }
         internal EventReportRow Source { get; }
         internal EventReportIssue Issue { get; }
+
+        /// <summary>The issue has the highest severity of its findings; a finding can have a lower one.</summary>
+        internal EventDetectionSeverity Severity => Enum.TryParse(EventIssueContext.Field(Source, nameof(EventDetectionFinding.Severity)), ignoreCase: true, out EventDetectionSeverity own) ? own : Issue.Severity;
         internal string Rule { get; }
         internal string[] Accounts { get; }
         internal string? Account => Accounts.Length == 0 ? null : string.Join(", ", Accounts);
@@ -66,7 +69,7 @@ public static partial class EventReportHtmlRenderer {
     /// <summary>Which rules matched, when, for whom and where from, then every finding.</summary>
     private static void RenderDetections(AppPage page, EventReportAnalysis analysis, FindingRow[] findings) {
         EventReportIssue[] rules = analysis.Problems.Where(IsDetection).ToArray();
-        int severe = findings.Count(static finding => finding.Issue.Severity >= EventDetectionSeverity.High);
+        int severe = findings.Count(static finding => finding.Severity >= EventDetectionSeverity.High);
         string[] accounts = findings.SelectMany(static finding => finding.Accounts).GroupBy(static name => name, StringComparer.OrdinalIgnoreCase)
             .OrderByDescending(static group => group.Count()).ThenBy(static group => group.Key, StringComparer.OrdinalIgnoreCase).Select(static group => group.Key).ToArray();
         page.Summary = Plural(findings.Length, "finding") + " from " + Plural(rules.Length, "rule") + ". Start with this one: " + rules[0].Title + ".";
@@ -205,7 +208,7 @@ public static partial class EventReportHtmlRenderer {
                 column.Wrap = true;
                 column.MaxLines = 2;
             });
-            columns.Column("severity", static row => ReportCell.Toned(Severity(row.Issue.Severity), SeverityTone(row.Issue.Severity)), static column => column.Label = "Severity");
+            columns.Column("severity", static row => ReportCell.Toned(Severity(row.Severity), SeverityTone(row.Severity)), static column => column.Label = "Severity");
             columns.Column("account", static row => row.Account, static column => column.Label = "Account");
             columns.Column("target", static row => Value(row, "Target"), static column => {
                 column.Label = "About";
@@ -257,6 +260,8 @@ public static partial class EventReportHtmlRenderer {
         });
     }
 
+    private static bool IsTimelineFinding(EventReportRow row) => EventIssueContext.Field(row, nameof(EventTimelineEntry.Kind)) == nameof(EventTimelineEntryKind.Finding);
+
     /// <summary>What the rules looked at, with the findings in between.</summary>
     private static void RenderIncidentTimeline(Content content, EventReportRow[] entries) {
         KeyValuePair<int, (EventReportRow Row, ILookup<string, string> Names)>[] rows = entries.OrderByDescending(RowTime)
@@ -266,11 +271,12 @@ public static partial class EventReportHtmlRenderer {
                 // An event can name the same account or computer with and without its domain.
                 string[] names = item.Value.Names[kind].ToArray();
                 return Text(string.Join(", ", names.Length < 2 ? names : names.Where(name => !names.Any(other => other.EndsWith("\\" + name, StringComparison.OrdinalIgnoreCase)
-                    || other.StartsWith(name + ".", StringComparison.OrdinalIgnoreCase)))));
+                    || kind == nameof(EventPivotKind.Host) && other.StartsWith(name + ".", StringComparison.OrdinalIgnoreCase)))));
             }
             columns.KeySelector = static item => RowKey(item.Key);
             columns.Column("time", static item => Utc(item.Value.Row.TimeCreated), static column => column.Label = "Time");
-            columns.Column("kind", static item => IsObservation(item.Value.Row) ? ReportCell.Toned("Event", Tone.Muted) : ReportCell.Toned("Finding", Tone.Warning), static column => column.Label = "Kind");
+            columns.Column("kind", static item => IsObservation(item.Value.Row) ? ReportCell.Toned("Event", Tone.Muted)
+                : IsTimelineFinding(item.Value.Row) ? ReportCell.Toned("Finding", Tone.Warning) : ReportCell.Toned(Unnamed, Tone.Muted), static column => column.Label = "Kind");
             columns.Column("what", static item => Text(TimelineTitle(item.Value.Row)), static column => {
                 column.Label = "What";
                 column.RowHeader = true;
@@ -313,7 +319,7 @@ public static partial class EventReportHtmlRenderer {
                 suggested.Default = true;
                 suggested.SortBy("time", SortDirection.Descending);
             });
-            if (entries.Any(static row => !IsObservation(row))) {
+            if (entries.Any(IsTimelineFinding)) {
                 view.SuggestedView("findings", "Findings only", static suggested => suggested.Filter("kind", FilterOperator.Equal, "Finding"));
             }
         });

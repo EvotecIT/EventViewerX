@@ -177,6 +177,10 @@ public static partial class EventReportHtmlRenderer {
         });
     }
 
+    /// <summary>The names that computers of different domains have in common.</summary>
+    private static HashSet<string> SharedShortNames(EventReportAnalysis analysis) => new(analysis.Computers.GroupBy(static item => ShortName(item.Computer), StringComparer.OrdinalIgnoreCase)
+        .Where(static group => group.Count() > 1).Select(static group => group.Key), StringComparer.OrdinalIgnoreCase);
+
     /// <summary>Problems and changes over the period. Routine events would hide them, so they are only counted.</summary>
     private static void RenderWhen(Content content, EventReportAnalysis analysis, EventReportIssue[] attention) {
         var problems = new HashSet<EventReportRow>(attention.SelectMany(static issue => issue.Rows));
@@ -223,8 +227,7 @@ public static partial class EventReportHtmlRenderer {
             .GroupBy(static row => row.SourceComputer.Trim(), StringComparer.OrdinalIgnoreCase)
             .ToDictionary(static group => group.Key, group => (group.Count(problems.Contains), group.Count(changes.Contains)), StringComparer.OrdinalIgnoreCase);
         // Short names fit a phone; the full name is only needed when two computers share the short one.
-        var shared = new HashSet<string>(analysis.Computers.GroupBy(static item => ShortName(item.Computer), StringComparer.OrdinalIgnoreCase)
-            .Where(static group => group.Count() > 1).Select(static group => group.Key), StringComparer.OrdinalIgnoreCase);
+        HashSet<string> shared = SharedShortNames(analysis);
         if (analysis.Computers.Count > MaximumComputers) {
             section.Text($"The {MaximumComputers} with the most {(problems.Count > 0 ? "problem events" : "events")}, of {Number(analysis.Computers.Count)}.", Quiet);
         }

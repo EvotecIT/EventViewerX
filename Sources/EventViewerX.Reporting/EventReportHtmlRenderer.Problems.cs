@@ -48,8 +48,9 @@ public static partial class EventReportHtmlRenderer {
                     }
                 }));
                 aside.Section("What they are about", section => RenderCounted(section, analysis.Problems, static issue => issue.Area, Tone.Neutral));
-                (EventReportIssue Issue, string Computer)[] places = analysis.Problems
-                    .SelectMany(static issue => issue.Computers.Select(computer => (issue, ShortName(computer.Computer)))).ToArray();
+                HashSet<string> shared = SharedShortNames(analysis);
+                (EventReportIssue Issue, string Computer)[] places = analysis.Problems.SelectMany(issue => issue.Computers
+                    .Select(computer => (issue, shared.Contains(ShortName(computer.Computer)) ? computer.Computer : ShortName(computer.Computer)))).ToArray();
                 if (places.Select(static place => place.Computer).Distinct(StringComparer.OrdinalIgnoreCase).Count() > 1) {
                     aside.Section("Computers with the most problems", section => RenderCounted(section, places, static place => place.Computer, Tone.Neutral));
                 }

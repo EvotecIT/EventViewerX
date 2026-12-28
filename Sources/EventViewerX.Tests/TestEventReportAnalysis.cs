@@ -467,11 +467,14 @@ public sealed class TestEventReportAnalysis {
         });
         report.Rows[0].Type = "DetectionFinding";
         report.Rows[1].Type = "IncidentTimeline";
+        report.Rows[1].Values = new Dictionary<string, object?> { ["Kind"] = "Finding", ["UserAffected"] = @"CORP\kit" };
 
-        EventReportAnalysis analysis = EventReportAnalyzer.Analyze(EventReportPrivacy.Apply(report));
+        EventReport reduced = EventReportPrivacy.Apply(report);
+        EventReportAnalysis analysis = EventReportAnalyzer.Analyze(reduced);
 
         Assert.Empty(analysis.Actions);
         Assert.Equal(0, analysis.Timeline.Sum(static bucket => bucket.Changes));
+        Assert.Equal(0, EventReportWording.EventCount(reduced));
     }
 
     [Fact]
@@ -507,6 +510,28 @@ public sealed class TestEventReportAnalysis {
     }
 
     [Fact]
+    public void Findings_AccountsOfDomainsWithTheSameFirstLabelStayApart() {
+        EventReport report = Report(new[] { "alex@corp.example.com", "alex@corp.example.org", @"CORP\robin" }.Select(static (account, index) =>
+            Row(Security, 4625, index, ("RuleId", "synthetic-rule"), ("Severity", "Medium"), ("Tags", "attack.t1110"), ("Account", account))));
+        foreach (EventReportRow row in report.Rows) {
+            row.Type = "DetectionFinding";
+        }
+
+        EventReportIssue issue = Assert.Single(EventReportAnalyzer.Analyze(report).Problems);
+
+        Assert.Equal(@"CORP.EXAMPLE.COM\alex (1), CORP.EXAMPLE.ORG\alex (1), robin (1)", Assert.Single(issue.Evidence, static fact => fact.Label == "Accounts").Value);
+        Assert.Equal("T1110 Brute Force", Assert.Single(issue.Evidence, static fact => fact.Label == "ATT&CK technique").Value);
+    }
+
+    [Theory]
+    [InlineData("2001:4860:4860:0:0:0:0:8888", "2001:4860:4860::8888")]
+    [InlineData("::ffff:10.0.0.5", "10.0.0.5")]
+    [InlineData("10.0.0.5", "10.0.0.5")]
+    [InlineData("PC01", "PC01")]
+    public void SignIns_OneAddressHasOneSpelling(string recorded, string expected) =>
+        Assert.Equal(expected, EventActivityBuilder.CanonicalAddress(recorded));
+
+    [Fact]
     public void Findings_NameTheAffectedAccountForSignInsAndTheActorForChanges() {
         EventReportRow[] rows = EventDetectionEngine.Evaluate(
                 EventDetectionCatalog.GetBuiltInFixtures().SelectMany(static fixture => fixture.Observations).ToArray(),
@@ -514,7 +539,7 @@ public sealed class TestEventReportAnalysis {
             .Select(static finding => EventReportProjectionFactory.Create(finding).Row).ToArray();
 
         Assert.All(rows.Where(static row => row.EventId == 4625), static row => Assert.Equal(@"EVOTEC\fixture-user", row.Values["Account"]));
-        Assert.All(rows.Where(static row => row.EventId == 4740), static row => Assert.Equal("fixture-user", row.Values["Account"]));
+        Assert.All(rows.Where(static row => row.EventId == 4740), static row => Assert.Equal(@"EVOTEC\fixture-user", row.Values["Account"]));
         Assert.All(rows.Where(static row => row.EventId == 4728), static row =>
             Assert.Equal((@"EVOTEC\fixture-admin", "Domain Admins"), (row.Values["Account"], row.Values["Target"])));
     }

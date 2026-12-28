@@ -201,7 +201,7 @@ public static partial class EventReportHtmlRenderer {
     private const int SeveralAccounts = 3;
 
     private static IGrouping<string, EventReportSignIn>[] WideSources(IEnumerable<EventReportSignIn> refused) => refused
-        .Where(static item => item.Origin != Unnamed && !item.IsComputer)
+        .Where(static item => item.Origin != Unnamed && item.Account != Unnamed && !item.IsComputer)
         .GroupBy(static item => item.Origin, StringComparer.OrdinalIgnoreCase)
         .Where(static group => Distinct(group, static item => item.Account) >= SeveralAccounts)
         .OrderByDescending(static group => IsPublicAddress(group.Key)).ThenByDescending(static group => group.Sum(static item => item.Count)).ToArray();

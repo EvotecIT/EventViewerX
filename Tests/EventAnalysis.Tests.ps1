@@ -3,10 +3,12 @@ Describe 'Event analysis PowerShell surface' {
         $file = Join-Path $PSScriptRoot 'Logs\NamedFilterExamples.evtx'
 
         $null = Get-EVXEvent -Path $file -MaxEvents 2 | Invoke-EVXDetection -WarningVariable without -WarningAction SilentlyContinue
+        $null = [EventViewerX.EventTypeRecord]::new((Get-EVXEvent -Path $file -MaxEvents 1)) | Invoke-EVXDetection -WarningVariable typed -WarningAction SilentlyContinue
         $null = Get-EVXEvent -Path $file -MaxEvents 2 -ReadMode StructuredDataAndMessage | Invoke-EVXDetection -WarningVariable with -WarningAction SilentlyContinue
 
         @($without) | Should -HaveCount 1
         "$without" | Should -BeLike '*-ReadMode StructuredDataAndMessage*'
+        @($typed) | Should -HaveCount 1
         @($with) | Should -HaveCount 0
     }
 

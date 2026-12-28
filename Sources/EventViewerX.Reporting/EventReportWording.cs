@@ -77,7 +77,8 @@ internal static class EventReportWording {
     internal static bool IsUnconfirmed(EventReportCoverage source) => source.Status == "Detection coverage failure";
 
     /// <summary>What the rules of a detection report need, as opposed to a computer and log that was queried.</summary>
-    internal static bool IsRuleNeed(EventReportCoverage source) => source.MachineName == "Detection" && !IsUnconfirmed(source);
+    internal static bool IsRuleNeed(EventReportCoverage source) => source.MachineName == "Detection"
+        && (source.Status.StartsWith("Observed ", StringComparison.Ordinal) || source.Status.StartsWith("Missing ", StringComparison.Ordinal));
 
     /// <summary>"2 of 5 sources couldn't be read".</summary>
     internal static string FailedText(EventReport report) => report.Coverage.Any(IsRuleNeed)
@@ -103,7 +104,7 @@ internal static class EventReportWording {
 
     /// <summary>An event on the timeline of a detection report, as opposed to a finding there.</summary>
     internal static bool IsObservation(EventReportRow row) => row.Type == "IncidentTimeline"
-        && EventIssueContext.Field(row, nameof(EventTimelineEntry.Kind)) != nameof(EventTimelineEntryKind.Finding);
+        && EventIssueContext.Field(row, nameof(EventTimelineEntry.Kind)) == nameof(EventTimelineEntryKind.Observation);
 
     internal static string Verdict(EventReport report, EventReportAnalysis analysis) {
         EventReportIssue[] attention = NeedAttention(analysis);

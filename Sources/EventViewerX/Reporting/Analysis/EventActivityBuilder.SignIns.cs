@@ -107,8 +107,12 @@ internal static partial class EventActivityBuilder {
         .ThenBy(static item => item.Target, StringComparer.OrdinalIgnoreCase).ToArray();
 
     private static string Address(string? address) => address == null ? "Not recorded"
-        : address.StartsWith("::ffff:", StringComparison.OrdinalIgnoreCase) ? address.Substring(7)
-        : address;
+        : CanonicalAddress(address);
+
+    /// <summary>One spelling for each address: IPv6 can write the same one in several ways, and also holds IPv4 addresses.</summary>
+    internal static string CanonicalAddress(string address) =>
+        address.IndexOf(':') < 0 || !System.Net.IPAddress.TryParse(address, out System.Net.IPAddress? parsed) ? address
+        : (parsed.IsIPv4MappedToIPv6 ? parsed.MapToIPv4() : parsed).ToString();
 
     private static string SignInMethod(EventReportRow row) => Field(row, "LogonType")?.ToLowerInvariant() switch {
         "2" or "interactive" => "At the computer",
