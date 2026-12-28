@@ -399,6 +399,30 @@ Repeated collection is safe. Original source provenance deduplicates direct
 and ForwardedEvents copies of the same event. Retention remains explicit
 through `evx store prune`; EventViewerX does not silently delete history.
 
+## Results in the console
+
+Events, typed records and detection findings appear as a summary with a table when you type a command in a local
+console. One event shows its whole message and every value. A long result is listed while it arrives, and its summary
+follows at the end.
+
+Only the display changes. Variables, the pipeline, files, remote sessions and scheduled tasks get the same objects and
+text as before.
+
+```powershell
+# Summary and table.
+Get-EVXEvent -Type ADUserLogonFailed -MachineName DC01 -MaxEvents 200
+
+# Every row, or every property, with the standard formatting.
+Get-EVXEvent -LogName System -MaxEvents 200 | Format-Table TimeCreated, Id, Message
+Get-EVXEvent -LogName System -MaxEvents 1 | Format-List *
+
+# Turn the views off for this session.
+$env:CONSOLEMONSTER_DEFAULT_VIEWS = '0'
+```
+
+`evx query`, `detect`, `measure`, `kerberos-impact` and `types` do the same in a terminal. They write JSON when the
+output goes to a file or another program, or with `--json`.
+
 ## Choose a read mode
 
 Select the least expensive mode that contains the fields the next step needs.

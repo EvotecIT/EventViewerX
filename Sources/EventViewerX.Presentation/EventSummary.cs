@@ -1,0 +1,95 @@
+using ConsoleMonster;
+using ConsoleMonster.Frames;
+using ConsoleMonster.Layout;
+using ConsoleMonster.Presenters;
+using ConsoleMonster.Widgets;
+
+namespace EventViewerX.Presentation;
+
+/// <summary>What many events have in common. Holds counts only, so it can follow a result of any length.</summary>
+public sealed class EventSummary {
+    private const int BreakdownFrom = 10;
+    private readonly EventActivity _activity = new();
+    private readonly EventValueCounts _computers = new();
+    private readonly EventValueCounts _identifiers = new();
+    private Dictionary<string, EventValueCounts>? _fields;
+    private EventViewColumns? _columns;
+    private string _title = "Events";
+    private bool _typed;
+    private long _failedAudits;
+    private long _errors;
+    private long _warnings;
+
+    /// <summary>How many events were counted.</summary>
+    public long Count { get; private set; }
+
+    /// <summary>Counts the events of one part of a result.</summary>
+    /// <param name="section">Report section whose rows are counted.</param>
+    public void Add(EventReportSection section) {
+        if (section == null) { throw new ArgumentNullException(nameof(section)); }
+        if (_columns == null) {
+            _typed = section.Kind != EventReportSectionKind.Generic;
+            _title = _typed ? section.DisplayName : "Events";
+            _columns = EventConsoleViews.ColumnsOf(section);
+            _fields = _columns.Breakdowns.ToDictionary(static column => column.Name, static _ => new EventValueCounts());
+        }
+        foreach (EventReportRow row in section.Rows) { Add(row); }
+    }
+
+    private void Add(EventReportRow row) {
+        Count++;
+        _activity.Add(row.TimeCreated);
+        _computers.Add(row.SourceComputer);
+        if (row.LevelValue is 1 or 2) { _errors++; } else if (row.LevelValue == 3) { _warnings++; } else if (row.AuditSucceeded == false) { _failedAudits++; }
+        if (!_typed) {
+            _identifiers.Add(row.EventId.ToString(System.Globalization.CultureInfo.InvariantCulture) + "  " + EventViewText.Provider(row.Provider));
+            return;
+        }
+        foreach (KeyValuePair<string, EventValueCounts> field in _fields!) {
+            if (row.Values.TryGetValue(field.Key, out object? value)) { field.Value.Add(EventViewText.Value(value)); }
+        }
+    }
+
+    /// <summary>Builds the summary, without the events themselves.</summary>
+    /// <returns>The frame.</returns>
+    public DashboardFrame Build() {
+        DashboardFrame frame = Ui.DashboardFrame(_title).Fact(DisplayText.Count(Count, "event"));
+        if (_computers.Distinct == 1) { frame.Fact(_computers.Top(1)[0].Key); }
+        if (_computers.Distinct > 1) { frame.Fact(DisplayText.Count(_computers.Distinct, "computer")); }
+        if (_activity.First is DateTime first && _activity.Last is DateTime last) {
+            frame.Fact(EventViewText.Period(first, last));
+        }
+        if (_errors > 0) { frame.State(HealthState.Failing, _errors, _errors == 1 ? "error" : "errors"); }
+        if (_warnings > 0) { frame.State(HealthState.Warning, _warnings, _warnings == 1 ? "warning" : "warnings"); }
+        if (_failedAudits > 0) { frame.State(HealthState.Failing, _failedAudits, _failedAudits == 1 ? "failed audit" : "failed audits"); }
+        if (Count >= BreakdownFrom) { AddBreakdowns(frame); }
+        return frame;
+    }
+
+    private void AddBreakdowns(DashboardFrame frame) {
+        double[] activity = _activity.Parts(48);
+        if (activity.Length > 1) {
+            frame.Section("Activity", content => content.Add(new Sparkline { ShowLatest = false }.Values(activity)), section => section.FullWidth = true);
+        }
+        if (!_typed) { Breakdown(frame, "Event", _identifiers); }
+        foreach (EventViewColumn column in _columns?.Breakdowns ?? Array.Empty<EventViewColumn>()) {
+            Breakdown(frame, column.Heading, _fields![column.Name]);
+        }
+        Breakdown(frame, "Computer", _computers);
+    }
+
+    /// <summary>One value for every event, or a different one for each, says nothing about what stands out.</summary>
+    private void Breakdown(DashboardFrame frame, string title, EventValueCounts counts) {
+        if (counts.Distinct < 2) { return; }
+        IReadOnlyList<KeyValuePair<string, long>> top = counts.Top(5);
+        if (top[0].Value < 2) { return; }
+        frame.Section(title, content => {
+            var distribution = new Distribution { BarWidth = 14 };
+            foreach (KeyValuePair<string, long> item in top) { distribution.Add(item.Key, item.Value); }
+            content.Add(distribution);
+            if (counts.Distinct > top.Count) {
+                content.Add(TextBlock.Plain("+" + DisplayText.Count(counts.Distinct - top.Count, "other", "others") + (counts.IsPartial ? " or more" : string.Empty), ConsoleMonster.Styling.ThemeToken.Muted));
+            }
+        });
+    }
+}

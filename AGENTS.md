@@ -12,6 +12,7 @@ investigations and reports. Ships with the `PSEventViewer` PowerShell module
   - `EventViewerX.Detection/`, `EventViewerX.Evtx/`, `EventViewerX.Storage/`,
     `EventViewerX.Reporting/`: add-on packages.
   - `PSEventViewer/`: binary cmdlets (`Cmdlet<Verb>EVX<Noun>.cs`).
+  - `EventViewerX.Presentation/`: console views shared by the module and the CLI. Not a package.
   - `EventViewerX.Cli/`: the CLI. `EventViewerX.SigmaAudit/`: Sigma rule audit tool.
   - Tests: `EventViewerX.Tests/` (Windows), `EventViewerX.Portability.Tests/`
     (cross-platform), `EventViewerX.AotSmoke/`.

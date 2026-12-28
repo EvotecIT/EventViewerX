@@ -1,0 +1,73 @@
+﻿Describe 'console views' {
+    BeforeAll {
+        $script:Shell = (Get-Process -Id $PID).Path
+        $script:Manifest = (Resolve-Path (Join-Path $PSScriptRoot '..\PSEventViewer.psd1')).Path
+        $script:LogPath = (Resolve-Path (Join-Path $PSScriptRoot 'Logs\NamedFilterExamples.evtx')).Path
+        $script:Library = Split-Path (Get-Command Get-EVXEvent).ImplementingType.Assembly.Location
+    }
+
+    It 'shows a table at the prompt and standard formatting in a pipeline' {
+        # Views appear only for commands typed in a real console, so the test types them in one.
+        if (-not ('ConsoleMonster.Sessions.SessionRecorder' -as [type])) {
+            Add-Type -Path (Join-Path $script:Library 'ConsoleMonster.dll')
+        }
+        $Startup = Join-Path $TestDrive 'startup.ps1'
+        Set-Content -LiteralPath $Startup -Value @"
+Import-Module '$script:Manifest' 3>`$null
+Remove-Module PSReadLine -ErrorAction SilentlyContinue
+`$global:Step = 0
+function global:prompt { "STEP `$((++`$global:Step))>" }
+Clear-Host
+"@
+        $Options = [ConsoleMonster.Sessions.SessionRecordingOptions]::new()
+        $Options.RecordingPath = Join-Path $TestDrive 'console.cast'
+        $Options.Shell = $script:Shell
+        $Options.Width = 140
+        $Options.Height = 50
+        $Options.SessionTimeout = [timespan]::FromMinutes(3)
+        $Options.RespondToCursorQueries = $true
+        foreach ($Argument in '-NoLogo', '-NoProfile', '-NoExit', '-ExecutionPolicy', 'Bypass', '-File', $Startup) {
+            $Options.Arguments.Add($Argument)
+        }
+        # Build servers set these, and the views stay off when they are present.
+        foreach ($Name in 'CI', 'TF_BUILD', 'GITHUB_ACTIONS', 'GITLAB_CI', 'CODEX_CI', 'TERM_PROGRAM', 'CONSOLEMONSTER_DEFAULT_VIEWS') {
+            $Options.Environment[$Name] = $null
+        }
+        $Commands = @(
+            "Get-EVXEvent -Path '$script:LogPath' -MaxEvents 3"
+            "Get-EVXEvent -Path '$script:LogPath' -MaxEvents 3 | Format-List RecordId"
+            'exit'
+        )
+        $Session = [ConsoleMonster.Sessions.SessionRecorder]::Start($Options, $null)
+        try {
+            for ($Index = 0; $Index -lt $Commands.Count; $Index++) {
+                $Session.WaitForOutput("STEP $($Index + 1)>", [timespan]::FromMinutes(1))
+                $Session.SendInputAfter([timespan]::FromMilliseconds(200), "$($Commands[$Index])`r")
+            }
+            $Deadline = [datetime]::UtcNow.AddSeconds(30)
+            while (-not $Session.HasExited -and [datetime]::UtcNow -lt $Deadline) { Start-Sleep -Milliseconds 100 }
+        } finally {
+            $Session.Dispose()
+        }
+        $Text = [ConsoleMonster.Sessions.SessionRecording]::Read($Options.RecordingPath).ToText()
+        $Parts = $Text -split 'STEP \d>'
+
+        $Parts[1] | Should -Match 'Events · 3 events · DESKTOP-ACME7KP'
+        $Parts[1] | Should -Match '2020-05-31 .+ 7040 +Service Control Manager'
+        $Parts[1] | Should -Not -Match 'MessageRenderStatus'
+        $Parts[2] | Should -Match 'RecordId : 4108'
+    }
+
+    It 'keeps the standard formatting when the output is redirected' {
+        $Script = @"
+`$env:CONSOLEMONSTER_DEFAULT_VIEWS = `$null
+Import-Module '$script:Manifest' -ErrorAction Stop 3>`$null
+Get-EVXEvent -Path '$script:LogPath' -MaxEvents 1
+"@
+        $Encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($Script))
+        $Output = & $script:Shell -NoProfile -NonInteractive -ExecutionPolicy Bypass -OutputFormat Text -EncodedCommand $Encoded | Out-String
+        $Output = $Output -replace "$([char] 27)\[[\d;]*m"
+
+        $Output | Should -Match '(?m)^RecordId\s+: 4108'
+    }
+}

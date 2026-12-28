@@ -1,4 +1,5 @@
 using System.Globalization;
+using EventViewerX.Presentation;
 using EventViewerX.Reporting;
 using EventViewerX.Storage;
 
@@ -66,7 +67,10 @@ internal static partial class Program {
             Console.WriteLine(EventReportCsvRenderer.Save(aggregationReport, csv));
             written = true;
         }
-        return written ? 0 : WriteJson(result);
+        if (written) {
+            return 0;
+        }
+        return ShowsViews(options) ? WriteView(EventConsoleViews.Measures(result, AllAsJson)) : WriteJson(result);
     }
 
     private static Task<EventReport> QueryGroupPolicyReportAsync(

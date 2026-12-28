@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using EventViewerX.Presentation;
 using EventViewerX.Providers;
 using EventViewerX.Evtx;
 using EventViewerX.Reporting;
@@ -475,6 +476,10 @@ internal static partial class Program {
         IEnumerable<EventTypeDefinition> definitions = selected.Length == 0
             ? EventTypeCatalog.GetDefinitions()
             : selected.Select(EventTypeCatalog.GetDefinition);
+        // One type is asked for because of its fields, which only the JSON lists.
+        if (ShowsViews(options) && selected.Length == 0) {
+            return WriteView(EventConsoleViews.Types(definitions.ToArray()));
+        }
         foreach (EventTypeDefinition definition in definitions) {
             EventPredicateBuilder builder = EventPredicateBuilder.ForType(definition.Type);
             Console.WriteLine(JsonSerializer.Serialize(new {
@@ -512,6 +517,10 @@ internal static partial class Program {
 
     private static int WriteRows(EventReport report, CliArguments options, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
+        if (ShowsViews(options)) {
+            WriteReportView(report);
+            return CompleteQuery(EventReportSummary.Create(report), options, cancellationToken);
+        }
         var sectionsByRow = new Dictionary<EventReportRow, EventReportSection>();
         foreach (EventReportSection section in report.Sections) {
             foreach (EventReportRow row in section.Rows) {
@@ -572,7 +581,7 @@ internal static partial class Program {
                     "preset", "type", "definition", "definition-name", "log", "path", "event-id", "record-id",
                     "machine", "collector", "source", "provider", "start", "end", "since", "max",
                     "max-candidates", "concurrency", "oldest", "read-mode", "remote-message-text", "portable-evtx", "portable-evtx-executable", "resolve-dns", "title", "where", "explain",
-                    "store", "write-store", "checkpoint", "context-store", "context-authorization", "stream", "summary-file", "require-complete",
+                    "store", "write-store", "checkpoint", "context-store", "context-authorization", "stream", "json", "summary-file", "require-complete",
                     "duplicates", "occurrence-window", "maximum-occurrence-observations", "maximum-occurrence-groups");
                 break;
             case "report":
@@ -593,7 +602,7 @@ internal static partial class Program {
                     "max-candidates", "concurrency", "oldest", "read-mode", "remote-message-text", "portable-evtx", "portable-evtx-executable", "resolve-dns", "title", "where", "store", "explain",
                     "group-by", "bucket", "timezone", "measure", "top", "top-scope", "ranking-measure",
                     "window-start", "window-end", "maximum-groups", "maximum-distinct", "maximum-state-bytes",
-                    "html", "excel", "csv", "context-store", "context-authorization",
+                    "html", "excel", "csv", "json", "context-store", "context-authorization",
                     "duplicates", "occurrence-window", "maximum-occurrence-observations", "maximum-occurrence-groups");
                 break;
             case "watch":
@@ -612,7 +621,7 @@ internal static partial class Program {
                     "test-fixtures", "pack-coverage",
                     "maximum-observations", "maximum-groups", "maximum-state-observations", "maximum-state-bytes",
                     "write-findings-store", "jsonl", "report-html", "report-csv", "report-excel", "report-kind", "title",
-                    "store", "coverage", "trace-jsonl"
+                    "store", "coverage", "trace-jsonl", "json"
                 }.Concat(ForwardTargetOptions.Names).ToArray());
                 break;
             case "forward":
@@ -624,7 +633,7 @@ internal static partial class Program {
                 break;
             case "kerberos-impact":
                 options.ValidateAllowed("store", "start", "end", "since", "max",
-                    "maximum-groups", "maximum-evidence-per-group");
+                    "maximum-groups", "maximum-evidence-per-group", "json");
                 break;
             case "collector" when options.Subcommand == "create":
                 options.ValidateAllowed(
@@ -673,7 +682,7 @@ internal static partial class Program {
                 options.ValidateAllowed("path", "max-bytes");
                 break;
             case "types":
-                options.ValidateAllowed("type", "definition");
+                options.ValidateAllowed("type", "definition", "json");
                 break;
             case "schemas":
                 options.ValidateAllowed();
@@ -692,7 +701,8 @@ internal static partial class Program {
     private static int Help() {
         Console.WriteLine($"EventViewerX {GetVersion()}\n\n" +
             "  evx --version\n" +
-            "  evx types [--type TYPE[,TYPE] | --definition FILE]\n" +
+            "  In a terminal, types, query, measure, detect and kerberos-impact show a readable view. Add --json, or send the output to a file or program, to get JSON.\n\n" +
+            "  evx types [--type TYPE[,TYPE] | --definition FILE] [--json]\n" +
             "  evx schemas\n" +
             "  evx diagnostics code --value NUMBER [--kind Unknown|Win32|HResult|WindowsInstaller|ProcessExit]\n" +
             "  evx diagnostics read --path FILE [--checkpoint FILE.json] [--utc-offset-minutes N] [--live] [--max-records N]\n" +

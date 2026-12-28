@@ -1,3 +1,4 @@
+using EventViewerX.Presentation;
 using EventViewerX.Storage;
 
 namespace EventViewerX.Cli;
@@ -15,6 +16,7 @@ internal static partial class Program {
                 accumulator.Add(row);
                 return Task.CompletedTask;
             }).ConfigureAwait(false);
-        return WriteJson(accumulator.Complete(read.IsComplete, read.CompletenessDiagnostic));
+        KerberosRc4ImpactReport report = accumulator.Complete(read.IsComplete, read.CompletenessDiagnostic);
+        return ShowsViews(options) ? WriteView(EventConsoleViews.KerberosImpact(report, AllAsJson)) : WriteJson(report);
     }
 }
