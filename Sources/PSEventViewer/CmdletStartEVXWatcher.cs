@@ -69,6 +69,7 @@ namespace PSEventViewer {
 
         /// <summary>Custom EventViewerX definition instance or JSON file path.</summary>
         [Parameter(Mandatory = true, Position = 1, ParameterSetName = "Definition")]
+        [FileSystemPath(ExistingFileOnly = true)]
         public object? Definition { get; set; }
 
         /// <summary>Windows Event Collector computer whose ForwardedEvents channel should be monitored.</summary>

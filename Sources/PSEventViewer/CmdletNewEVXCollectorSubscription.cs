@@ -68,6 +68,7 @@ public sealed class CmdletNewEVXCollectorSubscription : PSCmdlet {
 
     /// <summary>Custom typed definition or JSON definition path.</summary>
     [Parameter(Mandatory = true, Position = 2, ParameterSetName = "Definition")]
+    [FileSystemPath(ExistingFileOnly = true)]
     public object? Definition { get; set; }
 
     /// <summary>Reusable typed event filter.</summary>

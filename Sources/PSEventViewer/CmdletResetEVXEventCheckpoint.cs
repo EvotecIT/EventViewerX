@@ -24,6 +24,7 @@ public sealed class CmdletResetEVXEventCheckpoint : AsyncPSCmdlet {
     [Parameter(Mandatory = true, Position = 0)]
     [Alias("RecordIdFile")]
     [ValidateNotNullOrEmpty]
+    [FileSystemPath]
     public string Path { get; set; } = string.Empty;
 
     /// <summary>Optional checkpoint key. The exact key and its existing per-source derived keys start new generations. When omitted, every existing key starts a new generation.</summary>

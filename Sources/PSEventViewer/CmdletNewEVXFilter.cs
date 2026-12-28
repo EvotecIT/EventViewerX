@@ -41,11 +41,13 @@ public sealed class CmdletNewEVXFilter : PSCmdlet {
 
     /// <summary>Custom EventDefinition instance or JSON file whose typed fields should be exposed.</summary>
     [Parameter(Mandatory = true, ParameterSetName = "Definition")]
+    [FileSystemPath(ExistingFileOnly = true)]
     public object? Definition { get; set; }
 
     /// <summary>Optional restricted typed predicate expression stored in the returned reusable filter.</summary>
     [Parameter(ParameterSetName = "Type")]
     [Parameter(ParameterSetName = "Definition")]
+    [FileSystemPath(ExistingFileOnly = true)]
     public object? Where { get; set; }
 
     /// <summary>Returns the native and managed execution plan for Where instead of the reusable filter.</summary>
@@ -160,6 +162,7 @@ public sealed class CmdletNewEVXFilter : PSCmdlet {
     /// <summary>Offline event-log files used to produce QueryList XML.</summary>
     [Parameter(Mandatory = true, Position = 0, ParameterSetName = "FileXml")]
     [Alias("PSPath")]
+    [FileSystemPath]
     public string[] Path { get; set; } = Array.Empty<string>();
 
     /// <inheritdoc />

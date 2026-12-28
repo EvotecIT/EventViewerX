@@ -161,10 +161,10 @@ public sealed partial class CmdletGetEVXEvent {
                 $"Parameter '{parameterName}' requires at least one non-empty value.");
         }
         foreach (string value in requestedPaths) {
-            string pathValue = value.Trim().Trim('"', '\'');
+            string pathValue = FileSystemPathAttribute.Resolve(SessionState, value.Trim().Trim('"', '\''));
             string wildcardCandidate =
                 FileSystemPathIdentity.GetWildcardCandidate(pathValue);
-            if (!WildcardPattern.ContainsWildcardCharacters(wildcardCandidate)) {
+            if (!WildcardPattern.ContainsWildcardCharacters(wildcardCandidate) || File.Exists(pathValue)) {
                 paths.Add(FileSystemPathIdentity.GetFullPath(
                     pathValue));
                 continue;

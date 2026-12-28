@@ -36,6 +36,7 @@ public sealed class CmdletMeasureEVXEvent : AsyncPSCmdlet {
 
     /// <summary>SQLite EventStore path.</summary>
     [Parameter(Mandatory = true, ParameterSetName = "Store")]
+    [FileSystemPath]
     public string? FromStore { get; set; }
 
     /// <summary>Stored built-in event types to include.</summary>

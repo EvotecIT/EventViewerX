@@ -89,6 +89,7 @@ public sealed class CmdletExportEVXEvent : PSCmdlet {
     /// Destination path. The parent directory must already exist.
     /// </summary>
     [Parameter(Mandatory = true, Position = 1)]
+    [FileSystemPath]
     public string OutputPath { get; set; } = null!;
 
     /// <summary>

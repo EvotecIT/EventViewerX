@@ -24,6 +24,7 @@ public sealed class CmdletUpdateEVXLogArchive : AsyncPSCmdlet {
         ValueFromPipeline = true,
         ValueFromPipelineByPropertyName = true)]
     [Alias("FullName")]
+    [FileSystemPath]
     public string[] Path { get; set; } =
         Array.Empty<string>();
 
