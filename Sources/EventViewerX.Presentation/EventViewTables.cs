@@ -16,7 +16,9 @@ public static partial class EventConsoleViews {
         if (result == null) { throw new ArgumentNullException(nameof(result)); }
         DashboardFrame frame = Ui.DashboardFrame("Measures").Fact(Count(result.InputRows, "event"));
         if (!result.IsComplete) { frame.State(HealthState.Warning, 1, "incomplete"); }
-        string empty = result.InputRows == 0 ? "No events found." : "The rows were left out because the result is too large.";
+        string empty = result.InputRows == 0 ? "No events found."
+            : result.AggregationComplete ? "No event has a value to group by."
+            : "The rows were left out because the result is too large.";
         if (result.Rows.Count == 0) { return Notes(frame.Section("Result", content => content.Add(TextBlock.Plain(empty, ThemeToken.Muted))), new[] { result.Diagnostic }); }
 
         string[] groups = result.Rows[0].Group.Keys.ToArray();
