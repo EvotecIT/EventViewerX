@@ -306,7 +306,17 @@ internal static class WindowsEventNativeMethods {
     internal static extern bool EvtSeek(
         EventHandle resultSet,
         long position,
-        EventHandle? bookmark,
+        EventHandle bookmark,
+        int timeout,
+        SeekFlags flags);
+
+    /// <summary>Seeks without a bookmark, which has to be zero then.</summary>
+    [DllImport("wevtapi.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static extern bool EvtSeek(
+        EventHandle resultSet,
+        long position,
+        IntPtr bookmark,
         int timeout,
         SeekFlags flags);
 

@@ -14,6 +14,8 @@ internal sealed class WindowsEventHandleEnumerator : IDisposable {
     private readonly CancellationTokenRegistration _cancellationRegistration;
     private int _index;
     private int _returned;
+    private WindowsEventSplitReader? _split;
+    private bool _splitDecided;
     private bool _disposed;
 
     internal WindowsEventHandleEnumerator(
@@ -92,6 +94,14 @@ internal sealed class WindowsEventHandleEnumerator : IDisposable {
             return false;
         }
 
+        if (!_splitDecided && _index == _returned - 1) {
+            // The last event of the first batch marks where the parts begin, and its handle is still open here.
+            _splitDecided = true;
+            if (_returned == BatchSize && WindowsEventSplitReader.CanSplit(_eventQuery, _returned)) {
+                _split = WindowsEventSplitReader.TryStart(_eventQuery, _query, _handles[_index], _returned, _cancellationToken);
+            }
+        }
+
         Current = _handles[_index];
         _handles[_index] = IntPtr.Zero;
         _index++;
@@ -102,33 +112,46 @@ internal sealed class WindowsEventHandleEnumerator : IDisposable {
         Array.Clear(_handles, 0, _handles.Length);
         _index = 0;
         _returned = 0;
+        _returned = _split?.Take(_handles) ??
+            ReadNext(_query, _eventQuery, _handles, _handles.Length, _cancellationToken);
+        return _returned > 0;
+    }
+
+    /// <summary>Asks Windows for the next events of a query and returns how many it got. None is the end.</summary>
+    internal static int ReadNext(
+        WindowsEventNativeMethods.EventHandle query,
+        NativeEventQuery eventQuery,
+        IntPtr[] handles,
+        int count,
+        CancellationToken cancellationToken) {
+
         if (WindowsEventNativeMethods.EvtNext(
-                _query,
-                _handles.Length,
-                _handles,
-                _eventQuery.NextTimeoutMilliseconds > 0
-                    ? _eventQuery.NextTimeoutMilliseconds
+                query,
+                count,
+                handles,
+                eventQuery.NextTimeoutMilliseconds > 0
+                    ? eventQuery.NextTimeoutMilliseconds
                     : -1,
                 0,
-                out _returned)) {
-            return _returned > 0;
+                out int returned)) {
+            return returned;
         }
 
         int error = Marshal.GetLastWin32Error();
         if (error == WindowsEventNativeMethods.ErrorCancelled &&
-            _cancellationToken.IsCancellationRequested) {
-            throw new OperationCanceledException(_cancellationToken);
+            cancellationToken.IsCancellationRequested) {
+            throw new OperationCanceledException(cancellationToken);
         }
         if (error == WindowsEventNativeMethods.ErrorNoMoreItems) {
-            return false;
+            return 0;
         }
         if (error == WindowsEventNativeMethods.ErrorTimeout) {
             throw new TimeoutException(
-                $"Timed out while reading Windows event source '{_eventQuery.DisplayName}'.");
+                $"Timed out while reading Windows event source '{eventQuery.DisplayName}'.");
         }
         throw new Win32Exception(
             error,
-            $"Failed while reading Windows event source '{_eventQuery.DisplayName}'.");
+            $"Failed while reading Windows event source '{eventQuery.DisplayName}'.");
     }
 
     private void SeekToBookmark() {
@@ -183,6 +206,8 @@ internal sealed class WindowsEventHandleEnumerator : IDisposable {
 
         _disposed = true;
         _cancellationRegistration.Dispose();
+        // Its threads read from the query below.
+        _split?.Dispose();
         CloseCurrent();
         for (int index = _index; index < _returned; index++) {
             if (_handles[index] != IntPtr.Zero) {

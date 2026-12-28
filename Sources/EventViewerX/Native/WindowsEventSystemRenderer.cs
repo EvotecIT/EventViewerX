@@ -1,12 +1,12 @@
 using System;
 using System.ComponentModel;
 using System.Runtime.InteropServices;
-using System.Security.Principal;
 
 namespace EventViewerX.Native;
 
 internal sealed class WindowsEventSystemRenderer : IDisposable {
     private readonly NativeEventBuffer _buffer;
+    private readonly WindowsEventRepeatedValues _repeated = new();
     private readonly WindowsEventNativeMethods.EventHandle _renderContext;
 
     internal WindowsEventSystemRenderer() {
@@ -87,7 +87,7 @@ internal sealed class WindowsEventSystemRenderer : IDisposable {
         WindowsEventNativeMethods.EventVariant version = variants[17];
 
         return new NativeEventMetadata(
-            ReadString(providerName),
+            _repeated.GetText(ReadPointer(providerName)),
             ReadGuid(providerId),
             eventId.ScalarType == WindowsEventNativeMethods.VariantType.Null ? 0 : eventId.UInt16Value,
             ReadUInt16(qualifiers),
@@ -101,16 +101,14 @@ internal sealed class WindowsEventSystemRenderer : IDisposable {
             ReadGuid(relatedActivityId),
             ReadUInt32AsInt32(processId),
             ReadUInt32AsInt32(threadId),
-            ReadString(channel),
-            ReadString(computer),
-            ReadSid(userId),
+            _repeated.GetText(ReadPointer(channel)),
+            _repeated.GetText(ReadPointer(computer)),
+            _repeated.GetSid(ReadPointer(userId)),
             ReadByte(version));
     }
 
-    private static string ReadString(WindowsEventNativeMethods.EventVariant value) {
-        return value.ScalarType == WindowsEventNativeMethods.VariantType.Null || value.PointerValue == IntPtr.Zero
-            ? string.Empty
-            : Marshal.PtrToStringUni(value.PointerValue) ?? string.Empty;
+    private static IntPtr ReadPointer(WindowsEventNativeMethods.EventVariant value) {
+        return value.ScalarType == WindowsEventNativeMethods.VariantType.Null ? IntPtr.Zero : value.PointerValue;
     }
 
     private static byte? ReadByte(WindowsEventNativeMethods.EventVariant value) {
@@ -151,12 +149,6 @@ internal sealed class WindowsEventSystemRenderer : IDisposable {
         return value.ScalarType == WindowsEventNativeMethods.VariantType.Null || value.PointerValue == IntPtr.Zero
             ? null
             : *(Guid*)value.PointerValue;
-    }
-
-    private static SecurityIdentifier? ReadSid(WindowsEventNativeMethods.EventVariant value) {
-        return value.ScalarType == WindowsEventNativeMethods.VariantType.Null || value.PointerValue == IntPtr.Zero
-            ? null
-            : new SecurityIdentifier(value.PointerValue);
     }
 
     public void Dispose() {
