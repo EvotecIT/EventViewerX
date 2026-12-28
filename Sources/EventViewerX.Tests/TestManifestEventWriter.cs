@@ -382,6 +382,7 @@ public sealed class TestManifestEventWriter {
 
     [Theory]
     [InlineData("win:Float", 1e300)]
+    [InlineData("win:Float", "1e500")]
     [InlineData("win:HexInt32", 4294967296L)]
     public void RejectsNumbersThatDoNotFit(string inputType, object value) {
         Assert.Throws<OverflowException>(() =>

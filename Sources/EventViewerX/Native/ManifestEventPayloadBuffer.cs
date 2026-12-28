@@ -773,10 +773,13 @@ internal sealed class ManifestEventPayloadBuffer : IDisposable {
         float number = Convert.ToSingle(
             required,
             CultureInfo.InvariantCulture);
-        if (float.IsInfinity(number) &&
-            !double.IsInfinity(Convert.ToDouble(
+        // Text such as "1e500" converts to infinity too, so only text without digits can mean it.
+        bool infinite = required is string text
+            ? !text.Any(char.IsDigit)
+            : double.IsInfinity(Convert.ToDouble(
                 required,
-                CultureInfo.InvariantCulture))) {
+                CultureInfo.InvariantCulture));
+        if (float.IsInfinity(number) && !infinite) {
             throw new OverflowException(
                 $"Manifest payload field '{field.Name}' is too large for a 32-bit floating-point number.");
         }
