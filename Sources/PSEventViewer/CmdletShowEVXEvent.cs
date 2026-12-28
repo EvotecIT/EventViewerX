@@ -50,7 +50,7 @@ public sealed class CmdletShowEVXEvent : AsyncPSCmdlet {
     /// <summary>Custom JSON definition path or an EventDefinition instance.</summary>
     [Parameter(Mandatory = true, Position = 0, ParameterSetName = "Definition")]
     [Parameter(ParameterSetName = "Store")]
-    [FileSystemPath(ExistingFileOnly = true)]
+    [FileSystemPath(ExistingFileOnly = true, AcceptsNames = true)]
     public object? Definition { get; set; }
 
     /// <summary>Reusable typed EventPredicate, restricted ScriptBlock, predicate JSON, or predicate JSON file.</summary>

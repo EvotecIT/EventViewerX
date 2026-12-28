@@ -13,6 +13,7 @@ public sealed class EventBrowser {
     private readonly string _title;
     private readonly Grid _rows;
     private readonly Func<object, IWidget> _details;
+    private readonly List<string> _shared = new();
 
     /// <summary>A column that says the same in every row moves to the title, which leaves its width to the others.</summary>
     private EventBrowser(string title, Func<object, IWidget> details, string[] columns, IReadOnlyList<(object Item, string[] Values)> rows) {
@@ -25,6 +26,7 @@ public sealed class EventBrowser {
                 shown.Add(index);
             } else if (different.Length == 1 && different[0].Length > 0) {
                 title += " · " + different[0];
+                _shared.Add(different[0]);
             }
         }
         _title = title;
@@ -98,6 +100,7 @@ public sealed class EventBrowser {
         private readonly EventBrowser _browser;
         private readonly DataGrid _grid;
         private bool _onlyDetails;
+        private string _filter = string.Empty;
         private int _detailTop;
         private int _detailRows;
         private object? _shown;
@@ -109,6 +112,13 @@ public sealed class EventBrowser {
         }
 
         public IReadOnlyList<IWidget> Children => new IWidget[] { _grid };
+
+        /// <summary>Every row has the values that moved to the title, so words found there don't narrow the list.</summary>
+        private void Filter(string text) {
+            _filter = text;
+            _grid.Filter = string.Join(" ", text.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries)
+                .Where(word => !_browser._shared.Any(value => value.IndexOf(word, StringComparison.OrdinalIgnoreCase) >= 0)));
+        }
 
         internal bool Handle(InputEvent input) {
             if (_onlyDetails && (input.Is(ConsoleKey.Escape) || input.Is(ConsoleKey.Enter))) {
@@ -127,16 +137,16 @@ public sealed class EventBrowser {
                 _detailTop = Math.Max(0, _detailTop - (input.Key == ConsoleKey.PageUp ? 10 : 1));
                 return true;
             }
-            if (input.Is(ConsoleKey.Escape) && _grid.Filter.Length > 0) {
-                _grid.Filter = string.Empty;
+            if (input.Is(ConsoleKey.Escape) && _filter.Length > 0) {
+                Filter(string.Empty);
                 return true;
             }
-            if (input.Is(ConsoleKey.Backspace) && _grid.Filter.Length > 0) {
-                _grid.Filter = _grid.Filter.Substring(0, _grid.Filter.Length - 1);
+            if (input.Is(ConsoleKey.Backspace) && _filter.Length > 0) {
+                Filter(_filter.Substring(0, _filter.Length - 1));
                 return true;
             }
             if (_onlyDetails || !input.IsText && input.Kind != InputEventKind.Paste) { return false; }
-            _grid.Filter += input.IsText ? input.Char.ToString() : EventViewText.OneLine(input.Text);
+            Filter(_filter + (input.IsText ? input.Char.ToString() : EventViewText.OneLine(input.Text)));
             return true;
         }
 
@@ -144,7 +154,7 @@ public sealed class EventBrowser {
             new(constraints.MaxWidth, constraints.IsHeightUnbounded ? Math.Min(30, _browser._rows.Rows.Count + 8) : constraints.MaxHeight);
 
         public void Render(Region region, RenderContext context) {
-            string filter = _grid.Filter;
+            string filter = _filter;
             int all = _browser._rows.Rows.Count;
             string count = filter.Length == 0 ? all.ToString("N0", context.Culture) : _grid.VisibleCount.ToString("N0", context.Culture) + " of " + all.ToString("N0", context.Culture);
             new HeaderBar(Markup.Escape(_browser._title)) { HeaderRight = Markup.Escape(count) }.Render(region.Sub(0, 0, region.Width, 1), context);
@@ -168,7 +178,7 @@ public sealed class EventBrowser {
 
         internal string KeyHints(int width) => _onlyDetails ? "[accent]esc[/] [muted]back[/]   [accent]pgup/pgdn[/] [muted]scroll[/]"
             : "[accent]up/down[/] [muted]select[/]   [accent]enter[/] [muted]details[/]   " + (width < 110 ? string.Empty : "[accent]ctrl+up/down[/] [muted]scroll details[/]   ") + "[accent]f3[/] [muted]sort[/]   [accent]f4[/] [muted]reverse[/]   [accent]esc[/] [muted]" +
-              (_grid.Filter.Length == 0 ? "close" : "clear filter") + "[/]";
+              (_filter.Length == 0 ? "close" : "clear filter") + "[/]";
 
         private void List(Region region, RenderContext context) => _grid.Render(region, context);
 

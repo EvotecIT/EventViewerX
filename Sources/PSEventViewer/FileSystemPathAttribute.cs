@@ -9,6 +9,9 @@ internal sealed class FileSystemPathAttribute : ArgumentTransformationAttribute 
     /// <summary>The parameter also takes content or a name, so only text that names a file is a path.</summary>
     public bool ExistingFileOnly { get; set; }
 
+    /// <summary>The parameter also takes the name of something in a store.</summary>
+    public bool AcceptsNames { get; set; }
+
     /// <summary>The parameter expands patterns itself, so names with wildcard characters stay as they are.</summary>
     public bool AcceptsPatterns { get; set; }
 
@@ -17,8 +20,8 @@ internal sealed class FileSystemPathAttribute : ArgumentTransformationAttribute 
         object? value = inputData is PSObject wrapper ? wrapper.BaseObject : inputData;
         switch (value) {
             case string path when ExistingFileOnly:
-                // A plain word is the name of a stored definition, even when a file has the same name.
-                if (path.IndexOfAny(new[] { '\\', '/', '.' }) < 0) { return inputData; }
+                // With a store, a plain word is the name of a stored definition, even when a file has the same name.
+                if (AcceptsNames && path.IndexOfAny(new[] { '\\', '/', '.' }) < 0) { return inputData; }
                 string file = Resolve(engineIntrinsics.SessionState, path);
                 return File.Exists(file) ? file : inputData;
             case string path:

@@ -47,6 +47,11 @@ internal static class EventViewText {
         return end < 0 || string.IsNullOrWhiteSpace(message.Substring(end)) ? message : message.Substring(end + 1);
     }
 
+    /// <summary>Computer names without their domain, unless two domains have a computer of the same name.</summary>
+    internal static string[] ShortNames(IEnumerable<string> computers) => computers.Distinct(StringComparer.OrdinalIgnoreCase)
+        .GroupBy(ShortName, StringComparer.OrdinalIgnoreCase)
+        .SelectMany(static same => same.Where(static name => name.IndexOf('.') >= 0).Skip(1).Any() ? same.AsEnumerable() : new[] { same.Key }).ToArray();
+
     /// <summary>A computer name without its domain. Addresses stay complete.</summary>
     internal static string ShortName(string? computer) {
         int dot = computer?.IndexOf('.') ?? -1;

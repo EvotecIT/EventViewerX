@@ -51,7 +51,7 @@ public sealed class EventLiveView {
             EventWeight weight = EventSummary.Weight(row);
             _activity.Add(row.TimeCreated, weight);
             _types.Add(EventViewFeed.Name(section, row), weight);
-            _computers.Add(EventViewText.ShortName(row.SourceComputer), weight);
+            _computers.Add(row.SourceComputer, weight);
             _count++;
         }
     }

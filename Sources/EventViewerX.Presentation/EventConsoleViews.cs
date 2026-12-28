@@ -84,7 +84,7 @@ public static partial class EventConsoleViews {
             };
             if (strips) { cells.Add(TableCell.FromValue(EventStrip.Bars(activity.Totals(first, last, StripParts), EventTimeline.Role(weight)))); }
             cells.Add(new TableCell(EventViewText.Time(section.Rows.Max(static row => row.TimeCreated))));
-            string[] computers = section.Rows.Select(static row => EventViewText.ShortName(row.SourceComputer)).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+            string[] computers = EventViewText.ShortNames(section.Rows.Select(static row => row.SourceComputer));
             cells.Add(EventViewText.Cell(string.Join(", ", computers.Take(4)) + (computers.Length > 4 ? " and " + Count(computers.Length - 4, "other") : string.Empty)));
             table.Row(cells.ToArray());
         }
@@ -94,6 +94,16 @@ public static partial class EventConsoleViews {
     internal static EventViewColumns ColumnsOf(EventReportSection section) => section.Kind == EventReportSectionKind.Generic
         ? EventViewColumns.For(Array.Empty<string>())
         : EventViewColumns.For(section.Columns.Select(static column => column.Name));
+
+    /// <summary>What the first rows of a list are. A query can also return the oldest events first.</summary>
+    private static string Order(IReadOnlyList<EventReportRow> rows) {
+        bool newest = true, oldest = true;
+        for (int index = 1; index < rows.Count; index++) {
+            newest &= rows[index].TimeCreated <= rows[index - 1].TimeCreated;
+            oldest &= rows[index].TimeCreated >= rows[index - 1].TimeCreated;
+        }
+        return newest ? "Newest events" : oldest ? "Oldest events" : "Events";
+    }
 
     private static IWidget Section(EventReportSection section, FrameHint hint, string? more) {
         if (section.Rows.Count == 1) { return Details(section, section.Rows[0]); }
@@ -108,7 +118,7 @@ public static partial class EventConsoleViews {
         Table table = generic ? GenericRows(shown, computers) : TypedRows(shown, columns, computers);
         DashboardFrame frame = summary.Build();
         if (generic && left > 0) { AddProblems(frame, section.Rows); }
-        return Rows(frame, left > 0 ? "Newest events" : "Events", table, left, more).FooterHint(left > 0 ? hint : FrameHint.None);
+        return Rows(frame, left > 0 ? Order(section.Rows) : "Events", table, left, more).FooterHint(left > 0 ? hint : FrameHint.None);
     }
 
     /// <summary>Errors and warnings by kind, worst first. In a long log they would drown among the events that say nothing is wrong.</summary>
@@ -203,8 +213,7 @@ public static partial class EventConsoleViews {
     private static IReadOnlyList<EventViewColumn> Telling(EventViewColumns columns, IReadOnlyList<EventReportRow> rows) => columns.Columns
         .Where(column => {
             // Some events are about the computer itself, which the header or its own column names.
-            if (column.Name == "ObjectAffected" && columns.Columns.Count > 1 && rows.All(static row => EventViewText.ShortName(EventViewValues.Text(row, "ObjectAffected"))
-                    .Equals(EventViewText.ShortName(row.SourceComputer), StringComparison.OrdinalIgnoreCase))) { return false; }
+            if (column.Name == "ObjectAffected" && columns.Columns.Count > 1 && rows.All(static row => SameComputer(EventViewValues.Text(row, "ObjectAffected"), row.SourceComputer))) { return false; }
             string[] values = rows.Select(row => EventViewValues.Text(row, column.Name))
                 .Distinct(StringComparer.Ordinal).Take(2).ToArray();
             return values.Length > 1 || values[0].Length > 0 && (column.Name != "Action" || rows.Count == 1);

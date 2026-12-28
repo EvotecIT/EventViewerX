@@ -89,7 +89,10 @@ public class TestEventConsoleViews {
     [InlineData("FieldValue", "0", "FieldChanged", "lockoutTime", "not locked out")]
     [InlineData("FieldValue", "0", "FieldChanged", "adminCount", "0")]
     [InlineData("Action", "A directory service object was modified.", "OperationType", "Value Deleted", "Value Deleted")]
-    [InlineData("FieldValue", "[LDAP://cn={0A1B},cn=policies,cn=system,DC=corp;0][LDAP://cn={2C3D},cn=policies,cn=system,DC=corp;2]", "FieldChanged", "gPLink", "{0A1B}, {2C3D}")]
+    [InlineData("FieldValue", "[LDAP://cn={0A1B},cn=policies,cn=system,DC=corp;0][LDAP://cn={2C3D},cn=policies,cn=system,DC=corp;2]", "FieldChanged", "gPLink", "{0A1B}, {2C3D} (enforced)")]
+    [InlineData("User", @"CN=Zo\C3\AB\2C Mia,OU=Sales,DC=corp", "", "", "Zoë, Mia")]
+    [InlineData("FieldValue", "67109376", "FieldChanged", "userAccountControl", "normal account, read-only domain controller")]
+    [InlineData("FieldValue", "1073742336", "FieldChanged", "userAccountControl", "normal account, 0x40000000")]
     [InlineData("Action", "A user account was locked out.", "", "", "Locked out")]
     [InlineData("Action", "Ein Benutzerkonto wurde gesperrt.", "", "", "Ein Benutzerkonto wurde gesperrt.")]
     [InlineData("NewValue", @"HKLM\Defender\Result = 0x1", "OldValue", @"HKLM\Defender\Result = 0x0", "Result: 0x0 → 0x1")]
@@ -216,13 +219,13 @@ public class TestEventConsoleViews {
         var screens = new ScreenCapture(160, 40);
         var options = new InteractiveOptions {
             Capture = screens, Mode = InteractionMode.Rich, Profile = TerminalProfile.Fixed(160, 40, ColorDepth.None),
-            Input = new ScriptedInput("\"number2\" wait:300 Down wait:300 Escape Escape") { RealTime = true }
+            Input = new ScriptedInput("\"dc01 number2\" wait:300 Down wait:300 Escape Escape") { RealTime = true }
         };
 
         EventBrowser.For(EventReportEngine.Create(events)).Run(options, CancellationToken.None);
 
         string[] frames = screens.Frames.Select(static frame => frame.ToPlainText()).ToArray();
-        // Numbers 2 and 20 to 29 match.
+        // Every event comes from DC01, which the title says. Numbers 2 and 20 to 29 match.
         string filtered = frames.First(static frame => frame.Contains("11 of 40", StringComparison.Ordinal));
         Assert.Contains("Number29.", filtered);
         Assert.DoesNotContain("Number30.", filtered);

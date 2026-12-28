@@ -9,7 +9,7 @@ internal static class EventViewValues {
     private static readonly Regex Verb = new(@"^(?:A|An|The) .+ (?:was|were) (?:successfully )?(\w+(?: (?:on|off|out))?)\.?$", RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(100));
 
     // An organizational unit lists its policies as [LDAP://cn={GUID},cn=policies,cn=system,DC=...;0].
-    private static readonly Regex Link = new(@"\[LDAP://([^;\]]+);", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase, TimeSpan.FromMilliseconds(100));
+    private static readonly Regex Link = new(@"\[LDAP://([^;\]]+);(\d+)\]", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase, TimeSpan.FromMilliseconds(100));
 
     private static readonly Dictionary<string, string> Classes = new(StringComparer.Ordinal) {
         ["1.2.840.113556.1.5.9"] = "user", ["1.2.840.113556.1.5.8"] = "group", ["1.2.840.113556.1.3.30"] = "computer", ["2.5.6.5"] = "organizationalUnit",
@@ -18,10 +18,10 @@ internal static class EventViewValues {
     };
 
     private static readonly (int Bit, string Name)[] AccountFlags = {
-        (0x2, "disabled"), (0x10, "locked out"), (0x20, "password not required"), (0x40, "cannot change password"), (0x80, "reversible encryption"),
-        (0x200, "normal account"), (0x800, "trust account"), (0x1000, "workstation"), (0x2000, "domain controller"), (0x10000, "password never expires"),
-        (0x40000, "smart card required"), (0x80000, "trusted for delegation"), (0x100000, "not delegated"), (0x200000, "DES only"),
-        (0x400000, "no preauthentication"), (0x800000, "password expired"), (0x1000000, "trusted to authenticate for delegation")
+        (0x1, "logon script"), (0x2, "disabled"), (0x8, "home folder required"), (0x10, "locked out"), (0x20, "password not required"), (0x40, "cannot change password"), (0x80, "reversible encryption"),
+        (0x100, "temporary duplicate"), (0x200, "normal account"), (0x800, "trust account"), (0x1000, "workstation"), (0x2000, "domain controller"), (0x10000, "password never expires"),
+        (0x20000, "MNS account"), (0x40000, "smart card required"), (0x80000, "trusted for delegation"), (0x100000, "not delegated"), (0x200000, "DES only"),
+        (0x400000, "no preauthentication"), (0x800000, "password expired"), (0x1000000, "trusted to authenticate for delegation"), (0x4000000, "read-only domain controller")
     };
 
     /// <summary>What a list shows for a field of an event.</summary>
@@ -73,13 +73,23 @@ internal static class EventViewValues {
             for (int index = start; index < equal; index++) {
                 if (!char.IsLetterOrDigit(text[index]) && text[index] is not ('.' or '-')) { return null; }
             }
-            var value = new System.Text.StringBuilder();
+            var value = new List<byte>();
             int position = equal + 1;
             for (; position < text.Length && text[position] != ','; position++) {
-                if (text[position] == '\\' && position + 1 < text.Length) { position++; }
-                value.Append(text[position]);
+                if (text[position] == '\\' && position + 1 < text.Length) {
+                    // A character is escaped as itself, or as the hexadecimal bytes of its UTF-8 form.
+                    if (position + 2 < text.Length && byte.TryParse(text.Substring(position + 1, 2), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out byte escaped)) {
+                        value.Add(escaped);
+                        position += 2;
+                        continue;
+                    }
+                    position++;
+                }
+                int length = char.IsHighSurrogate(text[position]) && position + 1 < text.Length ? 2 : 1;
+                value.AddRange(System.Text.Encoding.UTF8.GetBytes(text.Substring(position, length)));
+                position += length - 1;
             }
-            parts.Add(value.ToString());
+            parts.Add(System.Text.Encoding.UTF8.GetString(value.ToArray()));
             start = position + 1;
         }
         return parts.Count < 2 ? null : parts;
@@ -108,12 +118,19 @@ internal static class EventViewValues {
                     ? EventViewText.Time(DateTime.FromFileTimeUtc(ticks)) : value;
             case "USERACCOUNTCONTROL":
                 return int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int flags) && AccountFlags.Any(flag => (flags & flag.Bit) != 0)
-                    ? string.Join(", ", AccountFlags.Where(flag => (flags & flag.Bit) != 0).Select(static flag => flag.Name)) : value;
-            case "GPLINK": return Link.Matches(value) is { Count: > 0 } links ? string.Join(", ", links.Cast<Match>().Select(static link => Name(link.Groups[1].Value))) : value;
+                    ? string.Join(", ", AccountFlags.Where(flag => (flags & flag.Bit) != 0).Select(static flag => flag.Name).Concat(Unknown(flags))) : value;
+            case "GPLINK": return Link.Matches(value) is { Count: > 0 } links ? string.Join(", ", links.Cast<Match>().Select(static link => Name(link.Groups[1].Value) + LinkState(link.Groups[2].Value))) : value;
             case "GPOPTIONS": return value switch { "0" => "inherits policies", "1" => "blocks inheritance", _ => value };
             default: return Name(value);
         }
     }
+
+    private static string[] Unknown(int flags) {
+        int left = flags & ~AccountFlags.Aggregate(0, static (all, flag) => all | flag.Bit);
+        return left == 0 ? Array.Empty<string>() : new[] { "0x" + left.ToString("X", CultureInfo.InvariantCulture) };
+    }
+
+    private static string LinkState(string options) => options switch { "0" => string.Empty, "1" => " (disabled)", "2" => " (enforced)", "3" => " (disabled, enforced)", _ => " (options " + options + ")" };
 
     /// <summary>A setting with its old and new value. Windows Defender writes the registry path in front of both.</summary>
     private static string Change(string before, string after) {
