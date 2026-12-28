@@ -120,7 +120,7 @@ public static partial class EventReportHtmlRenderer {
         (FindingRow Finding, string Account)[] accounts = findings.SelectMany(static finding => finding.Accounts.Select(account => (finding, account))).ToArray();
         if (accounts.Length > 0) {
             sections.Add(("Whose account", section => RenderCounted(section, accounts, static item => item.Account, Tone.Neutral, account => FindingsOf(findings, account),
-                static group => Plural(group.Select(static item => item.Finding.Rule).Distinct().Count(), "rule"))));
+                static group => Plural(DistinctRules(group.Select(static item => item.Finding)), "rule"))));
         }
         (FindingRow Finding, string Address)[] located = findings.SelectMany(static finding => finding.Addresses.Select(address => (finding, address))).ToArray();
         if (located.Length > 0) {
@@ -133,7 +133,7 @@ public static partial class EventReportHtmlRenderer {
         if (techniques.Length > 0) {
             sections.Add(("ATT&CK techniques", section => RenderCounted(section, techniques, static item => item.Technique, Tone.Neutral,
                 technique => FindingsWith("technique", techniques.Where(item => item.Technique == technique).Select(static item => item.Finding.Technique)),
-                static group => Plural(group.Select(static item => item.Finding.Rule).Distinct().Count(), "rule"))));
+                static group => Plural(DistinctRules(group.Select(static item => item.Finding)), "rule"))));
         }
         return sections;
     }
