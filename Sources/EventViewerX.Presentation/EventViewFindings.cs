@@ -15,7 +15,8 @@ public static partial class EventConsoleViews {
         if (findings == null) { throw new ArgumentNullException(nameof(findings)); }
         var summary = new FindingSummary();
         foreach (EventDetectionFinding finding in findings) { summary.Add(finding); }
-        DashboardFrame frame = summary.Build();
+        summary.Add(coverage);
+        DashboardFrame frame = summary.Start();
         EventDetectionFinding[] matched = findings.Where(static finding => finding.Status == EventDetectionFindingStatus.Matched)
             .OrderByDescending(static finding => finding.Severity).ThenByDescending(static finding => finding.StartTimeUtc).ToArray();
         if (matched.Length > 0 && matched.Length <= EventViewFindings.ListLimit) {
@@ -24,11 +25,7 @@ public static partial class EventConsoleViews {
         if (matched.Length > EventViewFindings.ListLimit && more != null) {
             frame.Section("Findings", content => content.Add(TextBlock.Plain(Count(matched.Length, "finding") + ", " + more, ThemeToken.Muted)), static section => section.FullWidth = true);
         }
-        if (coverage is { IsComplete: false }) {
-            frame.State(HealthState.Warning, 1, "incomplete");
-            Notes(frame, Gaps(coverage));
-        }
-        return frame.FooterHint(matched.Length > EventViewFindings.ListLimit ? FrameHint.EveryRow : FrameHint.EveryProperty);
+        return summary.Complete(frame).FooterHint(matched.Length > EventViewFindings.ListLimit ? FrameHint.EveryRow : FrameHint.EveryProperty);
     }
 
     /// <summary>Builds rows alone, for findings that are still arriving.</summary>

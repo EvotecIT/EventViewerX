@@ -97,8 +97,12 @@ internal static class EventViewText {
 
     /// <summary>The first line that says something, without control characters that could move the cursor.</summary>
     internal static string OneLine(string? text) {
+        return Literal(text, LongestValue);
+    }
+
+    private static string Literal(string? text, int limit) {
         if (string.IsNullOrWhiteSpace(text)) { return string.Empty; }
-        var line = new StringBuilder(Math.Min(text!.Length, LongestValue));
+        var line = new StringBuilder(Math.Min(text!.Length, limit));
         bool gap = false;
         foreach (char letter in text) {
             if (char.IsWhiteSpace(letter) || char.IsControl(letter)) {
@@ -108,16 +112,23 @@ internal static class EventViewText {
             }
             if (gap) { line.Append(' '); gap = false; }
             line.Append(letter);
-            if (line.Length >= LongestValue) { line.Append('…'); break; }
+            if (line.Length >= limit) { line.Append('…'); break; }
         }
         return line.ToString();
     }
 
     internal static string Number(long value) => value.ToString(CultureInfo.InvariantCulture);
 
-    /// <summary>Text lines without empty ones and without control characters.</summary>
+    /// <summary>A whole value for the view of one event: every line and every item.</summary>
+    internal static string FullValue(object? value) => value switch {
+        string text => string.Join("\n", Lines(text)).Trim(),
+        IEnumerable items and not string => string.Join(", ", items.Cast<object?>().Select(FullValue)),
+        _ => Value(value)
+    };
+
+    /// <summary>All text lines, complete, without empty ones and without control characters.</summary>
     internal static string[] Lines(string? text) => (text ?? string.Empty).Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)
-        .Select(static line => (line.Length - line.TrimStart().Length > 0 ? "  " : string.Empty) + OneLine(line))
+        .Select(static line => (line.Length - line.TrimStart().Length > 0 ? "  " : string.Empty) + Literal(line, int.MaxValue))
         .Where(static line => line.Trim().Length > 0)
         .ToArray();
 

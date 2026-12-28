@@ -51,6 +51,22 @@ public class TestEventConsoleViews {
     }
 
     [Fact]
+    public void EventsThatDifferBelowTheFirstLineStaySeparate() {
+        object[] events = { Event(1, "Sign-in failed.\nAccount: Alice"), Event(1, "Sign-in failed.\nAccount: Bob") };
+
+        Assert.Equal(3, Render(EventConsoleViews.Events(events)).Split("Sign-in failed.").Length);
+    }
+
+    [Fact]
+    public void OneEventShowsItsWholeMessage() {
+        string[] lines = Enumerable.Range(1, 30).Select(static line => $"Line {line}: " + new string('x', 450) + $" end{line}.").ToArray();
+
+        string text = Render(EventConsoleViews.Events(new object[] { Event(1, string.Join("\r\n", lines)) }));
+
+        Assert.All(Enumerable.Range(1, 30), line => Assert.Contains($"end{line}.", text));
+    }
+
+    [Fact]
     public void EveryEventTypeHasColumnsThatTellItsEventsApart() {
         string[] unclear = EventTypeCatalog.GetDefinitions()
             .Where(static definition => !definition.IsComposite)
@@ -85,6 +101,19 @@ public class TestEventConsoleViews {
         Assert.Contains("incomplete", text);
         Assert.Contains("Access to the Security log was denied.", text);
         Assert.Contains("Not read: DC02", text);
+    }
+
+    [Fact]
+    public void MatchedFindingStillSaysWhatWasNotRead() {
+        EventDetectionFixture fixture = EventDetectionCatalog.GetBuiltInFixtures()[0];
+        var options = new EventDetectionEngineOptions(coverage: EventDetectionCoverage.Create(expectedTargets: new[] { "DC01", "DC02" }, observedTargets: new[] { "DC01" }));
+        EventDetectionFinding[] findings = EventDetectionEngine.Evaluate(
+            fixture.Observations, EventDetectionPlan.Compile(EventDetectionCatalog.GetBuiltInRules()), options).Findings
+            .Where(static finding => finding.Status == EventDetectionFindingStatus.Matched).ToArray();
+        Assert.NotEmpty(findings);
+
+        Assert.Contains("Not read: DC02", Render(EventConsoleViews.Findings(findings)));
+        Assert.Contains("Not read: DC02", Render(EventConsoleViews.Finding(findings[0])));
     }
 
     [Fact]

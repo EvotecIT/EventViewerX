@@ -55,7 +55,7 @@ public sealed class EventSummary {
     public DashboardFrame Build() {
         DashboardFrame frame = Ui.DashboardFrame(_title).Fact(DisplayText.Count(Count, "event"));
         if (_computers.Distinct == 1) { frame.Fact(_computers.Top(1)[0].Key); }
-        if (_computers.Distinct > 1) { frame.Fact(DisplayText.Count(_computers.Distinct, "computer")); }
+        if (_computers.Distinct > 1) { frame.Fact(_computers.Total("computer")); }
         if (_activity.First is DateTime first && _activity.Last is DateTime last) {
             frame.Fact(EventViewText.Period(first, last));
         }

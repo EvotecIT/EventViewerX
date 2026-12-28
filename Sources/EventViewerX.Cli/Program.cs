@@ -458,6 +458,9 @@ internal static partial class Program {
             }
             EventDefinition custom = EventDefinition.Load(definitionPath);
             EventPredicateBuilder customBuilder = EventPredicateBuilder.ForDefinition(custom);
+            if (ShowsViews(options)) {
+                return WriteView(EventConsoleViews.Type(custom.Name, custom.DisplayName, custom.Description, null, custom.Sources.Select(static source => (source.LogName, source.EventIds, source.ProviderNames)), customBuilder.Fields));
+            }
             return WriteJson(new {
                 custom.Name,
                 custom.DisplayName,
@@ -476,12 +479,15 @@ internal static partial class Program {
         IEnumerable<EventTypeDefinition> definitions = selected.Length == 0
             ? EventTypeCatalog.GetDefinitions()
             : selected.Select(EventTypeCatalog.GetDefinition);
-        // One type is asked for because of its fields, which only the JSON lists.
         if (ShowsViews(options) && selected.Length == 0) {
             return WriteView(EventConsoleViews.Types(definitions.ToArray()));
         }
         foreach (EventTypeDefinition definition in definitions) {
             EventPredicateBuilder builder = EventPredicateBuilder.ForType(definition.Type);
+            if (ShowsViews(options)) {
+                WriteView(EventConsoleViews.Type(definition.Name, definition.DisplayName, definition.Description, definition.UnavailableReason, definition.Sources.Select(static source => (source.LogName, source.EventIds, source.ProviderNames)), builder.Fields));
+                continue;
+            }
             Console.WriteLine(JsonSerializer.Serialize(new {
                 definition.Name,
                 definition.DisplayName,
@@ -701,7 +707,7 @@ internal static partial class Program {
     private static int Help() {
         Console.WriteLine($"EventViewerX {GetVersion()}\n\n" +
             "  evx --version\n" +
-            "  In a terminal, types, query, measure, detect and kerberos-impact show a readable view. Add --json, or send the output to a file or program, to get JSON.\n\n" +
+            "  In a terminal, types, query, measure, detect and kerberos-impact show a readable view. Add --json, or send the output to a file or program, to get JSON. query --stream always writes JSON lines.\n\n" +
             "  evx types [--type TYPE[,TYPE] | --definition FILE] [--json]\n" +
             "  evx schemas\n" +
             "  evx diagnostics code --value NUMBER [--kind Unknown|Win32|HResult|WindowsInstaller|ProcessExit]\n" +

@@ -10,6 +10,9 @@ internal sealed class EventValueCounts {
     /// <summary>Whether some values were not counted because there were too many different ones.</summary>
     internal bool IsPartial { get; private set; }
 
+    /// <summary>How many different values there are, marked when there are more than were counted.</summary>
+    internal string Total(string noun) => Distinct.ToString("N0", System.Globalization.CultureInfo.CurrentCulture) + (IsPartial ? "+" : string.Empty) + " " + noun + "s";
+
     internal void Add(string value) {
         if (value.Length == 0) { return; }
         if (_counts.TryGetValue(value, out long count)) {

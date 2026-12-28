@@ -75,13 +75,49 @@ public static partial class EventConsoleViews {
             table.Column(new TableColumn("Log") { Priority = 60, MinWidth = 10, MaxWidth = 34, MaxLines = 1 });
             table.Column(new TableColumn("Event IDs") { Priority = 70, MinWidth = 9, MaxWidth = 26, MaxLines = 1 });
             foreach (EventTypeDefinition item in category.OrderBy(static item => item.Name, StringComparer.OrdinalIgnoreCase)) {
-                table.Row(new TableCell(item.Name), EventViewText.Cell(item.DisplayName),
+                table.Row(new TableCell(item.Name),
+                    item.UnavailableReason == null ? EventViewText.Cell(item.DisplayName) : TableCell.ForStatus(StatusKind.Warn, "Not available: " + EventViewText.OneLine(item.UnavailableReason)),
                     EventViewText.Cell(string.Join(", ", item.Sources.Select(static source => EventViewText.Provider(source.LogName)).Distinct(StringComparer.OrdinalIgnoreCase))),
                     EventViewText.Cell(string.Join(", ", item.Sources.SelectMany(static source => source.EventIds).Distinct())));
             }
             frame.Section(category.Key, content => content.Add(table), static part => part.FullWidth = true);
         }
         return frame;
+    }
+
+    /// <summary>Builds one event type or custom definition with the fields that can be filtered and grouped.</summary>
+    /// <param name="name">Name used in commands.</param>
+    /// <param name="displayName">Readable name.</param>
+    /// <param name="description">What the type shows.</param>
+    /// <param name="unavailableReason">Why the type cannot be read, or null.</param>
+    /// <param name="sources">Logs with their event IDs and providers.</param>
+    /// <param name="fields">Fields of the type.</param>
+    /// <returns>The view.</returns>
+    public static IWidget Type(string name, string displayName, string? description, string? unavailableReason,
+        IEnumerable<(string LogName, IReadOnlyList<int> EventIds, IReadOnlyList<string> ProviderNames)> sources, IReadOnlyList<EventPredicateField> fields) {
+        if (sources == null) { throw new ArgumentNullException(nameof(sources)); }
+        if (fields == null) { throw new ArgumentNullException(nameof(fields)); }
+        DashboardFrame frame = Ui.DashboardFrame(name).Fact(EventViewText.OneLine(displayName)).Fact(Count(fields.Count, "field"));
+        if (unavailableReason != null) { frame.State(HealthState.Warning, 1, "not available"); }
+        var about = new KeyValueList();
+        // The description of an unavailable type repeats the reason.
+        if (unavailableReason == null) { Add(about, "About", description); }
+        Add(about, "Not available", unavailableReason);
+        foreach ((string LogName, IReadOnlyList<int> EventIds, IReadOnlyList<string> ProviderNames) source in sources) {
+            string ids = string.Join(", ", source.EventIds);
+            string providers = string.Join(", ", source.ProviderNames);
+            Add(about, source.LogName, (ids.Length == 0 ? "all events" : ids) + (providers.Length == 0 ? string.Empty : " from " + providers));
+        }
+        frame.Section("Source", content => content.Add(about), static part => part.FullWidth = true);
+        Table table = NewTable();
+        table.Column(new TableColumn("Field") { IsKey = true, Priority = 100, MinWidth = 20 });
+        table.Column(new TableColumn("Type") { Priority = 80, MinWidth = 8 });
+        table.Column(new TableColumn("Description") { Priority = 70, MinWidth = 20, Flexible = true, MaxLines = 1 });
+        foreach (EventPredicateField field in fields) {
+            Type type = Nullable.GetUnderlyingType(field.Definition.ValueType) ?? field.Definition.ValueType;
+            table.Row(new TableCell(field.Name), new TableCell(EventViewText.Words(type.IsGenericType ? "List" : type.Name)), EventViewText.Cell(field.Definition.Description));
+        }
+        return frame.Section("Fields", content => content.Add(table), static part => part.FullWidth = true);
     }
 
     private static DashboardFrame Rows(DashboardFrame frame, string title, Table table, int left, string? more) => frame.Section(title, content => {
@@ -92,7 +128,7 @@ public static partial class EventConsoleViews {
     private static TextBlock More(int count, string? more) => TextBlock.Plain(
         "+" + count.ToString("N0", CultureInfo.CurrentCulture) + " more" + (more == null ? string.Empty : ", " + more), ThemeToken.Muted);
 
-    private static DashboardFrame Notes(DashboardFrame frame, IEnumerable<string?> notes) {
+    internal static DashboardFrame Notes(DashboardFrame frame, IEnumerable<string?> notes) {
         string[] lines = notes.Select(static note => EventViewText.OneLine(note ?? string.Empty)).Where(static note => note.Length > 0).Distinct(StringComparer.Ordinal).ToArray();
         return lines.Length == 0 ? frame : frame.Section("Incomplete because", content => {
             foreach (string line in lines.Take(10)) { content.Add(TextBlock.Plain(line)); }
@@ -101,7 +137,7 @@ public static partial class EventConsoleViews {
     }
 
     /// <summary>Says what a detection run did not read.</summary>
-    private static IEnumerable<string> Gaps(EventDetectionCoverage coverage) {
+    internal static IEnumerable<string> Gaps(EventDetectionCoverage coverage) {
         foreach (string failure in coverage.Failures) { yield return failure; }
         if (coverage.MissingTargets.Count > 0) { yield return "Not read: " + Some(coverage.MissingTargets); }
         if (coverage.MissingChannels.Count > 0) { yield return "The rules need logs that were not read: " + Some(coverage.MissingChannels); }

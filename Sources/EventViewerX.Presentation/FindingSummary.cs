@@ -17,6 +17,9 @@ public sealed class FindingSummary {
     private readonly Dictionary<string, EventValueCounts> _entities = new(StringComparer.OrdinalIgnoreCase);
     private readonly EventValueCounts _computers = new();
     private readonly List<string> _incomplete = new();
+    private readonly List<string> _gaps = new();
+    private readonly HashSet<string> _knownGaps = new(StringComparer.Ordinal);
+    private EventDetectionCoverage? _coverage;
     private long _incompleteCount;
 
     /// <summary>How many findings were counted, incomplete rules included.</summary>
@@ -27,6 +30,7 @@ public sealed class FindingSummary {
     public void Add(EventDetectionFinding finding) {
         if (finding == null) { throw new ArgumentNullException(nameof(finding)); }
         Count++;
+        Add(finding.Coverage);
         if (finding.Status != EventDetectionFindingStatus.Matched) {
             _incompleteCount++;
             if (_incomplete.Count < 5) {
@@ -54,20 +58,37 @@ public sealed class FindingSummary {
         rule.Add(finding);
     }
 
+    /// <summary>Remembers what the rules could not read. A rule can match although a part is missing.</summary>
+    /// <param name="coverage">Coverage of a finding or of the whole run.</param>
+    public void Add(EventDetectionCoverage? coverage) {
+        // The findings of one run share their coverage.
+        if (coverage == null || ReferenceEquals(coverage, _coverage)) { return; }
+        _coverage = coverage;
+        foreach (string gap in EventConsoleViews.Gaps(coverage)) {
+            if (_knownGaps.Count < 1000 && _knownGaps.Add(gap)) { _gaps.Add(gap); }
+        }
+    }
+
     /// <summary>Builds the summary, without the findings themselves.</summary>
     /// <returns>The frame.</returns>
-    public DashboardFrame Build() {
+    public DashboardFrame Build() => Complete(Start());
+
+    /// <summary>Adds what was not read below everything else.</summary>
+    internal DashboardFrame Complete(DashboardFrame frame) => EventConsoleViews.Notes(frame, _gaps);
+
+    internal DashboardFrame Start() {
         long matched = Count - _incompleteCount;
         DashboardFrame frame = Ui.DashboardFrame("Detections").Fact(DisplayText.Count(matched, "finding"));
         if (_rules.Count > 0) { frame.Fact(DisplayText.Count(_rules.Count, "rule")); }
         if (_computers.Distinct == 1) { frame.Fact(_computers.Top(1)[0].Key); }
-        if (_computers.Distinct > 1) { frame.Fact(DisplayText.Count(_computers.Distinct, "computer")); }
+        if (_computers.Distinct > 1) { frame.Fact(_computers.Total("computer")); }
         State(frame, EventDetectionSeverity.Critical, HealthState.Critical, "critical");
         State(frame, EventDetectionSeverity.High, HealthState.Failing, "high");
         State(frame, EventDetectionSeverity.Medium, HealthState.Warning, "medium");
         long minor = _severities[(int)EventDetectionSeverity.Low] + _severities[(int)EventDetectionSeverity.Informational];
         if (minor > 0 && minor < matched) { frame.Fact(minor.ToString("N0", System.Globalization.CultureInfo.CurrentCulture) + " low or informational"); }
         if (_incompleteCount > 0) { frame.State(HealthState.Unknown, _incompleteCount, "not evaluated completely"); }
+        if (_gaps.Count > 0) { frame.State(HealthState.Warning, 1, "incomplete"); }
         if (Count == 0) { frame.State(HealthState.Healthy, 0, "findings"); }
 
         double[] activity = _activity.Parts(48);

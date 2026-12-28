@@ -9,8 +9,6 @@ using ConsoleMonster.Widgets;
 namespace EventViewerX.Presentation;
 
 public static partial class EventConsoleViews {
-    private const int MessageLines = 12;
-
     /// <summary>One event on its own has room for its whole message and every value.</summary>
     private static IWidget Details(EventReportSection section, EventReportRow row) {
         bool typed = section.Kind != EventReportSectionKind.Generic;
@@ -36,8 +34,7 @@ public static partial class EventConsoleViews {
         string[] message = EventViewText.Lines(row.Message);
         if (message.Length > 0 && !typed) {
             frame.Section("Message", content => {
-                content.Add(TextBlock.Plain(string.Join("\n", message.Take(MessageLines))));
-                if (message.Length > MessageLines) { content.Add(TextBlock.Plain("+" + DisplayText.Count(message.Length - MessageLines, "more line"), ThemeToken.Muted)); }
+                content.Add(TextBlock.Plain(string.Join("\n", message)));
             }, static part => part.FullWidth = true);
         }
         if (!typed) {
@@ -93,11 +90,12 @@ public static partial class EventConsoleViews {
                 foreach (string reason in finding.FalsePositives) { content.Add(TextBlock.Plain(EventViewText.OneLine(reason), ThemeToken.Muted)); }
             }, static part => part.FullWidth = true);
         }
+        Notes(frame, Gaps(finding.Coverage));
         return frame.FooterHint(FrameHint.EveryProperty);
     }
 
     private static void Add(KeyValueList values, string name, object? value) {
-        string text = EventViewText.Value(value);
+        string text = EventViewText.FullValue(value);
         if (text.Length > 0) { values.Add(EventViewText.OneLine(name), Markup.Escape(text)); }
     }
 }

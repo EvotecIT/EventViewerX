@@ -79,6 +79,7 @@ public static partial class EventConsoleViews {
     private static Repeated[] Single(IReadOnlyList<EventReportRow> rows) => rows.Select(static row => new Repeated(row, 1)).ToArray();
 
     /// <summary>One sign-in can write the same event many times in a second. Those take one row with their number.</summary>
+    /// <remarks>Records of one type are alike when their row is. Generic events show one line only, so their whole content has to match.</remarks>
     private static List<Repeated> Repeats(IReadOnlyList<EventReportRow> rows, Func<EventReportRow, string> key) {
         var shown = new List<Repeated>();
         string? last = null;
@@ -99,7 +100,8 @@ public static partial class EventConsoleViews {
         new[] { EventViewText.Time(row.TimeCreated), row.SourceComputer }.Concat(columns.Select(column => EventViewText.Value(ValueOf(row, column)))));
 
     private static string GenericKey(EventReportRow row) => string.Join("\n",
-        EventViewText.Time(row.TimeCreated), row.SourceComputer, row.EventId, row.LevelValue, row.AuditSucceeded, row.Provider, Description(row));
+        EventViewText.Time(row.TimeCreated), row.SourceComputer, row.EventId, row.LevelValue, row.AuditSucceeded, row.Provider, row.Message,
+        string.Join("\n", row.Values.Where(static item => !EventReportRow.IsCommonFieldName(item.Key)).Select(static item => item.Key + "=" + EventViewText.FullValue(item.Value))));
 
     private static object? ValueOf(EventReportRow row, EventViewColumn column) => row.Values.TryGetValue(column.Name, out object? value) ? value : null;
 
