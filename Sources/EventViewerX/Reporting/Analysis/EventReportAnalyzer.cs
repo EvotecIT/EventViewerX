@@ -77,12 +77,17 @@ public static class EventReportAnalyzer {
         EventReportIssue[] ordered = issues
             .OrderByDescending(static issue => issue.Severity)
             .ThenByDescending(static issue => issue.IsRecognized)
+            // A rule that is often wrong shouldn't come first only because it matches more often.
+            .ThenByDescending(static issue => issue.Confidence)
             .ThenByDescending(static issue => issue.Computers.Count)
             .ThenByDescending(static issue => issue.Count)
             .ThenBy(static issue => issue.Title, StringComparer.OrdinalIgnoreCase)
             .ToArray();
-        DateTime? first = events.Length == 0 ? null : events.Min(static row => EventAggregationEngine.NormalizeDateTimeUtc(row.TimeCreated));
-        DateTime? last = events.Length == 0 ? null : events.Max(static row => EventAggregationEngine.NormalizeDateTimeUtc(row.TimeCreated));
+        // The timeline of a detection report also holds the events no rule matched, so it knows the whole period.
+        DateTime[] times = report.Rows.Select(static row => row.Event).Where(static row => IsEvent(row) || row.Type == "IncidentTimeline")
+            .Select(static row => EventAggregationEngine.NormalizeDateTimeUtc(row.TimeCreated)).ToArray();
+        DateTime? first = times.Length == 0 ? null : times.Min();
+        DateTime? last = times.Length == 0 ? null : times.Max();
         DateTime? start = Earlier(report.PeriodStartUtc, first);
         // A period such as "today" ends in the future; nothing can have happened there yet.
         DateTime? requestedEnd = report.PeriodStartUtc.HasValue || report.PeriodEndUtc.HasValue

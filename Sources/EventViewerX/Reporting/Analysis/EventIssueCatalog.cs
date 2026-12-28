@@ -42,8 +42,7 @@ internal static partial class EventIssueCatalog {
         text.Fact("Latest message", Shorten(latest.Message, 400));
         text.Fact("Provider", latest.Provider);
         text.Fact("Event ID", id);
-        text.Step("Read the latest message. There is no built-in explanation for this event yet.");
-        text.Step("Check what changed on the computer shortly before the first occurrence.");
+        text.Step("Read the latest message, then check what changed on the computer shortly before the first occurrence.");
     }
 
     internal static string FriendlyProvider(string provider) {
@@ -90,26 +89,6 @@ internal static partial class EventIssueCatalog {
             _ => null
         }
     };
-
-    private static void DescribeDetection(EventIssueContext events, EventIssueText text) {
-        EventReportRow latest = events.Rows[0];
-        text.Severity = events.Rows.Max(static row => Enum.TryParse(Field(row, nameof(EventDetectionFinding.Severity)), ignoreCase: true, out EventDetectionSeverity severity)
-            ? severity
-            : EventDetectionSeverity.Medium);
-        text.Title = Field(latest, nameof(EventDetectionFinding.Title)) ?? events.Subject ?? "Detection rule matched";
-        if (events.Count > 1) {
-            text.Title += " (" + events.Times + ")";
-        }
-        text.Impact = Field(latest, nameof(EventDetectionFinding.Explanation)) ?? string.Empty;
-        text.Fact("Result", events.Summary(new[] { nameof(EventDetectionFinding.Status) }));
-        text.Fact("Supporting events", events.Summary(new[] { "EvidenceCount" }));
-        text.Fact("Rule", events.Subject);
-        if (Field(latest, nameof(EventDetectionFinding.FalsePositives)) is { } expected) {
-            text.Fact("Can be expected when", expected);
-            text.Step("Rule out the expected cases listed in the evidence.");
-        }
-        text.Step("Review the supporting events and confirm who or what was responsible.");
-    }
 
     private static string Shorten(string? value, int maximum) {
         string text = string.Join(" ", (value ?? string.Empty).Split(new[] { ' ', '\r', '\n', '\t' }, StringSplitOptions.RemoveEmptyEntries));

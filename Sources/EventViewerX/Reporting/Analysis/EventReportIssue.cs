@@ -11,6 +11,7 @@ public sealed class EventReportIssue {
         Kind = kind;
         IsRecognized = isRecognized;
         Severity = text.Severity;
+        Confidence = text.Confidence;
         Title = text.Title;
         Impact = text.Impact;
         LikelyCause = text.LikelyCause;
@@ -36,6 +37,7 @@ public sealed class EventReportIssue {
     public bool IsRecognized { get; }
     /// <summary>How soon it deserves attention.</summary>
     public EventDetectionSeverity Severity { get; }
+    internal int Confidence { get; }
     /// <summary>What happened, as a sentence that names the affected application, service, account or device.</summary>
     public string Title { get; }
     /// <summary>What it means for users or the system; empty when it isn't known.</summary>

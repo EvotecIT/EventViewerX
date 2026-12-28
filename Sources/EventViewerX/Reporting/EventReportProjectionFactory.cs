@@ -64,6 +64,9 @@ internal static class EventReportProjectionFactory {
             Column<EventDetectionFindingStatus>(nameof(EventDetectionFinding.Status)),
             Column<DateTime>(nameof(EventDetectionFinding.StartTimeUtc)),
             Column<DateTime>(nameof(EventDetectionFinding.EndTimeUtc)),
+            Column<string>("Account"),
+            Column<string>("Target"),
+            Column<string>("Address"),
             Column<int>("EvidenceCount"),
             Column<string>(nameof(EventDetectionFinding.EvidenceIdentities)),
             Column<string>(nameof(EventDetectionFinding.Tags)),
@@ -213,6 +216,9 @@ internal static class EventReportProjectionFactory {
             [nameof(finding.Status)] = finding.Status,
             [nameof(finding.StartTimeUtc)] = finding.StartTimeUtc,
             [nameof(finding.EndTimeUtc)] = finding.EndTimeUtc,
+            ["Account"] = Distinct(finding.Evidence, FindingAccount),
+            ["Target"] = Distinct(finding.Evidence, FindingTarget),
+            ["Address"] = Distinct(finding.Evidence, FindingAddress),
             ["EvidenceCount"] = finding.Evidence.Count,
             [nameof(finding.EvidenceIdentities)] = string.Join(", ", finding.EvidenceIdentities),
             [nameof(finding.Tags)] = string.Join(", ", finding.Tags),
@@ -229,6 +235,48 @@ internal static class EventReportProjectionFactory {
         row.TimeCreated = finding.StartTimeUtc;
         row.Message = finding.Explanation;
         return new EventReportProjection(row, DetectionFindingSection);
+    }
+
+    // One finding can rest on hundreds of events; the names are there to recognise it, not to list them all.
+    private const int MaximumFindingNames = 10;
+    private static readonly string[] AffectedAccountFields = { "UserAffected", "ObjectAffected", "AccountName", "TargetUserName" };
+    private static readonly string[] ActorFields = { "Who", "SubjectUserName" };
+    private static readonly string[] FindingTargetFields = {
+        "GroupName", "UserAffected", "ObjectAffected", "GpoName", "TaskName", "RuleName", "ThreatName", "ServiceName", "ObjectName"
+    };
+    private static readonly string[] AddressFields = { "IpAddress", "RemoteIp", "ClientAddress", "SourceNetworkAddress", "SourceIp" };
+    private static readonly string[] WorkstationFields = { "CallerComputerName", "ComputerLockoutOn", "WorkstationName" };
+
+    private static string Distinct(IEnumerable<EventObservation> evidence, Func<EventObservation, string?> read) =>
+        string.Join(", ", evidence.Select(read).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase).Take(MaximumFindingNames));
+
+    // Sign-in events are about the account that signs in. Everything else is about the account that did it.
+    private static string? FindingAccount(EventObservation observation) {
+        string? account = IsSignIn(observation) ? ObservedField(observation, AffectedAccountFields)
+            : ObservedField(observation, ActorFields) ?? ObservedField(observation, AffectedAccountFields);
+        // A lockout names the calling computer where other events name the domain.
+        return observation.EventId == 4740 && account != null ? account.Substring(account.IndexOf('\\') + 1) : account;
+    }
+
+    private static string? FindingTarget(EventObservation observation) =>
+        ObservedField(observation, IsSignIn(observation) ? new[] { "ServiceName" } : FindingTargetFields);
+
+    private static string? FindingAddress(EventObservation observation) {
+        string? address = ObservedField(observation, AddressFields) ?? ObservedField(observation, WorkstationFields)?.TrimStart('\\');
+        return address?.StartsWith("::ffff:", StringComparison.OrdinalIgnoreCase) == true ? address.Substring(7) : address;
+    }
+
+    private static bool IsSignIn(EventObservation observation) =>
+        observation.EventId is 4624 or 4625 or 4740 or 4767 or 4768 or 4769 or 4771 or 4776;
+
+    private static string? ObservedField(EventObservation observation, string[] fields) {
+        foreach (string field in fields) {
+            if (observation.Fields.TryGetValue(field, out object? value) &&
+                Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture)?.Trim() is { Length: > 0 } text && text.Trim('-', '\\', ' ').Length > 0) {
+                return text;
+            }
+        }
+        return null;
     }
 
     private static string FormatMissingCoverage(EventDetectionCoverage coverage) {
