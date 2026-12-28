@@ -14,7 +14,16 @@ public static class EventFilterPartitioner {
     /// Splits OR-valued dimensions while preserving AND semantics between dimensions.
     /// </summary>
     public static IReadOnlyList<EventFilter> Partition(
-        EventFilter filter) {
+        EventFilter filter) =>
+        Partition(filter, reservedExpressions: 0);
+
+    /// <summary>
+    /// Splits a filter and leaves room in every part for conditions that the
+    /// caller adds afterwards, such as the original log name.
+    /// </summary>
+    internal static IReadOnlyList<EventFilter> Partition(
+        EventFilter filter,
+        int reservedExpressions) {
 
         if (filter == null) {
             throw new ArgumentNullException(nameof(filter));
@@ -50,7 +59,8 @@ public static class EventFilterPartitioner {
                 dimension.ExpressionCount);
         int fixedExpressions =
             EventFilterCompiler.CountExpressions(filter) -
-            splittableExpressions;
+            splittableExpressions +
+            reservedExpressions;
         int available =
             EventFilterCompiler.MaximumXPathExpressions -
             fixedExpressions;
