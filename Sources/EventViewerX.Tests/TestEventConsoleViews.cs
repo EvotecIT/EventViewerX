@@ -2,6 +2,8 @@ using System.Diagnostics.Eventing.Reader;
 using System.Security.Principal;
 using ConsoleMonster;
 using ConsoleMonster.Capabilities;
+using ConsoleMonster.Input;
+using ConsoleMonster.Interactive;
 using ConsoleMonster.Layout;
 using EventViewerX.Presentation;
 using EventViewerX.Reporting;
@@ -33,7 +35,7 @@ public class TestEventConsoleViews {
 
         string text = Render(EventConsoleViews.Report(EventReportEngine.Create(events), more: "use --json"));
 
-        Assert.Contains("57 events", text);
+        Assert.Contains($"{EventConsoleViews.RowLimit + 7} events", text);
         Assert.Contains("+7 more, use --json", text);
     }
 
@@ -151,11 +153,16 @@ public class TestEventConsoleViews {
 
     [Fact]
     public void LiveViewCountsEveryEventAndKeepsTheNewestOnTop() {
-        var live = new EventLiveView("Waiting for events.");
-        Assert.Contains("Waiting for events.", Render(live.Build(10)));
+        var started = new DateTime(2026, 8, 16, 10, 0, 0, DateTimeKind.Utc);
+        var live = new EventLiveView("ServiceChanges", "DC01", started);
+        Assert.Contains("waiting for the first event", Render(live.Screen(160, 60, started)));
 
         foreach (int id in Enumerable.Range(1, 200)) { live.Add(Event(id, $"Number {id}.")); }
-        string text = Render(live.Build(10));
+        // 60 rows hold the frame, the chart and the headings around the newest events.
+        string screen = Render(live.Screen(160, 60, started.AddMinutes(4)));
+        Assert.Contains("200 events, 50 a minute", screen);
+        Assert.InRange(screen.IndexOf("Number 200.", StringComparison.Ordinal), 0, screen.IndexOf("Number 199.", StringComparison.Ordinal));
+        string text = Render(live.Summary(10));
 
         Assert.Contains("200 events", text);
         Assert.InRange(text.IndexOf("Number 200.", StringComparison.Ordinal), 0, text.IndexOf("Number 199.", StringComparison.Ordinal));
@@ -165,11 +172,31 @@ public class TestEventConsoleViews {
 
     [Fact]
     public void LiveViewNamesTheComputerOfEveryRowOnceThereAreSeveral() {
-        var live = new EventLiveView("Waiting for events.");
+        var live = new EventLiveView("ServiceChanges", "DC01");
         live.Add(Event(1, "First.", "DC01"));
         foreach (int id in Enumerable.Range(2, 3)) { live.Add(Event(id, "Later.", "DC02")); }
 
-        Assert.Matches(@"Later\. .*DC02", Render(live.Build(3)));
+        Assert.Matches(@"Later\. .*DC02", Render(live.Summary(3)));
+    }
+
+    [Fact]
+    public void BrowserFiltersEveryColumnAndShowsTheSelectedEventInFull() {
+        object[] events = Enumerable.Range(1, 40).Select(static id => (object)Event(id, $"Number{id}.\nSecond line [red]of {id}[/].")).ToArray();
+        var screens = new ScreenCapture(160, 40);
+        var options = new InteractiveOptions {
+            Capture = screens, Mode = InteractionMode.Rich, Profile = TerminalProfile.Fixed(160, 40, ColorDepth.None),
+            Input = new ScriptedInput("\"number2\" wait:300 Down wait:300 Escape Escape") { RealTime = true }
+        };
+
+        EventBrowser.For(EventReportEngine.Create(events)).Run(options, CancellationToken.None);
+
+        string[] frames = screens.Frames.Select(static frame => frame.ToPlainText()).ToArray();
+        // Numbers 2 and 20 to 29 match.
+        string filtered = frames.First(static frame => frame.Contains("11 of 40", StringComparison.Ordinal));
+        Assert.Contains("Number29.", filtered);
+        Assert.DoesNotContain("Number30.", filtered);
+        Assert.Contains(frames, static frame => frame.Contains("Second line [red]of 28[/].", StringComparison.Ordinal));
+        Assert.DoesNotContain("11 of 40", frames[frames.Length - 1]);
     }
 
     [Fact]
@@ -179,7 +206,7 @@ public class TestEventConsoleViews {
         for (int minute = 0; minute < 5000; minute++) { activity.Add(start.AddMinutes(minute * 7)); }
         activity.Add(start.AddDays(-400));
 
-        double[] parts = activity.Parts(60);
+        double[] parts = activity.Totals(activity.First!.Value, activity.Last!.Value, 60);
 
         Assert.Equal(60, parts.Length);
         Assert.Equal(5001, parts.Sum());

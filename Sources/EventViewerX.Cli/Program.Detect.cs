@@ -320,7 +320,7 @@ internal static partial class Program {
             // Nothing needs the events or the findings again, so neither is kept.
             if (ShowsViews(options) && !options.Has("jsonl")) {
                 EventDetectionFinding[] found = input.Stream(coverage).ToArray();
-                WriteFindingsView(found, coverage);
+                WriteFindingsView(found, coverage, options);
                 return coverage.IsComplete && Array.TrueForAll(found, static finding => finding.Status == EventDetectionFindingStatus.Matched) ? 0 : 2;
             }
             bool isComplete = WriteFindings(input.Stream(coverage), options.Get("jsonl"));
@@ -364,7 +364,7 @@ internal static partial class Program {
             }
         }
         if (ShowsViews(options) && !options.Has("jsonl")) {
-            WriteFindingsView(execution.Findings, execution.Coverage);
+            WriteFindingsView(execution.Findings, execution.Coverage, options);
         } else {
             WriteFindings(execution.Findings, options.Get("jsonl"));
         }

@@ -15,7 +15,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Using Include="EventViewerX.Reporting" />
-    <PackageReference Include="ConsoleMonster" Version="3.2.2" />
+    <PackageReference Include="ConsoleMonster" Version="3.3.0" />
     <ProjectReference Include="..\EventViewerX\EventViewerX.csproj" />
   </ItemGroup>
   <ItemGroup Condition="'$(TargetFramework)' == 'net472'">

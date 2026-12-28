@@ -8,6 +8,7 @@ namespace EventViewerX.Cli;
 
 internal static partial class Program {
     private const string AllAsJson = "use --json to get all of them";
+    private const string BrowseAll = "use --browse to search all of them or --json to get them as data";
 
     /// <summary>A person at a terminal gets a readable view. Programs and files always get JSON.</summary>
     private static bool ShowsViews(CliArguments options) => !options.Has("json") && !Console.IsOutputRedirected;
@@ -17,8 +18,17 @@ internal static partial class Program {
         return 0;
     }
 
-    private static void WriteFindingsView(IReadOnlyList<EventDetectionFinding> findings, EventDetectionCoverage coverage) =>
-        WriteView(EventConsoleViews.Findings(findings, coverage, AllAsJson));
+    private static void WriteFindingsView(IReadOnlyList<EventDetectionFinding> findings, EventDetectionCoverage coverage, CliArguments options) {
+        if (options.Has("browse") && findings.Count > 0) { EventBrowser.For(findings).Show(); }
+        // The summary also says what the rules could not read, so it follows the list.
+        WriteView(EventConsoleViews.Findings(findings, coverage, BrowseAll));
+    }
 
-    private static void WriteReportView(EventReport report) => WriteView(EventConsoleViews.Report(report, FrameHint.None, AllAsJson));
+    private static void WriteReportView(EventReport report, CliArguments options, CancellationToken cancellationToken) {
+        if (options.Has("browse") && report.Rows.Count > 0) {
+            EventBrowser.For(report).Show(cancellationToken);
+            return;
+        }
+        WriteView(EventConsoleViews.Report(report, FrameHint.None, BrowseAll));
+    }
 }

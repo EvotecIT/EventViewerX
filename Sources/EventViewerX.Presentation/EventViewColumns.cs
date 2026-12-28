@@ -4,7 +4,7 @@ namespace EventViewerX.Presentation;
 internal sealed class EventViewColumns {
     private const int MaximumColumns = 7;
 
-    private static readonly string[] Targets = {
+    internal static readonly string[] Targets = {
         "GroupName", "MemberName", "UserAffected", "ObjectAffected", "ComputerAffected", "GpoName", "GroupPolicyDisplayName",
         "AccountName", "ServiceName", "TaskName", "SamAccountName", "DeviceName", "RuleName", "PolicyName", "ThreatName",
         "VmName", "VolumeName", "Volume", "Connector", "PartitionName", "DomainName", "ProcessName", "Path", "User"
@@ -54,7 +54,7 @@ internal sealed class EventViewColumns {
         Take(Origins, 1, 80, true);
         Take(new[] { "Who" }, 1, 75, true);
         if (chosen.Count < 3) {
-            Take(available.Where(static name => !IsRepeated(name)).OrderBy(static name => name, StringComparer.OrdinalIgnoreCase).ToArray(), 4, 50, false);
+            Take(available.Where(name => !IsRepeated(name, available)).OrderBy(static name => name, StringComparer.OrdinalIgnoreCase).ToArray(), 4, 50, false);
         }
         if (signIn) {
             EventViewColumn? account = chosen.FirstOrDefault(static column => column.Name == "ObjectAffected");
@@ -63,7 +63,9 @@ internal sealed class EventViewColumns {
         return new EventViewColumns(chosen.Take(MaximumColumns).ToArray());
     }
 
-    private static bool IsRepeated(string name) => name is "When" or "Computer" or "Message" ||
+    /// <summary>Whether another field, or the heading of the view, says the same.</summary>
+    internal static bool IsRepeated(string name, ICollection<string> available) => name is "When" or "Computer" or "Message" ||
+        name == "ComputerLockoutOn" && available.Contains("CallerComputerName") || available.Contains(name + "Translated") ||
         name.EndsWith("Iso", StringComparison.Ordinal) || name.EndsWith("Utc", StringComparison.Ordinal);
 
     internal static string Heading(string name) => Headings.TryGetValue(name, out string? heading) ? heading : EventViewText.Words(name);

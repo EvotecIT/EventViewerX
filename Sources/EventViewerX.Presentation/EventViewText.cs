@@ -47,6 +47,14 @@ internal static class EventViewText {
         return end < 0 || string.IsNullOrWhiteSpace(message.Substring(end)) ? message : message.Substring(end + 1);
     }
 
+    /// <summary>The name in a distinguished name, such as CN=Sales,OU=Groups,DC=corp. Other text stays.</summary>
+    internal static string ObjectName(string text) {
+        if (!text.StartsWith("CN=", StringComparison.OrdinalIgnoreCase) && !text.StartsWith("OU=", StringComparison.OrdinalIgnoreCase)) { return text; }
+        int end = 3;
+        while (end < text.Length && (text[end] != ',' || text[end - 1] == '\\')) { end++; }
+        return text.Substring(3, end - 3);
+    }
+
     /// <summary>A computer name without its domain. Addresses stay complete.</summary>
     internal static string ShortName(string? computer) {
         int dot = computer?.IndexOf('.') ?? -1;
@@ -79,6 +87,15 @@ internal static class EventViewText {
         3 => TableCell.ForStatus(StatusKind.Warn, "Warning"),
         _ when failedAudit => TableCell.ForStatus(StatusKind.Fail, "Audit failure"),
         _ => Muted(string.IsNullOrWhiteSpace(name) ? "Information" : name!)
+    };
+
+    /// <summary>The level as text, or the audit result of a security event.</summary>
+    internal static string LevelName(EventReportRow row) => row.LevelValue switch {
+        1 => "Critical",
+        2 => "Error",
+        3 => "Warning",
+        _ when row.AuditSucceeded == false => "Audit failure",
+        _ => string.IsNullOrWhiteSpace(row.Level) ? "Information" : OneLine(row.Level)
     };
 
     /// <summary>A field or enum name as words: "NewValue" reads "New value".</summary>

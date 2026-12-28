@@ -10,7 +10,7 @@ namespace EventViewerX.Presentation;
 
 public static partial class EventConsoleViews {
     /// <summary>One event on its own has room for its whole message and every value.</summary>
-    private static IWidget Details(EventReportSection section, EventReportRow row) {
+    internal static IWidget Details(EventReportSection section, EventReportRow row) {
         bool typed = section.Kind != EventReportSectionKind.Generic;
         DashboardFrame frame = Ui.DashboardFrame(typed ? section.DisplayName : "Event " + EventViewText.Number(row.EventId))
             .Fact(EventViewText.Time(row.TimeCreated), row.SourceComputer);
@@ -20,15 +20,16 @@ public static partial class EventConsoleViews {
 
         var values = new KeyValueList();
         if (typed) {
+            string[] names = section.Columns.Select(static column => column.Name).ToArray();
             foreach (EventReportColumn column in section.Columns) {
-                if (column.Name is "When" or "Computer" || !row.Values.TryGetValue(column.Name, out object? value)) { continue; }
+                if (EventViewColumns.IsRepeated(column.Name, names) || !row.Values.TryGetValue(column.Name, out object? value)) { continue; }
                 Add(values, EventViewColumns.Heading(column.Name), value);
             }
         }
         Add(values, "Event", EventViewText.Number(row.EventId) + (row.RecordId is long record ? " (record " + EventViewText.Number(record) + ")" : string.Empty));
         Add(values, "Provider", row.Provider);
         Add(values, "Log", row.SourceLog);
-        if (!string.Equals(row.CollectorComputer, row.SourceComputer, StringComparison.OrdinalIgnoreCase)) { Add(values, "Read from", row.CollectorComputer); }
+        if (!string.Equals(EventViewText.ShortName(row.CollectorComputer), EventViewText.ShortName(row.SourceComputer), StringComparison.OrdinalIgnoreCase)) { Add(values, "Read from", row.CollectorComputer); }
         frame.Section(typed ? "Details" : "Source", content => content.Add(values), static part => part.FullWidth = true);
 
         string[] message = EventViewText.Lines(row.Message);
@@ -65,6 +66,7 @@ public static partial class EventConsoleViews {
 
         var values = new KeyValueList();
         foreach (KeyValuePair<string, string> entity in finding.Entities) { Add(values, EventViewColumns.Heading(entity.Key), entity.Value); }
+        if (finding.Entities.Count == 0) { Add(values, "Involved", EventViewFindings.Involved(finding)); }
         Add(values, "Confidence", EventViewText.Number(finding.Confidence) + "%");
         Add(values, "Rule", finding.RuleId + " " + finding.RuleVersion);
         Add(values, "ATT&CK", EventViewFindings.Techniques(finding));
@@ -96,6 +98,6 @@ public static partial class EventConsoleViews {
 
     private static void Add(KeyValueList values, string name, object? value) {
         string text = EventViewText.FullValue(value);
-        if (text.Length > 0) { values.Add(EventViewText.OneLine(name), Markup.Escape(text)); }
+        if (EventViewText.Value(text).Length > 0) { values.Add(EventViewText.OneLine(name), Markup.Escape(text)); }
     }
 }

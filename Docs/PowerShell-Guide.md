@@ -424,7 +424,15 @@ $env:CONSOLEMONSTER_DEFAULT_VIEWS = '0'
 `evx query`, `detect`, `measure`, `kerberos-impact` and `types` do the same in a terminal. They write JSON when the
 output goes to a file or another program, or with `--json`. `evx query --stream` always writes JSON lines.
 
-`evx watch` keeps a live view on screen until you press Ctrl+C: totals, what stands out and the newest events.
+Add `--browse` to `evx query` or `evx detect` to open the results in a full-screen list. Type to filter, press F3 to
+sort, and read the complete event or finding beside the list.
+
+```powershell
+evx detect --log Security --machine DC01 --since 1.00:00:00 --max 20000 --browse
+```
+
+`evx watch` keeps a live dashboard on screen until you press Ctrl+C: activity over time, the newest events, and the
+accounts, computers and event types that appear most. A summary stays on screen afterwards.
 
 ```powershell
 evx watch --type ADUserLockouts,ADUserLogonFailed --machine DC01

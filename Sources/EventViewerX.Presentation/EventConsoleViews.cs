@@ -10,7 +10,8 @@ namespace EventViewerX.Presentation;
 /// <summary>Readable console views for events, typed records and detection findings.</summary>
 public static partial class EventConsoleViews {
     /// <summary>Most rows that a view lists before it counts the rest.</summary>
-    public const int RowLimit = 50;
+    public const int RowLimit = 25;
+    internal const int StripParts = 24;
 
     /// <summary>Builds one frame per event type: what stands out, then the events.</summary>
     /// <param name="report">Report to show.</param>
@@ -20,13 +21,13 @@ public static partial class EventConsoleViews {
     public static IWidget Report(EventReport report, FrameHint hint = FrameHint.None, string? more = null) {
         if (report == null) { throw new ArgumentNullException(nameof(report)); }
         var frames = new Rows { Gap = 1 };
-        foreach (EventReportSection section in report.Sections.Where(static section => section.Rows.Count > 0)) {
-            frames.Add(Section(section, hint, more));
-        }
-        // Lockouts alone are listed above. Together with failed sign-ins they tell where the wrong passwords come from.
+        // Together with failed sign-ins, lockouts tell where the wrong passwords come from. That is the answer, so it comes first.
         if (report.Rows.Any(static row => row.EventId == 4740) && report.Rows.Any(static row => row.EventId != 4740)) {
             IReadOnlyList<EventReportLockout> lockouts = EventReportAnalyzer.Analyze(report).Lockouts;
             if (lockouts.Any(static item => item.Failures.Count > 0 || item.Unlocks.Count > 0)) { frames.Add(Lockouts(lockouts, more)); }
+        }
+        foreach (EventReportSection section in report.Sections.Where(static section => section.Rows.Count > 0)) {
+            frames.Add(Section(section, hint, more));
         }
         return report.Rows.Count == 0 ? TextBlock.Plain("No events found.", ThemeToken.Muted) : frames;
     }
@@ -62,10 +63,48 @@ public static partial class EventConsoleViews {
         List<Repeated> shown = Repeats(section.Rows, generic ? GenericKey : row => TypedKey(row, columns));
         int left = section.Rows.Count - shown.Sum(static item => item.Count);
         Table table = generic ? GenericRows(shown, computers) : TypedRows(shown, columns, computers);
-        return Rows(summary.Build(), "Events", table, left, more).FooterHint(left > 0 ? hint : FrameHint.None);
+        DashboardFrame frame = summary.Build();
+        if (generic && left > 0) { AddProblems(frame, section.Rows); }
+        return Rows(frame, left > 0 ? "Newest events" : "Events", table, left, more).FooterHint(left > 0 ? hint : FrameHint.None);
     }
 
-    /// <summary>Totals with the newest events, for a result that is still arriving.</summary>
+    /// <summary>Errors and warnings by kind, worst first. In a long log they would drown among the events that say nothing is wrong.</summary>
+    private static void AddProblems(DashboardFrame frame, IReadOnlyList<EventReportRow> rows) {
+        const int limit = 10;
+        var kinds = rows.Where(static row => EventSummary.Weight(row) != EventWeight.Other)
+            .GroupBy(static row => (row.EventId, row.Provider, Weight: EventSummary.Weight(row)))
+            .OrderBy(static kind => kind.Key.Weight).ThenByDescending(static kind => kind.Count()).ToArray();
+        if (kinds.Length == 0) { return; }
+        DateTime first = rows.Min(static row => row.TimeCreated).ToUniversalTime(), last = rows.Max(static row => row.TimeCreated).ToUniversalTime();
+        Table table = NewTable();
+        table.Column(new TableColumn("Level") { Priority = 100, MinWidth = 11 });
+        table.Column(new TableColumn("Id") { Priority = 90, MinWidth = 5, Alignment = HorizontalAlignment.Right });
+        table.Column(new TableColumn("Provider") { Priority = 60, MinWidth = 12, MaxWidth = 28, MaxLines = 1 });
+        table.Column(new TableColumn("Newest message") { IsKey = true, Priority = 95, MinWidth = 24, Flexible = true, MaxLines = 2 });
+        table.Column(new TableColumn("Events") { Priority = 85, MinWidth = 6, Alignment = HorizontalAlignment.Right });
+        table.Column(new TableColumn("Over time") { Priority = 50, MinWidth = StripParts, Presenter = new EventStrip.Presenter() });
+        table.Column(new TableColumn("Last") { Priority = 70, MinWidth = 19 });
+        foreach (var kind in kinds.Take(limit)) {
+            EventReportRow newest = kind.OrderByDescending(static row => row.TimeCreated).First();
+            var activity = new EventActivity(500);
+            foreach (EventReportRow row in kind) { activity.Add(row.TimeCreated); }
+            table.Row(EventViewText.Level(newest.LevelValue, newest.Level, newest.AuditSucceeded == false), new TableCell(EventViewText.Number(newest.EventId)),
+                EventViewText.Cell(EventViewText.Provider(newest.Provider)), EventViewText.Cell(Description(newest)),
+                new TableCell(kind.Count().ToString("N0", System.Globalization.CultureInfo.CurrentCulture)),
+                TableCell.FromValue(EventStrip.Bars(activity.Totals(first, last, StripParts), kind.Key.Weight == EventWeight.Serious ? ThemeToken.Fail : ThemeToken.Warn)),
+                new TableCell(EventViewText.Time(newest.TimeCreated)));
+        }
+        frame.Section("Errors and warnings", content => {
+            content.Add(table);
+            if (kinds.Length > limit) { content.Add(TextBlock.Plain("+" + DisplayText.Count(kinds.Length - limit, "other kind"), ThemeToken.Muted)); }
+        }, static section => section.FullWidth = true);
+        // What is wrong comes before how much there is of everything.
+        FrameSection problems = frame.Sections[frame.Sections.Count - 1];
+        frame.Sections.RemoveAt(frame.Sections.Count - 1);
+        frame.Sections.Insert(0, problems);
+    }
+
+    /// <summary>Totals with the newest events, for a watch that ended.</summary>
     internal static IWidget Latest(EventSummary summary, EventReportSection layout, IReadOnlyList<EventReportRow> newest) {
         bool generic = layout.Kind == EventReportSectionKind.Generic;
         // Columns stay in place while events arrive, so none is left out for being empty.
@@ -117,7 +156,7 @@ public static partial class EventConsoleViews {
         EventViewText.Time(row.TimeCreated), row.SourceComputer, row.EventId, row.LevelValue, row.AuditSucceeded, row.Provider, row.Message,
         string.Join("\n", row.Values.Where(static item => !EventReportRow.IsCommonFieldName(item.Key)).Select(static item => item.Key + "=" + EventViewText.FullValue(item.Value))));
 
-    private static object? ValueOf(EventReportRow row, EventViewColumn column) => row.Values.TryGetValue(column.Name, out object? value) ? value : null;
+    internal static object? ValueOf(EventReportRow row, EventViewColumn column) => row.Values.TryGetValue(column.Name, out object? value) ? value : null;
 
     /// <summary>When all rows are known, a column without values, or an action that never differs, only takes space.</summary>
     private static IReadOnlyList<EventViewColumn> Telling(EventViewColumns columns, IReadOnlyList<EventReportRow> rows) => columns.Columns
@@ -181,7 +220,7 @@ public static partial class EventConsoleViews {
     private static TableCell CountCell(int count) => count == 1 ? EventViewText.Muted("1") : new TableCell(count.ToString("N0", System.Globalization.CultureInfo.CurrentCulture));
 
     /// <summary>An event without a readable message still has values that tell what happened.</summary>
-    private static string Description(EventReportRow row) {
+    internal static string Description(EventReportRow row) {
         string message = EventViewText.OneLine(EventViewText.WithoutLoggerPrefix(row.Message));
         return message.Length > 0 ? message : string.Join(", ", row.Values
             .Where(static item => !EventReportRow.IsCommonFieldName(item.Key))
