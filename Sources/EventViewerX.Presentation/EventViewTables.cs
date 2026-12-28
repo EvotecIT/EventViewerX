@@ -16,7 +16,8 @@ public static partial class EventConsoleViews {
         if (result == null) { throw new ArgumentNullException(nameof(result)); }
         DashboardFrame frame = Ui.DashboardFrame("Measures").Fact(Count(result.InputRows, "event"));
         if (!result.IsComplete) { frame.State(HealthState.Warning, 1, "incomplete"); }
-        if (result.Rows.Count == 0) { return Notes(frame.Section("Result", static content => content.Add(TextBlock.Plain("No events found.", ThemeToken.Muted))), new[] { result.Diagnostic }); }
+        string empty = result.InputRows == 0 ? "No events found." : "The rows were left out because the result is too large.";
+        if (result.Rows.Count == 0) { return Notes(frame.Section("Result", content => content.Add(TextBlock.Plain(empty, ThemeToken.Muted))), new[] { result.Diagnostic }); }
 
         string[] groups = result.Rows[0].Group.Keys.ToArray();
         string[] measures = result.Rows[0].Measures.Keys.ToArray();
@@ -115,9 +116,12 @@ public static partial class EventConsoleViews {
         table.Column(new TableColumn("Description") { Priority = 70, MinWidth = 20, Flexible = true, MaxLines = 1 });
         foreach (EventPredicateField field in fields) {
             Type type = Nullable.GetUnderlyingType(field.Definition.ValueType) ?? field.Definition.ValueType;
-            table.Row(new TableCell(field.Name), new TableCell(EventViewText.Words(type.IsGenericType ? "List" : type.Name)), EventViewText.Cell(field.Definition.Description));
+            table.Row(EventViewText.Cell(field.Name), new TableCell(EventViewText.Words(type.IsGenericType ? "List" : type.Name)), EventViewText.Cell(field.Definition.Description));
         }
-        return frame.Section("Fields", content => content.Add(table), static part => part.FullWidth = true);
+        return frame.Section("Fields", content => {
+            content.Add(table);
+            content.Add(TextBlock.Plain("Use --json for the operators and aliases of each field.", ThemeToken.Muted));
+        }, static part => part.FullWidth = true);
     }
 
     private static DashboardFrame Rows(DashboardFrame frame, string title, Table table, int left, string? more) => frame.Section(title, content => {
@@ -136,9 +140,11 @@ public static partial class EventConsoleViews {
         }, static part => part.FullWidth = true);
     }
 
-    /// <summary>Says what a detection run did not read.</summary>
+    /// <summary>Says what a detection run did not read. Coverage that was never stated is no known gap.</summary>
     internal static IEnumerable<string> Gaps(EventDetectionCoverage coverage) {
-        foreach (string failure in coverage.Failures) { yield return failure; }
+        foreach (string failure in coverage.Failures) {
+            if (failure != EventDetectionCoverage.UndeclaredDiagnostic) { yield return failure; }
+        }
         if (coverage.MissingTargets.Count > 0) { yield return "Not read: " + Some(coverage.MissingTargets); }
         if (coverage.MissingChannels.Count > 0) { yield return "The rules need logs that were not read: " + Some(coverage.MissingChannels); }
         if (coverage.MissingProviders.Count > 0) { yield return "The rules need providers that were not read: " + Some(coverage.MissingProviders); }

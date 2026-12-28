@@ -117,6 +117,17 @@ public class TestEventConsoleViews {
     }
 
     [Fact]
+    public void NoFindingsWithUnknownCoverageDoNotLookHealthy() {
+        EventDetectionExecutionResult result = EventDetectionEngine.Evaluate(
+            Array.Empty<EventObservation>(), EventDetectionPlan.Compile(EventDetectionCatalog.GetBuiltInRules()));
+
+        string text = Render(EventConsoleViews.Findings(Array.Empty<EventDetectionFinding>(), result.Coverage));
+
+        Assert.Contains("coverage unknown", text);
+        Assert.DoesNotContain("incomplete", text, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public void ActivityKeepsEveryEventWhenThePeriodGrows() {
         var activity = new EventActivity();
         var start = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);

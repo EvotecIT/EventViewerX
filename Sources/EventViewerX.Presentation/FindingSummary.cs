@@ -20,6 +20,7 @@ public sealed class FindingSummary {
     private readonly List<string> _gaps = new();
     private readonly HashSet<string> _knownGaps = new(StringComparer.Ordinal);
     private EventDetectionCoverage? _coverage;
+    private bool _undeclared;
     private long _incompleteCount;
 
     /// <summary>How many findings were counted, incomplete rules included.</summary>
@@ -64,6 +65,7 @@ public sealed class FindingSummary {
         // The findings of one run share their coverage.
         if (coverage == null || ReferenceEquals(coverage, _coverage)) { return; }
         _coverage = coverage;
+        _undeclared |= !coverage.IsDeclared;
         foreach (string gap in EventConsoleViews.Gaps(coverage)) {
             if (_knownGaps.Count < 1000 && _knownGaps.Add(gap)) { _gaps.Add(gap); }
         }
@@ -88,8 +90,10 @@ public sealed class FindingSummary {
         long minor = _severities[(int)EventDetectionSeverity.Low] + _severities[(int)EventDetectionSeverity.Informational];
         if (minor > 0 && minor < matched) { frame.Fact(minor.ToString("N0", System.Globalization.CultureInfo.CurrentCulture) + " low or informational"); }
         if (_incompleteCount > 0) { frame.State(HealthState.Unknown, _incompleteCount, "not evaluated completely"); }
+        // Events from the pipeline never state what should have been read. That is unknown, not a problem.
         if (_gaps.Count > 0) { frame.State(HealthState.Warning, 1, "incomplete"); }
-        if (Count == 0) { frame.State(HealthState.Healthy, 0, "findings"); }
+        else if (_undeclared) { frame.Fact("coverage unknown"); }
+        else if (Count == 0) { frame.State(HealthState.Healthy, 0, "findings"); }
 
         double[] activity = _activity.Parts(48);
         if (matched >= 10 && activity.Length > 1) {
