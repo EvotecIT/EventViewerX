@@ -16,6 +16,8 @@ public class OnModuleImportAndRemove : IModuleAssemblyInitializer, IModuleAssemb
         if (IsNetFramework()) {
             AppDomain.CurrentDomain.AssemblyResolve += MyResolveEventHandler;
         }
+        PSEventViewer.ConsoleViews.ModuleDefaultViews.Import(
+            "PSEventViewer", static () => PSEventViewer.ConsoleViews.EventViewRegistrations.Create(), minimumFeatureLevel: 5);
     }
 
     /// <summary>
@@ -23,6 +25,7 @@ public class OnModuleImportAndRemove : IModuleAssemblyInitializer, IModuleAssemb
     /// </summary>
     /// <param name="module"></param>
     public void OnRemove(PSModuleInfo module) {
+        PSEventViewer.ConsoleViews.ModuleDefaultViews.Remove("PSEventViewer");
         ExceptionDispatchInfo? failure = null;
         Guid runspaceId = Runspace.DefaultRunspace?.InstanceId ?? Guid.Empty;
         try {

@@ -17,6 +17,7 @@
     </PropertyGroup>
     <ItemGroup>
         <PackageReference Include="PowerShellStandard.Library" Version="5.1.1" PrivateAssets="all" />
+        <PackageReference Include="ConsoleMonster.PowerShell.Display" Version="3.2.2" />
     </ItemGroup>
   <ItemGroup>
       <ProjectReference Include="..\EventViewerX\EventViewerX.csproj" />
@@ -24,6 +25,7 @@
       <ProjectReference Include="..\EventViewerX.Evtx\EventViewerX.Evtx.csproj" />
       <ProjectReference Include="..\EventViewerX.Reporting\EventViewerX.Reporting.csproj" />
       <ProjectReference Include="..\EventViewerX.Storage\EventViewerX.Storage.csproj" />
+      <ProjectReference Include="..\EventViewerX.Presentation\EventViewerX.Presentation.csproj" />
   </ItemGroup>
 
   <ItemGroup Condition=" '$(TargetFramework)' == 'net472' ">

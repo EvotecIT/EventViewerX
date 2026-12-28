@@ -314,7 +314,15 @@
           "HtmlForgeX.Email.dll",
           "OfficeIMO.Core.dll",
           "OfficeIMO.Csv.dll",
-          "OfficeIMO.Excel.dll"
+          "OfficeIMO.Excel.dll",
+          "EventViewerX.Presentation.dll"
+        ],
+        "SharedAssemblies": [
+          "ConsoleMonster",
+          "ConsoleMonster.PowerShell.Display"
+        ],
+        "PreloadSharedAssemblies": [
+          "ConsoleMonster"
         ],
         "HandleAssemblyWithSameName": true,
         "NETProjectPath": "Sources/PSEventViewer/PSEventViewer.csproj",

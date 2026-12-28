@@ -54,6 +54,7 @@
     <ProjectReference Include="..\EventViewerX.Storage\EventViewerX.Storage.csproj" />
     <ProjectReference Include="..\EventViewerX.Detection\EventViewerX.Detection.csproj" />
     <ProjectReference Include="..\EventViewerX.Evtx\EventViewerX.Evtx.csproj" />
+    <ProjectReference Include="..\EventViewerX.Presentation\EventViewerX.Presentation.csproj" />
     <PackageReference Include="Mailozaurr" Version="4.0.0" />
   </ItemGroup>
   <!--

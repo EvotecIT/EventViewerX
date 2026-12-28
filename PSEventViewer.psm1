@@ -166,6 +166,19 @@ public sealed class PSEventViewerAssemblyLoadContext : AssemblyLoadContext {
             }
         }
         string path = Path.Combine(directory, simple + ".dll");
+        if (simple == "ConsoleMonster" || simple == "ConsoleMonster.PowerShell.Display") {
+            // Modules that draw console views register them in one shared copy, whichever module loaded it first.
+            foreach (Assembly loaded in AppDomain.CurrentDomain.GetAssemblies()) {
+                if (string.Equals(loaded.GetName().Name, simple, StringComparison.OrdinalIgnoreCase)) {
+                    return loaded;
+                }
+            }
+            if (simple != "ConsoleMonster") {
+                // The default context can't look in this folder for the copy that the display assembly needs.
+                Load(new AssemblyName("ConsoleMonster"));
+            }
+            return File.Exists(path) ? AssemblyLoadContext.Default.LoadFromAssemblyPath(path) : null;
+        }
         if (simple.StartsWith("System.", StringComparison.Ordinal)) {
             // Share a host assembly when it satisfies the requested version. A bundled
             // dependency such as System.Text.Json 10 must remain available when the host has an older one.

@@ -1,0 +1,190 @@
+using System.Diagnostics.Eventing.Reader;
+using System.Security.Principal;
+using ConsoleMonster;
+using ConsoleMonster.Capabilities;
+using ConsoleMonster.Layout;
+using EventViewerX.Presentation;
+using EventViewerX.Reporting;
+using Xunit;
+
+namespace EventViewerX.Tests;
+
+public class TestEventConsoleViews {
+    [Fact]
+    public void TextFromEventsNeverBecomesMarkupOrTerminalCommands() {
+        const string message = "[red]User[/] \u001b[2J\u001b]0;title\u0007signed in";
+        // Enough events for the charts, which show provider names.
+        object[] events = Enumerable.Range(1, 12).Select(static id => (object)Event(id, message)).ToArray();
+
+        string table = Render(EventConsoleViews.Events(events));
+        string details = Render(EventConsoleViews.Events(events.Take(1)));
+
+        foreach (string text in new[] { table, details }) {
+            Assert.Contains("[red]User[/]", text);
+            Assert.Contains("[bold]Contoso[/]", text);
+            Assert.DoesNotContain('\u001b', text);
+            Assert.DoesNotContain('\u0007', text);
+        }
+    }
+
+    [Fact]
+    public void LongResultsSayHowManyRowsAreLeftOutAndHowToGetThem() {
+        object[] events = Enumerable.Range(1, EventConsoleViews.RowLimit + 7).Select(static id => (object)Event(id, "Message")).ToArray();
+
+        string text = Render(EventConsoleViews.Report(EventReportEngine.Create(events), more: "use --json"));
+
+        Assert.Contains("57 events", text);
+        Assert.Contains("+7 more, use --json", text);
+    }
+
+    [Fact]
+    public void RepeatedEventsTakeOneRowAndAreStillCounted() {
+        object[] events = Enumerable.Repeat(0, 60).Select(static _ => (object)Event(1, "Same")).Append(Event(2, "Other")).ToArray();
+
+        string text = Render(EventConsoleViews.Events(events));
+
+        Assert.Contains("61 events", text);
+        Assert.Equal(2, text.Split("Same").Length);
+        Assert.Matches(@"Same\s+60", text);
+        Assert.Contains("Other", text);
+        Assert.DoesNotContain("more", text);
+    }
+
+    [Fact]
+    public void EventsThatDifferBelowTheFirstLineStaySeparate() {
+        object[] events = { Event(1, "Sign-in failed.\nAccount: Alice"), Event(1, "Sign-in failed.\nAccount: Bob") };
+
+        Assert.Equal(3, Render(EventConsoleViews.Events(events)).Split("Sign-in failed.").Length);
+    }
+
+    [Fact]
+    public void OneEventShowsItsWholeMessage() {
+        string[] lines = Enumerable.Range(1, 30).Select(static line => $"Line {line}: " + new string('x', 450) + $" end{line}.").ToArray();
+
+        string text = Render(EventConsoleViews.Events(new object[] { Event(1, string.Join("\r\n", lines)) }));
+
+        Assert.All(Enumerable.Range(1, 30), line => Assert.Contains($"end{line}.", text));
+    }
+
+    [Fact]
+    public void EveryEventTypeHasColumnsThatTellItsEventsApart() {
+        string[] unclear = EventTypeCatalog.GetDefinitions()
+            .Where(static definition => !definition.IsComposite)
+            .Where(static definition => EventViewColumns.For(EventPredicateBuilder.ForType(definition.Type).Fields.Select(static field => field.Name)).Columns.Count == 0)
+            .Select(static definition => definition.Name)
+            .ToArray();
+
+        Assert.Empty(unclear);
+    }
+
+    [Fact]
+    public void FindingsAreListedWorstFirst() {
+        EventDetectionFinding[] findings = FixtureFindings().GroupBy(static finding => finding.Severity)
+            .Select(static group => group.First()).OrderBy(static finding => finding.Severity).ToArray();
+        Assert.True(findings.Length > 2);
+
+        string text = Render(EventConsoleViews.Findings(findings));
+
+        int[] positions = findings.OrderByDescending(static finding => finding.Severity)
+            .Select(finding => text.IndexOf(finding.Title, StringComparison.Ordinal)).ToArray();
+        Assert.DoesNotContain(-1, positions);
+        Assert.Equal(positions.OrderBy(static position => position), positions);
+    }
+
+    [Fact]
+    public void ResultWithoutFindingsSaysWhatWasNotRead() {
+        EventDetectionCoverage coverage = EventDetectionCoverage.Create(
+            expectedTargets: new[] { "DC01", "DC02" }, observedTargets: new[] { "DC01" }, failures: new[] { "Access to the Security log was denied." });
+
+        string text = Render(EventConsoleViews.Findings(Array.Empty<EventDetectionFinding>(), coverage));
+
+        Assert.Contains("incomplete", text);
+        Assert.Contains("Access to the Security log was denied.", text);
+        Assert.Contains("Not read: DC02", text);
+    }
+
+    [Fact]
+    public void MatchedFindingStillSaysWhatWasNotRead() {
+        EventDetectionFixture fixture = EventDetectionCatalog.GetBuiltInFixtures()[0];
+        var options = new EventDetectionEngineOptions(coverage: EventDetectionCoverage.Create(expectedTargets: new[] { "DC01", "DC02" }, observedTargets: new[] { "DC01" }));
+        EventDetectionFinding[] findings = EventDetectionEngine.Evaluate(
+            fixture.Observations, EventDetectionPlan.Compile(EventDetectionCatalog.GetBuiltInRules()), options).Findings
+            .Where(static finding => finding.Status == EventDetectionFindingStatus.Matched).ToArray();
+        Assert.NotEmpty(findings);
+
+        Assert.Contains("Not read: DC02", Render(EventConsoleViews.Findings(findings)));
+        Assert.Contains("Not read: DC02", Render(EventConsoleViews.Finding(findings[0])));
+    }
+
+    [Fact]
+    public void NoFindingsWithUnknownCoverageDoNotLookHealthy() {
+        EventDetectionExecutionResult result = EventDetectionEngine.Evaluate(
+            Array.Empty<EventObservation>(), EventDetectionPlan.Compile(EventDetectionCatalog.GetBuiltInRules()));
+
+        string text = Render(EventConsoleViews.Findings(Array.Empty<EventDetectionFinding>(), result.Coverage));
+
+        Assert.Contains("coverage unknown", text);
+        Assert.DoesNotContain("incomplete", text, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void ActivityKeepsEveryEventWhenThePeriodGrows() {
+        var activity = new EventActivity();
+        var start = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        for (int minute = 0; minute < 5000; minute++) { activity.Add(start.AddMinutes(minute * 7)); }
+        activity.Add(start.AddDays(-400));
+
+        double[] parts = activity.Parts(60);
+
+        Assert.Equal(60, parts.Length);
+        Assert.Equal(5001, parts.Sum());
+        Assert.Equal(1, parts[0]);
+    }
+
+    private static IReadOnlyList<EventDetectionFinding> FixtureFindings() => EventDetectionEngine.Evaluate(
+        EventDetectionCatalog.GetBuiltInFixtures().SelectMany(static fixture => fixture.Observations).ToArray(),
+        EventDetectionPlan.Compile(EventDetectionCatalog.GetBuiltInRules())).Findings
+        .Where(static finding => finding.Status == EventDetectionFindingStatus.Matched).ToArray();
+
+    private static string Render(IWidget view) => Terminal.Render(view, TerminalProfile.Fixed(160, 60, ColorDepth.None, mode: OutputMode.Plain)).ToPlainText();
+
+    private static EventObject Event(int id, string message) => new(new MessageRecord(id, message), "DC01", EventReadMode.StructuredDataAndMessage);
+
+    private sealed class MessageRecord : EventRecord {
+        private readonly int _id;
+        private readonly string _message;
+
+        internal MessageRecord(int id, string message) {
+            _id = id;
+            _message = message;
+        }
+
+        public override string ProviderName => "[bold]Contoso[/]";
+        public override string LogName => "Application";
+        public override string MachineName => "DC01";
+        public override int Id => 100 + _id % 2;
+        public override byte? Level => 4;
+        public override int? Task => 0;
+        public override long? Keywords => 0;
+        public override IEnumerable<string> KeywordsDisplayNames => Array.Empty<string>();
+        public override short? Opcode => 0;
+        public override string OpcodeDisplayName => string.Empty;
+        public override string TaskDisplayName => string.Empty;
+        public override Guid? ProviderId => null;
+        public override Guid? ActivityId => null;
+        public override Guid? RelatedActivityId => null;
+        public override int? ProcessId => 1;
+        public override int? ThreadId => 1;
+        public override string LevelDisplayName => "Information";
+        public override IList<EventProperty> Properties => Array.Empty<EventProperty>();
+        public override DateTime? TimeCreated => new DateTime(2026, 8, 16, 10, 0, 0, DateTimeKind.Utc).AddSeconds(_id);
+        public override int? Qualifiers => null;
+        public override long? RecordId => _id;
+        public override byte? Version => 0;
+        public override SecurityIdentifier UserId => null!;
+        public override EventBookmark Bookmark => null!;
+        public override string FormatDescription() => _message;
+        public override string FormatDescription(IEnumerable<object> values) => _message;
+        public override string ToXml() => "<Event><EventData /></Event>";
+    }
+}

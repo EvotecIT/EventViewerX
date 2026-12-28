@@ -172,6 +172,8 @@ public sealed class EventDetectionCoverage {
             envelope.IsDeclared);
     }
 
+    internal const string UndeclaredDiagnostic = "The caller did not declare expected data-source coverage.";
+
     internal static EventDetectionCoverage Unknown() => new(
         Array.Empty<string>(),
         Array.Empty<string>(),
@@ -183,7 +185,7 @@ public sealed class EventDetectionCoverage {
         Array.Empty<int>(),
         Array.Empty<EventType>(),
         Array.Empty<EventType>(),
-        new[] { "The caller did not declare expected data-source coverage." },
+        new[] { UndeclaredDiagnostic },
         declared: false);
 
     internal EventDetectionCoverage Snapshot() => new(

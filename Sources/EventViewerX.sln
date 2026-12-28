@@ -35,6 +35,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "EventViewerX.AotSmoke", "Ev
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "EventViewerX.SigmaAudit", "EventViewerX.SigmaAudit\EventViewerX.SigmaAudit.csproj", "{A5575529-A264-40B0-B22F-0DA68CDE868D}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "EventViewerX.Presentation", "EventViewerX.Presentation\EventViewerX.Presentation.csproj", "{EEE68D53-1E2F-4230-BB62-C9329594BE39}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -189,6 +191,18 @@ Global
 		{A5575529-A264-40B0-B22F-0DA68CDE868D}.Release|x64.Build.0 = Release|Any CPU
 		{A5575529-A264-40B0-B22F-0DA68CDE868D}.Release|x86.ActiveCfg = Release|Any CPU
 		{A5575529-A264-40B0-B22F-0DA68CDE868D}.Release|x86.Build.0 = Release|Any CPU
+		{EEE68D53-1E2F-4230-BB62-C9329594BE39}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{EEE68D53-1E2F-4230-BB62-C9329594BE39}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{EEE68D53-1E2F-4230-BB62-C9329594BE39}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{EEE68D53-1E2F-4230-BB62-C9329594BE39}.Debug|x64.Build.0 = Debug|Any CPU
+		{EEE68D53-1E2F-4230-BB62-C9329594BE39}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{EEE68D53-1E2F-4230-BB62-C9329594BE39}.Debug|x86.Build.0 = Debug|Any CPU
+		{EEE68D53-1E2F-4230-BB62-C9329594BE39}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{EEE68D53-1E2F-4230-BB62-C9329594BE39}.Release|Any CPU.Build.0 = Release|Any CPU
+		{EEE68D53-1E2F-4230-BB62-C9329594BE39}.Release|x64.ActiveCfg = Release|Any CPU
+		{EEE68D53-1E2F-4230-BB62-C9329594BE39}.Release|x64.Build.0 = Release|Any CPU
+		{EEE68D53-1E2F-4230-BB62-C9329594BE39}.Release|x86.ActiveCfg = Release|Any CPU
+		{EEE68D53-1E2F-4230-BB62-C9329594BE39}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

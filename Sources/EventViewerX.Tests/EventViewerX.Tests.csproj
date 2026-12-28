@@ -36,6 +36,7 @@
         <ProjectReference Include="..\EventViewerX.Reporting\EventViewerX.Reporting.csproj" />
         <ProjectReference Include="..\EventViewerX.Storage\EventViewerX.Storage.csproj" />
         <ProjectReference Include="..\EventViewerX.Detection\EventViewerX.Detection.csproj" />
+        <ProjectReference Include="..\EventViewerX.Presentation\EventViewerX.Presentation.csproj" />
     </ItemGroup>
 
     <ItemGroup Condition="'$(TargetFramework)' == 'net10.0-windows'">
