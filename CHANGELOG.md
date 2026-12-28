@@ -2,25 +2,18 @@
 
 ## 5.0.0
 
+- **Breaking:** the portable reader now writes values the way Windows does: ISO 8601 timestamps ending in `Z`, GUIDs in braces, binary data without dashes, lowercase hexadecimal numbers, and one `Data` element per item of a string array. Optional elements without a value are left out. Update filters and scripts that match the old text or expect an empty element.
+- **Breaking:** `Get-EVXEvent` and `Export-EVXEvent` no longer leave out a log name that does not exist without telling you. The command fails and names the log. With `Get-EVXEvent -ContinueOnError` you get the other logs and an error for the missing one.
+- **Breaking:** `evx detect --sigma` and `Import-EVXSigmaRule` run the supported rules of a set and skip the rest. Before, one unsupported rule or malformed file stopped everything. Each skipped rule is listed with its reason, the total is part of the coverage, and `evx` returns exit code 2. `--sigma-skipped-jsonl` writes the list to a file. Use `--sigma-require-all` or `-RequireAll` to fail as before.
 - Send events and detection findings to Splunk (HTTP Event Collector), Microsoft Sentinel (Logs Ingestion API) or a syslog server (RFC 5424 over TLS, TCP or UDP) with `Send-EVXEvent`, `evx forward`, `evx detect --to` or `EventForwarder`. `evx forward --follow` keeps sending new events, waits out an unavailable server without queueing on the computer, and continues after a restart. See [Docs/Forwarding.md](Docs/Forwarding.md).
-- The HTML report now leads with the problems it found, their impact, evidence, likely cause and next steps. Repeated events are one problem, and every event stays in a filterable table.
-- Reports show who changed which users, groups, computers, Group Policy objects and OUs with the value before and after, where accounts were locked out, sign-ins and their results, Kerberos service tickets with outdated encryption, who looked up group members, restarts with their downtime, and how long administrative access lasted.
-- The email explains the first problems and lists the others by title instead of repeating event rows.
-- Add `EventReportAnalyzer`, which returns the same problems and activity as objects.
 - Read saved files with our own parser in `-PortableEvtx`, `evx --portable-evtx` and `EvtxSavedEventReader`. It returns records the `evtx` package skipped, reads most logs at least five times faster and allocates far less memory. On .NET Framework it no longer needs a binding fix for ServiceStack.Text. The `evtx`, ServiceStack.Text, Serilog, FluentValidation and Crc32.NET packages are gone.
 - The portable reader now needs about a third of the processor time and a fifth of the memory allocations to read a whole file, and filters by level, provider, time or event data no longer slow it down. Large files are read on up to four processors. Set `EvtxSavedEventReader.MaximumParallelism` to change this, or to 1 to stay on the calling thread. Events keep their order.
 - Read `Data` from events with less than half the memory allocations, for Windows and portable reads. The portable reader also skips an event as soon as its `System` values fail the filter. Damage or unreadable text in the rest of such an event is no longer reported and no longer stops the read.
-- **Breaking:** the portable reader now writes values the way Windows does: ISO 8601 timestamps ending in `Z`, GUIDs in braces, binary data without dashes, lowercase hexadecimal numbers, and one `Data` element per item of a string array. Optional elements without a value are left out. Update filters and scripts that match the old text or expect an empty element.
 - Report a chunk whose data does not match its checksum as `EVXEVTX006`. Its readable records are still returned.
 - Write Excel reports much faster: a 1,000-event workbook takes about as long as the HTML report instead of several seconds. Reports above one million cells (about 83,000 events) no longer fail.
-- Explain more sign-in failure codes, read the calling process of group membership lookups, and keep the requested period in Group Policy audit reports.
-- Read the old and new location of moved users, computers, groups, OUs and other objects in every Windows language, not only English.
-- Read changes to universal security groups (event 4755) in `ADGroupChange`. Collector subscriptions built from it now request this event too. Update scheduled `evx` collectors before you apply the new subscription: an older one skips these events and doesn't go back for them.
 - `New-EVXLog` and `ClassicEventLogManager.EnsureLog` now apply the maximum size and overflow behavior to the Event Log service, on new and existing logs. Before, they changed only the registry, so a log stayed at its old size, usually 1 MB, and lost older events until the service restarted. Run the command again on affected logs.
 - `-OverflowAction DoNotOverwrite` no longer fails. `OverwriteOlder` now takes effect at once instead of after a restart: Windows no longer overwrites events by age, so a full log refuses new events until it is cleared. Logs with automatic backup keep it with either action.
 - Classic log state reports the size and overflow behavior the service uses. Sizes below 1028 KB are reported as 1028, the smallest size Windows uses.
-- **Breaking:** remove `EventReportHtmlOptions`, `Show-EVXEvent -DrawerPlacement` and `evx report --drawer-placement`. Details now open in a drawer at the side on every screen.
-- **Breaking:** `EventReportEmailRenderer.RenderAsync` takes `maximumProblems` (3) instead of `maximumRows`, and `evx report --email-rows` is now `--email-problems`.
 - Run Sigma process creation rules without Sysmon: the new `WindowsSecurity` telemetry profile (`--sigma-profile windows-security`) reads Security event 4688. It supports 741 of 2,410 public Windows rules, compared with 256 in strict mode, and refuses rules that need fields the event does not hold.
 - `EventLogExporter` writes XML from `EvtxSavedEventReader` without creating an object for each event. This needs about a third less processor time and half the memory.
 - The portable reader no longer asks Windows about every timestamp and prepares the fixed parts of an event once per template. Writing a file as XML with Native AOT takes about an eighth less processor work, and reading its fields about a tenth less.
@@ -34,10 +27,8 @@
 - `evx detect` with `--log` or `--path` no longer asks Windows for the message text of every event when no rule reads it. Checking 2,870 process events on a remote computer took about 3 seconds instead of 11 or more, with the same findings. Traces and reports still show the message. In C#, `EventDetectionPlan.ReadMode` says what the rules need.
 - Sigma rules can use `windash` with a text comparison and `base64offset` with `contains`. A rule can now hold 2,048 conditions instead of 512.
 - `-ContinueOnError` now returns events from the readable logs when several are read together. Before, one refused log, such as Security for a standard user, could leave the result empty. Every failed log is reported by name with the reason.
-- **Breaking:** `Get-EVXEvent` and `Export-EVXEvent` no longer leave out a log name that does not exist without telling you. The command fails and names the log. With `Get-EVXEvent -ContinueOnError` you get the other logs and an error for the missing one.
 - `Get-EVXPowerShellScript -OutputPath` can run again with the same folder. Before, it stopped at the first script it had already saved. A file with other content is still never replaced: it is reported and the other scripts are saved.
 - Reading messages from remote computers is much faster. When both computers write the same text, it is written on this computer instead of over the network. The first events of each kind and one in 256 after that are compared, and kinds that differ keep the remote text. Codes such as `%%1936` that the remote computer can't name are now named: update scripts that search messages for the code. `-RemoteMessageText`, `evx --remote-message-text` and `EventLogQueryOptions.RemoteMessageText` return the remote text as before.
-- **Breaking:** `evx detect --sigma` and `Import-EVXSigmaRule` run the supported rules of a set and skip the rest. Before, one unsupported rule or malformed file stopped everything. Each skipped rule is listed with its reason, the total is part of the coverage, and `evx` returns exit code 2. `--sigma-skipped-jsonl` writes the list to a file. Use `--sigma-require-all` or `-RequireAll` to fail as before.
 - `--sigma` accepts folders and wildcards, and `Import-EVXSigmaRule` and `Test-EVXSigmaRule` accept folders.
 - `evx`, `Show-EVXEvent`, `Export-EVXEvent`, `Get-EVXEvent -RecordIdFile`, `New-EVXProviderPackage`, `Backup-EVXStore` and `Restore-EVXStore` now refuse to write over a file that the same command reads, or to use one file for two outputs. This also covers relative paths, different letter case, links and overwrite options such as `-Force`. The check runs before anything is read or written and names both options. Stores and checkpoint files are still updated in place.
 - A watcher with `-StopOnMatch` or `-StopAfter` no longer fails to start with "The operation was canceled" when the last event it waits for arrives while it is starting.
@@ -61,6 +52,18 @@
 - Set `ActivityId` and `RelatedActivityId` on manifest events, in C# and with `Write-EVXEvent`.
 - Show when Windows accepts a manifest event that nothing listens for, for example because the channel is disabled: `ManifestEventWriteResult.HasListener` is false and `Write-EVXEvent` warns.
 - Fix `ResolvedManifestEventWriter.Write` for variables declared as `Dictionary<string, object?>`, which were read as a typed payload and rejected.
+
+## 4.2.3
+
+- The HTML report now leads with the problems it found, their impact, evidence, likely cause and next steps. Repeated events are one problem, and every event stays in a filterable table.
+- Reports show who changed which users, groups, computers, Group Policy objects and OUs with the value before and after, where accounts were locked out, sign-ins and their results, Kerberos service tickets with outdated encryption, who looked up group members, restarts with their downtime, and how long administrative access lasted.
+- The email explains the first problems and lists the others by title instead of repeating event rows.
+- Add `EventReportAnalyzer`, which returns the same problems and activity as objects.
+- Explain more sign-in failure codes, read the calling process of group membership lookups, and keep the requested period in Group Policy audit reports.
+- Read the old and new location of moved users, computers, groups, OUs and other objects in every Windows language, not only English.
+- Read changes to universal security groups (event 4755) in `ADGroupChange`. Collector subscriptions built from it now request this event too. Update scheduled `evx` collectors before you apply the new subscription: an older one skips these events and doesn't go back for them.
+- **Breaking:** remove `EventReportHtmlOptions`, `Show-EVXEvent -DrawerPlacement` and `evx report --drawer-placement`. Details now open in a drawer at the side on every screen.
+- **Breaking:** `EventReportEmailRenderer.RenderAsync` takes `maximumProblems` (3) instead of `maximumRows`, and `evx report --email-rows` is now `--email-problems`.
 
 ## 4.2.1
 
