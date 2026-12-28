@@ -3532,7 +3532,7 @@ Each isolated failure is emitted as a non-terminating PowerShell error.</maml:pa
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>DisableParallel</maml:name>
           <maml:description>
-            <maml:para>Disables parallel processing of queries.</maml:para>
+            <maml:para>Reads one source at a time and formats its messages on the same thread.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -3655,7 +3655,8 @@ default because bookmark creation adds native handle and render work per record.
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="NumberOfThreads">
           <maml:name>MaxConcurrency</maml:name>
           <maml:description>
-            <maml:para>Maximum number of independent event sources opened concurrently.</maml:para>
+            <maml:para>Maximum number of independent event sources opened concurrently, and of threads that format the messages of one source.&#xD;
+Events keep their order.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
           <dev:type>
@@ -3971,7 +3972,7 @@ Each isolated failure is emitted as a non-terminating PowerShell error.</maml:pa
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>DisableParallel</maml:name>
           <maml:description>
-            <maml:para>Disables parallel processing of queries.</maml:para>
+            <maml:para>Reads one source at a time and formats its messages on the same thread.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -4188,7 +4189,8 @@ default because bookmark creation adds native handle and render work per record.
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="NumberOfThreads">
           <maml:name>MaxConcurrency</maml:name>
           <maml:description>
-            <maml:para>Maximum number of independent event sources opened concurrently.</maml:para>
+            <maml:para>Maximum number of independent event sources opened concurrently, and of threads that format the messages of one source.&#xD;
+Events keep their order.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
           <dev:type>
@@ -4496,7 +4498,7 @@ Each isolated failure is emitted as a non-terminating PowerShell error.</maml:pa
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>DisableParallel</maml:name>
           <maml:description>
-            <maml:para>Disables parallel processing of queries.</maml:para>
+            <maml:para>Reads one source at a time and formats its messages on the same thread.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -4676,7 +4678,8 @@ default because bookmark creation adds native handle and render work per record.
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="NumberOfThreads">
           <maml:name>MaxConcurrency</maml:name>
           <maml:description>
-            <maml:para>Maximum number of independent event sources opened concurrently.</maml:para>
+            <maml:para>Maximum number of independent event sources opened concurrently, and of threads that format the messages of one source.&#xD;
+Events keep their order.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
           <dev:type>
@@ -5048,7 +5051,7 @@ Each isolated failure is emitted as a non-terminating PowerShell error.</maml:pa
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>DisableParallel</maml:name>
           <maml:description>
-            <maml:para>Disables parallel processing of queries.</maml:para>
+            <maml:para>Reads one source at a time and formats its messages on the same thread.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -5183,7 +5186,8 @@ default because bookmark creation adds native handle and render work per record.
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="NumberOfThreads">
           <maml:name>MaxConcurrency</maml:name>
           <maml:description>
-            <maml:para>Maximum number of independent event sources opened concurrently.</maml:para>
+            <maml:para>Maximum number of independent event sources opened concurrently, and of threads that format the messages of one source.&#xD;
+Events keep their order.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
           <dev:type>
@@ -5667,7 +5671,7 @@ Each isolated failure is emitted as a non-terminating PowerShell error.</maml:pa
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>DisableParallel</maml:name>
           <maml:description>
-            <maml:para>Disables parallel processing of queries.</maml:para>
+            <maml:para>Reads one source at a time and formats its messages on the same thread.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -5802,7 +5806,8 @@ default because bookmark creation adds native handle and render work per record.
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="NumberOfThreads">
           <maml:name>MaxConcurrency</maml:name>
           <maml:description>
-            <maml:para>Maximum number of independent event sources opened concurrently.</maml:para>
+            <maml:para>Maximum number of independent event sources opened concurrently, and of threads that format the messages of one source.&#xD;
+Events keep their order.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
           <dev:type>
@@ -6185,7 +6190,7 @@ Each isolated failure is emitted as a non-terminating PowerShell error.</maml:pa
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>DisableParallel</maml:name>
           <maml:description>
-            <maml:para>Disables parallel processing of queries.</maml:para>
+            <maml:para>Reads one source at a time and formats its messages on the same thread.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -6296,7 +6301,8 @@ default because bookmark creation adds native handle and render work per record.
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="NumberOfThreads">
           <maml:name>MaxConcurrency</maml:name>
           <maml:description>
-            <maml:para>Maximum number of independent event sources opened concurrently.</maml:para>
+            <maml:para>Maximum number of independent event sources opened concurrently, and of threads that format the messages of one source.&#xD;
+Events keep their order.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
           <dev:type>
@@ -6636,7 +6642,7 @@ Each isolated failure is emitted as a non-terminating PowerShell error.</maml:pa
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>DisableParallel</maml:name>
           <maml:description>
-            <maml:para>Disables parallel processing of queries.</maml:para>
+            <maml:para>Reads one source at a time and formats its messages on the same thread.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -6828,7 +6834,8 @@ default because bookmark creation adds native handle and render work per record.
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="NumberOfThreads">
           <maml:name>MaxConcurrency</maml:name>
           <maml:description>
-            <maml:para>Maximum number of independent event sources opened concurrently.</maml:para>
+            <maml:para>Maximum number of independent event sources opened concurrently, and of threads that format the messages of one source.&#xD;
+Events keep their order.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
           <dev:type>
@@ -7166,7 +7173,7 @@ Each isolated failure is emitted as a non-terminating PowerShell error.</maml:pa
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>DisableParallel</maml:name>
           <maml:description>
-            <maml:para>Disables parallel processing of queries.</maml:para>
+            <maml:para>Reads one source at a time and formats its messages on the same thread.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -7291,7 +7298,8 @@ default because bookmark creation adds native handle and render work per record.
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="NumberOfThreads">
           <maml:name>MaxConcurrency</maml:name>
           <maml:description>
-            <maml:para>Maximum number of independent event sources opened concurrently.</maml:para>
+            <maml:para>Maximum number of independent event sources opened concurrently, and of threads that format the messages of one source.&#xD;
+Events keep their order.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
           <dev:type>
@@ -7561,7 +7569,7 @@ Each isolated failure is emitted as a non-terminating PowerShell error.</maml:pa
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>DisableParallel</maml:name>
           <maml:description>
-            <maml:para>Disables parallel processing of queries.</maml:para>
+            <maml:para>Reads one source at a time and formats its messages on the same thread.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -7673,7 +7681,8 @@ default because bookmark creation adds native handle and render work per record.
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="NumberOfThreads">
           <maml:name>MaxConcurrency</maml:name>
           <maml:description>
-            <maml:para>Maximum number of independent event sources opened concurrently.</maml:para>
+            <maml:para>Maximum number of independent event sources opened concurrently, and of threads that format the messages of one source.&#xD;
+Events keep their order.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
           <dev:type>
@@ -7981,7 +7990,7 @@ Each isolated failure is emitted as a non-terminating PowerShell error.</maml:pa
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>DisableParallel</maml:name>
         <maml:description>
-          <maml:para>Disables parallel processing of queries.</maml:para>
+          <maml:para>Reads one source at a time and formats its messages on the same thread.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
@@ -8248,7 +8257,8 @@ default because bookmark creation adds native handle and render work per record.
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="NumberOfThreads">
         <maml:name>MaxConcurrency</maml:name>
         <maml:description>
-          <maml:para>Maximum number of independent event sources opened concurrently.</maml:para>
+          <maml:para>Maximum number of independent event sources opened concurrently, and of threads that format the messages of one source.&#xD;
+Events keep their order.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
         <dev:type>

@@ -15,6 +15,18 @@ public sealed class EVXBackpressureProbeCommand : AsyncPSCmdlet {
     }
     }
 }
+
+[Cmdlet("Get", "EVXDirectOutputProbe")]
+public sealed class EVXDirectOutputProbeCommand : AsyncPSCmdlet {
+    protected override Task ProcessRecordAsync() {
+        for (int index = 0; index < 100; index += 2) {
+            int background = index;
+            Task.Run(() => WriteObject(background)).GetAwaiter().GetResult();
+            WriteObject(index + 1);
+        }
+        return Task.CompletedTask;
+    }
+}
 '@
     $compile = @{
         TypeDefinition = $source
@@ -62,6 +74,11 @@ Describe 'Acknowledged asynchronous event output' {
         $received = @(Get-EVXBackpressureProbe | Select-Object -First 1)
         $received | Should -HaveCount 1
         $script:producedField.GetValue([object] $null) | Should -BeLessOrEqual 1
+    }
+
+    It 'writes the records of another thread before later direct output' {
+        $received = @(Get-EVXDirectOutputProbe)
+        $received | Should -Be @(0..99)
     }
 }
 

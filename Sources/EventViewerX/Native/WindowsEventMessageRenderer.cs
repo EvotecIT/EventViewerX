@@ -15,6 +15,9 @@ internal sealed class WindowsEventMessageRenderer : IDisposable {
     private readonly NativeEventBuffer _messageBuffer;
     private readonly WindowsEventBookmarkRenderer _bookmarkRenderer;
     private readonly WindowsEventLocalMessageText? _localText;
+    private readonly WindowsEventSharedProviders _sharedProviders;
+    private readonly WindowsEventSharedProviders _sharedLocalProviders;
+    private readonly bool _ownsSharedProviders;
     private readonly BoundedDisposableCache<string, ProviderContext>
         _providers =
             new(
@@ -32,20 +35,40 @@ internal sealed class WindowsEventMessageRenderer : IDisposable {
         string? filePath,
         int locale = 0,
         int fallbackLocale = 0,
-        bool preferLocalText = false) {
+        bool preferLocalText = false)
+        : this(
+            session,
+            filePath,
+            locale == 0
+                ? CultureInfo.CurrentUICulture.LCID
+                : CultureInfo.GetCultureInfo(locale).LCID,
+            fallbackLocale == 0
+                ? 0
+                : CultureInfo.GetCultureInfo(fallbackLocale).LCID,
+            preferLocalText && session != IntPtr.Zero && filePath == null
+                ? new WindowsEventLocalMessageText()
+                : null,
+            sharedWith: null) {
+    }
+
+    private WindowsEventMessageRenderer(
+        IntPtr session,
+        string? filePath,
+        int locale,
+        int fallbackLocale,
+        WindowsEventLocalMessageText? localText,
+        WindowsEventMessageRenderer? sharedWith) {
 
         _session = session;
-        _localText = preferLocalText && session != IntPtr.Zero && filePath == null
-            ? new WindowsEventLocalMessageText()
-            : null;
         _filePath = filePath;
-        CultureInfo culture = locale == 0
-            ? CultureInfo.CurrentUICulture
-            : CultureInfo.GetCultureInfo(locale);
-        _locale = culture.LCID;
-        _fallbackLocale = fallbackLocale == 0
-            ? 0
-            : CultureInfo.GetCultureInfo(fallbackLocale).LCID;
+        _locale = locale;
+        _fallbackLocale = fallbackLocale;
+        _localText = localText;
+        _ownsSharedProviders = sharedWith == null;
+        _sharedProviders = sharedWith?._sharedProviders ??
+            new WindowsEventSharedProviders(MaximumProviderCacheEntries);
+        _sharedLocalProviders = sharedWith?._sharedLocalProviders ??
+            new WindowsEventSharedProviders(MaximumProviderCacheEntries);
         NativeEventBuffer? messageBuffer = null;
         WindowsEventBookmarkRenderer? bookmarkRenderer = null;
         try {
@@ -60,12 +83,48 @@ internal sealed class WindowsEventMessageRenderer : IDisposable {
         }
     }
 
+    /// <summary>
+    /// Creates a renderer for <see cref="Prepare"/> on another thread. It shares the opened providers with this
+    /// instance, which has to be disposed last, and uses the culture that this instance started with.
+    /// </summary>
+    internal WindowsEventMessageRenderer CreateForPreparation() =>
+        new(_session, _filePath, _locale, _fallbackLocale, _localText, sharedWith: this);
+
+    /// <summary>
+    /// Formats the message that <see cref="Render(IntPtr, NativeEventMetadata, bool, PreparedMessage)"/> will most likely use.
+    /// </summary>
+    internal PreparedMessage Prepare(
+        IntPtr eventHandle,
+        NativeEventMetadata metadata,
+        bool includeBookmark) {
+
+        bool local = _localText != null && _localText.MayUse(metadata);
+        ProviderContext provider = local
+            ? GetLocalProvider(metadata.ProviderName)
+            : GetProvider(metadata.ProviderName);
+        return new PreparedMessage(
+            Format(provider, eventHandle, WindowsEventNativeMethods.FormatMessageFlags.Event),
+            local,
+            includeBookmark ? _bookmarkRenderer.Render(eventHandle) : null);
+    }
+
     internal NativeEventMessage Render(
         IntPtr eventHandle,
         NativeEventMetadata metadata,
-        bool includeBookmark = false) {
+        bool includeBookmark = false) =>
+        Render(eventHandle, metadata, includeBookmark, default);
+
+    /// <summary>
+    /// Renders an event whose message another thread has already formatted. The provider's names, and the choice between
+    /// local and remote text, are made here because they depend on the events before this one.
+    /// </summary>
+    internal NativeEventMessage Render(
+        IntPtr eventHandle,
+        NativeEventMetadata metadata,
+        bool includeBookmark,
+        PreparedMessage prepared) {
         ProviderContext provider = GetProvider(metadata.ProviderName);
-        FormatResult message = FormatEvent(provider, eventHandle, metadata);
+        FormatResult message = FormatEvent(provider, eventHandle, metadata, prepared);
         string level = provider.GetLevel(
             metadata.Level,
             () => Format(provider, eventHandle, WindowsEventNativeMethods.FormatMessageFlags.Level).Text);
@@ -101,7 +160,7 @@ internal sealed class WindowsEventMessageRenderer : IDisposable {
             task,
             opcode,
             keywords,
-            includeBookmark ? _bookmarkRenderer.Render(eventHandle) : null,
+            includeBookmark ? prepared.Bookmark ?? _bookmarkRenderer.Render(eventHandle) : null,
             message.CultureName,
             GetRenderStatus(provider, message.ErrorCode),
             message.ErrorCode);
@@ -110,22 +169,32 @@ internal sealed class WindowsEventMessageRenderer : IDisposable {
     private FormatResult FormatEvent(
         ProviderContext provider,
         IntPtr eventHandle,
-        NativeEventMetadata metadata) {
+        NativeEventMetadata metadata,
+        PreparedMessage prepared) {
 
         const WindowsEventNativeMethods.FormatMessageFlags flags = WindowsEventNativeMethods.FormatMessageFlags.Event;
         if (_localText == null || !_localText.MayUse(metadata)) {
-            return Format(provider, eventHandle, flags);
+            return prepared.TryGet(local: false, out FormatResult known)
+                ? known
+                : Format(provider, eventHandle, flags);
         }
 
-        ProviderContext localProvider = _localProviders.GetOrAdd(
-            metadata.ProviderName,
-            () => CreateProviderContext(metadata.ProviderName, IntPtr.Zero));
-        FormatResult local = Format(localProvider, eventHandle, flags);
+        if (!prepared.TryGet(local: true, out FormatResult local)) {
+            local = Format(GetLocalProvider(metadata.ProviderName), eventHandle, flags);
+        }
         if (!_localText.NeedsComparison(metadata) && WindowsEventLocalMessageText.IsComplete(local.Text)) {
             return local;
         }
         FormatResult remote = Format(provider, eventHandle, flags);
         return _localText.Compare(metadata, local.Text, remote.Text) ? local : remote;
+    }
+
+    private ProviderContext GetLocalProvider(string providerName) {
+        return _localProviders.GetOrAdd(
+            providerName,
+            () => CreateProviderContext(
+                providerName,
+                IntPtr.Zero));
     }
 
     private ProviderContext GetProvider(string providerName) {
@@ -137,6 +206,19 @@ internal sealed class WindowsEventMessageRenderer : IDisposable {
     }
 
     private ProviderContext CreateProviderContext(
+        string providerName,
+        IntPtr session) {
+
+        bool local = session == IntPtr.Zero && _session != IntPtr.Zero;
+        WindowsEventProviderHandles? shared = (local ? _sharedLocalProviders : _sharedProviders).GetOrOpen(
+            providerName,
+            () => OpenProviderHandles(providerName, session));
+        return shared != null
+            ? new ProviderContext(shared, ownsHandles: false)
+            : new ProviderContext(OpenProviderHandles(providerName, session), ownsHandles: true);
+    }
+
+    private WindowsEventProviderHandles OpenProviderHandles(
         string providerName,
         IntPtr session) {
 
@@ -163,7 +245,7 @@ internal sealed class WindowsEventMessageRenderer : IDisposable {
                     _fallbackLocale).Name;
         }
 
-        return new ProviderContext(
+        return new WindowsEventProviderHandles(
             primary,
             primaryError,
             CultureInfo.GetCultureInfo(_locale).Name,
@@ -202,20 +284,20 @@ internal sealed class WindowsEventMessageRenderer : IDisposable {
         WindowsEventNativeMethods.FormatMessageFlags flags) {
 
         FormatResult result = FormatHandle(
-            provider.Handle,
-            provider.OpenErrorCode,
-            provider.CultureName,
+            provider.Handles.Handle,
+            provider.Handles.OpenErrorCode,
+            provider.Handles.CultureName,
             eventHandle,
             flags);
         if (!ShouldTryFallback(result.ErrorCode) ||
-            provider.FallbackHandle == null) {
+            provider.Handles.FallbackHandle == null) {
             return result;
         }
 
         return FormatHandle(
-            provider.FallbackHandle,
-            provider.FallbackOpenErrorCode,
-            provider.FallbackCultureName,
+            provider.Handles.FallbackHandle,
+            provider.Handles.FallbackOpenErrorCode,
+            provider.Handles.FallbackCultureName,
             eventHandle,
             flags);
     }
@@ -314,9 +396,9 @@ internal sealed class WindowsEventMessageRenderer : IDisposable {
         if (errorCode == 0) {
             return EventMessageRenderStatus.Rendered;
         }
-        if ((provider.Handle.IsInvalid &&
-             (provider.FallbackHandle == null ||
-              provider.FallbackHandle.IsInvalid)) ||
+        if ((provider.Handles.Handle.IsInvalid &&
+             (provider.Handles.FallbackHandle == null ||
+              provider.Handles.FallbackHandle.IsInvalid)) ||
             errorCode == WindowsEventNativeMethods.ErrorEvtPublisherMetadataNotFound) {
             return EventMessageRenderStatus.ProviderMetadataUnavailable;
         }
@@ -339,11 +421,36 @@ internal sealed class WindowsEventMessageRenderer : IDisposable {
     public void Dispose() {
         _providers.Dispose();
         _localProviders.Dispose();
+        if (_ownsSharedProviders) {
+            _sharedProviders.Dispose();
+            _sharedLocalProviders.Dispose();
+        }
         _messageBuffer.Dispose();
         _bookmarkRenderer.Dispose();
     }
 
-    private readonly struct FormatResult {
+    /// <summary>A message formatted ahead of its turn, or nothing for the default value.</summary>
+    internal readonly struct PreparedMessage {
+        private readonly FormatResult _message;
+        private readonly bool _available;
+        private readonly bool _local;
+
+        internal PreparedMessage(FormatResult message, bool local, EventBookmark? bookmark) {
+            _message = message;
+            _available = true;
+            _local = local;
+            Bookmark = bookmark;
+        }
+
+        internal EventBookmark? Bookmark { get; }
+
+        internal bool TryGet(bool local, out FormatResult message) {
+            message = _message;
+            return _available && _local == local;
+        }
+    }
+
+    internal readonly struct FormatResult {
         internal FormatResult(
             string text,
             int errorCode,
@@ -364,31 +471,14 @@ internal sealed class WindowsEventMessageRenderer : IDisposable {
         private readonly Dictionary<int, string> _tasks = new();
         private readonly Dictionary<long, string> _opcodes = new();
         private readonly Dictionary<long, IReadOnlyList<string>> _keywords = new();
+        private readonly bool _ownsHandles;
 
-        internal ProviderContext(
-            WindowsEventNativeMethods.EventHandle handle,
-            int openErrorCode,
-            string cultureName,
-            WindowsEventNativeMethods.EventHandle? fallbackHandle,
-            int fallbackOpenErrorCode,
-            string fallbackCultureName) {
-
-            Handle = handle;
-            OpenErrorCode = openErrorCode;
-            CultureName = cultureName;
-            FallbackHandle = fallbackHandle;
-            FallbackOpenErrorCode = fallbackOpenErrorCode;
-            FallbackCultureName = fallbackCultureName;
+        internal ProviderContext(WindowsEventProviderHandles handles, bool ownsHandles) {
+            Handles = handles;
+            _ownsHandles = ownsHandles;
         }
 
-        internal WindowsEventNativeMethods.EventHandle Handle { get; }
-        internal int OpenErrorCode { get; }
-        internal string CultureName { get; }
-        internal WindowsEventNativeMethods.EventHandle? FallbackHandle {
-            get;
-        }
-        internal int FallbackOpenErrorCode { get; }
-        internal string FallbackCultureName { get; }
+        internal WindowsEventProviderHandles Handles { get; }
 
         internal string GetLevel(byte? value, Func<string> factory) {
             return value.HasValue ? GetOrAdd(_levels, value.Value, factory) : string.Empty;
@@ -425,8 +515,9 @@ internal sealed class WindowsEventMessageRenderer : IDisposable {
         }
 
         public void Dispose() {
-            FallbackHandle?.Dispose();
-            Handle.Dispose();
+            if (_ownsHandles) {
+                Handles.Dispose();
+            }
         }
     }
 }

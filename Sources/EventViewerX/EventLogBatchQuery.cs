@@ -152,7 +152,8 @@ public sealed class EventLogBatchQuery {
     /// <summary>
     /// Maximum number of independent sources opened and primed concurrently.
     /// Once primed, each source retains one native cursor so the merge can compare
-    /// one detached head record from every source deterministically.
+    /// one detached head record from every source deterministically. The same number limits the threads that format
+    /// the events of one source, so a value of one reads and formats everything on one thread.
     /// </summary>
     public int MaxConcurrency { get; set; } = 8;
 

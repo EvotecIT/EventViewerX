@@ -51,6 +51,13 @@ public sealed class EventLogFileQuery {
     /// <summary>Maximum number of records returned. Zero streams every match.</summary>
     public long MaxEvents { get; set; }
 
+    /// <summary>
+    /// Maximum number of threads that format the events of this query. Events keep their order. The first events are
+    /// always formatted on the thread that reads them, and a value of one keeps the whole query there.
+    /// </summary>
+    /// <remarks>A <see cref="SavedEventReader"/> has its own setting.</remarks>
+    public int MaxConcurrency { get; set; } = 8;
+
     internal string? BatchSourceIdentity { get; set; }
 
     /// <summary>

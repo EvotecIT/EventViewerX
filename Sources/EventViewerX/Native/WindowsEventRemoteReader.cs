@@ -32,6 +32,7 @@ internal static class WindowsEventRemoteReader {
         long bookmarkOffset,
         bool strictBookmark,
         Action<EventLogQueryFailure>? failureHandler,
+        int maxConcurrency,
         CancellationToken cancellationToken) {
 
         return ReadIterator(
@@ -57,6 +58,7 @@ internal static class WindowsEventRemoteReader {
             bookmarkOffset,
             strictBookmark,
             failureHandler,
+            maxConcurrency,
             cancellationToken);
     }
 
@@ -83,6 +85,7 @@ internal static class WindowsEventRemoteReader {
         long bookmarkOffset,
         bool strictBookmark,
         Action<EventLogQueryFailure>? failureHandler,
+        int maxConcurrency,
         CancellationToken cancellationToken) {
 
         string connectionTimeoutMessage =
@@ -178,6 +181,7 @@ internal static class WindowsEventRemoteReader {
                         failureHandler == null
                             ? null
                             : queryFailures.Enqueue,
+                        maxConcurrency,
                         workerCancellation.Token);
                     completion.TrySetResult(null);
                 } catch (Exception ex) {
@@ -285,6 +289,7 @@ internal static class WindowsEventRemoteReader {
         long bookmarkOffset,
         bool strictBookmark,
         Action<EventLogQueryFailure>? failureHandler,
+        int maxConcurrency,
         CancellationToken cancellationToken) {
 
         IDisposable? setupSlot = operationSlot;
@@ -313,7 +318,9 @@ internal static class WindowsEventRemoteReader {
                     bookmarkOffset: bookmarkOffset,
                     strictBookmark: strictBookmark,
                     machineName: machineName,
-                    failureHandler: failureHandler);
+                    failureHandler: failureHandler,
+                    maximumEvents: maxEvents,
+                    maximumConcurrency: maxConcurrency);
                 using IEnumerator<EventObject> enumerator =
                     WindowsEventReader.Read(
                             nativeQuery,

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Queries that return more than 64 events with messages now format them on up to eight threads (four for a remote computer), so `Get-EVXEvent` and `EventLogEngine` finish sooner on a computer with free processors. Events keep their order and text, and small queries work as before. The total processor work can grow by up to about 30 percent. Remote logs gain less, because the network takes most of that time.
+- `-MaxConcurrency` now also limits these threads. Use `-DisableParallel`, or `MaxConcurrency = 1` on a query, to stay on one thread.
+- `Get-EVXEvent` hands events to the PowerShell pipeline with about half the processor work per event.
+
 ## 5.0.0
 
 - **Breaking:** the portable reader now writes values the way Windows does: ISO 8601 timestamps ending in `Z`, GUIDs in braces, binary data without dashes, lowercase hexadecimal numbers, and one `Data` element per item of a string array. Optional elements without a value are left out. Update filters and scripts that match the old text or expect an empty element.

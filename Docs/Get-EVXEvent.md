@@ -309,7 +309,7 @@ Accept wildcard characters: False
 ```
 
 ### -DisableParallel
-Disables parallel processing of queries.
+Reads one source at a time and formats its messages on the same thread.
 
 ```yaml
 Type: SwitchParameter
@@ -652,7 +652,8 @@ Accept wildcard characters: False
 ```
 
 ### -MaxConcurrency
-Maximum number of independent event sources opened concurrently.
+Maximum number of independent event sources opened concurrently, and of threads that format the messages of one source.
+Events keep their order.
 
 ```yaml
 Type: Int32

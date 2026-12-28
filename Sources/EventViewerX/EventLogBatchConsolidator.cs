@@ -233,6 +233,7 @@ public static class EventLogBatchConsolidator {
                 RemoteReadTimeoutMilliseconds =
                     profile.RemoteReadTimeoutMilliseconds,
                 BufferCapacity = profile.BufferCapacity,
+                MaxConcurrency = inputs.Min(static input => input.Profile.MaxConcurrency),
                 RpcEndpointPort = profile.RpcEndpointPort,
                 BookmarkXml = profile.BookmarkXml,
                 BookmarkOffset = profile.BookmarkOffset,
@@ -428,6 +429,7 @@ public static class EventLogBatchConsolidator {
             set;
         }
         internal int BufferCapacity { get; set; } = 64;
+        internal int MaxConcurrency { get; set; } = 8;
         internal int RpcEndpointPort { get; set; } = 135;
         internal string? BookmarkXml { get; set; }
         internal long BookmarkOffset { get; set; } = 1;
@@ -459,6 +461,7 @@ public static class EventLogBatchConsolidator {
                 RemoteReadTimeoutMilliseconds =
                     query.RemoteReadTimeoutMilliseconds,
                 BufferCapacity = query.BufferCapacity,
+                MaxConcurrency = query.MaxConcurrency,
                 RpcEndpointPort = query.RpcEndpointPort,
                 BookmarkXml = query.BookmarkXml,
                 BookmarkOffset = query.BookmarkOffset,
@@ -476,6 +479,7 @@ public static class EventLogBatchConsolidator {
                 FallbackMessageCulture =
                     query.FallbackMessageCulture,
                 MaxEvents = query.MaxEvents,
+                MaxConcurrency = query.MaxConcurrency,
                 BatchSourceIdentity =
                     query.BatchSourceIdentity,
                 IncludeBookmark = query.IncludeBookmark,
@@ -511,6 +515,7 @@ public static class EventLogBatchConsolidator {
                 RemoteReadTimeoutMilliseconds =
                     query.RemoteReadTimeoutMilliseconds,
                 BufferCapacity = query.BufferCapacity,
+                MaxConcurrency = query.MaxConcurrency,
                 RpcEndpointPort = query.RpcEndpointPort,
                 BookmarkXml = query.BookmarkXml,
                 BookmarkOffset = query.BookmarkOffset,

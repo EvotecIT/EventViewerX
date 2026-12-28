@@ -97,6 +97,12 @@ public sealed class EventLogChannelQuery {
     /// <summary>Maximum detached event snapshots buffered between the remote native worker and caller.</summary>
     public int BufferCapacity { get; set; } = 64;
 
+    /// <summary>
+    /// Maximum number of threads that format the events of this query. Events keep their order. The first events are
+    /// always formatted on the thread that reads them, and a value of one keeps the whole query there.
+    /// </summary>
+    public int MaxConcurrency { get; set; } = 8;
+
     /// <summary>RPC endpoint mapper port probed before starting a remote native query.</summary>
     public int RpcEndpointPort { get; set; } = 135;
 

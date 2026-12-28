@@ -513,6 +513,7 @@ public static class EventLogExporter {
                 source.RemoteConnectionTimeoutMilliseconds,
             RemoteReadTimeoutMilliseconds = source.RemoteReadTimeoutMilliseconds,
             BufferCapacity = source.BufferCapacity,
+            MaxConcurrency = source.MaxConcurrency,
             RpcEndpointPort = source.RpcEndpointPort,
             BookmarkXml = source.BookmarkXml,
             BookmarkOffset = source.BookmarkOffset,
@@ -544,6 +545,7 @@ public static class EventLogExporter {
             RemoteReadTimeoutMilliseconds =
                 source.RemoteReadTimeoutMilliseconds,
             BufferCapacity = source.BufferCapacity,
+            MaxConcurrency = source.MaxConcurrency,
             RpcEndpointPort = source.RpcEndpointPort,
             BookmarkXml = source.BookmarkXml,
             BookmarkOffset = source.BookmarkOffset,
@@ -566,6 +568,7 @@ public static class EventLogExporter {
             MessageCulture = source.MessageCulture,
             FallbackMessageCulture = source.FallbackMessageCulture,
             MaxEvents = source.MaxEvents,
+            MaxConcurrency = source.MaxConcurrency,
             BatchSourceIdentity =
                 source.BatchSourceIdentity,
             IncludeBookmark = source.IncludeBookmark,

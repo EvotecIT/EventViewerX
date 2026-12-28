@@ -79,7 +79,9 @@ public sealed class EventLogQueryOptions {
     /// <summary>RPC endpoint mapper port used by remote preflight.</summary>
     public int RpcEndpointPort { get; set; } = 135;
 
-    /// <summary>Maximum independent sources opened concurrently by asynchronous readers.</summary>
+    /// <summary>
+    /// Maximum independent sources opened concurrently, and maximum threads that format the events of one source.
+    /// </summary>
     public int MaxConcurrency { get; set; } = 8;
 
     /// <summary>Continues healthy sources after another source fails.</summary>

@@ -91,6 +91,7 @@ public static partial class EventLogBatchEngine {
                         EventLogQuerySnapshot.Copy(
                             channel,
                             sourceLimit);
+                    snapshot.MaxConcurrency = Math.Min(snapshot.MaxConcurrency, query.MaxConcurrency);
                     return new EventSourceSnapshot(
                         snapshot.LogName,
                         snapshot.MachineName,
@@ -110,6 +111,7 @@ public static partial class EventLogBatchEngine {
                         EventLogQuerySnapshot.Copy(
                             file,
                             sourceLimit);
+                    snapshot.MaxConcurrency = Math.Min(snapshot.MaxConcurrency, query.MaxConcurrency);
                     return new EventSourceSnapshot(
                         snapshot.Path,
                         null,
@@ -135,6 +137,7 @@ public static partial class EventLogBatchEngine {
                         EventLogQuerySnapshot.Copy(
                             structured,
                             sourceLimit);
+                    snapshot.MaxConcurrency = Math.Min(snapshot.MaxConcurrency, query.MaxConcurrency);
                     IReadOnlyList<EventLogStructuredQuerySource> logs = snapshot.ResolveSources();
                     if (query.ContinueOnError && !snapshot.TolerateQueryErrors && logs.Count > 1) {
                         // One native query reads all of these logs, so Windows has to skip and name the ones that fail.

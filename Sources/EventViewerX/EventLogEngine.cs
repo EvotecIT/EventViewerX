@@ -53,6 +53,8 @@ public static partial class EventLogEngine {
                 "RPC endpoint port must be between 1 and 65535.");
         }
 
+        EnsureConcurrency(query.MaxConcurrency, nameof(query));
+
         string machineName = query.MachineName?.Trim() ?? string.Empty;
         bool remote = !EventLogTarget.IsLocalMachine(machineName);
         if (!remote && query.Credential != null) {
@@ -127,6 +129,7 @@ public static partial class EventLogEngine {
             managedPredicate,
             managedMaxEventsScanned,
             managedScanLimitReached,
+            query.MaxConcurrency,
             cancellationToken);
     }
 
@@ -152,6 +155,7 @@ public static partial class EventLogEngine {
             query.RpcEndpointPort,
             query.Authentication,
             nameof(query));
+        EnsureConcurrency(query.MaxConcurrency, nameof(query));
 
         string machineName = query.MachineName?.Trim() ?? string.Empty;
         bool remote = !EventLogTarget.IsLocalMachine(machineName);
@@ -199,6 +203,7 @@ public static partial class EventLogEngine {
                 EventLogBatchQuery.ForStructured(
                     new[] { query });
             splitBatch.MaxEvents = query.MaxEvents;
+            splitBatch.MaxConcurrency = query.MaxConcurrency;
             return EventLogBatchEngine.Read(
                 EventLogBatchConsolidator.Consolidate(
                     splitBatch),
@@ -259,6 +264,7 @@ public static partial class EventLogEngine {
             managedMaxEventsScanned: 0,
             managedScanLimitReached: null,
             query.FailureHandler,
+            query.MaxConcurrency,
             cancellationToken);
     }
 
@@ -435,6 +441,8 @@ public static partial class EventLogEngine {
                 "Maximum events must be greater than or equal to zero.");
         }
 
+        EnsureConcurrency(query.MaxConcurrency, nameof(query));
+
         path = FileSystemPathIdentity.GetFullPath(
             query.Path.Trim().Trim('"', '\''));
         EnsureFileReadable(path);
@@ -460,7 +468,9 @@ public static partial class EventLogEngine {
                 ? null
                 : query.BookmarkXml,
             bookmarkOffset: query.BookmarkOffset,
-            strictBookmark: query.StrictBookmark);
+            strictBookmark: query.StrictBookmark,
+            maximumEvents: query.MaxEvents,
+            maximumConcurrency: query.MaxConcurrency);
     }
 
     /// <summary>
@@ -520,6 +530,7 @@ public static partial class EventLogEngine {
         Func<EventObject, bool>? managedPredicate,
         long managedMaxEventsScanned,
         Action? managedScanLimitReached,
+        int maxConcurrency,
         CancellationToken cancellationToken) {
 
         WindowsEventNativeMethods.QueryFlags flags =
@@ -557,6 +568,7 @@ public static partial class EventLogEngine {
             managedMaxEventsScanned,
             managedScanLimitReached,
             failureHandler: null,
+            maxConcurrency,
             cancellationToken);
     }
 
@@ -590,6 +602,7 @@ public static partial class EventLogEngine {
         long managedMaxEventsScanned,
         Action? managedScanLimitReached,
         Action<EventLogQueryFailure>? failureHandler,
+        int maxConcurrency,
         CancellationToken cancellationToken) {
 
         bool hasManagedTimeWindow =
@@ -622,6 +635,7 @@ public static partial class EventLogEngine {
                 bookmarkOffset,
                 strictBookmark,
                 failureHandler,
+                maxConcurrency,
                 cancellationToken);
         } else {
             var nativeQuery = new NativeEventQuery(
@@ -640,7 +654,9 @@ public static partial class EventLogEngine {
                 bookmarkOffset: bookmarkOffset,
                 strictBookmark: strictBookmark,
                 machineName: machineName,
-                failureHandler: failureHandler);
+                failureHandler: failureHandler,
+                maximumEvents: nativeMaxEvents,
+                maximumConcurrency: maxConcurrency);
             events = WindowsEventReader.Read(
                 nativeQuery,
                 readMode,
@@ -680,6 +696,14 @@ public static partial class EventLogEngine {
             if (maxEvents > 0 && returned >= maxEvents) {
                 yield break;
             }
+        }
+    }
+
+    private static void EnsureConcurrency(int maxConcurrency, string parameterName) {
+        if (maxConcurrency < 1 || maxConcurrency > EventLogLimits.MaximumConcurrency) {
+            throw new ArgumentOutOfRangeException(
+                parameterName,
+                $"Maximum concurrency must be between 1 and {EventLogLimits.MaximumConcurrency}.");
         }
     }
 
