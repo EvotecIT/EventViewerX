@@ -26,7 +26,7 @@ public static partial class EventReportHtmlRenderer {
         internal EventReportIssue Issue { get; }
 
         /// <summary>The issue has the highest severity of its findings; a finding can have a lower one.</summary>
-        internal EventDetectionSeverity Severity => Enum.TryParse(EventIssueContext.Field(Source, nameof(EventDetectionFinding.Severity)), ignoreCase: true, out EventDetectionSeverity own) ? own : Issue.Severity;
+        internal EventDetectionSeverity Severity => FindingSeverity(Issue, Source);
         internal string Rule { get; }
         internal string[] Accounts { get; }
         internal string? Account => Accounts.Length == 0 ? null : string.Join(", ", Accounts);
@@ -35,6 +35,9 @@ public static partial class EventReportHtmlRenderer {
         internal string[] Techniques { get; }
         internal string? Technique => Techniques.Length == 0 ? null : string.Join(", ", Techniques);
     }
+
+    private static EventDetectionSeverity FindingSeverity(EventReportIssue issue, EventReportRow finding) =>
+        Enum.TryParse(EventIssueContext.Field(finding, nameof(EventDetectionFinding.Severity)), ignoreCase: true, out EventDetectionSeverity own) ? own : issue.Severity;
 
     private static bool IsDetection(EventReportIssue issue) => issue.RuleId == EventIssueCatalog.DetectionFinding.Id;
 
@@ -69,7 +72,9 @@ public static partial class EventReportHtmlRenderer {
         int severe = findings.Count(static finding => finding.Severity >= EventDetectionSeverity.High);
         string[] accounts = findings.SelectMany(static finding => finding.Accounts).GroupBy(static name => name, StringComparer.OrdinalIgnoreCase)
             .OrderByDescending(static group => group.Count()).ThenBy(static group => group.Key, StringComparer.OrdinalIgnoreCase).Select(static group => group.Key).ToArray();
-        page.Summary = Plural(findings.Length, "finding") + " from " + Plural(rules.Length, "rule") + ". Start with this one: " + rules[0].Title + ".";
+        // One rule can have several entries: what it matched, and what it couldn't finish.
+        int ruleCount = DistinctRules(findings);
+        page.Summary = Plural(findings.Length, "finding") + " from " + Plural(ruleCount, "rule") + ". Start with this one: " + rules[0].Title + ".";
         page.KpiStrip(kpis => {
             kpis.Kpi("High or critical", Number(severe), kpi => {
                 kpi.Lead = true;
@@ -77,7 +82,8 @@ public static partial class EventReportHtmlRenderer {
                 kpi.Detail = "of " + Plural(findings.Length, "finding");
                 kpi.Target = DatasetView.ViewTarget(FindingGrid, severe > 0 ? "severe" : AllView);
             });
-            kpis.Kpi("Rules that matched", Number(rules.Length));
+            kpis.Kpi("Rules that matched", Number(DistinctRules(findings.Where(static finding =>
+                EventIssueContext.Field(finding.Source, nameof(EventDetectionFinding.Status)) is null or nameof(EventDetectionFindingStatus.Matched)))));
             if (accounts.Length > 0) {
                 kpis.Kpi("Accounts involved", Number(accounts.Length));
             }
@@ -105,6 +111,9 @@ public static partial class EventReportHtmlRenderer {
             });
         });
     }
+
+    private static int DistinctRules(IEnumerable<FindingRow> findings) => findings
+        .Select(static finding => EventIssueContext.Field(finding.Source, nameof(EventDetectionFinding.RuleId)) ?? finding.Rule).Distinct(StringComparer.OrdinalIgnoreCase).Count();
 
     private static List<(string, Action<Content>)> FindingBreakdowns(FindingRow[] findings) {
         var sections = new List<(string, Action<Content>)>();
@@ -206,7 +215,11 @@ public static partial class EventReportHtmlRenderer {
                 column.MaxLines = 2;
             });
             columns.Column("severity", static row => ReportCell.Toned(Severity(row.Severity), SeverityTone(row.Severity)), static column => column.Label = "Severity");
-            columns.Column("account", static row => row.Account, static column => column.Label = "Account");
+            columns.Column("account", static row => row.Account, static column => {
+                column.Label = "Account";
+                column.Wrap = true;
+                column.MaxLines = 2;
+            });
             columns.Column("target", static row => Value(row, "Target"), static column => {
                 column.Label = "About";
                 column.Wrap = true;
@@ -214,7 +227,11 @@ public static partial class EventReportHtmlRenderer {
                 // Paper is too narrow for every column.
                 column.Print = false;
             });
-            columns.Column("address", static row => row.Address, static column => column.Label = "From");
+            columns.Column("address", static row => row.Address, static column => {
+                column.Label = "From";
+                column.Wrap = true;
+                column.MaxLines = 2;
+            });
             columns.Column("computer", static row => Text(row.Source.SourceComputer), static column => column.Label = "Recorded by");
             columns.Column("evidence", static row => row.Source.Values.TryGetValue("EvidenceCount", out object? count) && count is int number ? number : (int?)null, static column => {
                 column.Label = "Events";
@@ -227,6 +244,10 @@ public static partial class EventReportHtmlRenderer {
             columns.Column("confidence", static row => Value(row, nameof(EventDetectionFinding.Confidence)), static column => Hide(column, "Confidence of 100"));
             columns.Column("status", static row => Value(row, nameof(EventDetectionFinding.Status)), static column => Hide(column, "Result"));
             columns.Column("diagnostic", static row => Value(row, nameof(EventDetectionFinding.CompletenessDiagnostic)), static column => Hide(column, "What is missing"));
+            columns.Column("coverageDeclared", static row => Value(row, "CoverageDeclared"), static column => Hide(column, "Coverage checked"));
+            columns.Column("coverageComplete", static row => Value(row, "CoverageComplete"), static column => Hide(column, "Coverage complete"));
+            columns.Column("missingCoverage", static row => Value(row, "MissingCoverage"), static column => Hide(column, "Not covered"));
+            columns.Column("coverageFailures", static row => Value(row, "CoverageFailures"), static column => Hide(column, "Sources that failed"));
             columns.Column("eventId", static row => row.Source.EventId.ToString(CultureInfo.InvariantCulture), static column => Hide(column, "First event's ID"));
             columns.Column("record", static row => row.Source.RecordId?.ToString(CultureInfo.InvariantCulture), static column => Hide(column, "First event's record ID"));
             columns.Column("ruleId", static row => Value(row, nameof(EventDetectionFinding.RuleId)), static column => Hide(column, "Rule ID"));

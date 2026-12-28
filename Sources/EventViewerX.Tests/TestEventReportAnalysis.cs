@@ -524,6 +524,20 @@ public sealed class TestEventReportAnalysis {
     }
 
     [Fact]
+    public void Findings_CountOnlyRulesThatMatchedAndKeepWhatWasNotCovered() {
+        EventReport report = Report(new[] { "Matched", "Error" }.Select(static (status, index) =>
+            Row(Security, 4625, index, ("RuleId", "synthetic-rule"), ("Severity", "Medium"), ("Status", status), ("MissingCoverage", "target:DC09"))));
+        foreach (EventReportRow row in report.Rows) {
+            row.Type = "DetectionFinding";
+        }
+
+        string html = ReportHtml.Expand(EventReportHtmlRenderer.Render(report));
+
+        Assert.Contains("2 findings from 1 rule.", html, StringComparison.Ordinal);
+        Assert.Contains("target:DC09", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Findings_AccountsOfDomainsWithTheSameFirstLabelStayApart() {
         EventReport report = Report(new[] { "alex@corp.example.com", "alex@corp.example.org", @"CORP\robin" }.Select(static (account, index) =>
             Row(Security, 4625, index, ("RuleId", "synthetic-rule"), ("Severity", "Medium"), ("Tags", "attack.t1110"), ("Account", account))));

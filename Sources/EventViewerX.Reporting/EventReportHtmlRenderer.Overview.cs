@@ -191,10 +191,14 @@ public static partial class EventReportHtmlRenderer {
                 new TimeSeries("Events", OtherColor, analysis.Problems.SelectMany(static issue => issue.Rows).Concat(analysis.Activity.SelectMany(static item => item.Rows)).Select(RowTime)));
             return;
         }
-        IEnumerable<DateTime> Problems(bool severe) => attention.Where(issue => issue.Severity >= EventDetectionSeverity.High == severe).SelectMany(static issue => issue.Rows).Select(RowTime);
-        int routine = analysis.Timeline.Sum(static bucket => bucket.Other);
+        IEnumerable<DateTime> Problems(bool severe) => attention.SelectMany(static issue => issue.Rows.Select(row => (Row: row, Severity: IsDetection(issue) ? FindingSeverity(issue, row) : issue.Severity)))
+            .Where(item => severe ? item.Severity >= EventDetectionSeverity.High : item.Severity == EventDetectionSeverity.Medium).Select(static item => RowTime(item.Row));
+        // Minor findings are in the timeline with the routine events, but they aren't events.
+        int minor = analysis.Problems.Where(IsDetection).SelectMany(static issue => issue.Rows.Select(row => FindingSeverity(issue, row))).Count(static severity => severity < EventDetectionSeverity.Medium);
+        int routine = analysis.Timeline.Sum(static bucket => bucket.Other) - analysis.Problems.Except(attention).Where(IsDetection).Sum(static issue => issue.Rows.Count);
         RenderTimeChart(content, analysis, "When it happened", problems.Count == 0 ? "changes" : changes.Count == 0 ? attention.All(IsDetection) ? "findings" : "problem events" : "problem events and changes",
-            routine == 0 ? null : "The other " + Plural(routine, "event") + (routine == 1 ? " isn't" : " aren't") + " drawn.",
+            routine == 0 && minor == 0 ? null : routine == 0 ? "The " + Plural(minor, "minor finding") + (minor == 1 ? " isn't" : " aren't") + " drawn."
+                : "The other " + Plural(routine, "event") + (minor == 0 ? string.Empty : " and " + Plural(minor, "minor finding")) + (routine + minor == 1 ? " isn't" : " aren't") + " drawn.",
             new TimeSeries("High or critical", SevereColor, Problems(severe: true)),
             new TimeSeries("Medium", ProblemColor, Problems(severe: false)),
             new TimeSeries("Changes", ChangeColor, changes.Select(RowTime)));

@@ -217,7 +217,7 @@ internal static class EventReportProjectionFactory {
             [nameof(finding.StartTimeUtc)] = finding.StartTimeUtc,
             [nameof(finding.EndTimeUtc)] = finding.EndTimeUtc,
             ["Account"] = Distinct(finding.Evidence, FindingAccount),
-            ["Target"] = Distinct(finding.Evidence, FindingTarget),
+            ["Target"] = Distinct(finding.Evidence, FindingTarget, MaximumFindingTargets),
             ["Address"] = Distinct(finding.Evidence, FindingAddress),
             ["EvidenceCount"] = finding.Evidence.Count,
             [nameof(finding.EvidenceIdentities)] = string.Join(", ", finding.EvidenceIdentities),
@@ -237,8 +237,9 @@ internal static class EventReportProjectionFactory {
         return new EventReportProjection(row, DetectionFindingSection);
     }
 
-    // One finding can rest on hundreds of events; the names are there to recognise it, not to list them all.
-    private const int MaximumFindingNames = 10;
+    // One finding can rest on hundreds of events; the targets are there to recognise it, not to list them all.
+    // Reports count and filter by accounts and addresses, so those are complete.
+    private const int MaximumFindingTargets = 10;
     private static readonly string[] AffectedAccountFields = { "UserAffected", "ObjectAffected", "AccountName", "TargetUserName" };
     private static readonly string[] ActorFields = { "Who", "SubjectUserName" };
     private static readonly string[] FindingTargetFields = {
@@ -247,8 +248,8 @@ internal static class EventReportProjectionFactory {
     private static readonly string[] AddressFields = { "IpAddress", "RemoteIp", "ClientAddress", "SourceNetworkAddress", "SourceIp" };
     private static readonly string[] WorkstationFields = { "CallerComputerName", "ComputerLockoutOn", "WorkstationName" };
 
-    private static string Distinct(IEnumerable<EventObservation> evidence, Func<EventObservation, string?> read) =>
-        string.Join(", ", evidence.Select(read).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase).Take(MaximumFindingNames));
+    private static string Distinct(IEnumerable<EventObservation> evidence, Func<EventObservation, string?> read, int maximum = int.MaxValue) =>
+        string.Join(", ", evidence.Select(read).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase).Take(maximum));
 
     // Sign-in events are about the account that signs in. Everything else is about the account that did it.
     internal static string? FindingAccount(EventObservation observation) {

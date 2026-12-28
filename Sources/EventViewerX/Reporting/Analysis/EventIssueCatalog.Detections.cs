@@ -25,17 +25,13 @@ internal static partial class EventIssueCatalog {
         text.Impact = guide?.Impact ?? (repeatsTheRule ? string.Empty : reason ?? string.Empty);
 
         IReadOnlyDictionary<EventReportRow, string[]> accounts = DetectionAccounts(events.Rows);
-        KeyValuePair<string, int>[] busiest = accounts.Values.SelectMany(static names => names).GroupBy(static name => name, StringComparer.OrdinalIgnoreCase)
-            .Select(static group => new KeyValuePair<string, int>(group.Key, group.Count()))
-            .OrderByDescending(static item => item.Value).ThenBy(static item => item.Key, StringComparer.OrdinalIgnoreCase).ToArray();
+        KeyValuePair<string, int>[] busiest = CountNames(accounts.Values.SelectMany(static names => names));
         string start = busiest.Length > 1 && busiest[0].Value > busiest[1].Value
             ? " Start with " + busiest[0].Key + ", involved in " + Number(busiest[0].Value) + " of " + Number(events.Count) + "."
             : string.Empty;
 
-        text.Fact(busiest.Length == 1 ? "Account" : "Accounts", busiest.Length == 0 ? null
-            : busiest.Length == 1 ? busiest[0].Key
-            : string.Join(", ", busiest.Take(5).Select(static item => item.Key + " (" + Number(item.Value) + ")")) + (busiest.Length > 5 ? " and " + Number(busiest.Length - 5) + " more" : string.Empty));
-        text.Fact("From", events.Summary(new[] { "Address" }));
+        text.Fact(busiest.Length == 1 ? "Account" : "Accounts", FirstNames(busiest));
+        text.Fact("From", FirstNames(CountNames(events.Rows.SelectMany(static row => (Field(row, "Address") ?? string.Empty).Split(new[] { ", " }, StringSplitOptions.RemoveEmptyEntries)))));
         text.Fact("About", events.Summary(new[] { "Target" }));
         text.Fact("Why it matched", repeatsTheRule ? null : reason);
         text.Fact("ATT&CK technique", DetectionTechniques(latest) is { Length: > 0 } techniques ? string.Join(", ", techniques.Select(TechniqueName)) : null);
@@ -49,6 +45,14 @@ internal static partial class EventIssueCatalog {
             text.Step("Rule out the expected cases listed in the evidence.");
         }
     }
+
+    private static KeyValuePair<string, int>[] CountNames(IEnumerable<string> names) => names.GroupBy(static name => name, StringComparer.OrdinalIgnoreCase)
+        .Select(static group => new KeyValuePair<string, int>(group.Key, group.Count()))
+        .OrderByDescending(static item => item.Value).ThenBy(static item => item.Key, StringComparer.OrdinalIgnoreCase).ToArray();
+
+    private static string? FirstNames(KeyValuePair<string, int>[] names) => names.Length == 0 ? null
+        : names.Length == 1 ? names[0].Key
+        : string.Join(", ", names.Take(5).Select(static item => item.Key + " (" + Number(item.Value) + ")")) + (names.Length > 5 ? " and " + Number(names.Length - 5) + " more" : string.Empty);
 
     /// <summary>The accounts each finding names, with the domain only where two domains have an account of that name.</summary>
     internal static IReadOnlyDictionary<EventReportRow, string[]> DetectionAccounts(IReadOnlyList<EventReportRow> findings) {
