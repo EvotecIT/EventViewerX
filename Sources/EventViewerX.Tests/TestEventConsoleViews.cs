@@ -234,6 +234,17 @@ public class TestEventConsoleViews {
     }
 
     [Fact]
+    public void DetailsKeepATimeThatDiffersFromTheRecordedOne() {
+        EventReportRow row = Security(6008, 0);
+        row.Type = nameof(EventType.OSCrash);
+        row.Values = new Dictionary<string, object?> { ["When"] = row.TimeCreated, ["ActionTimestampUtc"] = row.TimeCreated.AddMinutes(-187) };
+
+        string text = Render(EventConsoleViews.Report(EventReportEngine.CreateStored(new[] { row }, new[] { EventReportSectionSchema.FromType(EventType.OSCrash) }, "Crashes")));
+
+        Assert.Contains(EventViewText.Time(row.TimeCreated.AddMinutes(-187)), text);
+    }
+
+    [Fact]
     public void ObjectsWithTheSameShortNameKeepTheirOwnRows() {
         EventReportRow[] rows = new[] { "Sales", "Sales", "IT" }.Select(static unit => Security(5136, 0, ("User", $"CN=Mia,OU={unit},DC=corp"), ("Who", "admin"))).ToArray();
         foreach (EventReportRow row in rows) { row.Type = nameof(EventType.ADUserChangeDetailed); }

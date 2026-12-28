@@ -24,7 +24,7 @@ public static partial class EventConsoleViews {
             foreach (EventReportColumn column in section.Columns) {
                 // A list shows the translated value alone; here the recorded one stands next to it.
                 bool translated = names.Contains(column.Name + "Translated");
-                if (!translated && EventViewColumns.IsRepeated(column.Name, names) || !row.Values.TryGetValue(column.Name, out object? value)) { continue; }
+                if (!row.Values.TryGetValue(column.Name, out object? value) || !translated && EventViewColumns.IsRepeated(column.Name, names) && IsShown(row, column.Name, value)) { continue; }
                 Add(values, EventViewColumns.Heading(column.Name) + (translated ? " (as recorded)" : string.Empty), value);
             }
         }
@@ -99,6 +99,16 @@ public static partial class EventConsoleViews {
         Notes(frame, Gaps(finding.Coverage));
         return frame.FooterHint(FrameHint.EveryProperty);
     }
+
+    /// <summary>Whether the view already shows this value. A crash can be recorded long after it happened, and a custom field can have any name.</summary>
+    private static bool IsShown(EventReportRow row, string name, object? value) => name switch {
+        "Message" => string.Equals(EventViewText.FullValue(value), EventViewText.FullValue(row.Message), StringComparison.Ordinal),
+        "Computer" => SameComputer(EventViewText.FullValue(value), row.SourceComputer),
+        "When" or "ActionTimestampUtc" => value is DateTime time && EventViewText.Time(time) == EventViewText.Time(row.TimeCreated),
+        // The same moment as ActionTimestampUtc, written as text.
+        "ActionTimestampIso" => row.Values.TryGetValue("ActionTimestampUtc", out object? action) && action != null,
+        _ => true
+    };
 
     /// <summary>A computer read by its short name is the one that reports its full name.</summary>
     internal static bool SameComputer(string? first, string? second) => string.Equals(first, second, StringComparison.OrdinalIgnoreCase) ||
