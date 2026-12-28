@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Reading a saved file newest first, the default order, is much faster with `-PortableEvtx`, `evx --portable-evtx` and `EvtxSavedEventReader`. They now start at the end of the file, so `-MaxEvents` reads only the 64 KB chunks it needs, and a read without a limit no longer keeps every event in memory. The events and their order are the same, which is the reverse of the order in the file. Two things differ when a file is damaged: a read with a limit does not report damaged records in chunks it did not read (`EVXEVTX101` says so), and an error that stops the read now comes after the newer events instead of before all of them.
+- Reading a saved file newest first, the default order, is much faster with `-PortableEvtx`, `evx --portable-evtx` and `EvtxSavedEventReader`. They now start at the end of the file, so `-MaxEvents` decodes only the 64 KB chunks it needs and checks just the header of the others, and a read without a limit no longer keeps every event in memory. The events and their order are the same, which is the reverse of the order in the file. Two things differ when a file is damaged: a read with a limit does not report damaged records in chunks it did not read (`EVXEVTX101` says so), and an error that stops the read now comes after the newer events instead of before all of them. An export with a limit can therefore finish, and replace an existing file, without reaching such damage. Exports with `-Oldest` already worked that way.
 - `evx query --portable-evtx --stream` works without `--oldest`. `--portable-evtx-executable` still needs it.
 - `EventLogExporter` also writes XML directly from `EvtxSavedEventReader` when events are read newest first.
 

@@ -238,8 +238,9 @@ Get-EVXEvent -Path C:\Logs\Security.evtx -Oldest `
 
 # Explicit portable parser for Linux/macOS or parser-independent validation.
 # Provider-formatted Message is unavailable. Events come from the end of the file
-# backwards, so -MaxEvents reads only that part. In a log that has wrapped, the end
-# of the file does not hold the newest events.
+# backwards, and -MaxEvents stops there. Only the header of the earlier 64 KB chunks
+# is checked. In a log that has wrapped, the end of the file does not hold the newest
+# events.
 Get-EVXEvent -Path ./Security.evtx -PortableEvtx -MaxEvents 100 `
     -ReadMode StructuredData
 
@@ -530,7 +531,9 @@ are supported.
 
 Exports write a temporary sibling, flush and optionally hash it, and atomically
 promote it only after success. Cancellation or a corrupt input does not replace
-an existing destination. Use `-SkipHash` only when another layer already
+an existing destination. With `-MaxEvents`, a portable export stops at the limit,
+so damage after that point is not noticed and the finished export does replace
+the file. Use `-SkipHash` only when another layer already
 validates integrity.
 
 Native EVTX message resources are companion files in `LocaleMetaData`, rather
