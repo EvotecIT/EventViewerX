@@ -58,11 +58,12 @@ public sealed class TestEvtxEvidenceBoundaries {
             }
             var diagnostics = new List<SavedEventReadDiagnostic>();
             EventObject[] records = EventLogEngine.ReadFile(new EventLogFileQuery(path) {
-                Oldest = false, MaxEvents = 1, ReadMode = EventReadMode.Metadata,
+                Oldest = false, MaxEvents = 17, ReadMode = EventReadMode.Metadata,
                 SavedEventReader = new EvtxSavedEventReader(),
                 SavedEventDiagnosticHandler = diagnostics.Add
             }).ToArray();
-            Assert.Single(records);
+            // The last chunk holds 16 events, so the read also needs the damaged one.
+            Assert.Equal(17, records.Length);
             Assert.Contains(diagnostics, diagnostic => diagnostic.Code == "EVXEVTX202" && diagnostic.AffectsCompleteness);
         } finally {
             File.Delete(path);

@@ -237,11 +237,13 @@ Get-EVXEvent -Path C:\Logs\Security.evtx -Oldest `
     -NamedDataFilter @{ TargetUserName = 'alice' }
 
 # Explicit portable parser for Linux/macOS or parser-independent validation.
-# Provider-formatted Message is unavailable; -Oldest keeps memory bounded.
-Get-EVXEvent -Path ./Security.evtx -PortableEvtx -Oldest `
+# Provider-formatted Message is unavailable. Events stream from the newest one,
+# so -MaxEvents reads only the end of the file.
+Get-EVXEvent -Path ./Security.evtx -PortableEvtx -MaxEvents 100 `
     -ReadMode StructuredData
 
 # Explicit alternate portable engine; EVX never installs the tool.
+# -Oldest keeps its memory bounded.
 Get-EVXEvent -Path ./ForwardedEvents.evtx `
     -PortableEvtxExecutable ./evtx_dump -Oldest `
     -ReadMode StructuredData
@@ -1188,16 +1190,17 @@ evx query --path .\Security.evtx --stream --read-mode StructuredData `
 evx query --type ADUserLogonFailed --collector WEC01 --since 01:00:00 `
     --stream --read-mode StructuredData --max-candidates 250000 `
     --summary-file .\failed-logons-summary.json --require-complete
-evx query --path .\Security.evtx --portable-evtx --oldest --stream `
+evx query --path .\Security.evtx --portable-evtx --stream `
     --read-mode StructuredData --summary-file .\portable-query-summary.json
 ```
 
 Rows use the same field contract and query order as snapshot output. The report
 layer retains section schemas and completion evidence. Native readers retain
-bounded buffers and a cursor for each source. Portable streaming requires
-`--oldest`: portable newest-first readers buffer matching input before delivering
-rows, and result/candidate limits do not remove that retention for typed or custom
-queries. Custom reader implementations can also buffer their input.
+bounded buffers and a cursor for each source. `--portable-evtx` reads a few 64 KB
+chunks at a time in either order. `--portable-evtx-executable` requires `--oldest`,
+because that reader buffers matching input before delivering newest-first rows, and
+result/candidate limits do not remove that retention for typed or custom queries.
+Custom reader implementations can also buffer their input.
 A multi-source query primes its
 sources before it can establish merge order. The CLI awaits row output and
 observes Ctrl+C during reading. A failed or canceled stream can have partial rows

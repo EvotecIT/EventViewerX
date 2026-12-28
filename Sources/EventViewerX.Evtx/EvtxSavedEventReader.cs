@@ -34,24 +34,13 @@ public sealed class EvtxSavedEventReader : ISavedEventReader, ISavedEventXmlRead
         var matcher = new EvtxXPathMatcher(query.XPath);
         using FileStream stream = OpenFile(query);
         EvtxReadContext context = CreateContext(query, stream, writesXml: false, diagnosticHandler, cancellationToken);
-        IEnumerable<SavedEventRecord> records = ReadForward(stream, context, matcher, diagnosticHandler, cancellationToken)
-            .Select(static item => item.Record!);
-        if (query.Oldest) {
-            foreach (SavedEventRecord record in records) {
-                yield return record;
+        long count = 0;
+        foreach (EvtxEvent item in ReadEvents(stream, context, matcher, diagnosticHandler, cancellationToken)) {
+            yield return item.Record!;
+            // Oldest-first callers count the events themselves.
+            if (context.NewestFirst && ++count == query.MaxEvents) {
+                yield break;
             }
-            yield break;
-        }
-
-        diagnosticHandler?.Invoke(new SavedEventReadDiagnostic {
-            Code = "EVXEVTX101",
-            Severity = SavedEventReadDiagnosticSeverity.Information,
-            Message = query.MaxEvents > 0
-                ? $"Newest-first EVTX enumeration retains at most the newest {query.MaxEvents} matching record(s) because the parser streams chunks forward."
-                : "Newest-first EVTX enumeration buffers all matching records because the parser streams chunks forward. Use Oldest=true or set MaxEvents for bounded-memory streaming."
-        });
-        foreach (SavedEventRecord record in NewestFirstSavedEventBuffer.Read(records, query.MaxEvents, cancellationToken)) {
-            yield return record;
         }
     }
 
@@ -65,7 +54,7 @@ public sealed class EvtxSavedEventReader : ISavedEventReader, ISavedEventXmlRead
         using FileStream stream = OpenFile(query);
         EvtxReadContext context = CreateContext(query, stream, writesXml: true, diagnosticHandler, cancellationToken);
         long count = 0;
-        foreach (EvtxEvent item in ReadForward(stream, context, matcher, diagnosticHandler, cancellationToken)) {
+        foreach (EvtxEvent item in ReadEvents(stream, context, matcher, diagnosticHandler, cancellationToken)) {
             destination.Write(item.Xml.Array!, item.Xml.Offset, item.Xml.Count);
             count++;
             if (query.MaxEvents > 0 && count >= query.MaxEvents) {
@@ -101,6 +90,14 @@ public sealed class EvtxSavedEventReader : ISavedEventReader, ISavedEventXmlRead
             });
         }
 
+        if (!query.Oldest && query.MaxEvents > 0) {
+            diagnosticHandler?.Invoke(new SavedEventReadDiagnostic {
+                Code = "EVXEVTX101",
+                Severity = SavedEventReadDiagnosticSeverity.Information,
+                Message = $"Newest-first EVTX enumeration starts at the end of the file and stops after {query.MaxEvents} matching record(s). Damaged records in the chunks before that point are not reported."
+            });
+        }
+
         // An invalid checksum only adds a diagnostic, so nobody needs it without a handler.
         // A custom reader can pass the engine's query on to this one. It then needs complete records.
         bool isEngineRead = query.IsEngineRead && ReferenceEquals(query.SavedEventReader, this);
@@ -114,7 +111,8 @@ public sealed class EvtxSavedEventReader : ISavedEventReader, ISavedEventXmlRead
             writesXml,
             isEngineRead && includePayload ? query.RuleFilter : null,
             query.Path,
-            query.ReadMode);
+            query.ReadMode,
+            newestFirst: !query.Oldest);
     }
 
     /// <summary>Checks whether the first record stores its event directly instead of using a template.</summary>
@@ -135,7 +133,7 @@ public sealed class EvtxSavedEventReader : ISavedEventReader, ISavedEventXmlRead
         return false;
     }
 
-    private IEnumerable<EvtxEvent> ReadForward(
+    private IEnumerable<EvtxEvent> ReadEvents(
         Stream stream,
         EvtxReadContext context,
         EvtxXPathMatcher matcher,
@@ -147,18 +145,18 @@ public sealed class EvtxSavedEventReader : ISavedEventReader, ISavedEventXmlRead
             : Math.Min(Environment.ProcessorCount, AutomaticParallelism);
         var damages = new List<EvtxDamage>();
         try {
-            foreach (EvtxEvent item in ReadForwardRecords(
+            foreach (EvtxEvent item in ReadChunks(
                          stream, context, matcher, parallelism, damages, diagnosticHandler, cancellationToken)) {
                 yield return item;
             }
         } finally {
             // The consumer can stop at MaxEvents or dispose early. Known parser failures
-            // must survive both paths, and precede the emission of newest-first buffers.
+            // must survive both paths.
             ReportDamage(damages, diagnosticHandler);
         }
     }
 
-    private static IEnumerable<EvtxEvent> ReadForwardRecords(
+    private static IEnumerable<EvtxEvent> ReadChunks(
         Stream stream,
         EvtxReadContext context,
         EvtxXPathMatcher matcher,
@@ -168,7 +166,7 @@ public sealed class EvtxSavedEventReader : ISavedEventReader, ISavedEventXmlRead
         CancellationToken cancellationToken) {
 
         long chunks = EvtxContainer.CountChunks(stream);
-        long nextChunk = 0;
+        long opened = 0;
         // The first chunk is read alone, then twice as many each time. A caller that stops after
         // a few records, or a small file, therefore starts little or no work on other threads.
         int readAhead = 0;
@@ -206,24 +204,25 @@ public sealed class EvtxSavedEventReader : ISavedEventReader, ISavedEventXmlRead
         }
 
         void OpenChunks(int count) {
-            while (pending.Count < count && nextChunk < chunks) {
+            while (pending.Count < count && opened < chunks) {
                 cancellationToken.ThrowIfCancellationRequested();
+                long chunkIndex = context.NewestFirst ? chunks - 1 - opened : opened;
+                opened++;
                 EvtxChunkReader reader = idle.Count > 0 ? idle.Pop() : new EvtxChunkReader(context);
                 int length;
                 try {
-                    length = EvtxContainer.ReadChunk(stream, nextChunk, reader.Buffer);
+                    length = EvtxContainer.ReadChunk(stream, chunkIndex, reader.Buffer);
                 } catch (Exception exception) {
                     reader.Fail(exception);
                     pending.Enqueue(reader);
-                    nextChunk = chunks;
+                    opened = chunks;
                     return;
                 }
                 if (length == 0) {
                     idle.Push(reader);
-                    nextChunk++;
                     continue;
                 }
-                reader.Open(length, nextChunk++, stop.Token);
+                reader.Open(length, chunkIndex, stop.Token);
                 if (readAhead > 0) {
                     reader.ReadAhead();
                 }
@@ -254,11 +253,14 @@ public sealed class EvtxSavedEventReader : ISavedEventReader, ISavedEventXmlRead
         Action<SavedEventReadDiagnostic>? diagnosticHandler,
         CancellationToken cancellationToken) {
 
+        if (diagnosticHandler == null) {
+            return; // Only the reports need every chunk header.
+        }
         const long firstChunkOffset = EvtxContainer.FileHeaderSize;
         const long chunkSize = EvtxContainer.ChunkSize;
         long payloadLength = Math.Max(0, stream.Length - firstChunkOffset);
         if (payloadLength % chunkSize != 0) {
-            diagnosticHandler?.Invoke(new SavedEventReadDiagnostic {
+            diagnosticHandler.Invoke(new SavedEventReadDiagnostic {
                 Code = "EVXEVTX002",
                 Severity = SavedEventReadDiagnosticSeverity.Warning,
                 Message = $"The EVTX container ends inside a chunk ({payloadLength % chunkSize} of {chunkSize} bytes in the final region). Parseable records were retained.",
@@ -280,7 +282,7 @@ public sealed class EvtxSavedEventReader : ISavedEventReader, ISavedEventXmlRead
                 if (!declared) {
                     break; // The incomplete final region is already reported.
                 }
-                diagnosticHandler?.Invoke(new SavedEventReadDiagnostic {
+                diagnosticHandler.Invoke(new SavedEventReadDiagnostic {
                     Code = "EVXEVTX002",
                     Severity = SavedEventReadDiagnosticSeverity.Error,
                     Message = $"EVTX chunk {index} is truncated before its header signature.",
@@ -299,7 +301,7 @@ public sealed class EvtxSavedEventReader : ISavedEventReader, ISavedEventXmlRead
                 continue;
             }
             if (read != signature.Length || BitConverter.ToInt64(signature, 0) != EvtxContainer.ChunkSignature) {
-                diagnosticHandler?.Invoke(new SavedEventReadDiagnostic {
+                diagnosticHandler.Invoke(new SavedEventReadDiagnostic {
                     Code = "EVXEVTX003",
                     Severity = SavedEventReadDiagnosticSeverity.Warning,
                     Message = $"EVTX chunk {index} has an invalid header signature and cannot be parsed normally.",
@@ -310,7 +312,7 @@ public sealed class EvtxSavedEventReader : ISavedEventReader, ISavedEventXmlRead
             }
         }
         if (emptyChunks > 0) {
-            diagnosticHandler?.Invoke(new SavedEventReadDiagnostic {
+            diagnosticHandler.Invoke(new SavedEventReadDiagnostic {
                 Code = "EVXEVTX004",
                 Severity = SavedEventReadDiagnosticSeverity.Warning,
                 Message = $"The file declares {chunkCount} chunks but {emptyChunks} chunk regions have no header. Valid chunks were parsed and empty regions were skipped.",
@@ -324,6 +326,8 @@ public sealed class EvtxSavedEventReader : ISavedEventReader, ISavedEventXmlRead
         List<EvtxDamage> damages,
         Action<SavedEventReadDiagnostic>? diagnosticHandler) {
 
+        // The reports name the first damage in the file, whichever end was read first.
+        damages = damages.OrderBy(static item => item.FileOffset).ToList();
         foreach (IGrouping<EvtxDamageKind, EvtxDamage> group in damages
                      .Where(static item => item.Kind != EvtxDamageKind.Record)
                      .GroupBy(static item => item.Kind)) {

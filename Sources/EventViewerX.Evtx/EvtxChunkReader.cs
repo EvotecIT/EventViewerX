@@ -5,7 +5,8 @@ namespace EventViewerX.Evtx;
 /// <summary>Settings that every chunk of one read shares.</summary>
 internal sealed class EvtxReadContext {
     internal EvtxReadContext(string? xpath, bool isLiteral, bool verifyChecksums, bool isEngineRead, bool includePayload,
-        bool writesXml = false, SavedEventRuleFilter? ruleFilter = null, string path = "", EventReadMode readMode = default) {
+        bool writesXml = false, SavedEventRuleFilter? ruleFilter = null, string path = "", EventReadMode readMode = default,
+        bool newestFirst = false) {
         XPath = xpath;
         IsLiteral = isLiteral;
         VerifyChecksums = verifyChecksums;
@@ -15,6 +16,7 @@ internal sealed class EvtxReadContext {
         RuleFilter = ruleFilter;
         Path = path;
         ReadMode = readMode;
+        NewestFirst = newestFirst;
     }
 
     internal string? XPath { get; }
@@ -31,6 +33,8 @@ internal sealed class EvtxReadContext {
     internal SavedEventRuleFilter? RuleFilter { get; }
     internal string Path { get; }
     internal EventReadMode ReadMode { get; }
+    /// <summary>Gets whether chunks, and the events in each chunk, are returned in the reverse of their stored order.</summary>
+    internal bool NewestFirst { get; }
 }
 
 /// <summary>One event of a chunk: a record, or its XML when the read writes XML.</summary>
@@ -104,7 +108,8 @@ internal sealed class EvtxChunkReader {
 
     /// <summary>
     /// Gets the next record. Damage found before it is added to <paramref name="damages"/>, and an error is
-    /// raised after the records that precede it, as if the chunk was read here.
+    /// raised after the records that precede it, as if the chunk was read here. Newest first, the whole chunk is
+    /// read before its last record is returned, so its damage is complete and an error leaves out all its records.
     /// </summary>
     internal bool TryRead(
         List<EvtxDamage> damages,
@@ -114,6 +119,9 @@ internal sealed class EvtxChunkReader {
 
         Wait();
         cancellationToken.ThrowIfCancellationRequested();
+        while (_context.NewestFirst && _records != null) {
+            ReadNext();
+        }
         if (_nextBuffered == _buffered.Count && _error == null && _records != null) {
             _buffered.Clear();
             _nextBuffered = _xmlLength = 0;
@@ -123,7 +131,7 @@ internal sealed class EvtxChunkReader {
             BufferedRecord next = _buffered[_nextBuffered];
             // The caller can keep the record longer than this chunk.
             _buffered[_nextBuffered++] = default;
-            ReportDamages(damages, next.DamageCount);
+            ReportDamages(damages, _context.NewestFirst ? _damages.Count : next.DamageCount);
             output = new EvtxEvent(next.Record, new ArraySegment<byte>(_xml, next.XmlStart, next.XmlLength));
             return true;
         }
@@ -165,6 +173,13 @@ internal sealed class EvtxChunkReader {
             _error = ExceptionDispatchInfo.Capture(exception);
         }
         _records = null;
+        if (_context.NewestFirst) {
+            if (_error == null) {
+                _buffered.Reverse();
+            } else {
+                _buffered.Clear();
+            }
+        }
         return false;
     }
 

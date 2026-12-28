@@ -7,7 +7,7 @@ public static partial class EventReportEngine {
     /// its Rows collection is empty and does not accumulate streamed rows. Generic section columns describe
     /// common metadata; dynamic provider fields are available in row.Values rather than an expanded table schema.
     /// Source cursors and reader buffers remain owned by the query engine. Reader implementations can buffer
-    /// input; portable EVTX readers require Oldest = true for incremental delivery without reverse buffering.
+    /// input; the evtx_dump reader requires Oldest = true for incremental delivery without reverse buffering.
     /// Completion evidence is returned only after successful
     /// exhaustion or a declared limit; cancellation and callback failures propagate without a success summary.
     /// </summary>
