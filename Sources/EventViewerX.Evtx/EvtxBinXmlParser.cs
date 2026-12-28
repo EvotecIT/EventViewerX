@@ -6,15 +6,18 @@ namespace EventViewerX.Evtx;
 /// <summary>
 /// Reads the BinXML grammar from [MS-EVEN6] 2.2.12 out of one chunk. Chunks store names and template
 /// definitions once and refer to them by chunk offset, so both are cached until the next chunk.
+/// <see cref="EvtxTemplateCache"/> recognizes a definition that an earlier chunk had as well.
 /// </summary>
 internal sealed class EvtxBinXmlParser {
     internal const int MaximumDepth = 128;
     internal const int MaximumTokens = 100_000;
-    private const int NameHeaderSize = 8;
+    internal const int NameHeaderSize = 8;
     private const int TemplateHeaderSize = 24;
 
     private readonly Dictionary<uint, EvtxName> _names = new();
     private readonly Dictionary<uint, EvtxTemplateDefinition> _templates = new();
+    private readonly EvtxTemplateCache _earlierTemplates = new();
+    private readonly List<EvtxNameReference> _definitionNames = new();
     private readonly EvtxTextBuffer _text = new();
     // Records of one kind follow each other, so their values can use the same array.
     private EvtxBinXmlValue[] _recordValues = Array.Empty<EvtxBinXmlValue>();
@@ -26,6 +29,8 @@ internal sealed class EvtxBinXmlParser {
     private int _end;
     private int _tokens;
     private int _definitionTokens;
+    // Where the body of the definition starts that is being read, or -1 outside of definitions.
+    private int _definitionStart = -1;
 
     internal byte[] Chunk => _chunk;
 
@@ -118,8 +123,8 @@ internal sealed class EvtxBinXmlParser {
         _position += 10;
         EvtxTemplateDefinition definition = ReadTemplateDefinition(definitionOffset);
         if (definitionOffset == (uint)_position) {
-            Require(definition.Size);
-            _position += definition.Size;
+            Require(TemplateHeaderSize + definition.Length);
+            _position += TemplateHeaderSize + definition.Length;
         }
 
         uint count = ReadUInt32();
@@ -167,27 +172,38 @@ internal sealed class EvtxBinXmlParser {
         if (length > _chunkLength - start) {
             throw Damaged("The template definition is outside its chunk.");
         }
+        var id = new Guid(
+            BitConverter.ToInt32(_chunk, start - 20), BitConverter.ToInt16(_chunk, start - 16), BitConverter.ToInt16(_chunk, start - 14),
+            _chunk[start - 12], _chunk[start - 11], _chunk[start - 10], _chunk[start - 9],
+            _chunk[start - 8], _chunk[start - 7], _chunk[start - 6], _chunk[start - 5]);
+        if (_earlierTemplates.Find(id, _chunk, _chunkLength, start, (int)length) is { } earlier) {
+            CountTokens(earlier.Tokens);
+            _definitionTokens += earlier.Tokens;
+            _templates.Add(offset, earlier);
+            return earlier;
+        }
 
         int savedPosition = _position;
         int savedEnd = _end;
         int savedTokens = _tokens;
-        int savedDefinitionTokens = _definitionTokens;
+        _definitionNames.Clear();
+        _definitionStart = start;
         try {
             _position = start;
             _end = start + (int)length;
             while (PeekByte() == 0x0F) {
                 ReadFragmentHeader();
             }
-            var definition = new EvtxTemplateDefinition(
-                ReadElement(0, isTemplate: true),
-                TemplateHeaderSize + (int)length);
+            EvtxBinXmlElement root = ReadElement(0, isTemplate: true);
+            var definition = new EvtxTemplateDefinition(root, _tokens - savedTokens, _chunk, start, (int)length, _definitionNames);
             _templates.Add(offset, definition);
-            // This includes the definitions inside this one, which were counted before.
-            _definitionTokens = savedDefinitionTokens + _tokens - savedTokens;
+            _earlierTemplates.Keep(id, definition);
+            _definitionTokens += definition.Tokens;
             return definition;
         } finally {
             _position = savedPosition;
             _end = savedEnd;
+            _definitionStart = -1;
         }
     }
 
@@ -353,7 +369,11 @@ internal sealed class EvtxBinXmlParser {
             name = new EvtxName(value, NameHeaderSize + bytes + 2);
             _names.Add(offset, name);
         }
-        if (offset == (uint)_position) {
+        bool isInline = offset == (uint)_position;
+        if (_definitionStart >= 0) {
+            _definitionNames.Add(new EvtxNameReference(_position - 4 - _definitionStart, name.Value, isInline));
+        }
+        if (isInline) {
             Require(name.Size);
             _position += name.Size;
         }
@@ -399,16 +419,6 @@ internal sealed class EvtxBinXmlParser {
         }
 
         internal string Value { get; }
-        internal int Size { get; }
-    }
-
-    private sealed class EvtxTemplateDefinition {
-        internal EvtxTemplateDefinition(EvtxBinXmlElement root, int size) {
-            Root = root;
-            Size = size;
-        }
-
-        internal EvtxBinXmlElement Root { get; }
         internal int Size { get; }
     }
 }

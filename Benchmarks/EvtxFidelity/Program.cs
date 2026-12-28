@@ -138,6 +138,7 @@ var output = new {
     ReadMode = options.ReadMode.ToString(),
     options.XPath,
     options.Parallelism,
+    options.Oldest,
     options.WarmupIterations,
     options.Iterations,
     options.MinimumIdentityMatchRatio,
@@ -221,7 +222,7 @@ return budget.Passed ? 0 : 5;
 
 EventObject[] Read(ISavedEventReader reader, Action<SavedEventReadDiagnostic>? diagnosticHandler) =>
     EventLogEngine.ReadFile(new EventLogFileQuery(options.Path) {
-        Oldest = true,
+        Oldest = options.Oldest,
         ReadMode = options.ReadMode,
         XPath = options.XPath,
         MaxEvents = options.MaximumEvents,
@@ -230,7 +231,7 @@ EventObject[] Read(ISavedEventReader reader, Action<SavedEventReadDiagnostic>? d
     }).ToArray();
 
 EventObject[] ReadWindows() => EventLogEngine.ReadFile(new EventLogFileQuery(options.Path) {
-    Oldest = true,
+    Oldest = options.Oldest,
     ReadMode = options.ReadMode,
     XPath = options.XPath,
     MaxEvents = options.MaximumEvents

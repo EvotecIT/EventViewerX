@@ -347,7 +347,7 @@ public static partial class EventLogEngine {
         Stream destination,
         CancellationToken cancellationToken) {
 
-        if (!query.Oldest || query.SavedEventReader is not ISavedEventXmlReader reader) {
+        if (query.SavedEventReader is not ISavedEventXmlReader reader) {
             return null;
         }
         EventLogFileQuery prepared = PrepareSavedFileQuery(query);

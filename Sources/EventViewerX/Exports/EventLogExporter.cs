@@ -21,7 +21,7 @@ public static class EventLogExporter {
     /// <param name="format">Streaming output format.</param>
     /// <param name="overwrite">Whether an existing destination may be replaced after a successful export.</param>
     /// <param name="cancellationToken">Token used to cancel enumeration and leave the existing destination unchanged.</param>
-    /// <param name="computeSha256">Whether to hash the completed temporary output before atomic promotion.</param>
+    /// <param name="computeSha256">Whether to return the SHA-256 of the output.</param>
     /// <param name="archiveResources">Whether to archive companion provider resources in LocaleMetaData for portable message rendering. Keep that directory alongside the EVTX.</param>
     /// <returns>Count, size, and SHA-256 for the completed output.</returns>
     public static EventExportResult ExportFile(
@@ -73,7 +73,7 @@ public static class EventLogExporter {
     /// <param name="format">Streaming output format.</param>
     /// <param name="overwrite">Whether an existing destination may be replaced after a successful export.</param>
     /// <param name="cancellationToken">Token used to cancel enumeration and leave the existing destination unchanged.</param>
-    /// <param name="computeSha256">Whether to hash the completed temporary output before atomic promotion.</param>
+    /// <param name="computeSha256">Whether to return the SHA-256 of the output.</param>
     /// <param name="archiveResources">Whether to archive companion provider resources in LocaleMetaData for portable message rendering. Keep that directory alongside the EVTX.</param>
     /// <returns>Count, size, and SHA-256 for the completed output.</returns>
     public static EventExportResult ExportChannel(
@@ -323,27 +323,34 @@ public static class EventLogExporter {
         string temporaryPath = Path.Combine(
             directory,
             $".{Path.GetFileName(destination)}.{Guid.NewGuid():N}.tmp");
+        const int bufferSize = 1024 * 1024;
         long count;
+        string? sha256 = null;
         try {
             cancellationToken.ThrowIfCancellationRequested();
+            // The hash covers whole buffers as they are written, so the file is not read again.
             using (var stream = new FileStream(
                        temporaryPath,
                        FileMode.CreateNew,
                        FileAccess.Write,
                        FileShare.None,
-                       1024 * 1024,
+                       computeSha256 ? 1 : bufferSize,
                        FileOptions.SequentialScan)) {
-                count = write(stream);
+                if (computeSha256) {
+                    using var hashing = new HashingStream(stream);
+                    using var buffered = new BufferedStream(hashing, bufferSize);
+                    count = write(buffered);
+                    buffered.Flush();
+                    sha256 = hashing.GetHash();
+                } else {
+                    count = write(stream);
+                }
                 stream.Flush(flushToDisk: true);
             }
 
             cancellationToken.ThrowIfCancellationRequested();
             var temporaryInfo = new FileInfo(temporaryPath);
             long bytes = temporaryInfo.Length;
-            string? sha256 = computeSha256
-                ? ComputeSha256(temporaryPath, cancellationToken)
-                : null;
-            cancellationToken.ThrowIfCancellationRequested();
             PromoteTemporaryFile(temporaryPath, destination, overwrite);
             return new EventExportResult(destination, format, count, bytes, sha256);
         } finally {

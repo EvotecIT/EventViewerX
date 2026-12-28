@@ -7,6 +7,7 @@ public sealed class TestSavedEventXmlExport {
     [Theory]
     [InlineData(true, 0, false)]
     [InlineData(true, 3, false)]
+    [InlineData(false, 0, false)]
     [InlineData(false, 3, false)]
     [InlineData(true, 3, true)]
     public void ExportUsesTheConfiguredReader(bool oldest, int maxEvents, bool batch) {

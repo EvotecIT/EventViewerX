@@ -45,7 +45,8 @@ event ID and record ID selectors can reject nonmatching records using identity
 fields before rendering the record as XML. Comparisons of elements and attributes, such as
 level, provider, time and event data, are evaluated on the rendered fields. Other XPath
 expressions still need an XML document for each record.
-Use `--parallelism` to set how many chunks the portable reader may read at once.
+Use `--parallelism` to set how many chunks the portable reader may read at once, and
+`--order newest` to read the newest events first. The default is `oldest`.
 The `--output` path must name a new file. Existing files are never overwritten,
 which protects forensic fixtures and their filesystem aliases.
 
@@ -133,6 +134,34 @@ after a warmup. "Before" is the reader that replaced the `evtx` package.
 - More threads help less when every event is used or kept, because the caller and the
   garbage collector then do much of the work.
 
+### Newest events first
+
+Newest first is the default order of a query. The reader now starts with the last chunk.
+Before, it read the whole file forward and kept the events until the end. Both versions
+ran in turn in separate processes, on .NET 10 and a busy machine, so the table has no
+elapsed times. Values are medians, except for 10 events: these reads are shorter than the
+clock that measures processor time, so they show the mean of at least 12 reads. The
+events, their fields and their order were compared and are identical.
+
+| Read | Measure | Before | After |
+| --- | --- | ---: | ---: |
+| Sign-ins, all events, one thread | Processor time | 422 ms | 219 ms |
+| | Peak working set | 274 MB | 93 MB |
+| System log, 20 MB, 31,937 records, one thread | Processor time | 391 ms | 203 ms |
+| | Peak working set | 212 MB | 90 MB |
+| Sign-ins, all events, up to four threads | Processor cycles | 3,341 million | 1,751 million |
+| | Peak working set | 266 MB | 100 MB |
+| Sign-ins, newest 10 events | Processor time | 383 ms | 4 ms |
+| | Allocated | 195 MB | 0.5 MB |
+| System log, newest 10 events | Processor time | 652 ms | 1 ms |
+| | Allocated | 109 MB | 0.2 MB |
+| Sign-ins, exported as XML, one thread | Processor time | 781 ms | 234 ms |
+| | Allocated | 215 MB | 20 MB |
+| | Peak working set | 275 MB | 64 MB |
+
+Reads of all events allocate as much as before, because each event is still created.
+Reading oldest first is unchanged.
+
 ### Compared with other tools
 
 These programs read the same synthetic sign-ins (24.5 MB, 40,000 events). The machine
@@ -153,8 +182,7 @@ Writing every event as XML to a file:
 `evtx_dump` still needs far less processor time and memory. The XML of all events is the
 same, apart from the XML declaration that `evtx_dump` writes before each one.
 
-`EventLogExporter.ExportFile` with an `EvtxSavedEventReader` writes the XML directly when
-events are read oldest first. Reading an `EventObject` for each event and writing its XML
+`EventLogExporter.ExportFile` with an `EvtxSavedEventReader` writes the XML directly. Reading an `EventObject` for each event and writing its XML
 took 469 ms and 59 MB with Native AOT and 1,156 ms and 81 MB with .NET 10, on one thread.
 
 - **Fixed text:** since these runs, the text that every event of a template shares is copied
@@ -170,6 +198,29 @@ took 469 ms and 59 MB with Native AOT and 1,156 ms and 81 MB with .NET 10, on on
 - **Native build options:** `<IlcInstructionSet>x86-64-v3</IlcInstructionSet>` with
   `<OptimizationPreference>Speed</OptimizationPreference>` needed a quarter fewer cycles.
   The program then needs a processor with AVX2.
+
+Every chunk of a file stores the templates it uses again. The reader now keeps them, and
+`ExportFile` computes the SHA-256 of the output while it writes. Both versions ran in turn
+on a busy machine, one export per process on one thread, with the median of nine runs. The
+XML files are identical:
+
+| Export as XML, one thread | Measure | Before | After |
+| --- | --- | ---: | ---: |
+| Sign-ins, Native AOT | Processor time | 203 ms | 188 ms |
+| | Processor cycles | 822 million | 758 million |
+| | Peak memory | 33 MB | 18 MB |
+| Sign-ins, .NET 10 | Processor time | 734 ms | 578 ms |
+| | Peak memory | 56 MB | 39 MB |
+| System log, 20 MB, 31,937 records, Native AOT | Processor time | 141 ms | 125 ms |
+| | Processor cycles | 658 million | 545 million |
+| | Peak memory | 39 MB | 23 MB |
+| System log, .NET 10 | Processor time | 609 ms | 453 ms |
+| | Peak memory | 61 MB | 43 MB |
+
+Without the SHA-256 (`computeSha256: false`), which `evtx_dump` does not compute, Native AOT
+needs 141 ms for the sign-ins. `evtx_dump` was not measured again, so don't compare these
+values with the first table. The text is still built as UTF-16 and converted at the end. The
+conversion takes about 5% of the cycles of an export, so writing UTF-8 directly would gain little.
 
 Finding events with three Sigma rules that all three programs accept (event ID, a list
 of names, a prefix with an exclusion). All three found the same 8,440 matches:
@@ -226,8 +277,8 @@ The reader and Windows differ in these cases:
   Files recognized as rendered forwarded events (`EVXEVTX005`) stop with an
   `InvalidDataException` at a damaged record or damaged chunk offsets. A chunk
   with an invalid signature is skipped and reported as `EVXEVTX003` in every file.
-- Records come in the order they are stored. In a log that has wrapped, Windows
-  returns them in record order.
+- Records come in the order they are stored, or its reverse for newest first. In a log
+  that has wrapped, Windows returns them in record order.
 - Carriage returns, and tabs and line feeds in attributes, are escaped in raw XML
   so that they survive parsing.
 - Text that XML cannot represent, such as a control character, stops the read
