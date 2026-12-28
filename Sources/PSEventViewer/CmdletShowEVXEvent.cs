@@ -44,17 +44,20 @@ public sealed class CmdletShowEVXEvent : AsyncPSCmdlet {
     [Parameter(Mandatory = true, Position = 0, ParameterSetName = "Path", ValueFromPipelineByPropertyName = true)]
     [Parameter(ParameterSetName = "Type")]
     [Parameter(ParameterSetName = "Definition")]
+    [FileSystemPath]
     public string[] Path { get; set; } = Array.Empty<string>();
 
     /// <summary>Custom JSON definition path or an EventDefinition instance.</summary>
     [Parameter(Mandatory = true, Position = 0, ParameterSetName = "Definition")]
     [Parameter(ParameterSetName = "Store")]
+    [FileSystemPath(ExistingFileOnly = true, AcceptsNames = true)]
     public object? Definition { get; set; }
 
     /// <summary>Reusable typed EventPredicate, restricted ScriptBlock, predicate JSON, or predicate JSON file.</summary>
     [Parameter(ParameterSetName = "Type")]
     [Parameter(ParameterSetName = "Definition")]
     [Parameter(ParameterSetName = "Store")]
+    [FileSystemPath(ExistingFileOnly = true)]
     public object? Where { get; set; }
 
     /// <summary>Optional event IDs for a generic LogName query.</summary>
@@ -75,6 +78,7 @@ public sealed class CmdletShowEVXEvent : AsyncPSCmdlet {
 
     /// <summary>Reads normalized rows from a local EventViewerX SQLite store instead of querying event logs.</summary>
     [Parameter(Mandatory = true, Position = 0, ParameterSetName = "Store")]
+    [FileSystemPath]
     public string? FromStore { get; set; }
 
     /// <summary>Original source computers used to filter stored rows.</summary>
@@ -172,6 +176,7 @@ public sealed class CmdletShowEVXEvent : AsyncPSCmdlet {
     /// This is available only with <c>-Type GroupPolicyDirectoryAudit</c> and never performs directory discovery.
     /// </summary>
     [Parameter(ParameterSetName = "Type")]
+    [FileSystemPath]
     public string? ContextStorePath { get; set; }
 
     /// <summary>Caller-authorized partition used to resolve non-shareable imported Group Policy context. Requires <c>ContextStorePath</c>.</summary>
@@ -197,18 +202,22 @@ public sealed class CmdletShowEVXEvent : AsyncPSCmdlet {
 
     /// <summary>Self-contained interactive HTML output path.</summary>
     [Parameter]
+    [FileSystemPath]
     public string? HtmlPath { get; set; }
 
     /// <summary>Excel workbook output path.</summary>
     [Parameter]
+    [FileSystemPath]
     public string? ExcelPath { get; set; }
 
     /// <summary>Homogeneous CSV path with a .metadata.json companion containing completion evidence and the CSV checksum, or a .zip bundle path when the report contains multiple typed schemas.</summary>
     [Parameter]
+    [FileSystemPath]
     public string? CsvPath { get; set; }
 
     /// <summary>Persists the normalized report rows in an optional local EventViewerX SQLite store.</summary>
     [Parameter]
+    [FileSystemPath]
     public string? StorePath { get; set; }
 
     /// <summary>Returns a responsive transport-neutral email package for Mailozaurr.</summary>

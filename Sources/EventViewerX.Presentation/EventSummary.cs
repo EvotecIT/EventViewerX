@@ -2,7 +2,6 @@ using ConsoleMonster;
 using ConsoleMonster.Frames;
 using ConsoleMonster.Layout;
 using ConsoleMonster.Presenters;
-using ConsoleMonster.Widgets;
 
 namespace EventViewerX.Presentation;
 
@@ -41,17 +40,21 @@ public sealed class EventSummary {
 
     private void Add(EventReportRow row) {
         Count++;
-        _activity.Add(row.TimeCreated);
-        _computers.Add(row.SourceComputer);
+        EventWeight weight = Weight(row);
+        _activity.Add(row.TimeCreated, weight);
+        _computers.Add(row.SourceComputer, weight);
         if (row.LevelValue is 1 or 2) { _errors++; } else if (row.LevelValue == 3) { _warnings++; } else if (row.AuditSucceeded == false) { _failedAudits++; }
         if (!_typed) {
-            _identifiers.Add(row.EventId.ToString(System.Globalization.CultureInfo.InvariantCulture) + "  " + EventViewText.Provider(row.Provider));
+            _identifiers.Add(row.EventId.ToString(System.Globalization.CultureInfo.InvariantCulture).PadRight(6) + EventViewText.Provider(row.Provider), weight);
             return;
         }
         foreach (KeyValuePair<string, EventValueCounts> field in _fields!) {
-            if (row.Values.TryGetValue(field.Key, out object? value)) { field.Value.Add(EventViewText.Value(value)); }
+            field.Value.Add(EventViewValues.Group(row, field.Key), weight);
         }
     }
+
+    internal static EventWeight Weight(EventReportRow row) => row.LevelValue is 1 or 2 || row.AuditSucceeded == false ? EventWeight.Serious
+        : row.LevelValue == 3 ? EventWeight.Warning : EventWeight.Other;
 
     /// <summary>Builds the summary, without the events themselves.</summary>
     /// <returns>The frame.</returns>
@@ -62,6 +65,10 @@ public sealed class EventSummary {
         if (_activity.First is DateTime first && _activity.Last is DateTime last) {
             frame.Fact(EventViewText.Period(first, last));
         }
+        // The table leaves out an action that never differs.
+        if (Count > 1 && _fields != null && _fields.TryGetValue("Action", out EventValueCounts? actions) && actions.Distinct == 1 && actions.Top(1)[0] is { Key.Length: < 25 } action && action.Value == Count) {
+            frame.Fact(action.Key);
+        }
         if (_errors > 0) { frame.State(HealthState.Failing, _errors, _errors == 1 ? "error" : "errors"); }
         if (_warnings > 0) { frame.State(HealthState.Warning, _warnings, _warnings == 1 ? "warning" : "warnings"); }
         if (_failedAudits > 0) { frame.State(HealthState.Failing, _failedAudits, _failedAudits == 1 ? "failed audit" : "failed audits"); }
@@ -69,30 +76,28 @@ public sealed class EventSummary {
         return frame;
     }
 
-    private void AddBreakdowns(DashboardFrame frame) {
-        double[] activity = _activity.Parts(48);
-        if (activity.Length > 1) {
-            frame.Section("Activity", content => content.Add(new Sparkline { ShowLatest = false }.Values(activity)), section => section.FullWidth = true);
-        }
-        if (!_typed) { Breakdown(frame, "Event", _identifiers); }
+    /// <summary>What the parts of the activity chart are called.</summary>
+    internal string[] WeightNames => new[] { _failedAudits == 0 ? "errors" : _errors == 0 ? "failed" : "errors and failed", "warnings", "other events" };
+
+    internal EventActivity Activity => _activity;
+
+    /// <summary>The values worth counting, each with a heading: who, what and from where.</summary>
+    internal IEnumerable<KeyValuePair<string, EventValueCounts>> Breakdowns() {
+        if (!_typed) { yield return new KeyValuePair<string, EventValueCounts>("Event", _identifiers); }
         foreach (EventViewColumn column in _columns?.Breakdowns ?? Array.Empty<EventViewColumn>()) {
-            Breakdown(frame, column.Heading, _fields![column.Name]);
+            yield return new KeyValuePair<string, EventValueCounts>(column.Heading, _fields![column.Name]);
         }
-        Breakdown(frame, "Computer", _computers);
+        yield return new KeyValuePair<string, EventValueCounts>("Computer", _computers);
     }
 
-    /// <summary>One value for every event, or a different one for each, says nothing about what stands out.</summary>
-    private void Breakdown(DashboardFrame frame, string title, EventValueCounts counts) {
-        if (counts.Distinct < 2) { return; }
-        IReadOnlyList<KeyValuePair<string, long>> top = counts.Top(5);
-        if (top[0].Value < 2) { return; }
-        frame.Section(title, content => {
-            var distribution = new Distribution { BarWidth = 14 };
-            foreach (KeyValuePair<string, long> item in top) { distribution.Add(item.Key, item.Value); }
-            content.Add(distribution);
-            if (counts.Distinct > top.Count) {
-                content.Add(TextBlock.Plain("+" + DisplayText.Count(counts.Distinct - top.Count, "other", "others") + (counts.IsPartial ? " or more" : string.Empty), ConsoleMonster.Styling.ThemeToken.Muted));
-            }
-        });
+    private void AddBreakdowns(DashboardFrame frame) {
+        if (_activity.HasPeriod) {
+            frame.Section("Activity", content => content.Add(new EventTimeline(_activity, WeightNames)), static section => section.FullWidth = true);
+        }
+        foreach (KeyValuePair<string, EventValueCounts> breakdown in Breakdowns()) {
+            // One value for every event, or a different one for each, says nothing about what stands out.
+            if (breakdown.Value.Distinct < 2 || breakdown.Value.Top(1)[0].Value < 2) { continue; }
+            frame.Section(breakdown.Key, content => breakdown.Value.Chart(content));
+        }
     }
 }

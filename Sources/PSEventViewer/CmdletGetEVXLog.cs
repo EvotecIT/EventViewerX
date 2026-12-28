@@ -48,6 +48,7 @@ public sealed class CmdletGetEVXLog : AsyncPSCmdlet {
         Position = 0,
         ParameterSetName = "Path")]
     [Alias("FilePath")]
+    [FileSystemPath]
     public string[] Path { get; set; } = Array.Empty<string>();
 
     /// <summary>

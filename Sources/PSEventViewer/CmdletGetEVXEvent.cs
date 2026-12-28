@@ -113,6 +113,7 @@ public sealed partial class CmdletGetEVXEvent : AsyncPSCmdlet {
     [Parameter(Mandatory = false, ParameterSetName = "Type")]
     [Parameter(Mandatory = false, ParameterSetName = "Preset")]
     [Parameter(Mandatory = false, ParameterSetName = "Definition")]
+    [FileSystemPath(AcceptsPatterns = true)]
     public string[] Path { get; set; } = Array.Empty<string>();
 
     /// <summary>
@@ -171,6 +172,7 @@ public sealed partial class CmdletGetEVXEvent : AsyncPSCmdlet {
     [Parameter(Mandatory = false, ParameterSetName = "Hashtable")]
     [Parameter(Mandatory = false, ParameterSetName = "Xml")]
     [Parameter(Mandatory = false, ParameterSetName = "Provider")]
+    [FileSystemPath]
     public string? RecordIdFile { get; set; }
 
     /// <summary>
@@ -520,6 +522,7 @@ public sealed partial class CmdletGetEVXEvent : AsyncPSCmdlet {
     /// This requires exactly <c>-Type GroupPolicyDirectoryAudit</c> and does not scan Active Directory or SYSVOL.
     /// </summary>
     [Parameter(Mandatory = false, ParameterSetName = "Type")]
+    [FileSystemPath]
     public string? ContextStorePath { get; set; }
 
     /// <summary>Caller-authorized partition used to resolve non-shareable imported Group Policy context. Requires <c>ContextStorePath</c>.</summary>
@@ -528,12 +531,14 @@ public sealed partial class CmdletGetEVXEvent : AsyncPSCmdlet {
 
     /// <summary>Custom EventViewerX definition instance or JSON file path.</summary>
     [Parameter(Mandatory = true, ParameterSetName = "Definition")]
+    [FileSystemPath(ExistingFileOnly = true)]
     public object? Definition { get; set; }
 
     /// <summary>Reusable typed EventPredicate, predicate JSON, or predicate JSON file.</summary>
     [Parameter(ParameterSetName = "Type")]
     [Parameter(ParameterSetName = "Preset")]
     [Parameter(ParameterSetName = "Definition")]
+    [FileSystemPath(ExistingFileOnly = true)]
     public object? Where { get; set; }
 
     /// <summary>Returns resolved sources, native filters, managed stages, and limits without reading events.</summary>

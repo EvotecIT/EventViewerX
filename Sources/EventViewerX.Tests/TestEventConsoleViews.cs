@@ -2,6 +2,8 @@ using System.Diagnostics.Eventing.Reader;
 using System.Security.Principal;
 using ConsoleMonster;
 using ConsoleMonster.Capabilities;
+using ConsoleMonster.Input;
+using ConsoleMonster.Interactive;
 using ConsoleMonster.Layout;
 using EventViewerX.Presentation;
 using EventViewerX.Reporting;
@@ -33,7 +35,7 @@ public class TestEventConsoleViews {
 
         string text = Render(EventConsoleViews.Report(EventReportEngine.Create(events), more: "use --json"));
 
-        Assert.Contains("57 events", text);
+        Assert.Contains($"{EventConsoleViews.RowLimit + 7} events", text);
         Assert.Contains("+7 more, use --json", text);
     }
 
@@ -75,6 +77,40 @@ public class TestEventConsoleViews {
             .ToArray();
 
         Assert.Empty(unclear);
+    }
+
+    [Theory]
+    [InlineData("User", @"CN=Smith\, Mia,OU=Sales,DC=corp,DC=example", "", "", "Smith, Mia")]
+    [InlineData("User", @"CN=Sales\\,OU=Groups,DC=corp", "", "", @"Sales\")]
+    [InlineData("User", "DC=pc01,DC=corp.example,CN=MicrosoftDNS,DC=DomainDnsZones,DC=corp,DC=example", "", "", "pc01.corp.example (DNS)")]
+    [InlineData("User", "N=1 is not a name", "", "", "N=1 is not a name")]
+    [InlineData("GpoName", "CN=Machine,CN={0A1B},CN=Policies,CN=System,DC=corp,DC=example", "", "", "{0A1B} Machine")]
+    [InlineData("FieldValue", "514", "FieldChanged", "userAccountControl", "disabled, normal account")]
+    [InlineData("FieldValue", "0", "FieldChanged", "lockoutTime", "not locked out")]
+    [InlineData("FieldValue", "0", "FieldChanged", "adminCount", "0")]
+    [InlineData("Action", "A directory service object was modified.", "OperationType", "Value Deleted", "Value Deleted")]
+    [InlineData("FieldValue", "[LDAP://cn={0A1B},cn=policies,cn=system,DC=corp;0][LDAP://cn={2C3D},cn=policies,cn=system,DC=corp;2]", "FieldChanged", "gPLink", "{0A1B}, {2C3D} (enforced)")]
+    [InlineData("User", @"CN=Zo\C3\AB\2C Mia,OU=Sales,DC=corp", "", "", "Zoë, Mia")]
+    [InlineData("FieldValue", "67109376", "FieldChanged", "userAccountControl", "normal account, read-only domain controller")]
+    [InlineData("FieldValue", "1073742336", "FieldChanged", "userAccountControl", "normal account, 0x40000000")]
+    [InlineData("Action", "A user account was locked out.", "", "", "Locked out")]
+    [InlineData("Action", "Ein Benutzerkonto wurde gesperrt.", "", "", "Ein Benutzerkonto wurde gesperrt.")]
+    [InlineData("NewValue", @"HKLM\Defender\Result = 0x1", "OldValue", @"HKLM\Defender\Result = 0x0", "Result: 0x0 → 0x1")]
+    public void ReportsShowValuesTheWayPeopleReadThem(string field, string value, string other, string otherValue, string expected) =>
+        Assert.Equal(expected, EventViewValues.Text(Security(1, 0, (field, value), (other, otherValue)), field));
+
+    [Fact]
+    public void SeveralEventTypesStartWithAnOverview() {
+        EventReportRow[] rows = new[] { "GpoCreated", "GpoModified", "GpoDeleted" }.SelectMany(static (type, index) => Enumerable.Range(0, index + 1).Select(second => {
+            EventReportRow row = Security(5136, index * 100 + second, ("GpoName", "CN={0A1B},CN=Policies,CN=System,DC=corp"), ("Who", "mia"));
+            row.Type = type;
+            return row;
+        })).ToArray();
+        EventReportSectionSchema[] schemas = rows.Select(static row => row.Type).Distinct().Select(static type => EventReportSectionSchema.FromType(Enum.Parse<EventType>(type))).ToArray();
+
+        string text = Render(EventConsoleViews.Report(EventReportEngine.CreateStored(rows, schemas, "Policies")));
+
+        Assert.Contains("6 events · 3 event types", text);
     }
 
     [Fact]
@@ -151,11 +187,16 @@ public class TestEventConsoleViews {
 
     [Fact]
     public void LiveViewCountsEveryEventAndKeepsTheNewestOnTop() {
-        var live = new EventLiveView("Waiting for events.");
-        Assert.Contains("Waiting for events.", Render(live.Build(10)));
+        var started = new DateTime(2026, 8, 16, 10, 0, 0, DateTimeKind.Utc);
+        var live = new EventLiveView("ServiceChanges", "DC01", started);
+        Assert.Contains("waiting for the first event", Render(live.Screen(160, 60, started)));
 
         foreach (int id in Enumerable.Range(1, 200)) { live.Add(Event(id, $"Number {id}.")); }
-        string text = Render(live.Build(10));
+        // 60 rows hold the frame, the chart and the headings around the newest events.
+        string screen = Render(live.Screen(160, 60, started.AddMinutes(4)));
+        Assert.Contains("200 events, 50 a minute", screen);
+        Assert.InRange(screen.IndexOf("Number 200.", StringComparison.Ordinal), 0, screen.IndexOf("Number 199.", StringComparison.Ordinal));
+        string text = Render(live.Summary(10));
 
         Assert.Contains("200 events", text);
         Assert.InRange(text.IndexOf("Number 200.", StringComparison.Ordinal), 0, text.IndexOf("Number 199.", StringComparison.Ordinal));
@@ -165,11 +206,72 @@ public class TestEventConsoleViews {
 
     [Fact]
     public void LiveViewNamesTheComputerOfEveryRowOnceThereAreSeveral() {
-        var live = new EventLiveView("Waiting for events.");
+        var live = new EventLiveView("ServiceChanges", "DC01");
         live.Add(Event(1, "First.", "DC01"));
         foreach (int id in Enumerable.Range(2, 3)) { live.Add(Event(id, "Later.", "DC02")); }
 
-        Assert.Matches(@"Later\. .*DC02", Render(live.Build(3)));
+        Assert.Matches(@"Later\. .*DC02", Render(live.Summary(3)));
+    }
+
+    [Fact]
+    public void LiveViewNamesTheComputerBehindACollector() {
+        var live = new EventLiveView("ServiceChanges", "COLLECTOR");
+        live.Add(Event(1, "Forwarded.", "DC01"));
+
+        Assert.Matches(@"Forwarded\. .*DC01", Render(live.Screen(160, 60)));
+    }
+
+    [Fact]
+    public void DetailsKeepTheRecordedPrivilegeNamesNextToTheirMeaning() {
+        EventReportRow row = Security(4672, 0);
+        row.Values = new Dictionary<string, object?> { ["Privileges"] = new List<string> { "SeShutdownPrivilege" }, ["PrivilegesTranslated"] = new List<string> { "Shut down the system" } };
+        row.Type = nameof(EventType.ADUserPrivilegeUse);
+
+        string text = Render(EventConsoleViews.Report(EventReportEngine.CreateStored(new[] { row }, new[] { EventReportSectionSchema.FromType(EventType.ADUserPrivilegeUse) }, "Privileges")));
+
+        Assert.Contains("SeShutdownPrivilege", text);
+        Assert.Contains("Shut down the system", text);
+    }
+
+    [Fact]
+    public void DetailsKeepATimeThatDiffersFromTheRecordedOne() {
+        EventReportRow row = Security(6008, 0);
+        row.Type = nameof(EventType.OSCrash);
+        row.Values = new Dictionary<string, object?> { ["When"] = row.TimeCreated, ["ActionTimestampUtc"] = row.TimeCreated.AddMinutes(-187) };
+
+        string text = Render(EventConsoleViews.Report(EventReportEngine.CreateStored(new[] { row }, new[] { EventReportSectionSchema.FromType(EventType.OSCrash) }, "Crashes")));
+
+        Assert.Contains(EventViewText.Time(row.TimeCreated.AddMinutes(-187)), text);
+    }
+
+    [Fact]
+    public void ObjectsWithTheSameShortNameKeepTheirOwnRows() {
+        EventReportRow[] rows = new[] { "Sales", "Sales", "IT" }.Select(static unit => Security(5136, 0, ("User", $"CN=Mia,OU={unit},DC=corp"), ("Who", "admin"))).ToArray();
+        foreach (EventReportRow row in rows) { row.Type = nameof(EventType.ADUserChangeDetailed); }
+
+        string text = Render(EventConsoleViews.Report(EventReportEngine.CreateStored(rows, new[] { EventReportSectionSchema.FromType(EventType.ADUserChangeDetailed) }, "Changes")));
+
+        Assert.Equal(2, text.Split('\n').Count(static line => line.Contains("Mia", StringComparison.Ordinal) && line.Contains("admin", StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    public void BrowserFiltersEveryColumnAndShowsTheSelectedEventInFull() {
+        object[] events = Enumerable.Range(1, 40).Select(static id => (object)Event(id, $"Number{id}.\nSecond line [red]of {id}[/].")).ToArray();
+        var screens = new ScreenCapture(160, 40);
+        var options = new InteractiveOptions {
+            Capture = screens, Mode = InteractionMode.Rich, Profile = TerminalProfile.Fixed(160, 40, ColorDepth.None),
+            Input = new ScriptedInput("\"dc01 number2\" wait:300 Down wait:300 Escape Escape") { RealTime = true }
+        };
+
+        EventBrowser.For(EventReportEngine.Create(events)).Run(options, CancellationToken.None);
+
+        string[] frames = screens.Frames.Select(static frame => frame.ToPlainText()).ToArray();
+        // Every event comes from DC01, which the title says. Numbers 2 and 20 to 29 match.
+        string filtered = frames.First(static frame => frame.Contains("11 of 40", StringComparison.Ordinal));
+        Assert.Contains("Number29.", filtered);
+        Assert.DoesNotContain("Number30.", filtered);
+        Assert.Contains(frames, static frame => frame.Contains("Second line [red]of 28[/].", StringComparison.Ordinal));
+        Assert.DoesNotContain("11 of 40", frames[frames.Length - 1]);
     }
 
     [Fact]
@@ -179,7 +281,7 @@ public class TestEventConsoleViews {
         for (int minute = 0; minute < 5000; minute++) { activity.Add(start.AddMinutes(minute * 7)); }
         activity.Add(start.AddDays(-400));
 
-        double[] parts = activity.Parts(60);
+        double[] parts = activity.Totals(activity.First!.Value, activity.Last!.Value, 60);
 
         Assert.Equal(60, parts.Length);
         Assert.Equal(5001, parts.Sum());

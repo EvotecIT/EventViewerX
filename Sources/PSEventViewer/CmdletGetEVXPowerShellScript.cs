@@ -30,6 +30,7 @@ public sealed class CmdletGetEVXPowerShellScript : PowerShellScriptQueryCmdletBa
     /// </summary>
     [Alias("Path")]
     [Parameter(ParameterSetName = "Script")]
+    [FileSystemPath]
     public string? OutputPath { get; set; }
 
     /// <summary>When set, converts scripts back to their original formatting.</summary>

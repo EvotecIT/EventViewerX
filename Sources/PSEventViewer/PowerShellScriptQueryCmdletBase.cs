@@ -25,6 +25,7 @@ public abstract class PowerShellScriptQueryCmdletBase : AsyncPSCmdlet {
     /// This cannot be combined with <see cref="MachineName"/>.
     /// </summary>
     [Parameter]
+    [FileSystemPath]
     public string? EventLogPath { get; set; }
 
     /// <summary>Only reads events logged after this date.</summary>

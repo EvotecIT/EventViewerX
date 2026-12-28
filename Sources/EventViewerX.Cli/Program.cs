@@ -524,7 +524,7 @@ internal static partial class Program {
     private static int WriteRows(EventReport report, CliArguments options, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         if (ShowsViews(options)) {
-            WriteReportView(report);
+            WriteReportView(report, options, cancellationToken);
             return CompleteQuery(EventReportSummary.Create(report), options, cancellationToken);
         }
         var sectionsByRow = new Dictionary<EventReportRow, EventReportSection>();
@@ -587,7 +587,7 @@ internal static partial class Program {
                     "preset", "type", "definition", "definition-name", "log", "path", "event-id", "record-id",
                     "machine", "collector", "source", "provider", "start", "end", "since", "max",
                     "max-candidates", "concurrency", "oldest", "read-mode", "remote-message-text", "portable-evtx", "portable-evtx-executable", "resolve-dns", "title", "where", "explain",
-                    "store", "write-store", "checkpoint", "context-store", "context-authorization", "stream", "json", "summary-file", "require-complete",
+                    "store", "write-store", "checkpoint", "context-store", "context-authorization", "stream", "json", "browse", "summary-file", "require-complete",
                     "duplicates", "occurrence-window", "maximum-occurrence-observations", "maximum-occurrence-groups");
                 break;
             case "report":
@@ -627,7 +627,7 @@ internal static partial class Program {
                     "test-fixtures", "pack-coverage",
                     "maximum-observations", "maximum-groups", "maximum-state-observations", "maximum-state-bytes",
                     "write-findings-store", "jsonl", "report-html", "report-csv", "report-excel", "report-kind", "title",
-                    "store", "coverage", "trace-jsonl", "json"
+                    "store", "coverage", "trace-jsonl", "json", "browse"
                 }.Concat(ForwardTargetOptions.Names).ToArray());
                 break;
             case "forward":
@@ -707,7 +707,7 @@ internal static partial class Program {
     private static int Help() {
         Console.WriteLine($"EventViewerX {GetVersion()}\n\n" +
             "  evx --version\n" +
-            "  In a terminal, types, query, measure, detect and kerberos-impact show a readable view. Add --json, or send the output to a file or program, to get JSON. query --stream always writes JSON lines, and watch shows a live view.\n\n" +
+            "  In a terminal, types, query, measure, detect and kerberos-impact show a readable view. Add --json, or send the output to a file or program, to get JSON. query --stream always writes JSON lines, and watch shows a live view. With --browse, query and detect open a list to filter, sort and read.\n\n" +
             "  evx types [--type TYPE[,TYPE] | --definition FILE] [--json]\n" +
             "  evx schemas\n" +
             "  evx diagnostics code --value NUMBER [--kind Unknown|Win32|HResult|WindowsInstaller|ProcessExit]\n" +

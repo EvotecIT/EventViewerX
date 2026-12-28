@@ -47,6 +47,11 @@ internal static class EventViewText {
         return end < 0 || string.IsNullOrWhiteSpace(message.Substring(end)) ? message : message.Substring(end + 1);
     }
 
+    /// <summary>Computer names without their domain, unless two domains have a computer of the same name.</summary>
+    internal static string[] ShortNames(IEnumerable<string> computers) => computers.Distinct(StringComparer.OrdinalIgnoreCase)
+        .GroupBy(ShortName, StringComparer.OrdinalIgnoreCase)
+        .SelectMany(static same => same.Where(static name => name.IndexOf('.') >= 0).Skip(1).Any() ? same.AsEnumerable() : new[] { same.Key }).ToArray();
+
     /// <summary>A computer name without its domain. Addresses stay complete.</summary>
     internal static string ShortName(string? computer) {
         int dot = computer?.IndexOf('.') ?? -1;
@@ -64,7 +69,7 @@ internal static class EventViewText {
     internal static TableCell Action(object? value) {
         string text = Value(value);
         if (text.Length == 0) { return new TableCell("[muted]—[/]"); }
-        if (Contains(text, "removed") || Contains(text, "deleted") || Contains(text, "disabled") || Contains(text, "locked out")) {
+        if (Contains(text, "removed") || Contains(text, "unlinked") || Contains(text, "deleted") || Contains(text, "disabled") || Contains(text, "locked out")) {
             return new TableCell("[warn]" + Markup.Escape(text) + "[/]");
         }
         return Contains(text, "added") || Contains(text, "created") || Contains(text, "enabled")
@@ -79,6 +84,15 @@ internal static class EventViewText {
         3 => TableCell.ForStatus(StatusKind.Warn, "Warning"),
         _ when failedAudit => TableCell.ForStatus(StatusKind.Fail, "Audit failure"),
         _ => Muted(string.IsNullOrWhiteSpace(name) ? "Information" : name!)
+    };
+
+    /// <summary>The level as text, or the audit result of a security event.</summary>
+    internal static string LevelName(EventReportRow row) => row.LevelValue switch {
+        1 => "Critical",
+        2 => "Error",
+        3 => "Warning",
+        _ when row.AuditSucceeded == false => "Audit failure",
+        _ => string.IsNullOrWhiteSpace(row.Level) ? "Information" : OneLine(row.Level)
     };
 
     /// <summary>A field or enum name as words: "NewValue" reads "New value".</summary>
