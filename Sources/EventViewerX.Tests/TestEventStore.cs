@@ -148,6 +148,29 @@ public sealed partial class TestEventStore {
     }
 
     [Fact]
+    public async Task StoredIdentityKeepsTheValueThatExistingStoresHold() {
+        string path = CreateStorePath();
+        try {
+            EventReportRow row = CreateStoredActivityRow(7, activityId: null, relatedActivityId: null);
+            row.Values = new Dictionary<string, object?> { ["user"] = "Zoë <admin>", ["Count"] = 3, ["empty"] = null };
+            var store = new EventStore(path);
+
+            await store.WriteAsync(EventReportEngine.CreateStored(
+                new[] { row },
+                new[] { EventReportSectionSchema.CreateGeneric() }));
+
+            using var sqlite = new SQLite();
+            using SQLiteSession session = sqlite.OpenSession(path);
+            Assert.Equal(
+                "245ad0dadbf7433f1e6fc0fee43775e44ecdd31036d78ea2d1660a19bb898735 " +
+                "25796aa0fe3799ba4cecc4dae3698e7633b913f1f4bac355ef2b2bd4ddba38e8",
+                session.ExecuteScalar("SELECT event_key || ' ' || original_event_key FROM evx_events;"));
+        } finally {
+            DeleteStore(path);
+        }
+    }
+
+    [Fact]
     public async Task ActivityAwareIdentityMigrationRekeysPopulatedStores() {
         string path = CreateStorePath();
         try {

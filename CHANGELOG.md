@@ -10,6 +10,10 @@
 - `EventLogExporter` also writes XML directly from `EvtxSavedEventReader` when events are read newest first.
 - The portable reader keeps the templates it has read, instead of reading them again in every 64 KB chunk of a file. Logs with many kinds of events gain most. Writing a file as XML needs about a fifth less processor time in a new .NET 10 process, somewhat less with Native AOT, and about 15 MB less memory. The output is unchanged.
 - CSV, JSON and XML exports compute the SHA-256 while they write the file, instead of reading it again at the end.
+- Reading a remote log without a filter gets the events in up to four parts at the same time after the first 64. In our tests on three domain controllers this took between a quarter and two thirds less time, also with a single processor, because most of it is waiting for the network. Events and their order are the same. Reads with a filter stay in one part, since the remote computer would have to repeat the search. `-DisableParallel`, or `MaxConcurrency = 1`, turns this off.
+- Reading events needs less memory: names and SIDs that repeat in nearly every event are kept once.
+- `EventStore` writes events in about a third less time and with half the memory allocations. Existing stores keep working and still recognize the events they hold.
+- JSON Lines exports write to disk in large blocks instead of once or twice for every event. HTML and Excel reports do less work for each text value.
 
 ## 5.0.0
 
