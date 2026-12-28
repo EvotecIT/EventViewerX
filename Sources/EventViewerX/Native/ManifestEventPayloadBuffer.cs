@@ -485,6 +485,12 @@ internal sealed class ManifestEventPayloadBuffer : IDisposable {
             field,
             length.Value,
             remainingBytes);
+        // A character needs at least one byte, so longer text cannot fit.
+        ValidateFixedLength(
+            field,
+            text.Length,
+            length.Value,
+            "byte(s)");
         byte[] fixedText = EncodeNarrowText(field, text);
         ValidateFixedLength(
             field,

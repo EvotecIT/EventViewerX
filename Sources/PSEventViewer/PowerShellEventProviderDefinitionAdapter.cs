@@ -288,7 +288,8 @@ internal static class PowerShellEventProviderDefinitionAdapter {
             return ToPlain(wrapper.BaseObject);
         }
         if (value is IDictionary dictionary) {
-            Dictionary<string, object?> result = dictionary is Hashtable
+            // ConvertFrom-Json -AsHashtable returns a derived type that keeps the order.
+            Dictionary<string, object?> result = dictionary.GetType() == typeof(Hashtable)
                 ? new UnorderedDictionary()
                 : new Dictionary<string, object?>(
                     StringComparer.OrdinalIgnoreCase);

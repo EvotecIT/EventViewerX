@@ -66,6 +66,13 @@ Describe 'Custom manifest provider lifecycle' {
         $Definition.Events.Fields = @{ ComputerName = 'String' }
         Test-EVXProviderDefinition $Definition -WarningVariable Single | Out-Null
         $Single | Should -BeNullOrEmpty
+
+        if ($PSVersionTable.PSVersion -ge [version] '7.3') {
+            $FromJson = ConvertTo-Json $Definition -Depth 5 | ConvertFrom-Json -AsHashtable
+            $FromJson.Events.Fields['FindingCount'] = 'UInt32'
+            Test-EVXProviderDefinition $FromJson -WarningVariable Json | Out-Null
+            $Json | Should -BeNullOrEmpty
+        }
     }
 
     It 'rejects misspelled hashtable properties instead of ignoring them' {
