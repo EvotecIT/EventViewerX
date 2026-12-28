@@ -1,12 +1,15 @@
 using System.Globalization;
 
 using System.Collections;
+using System.Collections.Concurrent;
 
 namespace EventViewerX.Reporting;
 
 /// <summary>Builds tabular projections from homogeneous report sections.</summary>
 internal static class EventReportTableProjection {
     internal const int DefaultExpandedValueColumnLimit = 12;
+    private const int MaximumSplitNames = 1024;
+    private static readonly ConcurrentDictionary<string, string> SplitNames = new(StringComparer.Ordinal);
 
     private static readonly EventReportColumn[] GenericColumns = {
         new(nameof(EventReportRow.TimeCreated), "Time Created", typeof(DateTime)),
@@ -176,10 +179,14 @@ internal static class EventReportTableProjection {
             ? normalized.DisplayValue
             : raw;
 
-    private static bool IsPlaceholder(string value) {
-        string trimmed = value.Trim();
-        return trimmed.Length == 0 || trimmed.All(static character =>
-            character == '-' || character == '\\' || character == '/' || char.IsWhiteSpace(character));
+    /// <summary>Whether text only stands for a missing value, such as a dash.</summary>
+    internal static bool IsPlaceholder(string value) {
+        foreach (char character in value) {
+            if (character is not ('-' or '\\' or '/') && !char.IsWhiteSpace(character)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private static string FormatValue(object? value) => value switch {
@@ -209,6 +216,18 @@ internal static class EventReportTableProjection {
         if (string.IsNullOrWhiteSpace(value)) {
             return string.Empty;
         }
+        if (SplitNames.TryGetValue(value, out string? known)) {
+            return known;
+        }
+        string words = CreateWords(value);
+        // The same few names come back with every row. The limit keeps unusual logs from filling the memory.
+        if (SplitNames.Count < MaximumSplitNames) {
+            SplitNames.TryAdd(value, words);
+        }
+        return words;
+    }
+
+    private static string CreateWords(string value) {
         var result = new StringBuilder(value.Length + 8);
         for (int index = 0; index < value.Length; index++) {
             char current = value[index];
@@ -236,13 +255,23 @@ internal static class EventReportTableProjection {
         }));
     }
 
-    private static string CollapseWhitespace(string? value) {
+    /// <summary>Replaces every run of white space with one space. Text without such runs comes back as it is.</summary>
+    internal static string CollapseWhitespace(string? value) {
         if (string.IsNullOrWhiteSpace(value)) {
             return string.Empty;
         }
-        var result = new StringBuilder(value!.Length);
+        int start = 0;
+        while (start < value!.Length && !NeedsCollapse(value, start)) {
+            start++;
+        }
+        if (start == value.Length) {
+            return value;
+        }
+        var result = new StringBuilder(value.Length);
+        result.Append(value, 0, start);
         bool pendingSpace = false;
-        foreach (char character in value) {
+        for (int index = start; index < value.Length; index++) {
+            char character = value[index];
             if (char.IsWhiteSpace(character)) {
                 pendingSpace = result.Length > 0;
             } else {
@@ -255,4 +284,8 @@ internal static class EventReportTableProjection {
         }
         return result.ToString();
     }
+
+    private static bool NeedsCollapse(string value, int index) =>
+        char.IsWhiteSpace(value[index]) &&
+        (value[index] != ' ' || index == 0 || index + 1 == value.Length || char.IsWhiteSpace(value[index + 1]));
 }

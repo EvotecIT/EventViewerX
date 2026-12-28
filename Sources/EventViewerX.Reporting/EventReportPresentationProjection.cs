@@ -67,7 +67,7 @@ internal static class EventReportPresentationProjection {
 
     internal static string FormatValue(object? value) => value switch {
         null => string.Empty,
-        string text => IsPlaceholder(text) ? string.Empty : CollapseWhitespace(text),
+        string text => EventReportTableProjection.IsPlaceholder(text) ? string.Empty : EventReportTableProjection.CollapseWhitespace(text),
         DateTime date => (date.Kind == DateTimeKind.Unspecified ? date : date.ToUniversalTime())
             .ToString("yyyy-MM-dd HH:mm:ssK", CultureInfo.InvariantCulture),
         DateTimeOffset date => date.ToUniversalTime().ToString("yyyy-MM-dd HH:mm:ss 'UTC'", CultureInfo.InvariantCulture),
@@ -169,15 +169,6 @@ internal static class EventReportPresentationProjection {
         }
         return string.Join(", ", items);
     }
-
-    private static bool IsPlaceholder(string value) {
-        string trimmed = value.Trim();
-        return trimmed.Length == 0 || trimmed.All(static character =>
-            character == '-' || character == '\\' || character == '/' || char.IsWhiteSpace(character));
-    }
-
-    private static string CollapseWhitespace(string value) =>
-        string.Join(" ", value.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
 
     private static string Truncate(string value, int length) =>
         value.Length <= length ? value : value.Substring(0, length - 1) + "…";

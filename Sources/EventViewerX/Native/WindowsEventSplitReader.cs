@@ -187,8 +187,10 @@ internal sealed class WindowsEventSplitReader : IDisposable {
                 }
             }
         } catch (Exception exception) {
-            // Reported when the caller reaches the events that are missing.
-            Publish(number, new Chunk(0) { Failure = exception });
+            // Reported when the caller reaches the events that are missing. Its place may still hold events until then.
+            if (WaitForRoom(number)) {
+                Publish(number, new Chunk(0) { Failure = exception });
+            }
         }
     }
 
