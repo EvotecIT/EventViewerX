@@ -156,23 +156,29 @@ public sealed class TestParallelMessageRendering {
         Assert.InRange(Volatile.Read(ref highest), 1, 2);
     }
 
-    [Fact]
-    public void CancellationStopsRenderingTheRestOfABatch() {
+    [Theory]
+    [InlineData(1)]
+    [InlineData(4)]
+    public void CancellationStopsRenderingTheRestOfABatch(int threads) {
         using var cancellation = new CancellationTokenSource();
         int rendered = 0;
-        using var batch = new WindowsEventBatchRenderer<int>(1, () => new FakeRenderer(value => {
-            rendered++;
+        using (var batch = new WindowsEventBatchRenderer<int>(threads, () => new FakeRenderer(value => {
+            Interlocked.Increment(ref rendered);
             if (value == 2) {
                 cancellation.Cancel();
+            } else if (value > 4) {
+                // The other threads are in the middle of an event when the query is cancelled.
+                cancellation.Token.WaitHandle.WaitOne();
             }
             return value;
-        }), cancellation.Token);
-        batch.Start(Handles(64), 64);
+        }), cancellation.Token)) {
+            batch.Start(Handles(64), 64);
 
-        Assert.Equal(1, batch.Take(0));
-        Assert.Equal(2, batch.Take(1));
-        Assert.Throws<OperationCanceledException>(() => batch.Take(2));
-        Assert.Equal(2, rendered);
+            Assert.Equal(1, batch.Take(0));
+            Assert.Equal(2, batch.Take(1));
+            Assert.Throws<OperationCanceledException>(() => batch.Take(2));
+        }
+        Assert.InRange(rendered, 2, threads + 1);
     }
 
     [Fact]
