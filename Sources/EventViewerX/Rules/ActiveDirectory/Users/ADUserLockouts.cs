@@ -52,7 +52,7 @@ public class ADUserLockouts : EventRuleBase {
         // The event doesn't name the account's domain. It is the one of the domain controller that recorded the lockout.
         string domain = SourceEvent.GetDataValueOrEmpty(KnownEventField.SubjectDomainName).Trim();
         string account = SourceEvent.GetDataValueOrEmpty(KnownEventField.TargetUserName);
-        UserAffected = domain.Length == 0 ? account : domain + "\\" + account;
+        UserAffected = domain.Length == 0 || account.Length == 0 ? account : domain + "\\" + account;
 
         Who = SourceEvent.GetSubjectAccountOrEmpty();
         When = SourceEvent.TimeCreated;
