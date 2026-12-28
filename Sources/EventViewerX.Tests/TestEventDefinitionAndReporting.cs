@@ -784,6 +784,50 @@ public sealed class TestEventDefinitionAndReporting {
     }
 
     [Fact]
+    public async Task SavedFileCanBeReadForEveryBuiltInTypeAtOnce() {
+        string path = Path.GetFullPath(Path.Combine(
+            AppContext.BaseDirectory, "..", "..", "..", "..", "..", "Tests", "Logs", "NamedFilterExamples.evtx"));
+        EventType[] types = EventTypeCatalog.GetDefinitions()
+            .Where(static definition => !definition.IsComposite && definition.UnavailableReason == null)
+            .Select(static definition => definition.Type)
+            .ToArray();
+        var found = new List<EventTypeRecord>();
+
+        // Windows checks the conditions of every type before it returns the first event.
+        await foreach (EventTypeRecord record in EventTypeEngine.ReadAsync(
+                           new EventTypeQuery(types) { Paths = new[] { path } })) {
+            found.Add(record);
+        }
+
+        // The file holds only service start type changes (7040), which no built-in type describes.
+        Assert.Empty(found);
+    }
+
+    [Fact]
+    public async Task SavedFileFindsEventsOfADefinitionWithManyProviders() {
+        string path = Path.GetFullPath(Path.Combine(
+            AppContext.BaseDirectory, "..", "..", "..", "..", "..", "Tests", "Logs", "NamedFilterExamples.evtx"));
+        EventReportRequest request = EventReportRequest.ForDefinition(new EventDefinition {
+            Name = "ManyProviders",
+            Sources = new[] {
+                new EventDefinitionSource {
+                    LogName = "System",
+                    EventIds = new[] { 7040 },
+                    ProviderNames = Enumerable.Range(1, 30)
+                        .Select(static number => $"Provider {number}")
+                        .Append("Service Control Manager")
+                        .ToArray()
+                }
+            }
+        });
+        request.Paths = new[] { path };
+
+        EventReport report = await EventReportEngine.QueryAsync(request);
+
+        Assert.NotEmpty(report.Rows);
+    }
+
+    [Fact]
     public async Task LossBearingSavedEventDiagnosticsMarkEveryOfflineReportShapeIncomplete() {
         string path = Path.GetFullPath(Path.Combine(
             AppContext.BaseDirectory, "..", "..", "..", "..", "..", "Tests", "Logs", "NamedFilterExamples.evtx"));

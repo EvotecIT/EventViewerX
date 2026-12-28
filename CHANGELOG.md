@@ -14,6 +14,7 @@
 - Reading events needs less memory: names and SIDs that repeat in nearly every event are kept once.
 - `EventStore` writes events in about a third less time and with half the memory allocations. Existing stores keep working and still recognize the events they hold.
 - JSON Lines exports write to disk in large blocks instead of once or twice for every event. HTML and Excel reports do less work for each text value.
+- Reading a saved file for event types or definitions with many providers no longer fails with "The specified query is invalid". `ClientGroupPoliciesApplication` always failed on a file, and so did every query that included it.
 
 ## 5.0.0
 

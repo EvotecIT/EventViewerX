@@ -297,7 +297,7 @@ public static partial class EventDefinitionEngine {
         if (!EventFilterIntersection.TryCreate(baseFilter, predicateFilter, out EventFilter filter)) {
             yield break;
         }
-        foreach (EventFilter partition in EventFilterPartitioner.Partition(filter)) {
+        foreach (EventFilter partition in EventFilterPartitioner.Partition(filter, reservedExpressions: useOriginalChannel ? 1 : 0)) {
             string xpath = EventFilterCompiler.BuildXPath(partition);
             string logName = source.LogName;
             if (useOriginalChannel) {

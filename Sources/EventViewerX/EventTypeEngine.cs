@@ -464,7 +464,9 @@ public static partial class EventTypeEngine {
                     continue;
                 }
                 foreach (EventFilter partition in
-                         EventFilterPartitioner.Partition(filter)) {
+                         EventFilterPartitioner.Partition(
+                             filter,
+                             reservedExpressions: 1)) {
                     string xpath = EventFilterCompiler.AddOriginalChannelPredicate(
                         EventFilterCompiler.BuildXPath(partition),
                         source.LogName);
