@@ -199,6 +199,29 @@ took 469 ms and 59 MB with Native AOT and 1,156 ms and 81 MB with .NET 10, on on
   `<OptimizationPreference>Speed</OptimizationPreference>` needed a quarter fewer cycles.
   The program then needs a processor with AVX2.
 
+Every chunk of a file stores the templates it uses again. The reader now keeps them, and
+`ExportFile` computes the SHA-256 of the output while it writes. Both versions ran in turn
+on a busy machine, one export per process on one thread, with the median of nine runs. The
+XML files are identical:
+
+| Export as XML, one thread | Measure | Before | After |
+| --- | --- | ---: | ---: |
+| Sign-ins, Native AOT | Processor time | 203 ms | 188 ms |
+| | Processor cycles | 822 million | 758 million |
+| | Peak memory | 33 MB | 18 MB |
+| Sign-ins, .NET 10 | Processor time | 734 ms | 578 ms |
+| | Peak memory | 56 MB | 39 MB |
+| System log, 20 MB, 31,937 records, Native AOT | Processor time | 141 ms | 125 ms |
+| | Processor cycles | 658 million | 545 million |
+| | Peak memory | 39 MB | 23 MB |
+| System log, .NET 10 | Processor time | 609 ms | 453 ms |
+| | Peak memory | 61 MB | 43 MB |
+
+Without the SHA-256 (`computeSha256: false`), which `evtx_dump` does not compute, Native AOT
+needs 141 ms for the sign-ins. `evtx_dump` was not measured again, so don't compare these
+values with the first table. The text is still built as UTF-16 and converted at the end. The
+conversion takes about 5% of the cycles of an export, so writing UTF-8 directly would gain little.
+
 Finding events with three Sigma rules that all three programs accept (event ID, a list
 of names, a prefix with an exclusion). All three found the same 8,440 matches:
 

@@ -207,6 +207,29 @@ public sealed class TestEventLogExporter {
             ".existing.csv.*.tmp"));
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1000)]
+    [InlineData(2_500_000)]
+    public void TheHashIsThatOfTheWrittenFile(int length) {
+        using var fixture = new ExportFixture();
+        string outputPath = fixture.GetPath("hashed.xml");
+        var content = new byte[length];
+        new Random(1).NextBytes(content);
+
+        EventExportResult result = EventLogExporter.ExportCore(
+            outputPath, EventExportFormat.Xml, overwrite: false, computeSha256: true, CancellationToken.None, stream => {
+                for (int offset = 0; offset < length; offset += 777) {
+                    stream.Write(content, offset, Math.Min(777, length - offset));
+                }
+                return 1;
+            });
+
+        Assert.Equal(content, File.ReadAllBytes(outputPath));
+        Assert.Equal(length, result.Bytes);
+        Assert.Equal(EventLogExporter.ComputeSha256(outputPath, CancellationToken.None), result.Sha256);
+    }
+
     [Fact]
     public void TemporaryCleanupDoesNotReplaceTheExportFailure() {
         using var fixture = new ExportFixture();

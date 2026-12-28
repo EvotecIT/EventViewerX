@@ -5,6 +5,8 @@
 - Reading a saved file newest first, the default order, is much faster with `-PortableEvtx`, `evx --portable-evtx` and `EvtxSavedEventReader`. They now start at the end of the file, so `-MaxEvents` reads only the 64 KB chunks it needs, and a read without a limit no longer keeps every event in memory. The events and their order are the same, which is the reverse of the order in the file. Two things differ when a file is damaged: a read with a limit does not report damaged records in chunks it did not read (`EVXEVTX101` says so), and an error that stops the read now comes after the newer events instead of before all of them.
 - `evx query --portable-evtx --stream` works without `--oldest`. `--portable-evtx-executable` still needs it.
 - `EventLogExporter` also writes XML directly from `EvtxSavedEventReader` when events are read newest first.
+- The portable reader keeps the templates it has read, instead of reading them again in every 64 KB chunk of a file. Logs with many kinds of events gain most. Writing a file as XML needs about a fifth less processor time in a new .NET 10 process, somewhat less with Native AOT, and about 15 MB less memory. The output is unchanged.
+- CSV, JSON and XML exports compute the SHA-256 while they write the file, instead of reading it again at the end.
 
 ## 5.0.0
 
