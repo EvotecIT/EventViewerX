@@ -68,7 +68,7 @@ public static partial class EventDetectionCatalog {
                 Severity = EventDetectionSeverity.High,
                 Confidence = 80,
                 EventTypes = new[] { EventType.ADGroupMembershipChange },
-                Predicate = EventPrivilegedGroups.CreatePredicate("TargetSid"),
+                Predicate = EventPrivilegedGroups.CreatePredicate("GroupSid", "GroupName"),
                 Tags = new[] { "active-directory", "privilege", "attack.t1098" },
                 FalsePositives = new[] { "Approved privileged access administration." }
             },

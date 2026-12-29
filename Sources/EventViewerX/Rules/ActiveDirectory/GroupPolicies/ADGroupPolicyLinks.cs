@@ -69,6 +69,8 @@ public class ADGroupPolicyLinks : EventRuleBase {
     public string LinkedToType;
     /// <summary>Distinguished name of the linked object.</summary>
     public string LinkedTo;
+    /// <summary>Identifier that Windows gives to all events of one change.</summary>
+    public string OpCorrelationID;
     // public string AttributeLDAPDisplayName;
     // public string AttributeValue;
     /// <summary>Display names of the GPOs that were linked or unlinked.</summary>
@@ -115,6 +117,7 @@ public class ADGroupPolicyLinks : EventRuleBase {
         When = SourceEvent.TimeCreated;
         DomainName = SourceEvent.GetValueFromDataDictionary("DSName");
         LinkedTo = SourceEvent.GetValueFromDataDictionary("ObjectDN");
+        OpCorrelationID = SourceEvent.GetValueFromDataDictionary("OpCorrelationID");
         // AttributeLDAPDisplayName = SourceEvent.GetValueFromDataDictionary("AttributeLDAPDisplayName");
         var attributeValue = SourceEvent.GetValueFromDataDictionary("AttributeValue");
         var gpoLinks = ExtractGpoLinks(attributeValue);

@@ -215,9 +215,14 @@ public sealed class TestCliCommandLine {
                 Settings = new Dictionary<string, string> { [MailProfileSettingsKeys.Server] = "127.0.0.1" }
             });
             // The watch starts after an event that is already followed by others, so it needs no new ones.
-            EventObject start = EventLogEngine.ReadChannel(new EventLogChannelQuery(log) {
+            EventObject[] recent = EventLogEngine.ReadChannel(new EventLogChannelQuery(log) {
                 ReadMode = EventReadMode.Metadata, IncludeBookmark = true, MaxEvents = 6
-            }).Last();
+            }).ToArray();
+            if (recent.Length < 6) {
+                // The Application log of this computer has too few events.
+                return;
+            }
+            EventObject start = recent.Last();
             var store = new EventStore(Path.Combine(folder, "positions.db"));
             await store.AdvanceCheckpointAsync(new EventStoreCheckpoint {
                 Consumer = "evx-watch", Computer = Environment.MachineName, RecordId = start.RecordId, BookmarkXml = start.BookmarkXml,

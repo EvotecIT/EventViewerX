@@ -206,15 +206,16 @@ public static class EventPredicateEvaluator {
             return observationValue;
         }
         if (record is IReadOnlyDictionary<string, object?> fields) {
-            if (EventObservationFields.TryGetEventDataName(field, out string dataName, out string? commonName)) {
-                return ResolveValue(fields, dataName) ?? (commonName == null ? null : ResolveValue(fields, commonName));
-            }
-            return fields.TryGetValue(field, out object? dictionaryValue)
+            object? fieldValue = fields.TryGetValue(field, out object? dictionaryValue)
                 ? dictionaryValue
                 : fields.FirstOrDefault(item => string.Equals(
                     item.Key,
                     field,
                     StringComparison.OrdinalIgnoreCase)).Value;
+            if (fieldValue == null && EventObservationFields.TryGetEventDataName(field, out string dataName, out string? commonName)) {
+                fieldValue = ResolveValue(fields, dataName) ?? (commonName == null ? null : ResolveValue(fields, commonName));
+            }
+            return fieldValue;
         }
         if (record is CustomEventRecord custom) {
             if (custom.Values.TryGetValue(field, out object? customValue)) {

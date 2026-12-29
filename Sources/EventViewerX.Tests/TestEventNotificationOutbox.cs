@@ -438,6 +438,8 @@ public sealed class TestEventNotificationOutbox {
                 requiresExternalTransport: false,
                 byteBound);
 
+            // An earlier removal that could not finish is tried again.
+            Directory.Move(first.DirectoryPath, Path.Combine(outbox, "bounded-001.pending-removed-1"));
             string second = SaveBounded("bounded-002");
             Assert.Equal(new[] { second }, Directory.GetDirectories(outbox));
 

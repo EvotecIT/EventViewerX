@@ -12,9 +12,20 @@ internal static class EventPrivilegedGroups {
         SidPattern,
         System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
 
-    /// <summary>Matches events about one of the groups by the SID in <paramref name="field"/>.</summary>
-    internal static EventPredicate CreatePredicate(string field) =>
-        EventPredicate.Compare(field, EventPredicateOperator.MatchesRegex, SidPattern);
+    private const string NamePattern =
+        @"^(?:[^\\]*\\)?(?:Domain Admins|Enterprise Admins|Schema Admins|Administrators|Account Operators|Server Operators|" +
+        @"Backup Operators|Print Operators|Key Admins|Enterprise Key Admins)$";
+
+    /// <summary>
+    /// Matches events about one of the groups by the SID in <paramref name="sidField"/>. Stored events of version 5.0.0
+    /// have no such field, so their English name in <paramref name="nameField"/> counts.
+    /// </summary>
+    internal static EventPredicate CreatePredicate(string sidField, string nameField) =>
+        EventPredicate.AnyOf(
+            EventPredicate.Compare(sidField, EventPredicateOperator.MatchesRegex, SidPattern),
+            EventPredicate.AllOf(
+                EventPredicate.Compare(sidField, EventPredicateOperator.IsNull),
+                EventPredicate.Compare(nameField, EventPredicateOperator.MatchesRegex, NamePattern)));
 
     /// <summary>Checks the SID, or the English name when the record kept no SID.</summary>
     internal static bool Contains(string? sid, string name) =>

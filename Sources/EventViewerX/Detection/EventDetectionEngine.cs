@@ -289,13 +289,14 @@ public static partial class EventDetectionEngine {
         List<EventObservation> kept,
         long unusedObservations,
         EventDetectionPlan plan,
-        EventDetectionEngineOptions options) {
+        EventDetectionEngineOptions options,
+        CancellationToken cancellationToken = default) {
 
         EventObservation?[] ordered = kept.ToArray();
         kept.Clear();
         kept.Capacity = 0;
         Array.Sort(ordered, CompareObservations);
-        return StreamCore(Take(ordered), plan, options, default, unusedObservations);
+        return StreamCore(Take(ordered), plan, options, cancellationToken, unusedObservations);
 
         static IEnumerable<EventObservation> Take(EventObservation?[] observations) {
             for (int index = 0; index < observations.Length; index++) {

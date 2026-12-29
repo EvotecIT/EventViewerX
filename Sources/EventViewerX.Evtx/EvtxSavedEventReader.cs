@@ -166,7 +166,7 @@ public sealed class EvtxSavedEventReader : ISavedEventReader, ISavedEventXmlRead
         CancellationToken cancellationToken) {
 
         long chunks = EvtxContainer.CountChunks(stream);
-        long[]? order = EvtxContainer.GetWrappedOrder(stream, chunks);
+        long[]? order = EvtxContainer.GetWrappedOrder(stream, chunks, cancellationToken);
         long opened = 0;
         // The first chunk is read alone, then twice as many each time. A caller that stops after
         // a few records, or a small file, therefore starts little or no work on other threads.

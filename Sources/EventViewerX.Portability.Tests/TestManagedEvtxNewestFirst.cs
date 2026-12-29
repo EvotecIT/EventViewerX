@@ -53,6 +53,15 @@ public sealed class TestManagedEvtxNewestFirst {
             }
             File.WriteAllBytes(path, bytes);
             Assert.Equal(Enumerable.Range(1, 30), RecordIds(oldest: true));
+
+            // A damaged first record tells nothing, so the number in the header of the chunk counts.
+            bytes = Create("wrapped");
+            BitConverter.GetBytes(3).CopyTo(bytes, FirstChunk + 5 * ChunkSize + 512 + 4);
+            BitConverter.GetBytes(long.MaxValue).CopyTo(bytes, FirstChunk + 5 * ChunkSize + 512 + 8);
+            File.WriteAllBytes(path, bytes);
+            int[] damaged = RecordIds(oldest: true).ToArray();
+            Assert.Equal(damaged.Order(), damaged);
+            Assert.InRange(damaged.Length, 27, 29);
         } finally {
             File.Delete(path);
         }

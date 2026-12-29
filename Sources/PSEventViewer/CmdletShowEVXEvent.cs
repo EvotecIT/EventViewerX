@@ -286,6 +286,10 @@ public sealed class CmdletShowEVXEvent : AsyncPSCmdlet {
     /// <inheritdoc />
     protected override async Task EndProcessingAsync() {
         ValidateContextAuthorizationSelection();
+        if (_paths.Count == 0) {
+            // An empty pipeline never reaches the step that collects them.
+            _paths.AddRange(Path);
+        }
         if (_paths.Count > 0) { Path = PowerShellEventFiles.Expand(SessionState, _paths.ToArray(), nameof(Path)); }
         bool readsPipedFiles = ParameterSetName == "Input" && Path.Length > 0;
         if (readsPipedFiles && _input.Count > 0) {

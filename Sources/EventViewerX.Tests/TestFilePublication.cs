@@ -70,6 +70,36 @@ public sealed class TestFilePublication {
         }
     }
 
+    [Fact]
+    public void WriteTextAcceptsLongNamesAndKeepsWhoCanReadTheFile() {
+        string root = CreateRoot();
+        string destination = Path.Combine(root, new string('n', 240) + ".json");
+        try {
+            FilePublication.WriteText(destination, "old", overwrite: true);
+            if (OperatingSystem.IsWindows()) {
+                var file = new FileInfo(destination);
+                var access = file.GetAccessControl();
+                access.SetAccessRuleProtection(isProtected: true, preserveInheritance: true);
+                file.SetAccessControl(access);
+            } else {
+                File.SetUnixFileMode(destination, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+            }
+            string before = Access();
+
+            FilePublication.WriteText(destination, "new", overwrite: true);
+
+            Assert.Equal("new", File.ReadAllText(destination));
+            Assert.Equal(before, Access());
+            Assert.Single(Directory.GetFiles(root));
+        } finally {
+            Directory.Delete(root, recursive: true);
+        }
+
+        string Access() => OperatingSystem.IsWindows()
+            ? new FileInfo(destination).GetAccessControl().GetSecurityDescriptorSddlForm(System.Security.AccessControl.AccessControlSections.Access)
+            : File.GetUnixFileMode(destination).ToString();
+    }
+
     private static string CreateRoot() {
         string root = Path.Combine(Path.GetTempPath(), "EventViewerX-Publication-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(root);

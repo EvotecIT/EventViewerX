@@ -155,7 +155,7 @@ internal static partial class Program {
         if (storedSource) {
             // Historical rows are loaded below together with the plan's stateful lookback window.
         } else if (types.Length > 0) {
-            async Task ReadTypesAsync(string[]? files, long limit) {
+            IAsyncEnumerable<EventTypeRecord> ReadTypes(string[]? files, long limit) {
                 var execution = new EventTypeQueryExecutionInfo();
                 typedExecutions.Add(execution);
                 var query = new EventTypeQuery(types) {
@@ -174,22 +174,34 @@ internal static partial class Program {
                 if (options.GetMany("collector").Length > 0) {
                     query.MachineNames = options.GetMany("collector");
                 }
-                await foreach (EventTypeRecord record in EventTypeEngine.ReadAsync(query, execution, token)) {
-                    EventTypeRecord? projected = detectionProjection == null
-                        ? null
-                        : EventTypeCatalog.CreateEventRule(record.SourceEvent, detectionProjection);
-                    input.Add(record.SourceEvent, projected);
-                }
+                return EventTypeEngine.ReadAsync(query, execution, token);
             }
+            void AddRecord(EventTypeRecord record) => input.Add(
+                record.SourceEvent,
+                detectionProjection == null ? null : EventTypeCatalog.CreateEventRule(record.SourceEvent, detectionProjection));
             status.Set("Reading events", () => input.Count);
             if (paths.Length == 0) {
-                await ReadTypesAsync(null, max).ConfigureAwait(false);
-            }
-            for (int index = 0; index < paths.Length && HasRoom($"file '{Path.GetFullPath(paths[index])}'", paths.Length - index); index++) {
-                try {
-                    await ReadTypesAsync([paths[index]], Remaining(max, input.Count)).ConfigureAwait(false);
-                } catch (Exception exception) when (exception is not OperationCanceledException) {
-                    AddFailedPath(paths[index], exception);
+                await foreach (EventTypeRecord record in ReadTypes(null, max)) {
+                    AddRecord(record);
+                }
+            } else if (max == 0 || paths.Length == 1) {
+                foreach (string path in paths) {
+                    try {
+                        await foreach (EventTypeRecord record in ReadTypes([path], max)) {
+                            AddRecord(record);
+                        }
+                    } catch (Exception exception) when (exception is not OperationCanceledException) {
+                        AddFailedPath(path, exception);
+                    }
+                }
+            } else {
+                // The limit counts the oldest events of all files, and not those of the file that was named first.
+                await foreach (EventTypeRecord record in MergeByTimeAsync(
+                                   paths, path => ReadTypes([path], max), AddFailedPath, token)) {
+                    if (!HasRoom("all files", 1)) {
+                        break;
+                    }
+                    AddRecord(record);
                 }
             }
         } else {
@@ -306,14 +318,14 @@ internal static partial class Program {
             // Nothing needs the events or the findings again, so neither is kept.
             status.Set("Checking the rules", () => input.Count);
             if (ShowsViews(options) && !options.Has("jsonl")) {
-                EventDetectionFinding[] found = Cancelable(input.Stream(coverage), token).ToArray();
+                EventDetectionFinding[] found = input.Stream(coverage, token).ToArray();
                 status.Dispose();
                 WriteFindingsView(found, coverage, options, token);
                 return coverage.IsComplete && Array.TrueForAll(found, static finding => finding.Status == EventDetectionFindingStatus.Matched) ? 0 : 2;
             }
             // Findings appear while the rules run, so the line would be in their way.
             if (!options.Has("jsonl")) { status.Dispose(); }
-            bool isComplete = WriteFindings(Cancelable(input.Stream(coverage), token), options.Get("jsonl"));
+            bool isComplete = WriteFindings(input.Stream(coverage, token), options.Get("jsonl"));
             status.Dispose();
             WriteGaps(coverage, incompleteSigma);
             return coverage.IsComplete && isComplete ? 0 : 2;
@@ -405,10 +417,47 @@ internal static partial class Program {
         return execution.IsComplete && delivered ? 0 : 2;
     }
 
-    private static IEnumerable<T> Cancelable<T>(IEnumerable<T> items, CancellationToken token) {
-        foreach (T item in items) {
-            token.ThrowIfCancellationRequested();
-            yield return item;
+    /// <summary>Reads several files together in the order of time. A file that fails is reported and left out from there on.</summary>
+    internal static async IAsyncEnumerable<EventTypeRecord> MergeByTimeAsync(
+        IReadOnlyList<string> paths,
+        Func<string, IAsyncEnumerable<EventTypeRecord>> read,
+        Action<string, Exception> failed,
+        [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken token) {
+
+        var open = new List<(string Path, IAsyncEnumerator<EventTypeRecord> Records)>();
+        try {
+            foreach (string path in paths) {
+                IAsyncEnumerator<EventTypeRecord> records = read(path).GetAsyncEnumerator(token);
+                open.Add((path, records));
+                await MoveNextAsync(open.Count - 1).ConfigureAwait(false);
+            }
+            while (open.Count > 0) {
+                int oldest = 0;
+                for (int index = 1; index < open.Count; index++) {
+                    if (open[index].Records.Current.SourceEvent.TimeCreated < open[oldest].Records.Current.SourceEvent.TimeCreated) {
+                        oldest = index;
+                    }
+                }
+                yield return open[oldest].Records.Current;
+                await MoveNextAsync(oldest).ConfigureAwait(false);
+            }
+        } finally {
+            foreach ((_, IAsyncEnumerator<EventTypeRecord> records) in open) {
+                await records.DisposeAsync().ConfigureAwait(false);
+            }
+        }
+
+        async Task MoveNextAsync(int index) {
+            (string path, IAsyncEnumerator<EventTypeRecord> records) = open[index];
+            try {
+                if (await records.MoveNextAsync().ConfigureAwait(false)) {
+                    return;
+                }
+            } catch (Exception exception) when (exception is not OperationCanceledException) {
+                failed(path, exception);
+            }
+            open.RemoveAt(index);
+            await records.DisposeAsync().ConfigureAwait(false);
         }
     }
 

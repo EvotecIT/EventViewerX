@@ -20,6 +20,17 @@ Describe 'Show-EVXEvent' {
             Should -Contain 'SummaryPeriod'
     }
 
+    It 'finds the files of Path from the current location when the pipeline is empty' {
+        Push-Location (Join-Path $PSScriptRoot '..\..\Tests\Logs')
+        try {
+            $Report = @() | Show-EVXEvent -Path './NamedFilterEx*s.evtx' -MaxEvents 2 -PassThru
+        } finally {
+            Pop-Location
+        }
+
+        $Report.Rows.Count | Should -Be 2
+    }
+
     It 'uses Path alone for a generic offline report' {
         $FixturePath = Join-Path $PSScriptRoot '..\..\Tests\Logs\NamedFilterExamples.evtx'
 

@@ -41,6 +41,9 @@ internal static class EventProviderManagedDirectorySecurity {
                 AcquireRootClaim(
                     claimLock,
                     timeout);
+            // Windows doesn't rename a directory while a file below it is open, so nothing above the root changes from here on.
+            RejectReparsePointParents(root);
+            RejectReparsePoints(root);
             bool isClaimed = File.Exists(marker);
             if (!isClaimed) {
                 string[] unrelated =

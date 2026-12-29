@@ -118,6 +118,7 @@
 - The time of an unexpected shutdown is right on computers that write the day before the month.
 - **Breaking:** `VirtualAccount` said Yes when Windows recorded No. Wrong names of Kerberos and sign-in status codes are corrected, and `StatusNoTrust` has the code of a missing trust account.
 - Event 4798 has the user in `UserAffected`, 4769 no longer repeats the domain of the account, and common ticket options are no longer called unusual.
+- `ADGroupMembershipChange` has `GroupSid`, and `ADGroupPolicyLinks` has `OpCorrelationID`, which is the same for all events of one change.
 - `ObjectDeletion` has `HandleId` and `ProcessName`, because Windows writes no path in event 4660.
 - Detection over long periods is much faster: 40,000 events over several minutes took 0.25 seconds instead of 6.9. Reading typed events needs about 40 percent less memory allocation.
 - Syslog forwarding over TLS reconnects when the server has closed the connection. Before, the next batch could be lost.
@@ -129,7 +130,7 @@
 - Stores find record numbers and old findings with an index. The first write after the update adds it, which takes a moment and a little space.
 - `evx measure` names the logs that it could not read and accepts `--require-complete`. `evx detect --path` goes on after a damaged file and returns 2.
 - `evx store checkpoints` lists the saved positions, and `evx store reset-checkpoint` accepts the name of a log. It returns 1 when nothing matched.
-- Ctrl+C stops the long `evx` commands with exit code 130.
+- Ctrl+C stops the long `evx` commands with exit code 130. `evx watch` and `evx forward --follow` return 0, because that is their normal end.
 - **Breaking:** `evx watch` and `evx forward` refuse options that have no effect without another option, such as `--interval` without mail.
 - `Clear-EVXLog` no longer gives up on a large remote log after the connection timeout, while Windows is still clearing it.
 - The directory of installed provider packages belongs to Administrators. An existing one that belongs to another account, or lies behind a link, is refused.

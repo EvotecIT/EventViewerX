@@ -165,14 +165,16 @@ internal sealed class EvtxContainer {
     /// writes its new chunks over the oldest ones, so they can come first in the file. Only the first and the last
     /// chunk are compared unless that happened.
     /// </summary>
-    internal static long[]? GetWrappedOrder(Stream stream, long chunks) {
+    internal static long[]? GetWrappedOrder(Stream stream, long chunks, CancellationToken cancellationToken) {
         var header = new byte[ChunkHeaderSize + RecordHeaderSize];
         long first = 0;
         for (long index = 0; index < chunks && first == 0; index++) {
+            cancellationToken.ThrowIfCancellationRequested();
             first = ReadFirstRecordNumber(stream, index, header);
         }
         long last = 0;
         for (long index = chunks - 1; index > 0 && first > 0 && last == 0; index--) {
+            cancellationToken.ThrowIfCancellationRequested();
             last = ReadFirstRecordNumber(stream, index, header);
         }
         if (last == 0 || first <= last) {
@@ -181,6 +183,7 @@ internal sealed class EvtxContainer {
         var order = new long[chunks];
         var numbers = new long[chunks];
         for (long index = 0; index < chunks; index++) {
+            cancellationToken.ThrowIfCancellationRequested();
             order[index] = index;
             // A chunk without a usable number stays behind the chunk before it.
             long number = ReadFirstRecordNumber(stream, index, header);
@@ -191,13 +194,21 @@ internal sealed class EvtxContainer {
 
     /// <summary>Returns zero for a region without a chunk or a chunk without a usable number.</summary>
     private static long ReadFirstRecordNumber(Stream stream, long chunkIndex, byte[] header) {
-        stream.Position = GetChunkOffset(chunkIndex);
-        if (ReadAvailable(stream, header, 0, header.Length) < header.Length ||
-            BitConverter.ToInt64(header, 0) != ChunkSignature) {
+        try {
+            stream.Position = GetChunkOffset(chunkIndex);
+            if (ReadAvailable(stream, header, 0, header.Length) < header.Length ||
+                BitConverter.ToInt64(header, 0) != ChunkSignature) {
+                return 0;
+            }
+        } catch (IOException) {
+            // Reported when the chunk itself is read, after the events before it.
             return 0;
         }
         // The record itself counts. The number in the chunk header can be damaged on its own.
-        long number = BitConverter.ToInt32(header, ChunkHeaderSize) == RecordSignature
+        uint size = BitConverter.ToUInt32(header, ChunkHeaderSize + 4);
+        bool isRecord = BitConverter.ToInt32(header, ChunkHeaderSize) == RecordSignature &&
+                        size >= MinimumRecordSize && size <= ChunkSize - ChunkHeaderSize && (size & 7) == 0;
+        long number = isRecord
             ? BitConverter.ToInt64(header, ChunkHeaderSize + 8)
             : BitConverter.ToInt64(header, 0x18);
         return Math.Max(0, number);

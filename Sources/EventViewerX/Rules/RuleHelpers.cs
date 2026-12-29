@@ -35,7 +35,8 @@ internal static class RuleHelpers
         }
 
         // Some languages write 10.06.28, which would be read as a date.
-        time = Regex.Replace(time, @"(?<=\d)\.(?=\d)", ":");
+        time = Regex.Replace(time, @"^(\s*\d{1,2})\.(\d{1,2})(?:\.(\d{1,2}))?(?!\d)", static match =>
+            match.Groups[1].Value + ":" + match.Groups[2].Value + (match.Groups[3].Success ? ":" + match.Groups[3].Value : string.Empty));
         if (!DateTime.TryParse(time, CultureInfo.InvariantCulture, DateTimeStyles.NoCurrentDateDefault, out var clock))
         {
             return null;
@@ -43,6 +44,10 @@ internal static class RuleHelpers
         var readings = ReadDates(date)
             .Select(day => DateTime.SpecifyKind(day + clock.TimeOfDay, DateTimeKind.Local).ToUniversalTime())
             .Distinct().ToArray();
+        if (e.TimeCreated == DateTime.MinValue)
+        {
+            return readings.Length == 1 ? readings[0] : null;
+        }
         // The text is in the time zone of the other computer, so it can be up to a day ahead here.
         var latest = e.TimeCreated.ToUniversalTime().AddDays(1);
         // Swapping day and month moves a date by at least 27 days, so at most one reading is this close.
@@ -57,6 +62,15 @@ internal static class RuleHelpers
     /// <summary>Lists the dates that a numeric date can mean, because the event doesn't say in which order it was written.</summary>
     private static IEnumerable<DateTime> ReadDates(string date)
     {
+        if (date.Any(char.IsLetter))
+        {
+            // The name of the month leaves only one reading.
+            if (DateTime.TryParse(date, CultureInfo.InvariantCulture, DateTimeStyles.None, out var named))
+            {
+                yield return named.Date;
+            }
+            yield break;
+        }
         string[] formats = { "yyyy-M-d", "M-d-yyyy", "d-M-yyyy", "M-d-yy", "d-M-yy", "yy-M-d" };
         string numbers = Regex.Replace(date.Trim().TrimEnd('.'), @"[^0-9]+", "-");
         foreach (var format in formats)

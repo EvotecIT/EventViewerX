@@ -612,7 +612,7 @@ public static partial class EventLogEngine {
         // One event behind the scan limit tells whether the limit left anything out. Nothing after it is read ahead.
         long nativeMaxEvents = !hasManagedSelection
             ? maxEvents
-            : managedMaxEventsScanned > 0 ? managedMaxEventsScanned + 1 : 0;
+            : managedMaxEventsScanned is > 0 and < long.MaxValue ? managedMaxEventsScanned + 1 : 0;
         IEnumerable<EventObject> events;
         if (remote) {
             events = WindowsEventRemoteReader.Read(

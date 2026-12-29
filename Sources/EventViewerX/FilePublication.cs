@@ -66,10 +66,19 @@ internal static class FilePublication {
 
     /// <summary>Writes a complete UTF-8 file. A failure leaves an existing file as it was.</summary>
     internal static void WriteText(string path, string contents, bool overwrite = true) {
-        string temporaryPath = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        string destination = Path.GetFullPath(path);
+#if NET
+        // The file behind a link is replaced, and not the link.
+        if (new FileInfo(destination).LinkTarget != null) {
+            destination = File.ResolveLinkTarget(destination, returnFinalTarget: true)?.FullName ?? destination;
+        }
+#endif
+        string temporaryPath = Path.Combine(Path.GetDirectoryName(destination)!, "." + Guid.NewGuid().ToString("N") + ".tmp");
         try {
+            using (new FileStream(temporaryPath, FileMode.CreateNew, FileAccess.Write, FileShare.None)) { }
+            CopyAccess(destination, temporaryPath);
             File.WriteAllText(temporaryPath, contents, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
-            Promote(temporaryPath, path, overwrite);
+            Promote(temporaryPath, destination, overwrite);
         } finally {
             DeleteBestEffort(temporaryPath);
         }
@@ -87,6 +96,24 @@ internal static class FilePublication {
         } catch (Exception recoveryFailure) when (recoveryFailure is IOException || recoveryFailure is UnauthorizedAccessException) {
             throw new FilePublicationRecoveryException(destination, backup, failure, recoveryFailure);
         }
+    }
+
+    /// <summary>Whoever can't read the existing file must not be able to read its replacement either.</summary>
+    private static void CopyAccess(string source, string destination) {
+        if (!File.Exists(source)) {
+            return;
+        }
+        if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows)) {
+            var access = new System.Security.AccessControl.FileSecurity();
+            access.SetSecurityDescriptorBinaryForm(
+                new FileInfo(source).GetAccessControl(System.Security.AccessControl.AccessControlSections.Access).GetSecurityDescriptorBinaryForm(),
+                System.Security.AccessControl.AccessControlSections.Access);
+            new FileInfo(destination).SetAccessControl(access);
+            return;
+        }
+#if NET
+        File.SetUnixFileMode(destination, File.GetUnixFileMode(source));
+#endif
     }
 
     private static void DeleteBestEffort(string path) {

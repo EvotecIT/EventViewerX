@@ -79,7 +79,9 @@ namespace EventViewerX {
                     if (!candidateAdmission()) {
                         yield break;
                     }
-                    yield return new EventTypeProjection(source, BuildTargetEvents(source, projectionPlan));
+                    EventTypeRecord? target = BuildTargetEvents(source, projectionPlan);
+                    cancellationToken.ThrowIfCancellationRequested();
+                    yield return new EventTypeProjection(source, target);
                 }
                 yield break;
             }

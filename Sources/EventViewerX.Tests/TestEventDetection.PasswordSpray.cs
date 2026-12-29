@@ -141,6 +141,69 @@ public sealed partial class TestEventDetection {
     }
 
     [Theory]
+    [InlineData("Domain Admins", true)]
+    [InlineData("Helpdesk", false)]
+    public void StoredGroupChangesWithoutASidAreRecognizedByName(string group, bool expected) {
+        EventObservation stored = Stored(EventType.ADGroupMembershipChange, 4728, 0, ("GroupName", @"CONTOSO\" + group));
+
+        Assert.Equal(expected, EvaluateBuiltIn(stored).Any(static finding => finding.RuleId == "EVX-IDENTITY-0001"));
+    }
+
+    [Fact]
+    public void StoredGroupPolicyLinksWithoutAnOperationAreStillReported() {
+        EventDetectionFinding[] findings = EvaluateBuiltIn(
+            Stored(EventType.ADGroupPolicyLinks, 5136, 0, ("LinkedTo", "OU=PCs,DC=contoso,DC=com")),
+            Stored(EventType.ADGroupPolicyLinks, 5136, 1, ("LinkedTo", "OU=PCs,DC=contoso,DC=com"))).ToArray();
+
+        Assert.Equal(2, findings.Length);
+        Assert.All(findings, static finding => Assert.Equal(EventDetectionFindingStatus.Matched, finding.Status));
+    }
+
+    [Fact]
+    public void CustomDefinitionsKeepANameThatABuiltInTypeOnceHad() {
+        EventObject source = CreateEvent(1, Utc(10, 0), 1, "Security", "Contoso");
+        DateTime time = Utc(10, 0);
+        var none = new Dictionary<string, object?>();
+
+        Assert.Equal("ADUserChange", EventObservation.Restore(source, "id", "ADUserChange", none, time, time, isCustom: true).TypeName);
+        Assert.Equal("ADUserCreateChange", EventObservation.Restore(source, "id", "ADUserChange", none, time, time).TypeName);
+    }
+
+    [Fact]
+    public async Task SeveralFilesAreReadInTheOrderOfTimeAndADamagedOneIsReported() {
+        var failures = new List<string>();
+        var order = new List<string>();
+
+        await foreach (EventTypeRecord record in EventViewerX.Cli.Program.MergeByTimeAsync(
+                           ["late", "damaged", "early"], Read, (path, _) => failures.Add(path), CancellationToken.None)) {
+            order.Add(record.SourceEvent.Data["TargetUserName"]);
+        }
+
+        Assert.Equal(["damaged0", "early1", "late2", "early3", "late4"], order);
+        Assert.Equal(["damaged"], failures);
+
+        static async IAsyncEnumerable<EventTypeRecord> Read(string path) {
+            await Task.Yield();
+            foreach (int second in path switch { "late" => new[] { 2, 4 }, "early" => [1, 3], _ => [0] }) {
+                EventObject source = FailedSignIn(second, Utc(10, 0).AddSeconds(second), path + second, "10.20.4.17");
+                yield return EventTypeCatalog.CreateEventRule(source, new[] { EventType.ADUserLogonFailed })!;
+            }
+            if (path == "damaged") {
+                throw new InvalidDataException("The file is damaged.");
+            }
+        }
+    }
+
+    // What version 5.0.0 kept: the typed fields, without the data of the event.
+    private static EventObservation Stored(EventType type, int eventId, int second, params (string Name, string Value)[] fields) {
+        DateTime time = Utc(10, 0).AddSeconds(second);
+        EventObject source = CreateEvent(eventId, time, second + 1, "Security", "Microsoft-Windows-Security-Auditing");
+        source.Data.Clear();
+        return EventObservation.Restore(source, "stored-" + second, type.ToString(),
+            fields.ToDictionary(static field => field.Name, static field => (object?)field.Value), time, time);
+    }
+
+    [Theory]
     [InlineData("%{S-1-5-21-1-2-3-1000}", true)]
     [InlineData("-", false)]
     [InlineData("%%1793", false)]

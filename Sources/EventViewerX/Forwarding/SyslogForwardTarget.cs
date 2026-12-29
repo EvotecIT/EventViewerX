@@ -205,7 +205,7 @@ public sealed class SyslogForwardTarget : EventForwardTarget {
         }
 
         private async Task<Stream> ConnectAsync(CancellationToken cancellationToken) {
-            if (_stream != null && !_closedByServer.IsCompleted) {
+            if (_stream != null && !_closedByServer.IsCompleted && !IsClosedByServer()) {
                 return _stream;
             }
             Close();
@@ -243,6 +243,15 @@ public sealed class SyslogForwardTarget : EventForwardTarget {
             } catch (Exception) {
                 // The connection was lost or closed from this side. The next batch opens a new one.
             }
+        }
+
+        /// <summary>The network can already know that a plain connection was closed before the reader is told.</summary>
+        private bool IsClosedByServer() {
+            if (_protocol == SyslogProtocol.Tls) {
+                return false;
+            }
+            Socket socket = _tcp!.Client;
+            return socket.Poll(0, SelectMode.SelectRead) && socket.Available == 0;
         }
 
         private void Keep(IDisposable connection, Action store) {

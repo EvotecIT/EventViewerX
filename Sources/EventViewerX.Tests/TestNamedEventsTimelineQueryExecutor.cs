@@ -100,7 +100,7 @@ public class TestNamedEventsTimelineQueryExecutor {
     [Fact]
     public void TimelineUsesCanonicalRuleIdentityWhenTypeNameIsLegacyAlias() {
         var rule = (AliasStatusRule)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(AliasStatusRule));
-        rule.SetTypeName("ADUserStatus");
+        rule.SetTypeName("ADUsersStatus");
         MethodInfo method = typeof(NamedEventsTimelineQueryExecutor).GetMethod(
             "ResolveTypeName", BindingFlags.NonPublic | BindingFlags.Static)!;
 

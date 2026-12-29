@@ -1067,7 +1067,8 @@ return exit code 2 when the selected input is incomplete. This also works with
 `evx measure` accept `--require-complete` too. Without it these three commands return 0
 although something is missing. `evx detect` always returns 2 then, and continues with the
 other files when one is damaged. Exit code 1 indicates a command failure and 130 indicates
-cancellation with Ctrl+C.
+cancellation with Ctrl+C. `evx watch` and `evx forward --follow` run until they are stopped, so
+Ctrl+C is their normal end and returns 0.
 
 No `evx` option writes over a file that the same command reads, and two outputs
 cannot share a file. The command stops before it reads or writes anything and names
@@ -1148,7 +1149,8 @@ manifests also include the completion summary, even when a coverage table is omi
 
 With `--mail-dry-run`, `evx watch` builds each mail and says on standard error what it
 would send and to whom. Nothing is written to the outbox and the saved position does not move,
-so with `--checkpoint-store` a later run without the option still sends these events.
+so once `--checkpoint-store` holds a position, a later run without the option still sends these
+events. A first run without a saved position starts with new events each time.
 
 Each watcher outbox delivery is published as one completed batch directory
 containing `report.html`, `email.html`, `email.txt`, and `batch.json`. A stable

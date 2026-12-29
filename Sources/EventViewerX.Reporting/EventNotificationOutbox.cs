@@ -242,6 +242,10 @@ public static partial class EventNotificationOutbox {
             string htmlPath = Path.Combine(directory, "email.html");
             string textPath = Path.Combine(directory, "email.txt");
             if (!File.Exists(manifestPath) || !File.Exists(htmlPath) || !File.Exists(textPath)) {
+                if (!Directory.Exists(directory)) {
+                    // A delivered batch was removed to make room after the directories were listed.
+                    continue;
+                }
                 throw new InvalidDataException($"Outbox batch '{directory}' is incomplete.");
             }
             string manifestJson = File.ReadAllText(manifestPath);
@@ -408,7 +412,13 @@ public static partial class EventNotificationOutbox {
         if (!File.Exists(path)) {
             return new EventNotificationDeliveryState();
         }
-        return JsonSerializer.Deserialize(File.ReadAllText(path), EventReportingJsonContext.Default.EventNotificationDeliveryState) ??
+        string json;
+        try {
+            json = File.ReadAllText(path);
+        } catch (Exception exception) when (exception is FileNotFoundException or DirectoryNotFoundException) {
+            return new EventNotificationDeliveryState();
+        }
+        return JsonSerializer.Deserialize(json, EventReportingJsonContext.Default.EventNotificationDeliveryState) ??
             throw new InvalidDataException($"Outbox delivery state '{path}' is empty.");
     }
 

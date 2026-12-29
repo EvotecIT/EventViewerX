@@ -96,7 +96,8 @@ public sealed class EventObservation {
         string typeName,
         IReadOnlyDictionary<string, object?> storedFields,
         DateTime receivedTimeUtc,
-        DateTime processedTimeUtc) {
+        DateTime processedTimeUtc,
+        bool isCustom = false) {
 
         if (string.IsNullOrWhiteSpace(identity)) {
             throw new ArgumentException("A restored observation requires its stable identity.", nameof(identity));
@@ -113,8 +114,13 @@ public sealed class EventObservation {
             fields[field.Key] = field.Value;
         }
         string restoredIdentity = identity.Trim();
+        if (typeName.Trim() == nameof(EventType.ADGroupPolicyLinks) &&
+            (!fields.TryGetValue("OpCorrelationID", out object? operation) || operation == null)) {
+            // Version 5.0.0 didn't store which events belong to one change, so each of them counts.
+            fields["OpCorrelationID"] = restoredIdentity;
+        }
         // Version 5.0.0 saved these types under another name.
-        string restoredTypeName = typeName.Trim() switch {
+        string restoredTypeName = isCustom ? typeName.Trim() : typeName.Trim() switch {
             "ADUserChange" => nameof(EventType.ADUserCreateChange),
             "ADUsersStatus" => nameof(EventType.ADUserStatus),
             "ADComputerChange" => nameof(EventType.ADComputerCreateChange),
@@ -134,7 +140,7 @@ public sealed class EventObservation {
     public static EventObservation FromCustomRecord(CustomEventRecord record, DateTime? receivedTimeUtc = null, DateTime? processedTimeUtc = null) {
         if (record == null) { throw new ArgumentNullException(nameof(record)); }
         EventObservation baseline = Create(record.SourceEvent, receivedTimeUtc: receivedTimeUtc, processedTimeUtc: processedTimeUtc);
-        return Restore(record.SourceEvent, baseline.Identity, record.TypeName, record.Values, baseline.ReceivedTimeUtc, baseline.ProcessedTimeUtc);
+        return Restore(record.SourceEvent, baseline.Identity, record.TypeName, record.Values, baseline.ReceivedTimeUtc, baseline.ProcessedTimeUtc, isCustom: true);
     }
 
     /// <summary>Stable SHA-256 evidence identity.</summary>

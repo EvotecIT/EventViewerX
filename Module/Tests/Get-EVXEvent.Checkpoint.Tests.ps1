@@ -12,6 +12,22 @@ Describe 'Get-EVXEvent checkpoint compatibility' {
         $Machines | Should -Be @('WEC01')
     }
 
+    It 'continues from a saved key with outer spaces' {
+        $Fixture = Join-Path $PSScriptRoot '..\..\Tests\Logs\NamedFilterExamples.evtx'
+        $CheckpointPath = Join-Path $TestDrive 'padded-key.json'
+        $First = Get-EVXEvent -Path $Fixture -Oldest -MaxEvents 1 -ReadMode Metadata
+        @{ ' Daily ' = [long] $First.RecordId; 'Daily' = [long] $First.RecordId } |
+            ConvertTo-Json -Compress |
+            Set-Content -LiteralPath $CheckpointPath -Encoding UTF8
+        $Splat = @{ Path = $Fixture; Oldest = $true; RecordIdFile = $CheckpointPath; RecordIdKey = 'Daily'; ReadMode = 'Metadata'; WarningAction = 'SilentlyContinue' }
+
+        $Next = @(Get-EVXEvent @Splat -MaxEvents 1)
+        $AfterNext = @(Get-EVXEvent @Splat -MaxEvents 1)
+
+        $Next[0].RecordId | Should -BeGreaterThan $First.RecordId
+        $AfterNext[0].RecordId | Should -BeGreaterThan $Next[0].RecordId
+    }
+
     It 'keeps a stricter typed record boundary when the checkpoint is empty or lower' {
         $Fixture = Join-Path $PSScriptRoot '..\..\Tests\Logs\NamedFilterExamples.evtx'
         $CheckpointPath = Join-Path $TestDrive 'typed-filter-boundary.json'
