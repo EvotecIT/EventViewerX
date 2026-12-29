@@ -13,7 +13,7 @@ Deletes the provider registration locally or on a remote machine with optional l
 ## SYNTAX
 ### __AllParameterSets
 ```powershell
-Remove-EVXSource [-SourceName] <string> [-LogName <string>] [-MachineName <string>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Remove-EVXSource [-SourceName] <string[]> [-LogName <string>] [-MachineName <string[]>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -63,10 +63,10 @@ Accept wildcard characters: False
 ```
 
 ### -MachineName
-Target computer where the source resides.
+Target computers. Omit for the local computer.
 
 ```yaml
-Type: String
+Type: String[]
 Parameter Sets: __AllParameterSets
 Aliases: ComputerName, ServerName
 Possible values:
@@ -74,23 +74,23 @@ Possible values:
 Required: False
 Position: named
 Default value: None
-Accept pipeline input: False
+Accept pipeline input: True (ByPropertyName)
 Accept wildcard characters: False
 ```
 
 ### -SourceName
-Name of the event source to remove.
+Names of the event sources to remove.
 
 ```yaml
-Type: String
+Type: String[]
 Parameter Sets: __AllParameterSets
-Aliases: Source, Provider
+Aliases: Source, Provider, ProviderName
 Possible values:
 
 Required: True
 Position: 0
 Default value: None
-Accept pipeline input: False
+Accept pipeline input: True (ByValue, ByPropertyName)
 Accept wildcard characters: False
 ```
 

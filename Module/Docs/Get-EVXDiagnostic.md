@@ -26,13 +26,13 @@ Checkpoints preserve complete-frame boundaries. The command never executes a col
 
 ### EXAMPLE 1
 ```powershell
-Get-EVXDiagnostic -Path 'C:\Path'
+Get-EVXDiagnostic -Code 0x80070005 -Kind HResult
 ```
 
 
 ### EXAMPLE 2
 ```powershell
-Get-EVXDiagnostic -Code 'Value'
+Get-EVXDiagnostic -Path .\IntuneManagementExtension.log
 ```
 
 

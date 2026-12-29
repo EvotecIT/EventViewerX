@@ -169,13 +169,13 @@ Offline EVTX files whose native archive metadata should be read.
 ```yaml
 Type: String[]
 Parameter Sets: Path
-Aliases: FilePath
+Aliases: FilePath, PSPath
 Possible values:
 
 Required: True
 Position: 0
 Default value: None
-Accept pipeline input: False
+Accept pipeline input: True (ByPropertyName)
 Accept wildcard characters: False
 ```
 

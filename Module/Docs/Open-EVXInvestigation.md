@@ -21,9 +21,10 @@ Opens an investigation after verifying every retained input and output artifact.
 
 ### EXAMPLE 1
 ```powershell
-Open-EVXInvestigation -Path 'C:\Path'
+Open-EVXInvestigation -Path .\Case-001
 ```
 
+Fails when a file of the investigation is missing or was changed.
 
 ## PARAMETERS
 

@@ -34,13 +34,7 @@ No Windows SDK, Visual Studio, native compiler, generated source, or external bu
 
 ### EXAMPLE 1
 ```powershell
-New-EVXProviderPackage -Definition 'Value' -OutputPath 'C:\Path'
-```
-
-
-### EXAMPLE 2
-```powershell
-New-EVXProviderPackage -DefinitionPath 'C:\Path' -OutputPath 'C:\Path'
+New-EVXProviderPackage -DefinitionPath .\CustomProvider.definition.json -OutputPath .\Contoso.evxprovider
 ```
 
 

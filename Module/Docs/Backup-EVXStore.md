@@ -13,7 +13,7 @@ Uses SQLite snapshot semantics, validates the generated database, and returns it
 ## SYNTAX
 ### __AllParameterSets
 ```powershell
-Backup-EVXStore [-Path] <string> [-Destination] <string> [-Force] [<CommonParameters>]
+Backup-EVXStore [-Path] <string> [-Destination] <string> [-Force] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION

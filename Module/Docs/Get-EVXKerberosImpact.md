@@ -18,7 +18,7 @@ Get-EVXKerberosImpact [-FromStore] <string> [-StartTime <DateTime>] [-EndTime <D
 
 ### Report
 ```powershell
-Get-EVXKerberosImpact -Report <EventReport> [-MaximumGroups <int>] [-MaximumEvidencePerGroup <int>] [<CommonParameters>]
+Get-EVXKerberosImpact -Report <Object> [-MaximumGroups <int>] [-MaximumEvidencePerGroup <int>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -117,12 +117,12 @@ Accept wildcard characters: False
 ```
 
 ### -Report
-Existing report of typed KDCsvc events.
+Events from Get-EVXEvent -Type KerberosKdcRc4Audit, or a report that contains them.
 
 ```yaml
-Type: EventReport
+Type: Object
 Parameter Sets: Report
-Aliases: None
+Aliases: InputObject
 Possible values:
 
 Required: True

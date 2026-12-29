@@ -53,6 +53,28 @@
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>WhatIf</maml:name>
+          <maml:description>
+            <maml:para>Shows what would happen if the command runs.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Confirm</maml:name>
+          <maml:description>
+            <maml:para>Prompts for confirmation before running the command.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
       </command:syntaxItem>
     </command:syntax>
     <command:parameters>
@@ -130,7 +152,7 @@
       <command:noun>EVXLog</command:noun>
       <maml:description>
         <maml:para>Clears Windows Event Log channels through the native engine.</maml:para>
-        <maml:para>Supports local or remote channels, explicit credentials, and an optional native EVTX backup. Failures are terminating and retain their Windows error code.</maml:para>
+        <maml:para>Supports local or remote channels, explicit credentials, and an optional native EVTX backup. A target that fails is reported as an error, and the others are still cleared.</maml:para>
       </maml:description>
     </command:details>
     <maml:description>
@@ -161,7 +183,7 @@
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>BackupPath</maml:name>
           <maml:description>
-            <maml:para>Optional backup EVTX path. This requires exactly one LogName.</maml:para>
+            <maml:para>Optional backup EVTX path. This requires exactly one LogName. For another computer it is a path on that computer.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -182,7 +204,7 @@
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByPropertyName)" position="0" aliases="none">
+        <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByValue, ByPropertyName)" position="0" aliases="none">
           <maml:name>LogName</maml:name>
           <maml:description>
             <maml:para>Channel names to clear.</maml:para>
@@ -194,10 +216,10 @@
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,ServerName">
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="True (ByPropertyName)" position="named" aliases="ComputerName,ServerName">
           <maml:name>MachineName</maml:name>
           <maml:description>
-            <maml:para>Remote computer. Omit for local.</maml:para>
+            <maml:para>Target computers. Omit for the local computer. Logs from Get-EVXLog bring their computer with them.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
           <dev:type>
@@ -264,7 +286,7 @@
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>BackupPath</maml:name>
         <maml:description>
-          <maml:para>Optional backup EVTX path. This requires exactly one LogName.</maml:para>
+          <maml:para>Optional backup EVTX path. This requires exactly one LogName. For another computer it is a path on that computer.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
         <dev:type>
@@ -285,7 +307,7 @@
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByPropertyName)" position="0" aliases="none">
+      <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByValue, ByPropertyName)" position="0" aliases="none">
         <maml:name>LogName</maml:name>
         <maml:description>
           <maml:para>Channel names to clear.</maml:para>
@@ -297,10 +319,10 @@
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,ServerName">
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="True (ByPropertyName)" position="named" aliases="ComputerName,ServerName">
         <maml:name>MachineName</maml:name>
         <maml:description>
-          <maml:para>Remote computer. Omit for local.</maml:para>
+          <maml:para>Target computers. Omit for the local computer. Logs from Get-EVXLog bring their computer with them.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
         <dev:type>
@@ -394,11 +416,11 @@
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
           <maml:name>InputObject</maml:name>
           <maml:description>
-            <maml:para>Canonical historical observation to compare.</maml:para>
+            <maml:para>Event from Get-EVXEvent, or observation, to compare both versions with.</maml:para>
           </maml:description>
-          <command:parameterValue required="false" variableLength="false">EventObservation</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Object</command:parameterValue>
           <dev:type>
-            <maml:name>EventObservation</maml:name>
+            <maml:name>Object</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -481,11 +503,11 @@
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
         <maml:name>InputObject</maml:name>
         <maml:description>
-          <maml:para>Canonical historical observation to compare.</maml:para>
+          <maml:para>Event from Get-EVXEvent, or observation, to compare both versions with.</maml:para>
         </maml:description>
-        <command:parameterValue required="false" variableLength="false">EventObservation</command:parameterValue>
+        <command:parameterValue required="false" variableLength="false">Object</command:parameterValue>
         <dev:type>
-          <maml:name>EventObservation</maml:name>
+          <maml:name>Object</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -565,10 +587,10 @@
     </maml:alertSet>
     <command:examples>
       <command:example>
-        <maml:title>EXAMPLE 1</maml:title>
-        <dev:code>Compare-EVXDetectionPack -Previous 'Value' -Current 'Value'</dev:code>
+        <maml:title>See which findings a changed pack adds or removes</maml:title>
+        <dev:code>Get-EVXEvent -Path .\Security.evtx -ReadMode StructuredDataAndMessage | Compare-EVXDetectionPack -Previous $oldPack -Current $newPack -Historical</dev:code>
         <dev:remarks>
-          <maml:para></maml:para>
+          <maml:para>Runs both packs on the same events.</maml:para>
         </dev:remarks>
       </command:example>
     </command:examples>
@@ -680,7 +702,8 @@ Keep that directory alongside the exported EVTX when copying it.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Format</maml:name>
           <maml:description>
-            <maml:para>Direct streaming format written by the native engine.</maml:para>
+            <maml:para>Direct streaming format written by the native engine. Without it, the extension of OutputPath decides: .csv, .xml and&#xD;
+.evtx give these formats, and everything else gives JSON Lines.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">EventExportFormat</command:parameterValue>
           <command:parameterValueGroup>
@@ -763,7 +786,7 @@ Keep that directory alongside the exported EVTX when copying it.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="0" aliases="LiteralPath">
+        <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByPropertyName)" position="0" aliases="LiteralPath,PSPath">
           <maml:name>Path</maml:name>
           <maml:description>
             <maml:para>Path to an offline log accepted by the Windows Event Log API. EVTX is the validated format.</maml:para>
@@ -1036,7 +1059,8 @@ Keep that directory alongside the exported EVTX when copying it.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Format</maml:name>
           <maml:description>
-            <maml:para>Direct streaming format written by the native engine.</maml:para>
+            <maml:para>Direct streaming format written by the native engine. Without it, the extension of OutputPath decides: .csv, .xml and&#xD;
+.evtx give these formats, and everything else gives JSON Lines.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">EventExportFormat</command:parameterValue>
           <command:parameterValueGroup>
@@ -1164,7 +1188,7 @@ XML always streams the raw native event XML and ignores this value.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="SessionTimeoutMs">
           <maml:name>RemoteConnectionTimeoutMilliseconds</maml:name>
           <maml:description>
             <maml:para>Maximum time for remote RPC probing, worker admission, and session establishment.</maml:para>
@@ -1416,7 +1440,8 @@ Keep that directory alongside the exported EVTX when copying it.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Format</maml:name>
           <maml:description>
-            <maml:para>Direct streaming format written by the native engine.</maml:para>
+            <maml:para>Direct streaming format written by the native engine. Without it, the extension of OutputPath decides: .csv, .xml and&#xD;
+.evtx give these formats, and everything else gives JSON Lines.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">EventExportFormat</command:parameterValue>
           <command:parameterValueGroup>
@@ -1511,7 +1536,7 @@ Keep that directory alongside the exported EVTX when copying it.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="0" aliases="none">
+        <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="0" aliases="Source,Provider">
           <maml:name>ProviderName</maml:name>
           <maml:description>
             <maml:para>Registered provider names or wildcard patterns.</maml:para>
@@ -1544,7 +1569,7 @@ XML always streams the raw native event XML and ignores this value.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="SessionTimeoutMs">
           <maml:name>RemoteConnectionTimeoutMilliseconds</maml:name>
           <maml:description>
             <maml:para>Maximum time for remote RPC probing, worker admission, and session establishment.</maml:para>
@@ -1772,7 +1797,8 @@ Keep that directory alongside the exported EVTX when copying it.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Format</maml:name>
           <maml:description>
-            <maml:para>Direct streaming format written by the native engine.</maml:para>
+            <maml:para>Direct streaming format written by the native engine. Without it, the extension of OutputPath decides: .csv, .xml and&#xD;
+.evtx give these formats, and everything else gives JSON Lines.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">EventExportFormat</command:parameterValue>
           <command:parameterValueGroup>
@@ -1868,7 +1894,7 @@ XML always streams the raw native event XML and ignores this value.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="SessionTimeoutMs">
           <maml:name>RemoteConnectionTimeoutMilliseconds</maml:name>
           <maml:description>
             <maml:para>Maximum time for remote RPC probing, worker admission, and session establishment.</maml:para>
@@ -2100,7 +2126,8 @@ Keep that directory alongside the exported EVTX when copying it.</maml:para>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Format</maml:name>
         <maml:description>
-          <maml:para>Direct streaming format written by the native engine.</maml:para>
+          <maml:para>Direct streaming format written by the native engine. Without it, the extension of OutputPath decides: .csv, .xml and&#xD;
+.evtx give these formats, and everything else gives JSON Lines.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">EventExportFormat</command:parameterValue>
         <command:parameterValueGroup>
@@ -2207,7 +2234,7 @@ Keep that directory alongside the exported EVTX when copying it.</maml:para>
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="0" aliases="LiteralPath">
+      <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByPropertyName)" position="0" aliases="LiteralPath,PSPath">
         <maml:name>Path</maml:name>
         <maml:description>
           <maml:para>Path to an offline log accepted by the Windows Event Log API. EVTX is the validated format.</maml:para>
@@ -2219,7 +2246,7 @@ Keep that directory alongside the exported EVTX when copying it.</maml:para>
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="0" aliases="none">
+      <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="0" aliases="Source,Provider">
         <maml:name>ProviderName</maml:name>
         <maml:description>
           <maml:para>Registered provider names or wildcard patterns.</maml:para>
@@ -2252,7 +2279,7 @@ XML always streams the raw native event XML and ignores this value.</maml:para>
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="SessionTimeoutMs">
         <maml:name>RemoteConnectionTimeoutMilliseconds</maml:name>
         <maml:description>
           <maml:para>Maximum time for remote RPC probing, worker admission, and session establishment.</maml:para>
@@ -2739,17 +2766,10 @@ already provides integrity validation.</maml:para>
     </maml:alertSet>
     <command:examples>
       <command:example>
-        <maml:title>EXAMPLE 1</maml:title>
-        <dev:code>Export-EVXInvestigation -Path 'C:\Path' -InputObject 'Value' -Manifest 'Value' -Plan 'Value'</dev:code>
+        <maml:title>Keep the events of an incident together with the rules that were used</maml:title>
+        <dev:code>Get-EVXEvent -Path .\Security.evtx -Oldest -ReadMode StructuredDataAndMessage | Export-EVXInvestigation -Path .\Case-001 -Manifest $manifest -Plan $plan -InputPath .\Security.evtx</dev:code>
         <dev:remarks>
-          <maml:para></maml:para>
-        </dev:remarks>
-      </command:example>
-      <command:example>
-        <maml:title>EXAMPLE 2</maml:title>
-        <dev:code>Export-EVXInvestigation -Path 'C:\Path' -EndpointCapture 'Value'</dev:code>
-        <dev:remarks>
-          <maml:para></maml:para>
+          <maml:para>The manifest names the time range and the query. The guide "Investigations" shows how to create it and the plan.</maml:para>
         </dev:remarks>
       </command:example>
     </command:examples>
@@ -3416,15 +3436,15 @@ already provides integrity validation.</maml:para>
     </maml:alertSet>
     <command:examples>
       <command:example>
-        <maml:title>EXAMPLE 1</maml:title>
-        <dev:code>Get-EVXDiagnostic -Path 'C:\Path'</dev:code>
+        <maml:title>Explain an error code</maml:title>
+        <dev:code>Get-EVXDiagnostic -Code 0x80070005 -Kind HResult</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
         </dev:remarks>
       </command:example>
       <command:example>
-        <maml:title>EXAMPLE 2</maml:title>
-        <dev:code>Get-EVXDiagnostic -Code 'Value'</dev:code>
+        <maml:title>Read a Configuration Manager or Intune log</maml:title>
+        <dev:code>Get-EVXDiagnostic -Path .\IntuneManagementExtension.log</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
         </dev:remarks>
@@ -8964,14 +8984,14 @@ Settings.QuerySessionTimeoutMs for reading.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="InputObject">
           <maml:name>Report</maml:name>
           <maml:description>
-            <maml:para>Existing report of typed KDCsvc events.</maml:para>
+            <maml:para>Events from Get-EVXEvent -Type KerberosKdcRc4Audit, or a report that contains them.</maml:para>
           </maml:description>
-          <command:parameterValue required="true" variableLength="false">EventReport</command:parameterValue>
+          <command:parameterValue required="true" variableLength="false">Object</command:parameterValue>
           <dev:type>
-            <maml:name>EventReport</maml:name>
+            <maml:name>Object</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -9039,14 +9059,14 @@ Settings.QuerySessionTimeoutMs for reading.</maml:para>
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="InputObject">
         <maml:name>Report</maml:name>
         <maml:description>
-          <maml:para>Existing report of typed KDCsvc events.</maml:para>
+          <maml:para>Events from Get-EVXEvent -Type KerberosKdcRc4Audit, or a report that contains them.</maml:para>
         </maml:description>
-        <command:parameterValue required="true" variableLength="false">EventReport</command:parameterValue>
+        <command:parameterValue required="true" variableLength="false">Object</command:parameterValue>
         <dev:type>
-          <maml:name>EventReport</maml:name>
+          <maml:name>Object</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -9216,7 +9236,7 @@ Settings.QuerySessionTimeoutMs for reading.</maml:para>
       </command:syntaxItem>
       <command:syntaxItem parameterSetName="Path">
         <maml:name>Get-EVXLog</maml:name>
-        <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="0" aliases="FilePath">
+        <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByPropertyName)" position="0" aliases="FilePath,PSPath">
           <maml:name>Path</maml:name>
           <maml:description>
             <maml:para>Offline EVTX files whose native archive metadata should be read.</maml:para>
@@ -9321,7 +9341,7 @@ Settings.QuerySessionTimeoutMs for reading.</maml:para>
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="0" aliases="FilePath">
+      <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByPropertyName)" position="0" aliases="FilePath,PSPath">
         <maml:name>Path</maml:name>
         <maml:description>
           <maml:para>Offline EVTX files whose native archive metadata should be read.</maml:para>
@@ -10793,7 +10813,7 @@ A file with other content is never replaced: the command reports an error for th
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="DateTo">
           <maml:name>EndTime</maml:name>
           <maml:description>
             <maml:para>Inclusive upper event-time boundary.</maml:para>
@@ -10805,7 +10825,7 @@ A file with other content is never replaced: the command reports an error for th
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="Id">
           <maml:name>EventId</maml:name>
           <maml:description>
             <maml:para>Exact event identifiers.</maml:para>
@@ -10813,6 +10833,18 @@ A file with other content is never replaced: the command reports an error for th
           <command:parameterValue required="false" variableLength="false">Int32[]</command:parameterValue>
           <dev:type>
             <maml:name>Int32[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="RecordId">
+          <maml:name>EventRecordId</maml:name>
+          <maml:description>
+            <maml:para>Record identifiers on the source computer.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int64[]</command:parameterValue>
+          <dev:type>
+            <maml:name>Int64[]</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -10829,7 +10861,7 @@ A file with other content is never replaced: the command reports an error for th
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="MaxEventsScanned">
           <maml:name>MaxCandidates</maml:name>
           <maml:description>
             <maml:para>Maximum candidate rows evaluated when managed filtering is needed.</maml:para>
@@ -10865,7 +10897,7 @@ A file with other content is never replaced: the command reports an error for th
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="FromStore">
           <maml:name>Path</maml:name>
           <maml:description>
             <maml:para>EventStore SQLite database path.</maml:para>
@@ -10877,7 +10909,31 @@ A file with other content is never replaced: the command reports an error for th
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="Source,Provider">
+          <maml:name>ProviderName</maml:name>
+          <maml:description>
+            <maml:para>Provider names.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
+          <dev:type>
+            <maml:name>String[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>SourceComputer</maml:name>
+          <maml:description>
+            <maml:para>Computers that wrote the events.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
+          <dev:type>
+            <maml:name>String[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="DateFrom">
           <maml:name>StartTime</maml:name>
           <maml:description>
             <maml:para>Inclusive lower event-time boundary.</maml:para>
@@ -10885,6 +10941,50 @@ A file with other content is never replaced: the command reports an error for th
           <command:parameterValue required="false" variableLength="false">DateTime</command:parameterValue>
           <dev:type>
             <maml:name>DateTime</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>TimePeriod</maml:name>
+          <maml:description>
+            <maml:para>Named relative time range, such as Last24Hours.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">TimePeriod</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">PastHour</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CurrentHour</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">PastDay</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CurrentDay</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">PastMonth</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CurrentMonth</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">PastQuarter</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CurrentQuarter</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last3Days</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last7Days</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last14Days</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last1Hour</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last2Hours</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last3Hours</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last6Hours</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last12Hours</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last16Hours</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last24Hours</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Today</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Yesterday</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Everything</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">TillLastMonday</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">TillLastTuesday</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">TillLastWednesday</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">TillLastThursday</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">TillLastFriday</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">TillLastSaturday</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">TillLastSunday</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last15Minutes</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last30Minutes</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>TimePeriod</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -11023,11 +11123,11 @@ A file with other content is never replaced: the command reports an error for th
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Where</maml:name>
           <maml:description>
-            <maml:para>Exact typed or provider payload predicate.</maml:para>
+            <maml:para>Filter on the fields of the events: a simple script block, an EventPredicate, or JSON.</maml:para>
           </maml:description>
-          <command:parameterValue required="false" variableLength="false">EventPredicate</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Object</command:parameterValue>
           <dev:type>
-            <maml:name>EventPredicate</maml:name>
+            <maml:name>Object</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -11047,7 +11147,7 @@ A file with other content is never replaced: the command reports an error for th
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="DateTo">
         <maml:name>EndTime</maml:name>
         <maml:description>
           <maml:para>Inclusive upper event-time boundary.</maml:para>
@@ -11059,7 +11159,7 @@ A file with other content is never replaced: the command reports an error for th
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="Id">
         <maml:name>EventId</maml:name>
         <maml:description>
           <maml:para>Exact event identifiers.</maml:para>
@@ -11067,6 +11167,18 @@ A file with other content is never replaced: the command reports an error for th
         <command:parameterValue required="false" variableLength="false">Int32[]</command:parameterValue>
         <dev:type>
           <maml:name>Int32[]</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="RecordId">
+        <maml:name>EventRecordId</maml:name>
+        <maml:description>
+          <maml:para>Record identifiers on the source computer.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">Int64[]</command:parameterValue>
+        <dev:type>
+          <maml:name>Int64[]</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -11083,7 +11195,7 @@ A file with other content is never replaced: the command reports an error for th
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="MaxEventsScanned">
         <maml:name>MaxCandidates</maml:name>
         <maml:description>
           <maml:para>Maximum candidate rows evaluated when managed filtering is needed.</maml:para>
@@ -11119,7 +11231,7 @@ A file with other content is never replaced: the command reports an error for th
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="FromStore">
         <maml:name>Path</maml:name>
         <maml:description>
           <maml:para>EventStore SQLite database path.</maml:para>
@@ -11131,7 +11243,31 @@ A file with other content is never replaced: the command reports an error for th
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="Source,Provider">
+        <maml:name>ProviderName</maml:name>
+        <maml:description>
+          <maml:para>Provider names.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
+        <dev:type>
+          <maml:name>String[]</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>SourceComputer</maml:name>
+        <maml:description>
+          <maml:para>Computers that wrote the events.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
+        <dev:type>
+          <maml:name>String[]</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="DateFrom">
         <maml:name>StartTime</maml:name>
         <maml:description>
           <maml:para>Inclusive lower event-time boundary.</maml:para>
@@ -11139,6 +11275,50 @@ A file with other content is never replaced: the command reports an error for th
         <command:parameterValue required="false" variableLength="false">DateTime</command:parameterValue>
         <dev:type>
           <maml:name>DateTime</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>TimePeriod</maml:name>
+        <maml:description>
+          <maml:para>Named relative time range, such as Last24Hours.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">TimePeriod</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">PastHour</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">CurrentHour</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">PastDay</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">CurrentDay</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">PastMonth</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">CurrentMonth</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">PastQuarter</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">CurrentQuarter</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Last3Days</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Last7Days</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Last14Days</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Last1Hour</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Last2Hours</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Last3Hours</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Last6Hours</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Last12Hours</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Last16Hours</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Last24Hours</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Today</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Yesterday</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Everything</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">TillLastMonday</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">TillLastTuesday</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">TillLastWednesday</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">TillLastThursday</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">TillLastFriday</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">TillLastSaturday</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">TillLastSunday</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Last15Minutes</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Last30Minutes</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>TimePeriod</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -11277,11 +11457,11 @@ A file with other content is never replaced: the command reports an error for th
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Where</maml:name>
         <maml:description>
-          <maml:para>Exact typed or provider payload predicate.</maml:para>
+          <maml:para>Filter on the fields of the events: a simple script block, an EventPredicate, or JSON.</maml:para>
         </maml:description>
-        <command:parameterValue required="false" variableLength="false">EventPredicate</command:parameterValue>
+        <command:parameterValue required="false" variableLength="false">Object</command:parameterValue>
         <dev:type>
-          <maml:name>EventPredicate</maml:name>
+          <maml:name>Object</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -12151,8 +12331,15 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
     </maml:alertSet>
     <command:examples>
       <command:example>
-        <maml:title>EXAMPLE 1</maml:title>
-        <dev:code>Install-EVXProviderPackage -Path 'C:\Path'</dev:code>
+        <maml:title>See what a package would install</maml:title>
+        <dev:code>Install-EVXProviderPackage -Path .\Contoso.evxprovider -WhatIf</dev:code>
+        <dev:remarks>
+          <maml:para>Shows the provider, its version and who signed the package.</maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>Install a package that a known certificate signed</maml:title>
+        <dev:code>Install-EVXProviderPackage -Path .\Contoso.evxprovider -TrustMode RequireTrustedSignature -TrustedSignerThumbprint $thumbprint</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
         </dev:remarks>
@@ -12230,7 +12417,7 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>EndTime</maml:name>
           <maml:description>
-            <maml:para>UTC or local upper boundary for historical findings.</maml:para>
+            <maml:para>UTC or local upper boundary for the events.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">DateTime</command:parameterValue>
           <dev:type>
@@ -12423,7 +12610,7 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>StartTime</maml:name>
           <maml:description>
-            <maml:para>UTC or local lower boundary for historical findings. Stateful rules replay earlier retained history automatically.</maml:para>
+            <maml:para>UTC or local lower boundary for findings. Rules that count or connect events still use the earlier ones.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">DateTime</command:parameterValue>
           <dev:type>
@@ -12522,7 +12709,7 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>EndTime</maml:name>
         <maml:description>
-          <maml:para>UTC or local upper boundary for historical findings.</maml:para>
+          <maml:para>UTC or local upper boundary for the events.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">DateTime</command:parameterValue>
         <dev:type>
@@ -12715,7 +12902,7 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>StartTime</maml:name>
         <maml:description>
-          <maml:para>UTC or local lower boundary for historical findings. Stateful rules replay earlier retained history automatically.</maml:para>
+          <maml:para>UTC or local lower boundary for findings. Rules that count or connect events still use the earlier ones.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">DateTime</command:parameterValue>
         <dev:type>
@@ -12805,14 +12992,14 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
       </command:example>
       <command:example>
         <maml:title>Evaluate restart-safe historical correlation</maml:title>
-        <dev:code>Invoke-EVXDetection -FromStore C:\Data\events.db -StartTime (Get-Date).AddHours(-1) -Coverage $coverage</dev:code>
+        <dev:code>Invoke-EVXDetection -FromStore C:\Data\events.db -StartTime (Get-Date).AddHours(-1)</dev:code>
         <dev:remarks>
           <maml:para>Replays the selected retained history from its beginning for stateful rules, preserving evidence consumed by earlier findings. Emits matched findings ending in the requested window and retains incomplete diagnostics. Candidate and observation bounds apply to the whole replay.</maml:para>
         </dev:remarks>
       </command:example>
       <command:example>
         <maml:title>Apply environment tuning</maml:title>
-        <dev:code>$tuning = [EventViewerX.EventDetectionTuning]::new(); $tuning.DisabledRuleIds = 'EVX-AUTH-0003'; Get-EVXEvent -Type ActiveDirectoryAuthentication -Oldest | Invoke-EVXDetection -Tuning $tuning</dev:code>
+        <dev:code>$tuning = [EventViewerX.EventDetectionTuningBuilder]::new().Disable('EVX-AUTH-0003').Build(); Get-EVXEvent -Type ActiveDirectoryAuthentication -Oldest | Invoke-EVXDetection -Tuning $tuning</dev:code>
         <dev:remarks>
           <maml:para>Disables a rule without changing the versioned pack content.</maml:para>
         </dev:remarks>
@@ -13019,17 +13206,10 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
     </maml:alertSet>
     <command:examples>
       <command:example>
-        <maml:title>EXAMPLE 1</maml:title>
-        <dev:code>Invoke-EVXInvestigation -Session 'Value'</dev:code>
+        <maml:title>Run a saved investigation again</maml:title>
+        <dev:code>Open-EVXInvestigation -Path .\Case-001 | Invoke-EVXInvestigation</dev:code>
         <dev:remarks>
-          <maml:para></maml:para>
-        </dev:remarks>
-      </command:example>
-      <command:example>
-        <maml:title>EXAMPLE 2</maml:title>
-        <dev:code>Invoke-EVXInvestigation -Session 'Value' -Endpoint</dev:code>
-        <dev:remarks>
-          <maml:para></maml:para>
+          <maml:para>Uses the saved events and rules, so the result does not depend on this computer.</maml:para>
         </dev:remarks>
       </command:example>
     </command:examples>
@@ -13055,7 +13235,7 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>EventRetention</maml:name>
           <maml:description>
-            <maml:para>Maximum source-event age.</maml:para>
+            <maml:para>Maximum age of events. A number means days. A shorter time can be given as hh:mm:ss.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">TimeSpan</command:parameterValue>
           <dev:type>
@@ -13067,7 +13247,7 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>FindingRetention</maml:name>
           <maml:description>
-            <maml:para>Maximum durable-finding age.</maml:para>
+            <maml:para>Maximum age of findings. A number means days. A shorter time can be given as hh:mm:ss.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">TimeSpan</command:parameterValue>
           <dev:type>
@@ -13128,7 +13308,7 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>EventRetention</maml:name>
         <maml:description>
-          <maml:para>Maximum source-event age.</maml:para>
+          <maml:para>Maximum age of events. A number means days. A shorter time can be given as hh:mm:ss.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">TimeSpan</command:parameterValue>
         <dev:type>
@@ -13140,7 +13320,7 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>FindingRetention</maml:name>
         <maml:description>
-          <maml:para>Maximum durable-finding age.</maml:para>
+          <maml:para>Maximum age of findings. A number means days. A shorter time can be given as hh:mm:ss.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">TimeSpan</command:parameterValue>
         <dev:type>
@@ -13196,7 +13376,7 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
     <command:examples>
       <command:example>
         <maml:title>Retain 30 days of events and 90 days of findings</maml:title>
-        <dev:code>Invoke-EVXStoreRetention -Path C:\Data\events.db -EventRetention 30.00:00:00 -FindingRetention 90.00:00:00 -Vacuum</dev:code>
+        <dev:code>Invoke-EVXStoreRetention -Path C:\Data\events.db -EventRetention 30 -FindingRetention 90 -Vacuum</dev:code>
         <dev:remarks>
           <maml:para>Returns deleted row counts and database sizes before and after maintenance.</maml:para>
         </dev:remarks>
@@ -18186,15 +18366,15 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,ServerName">
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,ServerName">
           <maml:name>MachineName</maml:name>
           <maml:description>
-            <maml:para>Target machine on which to create the log. You need access to its registry and to its Event Log service, even for&#xD;
+            <maml:para>Target computers. Omit for the local computer. You need access to the registry and the Event Log service of each one, even for&#xD;
 an existing log.</maml:para>
           </maml:description>
-          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
           <dev:type>
-            <maml:name>String</maml:name>
+            <maml:name>String[]</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -18291,15 +18471,15 @@ overwrite older events.</maml:para>
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,ServerName">
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,ServerName">
         <maml:name>MachineName</maml:name>
         <maml:description>
-          <maml:para>Target machine on which to create the log. You need access to its registry and to its Event Log service, even for&#xD;
+          <maml:para>Target computers. Omit for the local computer. You need access to the registry and the Event Log service of each one, even for&#xD;
 an existing log.</maml:para>
         </maml:description>
-        <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+        <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
         <dev:type>
-          <maml:name>String</maml:name>
+          <maml:name>String[]</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -18723,15 +18903,8 @@ overwrite older events.</maml:para>
     </maml:alertSet>
     <command:examples>
       <command:example>
-        <maml:title>EXAMPLE 1</maml:title>
-        <dev:code>New-EVXProviderPackage -Definition 'Value' -OutputPath 'C:\Path'</dev:code>
-        <dev:remarks>
-          <maml:para></maml:para>
-        </dev:remarks>
-      </command:example>
-      <command:example>
-        <maml:title>EXAMPLE 2</maml:title>
-        <dev:code>New-EVXProviderPackage -DefinitionPath 'C:\Path' -OutputPath 'C:\Path'</dev:code>
+        <maml:title>Build a provider package from a JSON definition</maml:title>
+        <dev:code>New-EVXProviderPackage -DefinitionPath .\CustomProvider.definition.json -OutputPath .\Contoso.evxprovider</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
         </dev:remarks>
@@ -18792,14 +18965,14 @@ overwrite older events.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,ServerName">
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,ServerName">
           <maml:name>MachineName</maml:name>
           <maml:description>
-            <maml:para>Optional remote target.</maml:para>
+            <maml:para>Target computers. Omit for the local computer.</maml:para>
           </maml:description>
-          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
           <dev:type>
-            <maml:name>String</maml:name>
+            <maml:name>String[]</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -18828,14 +19001,14 @@ overwrite older events.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="Source,Provider,ProviderName">
+        <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="0" aliases="Source,Provider,ProviderName">
           <maml:name>SourceName</maml:name>
           <maml:description>
-            <maml:para>Source name to register.</maml:para>
+            <maml:para>Names of the sources to register.</maml:para>
           </maml:description>
-          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <command:parameterValue required="true" variableLength="false">String[]</command:parameterValue>
           <dev:type>
-            <maml:name>String</maml:name>
+            <maml:name>String[]</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -18901,14 +19074,14 @@ overwrite older events.</maml:para>
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,ServerName">
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,ServerName">
         <maml:name>MachineName</maml:name>
         <maml:description>
-          <maml:para>Optional remote target.</maml:para>
+          <maml:para>Target computers. Omit for the local computer.</maml:para>
         </maml:description>
-        <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+        <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
         <dev:type>
-          <maml:name>String</maml:name>
+          <maml:name>String[]</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -18937,14 +19110,14 @@ overwrite older events.</maml:para>
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="Source,Provider,ProviderName">
+      <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="0" aliases="Source,Provider,ProviderName">
         <maml:name>SourceName</maml:name>
         <maml:description>
-          <maml:para>Source name to register.</maml:para>
+          <maml:para>Names of the sources to register.</maml:para>
         </maml:description>
-        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        <command:parameterValue required="true" variableLength="false">String[]</command:parameterValue>
         <dev:type>
-          <maml:name>String</maml:name>
+          <maml:name>String[]</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -19044,10 +19217,10 @@ overwrite older events.</maml:para>
     </maml:alertSet>
     <command:examples>
       <command:example>
-        <maml:title>EXAMPLE 1</maml:title>
-        <dev:code>Open-EVXInvestigation -Path 'C:\Path'</dev:code>
+        <maml:title>Check that a saved investigation is unchanged</maml:title>
+        <dev:code>Open-EVXInvestigation -Path .\Case-001</dev:code>
         <dev:remarks>
-          <maml:para></maml:para>
+          <maml:para>Fails when a file of the investigation is missing or was changed.</maml:para>
         </dev:remarks>
       </command:example>
     </command:examples>
@@ -19060,7 +19233,7 @@ overwrite older events.</maml:para>
       <command:noun>EVXLog</command:noun>
       <maml:description>
         <maml:para>Removes an event log from the system.</maml:para>
-        <maml:para>Supports local or remote removal with ShouldProcess confirmation; useful for cleanup of custom logs.</maml:para>
+        <maml:para>Supports local or remote removal with ShouldProcess confirmation; useful for cleanup of custom logs. Logs that belong to Windows, such as Application, are refused.</maml:para>
       </maml:description>
     </command:details>
     <maml:description>
@@ -19070,26 +19243,26 @@ overwrite older events.</maml:para>
     <command:syntax>
       <command:syntaxItem parameterSetName="__AllParameterSets">
         <maml:name>Remove-EVXLog</maml:name>
-        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
+        <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByValue, ByPropertyName)" position="0" aliases="none">
           <maml:name>LogName</maml:name>
           <maml:description>
-            <maml:para>Name of the log to remove.</maml:para>
+            <maml:para>Names of the logs to remove.</maml:para>
           </maml:description>
-          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <command:parameterValue required="true" variableLength="false">String[]</command:parameterValue>
           <dev:type>
-            <maml:name>String</maml:name>
+            <maml:name>String[]</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,ServerName">
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="True (ByPropertyName)" position="named" aliases="ComputerName,ServerName">
           <maml:name>MachineName</maml:name>
           <maml:description>
-            <maml:para>Target machine from which to remove the log.</maml:para>
+            <maml:para>Target computers. Omit for the local computer.</maml:para>
           </maml:description>
-          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
           <dev:type>
-            <maml:name>String</maml:name>
+            <maml:name>String[]</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -19119,26 +19292,26 @@ overwrite older events.</maml:para>
       </command:syntaxItem>
     </command:syntax>
     <command:parameters>
-      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
+      <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByValue, ByPropertyName)" position="0" aliases="none">
         <maml:name>LogName</maml:name>
         <maml:description>
-          <maml:para>Name of the log to remove.</maml:para>
+          <maml:para>Names of the logs to remove.</maml:para>
         </maml:description>
-        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        <command:parameterValue required="true" variableLength="false">String[]</command:parameterValue>
         <dev:type>
-          <maml:name>String</maml:name>
+          <maml:name>String[]</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,ServerName">
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="True (ByPropertyName)" position="named" aliases="ComputerName,ServerName">
         <maml:name>MachineName</maml:name>
         <maml:description>
-          <maml:para>Target machine from which to remove the log.</maml:para>
+          <maml:para>Target computers. Omit for the local computer.</maml:para>
         </maml:description>
-        <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+        <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
         <dev:type>
-          <maml:name>String</maml:name>
+          <maml:name>String[]</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -19217,26 +19390,26 @@ overwrite older events.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,ServerName">
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="True (ByPropertyName)" position="named" aliases="ComputerName,ServerName">
           <maml:name>MachineName</maml:name>
           <maml:description>
-            <maml:para>Target computer where the source resides.</maml:para>
+            <maml:para>Target computers. Omit for the local computer.</maml:para>
           </maml:description>
-          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
           <dev:type>
-            <maml:name>String</maml:name>
+            <maml:name>String[]</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="Source,Provider">
+        <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByValue, ByPropertyName)" position="0" aliases="Source,Provider,ProviderName">
           <maml:name>SourceName</maml:name>
           <maml:description>
-            <maml:para>Name of the event source to remove.</maml:para>
+            <maml:para>Names of the event sources to remove.</maml:para>
           </maml:description>
-          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <command:parameterValue required="true" variableLength="false">String[]</command:parameterValue>
           <dev:type>
-            <maml:name>String</maml:name>
+            <maml:name>String[]</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -19278,26 +19451,26 @@ overwrite older events.</maml:para>
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,ServerName">
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="True (ByPropertyName)" position="named" aliases="ComputerName,ServerName">
         <maml:name>MachineName</maml:name>
         <maml:description>
-          <maml:para>Target computer where the source resides.</maml:para>
+          <maml:para>Target computers. Omit for the local computer.</maml:para>
         </maml:description>
-        <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+        <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
         <dev:type>
-          <maml:name>String</maml:name>
+          <maml:name>String[]</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="Source,Provider">
+      <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByValue, ByPropertyName)" position="0" aliases="Source,Provider,ProviderName">
         <maml:name>SourceName</maml:name>
         <maml:description>
-          <maml:para>Name of the event source to remove.</maml:para>
+          <maml:para>Names of the event sources to remove.</maml:para>
         </maml:description>
-        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        <command:parameterValue required="true" variableLength="false">String[]</command:parameterValue>
         <dev:type>
-          <maml:name>String</maml:name>
+          <maml:name>String[]</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -19506,7 +19679,7 @@ overwrite older events.</maml:para>
       <command:noun>EVXStore</command:noun>
       <maml:description>
         <maml:para>Restores an EventViewerX store from a validated backup.</maml:para>
-        <maml:para>Validates the backup before replacement, uses an atomic recovery file, and restores the original database automatically when post-replacement validation fails. Stop active readers and writers first.</maml:para>
+        <maml:para>Validates the backup before replacement, uses an atomic recovery file, and restores the original database automatically when post-replacement validation fails. A damaged store is renamed and kept. Stop active readers and writers first.</maml:para>
       </maml:description>
     </command:details>
     <maml:description>
@@ -20888,7 +21061,7 @@ overwrite older events.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByPropertyName)" position="0" aliases="none">
+        <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByValue, ByPropertyName)" position="0" aliases="none">
           <maml:name>LogName</maml:name>
           <maml:description>
             <maml:para>Channel names to update.</maml:para>
@@ -21056,7 +21229,7 @@ overwrite older events.</maml:para>
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByPropertyName)" position="0" aliases="none">
+      <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByValue, ByPropertyName)" position="0" aliases="none">
         <maml:name>LogName</maml:name>
         <maml:description>
           <maml:para>Channel names to update.</maml:para>
@@ -27237,17 +27410,10 @@ LogName and Path are not included because this watcher targets one LogName.</mam
     </maml:alertSet>
     <command:examples>
       <command:example>
-        <maml:title>EXAMPLE 1</maml:title>
-        <dev:code>Test-EVXProviderDefinition -Definition 'Value'</dev:code>
+        <maml:title>Check a definition before building it</maml:title>
+        <dev:code>(Test-EVXProviderDefinition -Path .\CustomProvider.definition.json).Issues</dev:code>
         <dev:remarks>
-          <maml:para></maml:para>
-        </dev:remarks>
-      </command:example>
-      <command:example>
-        <maml:title>EXAMPLE 2</maml:title>
-        <dev:code>Test-EVXProviderDefinition -Path 'C:\Path'</dev:code>
-        <dev:remarks>
-          <maml:para></maml:para>
+          <maml:para>Lists every error and warning with its place in the file.</maml:para>
         </dev:remarks>
       </command:example>
     </command:examples>
@@ -28517,8 +28683,8 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
     </maml:alertSet>
     <command:examples>
       <command:example>
-        <maml:title>EXAMPLE 1</maml:title>
-        <dev:code>Uninstall-EVXProviderPackage -ProviderName 'Name'</dev:code>
+        <maml:title>Remove a provider but keep its old events readable</maml:title>
+        <dev:code>Uninstall-EVXProviderPackage -ProviderName Contoso-Orders</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
         </dev:remarks>

@@ -8,7 +8,7 @@ schema: 2.0.0
 ## SYNOPSIS
 Clears Windows Event Log channels through the native engine.
 
-Supports local or remote channels, explicit credentials, and an optional native EVTX backup. Failures are terminating and retain their Windows error code.
+Supports local or remote channels, explicit credentials, and an optional native EVTX backup. A target that fails is reported as an error, and the others are still cleared.
 
 ## SYNTAX
 ### __AllParameterSets
@@ -49,7 +49,7 @@ Accept wildcard characters: False
 ```
 
 ### -BackupPath
-Optional backup EVTX path. This requires exactly one LogName.
+Optional backup EVTX path. This requires exactly one LogName. For another computer it is a path on that computer.
 
 ```yaml
 Type: String
@@ -92,12 +92,12 @@ Possible values:
 Required: True
 Position: 0
 Default value: None
-Accept pipeline input: True (ByPropertyName)
+Accept pipeline input: True (ByValue, ByPropertyName)
 Accept wildcard characters: False
 ```
 
 ### -MachineName
-Remote computer. Omit for local.
+Target computers. Omit for the local computer. Logs from Get-EVXLog bring their computer with them.
 
 ```yaml
 Type: String[]
@@ -108,7 +108,7 @@ Possible values:
 Required: False
 Position: named
 Default value: None
-Accept pipeline input: False
+Accept pipeline input: True (ByPropertyName)
 Accept wildcard characters: False
 ```
 

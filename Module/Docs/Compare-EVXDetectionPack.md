@@ -11,7 +11,7 @@ Compares detection pack content or previews changes against bounded historical o
 ## SYNTAX
 ### __AllParameterSets
 ```powershell
-Compare-EVXDetectionPack -Previous <EventDetectionPack> -Current <EventDetectionPack> [-Historical] [-InputObject <EventObservation>] [-MaximumObservations <int>] [-MaximumFindings <int>] [-Options <EventDetectionEngineOptions>] [<CommonParameters>]
+Compare-EVXDetectionPack -Previous <EventDetectionPack> -Current <EventDetectionPack> [-Historical] [-InputObject <Object>] [-MaximumObservations <int>] [-MaximumFindings <int>] [-Options <EventDetectionEngineOptions>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -21,9 +21,10 @@ Compares detection pack content or previews changes against bounded historical o
 
 ### EXAMPLE 1
 ```powershell
-Compare-EVXDetectionPack -Previous 'Value' -Current 'Value'
+Get-EVXEvent -Path .\Security.evtx -ReadMode StructuredDataAndMessage | Compare-EVXDetectionPack -Previous $oldPack -Current $newPack -Historical
 ```
 
+Runs both packs on the same events.
 
 ## PARAMETERS
 
@@ -60,10 +61,10 @@ Accept wildcard characters: False
 ```
 
 ### -InputObject
-Canonical historical observation to compare.
+Event from Get-EVXEvent, or observation, to compare both versions with.
 
 ```yaml
-Type: EventObservation
+Type: Object
 Parameter Sets: __AllParameterSets
 Aliases: None
 Possible values:
