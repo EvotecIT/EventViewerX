@@ -1280,7 +1280,9 @@ public sealed class TestEventProviderPackages {
     [InlineData("S-1-5-32-545", false)]
     [InlineData("S-1-5-32-544", true)]
     [InlineData("S-1-5-18", true)]
-    [InlineData("S-1-5-21-1111111111-2222222222-3333333333-512", true)]
+    // The domain administrators of some other domain, and its built-in administrator.
+    [InlineData("S-1-5-21-1111111111-2222222222-3333333333-512", false)]
+    [InlineData("S-1-5-21-1111111111-2222222222-3333333333-500", false)]
     public void RefusesAProviderRootBelowTheDirectoryOfAnotherUser(string owner, bool accepted) {
         string folder = Directory.CreateTempSubdirectory("evx-provider-parent-").FullName;
         try {
@@ -1297,6 +1299,28 @@ public sealed class TestEventProviderPackages {
         } finally {
             Directory.Delete(folder, recursive: true);
         }
+    }
+
+    [WindowsAdministratorTheory]
+    [InlineData(4)]
+    public async Task ProvidersCanBeInstalledAndRemovedAtTheSameTime(int count) {
+        await Task.WhenAll(Enumerable.Range(0, count).Select(_ => Task.Run(() => {
+            string name = "EVX" + Guid.NewGuid().ToString("N");
+            string package = Path.Combine(Path.GetTempPath(), name + ".evxprovider");
+            var recorded = new EventProviderEventDefinition { Name = "Recorded", Id = 1, Channel = "Operational" };
+            recorded.Messages["en-US"] = "Recorded";
+            try {
+                EventProviderPackageBuilder.Build(EventProviderDefinition.Create(name, Guid.NewGuid(), "1.0.0")
+                    .AddChannel(EventProviderChannelDefinition.Operational("Operational", name + "/Operational"))
+                    .AddEvent(recorded), package);
+                Assert.Equal(EventProviderPackageInstallStatus.Installed, EventProviderPackageManager.Install(package).Status);
+            } finally {
+                if (EventProviderPackageManager.GetInstalled().Any(item => item.ProviderName == name)) {
+                    EventProviderPackageManager.Uninstall(name, removeFiles: true);
+                }
+                File.Delete(package);
+            }
+        })));
     }
 
     [Fact]

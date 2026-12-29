@@ -14,6 +14,10 @@ public sealed class TestManagedEvtxProjection {
     // Only the XPath engine can answer these.
     [InlineData("*[boolean(EventData[Data[@Name='PARAM1']='windows modules INSTALLER'])]", 76)]
     [InlineData("*[boolean(System[TimeCreated[@SystemTime!='2000-01-01T00:00:00Z']])]", 184)]
+    // Windows has no functions for names, so these numbers are those of the file.
+    [InlineData("*[name()='Event']", 184)]
+    [InlineData("*[EventData/*[local-name()='Data' and @Name='PARAM1']='windows modules INSTALLER']", 76)]
+    [InlineData("*[EventData[Data[@Name='param1']=\"name()\"]]", 0)]
     public void AFilterIgnoresTheCaseOfLettersAsWindowsDoes(string xpath, int expected) {
         string path = Path.Combine(AppContext.BaseDirectory, "Fixtures", "NamedFilterExamples.evtx");
 

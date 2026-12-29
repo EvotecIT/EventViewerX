@@ -159,6 +159,19 @@ public sealed partial class TestEventStore {
         Assert.Equal(@"CONTOSO\alex", finding.Entities["ObjectAffected"]);
     }
 
+    [Fact]
+    public void AStoredServiceTicketNamesTheAccountLikeTheEvent() {
+        EventObject source = SecurityEvent(1, 4769, ("TargetUserName", "alex@CONTOSO.COM"), ("TargetDomainName", "CONTOSO.COM"));
+        object? live = EventObservation.Create(source).Fields["ObjectAffected"];
+        EventObject stored = SecurityEvent(1, 4769);
+
+        EventObservation restored = EventObservation.Restore(stored, "stored", nameof(EventType.KerberosServiceTicket), new Dictionary<string, object?> {
+            ["AccountName"] = "alex@CONTOSO.COM", ["AccountDomain"] = "CONTOSO.COM"
+        }, stored.TimeCreated.ToUniversalTime(), stored.TimeCreated.ToUniversalTime());
+
+        Assert.Equal(live, restored.Fields["ObjectAffected"]);
+    }
+
     private static async Task AssertStoredLikeLive(string name, string ruleId, object[] records) {
         string path = CreateStorePath();
         try {

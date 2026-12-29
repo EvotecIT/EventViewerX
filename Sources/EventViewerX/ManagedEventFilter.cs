@@ -142,9 +142,10 @@ internal sealed class ManagedEventFilter {
         foreach (string value in values) {
             if (!EventStructuredQueryFilterService.TryResolveUserId(
                     value,
-                    out string? sid)) {
+                    out string? sid,
+                    out string? problem)) {
                 throw new ArgumentException(
-                    $"User identifier '{value}' is not a valid SID or resolvable account name.",
+                    problem ?? $"User identifier '{value}' is not a valid SID or resolvable account name.",
                     nameof(values));
             }
             result.Add(sid!);

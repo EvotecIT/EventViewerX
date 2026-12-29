@@ -544,7 +544,7 @@
                 <PropertyName>GroupName</PropertyName>
               </TableColumnItem>
               <TableColumnItem>
-                <PropertyName>UserAffected</PropertyName>
+                <ScriptBlock>[PSEventViewer.ResultText]::Account($_.UserAffected)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>Who</PropertyName>
@@ -597,7 +597,7 @@
                 <PropertyName>GroupName</PropertyName>
               </TableColumnItem>
               <TableColumnItem>
-                <PropertyName>MemberName</PropertyName>
+                <ScriptBlock>[PSEventViewer.ResultText]::Account($_.MemberName)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>Who</PropertyName>
@@ -871,7 +871,7 @@
                 <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
-                <PropertyName>AccountName</PropertyName>
+                <ScriptBlock>[PSEventViewer.ResultText]::Account($_.AccountName)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>RemoteIp</PropertyName>
@@ -1151,7 +1151,7 @@
                 <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
-                <PropertyName>UserAffected</PropertyName>
+                <ScriptBlock>[PSEventViewer.ResultText]::Account($_.UserAffected)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>Who</PropertyName>
@@ -1201,7 +1201,7 @@
                 <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
-                <PropertyName>UserAffected</PropertyName>
+                <ScriptBlock>[PSEventViewer.ResultText]::Account($_.UserAffected)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>CallerComputerName</PropertyName>
@@ -1469,7 +1469,7 @@
                 <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
-                <PropertyName>UserAffected</PropertyName>
+                <ScriptBlock>[PSEventViewer.ResultText]::Account($_.UserAffected)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>Who</PropertyName>
@@ -1516,7 +1516,7 @@
                 <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
-                <PropertyName>UserAffected</PropertyName>
+                <ScriptBlock>[PSEventViewer.ResultText]::Account($_.UserAffected)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>Who</PropertyName>
@@ -1563,7 +1563,7 @@
                 <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
-                <PropertyName>UserAffected</PropertyName>
+                <ScriptBlock>[PSEventViewer.ResultText]::Account($_.UserAffected)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>Who</PropertyName>
@@ -2537,7 +2537,7 @@
                 <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
-                <PropertyName>AccountName</PropertyName>
+                <ScriptBlock>[PSEventViewer.ResultText]::Account($_.AccountName)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>ServiceName</PropertyName>
@@ -2655,7 +2655,7 @@
                 <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
-                <PropertyName>AccountName</PropertyName>
+                <ScriptBlock>[PSEventViewer.ResultText]::Account($_.AccountName)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>ServiceName</PropertyName>
@@ -2714,7 +2714,7 @@
                 <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
-                <PropertyName>AccountName</PropertyName>
+                <ScriptBlock>[PSEventViewer.ResultText]::Account($_.AccountName)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>IpAddress</PropertyName>
@@ -2770,7 +2770,7 @@
                 <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
-                <PropertyName>AccountName</PropertyName>
+                <ScriptBlock>[PSEventViewer.ResultText]::Account($_.AccountName)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>IpAddress</PropertyName>
@@ -2979,7 +2979,7 @@
                 <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
-                <PropertyName>AccountName</PropertyName>
+                <ScriptBlock>[PSEventViewer.ResultText]::Account($_.AccountName)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>CallingStationID</PropertyName>

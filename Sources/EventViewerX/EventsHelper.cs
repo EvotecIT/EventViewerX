@@ -99,28 +99,34 @@ internal static class EventsHelper {
         }
 
         // Fall back to name-based parsing (rare)
-        if (Enum.TryParse(trimmed, ignoreCase: true, out StatusCode parsed)) {
-            return WithoutObsoleteName(parsed);
+        if (TryReadObsoleteStatus(trimmed, ignoreCase: true, out StatusCode obsolete)) {
+            return obsolete;
         }
-
-        return null;
+        return Enum.TryParse(trimmed, ignoreCase: true, out StatusCode parsed) ? parsed : null;
     }
 
     // The obsolete names have the code that version 5.0.0 gave them in the last byte.
     private static bool IsObsoleteStatus(uint code) => code >= 0xFFFFFF00;
 
-    private static StatusCode WithoutObsoleteName(StatusCode status) =>
-        IsObsoleteStatus((uint)status) ? (StatusCode)((uint)status & 0xFF) : status;
+    // A number is a code and never a name, whatever its value is.
+    private static bool TryReadObsoleteStatus(string text, bool ignoreCase, out StatusCode status) {
+        status = default;
+        if (text.Length == 0 || !char.IsLetter(text[0]) || !Enum.TryParse(text, ignoreCase, out StatusCode named) || !IsObsoleteStatus((uint)named)) {
+            return false;
+        }
+        status = (StatusCode)((uint)named & 0xFF);
+        return true;
+    }
 
     /// <summary>
     /// Reads a code that the enumeration alone can't: a status written as 0x..., or a name that version 5.0.0 used.
     /// Returns false for everything else.
     /// </summary>
-    internal static bool TryReadCode(Type type, string? text, out object? value) {
+    internal static bool TryReadCode(Type type, string? text, bool ignoreCase, out object? value) {
         value = null;
         string trimmed = text?.Trim() ?? string.Empty;
         if (type == typeof(FailureReason)) {
-            if (trimmed.Equals("AccountRestrictions", StringComparison.OrdinalIgnoreCase)) {
+            if (trimmed.Equals("AccountRestrictions", ignoreCase ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal)) {
                 // The name for %%2305, which means that the account has expired.
                 value = FailureReason.AccountExpired;
             }
@@ -133,9 +139,8 @@ internal static class EventsHelper {
             if (uint.TryParse(trimmed.Substring(2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out uint code)) {
                 value = Enum.ToObject(type, code);
             }
-        } else if (type == typeof(StatusCode) && Enum.TryParse(trimmed, ignoreCase: true, out StatusCode status) &&
-            IsObsoleteStatus((uint)status)) {
-            value = WithoutObsoleteName(status);
+        } else if (type == typeof(StatusCode) && TryReadObsoleteStatus(trimmed, ignoreCase, out StatusCode status)) {
+            value = status;
         }
         return value != null;
     }

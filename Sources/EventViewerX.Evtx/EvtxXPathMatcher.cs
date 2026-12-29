@@ -81,15 +81,19 @@ internal sealed class EvtxXPathMatcher {
 
     /// <summary>Holds everything that only the XPath engine needs.</summary>
     private static class XPathEngine {
-        // Quoted values come first, so text that looks like a comparison stays text.
-        private static readonly Regex LiteralOrTimeComparison = new(
-            "'[^']*'|\"[^\"]*\"|@SystemTime\\s*(?<operator>!=|>=|<=|>|<|=)\\s*(?<quote>['\"])(?<value>[^'\"]+)\\k<quote>",
+        // Quoted values come first, so text that looks like a comparison or a function stays text.
+        private static readonly Regex LiteralNameOrTimeComparison = new(
+            "'[^']*'|\"[^\"]*\"|(?<name>(?<![\\w.:-])(?:local-)?name\\s*\\([^()'\"]*\\))|@SystemTime\\s*(?<operator>!=|>=|<=|>|<|=)\\s*(?<quote>['\"])(?<value>[^'\"]+)\\k<quote>",
             RegexOptions.CultureInvariant);
         private static readonly EventXPathContext Context = new();
 
         internal static XPathExpression Compile(string xpath) {
             try {
-                string portableXPath = LiteralOrTimeComparison.Replace(xpath, static match => {
+                string portableXPath = LiteralNameOrTimeComparison.Replace(xpath, static match => {
+                    if (match.Groups["name"].Success) {
+                        // The names of elements keep their case in the document, and the text they are compared with does not.
+                        return $"translate({match.Value}, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz')";
+                    }
                     if (match.Value[0] != '@') {
                         return WindowsTextComparer.ToLower(match.Value);
                     }

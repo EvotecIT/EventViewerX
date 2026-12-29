@@ -363,7 +363,7 @@ public static partial class EventReportEngine {
                 return DateTimeOffset.Parse(text, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind);
             }
             if (effectiveType.IsEnum) {
-                return EventsHelper.NameOrCode(EventsHelper.TryReadCode(effectiveType, text, out object? code)
+                return EventsHelper.NameOrCode(EventsHelper.TryReadCode(effectiveType, text, ignoreCase: false, out object? code)
                     ? code
                     : Enum.Parse(effectiveType, text, ignoreCase: false));
             }

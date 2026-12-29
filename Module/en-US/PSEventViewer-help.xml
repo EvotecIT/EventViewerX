@@ -24120,7 +24120,7 @@ This is available only with -Type GroupPolicyDirectoryAudit and never performs d
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>LogName</maml:name>
           <maml:description>
-            <maml:para>One or more event logs. A name can have wildcards. Mutually exclusive with Type.</maml:para>
+            <maml:para>One or more event logs. A name can have wildcards when live logs are read; -FromStore needs the exact names. Mutually exclusive with Type.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
           <dev:type>
@@ -24651,7 +24651,7 @@ This is available only with -Type GroupPolicyDirectoryAudit and never performs d
         <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="0" aliases="none">
           <maml:name>LogName</maml:name>
           <maml:description>
-            <maml:para>One or more event logs. A name can have wildcards. Mutually exclusive with Type.</maml:para>
+            <maml:para>One or more event logs. A name can have wildcards when live logs are read; -FromStore needs the exact names. Mutually exclusive with Type.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">String[]</command:parameterValue>
           <dev:type>
@@ -25792,7 +25792,7 @@ This is available only with -Type GroupPolicyDirectoryAudit and never performs d
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="0" aliases="none">
         <maml:name>LogName</maml:name>
         <maml:description>
-          <maml:para>One or more event logs. A name can have wildcards. Mutually exclusive with Type.</maml:para>
+          <maml:para>One or more event logs. A name can have wildcards when live logs are read; -FromStore needs the exact names. Mutually exclusive with Type.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
         <dev:type>

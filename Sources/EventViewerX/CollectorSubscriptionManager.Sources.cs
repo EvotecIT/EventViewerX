@@ -24,6 +24,8 @@ public static partial class CollectorSubscriptionManager {
             return ((SecurityIdentifier)new NTAccount(account).Translate(typeof(SecurityIdentifier))).Value;
         } catch (IdentityNotMappedException exception) {
             throw new ArgumentException(group ? $"There is no group named '{text}'." : $"There is no computer account named '{text}' in the domain.", nameof(name), exception);
+        } catch (SystemException exception) {
+            throw new ArgumentException(EventStructuredQueryFilterService.LookupProblem(text, exception), nameof(name), exception);
         }
     }
 

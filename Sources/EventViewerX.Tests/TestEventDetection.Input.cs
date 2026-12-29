@@ -263,7 +263,7 @@ public sealed partial class TestEventDetection {
         source.Data["SubjectDomainName"] = "CONTOSO";
         source.Data["TargetUserName"] = "bob";
         source.Data["SourceNetworkAddress"] = "192.0.2.1";
-        IReadOnlyDictionary<string, object?> expected = EventObservation.Create(source).Fields;
+        IReadOnlyDictionary<string, object?> expected = EventObservation.Create(source).RuleFields.All;
 
         foreach (string name in expected.Keys.Concat(new[] { "payload", "WHO", "missing" })) {
             bool exists = EventObservation.CreateDeferred(source).RuleFields.TryGetValue(name, out object? value);

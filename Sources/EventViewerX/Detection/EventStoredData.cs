@@ -27,6 +27,8 @@ internal static class EventStoredData {
             case EventType.KerberosServiceTicket:
             case EventType.KerberosTicketFailure:
                 AddTarget(Read(columns, "AccountName"), data);
+                // A service ticket names the account as alex@CONTOSO.COM and keeps the domain apart.
+                Add(data, "TargetDomainName", Read(columns, "AccountDomain"));
                 break;
             case EventType.ADUserCreateChange:
             case EventType.ADUserStatus:

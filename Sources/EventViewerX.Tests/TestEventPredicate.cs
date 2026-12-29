@@ -413,6 +413,20 @@ public sealed class TestEventPredicate {
         Assert.False(EventPredicate.ParseJson(sensitive.ToJson()).IgnoreCase);
     }
 
+    [Theory]
+    [InlineData(0x1Du, "KdcErrPreauthBadIntegrity", false, true)]
+    [InlineData(0x1Du, "kdcerrpreauthbadintegrity", true, true)]
+    [InlineData(0x1Du, "kdcerrpreauthbadintegrity", false, false)]
+    // A number is the code itself, also where the numbers of old names are.
+    [InlineData(uint.MaxValue, "4294967295", true, true)]
+    [InlineData(0xFFu, "4294967295", true, false)]
+    public void OldStatusNamesFollowTheCaseSettingAndNumbersStayAsTheyAre(uint status, string text, bool ignoreCase, bool expected) {
+        EventPredicate predicate = EventPredicate.Compare("Status", EventPredicateOperator.Equal, text);
+        predicate.IgnoreCase = ignoreCase;
+
+        Assert.Equal(expected, EventPredicateEvaluator.Matches(predicate, new Dictionary<string, object?> { ["Status"] = (StatusCode)status }));
+    }
+
     [Fact]
     public void StronglyTypedExpressionUsesTheSharedSerializableModel() {
         string[] users = { "EVOTEC\\alice", "EVOTEC\\bob" };

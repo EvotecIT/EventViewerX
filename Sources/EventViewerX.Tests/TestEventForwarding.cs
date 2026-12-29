@@ -392,8 +392,11 @@ public sealed class TestEventForwarding {
         }
     }
 
-    [Fact]
-    public async Task APositionBelongsToTheLogHoweverItsNameIsTyped() {
+    [Theory]
+    [InlineData("Application", "application")]
+    // The first one is also the name that is used now.
+    [InlineData("APPLICATION", "Application")]
+    public async Task APositionBelongsToTheLogHoweverItsNameIsTyped(params string[] typed) {
         string folder = Directory.CreateTempSubdirectory("evx-forward-").FullName;
         try {
             var store = new EventViewerX.Storage.EventStore(Path.Combine(folder, "positions.db"));
@@ -405,11 +408,13 @@ public sealed class TestEventForwarding {
             EventObject saved = EventLogEngine.ReadChannel(new EventLogChannelQuery("Application") {
                 ReadMode = EventReadMode.Metadata, IncludeBookmark = true, MaxEvents = 5
             }).Last();
-            string released = EventViewerX.Cli.Program.CreateWatchCheckpointContainer("Application", "forward:;");
-            await store.AdvanceCheckpointAsync(new EventViewerX.Storage.EventStoreCheckpoint {
-                Consumer = "test", Computer = Environment.MachineName, Container = released,
-                RecordId = saved.RecordId, BookmarkXml = saved.BookmarkXml
-            }, null);
+            foreach (string name in typed) {
+                await store.AdvanceCheckpointAsync(new EventViewerX.Storage.EventStoreCheckpoint {
+                    Consumer = "test", Computer = Environment.MachineName,
+                    Container = EventViewerX.Cli.Program.CreateWatchCheckpointContainer(name, "forward:;"),
+                    RecordId = saved.RecordId, BookmarkXml = saved.BookmarkXml
+                }, null);
+            }
             using var server = new LoopbackHttpServer(static _ => (200, "{}"));
             using var forwarder = new EventForwarder(new SplunkForwardTarget(server.Address, "token", allowUnencrypted: true), Fast);
 
@@ -417,7 +422,7 @@ public sealed class TestEventForwarding {
 
             JsonElement sent = Assert.Single(server.Requests.SelectMany(static request => ReadLines(request.Body)));
             Assert.Equal(saved.RecordId + 1, sent.GetProperty("event").GetProperty("recordId").GetInt64());
-            // The old name is gone, so forgetting the new one starts from the beginning.
+            // The old names are gone, so forgetting the new one starts from the beginning.
             Assert.Equal(Create("Application").Container, Assert.Single(await store.GetCheckpointsAsync()).Container);
         } finally {
             Directory.Delete(folder, recursive: true);

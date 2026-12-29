@@ -126,6 +126,8 @@
 - Sigma rules read `User`, `SourceIp`, `ProcessId` and `Type` from the event itself. `1 of them` leaves out selections that start with `_`, and `*` can stand anywhere in a pattern.
 - Sigma keywords support wildcards, escapes and `'|all'`, and also search the event data. The category `pipe_created` covers connections to pipes too (Sysmon event 18).
 - Address filters match IPv4 addresses that Windows wrote as `::ffff:10.0.0.5`.
+- A user or computer of a domain that can't be reached, for example because a trust no longer works, gives an error that says so. Before, the name was called invalid. A SID always works.
+- Tables shorten a long SID in the middle, so the members of a group can be told apart.
 - The time of an unexpected shutdown is right on computers that write the day before the month.
 - **Breaking:** `VirtualAccount` said Yes when Windows recorded No. Wrong names of Kerberos and sign-in status codes are corrected, and `StatusNoTrust` has the code of a missing trust account. Compile programs again that use these values. In events stored before 5.1.0, `VirtualAccount`, `FailureReason` and the corrected status names can be wrong.
 - Event 4798 has the user in `UserAffected`, 4769 no longer repeats the domain of the account, and common ticket options are no longer called unusual.
@@ -156,7 +158,8 @@
 - **Breaking:** `evx watch` and `evx forward` refuse options that have no effect without another option, such as `--interval` without mail.
 - `Clear-EVXLog` no longer gives up on a large remote log after the connection timeout, while Windows is still clearing it.
 - The directory of installed provider packages belongs to Administrators. An existing one that belongs to another account, or lies behind a link, is refused.
-- Provider packages are not installed below a folder that belongs to another user.
+- Provider packages are not installed below a folder that belongs to another user. The administrator groups of another domain count as another user.
+- Two programs can install or remove different provider packages at the same time. Before, one of them could fail.
 - Removing a computer from a collector subscription removes all of its entries.
 - A failed save, or a failed replacement of a store, keeps the old file.
 - A restore that fails no longer deletes files that another program created at the target.

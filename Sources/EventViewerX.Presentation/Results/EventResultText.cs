@@ -7,6 +7,19 @@ public static class EventResultText {
     /// <returns>The text.</returns>
     public static string Time(DateTime value) => EventViewText.Time(value);
 
+    /// <summary>
+    /// Shortens the SID of a domain account to its start and end, such as S-1-5-21-…8659-512. A narrow column would otherwise cut
+    /// off the end, which is the only part that tells the accounts of a domain apart. Names stay as they are.
+    /// </summary>
+    /// <param name="account">Name or SID of an account.</param>
+    /// <returns>The text.</returns>
+    public static string? Account(string? account) {
+        const string domain = "S-1-5-21-";
+        if (account == null || !account.StartsWith(domain, StringComparison.OrdinalIgnoreCase)) { return account; }
+        int end = account.LastIndexOf('-');
+        return end < domain.Length + 8 ? account : domain + "…" + account.Substring(end - 4);
+    }
+
     /// <summary>Reads one column or section of a result as text.</summary>
     /// <param name="item">Result of a command.</param>
     /// <param name="heading">Heading of the column or title of the section.</param>

@@ -207,6 +207,29 @@ public sealed class TestEventDefinitionAndReporting {
     }
 
     [Fact]
+    public async Task AnotherWriterWaitsUntilBothFilesAreReplaced() {
+        string folder = Directory.CreateTempSubdirectory("evx-pair-").FullName;
+        string first = Path.Combine(folder, "report.csv");
+        string second = first + ".metadata.json";
+        try {
+            File.WriteAllText(first + ".new", "new");
+            File.WriteAllText(second + ".new", "new");
+            Task save;
+            using (FilePublication.AcquireOwnership(second)) {
+                save = Task.Run(() => FilePublication.PromotePair(first + ".new", first, second + ".new", second));
+                Assert.True(SpinWait.SpinUntil(() => File.Exists(first), TimeSpan.FromSeconds(20)));
+
+                using var timeout = new CancellationTokenSource(TimeSpan.FromMilliseconds(300));
+                Assert.Throws<OperationCanceledException>(() => FilePublication.AcquireOwnership(first, timeout.Token).Dispose());
+            }
+            await save;
+            Assert.Equal("new", File.ReadAllText(second));
+        } finally {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [Fact]
     public void CustomDefinitionRoundTripsCompilesAndProjects() {
         EventDefinition definition = CreateDefinition();
         string path = Path.Combine(Path.GetTempPath(), $"evx-definition-{Guid.NewGuid():N}.json");

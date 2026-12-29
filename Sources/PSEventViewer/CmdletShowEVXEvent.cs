@@ -36,7 +36,7 @@ public sealed class CmdletShowEVXEvent : AsyncPSCmdlet {
     [Parameter(ParameterSetName = "Store")]
     public EventType[] Type { get; set; } = Array.Empty<EventType>();
 
-    /// <summary>One or more event logs. A name can have wildcards. Mutually exclusive with Type.</summary>
+    /// <summary>One or more event logs. A name can have wildcards when live logs are read; -FromStore needs the exact names. Mutually exclusive with Type.</summary>
     [Parameter(Mandatory = true, Position = 0, ParameterSetName = "Log")]
     [Parameter(ParameterSetName = "Store")]
     [ArgumentCompleter(typeof(LogNameCompleter))]

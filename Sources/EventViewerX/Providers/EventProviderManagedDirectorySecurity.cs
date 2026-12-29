@@ -291,7 +291,7 @@ internal static class EventProviderManagedDirectorySecurity {
                     $"Provider root '{root}' cannot be used because '{parent.FullName}' is a link to another directory.");
             }
             string? owner = getOwner(parent.FullName);
-            if (owner != identity.User?.Value && !IsAdministrativeOwner(owner)) {
+            if (owner != identity.User?.Value && !IsAdministrativeOwner(owner, identity)) {
                 throw new UnauthorizedAccessException(
                     $"Provider root '{root}' cannot be used because '{parent.FullName}' belongs to '{owner}', who could replace the provider files. " +
                     "Check its content, then make the local Administrators group its owner and remove that account's own permissions, or use another directory.");
@@ -299,14 +299,18 @@ internal static class EventProviderManagedDirectorySecurity {
         }
     }
 
-    private static bool IsAdministrativeOwner(string? owner) {
+    /// <summary>
+    /// The administrator groups of a domain count only when the installing account belongs to them. Every domain has groups with
+    /// these numbers, also one that is merely trusted, and their members have no rights here.
+    /// </summary>
+    private static bool IsAdministrativeOwner(string? owner, WindowsIdentity identity) {
         if (owner is null or AdministratorsSid or SystemSid or TrustedInstallerSid) {
             return owner != null;
         }
         var sid = new SecurityIdentifier(owner);
-        return sid.IsWellKnown(WellKnownSidType.AccountAdministratorSid) ||
-               sid.IsWellKnown(WellKnownSidType.AccountDomainAdminsSid) ||
-               sid.IsWellKnown(WellKnownSidType.AccountEnterpriseAdminsSid);
+        return (sid.IsWellKnown(WellKnownSidType.AccountDomainAdminsSid) ||
+                sid.IsWellKnown(WellKnownSidType.AccountEnterpriseAdminsSid)) &&
+               identity.Groups?.Contains(sid) == true;
     }
 
     /// <summary>Another account that prepared the directory could have kept a way to change the provider files.</summary>

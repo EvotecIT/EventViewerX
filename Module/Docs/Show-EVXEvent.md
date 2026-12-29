@@ -333,7 +333,7 @@ Accept wildcard characters: False
 ```
 
 ### -LogName
-One or more event logs. A name can have wildcards. Mutually exclusive with Type.
+One or more event logs. A name can have wildcards when live logs are read; -FromStore needs the exact names. Mutually exclusive with Type.
 
 ```yaml
 Type: String[]

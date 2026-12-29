@@ -76,14 +76,14 @@ namespace PSEventViewer;
 [Alias("Find-WinEvent")]
 public sealed partial class CmdletGetEVXEvent : AsyncPSCmdlet {
     private string _recordIdKey = string.Empty;
-    private Dictionary<string, long> _recordMap = new();
-    private readonly Dictionary<string, Guid> _checkpointGenerations = new(StringComparer.OrdinalIgnoreCase);
-    private readonly Dictionary<string, string> _checkpointBoundaries = new(StringComparer.OrdinalIgnoreCase);
-    private readonly Dictionary<string, string> _checkpointBoundaryMigrations = new(StringComparer.OrdinalIgnoreCase);
+    private Dictionary<string, long> _recordMap = new(EventCheckpointKeyComparer.Instance);
+    private readonly Dictionary<string, Guid> _checkpointGenerations = new(EventCheckpointKeyComparer.Instance);
+    private readonly Dictionary<string, string> _checkpointBoundaries = new(EventCheckpointKeyComparer.Instance);
+    private readonly Dictionary<string, string> _checkpointBoundaryMigrations = new(EventCheckpointKeyComparer.Instance);
     private IReadOnlyList<CheckpointSource>? _checkpointSources;
-    private readonly Dictionary<string, long> _highestRecordIds = new(StringComparer.OrdinalIgnoreCase);
-    private readonly Dictionary<string, EventObject> _highestCheckpointEvents = new(StringComparer.OrdinalIgnoreCase);
-    private readonly HashSet<string> _resetCheckpointKeys = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, long> _highestRecordIds = new(EventCheckpointKeyComparer.Instance);
+    private readonly Dictionary<string, EventObject> _highestCheckpointEvents = new(EventCheckpointKeyComparer.Instance);
+    private readonly HashSet<string> _resetCheckpointKeys = new(EventCheckpointKeyComparer.Instance);
     private WildcardPattern[] _managedProviderPatterns =
         Array.Empty<WildcardPattern>();
     private long _eventsOutput;

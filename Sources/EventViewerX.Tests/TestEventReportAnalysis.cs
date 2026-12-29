@@ -566,6 +566,16 @@ public sealed class TestEventReportAnalysis {
             ("AttributeLDAPDisplayName", "displayName"), ("OperationType", operation), ("AttributeValue", value), ("Who", @"CORP\adm.robin"));
     }
 
+    [Fact]
+    public void Actions_ChangesWithoutATimeStillFormAPair() {
+        EventReportRow[] rows = { Title(0, "%%14675", "Old", "operation"), Title(0, "%%14674", "New", "operation") };
+        foreach (EventReportRow row in rows) {
+            row.TimeCreated = DateTime.MinValue;
+        }
+
+        Assert.Single(Analyze(rows).Actions);
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]

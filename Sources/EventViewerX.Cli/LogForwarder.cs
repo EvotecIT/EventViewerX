@@ -19,7 +19,7 @@ internal sealed class LogForwarder {
     private readonly bool _acceptGap;
     private readonly string _earlierSelection;
     private readonly bool _hasLevels;
-    private EventStoreCheckpoint? _superseded;
+    private EventStoreCheckpoint[] _superseded = [];
     private Position? _position;
     private EventStoreCheckpoint? _checkpoint;
     private bool _isInitialized;
@@ -63,15 +63,19 @@ internal sealed class LogForwarder {
             _checkpoint = await _store.GetCheckpointAsync(_consumer, Computer, Container, cancellationToken)
                 .ConfigureAwait(false);
             string? bookmark = _checkpoint?.BookmarkXml;
-            if (_checkpoint == null && await FindEarlierAsync(_store, cancellationToken).ConfigureAwait(false) is EventStoreCheckpoint earlier) {
-                bookmark = earlier.BookmarkXml;
+            EventStoreCheckpoint[] earlier = _checkpoint == null || !_hasLevels
+                ? await FindEarlierAsync(_store, cancellationToken).ConfigureAwait(false)
+                : [];
+            if (!_hasLevels) {
+                _superseded = earlier;
+            }
+            if (_checkpoint == null && earlier.Length > 0) {
+                bookmark = earlier[0].BookmarkXml;
                 if (_hasLevels) {
                     // A run without levels can still use that position, so it stays.
                     await Console.Error.WriteLineAsync(
                         $"'{_logName}' on {Computer}: these levels have no position yet, so it continues where forwarding without --level stopped.")
                         .ConfigureAwait(false);
-                } else {
-                    _superseded = earlier;
                 }
             }
             _position = bookmark == null ? null : Position.FromBookmark(bookmark);
@@ -84,15 +88,20 @@ internal sealed class LogForwarder {
         _isInitialized = true;
     }
 
-    /// <summary>Finds the position of the same log and filter under a name that version 5.0.0 gave it.</summary>
-    private async Task<EventStoreCheckpoint?> FindEarlierAsync(EventStore store, CancellationToken cancellationToken) =>
+    /// <summary>
+    /// Finds the positions of the same log and filter under the names that version 5.0.0 gave them, one for each way
+    /// the log was typed. The latest is first.
+    /// </summary>
+    private async Task<EventStoreCheckpoint[]> FindEarlierAsync(EventStore store, CancellationToken cancellationToken) =>
         (await store.GetCheckpointsAsync(cancellationToken).ConfigureAwait(false))
         .Where(saved => string.Equals(saved.Consumer, _consumer, StringComparison.OrdinalIgnoreCase) &&
             string.Equals(saved.Computer, Computer, StringComparison.OrdinalIgnoreCase) &&
+            saved.Container != Container &&
             saved.Container.LastIndexOf('|') is int end and > 0 &&
             string.Equals(saved.Container[..end], _logName, StringComparison.OrdinalIgnoreCase) &&
             saved.Container == Program.CreateWatchCheckpointContainer(saved.Container[..end], _earlierSelection))
-        .MaxBy(static saved => saved.UpdatedAtUtc);
+        .OrderByDescending(static saved => saved.UpdatedAtUtc)
+        .ToArray();
 
     /// <summary>Forwards what the log holds now, after the saved position.</summary>
     /// <param name="forwarder">Destination.</param>
@@ -223,10 +232,10 @@ internal sealed class LogForwarder {
                 RecordId = position.RecordId,
                 BookmarkXml = position.BookmarkXml
             }, _checkpoint, cancellationToken).ConfigureAwait(false);
-            if (_superseded is EventStoreCheckpoint old) {
+            foreach (EventStoreCheckpoint old in _superseded) {
                 await _store.DeleteCheckpointAsync(old.Consumer, old.Computer, old.Container, cancellationToken).ConfigureAwait(false);
-                _superseded = null;
             }
+            _superseded = [];
         }
         _position = position;
         _hasStarted = true;

@@ -347,6 +347,8 @@ public sealed class TestEventNotificationOutbox {
     [InlineData("Dead-Letter")]
     [InlineData("digest.pending-1")]
     [InlineData("digest.")]
+    [InlineData(".EventViewerX-outbox.delivered.json")]
+    [InlineData(".eventviewerx-outbox.lock")]
     public async Task SaveRejectsBatchIdentifiersThatCannotNameABatch(string batchId) {
         string outbox = CreateTemporaryDirectory();
         try {

@@ -71,9 +71,13 @@ internal static class FilePublication {
         }
     }
 
-    /// <summary>Replaces two files that belong together. When the second one can't be replaced, the first one is put back.</summary>
+    /// <summary>
+    /// Replaces two files that belong together. When the second one can't be replaced, the first one is put back. The
+    /// first file stays owned until then, so that this can't undo what another writer published in the meantime.
+    /// </summary>
     internal static void PromotePair(string temporaryPath, string destination, string secondTemporaryPath, string secondDestination) {
         string previous = temporaryPath + ".previous";
+        using IDisposable ownership = AcquireOwnership(destination);
         Promote(temporaryPath, destination, overwrite: true, previous);
         try {
             Promote(secondTemporaryPath, secondDestination, overwrite: true);

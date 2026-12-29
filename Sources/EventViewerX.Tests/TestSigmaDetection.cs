@@ -356,6 +356,8 @@ public sealed partial class TestSigmaDetection {
         Assert.Equal(EventReadMode.StructuredDataAndMessage, plan.ReadMode);
         Assert.Equal(expected ? 1 : 0, EventDetectionEngine.Stream(new[] { EventObservation.Create(source) }, plan).Count());
         Assert.Equal(expected ? 1 : 0, EventDetectionEngine.Evaluate(new[] { source }, plan).Findings.Count);
+        EventPredicate predicate = SigmaRuleCompiler.CompileYaml(yaml).Rules[0].Definition.Predicate!;
+        Assert.Equal(expected, EventPredicateEvaluator.Matches(predicate, EventObservation.Create(source).Fields));
     }
 
     [Fact]

@@ -149,7 +149,9 @@ internal sealed class EventObservationFields : IReadOnlyDictionary<string, objec
         return false;
     }
 
-    public object? this[string key] => All[key];
+    public object? this[string key] => TryGetValue(key, out object? value)
+        ? value
+        : throw new KeyNotFoundException($"The event has no field '{key}'.");
     public IEnumerable<string> Keys => All.Keys;
     public IEnumerable<object?> Values => All.Values;
     public int Count => All.Count;

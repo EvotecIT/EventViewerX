@@ -156,8 +156,8 @@ public static partial class WindowsEventFilterBuilder {
             var sids = new List<string>();
             foreach (var item in userId) {
                 if (!userSidCache.TryGetValue(item, out var sidString)) {
-                    if (!EventStructuredQueryFilterService.TryResolveUserId(item, out sidString)) {
-                        throw new ArgumentException($"User identifier '{item}' is not a valid SID or resolvable account name.", nameof(userId));
+                    if (!EventStructuredQueryFilterService.TryResolveUserId(item, out sidString, out string? problem)) {
+                        throw new ArgumentException(problem ?? $"User identifier '{item}' is not a valid SID or resolvable account name.", nameof(userId));
                     }
                     userSidCache[item] = sidString!;
                 }

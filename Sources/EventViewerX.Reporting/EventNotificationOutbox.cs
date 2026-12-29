@@ -502,11 +502,13 @@ public static partial class EventNotificationOutbox {
             batchId.EndsWith(".", StringComparison.Ordinal) || batchId.EndsWith(" ", StringComparison.Ordinal)) {
             throw new ArgumentException("Batch identifier must be a file-name-safe value without path segments.", nameof(batchId));
         }
-        // Readers skip directories with these names, so such a batch would never be sent.
+        // Readers skip directories with these names, so such a batch would never be sent. The files are the outbox's own.
         if (string.Equals(batchId, "dead-letter", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(batchId, LockFileName, StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(batchId, DeliveredFileName, StringComparison.OrdinalIgnoreCase) ||
             batchId.Contains(".pending-", StringComparison.Ordinal)) {
             throw new ArgumentException(
-                "Batch identifier cannot be 'dead-letter' or contain '.pending-', because the outbox uses these names itself.",
+                $"Batch identifier cannot be 'dead-letter', '{LockFileName}' or '{DeliveredFileName}', or contain '.pending-', because the outbox uses these names itself.",
                 nameof(batchId));
         }
     }

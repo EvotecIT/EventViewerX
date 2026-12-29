@@ -504,7 +504,7 @@ observation_identity, received_time_utc, processed_time_utc, inserted_utc, audit
         }
         try {
             if (value.ValueKind == JsonValueKind.String && EventsHelper.TryReadCode(
-                    Nullable.GetUnderlyingType(declaredType) ?? declaredType, value.GetString(), out object? code)) {
+                    Nullable.GetUnderlyingType(declaredType) ?? declaredType, value.GetString(), ignoreCase: false, out object? code)) {
                 return EventsHelper.NameOrCode(code);
             }
             // Version 5.0.0 stored a status without a name as a decimal number.

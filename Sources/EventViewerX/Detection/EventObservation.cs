@@ -161,8 +161,8 @@ public sealed class EventObservation {
     /// <summary>UTC time at which detection processing began.</summary>
     public DateTime ProcessedTimeUtc { get; }
     /// <summary>Case-insensitive canonical and typed fields.</summary>
-    public IReadOnlyDictionary<string, object?> Fields => RuleFields.All;
-    /// <summary>The same fields for rules, which read only a few of them.</summary>
+    public IReadOnlyDictionary<string, object?> Fields => RuleFields;
+    /// <summary>The same fields for rules. Reading one of them does not create all of them.</summary>
     internal EventObservationFields RuleFields { get; }
     /// <summary>The size that rule state counts for this observation, once something asked for it.</summary>
     internal long? EstimatedBytes { get; set; }

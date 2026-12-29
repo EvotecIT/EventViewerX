@@ -40,11 +40,11 @@ public sealed partial class CmdletGetEVXEvent {
         ValidateCheckpointFile();
         if (!string.IsNullOrWhiteSpace(RecordIdFile)) {
             EventCheckpointSnapshot checkpointSnapshot = EventCheckpointStore.Load(RecordIdFile!);
-            // The store already combined keys that differ only in outer spaces.
+            // The store already combined keys that differ only in case or in spaces around their parts.
             _recordMap = checkpointSnapshot.Records.ToDictionary(
                 static entry => entry.Key.Trim(),
                 static entry => entry.Value,
-                StringComparer.OrdinalIgnoreCase);
+                EventCheckpointKeyComparer.Instance);
             foreach (KeyValuePair<string, EventCheckpointValue> checkpoint in checkpointSnapshot.Checkpoints) {
                 string key = checkpoint.Key.Trim();
                 _checkpointGenerations[key] = checkpoint.Value.GenerationId;
@@ -685,7 +685,7 @@ public sealed partial class CmdletGetEVXEvent {
             _recordMap = persisted.Records.ToDictionary(
                 static entry => entry.Key,
                 static entry => entry.Value,
-                StringComparer.OrdinalIgnoreCase);
+                EventCheckpointKeyComparer.Instance);
         }
         return Task.CompletedTask;
     }

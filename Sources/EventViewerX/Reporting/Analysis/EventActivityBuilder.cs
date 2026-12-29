@@ -237,7 +237,7 @@ internal static partial class EventActivityBuilder {
             }
             string key = action.TargetPath + "\0" + action.Attribute + "\0" + action.Actor + "\0";
             if (open.TryGetValue(key + !action.IsRemoval, out OpenValues? opposite) &&
-                opposite.Take(action.Correlation, action.TimeUtc - SameChange) is { } other) {
+                opposite.Take(action.Correlation, action.TimeUtc) is { } other) {
                 other.Evidence.AddRange(action.Evidence);
                 other.Before ??= action.Before;
                 other.After ??= action.After;
@@ -279,8 +279,8 @@ internal static partial class EventActivityBuilder {
         }
 
         /// <summary>Takes the value that belongs to an operation. Without an operation id, only when there is no choice.</summary>
-        internal EventReportAction? Take(string? operation, DateTime earliest) {
-            while (_all.Count > 0 && (_all.Peek().TimeUtc < earliest || !IsOpen(_all.Peek()))) {
+        internal EventReportAction? Take(string? operation, DateTime time) {
+            while (_all.Count > 0 && (time - _all.Peek().TimeUtc > SameChange || !IsOpen(_all.Peek()))) {
                 EventReportAction first = _all.Dequeue();
                 if (IsOpen(first)) {
                     Remove(first);

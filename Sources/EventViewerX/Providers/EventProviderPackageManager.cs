@@ -50,15 +50,15 @@ public static partial class EventProviderPackageManager {
         string providerRoot = Path.Combine(
             root,
             package.Definition.Id.ToString("N"));
-        using (EventProviderLifecycleLock rootLock =
-               EventProviderLifecycleLock.AcquireProviderRoot(
-                   root,
-                   options.ToolTimeout)) {
-            EventProviderManagedDirectorySecurity
-                .EnsureManagedRoot(
-                    root,
-                    options.ToolTimeout);
-        }
+        // Held to the end: the access rules of the whole root are set and checked, so no other provider may change it meanwhile.
+        using EventProviderLifecycleLock rootLock =
+            EventProviderLifecycleLock.AcquireProviderRoot(
+                root,
+                options.ToolTimeout);
+        EventProviderManagedDirectorySecurity
+            .EnsureManagedRoot(
+                root,
+                options.ToolTimeout);
         if (Directory.Exists(providerRoot)) {
             EventProviderManifestRegistrar.EnsureReadable(
                 providerRoot,
@@ -601,6 +601,10 @@ public static partial class EventProviderPackageManager {
         using EventProviderLifecycleLock lifecycleLock =
             EventProviderLifecycleLock.Acquire(
                 initial.ProviderId,
+                timeout);
+        using EventProviderLifecycleLock rootLock =
+            EventProviderLifecycleLock.AcquireProviderRoot(
+                ResolveRoot(rootPath),
                 timeout);
         InstalledEventProviderPackage installed =
             GetInstalled(rootPath).SingleOrDefault(item =>

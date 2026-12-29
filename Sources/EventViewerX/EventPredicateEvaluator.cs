@@ -558,7 +558,7 @@ public static class EventPredicateEvaluator {
             return value;
         }
         if (effectiveType.IsEnum) {
-            return EventsHelper.TryReadCode(effectiveType, value, out object? code)
+            return EventsHelper.TryReadCode(effectiveType, value, ignoreCase, out object? code)
                 ? code
                 : Enum.Parse(effectiveType, value, ignoreCase);
         }
