@@ -34,6 +34,8 @@
         <TypeName>Deserialized.EventViewerX.EventDiagnosticRecord</TypeName>
         <TypeName>Deserialized.EventViewerX.EventEndpointAnalysis</TypeName>
         <TypeName>Deserialized.EventViewerX.EventExportResult</TypeName>
+        <TypeName>Deserialized.EventViewerX.EventForwardingChange</TypeName>
+        <TypeName>Deserialized.EventViewerX.EventForwardingCheckResult</TypeName>
         <TypeName>Deserialized.EventViewerX.EventIntuneApplicationAttempt</TypeName>
         <TypeName>Deserialized.EventViewerX.EventInvestigationArtifact</TypeName>
         <TypeName>Deserialized.EventViewerX.EventInvestigationSession</TypeName>
