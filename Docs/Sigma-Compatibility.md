@@ -82,6 +82,25 @@ In C#, `SigmaCompilationResult` has the same `SkippedRules` and `Summary`.
 Other combinations are refused with `EVXSIGMA121` and other modifiers with
 `EVXSIGMA122`.
 
+## Keywords
+
+A search without a field looks for the text in the rendered message and in every
+value of the event data. `*` and `?` are wildcards, and a backslash in front of
+them makes them plain characters. One keyword of a list is enough, unless the
+list belongs to `'|all'`:
+
+```yaml
+detection:
+  keywords:
+    '|all':
+      - 'mimikatz'
+      - 'sekurlsa*passwords'
+  condition: keywords
+```
+
+Such a rule needs the message of every event that its log source selects, which
+makes a remote read slower.
+
 ## Three compilation modes
 
 `Strict` is the default. A rule must provide selectors EventViewerX can compile
@@ -103,7 +122,7 @@ in a rule remains authoritative. A conflicting service or product is rejected.
 The Sysmon and PowerShell profile identity is:
 
 - profile ID: `windows-sysmon-powershell`
-- contract version: `1.0.0`
+- contract version: `1.0.1`
 - Sysmon categories: process, network, driver/image load, remote thread, raw
   access, process access, file, registry, pipe, WMI, DNS, tampering, and Sysmon
   status/error categories with exact documented event IDs

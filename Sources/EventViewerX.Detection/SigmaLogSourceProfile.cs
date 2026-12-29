@@ -96,7 +96,7 @@ public sealed partial class SigmaLogSourceProfile {
             Sysmon("registry_event", 12, 13, 14),
             Sysmon("registry_set", 13),
             Sysmon("create_stream_hash", 15),
-            Sysmon("pipe_created", 17),
+            Sysmon("pipe_created", 17, 18),
             Sysmon("wmi_event", 19, 20, 21),
             Sysmon("dns_query", 22),
             Sysmon("file_delete", 23, 26),
@@ -108,7 +108,7 @@ public sealed partial class SigmaLogSourceProfile {
         };
         return new SigmaLogSourceProfile(
             "windows-sysmon-powershell",
-            "1.0.0",
+            "1.0.1",
             mappings);
     }
 

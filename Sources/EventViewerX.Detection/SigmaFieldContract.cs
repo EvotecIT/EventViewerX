@@ -136,7 +136,12 @@ internal sealed class SigmaFieldContract {
             case YamlMapping selection:
                 foreach (YamlMappingEntry entry in selection) {
                     if (SigmaYaml.Resolve(entry.Key) is YamlScalar key) {
-                        names.Add(key.AsString().Split('|')[0].Trim());
+                        string name = key.AsString().Split('|')[0].Trim();
+                        if (name.Length == 0) {
+                            keywords = true;
+                        } else {
+                            names.Add(name);
+                        }
                     }
                 }
                 break;
