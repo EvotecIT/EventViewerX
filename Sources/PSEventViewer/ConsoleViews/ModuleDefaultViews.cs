@@ -35,6 +35,9 @@ internal static class ModuleDefaultViews {
         lease.Dispose();
     }
 
+    internal static bool IsActive(string moduleName) =>
+        Runspace.DefaultRunspace is Runspace runspace && Sessions.TryGetValue(runspace, out Imports? state) && state.Leases.ContainsKey(moduleName);
+
     private static string? Incompatibility(int minimumFeatureLevel) {
         Assembly[] assemblies = AppDomain.CurrentDomain.GetAssemblies();
         Assembly[] core = assemblies.Where(assembly => assembly.GetName().Name == "ConsoleMonster").ToArray();

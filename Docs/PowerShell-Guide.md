@@ -443,7 +443,8 @@ evx detect --log Security --machine DC01 --since 1.00:00:00 --max 20000 --browse
 ```
 
 `evx watch` keeps a live dashboard on screen until you press Ctrl+C: activity over time, the newest events, and the
-accounts, computers and event types that appear most. A summary stays on screen afterwards.
+accounts, computers and event types that appear most. A summary stays on screen afterwards. `Watch-EVXEvent` does the
+same in PowerShell.
 
 ```powershell
 evx watch --type ADUserLockouts,ADUserLogonFailed --machine DC01
@@ -643,7 +644,36 @@ Reset-EVXEventCheckpoint `
 Use bookmarks when another component owns native bookmark XML. Use checkpoints
 for a file-backed polling workflow owned by PSEventViewer.
 
-### Real-time watchers
+### Watch events live
+
+`Watch-EVXEvent` takes the logs, event types, presets, definitions and filters of `Get-EVXEvent` and stays online. At the
+prompt it fills the screen with a live dashboard. Ctrl+C closes it and leaves a summary.
+
+```powershell
+Watch-EVXEvent -Type ADUserLogonFailed -MachineName DC01, DC02
+Watch-EVXEvent -LogName System, Application -Level Error, Warning
+```
+
+`-StartTime` and `-TimePeriod` first show what is already in the logs:
+
+```powershell
+Watch-EVXEvent -Type ADUserLockouts -MachineName DC01 -TimePeriod Last1Hour
+```
+
+In a pipeline, a variable or a script it returns the same objects as `Get-EVXEvent`, each one when it happens.
+`-MaxEvents` and `-TimeOut` end the watch:
+
+```powershell
+Watch-EVXEvent -Type ADUserLockouts -MachineName DC01 | ForEach-Object { "$($_.UserAffected) was locked out" }
+$restart = Watch-EVXEvent -LogName System -EventId 1074 -MaxEvents 1 -TimeOut 01:00:00
+```
+
+Every log of every computer is watched on its own. One that can't be opened or stops answering is reported, on the
+dashboard or as an error, and the others go on. A computer that was lost isn't connected again until the next watch.
+
+### Watchers in the background
+
+`Start-EVXWatcher` returns at once and runs a script block for every event while you do something else.
 
 ```powershell
 $watcher = Start-EVXWatcher `
@@ -902,7 +932,7 @@ limits. See [Custom providers](Custom-Providers.md) and
 | Query/filter/report | `Get-EVXEvent`, `New-EVXFilter`, `Show-EVXEvent` |
 | Direct export | `Export-EVXEvent` |
 | Durable progress | `Reset-EVXEventCheckpoint` plus checkpoint parameters on `Get-EVXEvent` |
-| Real-time events | `Start-EVXWatcher`, `Get-EVXWatcher`, `Stop-EVXWatcher` |
+| Real-time events | `Watch-EVXEvent`, `Start-EVXWatcher`, `Get-EVXWatcher`, `Stop-EVXWatcher` |
 | Provider/channel catalog | `Get-EVXProvider`, `Get-EVXLog`, `Test-EVXLog` |
 | Channel/archive administration | `Set-EVXLog`, `Clear-EVXLog`, `Update-EVXLogArchive` |
 | Classic log/source lifecycle | `New-EVXLog`, `Remove-EVXLog`, `New-EVXSource`, `Remove-EVXSource` |

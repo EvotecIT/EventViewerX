@@ -214,6 +214,19 @@ public class TestEventConsoleViews {
     }
 
     [Fact]
+    public void LiveViewSaysWhichComputersAreNotWatched() {
+        var live = new EventLiveView("ServiceChanges", "DC01, DC02");
+        live.Lost("System on DC02", "The RPC server is unavailable.");
+        const string notice = "System on DC02 is not watched: The RPC server is unavailable.";
+
+        Assert.Contains(notice, Render(live.Screen(160, 60)));
+        Assert.Contains(notice, Render(live.Summary(3)));
+        live.Add(Event(1, "First.", "DC01"));
+        Assert.Contains(notice, Render(live.Screen(160, 60)));
+        Assert.Contains(notice, Render(live.Summary(3)));
+    }
+
+    [Fact]
     public void LiveViewNamesTheComputerBehindACollector() {
         var live = new EventLiveView("ServiceChanges", "COLLECTOR");
         live.Add(Event(1, "Forwarded.", "DC01"));

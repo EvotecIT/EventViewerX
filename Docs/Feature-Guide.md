@@ -1189,7 +1189,7 @@ There is one command for each task:
 | Local history | `Get-EVXStoredEvent`, `Invoke-EVXStoreRetention`, `Test-EVXStore`, `Backup-EVXStore`, `Restore-EVXStore` |
 | Catalog and diagnostics | `Get-EVXLog`, `Get-EVXProvider`, `Test-EVXLog` |
 | Readiness and target discovery | `Test-EVXReadiness`, `Get-EVXRequirement`, `Get-EVXTarget` |
-| Watchers and checkpoints | `Start-EVXWatcher`, `Get-EVXWatcher`, `Stop-EVXWatcher`, `Reset-EVXEventCheckpoint` |
+| Watchers and checkpoints | `Watch-EVXEvent`, `Start-EVXWatcher`, `Get-EVXWatcher`, `Stop-EVXWatcher`, `Reset-EVXEventCheckpoint` |
 | Forensic script recovery | `Get-EVXPowerShellScript` |
 | Log and source administration | `New-EVXLog`, `Set-EVXLog`, `Clear-EVXLog`, `Remove-EVXLog`, `New-EVXSource`, `Remove-EVXSource`, `Update-EVXLogArchive` |
 | Event writing and forwarding | `Write-EVXEvent`, `Send-EVXEvent` |

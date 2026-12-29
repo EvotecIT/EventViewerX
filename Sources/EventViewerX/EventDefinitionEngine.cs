@@ -48,9 +48,19 @@ public static partial class EventDefinitionEngine {
         })!;
     }
 
+    internal static IAsyncEnumerable<CustomEventRecord> WatchAsync(EventDefinitionQuery query,
+        EventWatchOptions options,
+        CancellationToken cancellationToken) {
+        EventDefinitionQuery snapshot = CreateSnapshot(query);
+        snapshot.StartTime = EventWatchEngine.ResolveStart(snapshot.StartTime, snapshot.EndTime, snapshot.TimePeriod);
+        snapshot.TimePeriod = null;
+        return ReadSnapshotAsync(snapshot, null, cancellationToken, options.Copy(snapshot.StartTime.HasValue));
+    }
+
     private static async IAsyncEnumerable<CustomEventRecord> ReadSnapshotAsync(EventDefinitionQuery query,
         EventDefinitionQueryExecutionInfo? executionInfo,
-        [EnumeratorCancellation] CancellationToken cancellationToken) {
+        [EnumeratorCancellation] CancellationToken cancellationToken,
+        EventWatchOptions? watch = null) {
         EventDefinitionQueryExecutionInfo info = executionInfo ?? new EventDefinitionQueryExecutionInfo();
         info.Reset();
         EventPredicatePlan? predicatePlan = CreatePredicatePlan(query);
@@ -70,7 +80,10 @@ public static partial class EventDefinitionEngine {
         batch.ContinueOnError = query.ContinueOnRemoteFailure;
         batch.FailureHandler = failure => HandleFailure(failure, info);
         long emitted = 0;
-        await foreach (EventObject source in EventLogEngine.ReadBatchAsync(batch, cancellationToken)) {
+        IAsyncEnumerable<EventObject> candidates = watch == null
+            ? EventLogEngine.ReadBatchAsync(batch, cancellationToken)
+            : EventWatchEngine.WatchAsync(batch, watch, cancellationToken);
+        await foreach (EventObject source in candidates) {
             if (query.MaxCandidates > 0 && info.EventsScanned >= query.MaxCandidates) {
                 info.ScanLimitReached = true;
                 yield break;
@@ -90,6 +103,10 @@ public static partial class EventDefinitionEngine {
             emitted++;
             info.EventsEmitted = emitted;
             yield return record;
+            // Reading looks one event ahead to know whether more exist. A watch would wait for it.
+            if (watch != null && emitted == query.MaxEvents) {
+                yield break;
+            }
         }
     }
 

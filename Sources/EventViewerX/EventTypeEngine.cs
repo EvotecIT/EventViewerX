@@ -22,12 +22,25 @@ public static partial class EventTypeEngine {
             cancellationToken);
     }
 
+    internal static IAsyncEnumerable<EventTypeRecord> WatchAsync(
+        EventTypeQuery query,
+        EventWatchOptions options,
+        CancellationToken cancellationToken) {
+
+        EventTypeQuery snapshot = EventTypeQuerySnapshot.Copy(query);
+        snapshot.StartTime = EventWatchEngine.ResolveStart(snapshot.StartTime, snapshot.EndTime, snapshot.TimePeriod);
+        snapshot.TimePeriod = null;
+        Validate(snapshot);
+        return ReadSnapshotAsync(snapshot, null, cancellationToken, options.Copy(snapshot.StartTime.HasValue));
+    }
+
     private static async IAsyncEnumerable<EventTypeRecord>
         ReadSnapshotAsync(
             EventTypeQuery query,
             EventTypeQueryExecutionInfo? executionInfo,
             [EnumeratorCancellation]
-            CancellationToken cancellationToken) {
+            CancellationToken cancellationToken,
+            EventWatchOptions? watch = null) {
 
         EventTypeQueryExecutionInfo info =
             executionInfo ??
@@ -75,14 +88,20 @@ public static partial class EventTypeEngine {
 
         await foreach (EventTypeProjection projection in
                        ProjectCandidatesInOrderAsync(
-                           EventLogEngine.ReadBatchAsync(
-                               batch,
-                               cancellationToken),
+                           watch == null
+                               ? EventLogEngine.ReadBatchAsync(
+                                   batch,
+                                   cancellationToken)
+                               : EventWatchEngine.WatchAsync(
+                                   batch,
+                                   watch,
+                                   cancellationToken),
                             projectionPlan,
                             enricher,
                             candidateCounter
                                 .TryRecordCandidate,
-                           cancellationToken)) {
+                           cancellationToken,
+                           oneByOne: watch != null)) {
             EventTypeProjectionDisposition disposition = ClassifyProjectionForEmission(
                 projection,
                 typedPredicate,
@@ -96,6 +115,10 @@ public static partial class EventTypeEngine {
             }
             if (disposition == EventTypeProjectionDisposition.Emit) {
                 yield return projection.Target!;
+                // Reading looks one event ahead to know whether more exist. A watch would wait for it.
+                if (watch != null && emitted == query.MaxEvents) {
+                    yield break;
+                }
             }
         }
     }

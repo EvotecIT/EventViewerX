@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Security.Cryptography;
 using EventViewerX.Reporting;
 using EventViewerX.Storage;
+using EventViewerX.Presentation;
 
 namespace EventViewerX.Cli;
 
@@ -104,7 +105,7 @@ internal static partial class Program {
         }
         using StreamWriter? jsonLines = CreateJsonLinesWriter(options.Get("jsonl"));
         EventWatchScreen? screen = ShowsViews(options) && EventWatchScreen.IsSupported
-            ? new EventWatchScreen(definition?.Name ?? string.Join(", ", types), string.IsNullOrWhiteSpace(machine) ? Environment.MachineName : machine!)
+            ? new EventWatchScreen(new EventLiveView(definition?.Name ?? string.Join(", ", types), string.IsNullOrWhiteSpace(machine) ? Environment.MachineName : machine!))
             : null;
         bool bufferNotifications = !string.IsNullOrWhiteSpace(outbox) || mailProfile != null;
         EventStore? checkpointStore = string.IsNullOrWhiteSpace(checkpointStorePath)
@@ -541,7 +542,7 @@ internal static partial class Program {
                 }
                 return;
             }
-            screen?.Add(projected);
+            screen?.View.Add(projected);
             string serialized = screen != null && jsonLines == null
                 ? string.Empty
                 : JsonSerializer.Serialize(EventReportEngine.CreateRow(projected), JsonOptions);

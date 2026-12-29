@@ -67,9 +67,11 @@ namespace EventViewerX {
             EventTypeProjectionPlan projectionPlan,
             EventEnricher? enricher,
             Func<bool> candidateAdmission,
-            [EnumeratorCancellation] CancellationToken cancellationToken) {
+            [EnumeratorCancellation] CancellationToken cancellationToken,
+            bool oneByOne = false) {
 
-            int batchSize = enricher?.MaxConcurrency ?? 1;
+            // Events that are still arriving can't wait until a batch is full.
+            int batchSize = oneByOne ? 1 : enricher?.MaxConcurrency ?? 1;
             await using IAsyncEnumerator<EventObject> enumerator = candidates.GetAsyncEnumerator(cancellationToken);
             while (true) {
                 var batch = new List<PendingEventTypeProjection>(batchSize);

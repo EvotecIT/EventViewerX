@@ -127,11 +127,18 @@ it is.
 ## Watch it live
 
 ```powershell
-evx watch --type ADUserLockouts,ADUserLogonFailed,ADGroupMembershipChange --machine DC01
+Watch-EVXEvent -Type ADUserLockouts, ADUserLogonFailed, ADGroupMembershipChange -MachineName DC01, DC02
 ```
 
-This opens the dashboard at the top of this page. `Start-EVXWatcher` runs your own script block for each new event, and
-`evx watch` can also send mail and write files. To send events to Splunk, Microsoft Sentinel or syslog, use
+This opens the dashboard at the top of this page and keeps it up to date until you press Ctrl+C. `Watch-EVXEvent` takes the
+same sources and filters as `Get-EVXEvent`. In a pipeline it returns the events one by one, as they happen:
+
+```powershell
+Watch-EVXEvent -Type ADUserLockouts -MachineName DC01 | ForEach-Object { "$($_.UserAffected) was locked out" }
+```
+
+`evx watch` shows the same dashboard without PowerShell, and can also send mail and write files. `Start-EVXWatcher` runs
+your script block in the background. To send events to Splunk, Microsoft Sentinel or syslog, use
 [`evx forward`](Docs/Forwarding.md).
 
 ## And also
@@ -197,7 +204,7 @@ The [website](https://testimox.com/eventviewerx/) gives an overview. Everything 
 | [PowerShell guide](Docs/PowerShell-Guide.md) | Every task with examples |
 | [.NET guide](Docs/EventViewerX-Guide.md) | The library |
 | [Feature guide](Docs/Feature-Guide.md) | Every feature in detail, including read modes and the comparison with `Get-WinEvent` |
-| [Command reference](Module/Docs/README.md) | All 50 commands |
+| [Command reference](Module/Docs/README.md) | All 51 commands |
 | [Investigation workflows](Docs/Investigation-Workflows.md) | Lockouts, authentication, Group Policy and collector health |
 | [Troubleshooting](Docs/Troubleshooting.md) | Permissions, remote access, missing messages and speed |
 
