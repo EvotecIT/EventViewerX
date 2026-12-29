@@ -194,7 +194,7 @@ Opens an investigation after checking every file that its manifest lists. The ma
 ### [Remove-EVXCollectorSource](Remove-EVXCollectorSource.md)
 Removes computers from a subscription of this collector.
 
-The computers may no longer send events for it, and their settings are undone unless another subscription of this collector needs them. A computer that was set up from here and can not be reached stays in the subscription, so that the command can be repeated.
+The computers may no longer send events for it, and their settings are undone unless another subscription of this collector needs them. A computer whose settings have to be undone, but that can not be reached, stays in the subscription, so that the command can be repeated.
 
 ### [Remove-EVXCollectorSubscription](Remove-EVXCollectorSubscription.md)
 Deletes subscriptions of this collector.
@@ -295,7 +295,7 @@ Removes a subscription and everything that was set up for it.
 
 The computers stop sending events to this collector, the subscription is deleted, and with the last subscription this computer stops being a collector. Only changes that Install-EVXCollector and Add-EVXCollectorSource made are undone. A subscription that existed before stays, unless Install-EVXCollector -Force replaced it, and a computer that was set up with Enable-EVXForwarding needs Disable-EVXForwarding. Events that were already collected stay in the log, and Windows Remote Management keeps accepting connections on the collector.
 
-When a computer that was set up from here can not be reached, the subscription stays, so that the command can be repeated.
+When the settings of a computer have to be undone and it can not be reached, the subscription stays, so that the command can be repeated.
 
 ### [Uninstall-EVXProviderPackage](Uninstall-EVXProviderPackage.md)
 Unregisters an EventViewerX-managed custom event provider.

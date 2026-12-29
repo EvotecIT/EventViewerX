@@ -12,6 +12,7 @@ public static class EventForwardingSourceManager {
     private const string StartedRecord = "WinRmWasStopped";
     private const string AccessRecordPrefix = "Access:";
     private const string PolicyRecordPrefix = "Policy:";
+    private const string BaselineRecord = "PolicyBefore";
     private const string StandaloneRecordPrefix = "Standalone:";
     private const string RefreshRecord = "RefreshPending";
     private static readonly SecurityIdentifier NetworkService = new(WellKnownSidType.NetworkServiceSid, null);
@@ -139,6 +140,11 @@ public static class EventForwardingSourceManager {
         } else if (standalone && record.ContainsKey(PolicyRecordPrefix + matching[0].Key) && !IsStandalone(record, matching[0].Key, matching[0].Value)) {
             plan.AddNote(() => host.WriteRecord(StandaloneRecordPrefix + matching[0].Key, matching[0].Value));
         }
+        bool shares = logNames.Any(log => !CanForward(host.ReadAccess(log))) || !Same(mode, "Automatic") || (!running && !pending);
+        if (shares && !record.Keys.Any(IsShared)) {
+            // Only collectors that were there before can do without the settings that are changed now.
+            plan.AddNote(() => host.WriteRecord(BaselineRecord, string.Join("|", policy.Values)), first: true);
+        }
         AddRefresh(plan, host, running, matching.Length == 0, pending);
         if (!running && !pending) {
             plan.Add("Start Windows Remote Management", token => {
@@ -226,8 +232,10 @@ public static class EventForwardingSourceManager {
             : collectorHostNames.SelectMany(name => FindCollector(policy, name)).GroupBy(static item => item.Key).Select(static group => group.First()).ToArray();
         if (restore) { leaving = leaving.Where(item => NoteOf(record, item.Key, item.Value) != null && !IsStandalone(record, item.Key, item.Value)).ToArray(); }
         // When undoing, entries that were there before do not count: the computer goes back to how it was with them. One
-        // that someone changed later does count, because it may need the settings by now.
-        bool last = !policy.Except(leaving).Any(item => !restore || record.ContainsKey(PolicyRecordPrefix + item.Key));
+        // that someone added or changed later does count, because it may need the settings by now.
+        string[]? baseline = record.TryGetValue(BaselineRecord, out string? values) ? values.Split('|') : null;
+        bool last = !policy.Except(leaving).Any(item => !restore || record.ContainsKey(PolicyRecordPrefix + item.Key) ||
+            baseline?.Contains(item.Value, StringComparer.OrdinalIgnoreCase) == false);
         // Neither does one that comes back and was set up without a subscription.
         last &= !restore || !leaving.Any(item => NoteOf(record, item.Key, item.Value)!.Before is { } value && IsStandalone(record, item.Key, value));
         bool changes = false;
@@ -277,6 +285,7 @@ public static class EventForwardingSourceManager {
                 host.WriteRecord(RefreshRecord, null);
             });
         }
+        if (baseline != null) { plan.AddNote(() => host.WriteRecord(BaselineRecord, null)); }
         // Notes about entries that are gone have no use any more.
         foreach (string entry in record.Keys.Where(key => (key.StartsWith(PolicyRecordPrefix, StringComparison.OrdinalIgnoreCase) || key.StartsWith(StandaloneRecordPrefix, StringComparison.OrdinalIgnoreCase)) &&
                      !policy.Any(item => key.EndsWith(":" + item.Key, StringComparison.OrdinalIgnoreCase))).ToArray()) {

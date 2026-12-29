@@ -40,7 +40,7 @@ internal static partial class Program {
                 return Finish();
         }
 
-        string name = options.Require("name");
+        string name = options.Require("name").Trim();
         switch (options.Subcommand) {
             case "enable" or "disable":
                 Run(name, () => CollectorSubscriptionManager.PlanState(name, options.Subcommand == "enable"), required: true);

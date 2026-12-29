@@ -69,8 +69,9 @@ public static partial class CollectorSubscriptionManager {
                 try {
                     ApplyCollectorSubscriptionXmlCore(name, xml, static value => GetCollectorSubscriptionSnapshot(value), RunWecUtil, token, createOnly: !exists);
                 } catch {
-                    // Another command may have created it in the meantime. Then the note is that command's.
-                    if (GetCollectorSubscriptionSnapshot(name) == null || !WasCreatedHere(name)) { host.WriteRecord(CreatedRecordPrefix + name, note); }
+                    // Another command may have created it in the meantime. Then the note is that command's. One that
+                    // existed is back as it was, and so is its note.
+                    if (exists || GetCollectorSubscriptionSnapshot(name) == null || !WasCreatedHere(name)) { host.WriteRecord(CreatedRecordPrefix + name, note); }
                     throw;
                 }
             }, current);

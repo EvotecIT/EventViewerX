@@ -3,7 +3,7 @@ namespace PSEventViewer;
 /// <summary>
 /// <para type="synopsis">Removes a subscription and everything that was set up for it.</para>
 /// <para type="description">The computers stop sending events to this collector, the subscription is deleted, and with the last subscription this computer stops being a collector. Only changes that Install-EVXCollector and Add-EVXCollectorSource made are undone. A subscription that existed before stays, unless Install-EVXCollector -Force replaced it, and a computer that was set up with Enable-EVXForwarding needs Disable-EVXForwarding. Events that were already collected stay in the log, and Windows Remote Management keeps accepting connections on the collector.</para>
-/// <para type="description">When a computer that was set up from here can not be reached, the subscription stays, so that the command can be repeated.</para>
+/// <para type="description">When the settings of a computer have to be undone and it can not be reached, the subscription stays, so that the command can be repeated.</para>
 /// </summary>
 /// <example>
 ///   <summary>See what would be removed</summary>

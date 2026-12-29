@@ -200,6 +200,23 @@ public class TestCollectorForwarding {
         Assert.Equal(("Automatic", true), (host.StartMode, host.Running));
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void OnlyCollectorsThatWereThereBeforeDoWithoutTheSettings(bool before) {
+        var host = new FakeHost { StartMode = "Manual", Running = false };
+        string other = CollectorSourcePolicy.BuildSubscriptionManagerValue("wec02.contoso.com");
+        if (before) { host.Policy["9"] = other; }
+        Enable(host).Apply();
+        host.Policy["9"] = other;
+
+        Undo(host).Apply();
+
+        Assert.Equal(new[] { other }, host.Policy.Values);
+        Assert.Equal(before ? ("Manual", false) : ("Automatic", true), (host.StartMode, host.Running));
+        Assert.Equal(before, host.Record.Count == 0);
+    }
+
     [Fact]
     public void StartThatSomeoneChoseLaterStays() {
         var host = new FakeHost { StartMode = "Manual" };
