@@ -77,21 +77,26 @@ public sealed class EventCheckpointSnapshot {
         => new(_checkpoints, EventCheckpointKeyComparer.Instance);
 }
 
-/// <summary>Treats keys that differ only in case or outer spaces as one. Files keep the spelling that they already have.</summary>
+/// <summary>
+/// Treats keys that differ only in case or in spaces around their parts as one, because the key of a source is built from
+/// the key as it was typed: <c>key |computer|log</c>. Files keep the spelling that they already have.
+/// </summary>
 internal sealed class EventCheckpointKeyComparer : IEqualityComparer<string> {
     internal static readonly EventCheckpointKeyComparer Instance = new();
 
-    public bool Equals(string? x, string? y) => StringComparer.OrdinalIgnoreCase.Equals(x?.Trim(), y?.Trim());
+    public bool Equals(string? x, string? y) => StringComparer.OrdinalIgnoreCase.Equals(Normalize(x), Normalize(y));
 
-    public int GetHashCode(string key) => StringComparer.OrdinalIgnoreCase.GetHashCode(key.Trim());
+    public int GetHashCode(string key) => StringComparer.OrdinalIgnoreCase.GetHashCode(Normalize(key)!);
+
+    internal static bool IsNormalized(string key) => string.Equals(key, Normalize(key), StringComparison.Ordinal);
+
+    private static string? Normalize(string? key) => key == null || key.IndexOf('|') < 0
+        ? key?.Trim()
+        : string.Join("|", key.Split('|').Select(static part => part.Trim()));
 
     /// <summary>Whether a key belongs to one source of another key, as in <c>key|computer|log</c>.</summary>
-    internal static bool IsDerived(string key, string parent) {
-        string candidate = key.TrimStart();
-        parent = parent.Trim();
-        return candidate.StartsWith(parent, StringComparison.OrdinalIgnoreCase) &&
-               candidate.Substring(parent.Length).TrimStart().StartsWith("|", StringComparison.Ordinal);
-    }
+    internal static bool IsDerived(string key, string parent) =>
+        Normalize(key)!.StartsWith(Normalize(parent) + "|", StringComparison.OrdinalIgnoreCase);
 }
 
 /// <summary>Describes a compare-and-advance checkpoint update.</summary>
@@ -272,7 +277,7 @@ public static class EventCheckpointStore {
             stateJson = File.ReadAllText(statePath);
         } catch (Exception exception) when (exception is FileNotFoundException or DirectoryNotFoundException) {
             var legacyValues = new Dictionary<string, EventCheckpointValue>(EventCheckpointKeyComparer.Instance);
-            foreach (KeyValuePair<string, long> entry in ReadNumericFile(checkpointPath).OrderBy(static entry => IsTrimmed(entry.Key))) {
+            foreach (KeyValuePair<string, long> entry in ReadNumericFile(checkpointPath).OrderBy(static entry => EventCheckpointKeyComparer.IsNormalized(entry.Key))) {
                 legacyValues[entry.Key] = new EventCheckpointValue(entry.Value, Guid.Empty, boundaryIdentity: null);
             }
             return new EventCheckpointSnapshot(checkpointPath, legacyValues);
@@ -290,11 +295,16 @@ public static class EventCheckpointStore {
             throw new InvalidDataException($"Checkpoint generation state '{statePath}' has an unsupported format.");
         }
 
-        // Earlier versions reset only the trimmed spelling of a key, so its value counts when a file holds both.
-        foreach (KeyValuePair<string, CheckpointStateEntry> entry in state.Checkpoints.OrderBy(static entry => IsTrimmed(entry.Key))) {
+        // Earlier versions kept one position for each spelling of a key, and reset only the one without extra spaces.
+        // That one is read last. It counts when it was reset, and otherwise the position that is further on.
+        foreach (KeyValuePair<string, CheckpointStateEntry> entry in state.Checkpoints.OrderBy(static entry => EventCheckpointKeyComparer.IsNormalized(entry.Key))) {
             if (entry.Value == null || entry.Value.RecordId < 0 ||
                 (!entry.Value.RecordId.HasValue && !string.IsNullOrWhiteSpace(entry.Value.BoundaryIdentity))) {
                 throw new InvalidDataException($"Checkpoint generation state '{statePath}' contains an invalid entry for '{entry.Key}'.");
+            }
+            if (entry.Value.GenerationId == Guid.Empty && values.TryGetValue(entry.Key, out EventCheckpointValue? other) &&
+                (other.GenerationId != Guid.Empty || other.RecordId > (entry.Value.RecordId ?? 0))) {
+                continue;
             }
             values[entry.Key] = new EventCheckpointValue(
                 entry.Value.RecordId,
@@ -304,8 +314,6 @@ public static class EventCheckpointStore {
 
         return new EventCheckpointSnapshot(checkpointPath, values);
     }
-
-    private static bool IsTrimmed(string key) => key.Length == key.Trim().Length;
 
     private static Dictionary<string, long> ReadNumericFile(string checkpointPath) {
         if (!File.Exists(checkpointPath)) {
