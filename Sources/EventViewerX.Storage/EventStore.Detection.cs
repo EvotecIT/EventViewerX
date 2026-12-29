@@ -71,7 +71,8 @@ public sealed partial class EventStore {
         if (resultStart.HasValue && plan.MaximumStatefulWindow > TimeSpan.Zero) {
             historical.StartTime = null;
         }
-        long maximumObservations = options?.MaximumObservations ?? 1_000_000;
+        EventDetectionEngineOptions bounds = options ?? new EventDetectionEngineOptions();
+        long maximumObservations = bounds.MaximumObservations;
         // Retain at most one extra observation so the evaluator can report its own
         // bound without materializing a potentially unlimited history first.
         if (maximumObservations > 0 && maximumObservations < long.MaxValue) {
@@ -84,7 +85,7 @@ public sealed partial class EventStore {
         ApplySafeDetectionSelectors(historical, plan);
         EventStoreObservationReadResult read = await ReadObservationsAsync(historical, cancellationToken)
             .ConfigureAwait(false);
-        EventDetectionCoverage coverage = options?.Coverage ?? EventDetectionCoverage.Unknown();
+        EventDetectionCoverage coverage = bounds.Coverage ?? EventDetectionCoverage.Unknown();
         if (!read.IsComplete) {
             coverage = coverage.WithFailures(new[] {
                 read.CompletenessDiagnostic ?? "The stored historical candidate window was not exhaustive."
@@ -92,11 +93,11 @@ public sealed partial class EventStore {
         }
         var engineOptions = new EventDetectionEngineOptions(
             maximumObservations,
-            options?.MaximumGroups ?? 25_000,
-            options?.MaximumStateObservations ?? 250_000,
-            options?.MaximumStateBytes ?? 256L * 1024L * 1024L,
-            options?.MaximumCandidateRules ?? 10_000,
-            coverage).WithAbsenceWindow(options?.AbsenceWindow);
+            bounds.MaximumGroups,
+            bounds.MaximumStateObservations,
+            bounds.MaximumStateBytes,
+            bounds.MaximumCandidateRules,
+            coverage).WithAbsenceWindow(bounds.AbsenceWindow);
         EventDetectionExecutionResult evaluated = EventDetectionEngine.Evaluate(
             read.Observations, plan, engineOptions, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
