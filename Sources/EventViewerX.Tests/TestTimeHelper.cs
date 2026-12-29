@@ -7,7 +7,7 @@ namespace EventViewerX.Tests {
         public void PastHourRangeIsLocal() {
             var now = DateTime.Now;
             var expectedStart = new DateTime(now.Year, now.Month, now.Day, now.Hour, 0, 0).AddHours(-1);
-            var expectedEnd = expectedStart.AddHours(1);
+            var expectedEnd = expectedStart.AddHours(1).AddTicks(-1);
 
             var result = TimeHelper.GetTimePeriod(TimePeriod.PastHour);
 
@@ -41,12 +41,14 @@ namespace EventViewerX.Tests {
         public void TodayRangeMatchesLocalDay() {
             var now = DateTime.Now;
             var expectedStart = new DateTime(now.Year, now.Month, now.Day, 0, 0, 0);
-            var expectedEnd = expectedStart.AddDays(1);
+            var expectedEnd = expectedStart.AddDays(1).AddTicks(-1);
 
             var result = TimeHelper.GetTimePeriod(TimePeriod.Today);
 
             Assert.Equal(expectedStart, result.StartTime);
             Assert.Equal(expectedEnd, result.EndTime);
+            // Midnight belongs to one day only.
+            Assert.Equal(expectedStart.AddTicks(-1), TimeHelper.GetTimePeriod(TimePeriod.Yesterday).EndTime);
         }
 
         [Theory]

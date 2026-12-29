@@ -102,11 +102,11 @@ public static class EventStructuredQueryFilterService {
             return true;
         }
 
-        if (!TryNormalizeIds(input.EventIds, "event_ids", MaxEventIds, out var eventIds, out error)) {
+        if (!TryNormalizeIds(input.EventIds, "event_ids", MaxEventIds, EventIdValidation.Minimum, EventIdValidation.Maximum, out var eventIds, out error)) {
             return false;
         }
 
-        if (!TryNormalizeIds(input.RecordIds, "event_record_ids", MaxRecordIds, out var recordIds, out error)) {
+        if (!TryNormalizeIds(input.RecordIds, "event_record_ids", MaxRecordIds, 1L, long.MaxValue, out var recordIds, out error)) {
             return false;
         }
 
@@ -271,6 +271,8 @@ public static class EventStructuredQueryFilterService {
         IReadOnlyList<T>? values,
         string argumentName,
         int maxItems,
+        T minimum,
+        T maximum,
         out IReadOnlyList<T>? normalized,
         out string? error)
         where T : struct, IComparable<T> {
@@ -289,10 +291,8 @@ public static class EventStructuredQueryFilterService {
         var list = new List<T>(values.Count);
         var dedup = new HashSet<T>();
         foreach (var value in values) {
-            if (value.CompareTo(default) <= 0) {
-                error = argumentName == "event_ids"
-                    ? $"{argumentName} values must be positive 32-bit integers."
-                    : $"{argumentName} values must be positive integers.";
+            if (value.CompareTo(minimum) < 0 || value.CompareTo(maximum) > 0) {
+                error = $"{argumentName} values must be between {minimum} and {maximum}.";
                 return false;
             }
 

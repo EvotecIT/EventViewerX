@@ -186,7 +186,8 @@ namespace EventViewerX {
                     break;
             }
 
-            return (startTime, endTime, lastPeriod);
+            // Filters include their end, so the first moment of the next period must not be part of this one.
+            return (startTime, endTime?.AddTicks(-1), lastPeriod);
         }
         private static DateTime GetLastDayOfWeek(DayOfWeek dayOfWeek, DateTime now) {
             int daysUntilDayOfWeek = dayOfWeek - now.DayOfWeek;
