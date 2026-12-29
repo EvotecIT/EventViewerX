@@ -21,6 +21,35 @@ public class TestEventSubscriptionPlanner {
     }
 
     [Fact]
+    public void ForwardedEventsAreFilteredHereAndNotByWindows() {
+        // A filtered query can stop the Event Log service of some Windows Server 2025 builds.
+        var definition = new EventSubscriptionDefinition {
+            LogName = "ForwardedEvents",
+            OriginalLogName = "Security",
+            Filter = new EventFilter { EventIds = new[] { 4625 }, ProviderNames = new[] { "Microsoft-Windows-Security-Auditing" } }
+        };
+        EventLogSubscriptionQuery query = Assert.Single(EventSubscriptionPlanner.CreateQueries(definition));
+
+        Assert.True(query.ManagedPredicate!(Forwarded("Security", 4625)));
+        Assert.False(query.ManagedPredicate(Forwarded("Security", 4624)));
+        Assert.False(query.ManagedPredicate(Forwarded("System", 4625)));
+        // Two watchers with other filters must not be taken for the same one.
+        Assert.Contains("4625", query.XPath, StringComparison.Ordinal);
+        Assert.Contains("Security", query.XPath, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ASubscriptionRefusesARawFilterOnForwardedEvents() {
+        var query = new EventLogSubscriptionQuery("ForwardedEvents") { XPath = "*[System[EventID=1]]" };
+        Assert.Throws<ArgumentException>(() => new EventLogSubscription(query, static _ => { }));
+    }
+
+    private static EventObject Forwarded(string log, int id) => new SavedEventRecord {
+        ProviderName = "Microsoft-Windows-Security-Auditing", Channel = log, EventId = id, RecordId = 1, Computer = "SOURCE01",
+        TimeCreatedUtc = new DateTime(2026, 8, 16, 10, 0, 0, DateTimeKind.Utc)
+    }.ToEventObject("ForwardedEvents", EventReadMode.Metadata);
+
+    [Fact]
     public void RejectsBookmarkWithoutAfterBookmarkStart() {
         var definition = new EventSubscriptionDefinition {
             LogName = "System",

@@ -20,6 +20,23 @@ internal static class ForwardedEventsQuerySafety {
         query.ManagedEndTimeUtc = ToUtc(endTime);
     }
 
+    /// <summary>Lets a subscription to ForwardedEvents apply the filter itself. Other logs stay filtered by Windows.</summary>
+    /// <param name="query">Subscription whose XPath was built from the filter.</param>
+    /// <param name="filter">Same filter in its typed form.</param>
+    /// <param name="originalLogName">Log on the source computer that the events must come from.</param>
+    internal static void Apply(EventLogSubscriptionQuery query, EventFilter? filter, string? originalLogName = null) {
+        if (!string.Equals(query.LogName, ChannelName, StringComparison.OrdinalIgnoreCase)) { return; }
+        Func<EventObject, bool>? matches = ManagedEventFilter.CreatePredicate(filter);
+        DateTime? start = ToUtc(filter?.StartTime);
+        DateTime? end = ToUtc(filter?.EndTime);
+        string? log = string.IsNullOrWhiteSpace(originalLogName) ? null : originalLogName!.Trim();
+        query.ManagedPredicate = item =>
+            (log == null || string.Equals(item.OriginalLogName, log, StringComparison.OrdinalIgnoreCase)) &&
+            (start == null && end == null || ShouldInclude(item, start, end)) &&
+            (matches == null || matches(item));
+        if (ManagedEventFilter.RequiresStructuredData(filter)) { query.ReadMode = EventLogQueryFactory.UpgradeForStructuredData(query.ReadMode); }
+    }
+
     internal static void EnsureNativeChannelQueryIsSafe(
         string logName,
         string xpath) {

@@ -26,6 +26,7 @@ public sealed class EventLogSubscription : IDisposable {
     private readonly WindowsEventSnapshotProjector? _projector;
     private readonly WindowsEventNativeMethods.EventHandle? _subscription;
     private readonly bool _structuredQuery;
+    private readonly string _nativeQuery;
     private CancellationTokenRegistration _externalCancellation;
     private Task _producer = Task.CompletedTask;
     private Task _consumer = Task.CompletedTask;
@@ -42,6 +43,12 @@ public sealed class EventLogSubscription : IDisposable {
         CancellationToken cancellationToken = default) {
 
         _query = SnapshotAndValidate(query);
+        _nativeQuery = _query.ManagedPredicate == null ? _query.XPath : "*";
+        if (EventLogStructuredQueryParser.IsQueryList(_nativeQuery)) {
+            ForwardedEventsQuerySafety.EnsureNativeStructuredQueryIsSafe(EventLogStructuredQueryParser.ParseQueries(_nativeQuery));
+        } else {
+            ForwardedEventsQuerySafety.EnsureNativeChannelQueryIsSafe(_query.LogName, _nativeQuery);
+        }
         cancellationToken.ThrowIfCancellationRequested();
         _eventHandler = eventHandler ??
             throw new ArgumentNullException(nameof(eventHandler));
@@ -76,7 +83,7 @@ public sealed class EventLogSubscription : IDisposable {
 
             _structuredQuery =
                 EventLogStructuredQueryParser.IsQueryList(
-                    _query.XPath);
+                    _nativeQuery);
             _projector = new WindowsEventSnapshotProjector(
                 _query.ReadMode,
                 _session?.DangerousGetHandle() ?? IntPtr.Zero,
@@ -113,10 +120,7 @@ public sealed class EventLogSubscription : IDisposable {
                                     _structuredQuery
                                         ? null
                                         : _query.LogName,
-                                    string.IsNullOrWhiteSpace(
-                                        _query.XPath)
-                                        ? "*"
-                                        : _query.XPath,
+                                    _nativeQuery,
                                     bookmarkHandle,
                                     IntPtr.Zero,
                                     callback: null,
@@ -267,9 +271,11 @@ public sealed class EventLogSubscription : IDisposable {
                     try {
                         EventObject eventObject =
                             _projector!.Project(eventHandle);
-                        _events.Add(
-                            eventObject,
-                            _stopToken);
+                        if (_query.ManagedPredicate == null || _query.ManagedPredicate(eventObject)) {
+                            _events.Add(
+                                eventObject,
+                                _stopToken);
+                        }
                     } finally {
                         WindowsEventNativeMethods.EvtClose(
                             eventHandle);
@@ -336,7 +342,7 @@ public sealed class EventLogSubscription : IDisposable {
             _structuredQuery
                 ? null
                 : _query.LogName,
-            _query.XPath,
+            _nativeQuery,
             (_structuredQuery
                 ? 0
                 : WindowsEventNativeMethods.QueryFlags.ChannelPath) |
@@ -579,6 +585,7 @@ public sealed class EventLogSubscription : IDisposable {
                 string.IsNullOrWhiteSpace(query.XPath)
                     ? "*"
                     : query.XPath,
+            ManagedPredicate = query.ManagedPredicate,
             Start = query.Start,
             BookmarkXml = query.BookmarkXml,
             StrictBookmark = query.StrictBookmark,

@@ -38,14 +38,21 @@ public static class EventSubscriptionPlanner {
                 "RemoteConnectionTimeoutMilliseconds must be greater than zero.");
         }
 
+        bool forwarded = string.Equals(logName, ForwardedEventsQuerySafety.ChannelName, StringComparison.OrdinalIgnoreCase);
+        bool hasOriginalLog = !string.IsNullOrWhiteSpace(definition.OriginalLogName);
+        if (hasOriginalLog && (!forwarded || !string.IsNullOrWhiteSpace(definition.FilterXPath))) {
+            throw new ArgumentException("OriginalLogName needs LogName ForwardedEvents and no FilterXPath.", nameof(definition));
+        }
+        EventFilter filter = ResolveProviders(definition, cancellationToken);
         string query = !string.IsNullOrWhiteSpace(definition.FilterXPath)
             ? definition.FilterXPath!.Trim()
-            : CompileFilter(definition, logName, cancellationToken);
+            : hasOriginalLog
+                ? EventFilterCompiler.AddOriginalChannelPredicate(EventFilterCompiler.BuildXPath(filter), definition.OriginalLogName!)
+                : CompileFilter(filter, logName);
         if (query.Length == 0) {
             throw new ArgumentException("The compiled subscription query is empty.", nameof(definition));
         }
-        return new[] {
-            new EventLogSubscriptionQuery(logName) {
+        var subscription = new EventLogSubscriptionQuery(logName) {
                 MachineName = EventLogTarget.IsLocalMachine(definition.MachineName)
                     ? null
                     : definition.MachineName,
@@ -62,13 +69,15 @@ public static class EventSubscriptionPlanner {
                 BufferCapacity = definition.BufferCapacity,
                 RemoteConnectionTimeoutMilliseconds =
                     definition.RemoteConnectionTimeoutMilliseconds
-            }
         };
+        if (string.IsNullOrWhiteSpace(definition.FilterXPath)) {
+            ForwardedEventsQuerySafety.Apply(subscription, filter, definition.OriginalLogName);
+        }
+        return new[] { subscription };
     }
 
-    private static string CompileFilter(
+    private static EventFilter ResolveProviders(
         EventSubscriptionDefinition definition,
-        string logName,
         CancellationToken cancellationToken) {
 
         EventFilter filter = definition.Filter?.Clone() ?? new EventFilter();
@@ -93,6 +102,10 @@ public static class EventSubscriptionPlanner {
             }
             filter.ProviderNames = providers;
         }
+        return filter;
+    }
+
+    private static string CompileFilter(EventFilter filter, string logName) {
         EventFilterCompiler.SplitNamedDataExclusions(
             filter,
             out EventFilter? select,

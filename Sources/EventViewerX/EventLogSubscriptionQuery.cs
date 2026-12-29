@@ -36,6 +36,9 @@ public sealed class EventLogSubscriptionQuery {
     /// <summary>Starting position.</summary>
     public EventLogSubscriptionStart Start { get; set; }
 
+    /// <summary>Applies the filter of a log that Windows must not filter. XPath then only describes the filter.</summary>
+    internal Func<EventObject, bool>? ManagedPredicate { get; set; }
+
     /// <summary>Bookmark XML required by AfterBookmark.</summary>
     public string? BookmarkXml { get; set; }
 
