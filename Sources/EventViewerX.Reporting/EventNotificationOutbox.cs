@@ -168,10 +168,14 @@ public static partial class EventNotificationOutbox {
             throw new InvalidOperationException(
                 $"Notification outbox already contains {usage.PendingBatches} pending batches, reaching the configured limit.");
         }
-        if (usage.TotalBytes > limits.MaximumOutboxBytes - batchBytes) {
+        long excessBytes = usage.TotalBytes + batchBytes - limits.MaximumOutboxBytes;
+        if (excessBytes > 0) {
+            excessBytes -= RemoveOldestDelivered(usage, excessBytes);
+        }
+        if (excessBytes > 0) {
             throw new InvalidOperationException(
-                $"Notification outbox requires {usage.TotalBytes + batchBytes} bytes after publication, exceeding the configured " +
-                $"{limits.MaximumOutboxBytes}-byte limit.");
+                $"Notification outbox would exceed the configured {limits.MaximumOutboxBytes}-byte limit by {excessBytes} bytes, " +
+                "and no delivered batch is left to remove.");
         }
 
         string pendingDirectory = completedDirectory + ".pending-" + Guid.NewGuid().ToString("N");
@@ -211,7 +215,10 @@ public static partial class EventNotificationOutbox {
     }
 
     /// <summary>Loads complete, not-yet-delivered batches in persistence order.</summary>
-    public static IReadOnlyList<EventNotificationOutboxBatch> GetPending(string outboxPath) {
+    public static IReadOnlyList<EventNotificationOutboxBatch> GetPending(string outboxPath) =>
+        ReadPending(outboxPath, includeBodies: true);
+
+    private static IReadOnlyList<EventNotificationOutboxBatch> ReadPending(string outboxPath, bool includeBodies) {
         if (string.IsNullOrWhiteSpace(outboxPath)) {
             throw new ArgumentException("Outbox path cannot be empty.", nameof(outboxPath));
         }
@@ -224,6 +231,11 @@ public static partial class EventNotificationOutbox {
             string name = Path.GetFileName(directory);
             if (name.Contains(".pending-", StringComparison.Ordinal) ||
                 string.Equals(name, "dead-letter", StringComparison.OrdinalIgnoreCase)) {
+                continue;
+            }
+            // Delivered batches stay for a long time, so their content is not read again.
+            EventNotificationDeliveryState delivery = ReadDeliveryState(directory);
+            if (delivery.DeliveredUtc.HasValue) {
                 continue;
             }
             string manifestPath = Path.Combine(directory, "batch.json");
@@ -261,10 +273,6 @@ public static partial class EventNotificationOutbox {
             manifest.Checkpoints = SnapshotCheckpoints(
                 manifest.Checkpoints ?? Array.Empty<EventNotificationCheckpointBoundary>());
             manifest.Recipients ??= Array.Empty<string>();
-            EventNotificationDeliveryState delivery = ReadDeliveryState(directory);
-            if (delivery.DeliveredUtc.HasValue) {
-                continue;
-            }
             if (manifest.SchemaVersion == 1 && manifest.RequiresExternalTransport &&
                 !delivery.TransportAcknowledgedUtc.HasValue) {
                 throw new InvalidDataException(
@@ -275,8 +283,8 @@ public static partial class EventNotificationOutbox {
                 directory,
                 manifest,
                 delivery,
-                File.ReadAllText(htmlPath),
-                File.ReadAllText(textPath)));
+                includeBodies ? File.ReadAllText(htmlPath) : string.Empty,
+                includeBodies ? File.ReadAllText(textPath) : string.Empty));
         }
         return result.OrderBy(static batch => batch.Manifest.PersistedUtc)
             .ThenBy(static batch => batch.Manifest.BatchId, StringComparer.Ordinal)
@@ -285,7 +293,7 @@ public static partial class EventNotificationOutbox {
 
     /// <summary>Returns pending-batch count, retry count, and oldest age for health reporting.</summary>
     public static EventNotificationOutboxHealth GetHealth(string outboxPath) {
-        IReadOnlyList<EventNotificationOutboxBatch> pending = GetPending(outboxPath);
+        IReadOnlyList<EventNotificationOutboxBatch> pending = ReadPending(outboxPath, includeBodies: false);
         EventNotificationOutboxUsage usage = GetUsage(Path.GetFullPath(outboxPath));
         return new EventNotificationOutboxHealth(
             pending.Count,
@@ -406,22 +414,9 @@ public static partial class EventNotificationOutbox {
 
     private static void WriteDeliveryState(string directory, EventNotificationDeliveryState state) {
         string path = Path.Combine(directory, "delivery.json");
-        string temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
-        try {
-            File.WriteAllText(
-                temporary,
-                JsonSerializer.Serialize(state, EventReportingJsonContext.Default.EventNotificationDeliveryState),
-                new UTF8Encoding(false));
-            if (File.Exists(path)) {
-                File.Replace(temporary, path, destinationBackupFileName: null);
-            } else {
-                File.Move(temporary, path);
-            }
-        } finally {
-            if (File.Exists(temporary)) {
-                File.Delete(temporary);
-            }
-        }
+        FilePublication.WriteText(
+            path,
+            JsonSerializer.Serialize(state, EventReportingJsonContext.Default.EventNotificationDeliveryState));
     }
 
     private static void ValidateBatchId(string batchId) {

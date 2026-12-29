@@ -388,7 +388,7 @@ public sealed class TestEventNotificationOutbox {
     }
 
     [Fact]
-    public async Task SaveFailsClosedAtPendingBatchAndTotalByteCapacity() {
+    public async Task SaveReplacesDeliveredBatchesButFailsWhenUndeliveredOnesFillTheOutbox() {
         string outbox = CreateTemporaryDirectory();
         try {
             EventReport report = CreateReport("Bounded digest");
@@ -428,23 +428,28 @@ public sealed class TestEventNotificationOutbox {
                 maximumOutboxBytes: retainedBytes + 1,
                 maximumPendingBatches: 2);
 
-            InvalidOperationException byteException = Assert.Throws<InvalidOperationException>(() =>
-                EventNotificationOutbox.Save(
-                    outbox,
-                    "bounded-002",
-                    report,
-                    email,
-                    1,
-                    Array.Empty<EventNotificationCheckpointBoundary>(),
-                    requiresExternalTransport: false,
-                    byteBound));
+            string SaveBounded(string batchId) => EventNotificationOutbox.Save(
+                outbox,
+                batchId,
+                report,
+                email,
+                1,
+                Array.Empty<EventNotificationCheckpointBoundary>(),
+                requiresExternalTransport: false,
+                byteBound);
+
+            string second = SaveBounded("bounded-002");
+            Assert.Equal(new[] { second }, Directory.GetDirectories(outbox));
+
+            InvalidOperationException byteException =
+                Assert.Throws<InvalidOperationException>(() => SaveBounded("bounded-003"));
             Assert.Contains("outbox", byteException.Message, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("byte limit", byteException.Message, StringComparison.OrdinalIgnoreCase);
 
             EventNotificationOutboxHealth health = EventNotificationOutbox.GetHealth(outbox);
-            Assert.Equal(retainedBytes, health.TotalBytes);
-            Assert.Equal(retainedBytes, health.DeliveredBytes);
-            Assert.Equal(0, health.PendingBytes);
+            Assert.Equal(1, health.PendingBatches);
+            Assert.Equal(health.TotalBytes, health.PendingBytes);
+            Assert.Equal(0, health.DeliveredBytes);
             Assert.Equal(0, health.DeadLetterBytes);
             Assert.Equal(0, health.StagingBytes);
         } finally {

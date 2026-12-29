@@ -4,7 +4,7 @@ namespace EventViewerX.Reporting;
 public sealed class EventNotificationOutboxLimits {
     /// <summary>Creates bounded outbox limits.</summary>
     /// <param name="maximumBatchBytes">Maximum UTF-8 payload bytes for one immutable batch.</param>
-    /// <param name="maximumOutboxBytes">Maximum bytes retained anywhere under the outbox root.</param>
+    /// <param name="maximumOutboxBytes">Maximum bytes retained anywhere under the outbox root. The oldest delivered batches are removed to stay within it.</param>
     /// <param name="maximumPendingBatches">Maximum completed batches awaiting delivery.</param>
     /// <param name="writeLockTimeout">Maximum wait for another process publishing to the same outbox.</param>
     public EventNotificationOutboxLimits(
@@ -38,7 +38,10 @@ public sealed class EventNotificationOutboxLimits {
     /// <summary>Maximum UTF-8 payload bytes for one batch before filesystem overhead.</summary>
     public long MaximumBatchBytes { get; }
 
-    /// <summary>Maximum retained file bytes across pending, delivered, dead-letter, and staging data.</summary>
+    /// <summary>
+    /// Maximum retained file bytes across pending, delivered, dead-letter, and staging data. A new batch replaces the oldest
+    /// delivered ones when it needs their space. Pending and dead-letter batches are never removed.
+    /// </summary>
     public long MaximumOutboxBytes { get; }
 
     /// <summary>Maximum number of batches awaiting acknowledged delivery.</summary>
