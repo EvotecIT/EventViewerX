@@ -55,16 +55,18 @@ public class TestEventSubscriptionPlanner {
         }));
 
         EventLogSubscriptionQuery query = Plan("alice");
-        Assert.True(query.ManagedPredicate!(Forwarded("Security", 4625)));
+        Assert.False(query.ManagedPredicate!(Forwarded("Security", 4625, "alice")));
+        Assert.True(query.ManagedPredicate(Forwarded("Security", 4625, "bob")));
         Assert.NotEqual(query.XPath, Plan("bob").XPath);
         // The text only describes the filter, so another one would be ignored.
         Assert.Throws<InvalidOperationException>(() => query.XPath = "*");
     }
 
-    private static EventObject Forwarded(string log, int id) => new SavedEventRecord {
+    private static EventObject Forwarded(string log, int id, string account = "alice") => new SavedEventRecord {
         ProviderName = "Microsoft-Windows-Security-Auditing", Channel = log, EventId = id, RecordId = 1, Computer = "SOURCE01",
-        TimeCreatedUtc = new DateTime(2026, 8, 16, 10, 0, 0, DateTimeKind.Utc)
-    }.ToEventObject("ForwardedEvents", EventReadMode.Metadata);
+        TimeCreatedUtc = new DateTime(2026, 8, 16, 10, 0, 0, DateTimeKind.Utc),
+        RawXml = $"<Event><EventData><Data Name=\"TargetUserName\">{account}</Data></EventData></Event>"
+    }.ToEventObject("ForwardedEvents", EventReadMode.StructuredData);
 
     [Fact]
     public void RejectsBookmarkWithoutAfterBookmarkStart() {
