@@ -228,14 +228,14 @@ public static partial class EventDetectionEngine {
             EventDetectionRuleDefinition definition = rule.Definition;
             var entities = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             if (!string.IsNullOrWhiteSpace(definition.GroupBy) && groupValue != null) {
-                entities[definition.GroupBy!] = groupValue;
+                entities[EntityName(definition.GroupBy!)] = groupValue;
             }
             string explanation = definition.Kind switch {
                 EventDetectionRuleKind.Stateless => $"Observation matched detection rule {definition.RuleId}.",
                 EventDetectionRuleKind.DistinctValue when definition.Threshold == 1 =>
                     $"Observation matched detection rule {definition.RuleId}. Events with the same {definition.GroupBy ?? "rule"} in the next {definition.Cooldown} belong to it.",
                 EventDetectionRuleKind.DistinctValue =>
-                    $"Observed {evidence.Count} distinct {definition.DistinctBy} values within {definition.Window}.",
+                    $"Observed {evidence.Count} distinct {EntityName(definition.DistinctBy!)} values within {definition.Window}.",
                 EventDetectionRuleKind.Temporal =>
                     $"Observed all {definition.Steps.Count} temporal steps within {definition.Window}.",
                 EventDetectionRuleKind.OrderedTemporal =>
@@ -267,6 +267,10 @@ public static partial class EventDetectionEngine {
                 explanation,
                 completenessDiagnostic: null);
         }
+
+        // Findings and reports know the common names.
+        private static string EntityName(string field) =>
+            EventObservationFields.TryGetEventDataName(field, out string name, out string? commonName) ? commonName ?? name : field;
 
         private EventDetectionFinding CreateError(
             EventDetectionPlan.CompiledRule rule,
@@ -360,7 +364,7 @@ public static partial class EventDetectionEngine {
             EventObservation observation,
             out string value) {
 
-            if (!observation.Fields.TryGetValue(field, out object? raw) || raw == null) {
+            if (!observation.RuleFields.TryGetValue(field, out object? raw) || raw == null) {
                 value = string.Empty;
                 return false;
             }

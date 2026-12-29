@@ -156,6 +156,72 @@ public sealed partial class TestSigmaDetection {
         Assert.Equal(alice.Identity, finding.EvidenceIdentities[0]);
     }
 
+    [Theory]
+    [InlineData("User", @"CONTOSO\alex", true)]
+    [InlineData("SourceIp", "10.0.0.5", true)]
+    [InlineData("ProcessId", "4711", true)]
+    [InlineData("ProcessId", "1", false)]
+    public void SigmaFields_ReadTheEventsOwnDataFirst(string field, string value, bool expected) {
+        EventObject source = CreateEvent(3, 1);
+        source.Data["User"] = @"CONTOSO\alex";
+        source.Data["SourceIp"] = "10.0.0.5";
+        source.Data["ProcessId"] = "4711";
+        SigmaCompilationResult compilation = SigmaRuleCompiler.CompileYaml(FieldRule($"{field}: '{value}'"));
+
+        Assert.Equal(expected, EventDetectionEngine.Evaluate(new[] { source }, compilation.CompilePlan()).Findings.Count == 1);
+    }
+
+    [Fact]
+    public void SigmaFields_UseTheAccountOfSecurityEventsWithoutAUserField() {
+        EventObject source = CreateEvent(3, 1);
+        source.Data["SubjectUserName"] = "alex";
+        source.Data["SubjectDomainName"] = "CONTOSO";
+        EventObservation observation = EventObservation.Create(source);
+        SigmaCompilationResult compilation = SigmaRuleCompiler.CompileYaml(FieldRule(@"User: 'CONTOSO\alex'"));
+
+        Assert.Single(EventDetectionEngine.Stream(new[] { observation }, compilation.CompilePlan()));
+        Assert.True(EventPredicateEvaluator.Matches(Assert.Single(compilation.Rules).Definition.Predicate!, observation.Fields));
+    }
+
+    [Theory]
+    [InlineData("1 of them", false)]
+    [InlineData("1 of _*", true)]
+    [InlineData("1 of _*_name", true)]
+    [InlineData("1 of by_*_address", false)]
+    public void SigmaQuantifiers_FollowTheirPatternAndSkipHiddenSelectionsInThem(string condition, bool expected) {
+        EventObject source = CreateEvent(3, 1);
+        source.Data["User"] = "alex";
+        SigmaCompilationResult compilation = SigmaRuleCompiler.CompileYaml($"""
+            title: Selection patterns
+            id: 72727272-7272-4272-8272-727272727272
+            logsource:
+              product: windows
+              service: security
+            detection:
+              _hidden_name:
+                User: alex
+              by_user_address:
+                SourceIp: 10.0.0.5
+              condition: {condition}
+            level: medium
+            """);
+
+        Assert.Equal(expected, EventDetectionEngine.Evaluate(new[] { source }, compilation.CompilePlan()).Findings.Count == 1);
+    }
+
+    private static string FieldRule(string selection) => $"""
+        title: Field selection
+        id: 71717171-7171-4171-8171-717171717171
+        logsource:
+          product: windows
+          service: security
+        detection:
+          selection:
+            {selection}
+          condition: selection
+        level: medium
+        """;
+
     [Fact]
     public void SigmaNullSelectionUsesIsNullAndPromotesGuaranteedEventIds() {
         const string yaml = """

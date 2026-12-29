@@ -129,8 +129,7 @@ internal static class RuleHelpers
         if (string.IsNullOrWhiteSpace(ip)) return string.Empty;
         var trimmedIp = ip!.Trim();
         if (trimmedIp.Equals("::1", StringComparison.OrdinalIgnoreCase)) return "127.0.0.1";
-        if (trimmedIp.StartsWith("::ffff:", StringComparison.OrdinalIgnoreCase)) return trimmedIp.Substring("::ffff:".Length);
-        return trimmedIp;
+        return EventAddress.Normalize(trimmedIp);
     }
 
     // Cache to avoid repeated reflection when describing flags.

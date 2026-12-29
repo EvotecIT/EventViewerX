@@ -44,6 +44,15 @@ internal sealed class EventObservationFields : IReadOnlyDictionary<string, objec
         ("SignInSource", static fields => EventSignInSource.Resolve(
             fields.ReadAddress(), fields.ReadTrimmed("WorkstationName")) ?? string.Empty)
     };
+    private const string EventDataPrefix = "EventData.";
+    // Sigma rules read these from the event itself. The common field, if there is one, is only for events without it:
+    // Security events hold the account in SubjectUserName, and ProcessId and Type mean something else in every event.
+    private static readonly Dictionary<string, (string Name, string? Common)> EventDataFields = new(StringComparer.OrdinalIgnoreCase) {
+        [EventDataPrefix + "User"] = ("User", "Who"),
+        [EventDataPrefix + "SourceIp"] = ("SourceIp", "IpAddress"),
+        [EventDataPrefix + "ProcessId"] = ("ProcessId", null),
+        [EventDataPrefix + "Type"] = ("Type", null)
+    };
 
     private readonly EventObservation _observation;
     private readonly ISavedEventData? _data;
@@ -80,7 +89,27 @@ internal sealed class EventObservationFields : IReadOnlyDictionary<string, objec
         _all = new ReadOnlyDictionary<string, object?>(fields);
     }
 
+    /// <summary>Gets the event data field that <paramref name="key"/> stands for and the common field that replaces a missing one.</summary>
+    internal static bool TryGetEventDataName(string key, out string name, out string? commonName) {
+        name = key;
+        commonName = null;
+        if (!key.StartsWith(EventDataPrefix, StringComparison.OrdinalIgnoreCase) ||
+            !EventDataFields.TryGetValue(key, out (string Name, string? Common) field)) {
+            return false;
+        }
+        (name, commonName) = field;
+        return true;
+    }
+
     public bool TryGetValue(string key, out object? value) {
+        if (TryGetEventDataName(key, out string dataName, out string? commonName)) {
+            if (TryGetData(dataName, out string recorded)) {
+                value = recorded;
+                return true;
+            }
+            value = null;
+            return commonName != null && TryGetValue(commonName, out value);
+        }
         if (_all != null) {
             return _all.TryGetValue(key, out value);
         }

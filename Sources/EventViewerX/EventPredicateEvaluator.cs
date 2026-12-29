@@ -206,6 +206,9 @@ public static class EventPredicateEvaluator {
             return observationValue;
         }
         if (record is IReadOnlyDictionary<string, object?> fields) {
+            if (EventObservationFields.TryGetEventDataName(field, out string dataName, out string? commonName)) {
+                return ResolveValue(fields, dataName) ?? (commonName == null ? null : ResolveValue(fields, commonName));
+            }
             return fields.TryGetValue(field, out object? dictionaryValue)
                 ? dictionaryValue
                 : fields.FirstOrDefault(item => string.Equals(
@@ -566,6 +569,9 @@ public static class EventPredicateEvaluator {
             !int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out int prefix) ||
             !IPAddress.TryParse(ToText(actual), out IPAddress? address)) {
             return false;
+        }
+        if (network.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork) {
+            address = EventAddress.Unmap(address);
         }
         byte[] networkBytes = network.GetAddressBytes();
         byte[] addressBytes = address.GetAddressBytes();
