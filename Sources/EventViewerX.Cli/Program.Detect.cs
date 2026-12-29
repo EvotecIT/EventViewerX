@@ -434,7 +434,9 @@ internal static partial class Program {
             while (open.Count > 0) {
                 int oldest = 0;
                 for (int index = 1; index < open.Count; index++) {
-                    if (open[index].Records.Current.SourceEvent.TimeCreated < open[oldest].Records.Current.SourceEvent.TimeCreated) {
+                    // Local times repeat an hour when summer time ends.
+                    if (open[index].Records.Current.SourceEvent.TimeCreated.ToUniversalTime() <
+                        open[oldest].Records.Current.SourceEvent.TimeCreated.ToUniversalTime()) {
                         oldest = index;
                     }
                 }

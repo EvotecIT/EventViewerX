@@ -82,7 +82,7 @@ public sealed class TestFilePublication {
                 access.SetAccessRuleProtection(isProtected: true, preserveInheritance: true);
                 file.SetAccessControl(access);
             } else {
-                File.SetUnixFileMode(destination, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+                File.SetUnixFileMode(destination, UnixFileMode.UserRead);
             }
             string before = Access();
 

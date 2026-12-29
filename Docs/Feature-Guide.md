@@ -1068,7 +1068,8 @@ return exit code 2 when the selected input is incomplete. This also works with
 although something is missing. `evx detect` always returns 2 then, and continues with the
 other files when one is damaged. Exit code 1 indicates a command failure and 130 indicates
 cancellation with Ctrl+C. `evx watch` and `evx forward --follow` run until they are stopped, so
-Ctrl+C is their normal end and returns 0.
+Ctrl+C is their normal end and returns 0. `evx forward` returns 2 when events were missing or
+rejected.
 
 No `evx` option writes over a file that the same command reads, and two outputs
 cannot share a file. The command stops before it reads or writes anything and names

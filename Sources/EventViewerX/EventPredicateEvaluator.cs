@@ -212,8 +212,10 @@ public static class EventPredicateEvaluator {
                     item.Key,
                     field,
                     StringComparison.OrdinalIgnoreCase)).Value;
-            if (fieldValue == null && EventObservationFields.TryGetEventDataName(field, out string dataName, out string? commonName)) {
-                fieldValue = ResolveValue(fields, dataName) ?? (commonName == null ? null : ResolveValue(fields, commonName));
+            // Without a common name, the plain name can hold something else, such as the process that wrote the event.
+            if (fieldValue == null && EventObservationFields.TryGetEventDataName(field, out string dataName, out string? commonName) &&
+                commonName != null) {
+                fieldValue = ResolveValue(fields, dataName) ?? ResolveValue(fields, commonName);
             }
             return fieldValue;
         }

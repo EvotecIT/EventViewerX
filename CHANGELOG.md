@@ -130,7 +130,7 @@
 - Stores find record numbers and old findings with an index. The first write after the update adds it, which takes a moment and a little space.
 - `evx measure` names the logs that it could not read and accepts `--require-complete`. `evx detect --path` goes on after a damaged file and returns 2.
 - `evx store checkpoints` lists the saved positions, and `evx store reset-checkpoint` accepts the name of a log. It returns 1 when nothing matched.
-- Ctrl+C stops the long `evx` commands with exit code 130. `evx watch` and `evx forward --follow` return 0, because that is their normal end.
+- Ctrl+C stops the long `evx` commands with exit code 130. `evx watch` and `evx forward --follow` end normally that way and return 0. `evx forward` returns 2 when events were missing or rejected.
 - **Breaking:** `evx watch` and `evx forward` refuse options that have no effect without another option, such as `--interval` without mail.
 - `Clear-EVXLog` no longer gives up on a large remote log after the connection timeout, while Windows is still clearing it.
 - The directory of installed provider packages belongs to Administrators. An existing one that belongs to another account, or lies behind a link, is refused.

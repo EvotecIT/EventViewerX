@@ -75,9 +75,12 @@ internal static class FilePublication {
 #endif
         string temporaryPath = Path.Combine(Path.GetDirectoryName(destination)!, "." + Guid.NewGuid().ToString("N") + ".tmp");
         try {
-            using (new FileStream(temporaryPath, FileMode.CreateNew, FileAccess.Write, FileShare.None)) { }
-            CopyAccess(destination, temporaryPath);
-            File.WriteAllText(temporaryPath, contents, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+            // The file stays open, because the copied permissions can forbid to open it for writing again.
+            using (var stream = new FileStream(temporaryPath, FileMode.CreateNew, FileAccess.Write, FileShare.ReadWrite))
+            using (var writer = new StreamWriter(stream, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false))) {
+                CopyAccess(destination, temporaryPath);
+                writer.Write(contents);
+            }
             Promote(temporaryPath, destination, overwrite);
         } finally {
             DeleteBestEffort(temporaryPath);

@@ -202,7 +202,15 @@ public sealed class TestCliCommandLine {
         }
     }
 
-    [Fact]
+    private sealed class ApplicationEventsFactAttribute : FactAttribute {
+        public ApplicationEventsFactAttribute() {
+            if (EventLogEngine.ReadChannel(new EventLogChannelQuery("Application") { ReadMode = EventReadMode.Metadata, MaxEvents = 6 }).Count() < 6) {
+                Skip = "The Application log of this computer has fewer than six events.";
+            }
+        }
+    }
+
+    [ApplicationEventsFact]
     public async Task WatchWithAMailDryRunOnlySaysWhatItWouldSend() {
         const string log = "Application";
         string folder = Directory.CreateTempSubdirectory("evx-watch-").FullName;
@@ -218,10 +226,6 @@ public sealed class TestCliCommandLine {
             EventObject[] recent = EventLogEngine.ReadChannel(new EventLogChannelQuery(log) {
                 ReadMode = EventReadMode.Metadata, IncludeBookmark = true, MaxEvents = 6
             }).ToArray();
-            if (recent.Length < 6) {
-                // The Application log of this computer has too few events.
-                return;
-            }
             EventObject start = recent.Last();
             var store = new EventStore(Path.Combine(folder, "positions.db"));
             await store.AdvanceCheckpointAsync(new EventStoreCheckpoint {
