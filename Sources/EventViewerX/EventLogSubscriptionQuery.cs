@@ -30,8 +30,20 @@ public sealed class EventLogSubscriptionQuery {
     /// <summary>
     /// Native XPath or QueryList XML applied by the subscription.
     /// QueryList XML carries its own channel paths.
+    /// For ForwardedEvents subscriptions made by <see cref="EventSubscriptionPlanner"/> it only describes the filter that
+    /// EventViewerX applies itself, and can't be changed.
     /// </summary>
-    public string XPath { get; set; } = "*";
+    /// <exception cref="InvalidOperationException">The filter of a planned ForwardedEvents subscription is changed.</exception>
+    public string XPath {
+        get => _xpath;
+        set {
+            if (ManagedPredicate != null && !string.Equals(_xpath, value, StringComparison.Ordinal)) {
+                throw new InvalidOperationException("EventViewerX applies the filter of this ForwardedEvents subscription itself. Change the filter in EventSubscriptionDefinition and plan it again.");
+            }
+            _xpath = value;
+        }
+    }
+    private string _xpath = "*";
 
     /// <summary>Starting position.</summary>
     public EventLogSubscriptionStart Start { get; set; }

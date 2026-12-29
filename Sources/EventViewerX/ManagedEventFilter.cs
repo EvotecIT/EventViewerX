@@ -23,11 +23,11 @@ internal sealed class ManagedEventFilter {
         _recordIds = ToSet(filter.RecordIds);
         _minimumRecordIdExclusive = filter.MinimumRecordIdExclusive;
         _maximumRecordIdExclusive = filter.MaximumRecordIdExclusive;
-        _providerNames = ToStringSet(filter.ProviderNames);
+        _providerNames = ToSet(EventFilterCompiler.NormalizeStrings(filter.ProviderNames), StringComparer.Ordinal);
         _levels = ToSet(filter.Levels);
         _keywordMask = CombineKeywords(filter.Keywords);
         _userIds = ResolveUserIds(filter.UserIds);
-        _data = ToStringSet(filter.Data);
+        _data = ToSet(EventFilterCompiler.NormalizeLiterals(filter.Data), StringComparer.Ordinal);
         _namedData = ToNamedData(filter.NamedData);
         _excludedNamedData = ToNamedData(filter.ExcludedNamedData);
         _excludedEventIds = ToSet(filter.ExcludedEventIds);
@@ -71,8 +71,8 @@ internal sealed class ManagedEventFilter {
         if (_data == null && _namedData == null && _excludedNamedData == null) {
             return true;
         }
-        IReadOnlyDictionary<string, string> eventData = value.Data;
-        if (_data != null && !eventData.Values.Any(_data.Contains)) {
+        IReadOnlyList<KeyValuePair<string, string>> eventData = value.ReadRecordedFields();
+        if (_data != null && !eventData.Any(field => _data.Contains(field.Value))) {
             return false;
         }
         if (_namedData != null && !MatchesNamedData(eventData, _namedData)) {
@@ -83,14 +83,13 @@ internal sealed class ManagedEventFilter {
     }
 
     private static bool MatchesNamedData(
-        IReadOnlyDictionary<string, string> eventData,
+        IReadOnlyList<KeyValuePair<string, string>> eventData,
         IReadOnlyDictionary<string, HashSet<string>?> expected) {
 
         foreach (KeyValuePair<string, HashSet<string>?> item in expected) {
-            if (!eventData.TryGetValue(item.Key, out string? actual)) {
-                return false;
-            }
-            if (item.Value != null && !item.Value.Contains(actual)) {
+            if (!eventData.Any(field =>
+                    string.Equals(field.Key, item.Key, StringComparison.OrdinalIgnoreCase) &&
+                    (item.Value == null || item.Value.Contains(field.Value)))) {
                 return false;
             }
         }
@@ -119,17 +118,8 @@ internal sealed class ManagedEventFilter {
             : new HashSet<T>(values);
     }
 
-    private static HashSet<string>? ToStringSet(
-        IReadOnlyList<string>? values) {
-
-        string[] normalized = values?
-            .Where(static value => !string.IsNullOrEmpty(value))
-            .Distinct(StringComparer.Ordinal)
-            .ToArray() ?? Array.Empty<string>();
-        return normalized.Length == 0
-            ? null
-            : new HashSet<string>(normalized, StringComparer.Ordinal);
-    }
+    private static HashSet<string>? ToSet(string[]? values, StringComparer comparer) =>
+        values == null ? null : new HashSet<string>(values, comparer);
 
     private static long? CombineKeywords(IReadOnlyList<long>? values) {
         if (values == null || values.Count == 0) {

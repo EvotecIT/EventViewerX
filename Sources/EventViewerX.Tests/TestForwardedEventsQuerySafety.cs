@@ -154,6 +154,33 @@ public sealed class TestForwardedEventsQuerySafety {
         Assert.False(ManagedEventFilter.CreatePredicate(filter)!(matching));
     }
 
+    [Theory]
+    [InlineData("<Data Name=\"Message\">Code: 7</Data>", false)]
+    [InlineData("<Data Name=\"Code\">7</Data>", true)]
+    [InlineData("<Data Name=\"Code\">7</Data><Data Name=\"Code\">8</Data>", true)]
+    public void ManagedFilterUsesOnlyFieldsThatTheEventHolds(string data, bool matches) {
+        EventObject item = WithData(data);
+        Assert.Equal(matches, ManagedEventFilter.CreatePredicate(new EventFilter {
+            NamedData = new Dictionary<string, IReadOnlyList<string>> { ["Code"] = new[] { "7" } }
+        })!(item));
+        Assert.Equal(matches, ManagedEventFilter.CreatePredicate(new EventFilter { Data = new[] { "7" } })!(item));
+        Assert.Equal(!matches, ManagedEventFilter.CreatePredicate(new EventFilter {
+            ExcludedNamedData = new Dictionary<string, IReadOnlyList<string>> { ["Code"] = new[] { "7" } }
+        })!(item));
+    }
+
+    [Fact]
+    public void ManagedFilterReadsProviderNamesAndEmptyValuesLikeWindows() {
+        Assert.True(ManagedEventFilter.CreatePredicate(new EventFilter { ProviderNames = new[] { " TestProvider " } })!(WithData("")));
+
+        Func<EventObject, bool> empty = ManagedEventFilter.CreatePredicate(new EventFilter { Data = new[] { string.Empty } })!;
+        Assert.True(empty(WithData("<Data></Data>")));
+        Assert.False(empty(WithData("<Data>value</Data>")));
+    }
+
+    private static EventObject WithData(string data) => new(
+        new SyntheticEventRecord(DateTime.UtcNow, $"<Event><EventData>{data}</EventData></Event>"), "collector", EventReadMode.StructuredData);
+
     [Fact]
     public void BoundedCheckpointProbeDistinguishesAMissFromAnExhaustiveSearch() {
         EventCheckpointBoundaryProbeResult limited = EventCheckpointBoundaryProbe.Find(

@@ -217,8 +217,11 @@ namespace EventViewerX.Tests {
             }
         }
 
-        [Fact]
-        public void StartWatcherRejectsRotatedPasswordForNamedRemoteConfiguration() {
+        [Theory]
+        [InlineData("password")]
+        [InlineData("message text")]
+        [InlineData("concurrency")]
+        public void StartWatcherRejectsAnotherRemoteConfigurationForTheSameName(string difference) {
             WatcherManager.StopAll();
             const string watcherName = "unit-password-rotation";
             const string machineName = "server.example.test";
@@ -236,8 +239,10 @@ namespace EventViewerX.Tests {
                 MachineName = machineName,
                 Credential = new NetworkCredential(
                     "watcher-user",
-                    "new-password",
-                    "EXAMPLE")
+                    difference == "password" ? "new-password" : "old-password",
+                    "EXAMPLE"),
+                RemoteMessageText = difference == "message text",
+                MaxConcurrency = difference == "concurrency" ? 1 : existingQuery.MaxConcurrency
             };
             var existing = new WatcherInfo(
                 watcherName,

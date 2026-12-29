@@ -472,6 +472,44 @@ namespace EventViewerX {
             return builder?.ToString() ?? singleValue ?? string.Empty;
         }
 
+        /// <summary>
+        /// Returns the fields as the event holds them: empty and repeated ones included, and without those that
+        /// <see cref="Data"/> adds from text such as "Code: 7".
+        /// </summary>
+        internal IReadOnlyList<KeyValuePair<string, string>> ReadRecordedFields() {
+            string xml = XMLData;
+            if (string.IsNullOrEmpty(xml)) { return Data.ToArray(); }
+            var fields = new List<KeyValuePair<string, string>>();
+            try {
+                using var text = new StringReader(xml);
+                using XmlReader reader = XmlReader.Create(text, new XmlReaderSettings {
+                    DtdProcessing = DtdProcessing.Prohibit,
+                    IgnoreComments = true,
+                    XmlResolver = null
+                });
+                while (reader.Read()) {
+                    if (reader.NodeType != XmlNodeType.Element) { continue; }
+                    bool userData = reader.LocalName == "UserData";
+                    if (!userData && reader.LocalName != "EventData") { continue; }
+                    if (reader.IsEmptyElement) { break; }
+                    int depth = reader.Depth + (userData ? 2 : 1);
+                    int end = reader.Depth;
+                    int unnamed = 0;
+                    while (reader.Read() && reader.Depth > end) {
+                        if (reader.NodeType != XmlNodeType.Element || reader.Depth != depth) { continue; }
+                        string local = reader.LocalName;
+                        string? name = reader.GetAttribute("Name");
+                        if (string.IsNullOrEmpty(name)) { name = local == "Data" ? $"NoNameA{unnamed++}" : local; }
+                        fields.Add(new KeyValuePair<string, string>(name!, ReadElementText(reader)));
+                    }
+                    break;
+                }
+                return fields;
+            } catch (XmlException) {
+                return Data.ToArray();
+            }
+        }
+
         private T ParseXML<T>(string xmlData) where T : IDictionary<string, string>, new() {
             ParseXmlPayload(xmlData, out Dictionary<string, string> parsed, out _, includeAttachments: false);
             if (typeof(T) == typeof(Dictionary<string, string>)) {
