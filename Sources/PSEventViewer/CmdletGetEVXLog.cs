@@ -105,7 +105,8 @@ public sealed class CmdletGetEVXLog : AsyncPSCmdlet {
     protected override Task ProcessRecordAsync() {
         if (ParameterSetName == "Path") {
             foreach (string path in Path
-                         .SelectMany(ExpandPath)) {
+                         .SelectMany(ExpandPath)
+                         .Distinct(FileSystemPathIdentity.Comparer)) {
                 try {
                     WriteObject(EventLogArchive.GetInformation(path));
                 } catch (Exception exception) when (exception is not OutOfMemoryException) {

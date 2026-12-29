@@ -6,7 +6,7 @@ namespace PSEventViewer;
 
 /// <summary>
 /// <para type="synopsis">Removes an event log from the system.</para>
-/// <para type="description">Supports local or remote removal with ShouldProcess confirmation; useful for cleanup of custom logs. Logs that belong to Windows, such as Application, are refused.</para>
+/// <para type="description">Supports local or remote removal with ShouldProcess confirmation; useful for cleanup of custom logs. Application, System, Security, Setup, ForwardedEvents, HardwareEvents and Windows PowerShell belong to Windows and are refused.</para>
 /// </summary>
 /// <example>
 ///   <summary>Remove local custom log</summary>

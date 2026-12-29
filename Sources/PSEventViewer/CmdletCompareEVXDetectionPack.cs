@@ -47,8 +47,10 @@ public sealed class CmdletCompareEVXDetectionPack : AsyncPSCmdlet {
                 WriteWarning(PowerShellEventInput.WithoutFields);
             }
             if (_observations.Count == 0) {
-                _projection = PowerShellEventInput.Projection(EventDetectionPlan.Compile(Previous.GetRules().Concat(Current.GetRules().Where(rule =>
-                    !Previous.GetRules().Any(old => string.Equals(old.Definition.RuleId, rule.Definition.RuleId, StringComparison.OrdinalIgnoreCase))))));
+                // A rule can need other event types in the new version, so both versions count.
+                EventType[] types = EventDetectionPlan.Compile(Previous.GetRules()).RequiredEventTypes
+                    .Union(EventDetectionPlan.Compile(Current.GetRules()).RequiredEventTypes).ToArray();
+                _projection = types.Length == 0 ? null : EventTypeCatalog.CompileProjectionPlan(types);
             }
             _observations.Add(PowerShellEventInput.Observe(value, _projection));
         }

@@ -19,7 +19,7 @@ Clear-EVXLog [-LogName] <string[]> [-MachineName <string[]>] [-BackupPath <strin
 ## DESCRIPTION
 Clears Windows Event Log channels through the native engine.
 
-Supports local or remote channels, explicit credentials, and an optional native EVTX backup. Failures are terminating and retain their Windows error code.
+Supports local or remote channels, explicit credentials, and an optional native EVTX backup. A target that fails is reported as an error, and the others are still cleared.
 
 ## EXAMPLES
 

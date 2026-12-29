@@ -3,6 +3,7 @@ using System.Xml.Linq;
 using ConsoleMonster;
 using ConsoleMonster.Capabilities;
 using EventViewerX.Presentation;
+using EventViewerX.Reporting;
 using Xunit;
 
 namespace EventViewerX.Tests;
@@ -62,9 +63,19 @@ public class TestEventResultViews {
     public void TimesAreLocalInFilesAndSaySoByNotSayingUtc() {
         string file = Redirected(ResultSamples.Stored());
 
-        Assert.Contains(new DateTime(2026, 3, 14, 12, 0, 0, DateTimeKind.Utc).ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss"), file);
+        Assert.Contains(new DateTime(2026, 3, 14, 12, 0, 0, DateTimeKind.Utc).ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture), file);
         Assert.Contains("The Print Spooler service entered the running state.", file);
         Assert.DoesNotContain("Utc", file);
+    }
+
+    [Fact]
+    public void AStoredTypeThatIsANumberIsNoBuiltInType() {
+        EventReportRow row = ResultSamples.Stored();
+        row.Type = "1";
+
+        string shown = Render(EventConsoleViews.Stored(new[] { row }));
+
+        Assert.DoesNotContain(EventReportSectionSchema.FromType((EventType)1).DisplayName, shown);
     }
 
     [Fact]

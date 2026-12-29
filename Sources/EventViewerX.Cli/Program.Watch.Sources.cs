@@ -31,7 +31,7 @@ internal static partial class Program {
                 targetLog,
                 isCollector ? log : null,
                 filter,
-                CreateWatchCheckpointContainer(targetLog, log.ToUpperInvariant() + "\n" + question),
+                CreateWatchCheckpointContainer(targetLog.ToUpperInvariant(), log.ToUpperInvariant() + "\n" + question),
                 []);
         }).ToArray();
     }

@@ -42,6 +42,8 @@ public sealed class CmdletGetEVXKerberosImpact : AsyncPSCmdlet {
     [Parameter]
     public int MaximumEvidencePerGroup { get; set; } = 25;
 
+    private static readonly EventTypeProjectionPlan KdcAudit = EventTypeCatalog.CompileProjectionPlan(new[] { EventType.KerberosKdcRc4Audit });
+
     /// <inheritdoc />
     protected override Task EndProcessingAsync() {
         if (_events.Count > 0) {
@@ -57,7 +59,8 @@ public sealed class CmdletGetEVXKerberosImpact : AsyncPSCmdlet {
             if (value is EventReport report) {
                 WriteObject(KerberosRc4ImpactEngine.Analyze(report, MaximumGroups, MaximumEvidencePerGroup), enumerateCollection: false);
             } else if (PowerShellEventInput.Source(value) != null) {
-                _events.Add(value!);
+                // Plain events have no type yet, and only the typed ones are counted.
+                _events.Add(value is EventObject plain ? EventTypeCatalog.CreateEventRule(plain, KdcAudit) ?? value : value!);
             } else {
                 throw new PSArgumentException("Pipe events from Get-EVXEvent or a report from Show-EVXEvent -PassThru.", nameof(Report));
             }

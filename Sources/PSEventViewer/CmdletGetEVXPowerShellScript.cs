@@ -63,7 +63,7 @@ public sealed class CmdletGetEVXPowerShellScript : PowerShellScriptQueryCmdletBa
 
     /// <summary>Retrieves matching scripts and writes each result or saved path to the pipeline.</summary>
     protected override Task ProcessRecordAsync() {
-        if (OutputPath != null && (OutputPath.EndsWith(".evtx", StringComparison.OrdinalIgnoreCase) || File.Exists(OutputPath))) {
+        if (OutputPath != null && !Directory.Exists(OutputPath) && (OutputPath.EndsWith(".evtx", StringComparison.OrdinalIgnoreCase) || File.Exists(OutputPath))) {
             throw new PSArgumentException($"OutputPath '{OutputPath}' has to be a folder for the scripts. To read a saved log, use -EventLogPath.", nameof(OutputPath));
         }
         string?[] machines = GetQueryTargets();

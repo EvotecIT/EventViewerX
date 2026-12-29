@@ -333,7 +333,7 @@ public static class ClassicEventLogManager {
         }
     }
 
-    private static readonly string[] WindowsLogs = { "Application", "System", "Security", "Setup", "ForwardedEvents" };
+    private static readonly string[] WindowsLogs = { "Application", "System", "Security", "Setup", "ForwardedEvents", "HardwareEvents", "Windows PowerShell" };
 
     /// <summary>Throws when a log belongs to Windows and must not be deleted.</summary>
     internal static void EnsureRemovable(string logName) {

@@ -223,7 +223,9 @@ public static partial class EventReportEngine {
                     request.LogNames ?? new[] { request.LogName! }, request.ProviderNames, target,
                     request.Credential, request.Authentication, cancellationToken);
             } catch (Exception exception) when (request.ContinueOnRemoteFailure &&
-                EventLogRemoteQueryFailureClassifier.TryClassify(target, exception, out _)) {
+                (EventLogRemoteQueryFailureClassifier.TryClassify(target, exception, out _) ||
+                 // A pattern can match on one computer and not on another.
+                 targets.Length > 1 && exception is ArgumentException)) {
                 string requested = string.Join(", ", request.LogNames ?? new[] { request.LogName! });
                 failures.Add(new EventLogQueryFailure(requested, target, exception));
                 sources.Add((target, requested));
@@ -246,6 +248,9 @@ public static partial class EventReportEngine {
                         BookmarkXml = request.BookmarkXmlResolver?.Invoke(target, group[0])
                     }));
             }
+        }
+        if (batches.Count == 0 && failures.FirstOrDefault(static failure => failure.Exception is ArgumentException) is EventLogQueryFailure unmatched) {
+            throw unmatched.Exception;
         }
         long scanned = 0;
         if (batches.Count > 0) {
@@ -274,7 +279,9 @@ public static partial class EventReportEngine {
             string machine = string.IsNullOrWhiteSpace(source.Target) ? Environment.MachineName : source.Target!;
             // A failure that names no single log concerns every log of the computer.
             EventLogQueryFailure? failure = failures.FirstOrDefault(item =>
-                string.Equals(string.IsNullOrWhiteSpace(item.MachineName) ? Environment.MachineName : item.MachineName, machine, StringComparison.OrdinalIgnoreCase) &&
+                (EventLogTarget.IsLocalMachine(item.MachineName)
+                    ? EventLogTarget.IsLocalMachine(source.Target)
+                    : string.Equals(item.MachineName, source.Target, StringComparison.OrdinalIgnoreCase)) &&
                 (string.Equals(item.Source, source.LogName, StringComparison.OrdinalIgnoreCase) ||
                  !sources.Any(other => string.Equals(item.Source, other.LogName, StringComparison.OrdinalIgnoreCase))));
             EventLogRemoteQueryFailureKind failureKind = EventLogRemoteQueryFailureKind.None;

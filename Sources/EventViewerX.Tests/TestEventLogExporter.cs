@@ -714,4 +714,17 @@ public sealed class TestEventLogExporter {
             }
         }
     }
+
+    [Fact]
+    public void BatchWithoutSourcesKeepsTheFileThatIsThere() {
+        string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".jsonl");
+        File.WriteAllText(path, "earlier export");
+        try {
+            Assert.Throws<InvalidOperationException>(() =>
+                EventLogExporter.ExportBatch(EventLogBatchQuery.CreateEmpty(new EventLogQueryOptions()), path, EventExportFormat.JsonLines, overwrite: true));
+            Assert.Equal("earlier export", File.ReadAllText(path));
+        } finally {
+            File.Delete(path);
+        }
+    }
 }

@@ -21,8 +21,8 @@ public static partial class EventConsoleViews {
     /// <summary>Rows don't carry the schema of the store. A type of its own keeps the fields that its rows have.</summary>
     private static EventReportSectionSchema Schema(string type, IEnumerable<EventReportRow> rows) {
         if (type.Equals("Generic", StringComparison.OrdinalIgnoreCase)) { return EventReportSectionSchema.CreateGeneric(); }
-        EventReportSectionSchema schema = Enum.TryParse(type, ignoreCase: true, out EventType known) && Enum.IsDefined(typeof(EventType), known)
-            ? EventReportSectionSchema.FromType(known)
+        EventReportSectionSchema schema = Enum.GetNames(typeof(EventType)).FirstOrDefault(name => name.Equals(type, StringComparison.OrdinalIgnoreCase)) is string known
+            ? EventReportSectionSchema.FromType((EventType)Enum.Parse(typeof(EventType), known))
             : new EventReportSectionSchema { Name = type, DisplayName = EventViewText.Words(type), Kind = EventReportSectionKind.Custom };
         schema.Columns = schema.Columns.Concat(rows.SelectMany(static row => row.Values.Keys).Distinct(StringComparer.OrdinalIgnoreCase)
             .Except(schema.Columns.Select(static column => column.Name), StringComparer.OrdinalIgnoreCase)
