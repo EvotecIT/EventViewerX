@@ -29,11 +29,11 @@ namespace EventViewerX {
         private static async Task<EventTypeRecord?> BuildAndEnrichTargetAsync(
             EventObject eventObject,
             EventTypeProjectionPlan projectionPlan,
-            EventEnricher? enricher,
+            EventEnricher enricher,
             CancellationToken cancellationToken) {
 
             EventTypeRecord? targetEvent = BuildTargetEvents(eventObject, projectionPlan);
-            if (targetEvent != null && enricher != null) {
+            if (targetEvent != null) {
                 await enricher.EnrichAsync(targetEvent, cancellationToken).ConfigureAwait(false);
             }
             return targetEvent;
@@ -70,9 +70,22 @@ namespace EventViewerX {
             [EnumeratorCancellation] CancellationToken cancellationToken,
             bool oneByOne = false) {
 
-            // Events that are still arriving can't wait until a batch is full.
-            int batchSize = oneByOne ? 1 : enricher?.MaxConcurrency ?? 1;
             await using IAsyncEnumerator<EventObject> enumerator = candidates.GetAsyncEnumerator(cancellationToken);
+            if (enricher == null) {
+                // Nothing to wait for, so an event needs no batch and no task.
+                while (await enumerator.MoveNextAsync().ConfigureAwait(false)) {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    EventObject source = enumerator.Current;
+                    if (!candidateAdmission()) {
+                        yield break;
+                    }
+                    yield return new EventTypeProjection(source, BuildTargetEvents(source, projectionPlan));
+                }
+                yield break;
+            }
+
+            // Events that are still arriving can't wait until a batch is full.
+            int batchSize = oneByOne ? 1 : enricher.MaxConcurrency;
             while (true) {
                 var batch = new List<PendingEventTypeProjection>(batchSize);
                 bool stopAfterBatch = false;
