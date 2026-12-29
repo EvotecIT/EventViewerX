@@ -394,7 +394,10 @@ public static class ClassicEventLogManager {
         }
     }
 
-    /// <summary>Deletes a classic source. Returns false only when it is absent.</summary>
+    /// <summary>
+    /// Deletes a classic source. Returns false only when it is absent. With a log name, only a source of that log is deleted,
+    /// and a source that is registered to other logs too is refused, because Windows would choose which one to delete.
+    /// </summary>
     public static bool RemoveSource(
         string sourceName,
         string? machineName = null,
@@ -402,6 +405,12 @@ public static class ClassicEventLogManager {
 
         if (!SourceExists(sourceName, logName, machineName)) {
             return false;
+        }
+        if (!string.IsNullOrWhiteSpace(logName)) {
+            UseSourceRegistrations(sourceName, machineName, (listLogNames, hasSource) => {
+                EnsureOnlyLog(sourceName, logName!, listLogNames, hasSource);
+                return true;
+            });
         }
         if (string.IsNullOrWhiteSpace(machineName)) {
             EventLog.DeleteEventSource(sourceName);
@@ -562,7 +571,16 @@ public static class ClassicEventLogManager {
     private static string? GetRegisteredSourceLog(
         string sourceName,
         string? expectedLogName,
-        string? machineName) {
+        string? machineName) =>
+        UseSourceRegistrations(
+            sourceName,
+            machineName,
+            (listLogNames, hasSource) => FindSourceLog(expectedLogName, listLogNames, hasSource));
+
+    private static T? UseSourceRegistrations<T>(
+        string sourceName,
+        string? machineName,
+        Func<Func<string[]>, Func<string, bool>, T?> use) {
 
         using RegistryKey? remoteMachine =
             EventLogTarget.IsLocalMachine(machineName)
@@ -575,10 +593,9 @@ public static class ClassicEventLogManager {
                 @"SYSTEM\CurrentControlSet\Services\EventLog",
                 writable: false);
         if (eventLogRoot == null) {
-            return null;
+            return default;
         }
-        return FindSourceLog(
-            expectedLogName,
+        return use(
             eventLogRoot.GetSubKeyNames,
             logName => {
                 using RegistryKey? source =
@@ -617,6 +634,28 @@ public static class ClassicEventLogManager {
             throw inaccessible;
         }
         return null;
+    }
+
+    /// <summary>
+    /// Throws when a source is registered to another log too. The .NET EventLog class deletes the first one it finds.
+    /// </summary>
+    internal static void EnsureOnlyLog(
+        string sourceName,
+        string logName,
+        Func<string[]> listLogNames,
+        Func<string, bool> hasSource) {
+
+        foreach (string other in listLogNames().Concat(listLogNames()).Where(name =>
+                     !string.Equals(name, logName, StringComparison.OrdinalIgnoreCase))) {
+            try {
+                if (hasSource(other)) {
+                    throw new InvalidOperationException(
+                        $"Event source '{sourceName}' is registered to '{other}' as well as '{logName}', and Windows does not let the caller choose which one is deleted. Nothing was deleted.");
+                }
+            } catch (SecurityException) {
+                // A log this account cannot read is not one it can delete from.
+            }
+        }
     }
 
     private static void ValidateConfiguration(
