@@ -107,7 +107,7 @@ as a ready email.
 ## Find suspicious activity
 
 ```powershell
-evx detect --log Security --machine DC01 --since 1.00:00:00
+evx detect --log Security --machine DC01 --since 1d
 
 # The same rules in PowerShell, together with your own Sigma rules.
 $rules = Import-EVXSigmaRule -Path .\Rules\*.yml

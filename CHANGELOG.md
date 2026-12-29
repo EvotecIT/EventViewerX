@@ -66,6 +66,16 @@
 - The Tab key completes the names of logs, providers and watchers.
 - `New-EVXFilter` refuses event IDs above 65535 and a start after the end. `Install-EVXProviderPackage -WhatIf` checks the package and shows its version and signer.
 - `TillLastMonday` and the other `TillLast` periods start at midnight.
+- `evx --help` is a short list of commands with examples and exit codes. `evx COMMAND --help`, `-h` and `evx help COMMAND` explain every option of a command.
+- **Breaking:** `evx` refuses mistakes instead of guessing, and suggests the closest command, option or value. Before, `--html` without a file wrote `true.html`, and `--json System` ignored the word `System`. An empty value such as `--title ""` is an error too.
+- **Breaking:** switches of `evx` accept `true` and `false`. Before, `--oldest false` turned it on, and `--apply false` applied the change.
+- **Breaking:** `24:00:00` means one day in `evx`; before, it meant 24 days. Times can also be written as `30m`, `24h` or `7d`. `--start` and `--since` together are refused.
+- `evx query`, `report`, `measure` and `detect` read several logs (`--log System,Application`) and accept `*` and `?` in `--log`. `--path` accepts patterns and folders, also in `evx forward`. When one of several logs can't be read, the others still are, and standard error names the missing one.
+- `evx query`, `report` and `measure` filter logs and saved files with `--provider` and `--level`. `evx forward` also has `--level`.
+- `evx watch` takes `--log` with `--event-id`, `--provider` and `--level`, or a `--preset`. Its JSON has the same fields as `evx query`; `Values` and `NormalizedValues` are still there.
+- `evx` accepts the parameter names of the module, such as `--max-events`, `--log-name` and `--start-time`.
+- `evx detect` shows its progress in a terminal during a long scan, and checks `--report-kind` before it reads events. `evx measure` warns when no event has a `--group-by` field.
+- `evx query --event-id` and `evx report --event-id` accept more than 22 event IDs.
 
 ## 5.0.0
 

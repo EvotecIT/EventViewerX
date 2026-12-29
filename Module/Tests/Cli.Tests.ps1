@@ -1067,7 +1067,7 @@ detection:
         }
 
         $LASTEXITCODE | Should -Be 1
-        [string] $Output | Should -Match '--duplicates has an unsupported value'
+        [string] $Output | Should -Match '--duplicates accepts None, Transport or Semantic'
         Test-Path -LiteralPath $StorePath | Should -BeFalse
     }
 
@@ -1168,13 +1168,13 @@ detection:
         $PreviousErrorActionPreference = $ErrorActionPreference
         $ErrorActionPreference = 'Continue'
         try {
-            $Output = & $script:CliPath query --path $script:FixturePath --max-events 1 2>&1
+            $Output = & $script:CliPath query --path $script:FixturePath --max-evnts 1 2>&1
         } finally {
             $ErrorActionPreference = $PreviousErrorActionPreference
         }
 
         $LASTEXITCODE | Should -Be 1
-        [string] $Output | Should -Match "Unknown option\(s\): --max-events"
+        [string] $Output | Should -Match "no option --max-evnts"
     }
 
     It 'rejects positional arguments instead of silently treating them as subcommands' {
@@ -1187,7 +1187,7 @@ detection:
         }
 
         $LASTEXITCODE | Should -Be 1
-        [string] $Output | Should -Match "Unexpected argument 'ignored'"
+        [string] $Output | Should -Match "Unexpected 'ignored'"
     }
 
     It 'applies a custom definition to an offline file' {
