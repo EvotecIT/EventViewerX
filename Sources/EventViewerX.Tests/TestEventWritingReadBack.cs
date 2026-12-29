@@ -43,7 +43,7 @@ public sealed class TestEventWritingReadBack {
             Assert.Equal(new[] { 1, 2 }, events.Select(static item => (int)item.Id));
             Assert.All(events, item => Assert.Equal(sourceName, item.ProviderName));
             using var log = new EventLog(logName);
-            EventLogEntry detailed = log.Entries[1];
+            EventLogEntry detailed = ReadEntry(log, 1);
             Assert.Equal(new[] { "detailed", "first", "second" }, detailed.ReplacementStrings);
             Assert.Equal(new byte[] { 1, 2 }, detailed.Data);
             Assert.Equal(EventLogEntryType.Warning, detailed.EntryType);
@@ -51,6 +51,17 @@ public sealed class TestEventWritingReadBack {
         } finally {
             if (ClassicEventLogManager.LogExists(logName)) {
                 ClassicEventLogManager.RemoveLog(logName);
+            }
+        }
+    }
+
+    // Windows also refuses single reads while it reloads its logs.
+    private static EventLogEntry ReadEntry(EventLog log, int index) {
+        for (int attempt = 1; ; attempt++) {
+            try {
+                return log.Entries[index];
+            } catch (Win32Exception exception) when (exception.NativeErrorCode == 5 && attempt < 20) {
+                Thread.Sleep(100);
             }
         }
     }
