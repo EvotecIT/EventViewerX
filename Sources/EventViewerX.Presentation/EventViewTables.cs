@@ -143,7 +143,7 @@ public static partial class EventConsoleViews {
     }
 
     /// <summary>Says what a detection run did not read. Coverage that was never stated is no known gap.</summary>
-    internal static IEnumerable<string> Gaps(EventDetectionCoverage coverage) {
+    public static IEnumerable<string> Gaps(EventDetectionCoverage coverage) {
         foreach (string failure in coverage.Failures) {
             if (failure != EventDetectionCoverage.UndeclaredDiagnostic) { yield return failure; }
         }

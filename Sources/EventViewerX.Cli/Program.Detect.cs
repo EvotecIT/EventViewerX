@@ -5,6 +5,7 @@ using System.Text.Json;
 using EventViewerX.Reporting;
 using EventViewerX.Evtx;
 using EventViewerX.Forwarding;
+using EventViewerX.Presentation;
 using EventViewerX.Sigma;
 using EventViewerX.Storage;
 
@@ -324,6 +325,7 @@ internal static partial class Program {
                 return coverage.IsComplete && Array.TrueForAll(found, static finding => finding.Status == EventDetectionFindingStatus.Matched) ? 0 : 2;
             }
             bool isComplete = WriteFindings(input.Stream(coverage), options.Get("jsonl"));
+            WriteGaps(coverage, incompleteSigma);
             return coverage.IsComplete && isComplete ? 0 : 2;
         }
         if (storedSource) {
@@ -367,6 +369,7 @@ internal static partial class Program {
             WriteFindingsView(execution.Findings, execution.Coverage, options);
         } else {
             WriteFindings(execution.Findings, options.Get("jsonl"));
+            WriteGaps(execution.Coverage, incompleteSigma);
         }
         string? html = options.Get("report-html");
         string? csv = options.Get("report-csv");
@@ -406,6 +409,13 @@ internal static partial class Program {
         bool delivered = forwardTarget == null ||
             await ForwardFindingsAsync(forwardTarget, execution.Findings).ConfigureAwait(false);
         return execution.IsComplete && delivered ? 0 : 2;
+    }
+
+    /// <summary>Says why the exit code is 2. Without findings, nothing else in the output does.</summary>
+    private static void WriteGaps(EventDetectionCoverage coverage, string? alreadyWritten) {
+        foreach (string gap in EventConsoleViews.Gaps(coverage).Where(gap => gap != alreadyWritten)) {
+            Console.Error.WriteLine("Incomplete: " + gap);
+        }
     }
 
     /// <summary>Writes each finding as one line of JSON and returns whether every rule was evaluated completely.</summary>
