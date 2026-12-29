@@ -134,6 +134,10 @@ public sealed class TestEventForwarding {
         try {
             Assert.Same(flush, await Task.WhenAny(flush, Task.Delay(TimeSpan.FromSeconds(10))));
             await Assert.ThrowsAnyAsync<OperationCanceledException>(() => flush);
+            // The second event waits in the batch. A third one has no room, so it is not taken over.
+            using var second = new CancellationTokenSource(TimeSpan.FromMilliseconds(100));
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => forwarder.SendAsync(source, second.Token));
+            Assert.Equal(2, forwarder.GetStatistics().Accepted);
         } finally {
             release.Set();
         }
@@ -213,10 +217,15 @@ public sealed class TestEventForwarding {
         Assert.Equal(Enumerable.Range(1, 60), ids);
     }
 
-    [Fact]
-    public async Task SyslogReconnectsWhenTheServerClosesTheConnection() {
-        using var server = new LoopbackSyslogServer(messagesPerConnection: 1);
-        using var forwarder = new EventForwarder(new SyslogForwardTarget("127.0.0.1", SyslogProtocol.Tcp, server.Port), Fast);
+    [Theory]
+    [InlineData(SyslogProtocol.Tcp)]
+    [InlineData(SyslogProtocol.Tls)]
+    public async Task SyslogReconnectsWhenTheServerClosesTheConnection(SyslogProtocol protocol) {
+        using X509Certificate2? certificate = protocol == SyslogProtocol.Tls ? ForwardingTestCertificate.Create() : null;
+        using var server = new LoopbackSyslogServer(certificate, messagesPerConnection: 1);
+        using var forwarder = new EventForwarder(new SyslogForwardTarget("127.0.0.1", protocol, server.Port) {
+            ServerCertificateSha256 = certificate == null ? null : Convert.ToHexString(SHA256.HashData(certificate.RawData))
+        }, Fast);
 
         for (int recordId = 1; recordId <= 3; recordId++) {
             await forwarder.SendAsync(CreateEvent(recordId, "Zażółć\r\nline"));
@@ -251,8 +260,13 @@ public sealed class TestEventForwarding {
 
         await trusted.SendAsync(CreateEvent(2, "message"));
         await trusted.FlushAsync();
-
         Assert.Equal(2, ReadSyslogJson(Assert.Single(await server.ReceiveAsync(1))).GetProperty("recordId").GetInt32());
+        // What a server sends after the handshake does not end the connection.
+        int connections = server.Connections;
+        await trusted.SendAsync(CreateEvent(3, "message"));
+        await trusted.FlushAsync();
+        await server.ReceiveAsync(1);
+        Assert.Equal(connections, server.Connections);
     }
 
     [Fact]
