@@ -11,7 +11,9 @@ public enum EventForwardingState {
     /// <summary>Something prevents events from arriving.</summary>
     Problem,
     /// <summary>The computer could not be checked.</summary>
-    Unknown
+    Unknown,
+    /// <summary>The computer sends its events to no collector.</summary>
+    NotSetUp
 }
 
 /// <summary>Whether one computer sends its events to a subscription, and if not, why.</summary>
@@ -24,6 +26,10 @@ public sealed class EventForwardingCheckResult {
     public EventForwardingState State { get; internal set; }
     /// <summary>When the computer last reported to the collector.</summary>
     public DateTimeOffset? LastContact { get; internal set; }
+    /// <summary>Time of the newest event of the computer in the log of the collector. Null when none of the newest 50,000 events is from it.</summary>
+    public DateTime? LastEvent { get; internal set; }
+    /// <summary>Events of the computer in the last hour, from all subscriptions that use this log. On a busy collector, the newest events are projected to an hour.</summary>
+    public long? EventsPerHour { get; internal set; }
     /// <summary>What is wrong.</summary>
     public string? Problem { get; internal set; }
     /// <summary>What to do about it.</summary>
@@ -34,10 +40,14 @@ public sealed class EventForwardingCheckResult {
 
 /// <summary>Finds out why forwarded events do not arrive. Runs on the collector and changes nothing.</summary>
 public static class EventForwardingCheck {
-    private const string ForwardingLog = "Microsoft-Windows-Forwarding/Operational";
-
     /// <summary>Checks the collector and every computer that a local subscription expects events from.</summary>
-    public static IReadOnlyList<EventForwardingCheckResult> Run(string subscriptionName, CancellationToken cancellationToken = default) {
+    public static IReadOnlyList<EventForwardingCheckResult> Run(string subscriptionName, CancellationToken cancellationToken = default) =>
+        Run(subscriptionName, withEvents: true, cancellationToken);
+
+    /// <param name="subscriptionName">The subscription.</param>
+    /// <param name="withEvents">Whether to read what has arrived. Waiting for the first contact doesn't need it.</param>
+    /// <param name="cancellationToken">Cancels the check.</param>
+    internal static IReadOnlyList<EventForwardingCheckResult> Run(string subscriptionName, bool withEvents, CancellationToken cancellationToken) {
         string name = subscriptionName.Trim();
         CollectorSubscriptionSnapshot? snapshot = CollectorSubscriptionManager.GetCollectorSubscriptionSnapshot(name);
         if (snapshot == null) { throw new ArgumentException($"There is no subscription named '{name}' on this computer.", nameof(subscriptionName)); }
@@ -86,7 +96,33 @@ public static class EventForwardingCheck {
         });
         results.AddRange(checkedSources);
         if (NoGroupReports(name, allowed, runtime.Sources.Count) is { } silent) { results.Add(silent); }
+        if (withEvents) { AddEvents(name, snapshot.DestinationLog, checkedSources, results, cancellationToken); }
         return results;
+    }
+
+    /// <summary>Adds what has arrived, and whether the log keeps it. Without access to the log, the check is still useful.</summary>
+    private static void AddEvents(string subscription, string? destination, EventForwardingCheckResult[] computers, List<EventForwardingCheckResult> results, CancellationToken cancellationToken) {
+        string log = string.IsNullOrWhiteSpace(destination) ? "ForwardedEvents" : destination!.Trim();
+        try {
+            if (computers.Length > 0) {
+                EventForwardingActivity activity = EventForwardingActivity.Read(log, cancellationToken);
+                foreach (EventForwardingCheckResult computer in computers) { activity.AddTo(computer); }
+            }
+            ChannelPolicy? policy = EventLogChannelPolicyService.Get(log, (string?)null);
+            if (EventForwardingActivity.CheckLog(log, policy?.Mode, policy?.MaximumSizeInBytes ?? 0, EventLogCatalog.GetLogDetails(log)?.FileSize ?? 0,
+                    () => EventForwardingActivity.FindOldest(log, cancellationToken), DateTime.Now) is { } loss) {
+                // Events still arrive while the log overwrites old ones.
+                results.Insert(0, new EventForwardingCheckResult {
+                    Subscription = subscription, Computer = Environment.MachineName, State = loss.Stops ? EventForwardingState.Problem : EventForwardingState.Working,
+                    Problem = loss.Problem, Fix = loss.Fix
+                });
+            }
+        } catch (Exception exception) when (exception is not OperationCanceledException) {
+            results.Insert(0, new EventForwardingCheckResult {
+                Subscription = subscription, Computer = Environment.MachineName, State = EventForwardingState.Unknown,
+                Problem = $"The {log} log, which receives the events, can't be read. {exception.Message.Trim()}"
+            });
+        }
     }
 
     /// <summary>
@@ -163,7 +199,7 @@ public static class EventForwardingCheck {
             : null;
         if (source.MissingLogs.Count > 0 && source.MissingLogs.Count == logCount) { return Problem(result, problem!, "Install the role that writes this log, or take the computer out of the subscription."); }
         if (problem != null) {
-            string option = source.UnreadableLogs.Count > 0 ? $" -LogName {string.Join(",", source.UnreadableLogs.Select(static log => log.IndexOf(' ') < 0 ? log : $"'{log}'"))}" : string.Empty;
+            string option = source.UnreadableLogs.Count > 0 ? $" -LogName {Quote(source.UnreadableLogs)}" : string.Empty;
             // The collector remembers a computer that it set up itself, so that uninstalling undoes it.
             return Problem(result, problem, listed ? $"Add-EVXCollectorSource -Name '{subscription}' -SourceComputer {computer}" : enable + option);
         }
@@ -181,7 +217,7 @@ public static class EventForwardingCheck {
         }
         error ??= string.IsNullOrWhiteSpace(seen?.ErrorMessage) ? null : seen!.ErrorMessage;
         if (error != null) {
-            return Problem(result, error, $"Check again in a minute or two, because Windows keeps trying. If the error stays, look at the log {ForwardingLog} on {computer}.");
+            return Problem(result, error, $"Check again in a minute or two, because Windows keeps trying. If the error stays, look at the log {EventForwardingHistory.LogName} on {computer}.");
         }
         result.State = EventForwardingState.Waiting;
         result.Problem = "It is set up, but has not reported to the collector yet.";
@@ -199,19 +235,22 @@ public static class EventForwardingCheck {
     /// <summary>Logs that a subscription reads on the computers.</summary>
     internal static string[] LogsOf(XDocument definition) => definition.Descendants()
         .Where(static item => item.Name.LocalName == "Query" && item.Value.IndexOf('<') >= 0)
-        .SelectMany(static item => XElement.Parse(item.Value.Trim()).DescendantsAndSelf())
+        .SelectMany(static item => LogsOfQuery(item.Value))
+        .Distinct(StringComparer.OrdinalIgnoreCase)
+        .ToArray();
+
+    internal static string[] LogsOfQuery(string query) => XElement.Parse(query.Trim()).DescendantsAndSelf()
         .Where(static item => item.Name.LocalName == "Select")
         .Select(static item => (string?)item.Attribute("Path") ?? (string?)item.Parent?.Attribute("Path") ?? string.Empty)
         .Where(static log => log.Length > 0)
         .Distinct(StringComparer.OrdinalIgnoreCase)
         .ToArray();
 
-    // Only the last message counts: a success after an error means that the error is over.
-    private static string? ReadLastError(string computer, CancellationToken cancellationToken) {
-        EventLogBatchQuery query = EventLogQueryFactory.ForChannels(new[] { ForwardingLog }, new string?[] { computer },
-            new EventFilter { StartTime = DateTime.Now.AddHours(-1) }, new EventLogQueryOptions { MaxEvents = 1, ReadMode = EventReadMode.Message });
-        EventObject? last = EventLogBatchEngine.Read(query, cancellationToken).FirstOrDefault();
-        return last?.Level is 2 or 3 && !string.IsNullOrWhiteSpace(last.Message)
-            ? $"At {last.TimeCreated.ToLocalTime().ToString("HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture)}: {last.Message.Trim()}" : null;
-    }
+    /// <summary>Writes log names as PowerShell takes them.</summary>
+    internal static string Quote(IEnumerable<string> logs) => string.Join(",", logs.Select(static log => log.IndexOf(' ') < 0 ? log : $"'{log}'"));
+
+    // Only the last entry counts: a success after an error means that the error is over.
+    private static string? ReadLastError(string computer, CancellationToken cancellationToken) =>
+        EventForwardingHistory.Read(computer, cancellationToken).FirstOrDefault() is { IsError: true } last && !string.IsNullOrWhiteSpace(last.Message)
+            ? EventForwardingHistory.Describe(last) : null;
 }

@@ -34,6 +34,10 @@ internal static partial class Program {
                 string[] logs = options.GetMany("log") is { Length: > 0 } given ? given : ["Security"];
                 foreach (string computer in computers) { Run(computer, () => EventForwardingSourceManager.PlanEnable(computer, policy, logs)); }
                 return Finish();
+            case "forwarding":
+                IReadOnlyList<EventForwardingOverviewResult> overview = EventForwardingOverview.Run(computers);
+                WriteResults(overview, options);
+                return overview.All(static result => result.State == EventForwardingState.Working) ? 0 : 2;
             case "disable-forwarding":
                 if (computers.Length == 0) { computers = [Environment.MachineName]; }
                 foreach (string computer in computers) { Run(computer, () => EventForwardingSourceManager.PlanDisable(computer, options.Get("collector-host"))); }

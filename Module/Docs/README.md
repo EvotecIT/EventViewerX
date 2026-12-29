@@ -80,6 +80,11 @@ Enhanced event querying cmdlet that replaces and extends Get-WinEvent functional
 
 Supports local and remote logs, built-in event types, custom JSON definitions, record ID resumes, parallel queries, and rich filtering.
 
+### [Get-EVXForwarding](Get-EVXForwarding.md)
+Shows where computers send their events, and whether that works.
+
+Returns a row for each collector of a computer, with the subscriptions that the computer received, the problem and what to do about it. A computer that sends to no collector has the state NotSetUp. The computers themselves are asked, so this works without access to the collector. Windows notes only failures, so Working means that a subscription arrived and no failure followed. Use Test-EVXCollector on the collector to see what has arrived there. Nothing is changed.
+
 ### [Get-EVXKerberosImpact](Get-EVXKerberosImpact.md)
 Summarizes observed KDCsvc RC4 enforcement impact by domain controller, account, and service.
 
@@ -258,7 +263,7 @@ Requires exactly one selector and reports missing identifiers or names instead o
 ### [Test-EVXCollector](Test-EVXCollector.md)
 Checks whether computers send their events to this collector, and says what is wrong when they do not.
 
-Returns a row for each computer of the subscription, with the problem and what to do about it. A problem of the collector itself has its own row. Nothing is changed.
+Returns a row for each computer of the subscription, with its last event, the events of the last hour, the problem and what to do about it. The collector has its own row when it has a problem, or when its log keeps events for less than a day. Get-EVXForwarding shows the same from the side of the computers. Nothing is changed.
 
 ### [Test-EVXDetectionPack](Test-EVXDetectionPack.md)
 Runs the executable fixture contracts shipped with built-in EventViewerX detection packs.

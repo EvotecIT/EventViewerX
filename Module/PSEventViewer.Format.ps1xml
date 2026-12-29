@@ -36,6 +36,7 @@
         <TypeName>Deserialized.EventViewerX.EventExportResult</TypeName>
         <TypeName>Deserialized.EventViewerX.EventForwardingChange</TypeName>
         <TypeName>Deserialized.EventViewerX.EventForwardingCheckResult</TypeName>
+        <TypeName>Deserialized.EventViewerX.EventForwardingOverviewResult</TypeName>
         <TypeName>Deserialized.EventViewerX.EventIntuneApplicationAttempt</TypeName>
         <TypeName>Deserialized.EventViewerX.EventInvestigationArtifact</TypeName>
         <TypeName>Deserialized.EventViewerX.EventInvestigationSession</TypeName>
@@ -6682,6 +6683,12 @@
             <Label>Last contact</Label>
           </TableColumnHeader>
           <TableColumnHeader>
+            <Label>LastEvent</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>EventsPerHour</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
             <Label>Problem</Label>
           </TableColumnHeader>
           <TableColumnHeader>
@@ -6705,6 +6712,12 @@
                 <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Last contact')</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
+                <PropertyName>LastEvent</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>EventsPerHour</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
                 <PropertyName>Problem</PropertyName>
               </TableColumnItem>
               <TableColumnItem>
@@ -6712,6 +6725,66 @@
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>Subscription</PropertyName>
+              </TableColumnItem>
+            </TableColumnItems>
+          </TableRowEntry>
+        </TableRowEntries>
+      </TableControl>
+    </View>
+    <View>
+      <Name>EventViewerX.EventForwardingOverviewResult</Name>
+      <ViewSelectedBy>
+        <TypeName>EventViewerX.EventForwardingOverviewResult</TypeName>
+      </ViewSelectedBy>
+      <TableControl>
+        <AutoSize />
+        <TableHeaders>
+          <TableColumnHeader>
+            <Label>Computer</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Collector</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>State</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Subscriptions</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>SubscribedSince</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Problem</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Fix</Label>
+          </TableColumnHeader>
+        </TableHeaders>
+        <TableRowEntries>
+          <TableRowEntry>
+            <Wrap />
+            <TableColumnItems>
+              <TableColumnItem>
+                <PropertyName>Computer</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>Collector</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'State')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Subscriptions')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>SubscribedSince</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>Problem</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>Fix</PropertyName>
               </TableColumnItem>
             </TableColumnItems>
           </TableRowEntry>

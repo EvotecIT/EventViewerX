@@ -776,6 +776,9 @@ Install-EVXCollector -Name DomainControllers -Type ActiveDirectoryAuthentication
 # Which computers report, and what is wrong with the others?
 Test-EVXCollector
 
+# Where do computers send their events, and does it work? This asks the computers.
+Get-EVXForwarding -ComputerName DC01,DC02
+
 # Add and remove computers, or stop for a while.
 Add-EVXCollectorSource -Name DomainControllers -SourceComputer DC03
 Remove-EVXCollectorSource -Name DomainControllers -SourceComputer DC01
@@ -796,6 +799,12 @@ installed on the computers. Your account needs administrator rights there, their
 Remote Registry service must run, and their firewall must let the collector manage
 services and event logs remotely. Windows Remote Management restarts on
 them, which closes open remote sessions.
+
+`Test-EVXCollector` looks at one collector, `Get-EVXForwarding` at any computer that may
+send events. The first counts what has arrived and says when the Forwarded Events log
+is too small. The second also finds collectors that you did not know about. Windows
+notes only failures on the computers, so `Working` there means that a subscription
+arrived and no failure followed.
 
 `Enable-EVXForwarding` and `Disable-EVXForwarding` change only the computers that
 send events. Run them on such a computer when it can't be reached from the collector.
@@ -993,7 +1002,7 @@ limits. See [Custom providers](Custom-Providers.md) and
 | Provider/channel catalog | `Get-EVXProvider`, `Get-EVXLog`, `Test-EVXLog` |
 | Channel/archive administration | `Set-EVXLog`, `Clear-EVXLog`, `Update-EVXLogArchive` |
 | Classic log/source lifecycle | `New-EVXLog`, `Remove-EVXLog`, `New-EVXSource`, `Remove-EVXSource` |
-| Collector subscriptions | `Install-EVXCollector`, `Test-EVXCollector`, `Uninstall-EVXCollector`, `Add-EVXCollectorSource`, `Remove-EVXCollectorSource`, `Enable-EVXForwarding`, `Disable-EVXForwarding`, `New-`, `Get-`, `Set-`, `Enable-`, `Disable-` and `Remove-EVXCollectorSubscription` |
+| Collector subscriptions | `Install-EVXCollector`, `Test-EVXCollector`, `Uninstall-EVXCollector`, `Add-EVXCollectorSource`, `Remove-EVXCollectorSource`, `Get-EVXForwarding`, `Enable-EVXForwarding`, `Disable-EVXForwarding`, `New-`, `Get-`, `Set-`, `Enable-`, `Disable-` and `Remove-EVXCollectorSubscription` |
 | PowerShell recovery | `Get-EVXPowerShellScript` |
 | Event writes | `Write-EVXEvent` |
 | Provider definitions/packages | `Test-EVXProviderDefinition`, `New-EVXProviderPackage`, `Get-EVXProvider`, `Install-EVXProviderPackage`, `Uninstall-EVXProviderPackage` |

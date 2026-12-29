@@ -19,6 +19,8 @@ public class TestEventResultViews {
         ["not ready"] = (ResultSamples.Readiness(false), new[] { "Not ready", "Fail", "AuditPolicy", "Turn on failure auditing for Audit Logon." }),
         ["collector"] = (ResultSamples.Collector(), new[] { "Not ready", "Event Collector service", "Not running" }),
         ["working computer"] = (ResultSamples.ForwardingChecks()[0], new[] { "DC01.contoso.example", "Working" }),
+        ["forwarding computer"] = (ResultSamples.ForwardingOverview()[0], new[] { "wec01.contoso.example", "Working", "Logons, Changes" }),
+        ["computer without collector"] = (ResultSamples.ForwardingOverview()[1], new[] { "DC02.contoso.example", "Not set up" }),
         ["silent computer"] = (ResultSamples.ForwardingChecks()[1], new[] { "Problem", "may not read the Security log", "Enable-EVXForwarding" }),
         ["targets"] = (ResultSamples.Targets(), new[] { "Incomplete", "branch.contoso.example", "The server is not operational.", "DC02.contoso.example" }),
         ["subscription"] = (ResultSamples.Subscription(), new[] { "Domain controllers", "Active", "ForwardedEvents" }),

@@ -480,6 +480,7 @@ Remove-EVXLog -LogName Contoso-App
 # Collect events of other computers: set up, check, extend and remove.
 Install-EVXCollector -Name DomainControllers -Type ActiveDirectoryAuthentication -SourceComputer DC01,DC02
 Test-EVXCollector
+Get-EVXForwarding -ComputerName DC01,DC02
 Add-EVXCollectorSource -Name DomainControllers -SourceComputer DC03
 Uninstall-EVXCollector -Name DomainControllers
 
@@ -1028,6 +1029,7 @@ evx watch --type ActiveDirectoryAuthentication --collector WEC01 `
 # Inspect or manage collector definitions without adding more PowerShell cmdlets.
 evx collector install --name Logons --type ADUserLogonFailed --source DC01,DC02
 evx collector check --name Logons
+evx collector forwarding --source DC01,DC02
 evx collector uninstall --name Logons
 evx collector create --name FailedLogons --source DC01,DC02 `
     --type ADUserLogonFailed --output .\FailedLogons.xml --apply
@@ -1220,7 +1222,7 @@ There is one command for each task:
 | Log and source administration | `New-EVXLog`, `Set-EVXLog`, `Clear-EVXLog`, `Remove-EVXLog`, `New-EVXSource`, `Remove-EVXSource`, `Update-EVXLogArchive` |
 | Event writing and forwarding | `Write-EVXEvent`, `Send-EVXEvent` |
 | Custom providers | `Test-EVXProviderDefinition`, `New-EVXProviderPackage`, `Get-EVXProvider`, `Install-EVXProviderPackage`, `Uninstall-EVXProviderPackage` |
-| Collector subscriptions | `Install-EVXCollector`, `Test-EVXCollector`, `Uninstall-EVXCollector`, `Add-EVXCollectorSource`, `Remove-EVXCollectorSource`, `Enable-EVXForwarding`, `Disable-EVXForwarding`, `New-`, `Get-`, `Set-`, `Enable-`, `Disable-` and `Remove-EVXCollectorSubscription` |
+| Collector subscriptions | `Install-EVXCollector`, `Test-EVXCollector`, `Uninstall-EVXCollector`, `Add-EVXCollectorSource`, `Remove-EVXCollectorSource`, `Get-EVXForwarding`, `Enable-EVXForwarding`, `Disable-EVXForwarding`, `New-`, `Get-`, `Set-`, `Enable-`, `Disable-` and `Remove-EVXCollectorSubscription` |
 | PowerShell recovery | `Get-EVXPowerShellScript` (`-Execution` selects execution records) |
 
 Commands are workflows, and event types are values that you use in them. A new event type therefore needs no new command

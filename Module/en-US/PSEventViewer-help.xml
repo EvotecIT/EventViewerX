@@ -9558,6 +9558,88 @@ Settings.QuerySessionTimeoutMs for reading.</maml:para>
   </command:command>
   <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10">
     <command:details>
+      <command:name>Get-EVXForwarding</command:name>
+      <command:verb>Get</command:verb>
+      <command:noun>EVXForwarding</command:noun>
+      <maml:description>
+        <maml:para>Shows where computers send their events, and whether that works.</maml:para>
+        <maml:para>Returns a row for each collector of a computer, with the subscriptions that the computer received, the problem and what to do about it. A computer that sends to no collector has the state NotSetUp. The computers themselves are asked, so this works without access to the collector. Windows notes only failures, so Working means that a subscription arrived and no failure followed. Use Test-EVXCollector on the collector to see what has arrived there. Nothing is changed.</maml:para>
+      </maml:description>
+    </command:details>
+    <maml:description>
+      <maml:para>Shows where computers send their events, and whether that works.</maml:para>
+      <maml:para>Returns a row for each collector of a computer, with the subscriptions that the computer received, the problem and what to do about it. A computer that sends to no collector has the state NotSetUp. The computers themselves are asked, so this works without access to the collector. Windows notes only failures, so Working means that a subscription arrived and no failure followed. Use Test-EVXCollector on the collector to see what has arrived there. Nothing is changed.</maml:para>
+    </maml:description>
+    <command:syntax>
+      <command:syntaxItem parameterSetName="__AllParameterSets">
+        <maml:name>Get-EVXForwarding</maml:name>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="True (ByValue, ByPropertyName)" position="0" aliases="MachineName,ServerName">
+          <maml:name>ComputerName</maml:name>
+          <maml:description>
+            <maml:para>Computers to look at. Without them, this one. They are read side by side.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
+          <dev:type>
+            <maml:name>String[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+    </command:syntax>
+    <command:parameters>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="True (ByValue, ByPropertyName)" position="0" aliases="MachineName,ServerName">
+        <maml:name>ComputerName</maml:name>
+        <maml:description>
+          <maml:para>Computers to look at. Without them, this one. They are read side by side.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
+        <dev:type>
+          <maml:name>String[]</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+    </command:parameters>
+    <command:inputTypes>
+      <command:inputType>
+        <dev:type>
+          <maml:name>System.String[]</maml:name>
+        </dev:type>
+      </command:inputType>
+    </command:inputTypes>
+    <command:returnValues>
+      <command:returnValue>
+        <dev:type>
+          <maml:name>EventViewerX.EventForwardingOverviewResult</maml:name>
+        </dev:type>
+      </command:returnValue>
+    </command:returnValues>
+    <maml:alertSet>
+      <maml:alert>
+        <maml:para></maml:para>
+      </maml:alert>
+    </maml:alertSet>
+    <command:examples>
+      <command:example>
+        <maml:title>Where does this computer send its events?</maml:title>
+        <dev:code>Get-EVXForwarding</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>Find domain controllers that send nothing, or have a problem</maml:title>
+        <dev:code>Get-ADDomainController -Filter * | ForEach-Object HostName | Get-EVXForwarding | Where-Object State -ne Working</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+    </command:examples>
+    <command:relatedLinks />
+  </command:command>
+  <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10">
+    <command:details>
       <command:name>Get-EVXKerberosImpact</command:name>
       <command:verb>Get</command:verb>
       <command:noun>EVXKerberosImpact</command:noun>
@@ -28654,12 +28736,12 @@ LogName and Path are not included because this watcher targets one LogName.</mam
       <command:noun>EVXCollector</command:noun>
       <maml:description>
         <maml:para>Checks whether computers send their events to this collector, and says what is wrong when they do not.</maml:para>
-        <maml:para>Returns a row for each computer of the subscription, with the problem and what to do about it. A problem of the collector itself has its own row. Nothing is changed.</maml:para>
+        <maml:para>Returns a row for each computer of the subscription, with its last event, the events of the last hour, the problem and what to do about it. The collector has its own row when it has a problem, or when its log keeps events for less than a day. Get-EVXForwarding shows the same from the side of the computers. Nothing is changed.</maml:para>
       </maml:description>
     </command:details>
     <maml:description>
       <maml:para>Checks whether computers send their events to this collector, and says what is wrong when they do not.</maml:para>
-      <maml:para>Returns a row for each computer of the subscription, with the problem and what to do about it. A problem of the collector itself has its own row. Nothing is changed.</maml:para>
+      <maml:para>Returns a row for each computer of the subscription, with its last event, the events of the last hour, the problem and what to do about it. The collector has its own row when it has a problem, or when its log keeps events for less than a day. Get-EVXForwarding shows the same from the side of the computers. Nothing is changed.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem parameterSetName="__AllParameterSets">

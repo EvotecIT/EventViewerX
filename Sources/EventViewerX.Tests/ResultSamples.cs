@@ -43,11 +43,16 @@ internal static class ResultSamples {
     };
 
     internal static object[] ForwardingChecks() => new object[] {
-        new EventForwardingCheckResult { Subscription = "Logons", Computer = Server, State = EventForwardingState.Working, LastContact = Noon },
+        new EventForwardingCheckResult { Subscription = "Logons", Computer = Server, State = EventForwardingState.Working, LastContact = Noon, LastEvent = Noon, EventsPerHour = 1240 },
         new EventForwardingCheckResult {
             Subscription = "Logons", Computer = "DC02.contoso.example", State = EventForwardingState.Problem,
             Problem = "The forwarding service may not read the Security log.", Fix = "Enable-EVXForwarding -ComputerName DC02 -Collector WEC01"
         }
+    };
+
+    internal static object[] ForwardingOverview() => new object[] {
+        new EventForwardingOverviewResult { Computer = Server, Collector = "wec01.contoso.example", State = EventForwardingState.Working, Subscriptions = new[] { "Logons", "Changes" } },
+        new EventForwardingOverviewResult { Computer = "DC02.contoso.example", State = EventForwardingState.NotSetUp }
     };
 
     internal static EventTargetInfo Target(string name = Server) => new(name, EventTargetKind.DomainController, "contoso.example", "contoso.example", "Warsaw", true);

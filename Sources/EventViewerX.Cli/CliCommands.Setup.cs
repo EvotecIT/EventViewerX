@@ -104,6 +104,12 @@ internal static partial class CliCommands {
             Options = [SubscriptionName, Switch("force", "Remove the subscription even then, or when install did not create it. The next uninstall tries the computer again."), WhatIf, Json],
             Examples = [("Remove a subscription", "evx collector uninstall --name Logons")]
         },
+        new("collector", "forwarding", "Show where computers send their events, and whether that works.") {
+            Usage = ["[--source HOST[,HOST]] [--json]"],
+            Notes = ["The exit code is 2 when a computer sends to no collector or has a problem."],
+            Options = [List("source", "HOST", "Computers to look at. Without it, this one."), Json],
+            Examples = [("Look at two domain controllers", "evx collector forwarding --source DC01,DC02")]
+        },
         new("collector", "enable-forwarding", "Set computers up to send their events to a collector.") {
             Usage = ["--collector-host HOST [--source HOST[,HOST]] [--log LOG[,LOG]] [--transport HTTP|HTTPS] [--port N] [--what-if] [--json]"],
             Options = [

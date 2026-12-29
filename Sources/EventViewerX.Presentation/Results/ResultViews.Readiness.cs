@@ -42,9 +42,25 @@ internal static partial class ResultViews {
                 _ => ResultState.Warning("Unknown")
             })
             .Text("Last contact", static x => x.LastContact?.LocalDateTime)
+            .Text("Last event", x => x.LastEvent)
+            .Text("Events per hour", x => x.EventsPerHour)
             .Text("Problem", x => x.Problem, wide: true)
             .Text("Fix", x => x.Fix, wide: true)
             .Text("Subscription", x => x.Subscription));
+        Add(static () => new ResultView<EventForwardingOverviewResult>("Computer")
+            .Text("Computer", x => x.Computer, wide: true)
+            .Text("Collector", x => x.Collector, wide: true)
+            .Verdict("State", static x => x.State switch {
+                EventForwardingState.Working => ResultState.Good("Working"),
+                EventForwardingState.Problem => ResultState.Bad("Problem"),
+                EventForwardingState.Waiting => ResultState.Warning("Waiting"),
+                EventForwardingState.NotSetUp => ResultState.Quiet("Not set up"),
+                _ => ResultState.Warning("Unknown")
+            })
+            .Text("Subscriptions", static x => string.Join(", ", x.Subscriptions))
+            .Text("Since", x => x.SubscribedSince)
+            .Text("Problem", x => x.Problem, wide: true)
+            .Text("Fix", x => x.Fix, wide: true));
         Add(static () => new ResultView<EventForwardingChange>("Target")
             .Text("Target", x => x.Target, wide: true)
             .Verdict("Result", static x => x.Changed ? ResultState.Good("Changed") : ResultState.Quiet("No change needed"))

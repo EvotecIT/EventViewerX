@@ -74,7 +74,8 @@
 - `Invoke-EVXDetection` keeps only events that a rule can use, so a large input is evaluated faster and with less memory.
 - Importing the module in Windows PowerShell 5.1 takes about half the time.
 - `Install-EVXCollector` collects events of other computers with one command. It sets this computer up as a collector, creates the subscription, sets up the computers that send events and waits until they report. Nothing has to be installed on them. `Uninstall-EVXCollector` undoes only what was changed.
-- `Test-EVXCollector` says for each computer whether its events arrive, and if not, why and what to do.
+- `Test-EVXCollector` says for each computer whether its events arrive, and if not, why and what to do. It shows the last event and the events per hour, and warns when the log of the collector is full and loses events or keeps them for less than a day.
+- `Get-EVXForwarding` shows where computers send their events, which subscriptions they received and what is wrong, such as a collector that can't be reached or a log that can't be read. It asks the computers, so it works without access to the collector. In `evx` it is `evx collector forwarding`.
 - `Add-EVXCollectorSource`, `Remove-EVXCollectorSource`, `Enable-EVXForwarding`, `Disable-EVXForwarding` and `Enable-`, `Disable-` and `Remove-EVXCollectorSubscription` change one part. `evx collector` has the same commands, and all of them can show the changes first.
 - Changing an existing collector subscription works. Before, Windows refused every change with "Failed to set SubscriptionType property".
 - `Set-EVXCollectorSubscription -InitializeCollector` lets the collector service use the address on which events arrive. On newer Windows versions, computers could not send events without that and got error 2150859027.

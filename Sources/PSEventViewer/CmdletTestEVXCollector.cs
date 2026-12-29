@@ -2,7 +2,7 @@ namespace PSEventViewer;
 
 /// <summary>
 /// <para type="synopsis">Checks whether computers send their events to this collector, and says what is wrong when they do not.</para>
-/// <para type="description">Returns a row for each computer of the subscription, with the problem and what to do about it. A problem of the collector itself has its own row. Nothing is changed.</para>
+/// <para type="description">Returns a row for each computer of the subscription, with its last event, the events of the last hour, the problem and what to do about it. The collector has its own row when it has a problem, or when its log keeps events for less than a day. Get-EVXForwarding shows the same from the side of the computers. Nothing is changed.</para>
 /// </summary>
 /// <example>
 ///   <summary>Check all subscriptions</summary>

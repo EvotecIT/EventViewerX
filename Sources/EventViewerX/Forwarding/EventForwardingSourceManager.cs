@@ -73,9 +73,11 @@ public static class EventForwardingSourceManager {
         cancellationToken.ThrowIfCancellationRequested();
         (string mode, bool running) = host.ReadWinRm();
         (string Log, string? Access)[] logs = logNames.Select(log => (log, host.ReadAccess(log))).ToArray();
+        Uri[] addresses = host.ReadPolicy().Values.Select(AddressOf).Where(static address => address != null).Distinct().ToArray()!;
         return new EventForwardingSourceStatus {
             MachineName = machineName,
-            Collectors = host.ReadPolicy().Values.Select(CollectorOf).Where(static name => name != null).Distinct(StringComparer.OrdinalIgnoreCase).ToArray()!,
+            Collectors = addresses.Select(static address => address.Host).Distinct(StringComparer.OrdinalIgnoreCase).ToArray(),
+            Addresses = addresses,
             WinRmRunning = running,
             WinRmStartMode = mode,
             UnreadableLogs = logs.Where(static item => !CanForward(item.Access)).Select(static item => item.Log).ToArray(),
@@ -327,11 +329,13 @@ public static class EventForwardingSourceManager {
     }
 
     /// <summary>Returns the collector in a policy value, or null when the value has none.</summary>
-    internal static string? CollectorOf(string value) {
+    internal static string? CollectorOf(string value) => AddressOf(value)?.Host;
+
+    private static Uri? AddressOf(string value) {
         foreach (string part in value.Split(',')) {
             if (part.Trim().StartsWith("Server=", StringComparison.OrdinalIgnoreCase) &&
                 Uri.TryCreate(part.Trim().Substring(7), UriKind.Absolute, out Uri? address)) {
-                return address.Host;
+                return address;
             }
         }
         return null;
