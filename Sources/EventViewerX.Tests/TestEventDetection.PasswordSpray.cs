@@ -21,11 +21,11 @@ public sealed partial class TestEventDetection {
     }
 
     [Theory]
-    [InlineData("0x18")]
-    [InlineData("0x6")]
-    [InlineData("0x00000006")]
-    [InlineData("KdcErrCPrincipalUnknown")]
-    public void BuiltInPasswordSprayRule_CountsAnAccountOnceAcrossNtlmAndKerberos(string kerberosCode) {
+    [InlineData(4771, "0x18")]
+    [InlineData(4768, "0x6")] // Windows refuses a ticket for an account that doesn't exist with 4768.
+    [InlineData(4771, "0x00000006")]
+    [InlineData(4771, "KdcErrCPrincipalUnknown")]
+    public void BuiltInPasswordSprayRule_CountsAnAccountOnceAcrossNtlmAndKerberos(int kerberosEvent, string kerberosCode) {
         // Kerberos failures have no domain and write the address as IPv6.
         EventObject[] Attempts(int accounts) => Enumerable.Range(0, accounts).SelectMany(index => new[] {
             FailedSignIn(index * 2, Utc(10, 0).AddSeconds(index), "user" + index, "10.20.4.17"),
@@ -39,7 +39,7 @@ public sealed partial class TestEventDetection {
             .Select(index => KerberosFailure(index, Utc(10, 0).AddSeconds(index), "user" + index, "10.20.4.17")).ToArray()));
 
         EventObject KerberosFailure(int index, DateTime time, string account, string address) {
-            EventObject source = CreateEvent(4771, time, index + 1, "Security", "Microsoft-Windows-Security-Auditing");
+            EventObject source = CreateEvent(kerberosEvent, time, index + 1, "Security", "Microsoft-Windows-Security-Auditing");
             source.Data["TargetUserName"] = account;
             source.Data["Status"] = kerberosCode;
             source.Data["IpAddress"] = address;

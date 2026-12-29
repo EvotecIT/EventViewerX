@@ -36,7 +36,7 @@ internal sealed class EventPasswordSpray {
             .ToLookup(static attempt => attempt.Account, StringComparer.OrdinalIgnoreCase);
         ILookup<string, Attempt> signIns = security.Where(static attempt => IsAccepted(attempt.Row) && Source(attempt.Row) != null)
             .ToLookup(static attempt => Source(attempt.Row)!, StringComparer.OrdinalIgnoreCase);
-        return security.Where(attempt => attempt.Row.EventId is 4625 or 4771 && IsUser(names.Label(attempt.Row))
+        return security.Where(attempt => attempt.Row.EventId is 4625 or 4768 or 4771 && IsUser(names.Label(attempt.Row))
                 && Source(attempt.Row) != null && IsGuessedPassword(attempt.Row.Values))
             .GroupBy(static attempt => Source(attempt.Row)!, StringComparer.OrdinalIgnoreCase)
             .Select(group => Create(group.Key, group.ToArray(), lockouts, signIns[group.Key], names))
