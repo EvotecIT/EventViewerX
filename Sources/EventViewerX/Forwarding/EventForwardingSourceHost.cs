@@ -113,7 +113,7 @@ internal sealed class EventForwardingSourceHost : IEventForwardingSourceHost {
         }
         // Only the keys of EventViewerX are removed when they are empty. Others may have been there before.
         if (!path.Equals(RecordPath, StringComparison.OrdinalIgnoreCase)) { return; }
-        for (string current = path; !current.EndsWith("Evotec", StringComparison.OrdinalIgnoreCase); current = Path.GetDirectoryName(current)!) {
+        for (string current = path; !current.Equals("SOFTWARE", StringComparison.OrdinalIgnoreCase); current = Path.GetDirectoryName(current)!) {
             using (RegistryKey? key = machine.OpenSubKey(current)) {
                 if (key == null || key.ValueCount + key.SubKeyCount > 0) { return; }
             }

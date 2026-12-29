@@ -39,7 +39,7 @@ public sealed class CmdletAddEVXCollectorSource : EventForwardingCmdlet {
 
 /// <summary>
 /// <para type="synopsis">Removes computers from a subscription of this collector.</para>
-/// <para type="description">The computers may no longer send events for it, and their settings are undone unless another subscription of this collector needs them. A computer that can not be reached stays in the subscription, so that the command can be repeated.</para>
+/// <para type="description">The computers may no longer send events for it, and their settings are undone unless another subscription of this collector needs them. A computer that was set up from here and can not be reached stays in the subscription, so that the command can be repeated.</para>
 /// </summary>
 /// <example>
 ///   <summary>Remove a retired domain controller</summary>

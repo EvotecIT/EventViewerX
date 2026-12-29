@@ -55,7 +55,8 @@ public static partial class CollectorSubscriptionManager {
     private static EventForwardingPlan BuildInstall(string name, string xml, string collector, bool replace, CancellationToken cancellationToken) {
         var plan = new EventForwardingPlan(name);
         bool exists = GetCollectorSubscriptionSnapshot(name) != null;
-        bool same = exists && CollectorSubscriptionXml.AreEquivalent(RunWecUtil(new[] { "gs", name, "/f:xml" }, cancellationToken), xml);
+        string? current = exists ? RunWecUtil(new[] { "gs", name, "/f:xml" }, cancellationToken) : null;
+        bool same = exists && CollectorSubscriptionXml.AreEquivalent(current, xml);
         if (exists && !same && !replace) {
             throw new InvalidOperationException($"A subscription named '{name}' exists already. Add computers with Add-EVXCollectorSource, or replace it with -Force.");
         }
@@ -68,10 +69,11 @@ public static partial class CollectorSubscriptionManager {
                 try {
                     ApplyCollectorSubscriptionXmlCore(name, xml, static value => GetCollectorSubscriptionSnapshot(value), RunWecUtil, token, createOnly: !exists);
                 } catch {
-                    host.WriteRecord(CreatedRecordPrefix + name, note);
+                    // Another command may have created it in the meantime. Then the note is that command's.
+                    if (GetCollectorSubscriptionSnapshot(name) == null || !WasCreatedHere(name)) { host.WriteRecord(CreatedRecordPrefix + name, note); }
                     throw;
                 }
-            });
+            }, current);
         }
         if (!string.Equals(GetCollectorHostName(name), collector, StringComparison.OrdinalIgnoreCase)) {
             plan.Add($"Remember that computers reach this collector as {collector}", _ => host.WriteRecord(HostRecordPrefix + name, collector));
@@ -166,7 +168,8 @@ public static partial class CollectorSubscriptionManager {
                     ChannelPolicyApplyResult result = EventLogChannelPolicyService.ApplyDetailed(new ChannelPolicy { LogName = "ForwardedEvents", IsEnabled = false }, token);
                     if (!result.Success) { throw new InvalidOperationException(string.Join(" ", result.Errors)); }
                 }
-                WindowsServiceControl.SetStartMode("Wecsvc", before[0], null);
+                // Someone may have chosen another start since.
+                if (ReadService("Wecsvc", null).StartMode == "Automatic") { WindowsServiceControl.SetStartMode("Wecsvc", before[0], null); }
                 if (before[1] == bool.FalseString) { StopService("Wecsvc", null, token); }
             }
             host.WriteRecord(CollectorRecord, null);

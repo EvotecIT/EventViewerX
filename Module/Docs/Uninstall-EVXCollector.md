@@ -8,9 +8,9 @@ schema: 2.0.0
 ## SYNOPSIS
 Removes a subscription and everything that was set up for it.
 
-The computers stop sending events to this collector, the subscription is deleted, and with the last subscription this computer stops being a collector. Only changes that Install-EVXCollector and Add-EVXCollectorSource made are undone. A subscription that existed before stays, and a computer that was set up with Enable-EVXForwarding needs Disable-EVXForwarding. Events that were already collected stay in the log, and Windows Remote Management keeps accepting connections on the collector.
+The computers stop sending events to this collector, the subscription is deleted, and with the last subscription this computer stops being a collector. Only changes that Install-EVXCollector and Add-EVXCollectorSource made are undone. A subscription that existed before stays, unless Install-EVXCollector -Force replaced it, and a computer that was set up with Enable-EVXForwarding needs Disable-EVXForwarding. Events that were already collected stay in the log, and Windows Remote Management keeps accepting connections on the collector.
 
-When a computer can not be reached, the subscription stays, so that the command can be repeated.
+When a computer that was set up from here can not be reached, the subscription stays, so that the command can be repeated.
 
 ## SYNTAX
 ### __AllParameterSets
@@ -21,9 +21,9 @@ Uninstall-EVXCollector [-Name] <string[]> [-Force] [-WhatIf] [-Confirm] [<Common
 ## DESCRIPTION
 Removes a subscription and everything that was set up for it.
 
-The computers stop sending events to this collector, the subscription is deleted, and with the last subscription this computer stops being a collector. Only changes that Install-EVXCollector and Add-EVXCollectorSource made are undone. A subscription that existed before stays, and a computer that was set up with Enable-EVXForwarding needs Disable-EVXForwarding. Events that were already collected stay in the log, and Windows Remote Management keeps accepting connections on the collector.
+The computers stop sending events to this collector, the subscription is deleted, and with the last subscription this computer stops being a collector. Only changes that Install-EVXCollector and Add-EVXCollectorSource made are undone. A subscription that existed before stays, unless Install-EVXCollector -Force replaced it, and a computer that was set up with Enable-EVXForwarding needs Disable-EVXForwarding. Events that were already collected stay in the log, and Windows Remote Management keeps accepting connections on the collector.
 
-When a computer can not be reached, the subscription stays, so that the command can be repeated.
+When a computer that was set up from here can not be reached, the subscription stays, so that the command can be repeated.
 
 ## EXAMPLES
 

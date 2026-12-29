@@ -135,7 +135,7 @@ public static class EventForwardingSourceManager {
                 WritePolicy(host, name, subscriptionManager, running);
                 if (replaced != null) { WriteNote(host, name, subscriptionManager, before); }
                 if (standalone) { host.WriteRecord(StandaloneRecordPrefix + name, subscriptionManager); }
-            });
+            }, replaced);
         } else if (standalone && record.ContainsKey(PolicyRecordPrefix + matching[0].Key) && !IsStandalone(record, matching[0].Key, matching[0].Value)) {
             plan.AddNote(() => host.WriteRecord(StandaloneRecordPrefix + matching[0].Key, matching[0].Value));
         }
@@ -148,7 +148,10 @@ public static class EventForwardingSourceManager {
         }
         // The service and the logs are shared. Undoing another collector must not take away what this one needs.
         if (matching.Length > 0 && NoteOf(record, matching[0].Key, matching[0].Value) == null && (plan.HasChanges || record.Keys.Any(IsShared))) {
-            plan.Add($"Remember that {collector} needs these settings", _ => WriteNote(host, matching[0].Key, matching[0].Value, matching[0].Value));
+            plan.Add($"Remember that {collector} needs these settings", _ => {
+                WriteNote(host, matching[0].Key, matching[0].Value, matching[0].Value);
+                if (standalone) { host.WriteRecord(StandaloneRecordPrefix + matching[0].Key, matching[0].Value); }
+            });
         }
         return plan;
     }
@@ -245,7 +248,7 @@ public static class EventForwardingSourceManager {
                 }
                 host.WriteRecord(PolicyRecordPrefix + item.Key, null);
                 host.WriteRecord(StandaloneRecordPrefix + item.Key, null);
-            });
+            }, item.Value);
         }
         if (!(last && record.ContainsKey(StartedRecord))) {
             AddRefresh(plan, host, running, changes, record.ContainsKey(RefreshRecord));
@@ -262,7 +265,8 @@ public static class EventForwardingSourceManager {
         }
         if (record.TryGetValue(StartModeRecord, out string? mode)) {
             plan.Add($"Set the start of Windows Remote Management back to {mode}", token => {
-                host.SetWinRmStartMode(mode, token);
+                // Someone may have chosen another start since.
+                if (Same(host.ReadWinRm().StartMode, "Automatic")) { host.SetWinRmStartMode(mode, token); }
                 host.WriteRecord(StartModeRecord, null);
             });
         }

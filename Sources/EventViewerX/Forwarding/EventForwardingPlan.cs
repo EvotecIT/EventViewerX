@@ -3,6 +3,7 @@ namespace EventViewerX;
 /// <summary>Changes for event forwarding on one computer or subscription. Nothing changes until <see cref="Apply"/> is called.</summary>
 public sealed class EventForwardingPlan {
     private readonly List<(string? Text, Action<CancellationToken> Run)> _steps = new();
+    private readonly List<string?> _replaced = new();
     private Func<EventForwardingPlan>? _create;
 
     internal EventForwardingPlan(string target) => Target = target;
@@ -26,7 +27,14 @@ public sealed class EventForwardingPlan {
     /// <summary>Whether commands say nothing about this plan, because it only checks something.</summary>
     internal bool IsSilent { get; set; }
 
-    internal void Add(string text, Action<CancellationToken> run) => _steps.Add((text, run));
+    /// <summary>Adds a change.</summary>
+    /// <param name="text">What it does.</param>
+    /// <param name="run">Makes the change.</param>
+    /// <param name="replaced">The value that it replaces. The plan is refused when that is another one by then.</param>
+    internal void Add(string text, Action<CancellationToken> run, string? replaced = null) {
+        _steps.Add((text, run));
+        _replaced.Add(replaced);
+    }
 
     /// <summary>Adds a note that EventViewerX keeps for itself. It is not a change to announce.</summary>
     internal void AddNote(Action run, bool first = false) => _steps.Insert(first ? 0 : _steps.Count, (null, _ => run()));
@@ -37,7 +45,7 @@ public sealed class EventForwardingPlan {
     /// </summary>
     public void Apply(CancellationToken cancellationToken = default) {
         EventForwardingPlan current = _create?.Invoke() ?? this;
-        if (current.Target != Target || !current.Changes.SequenceEqual(Changes)) {
+        if (current.Target != Target || !current.Changes.SequenceEqual(Changes) || !current._replaced.SequenceEqual(_replaced)) {
             throw new InvalidOperationException($"The settings of {Target} have changed in the meantime, so nothing was changed. Run the command again.");
         }
         var done = new List<string>();

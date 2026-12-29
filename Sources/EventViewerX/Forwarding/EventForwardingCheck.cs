@@ -181,7 +181,7 @@ public static class EventForwardingCheck {
         }
         error ??= string.IsNullOrWhiteSpace(seen?.ErrorMessage) ? null : seen!.ErrorMessage;
         if (error != null) {
-            return Problem(result, error, $"Look at the log {ForwardingLog} on {computer}.");
+            return Problem(result, error, $"Check again in a minute or two, because Windows keeps trying. If the error stays, look at the log {ForwardingLog} on {computer}.");
         }
         result.State = EventForwardingState.Waiting;
         result.Problem = "It is set up, but has not reported to the collector yet.";
@@ -211,6 +211,7 @@ public static class EventForwardingCheck {
         EventLogBatchQuery query = EventLogQueryFactory.ForChannels(new[] { ForwardingLog }, new string?[] { computer },
             new EventFilter { StartTime = DateTime.Now.AddHours(-1) }, new EventLogQueryOptions { MaxEvents = 1, ReadMode = EventReadMode.Message });
         EventObject? last = EventLogBatchEngine.Read(query, cancellationToken).FirstOrDefault();
-        return last?.Level is 2 or 3 && !string.IsNullOrWhiteSpace(last.Message) ? last.Message.Trim() : null;
+        return last?.Level is 2 or 3 && !string.IsNullOrWhiteSpace(last.Message)
+            ? $"At {last.TimeCreated.ToLocalTime().ToString("HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture)}: {last.Message.Trim()}" : null;
     }
 }

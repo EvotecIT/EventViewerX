@@ -70,7 +70,9 @@ internal sealed class EventForwardingWorkflow {
         }
         if (listed.Length == 0) { return; }
         _run(name, () => EventForwardingPlan.Create(() => {
-            EventForwardingPlan plan = CollectorSubscriptionManager.PlanSourceChange(name, remove: listed, cancellationToken: _token);
+            // The accounts are known. Undoing has forgotten those of computers that were deleted in the domain.
+            EventForwardingPlan plan = CollectorSubscriptionManager.PlanSourceChange(name, null, listed,
+                static value => CollectorSubscriptionManager.GetCollectorSubscriptionSnapshot(value), CollectorSubscriptionManager.RunCollectorUtility, computer => sids[computer], _token);
             if (subscriptionOnly) {
                 // Its settings were left on purpose, so nothing later may undo them.
                 CollectorSubscriptionSourceAccount[] others = Others(name);
@@ -88,7 +90,7 @@ internal sealed class EventForwardingWorkflow {
         CollectorSubscriptionSourceAccount[] own = Array.Empty<CollectorSubscriptionSourceAccount>();
         if (!Check(name, () => {
                 exists = CollectorSubscriptionManager.GetCollectorSubscriptionSnapshot(name) != null;
-                created = CollectorSubscriptionManager.WasCreatedHere(name);
+                created = exists && CollectorSubscriptionManager.WasCreatedHere(name);
                 CollectorSubscriptionSourceAccount[] others = Others(name);
                 if (exists) { own = CollectorSubscriptionManager.ReadSources(Definition(name)).ToArray(); }
                 // Computers that an earlier attempt or another subscription left behind are finished here too.
@@ -110,7 +112,10 @@ internal sealed class EventForwardingWorkflow {
                 _warn($"The subscription '{name}' stays, because {names} could not be changed. Run the command again when that is solved, or use Force to remove it anyway.");
                 return;
             }
-            if (!_run(name, () => CollectorSubscriptionManager.PlanRemove(name))) { return; }
+            if (!_run(name, () => EventForwardingPlan.Create(() => {
+                    if (!force && !CollectorSubscriptionManager.WasCreatedHere(name)) { throw new InvalidOperationException("Someone else has just changed the subscription, so it stays. Run the command again."); }
+                    return CollectorSubscriptionManager.PlanRemove(name);
+                }))) { return; }
         }
         _run(Environment.MachineName, () => {
             EventForwardingPlan plan = CollectorSubscriptionManager.PlanCollectorRemoval(new[] { name }, _token);

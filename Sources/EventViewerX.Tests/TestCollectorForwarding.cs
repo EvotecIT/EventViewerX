@@ -178,6 +178,41 @@ public class TestCollectorForwarding {
     }
 
     [Fact]
+    public void ValueThatChangedAfterThePreviewIsNotReplaced() {
+        var host = new FakeHost();
+        host.Policy["1"] = CollectorSourcePolicy.BuildSubscriptionManagerValue(Collector, "HTTP", 80);
+        EventForwardingPlan plan = Enable(host);
+        string later = host.Policy["1"] = CollectorSourcePolicy.BuildSubscriptionManagerValue(Collector, "HTTP", 1234);
+
+        Assert.Throws<InvalidOperationException>(() => plan.Apply());
+
+        Assert.Equal(later, host.Policy["1"]);
+    }
+
+    [Fact]
+    public void SettingsThatAnExistingEntryNeedsWithoutASubscriptionStay() {
+        var host = new FakeHost { StartMode = "Manual", Running = false };
+        host.Policy["1"] = Policy;
+        Enable(host, standalone: true).Apply();
+
+        Undo(host).Apply();
+
+        Assert.Equal(("Automatic", true), (host.StartMode, host.Running));
+    }
+
+    [Fact]
+    public void StartThatSomeoneChoseLaterStays() {
+        var host = new FakeHost { StartMode = "Manual" };
+        Enable(host).Apply();
+        host.StartMode = "Disabled";
+
+        Undo(host).Apply();
+
+        Assert.Equal("Disabled", host.StartMode);
+        Assert.Empty(host.Record);
+    }
+
+    [Fact]
     public void AnotherSubscriptionWithTheSameNameIsNotOurs() {
         string ours = SourceInitiated("O:NSG:BAD:(A;;GA;;;S-1-5-21-1-2-3-515)S:");
 
@@ -418,6 +453,8 @@ public class TestCollectorForwarding {
         Assert.Equal(new[] { Collector, "events.contoso.com" }, computer.Collectors);
         Assert.True(computer.IsNeeded(new[] { new CollectorSubscriptionSourceAccount("DC01", sid, false) }));
         Assert.True(computer.IsNeeded(new[] { new CollectorSubscriptionSourceAccount("Servers", "S-1-5-21-1-2-3-515", true) }));
+        // A subscription that fetches events itself stores only names.
+        Assert.True(computer.IsNeeded(new[] { new CollectorSubscriptionSourceAccount("dc01.fabrikam.com", null, false) }));
         // The same short name in another domain.
         Assert.False(computer.IsNeeded(new[] { new CollectorSubscriptionSourceAccount("DC01", "S-1-5-21-9-9-9-1001", false) }));
 

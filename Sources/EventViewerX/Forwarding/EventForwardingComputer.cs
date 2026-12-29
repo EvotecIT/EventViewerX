@@ -35,5 +35,6 @@ internal sealed class EventForwardingComputer {
 
     /// <summary>Whether one of these subscriptions may still expect events. Who is in a group is not known here, so a group counts.</summary>
     internal bool IsNeeded(IEnumerable<CollectorSubscriptionSourceAccount> allowed) =>
-        allowed.Any(account => account.IsGroup || string.Equals(account.Sid, Sid, StringComparison.OrdinalIgnoreCase));
+        allowed.Any(account => account.IsGroup ||
+            (account.Sid != null ? string.Equals(account.Sid, Sid, StringComparison.OrdinalIgnoreCase) : EventLogTarget.IsSameHost(account.Name, Name)));
 }

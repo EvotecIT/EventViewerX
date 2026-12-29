@@ -54,7 +54,8 @@ internal static partial class Program {
                 workflow.Remove(name, computers, options.Has("subscription-only"));
                 return Finish();
             case "remove":
-                Run(name, () => CollectorSubscriptionManager.PlanRemove(name), required: true);
+                // Removing one that is gone is no mistake, with or without --what-if.
+                if (CollectorSubscriptionManager.GetCollectorSubscriptionSnapshot(name) != null) { Run(name, () => CollectorSubscriptionManager.PlanRemove(name), required: true); }
                 return Finish();
             case "uninstall":
                 workflow.Uninstall(name, options.Has("force"));
