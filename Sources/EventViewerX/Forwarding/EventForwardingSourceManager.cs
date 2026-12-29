@@ -105,9 +105,10 @@ public static class EventForwardingSourceManager {
             string name = existing.Length > 0
                 ? existing[0].Key
                 : Enumerable.Range(1, int.MaxValue).Select(static number => number.ToString(System.Globalization.CultureInfo.InvariantCulture)).First(number => !policy.ContainsKey(number));
-            string record = PolicyRecordPrefix + collector;
             plan.Add($"Send events to {collector}", _ => {
-                if (!host.ReadRecord().ContainsKey(record)) { host.WriteRecord(record, existing.Length > 0 ? PreviousPrefix + existing[0].Value : "added"); }
+                // The first note says what was there before EventViewerX. A note about a free entry is outdated.
+                string record = PolicyRecordPrefix + name;
+                if (existing.Length == 0) { host.WriteRecord(record, "added"); } else if (!host.ReadRecord().ContainsKey(record)) { host.WriteRecord(record, PreviousPrefix + existing[0].Value); }
                 WritePolicy(host, name, subscriptionManager, running);
             });
         }
@@ -152,19 +153,18 @@ public static class EventForwardingSourceManager {
         KeyValuePair<string, string>[] leaving = collectorHostNames.Count == 0
             ? policy.Where(static item => CollectorOf(item.Value) != null).ToArray()
             : collectorHostNames.SelectMany(name => FindCollector(policy, name)).GroupBy(static item => item.Key).Select(static group => group.First()).ToArray();
-        if (restore) { leaving = leaving.Where(item => record.ContainsKey(PolicyRecordPrefix + CollectorOf(item.Value))).ToArray(); }
-        int kept = policy.Count - leaving.Length;
+        if (restore) { leaving = leaving.Where(item => record.ContainsKey(PolicyRecordPrefix + item.Key)).ToArray(); }
+        // When undoing, entries that were there before do not count: the computer goes back to how it was with them.
+        bool last = !policy.Keys.Except(leaving.Select(static item => item.Key)).Any(key => !restore || record.ContainsKey(PolicyRecordPrefix + key));
         foreach (KeyValuePair<string, string> item in leaving) {
             string collector = CollectorOf(item.Value)!;
-            string? previous = restore && record[PolicyRecordPrefix + collector] is { } text && text.StartsWith(PreviousPrefix, StringComparison.Ordinal)
+            string? previous = restore && record[PolicyRecordPrefix + item.Key] is { } text && text.StartsWith(PreviousPrefix, StringComparison.Ordinal)
                 ? text.Substring(PreviousPrefix.Length) : null;
-            if (previous != null) { kept++; }
             plan.Add(previous == null ? $"Stop sending events to {collector}" : $"Set the entry for {collector} back to what it was", _ => {
                 WritePolicy(host, item.Key, previous, running);
-                host.WriteRecord(PolicyRecordPrefix + collector, null);
+                host.WriteRecord(PolicyRecordPrefix + item.Key, null);
             });
         }
-        bool last = kept == 0;
         if (!(last && record.ContainsKey(StartedRecord))) {
             AddRefresh(plan, host, running, leaving.Length > 0, record.ContainsKey(RefreshRecord));
         }
