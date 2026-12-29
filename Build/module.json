@@ -73,6 +73,9 @@
         "Description": "High-performance typed Windows Event Log queries, reports, exports, watchers, WEC, custom providers, diagnostics, and administration for PowerShell.",
         "PowerShellVersion": "5.1",
         "ProcessorArchitecture": "None",
+        "FormatsToProcess": [
+          "PSEventViewer.Format.ps1xml"
+        ],
         "Tags": [
           "Events",
           "Viewer",

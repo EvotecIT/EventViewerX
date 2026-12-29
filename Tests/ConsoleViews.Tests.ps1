@@ -3,6 +3,7 @@
         $script:Shell = (Get-Process -Id $PID).Path
         $script:Manifest = (Resolve-Path (Join-Path $PSScriptRoot '..\PSEventViewer.psd1')).Path
         $script:LogPath = (Resolve-Path (Join-Path $PSScriptRoot 'Logs\NamedFilterExamples.evtx')).Path
+        $script:SignInPath = (Get-ChildItem -LiteralPath $PSScriptRoot -Recurse -Filter 'ForwardedEvents-Literal-Sanitized.evtx').FullName
         $script:Library = Split-Path (Get-Command Get-EVXEvent).ImplementingType.Assembly.Location
     }
 
@@ -36,6 +37,7 @@ Clear-Host
         $Commands = @(
             "Get-EVXEvent -Path '$script:LogPath' -MaxEvents 3"
             "Get-EVXEvent -Path '$script:LogPath' -MaxEvents 3 | Format-List RecordId"
+            "Get-EVXEvent -Type ADUserLogonFailed -Path '$script:SignInPath'"
             'exit'
         )
         $Session = [ConsoleMonster.Sessions.SessionRecorder]::Start($Options, $null)
@@ -56,6 +58,8 @@ Clear-Host
         $Parts[1] | Should -Match '2020-05-31 .+ 7040 +Service Control Manager'
         $Parts[1] | Should -Not -Match 'MessageRenderStatus'
         $Parts[2] | Should -Match 'RecordId : 4108'
+        $Parts[3] | Should -Match 'Reason +Unknown user name or bad password'
+        $Parts[3] | Should -Not -Match '(?m)^When +ObjectAffected'
     }
 
     It 'keeps the standard formatting when the output is redirected' {
@@ -69,5 +73,22 @@ Get-EVXEvent -Path '$script:LogPath' -MaxEvents 1
         $Output = $Output -replace "$([char] 27)\[[\d;]*m"
 
         $Output | Should -Match '(?m)^RecordId\s+: 4108'
+    }
+
+    It 'shows typed records with the columns of their type in a pipeline' {
+        $Failed = Get-EVXEvent -Type ADUserLogonFailed -Path $script:SignInPath
+        $Other = [EventViewerX.Rules.ActiveDirectory.ADUserLogon]::new($Failed.SourceEvent)
+
+        $Table = $Failed | Out-String -Width 200
+        $Mixed = $Failed, $Other | Out-String -Width 200
+        $All = $Failed | Format-List * | Out-String -Width 200
+
+        $Table | Should -Match 'When +ObjectAffected +ProcessName +IpAddress +Who +FailureReason +Computer'
+        # The time of some cultures does not fit in the column.
+        $Table | Should -Match '(?m)^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d '
+        # PowerShell uses one table for a result and lists every other type below it.
+        $Mixed | Should -Match '(?m)^LogonType +: '
+        $Mixed | Should -Not -Match 'MatchPriority'
+        $All | Should -Match 'MatchPriority'
     }
 }

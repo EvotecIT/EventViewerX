@@ -6,6 +6,7 @@
     CompatiblePSEditions  = @('Desktop', 'Core')
     Copyright             = '(c) 2011 - 2026 Przemyslaw Klys @ Evotec. All rights reserved.'
     Description           = 'High-performance typed Windows Event Log queries, reports, exports, watchers, WEC, custom providers, diagnostics, and administration for PowerShell.'
+    FormatsToProcess      = @('PSEventViewer.Format.ps1xml')
     FunctionsToExport     = @()
     GUID                  = '5df72a79-cdf6-4add-b38d-bcacf26fb7bc'
     ModuleVersion         = '5.0.0'
@@ -22,4 +23,5 @@
     }
     RequiredModules       = @()
     RootModule            = 'PSEventViewer.psm1'
+    TypesToProcess        = @('PSEventViewer.Types.ps1xml')
 }

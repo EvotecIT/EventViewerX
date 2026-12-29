@@ -76,7 +76,7 @@ internal sealed class EventViewColumns {
         Take(Origins, 1, 80, true);
         Take(Actors, 1, 75, true);
         if (chosen.Count < 3) {
-            Take(available.Where(name => !IsRepeated(name, available) && name is not ("OldValue" or "OperationType") && !name.EndsWith("Utc", StringComparison.Ordinal) &&
+            Take(available.Where(name => !IsRepeated(name, available) && name is not ("OldValue" or "OperationType" or "TaskContent") && !name.EndsWith("Utc", StringComparison.Ordinal) &&
                     !name.EndsWith("Id", StringComparison.Ordinal) && !name.EndsWith("Guid", StringComparison.OrdinalIgnoreCase)).OrderBy(static name => name, StringComparer.OrdinalIgnoreCase).ToArray(), 4, 50, false);
         }
         if (signIn) {
