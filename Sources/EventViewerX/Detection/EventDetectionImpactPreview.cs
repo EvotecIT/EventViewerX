@@ -60,9 +60,24 @@ public static partial class EventDetectionEngine {
             sample.Add(observation);
             if (sample.Count > maximumObservations) { break; }
         }
-        bool truncated = sample.Count > maximumObservations;
-        if (truncated) { sample.RemoveAt(sample.Count - 1); }
-        sample.Sort(CompareObservations);
+        return PreviewChanges(sample, sample, previous, current, options, maximumObservations, maximumFindings, cancellationToken);
+    }
+
+    /// <summary>
+    /// Compares on the same events, each projected for the plan that evaluates it: an event has one type, and the plans can
+    /// want different ones for it.
+    /// </summary>
+    internal static EventDetectionImpactPreview PreviewChanges(List<EventObservation> previousSample, List<EventObservation> currentSample,
+        EventDetectionPlan previous, EventDetectionPlan current, EventDetectionEngineOptions? options,
+        int maximumObservations, int maximumFindings, CancellationToken cancellationToken) {
+        bool truncated = previousSample.Count > maximumObservations;
+        EventObservation[] Prepare(List<EventObservation> sample) {
+            EventObservation[] ordered = sample.Take(maximumObservations).ToArray();
+            SortCancellable(ordered, CompareObservations, cancellationToken);
+            return ordered;
+        }
+        EventObservation[] previousObservations = Prepare(previousSample);
+        EventObservation[] currentObservations = ReferenceEquals(previousSample, currentSample) ? previousObservations : Prepare(currentSample);
         var diagnostics = new List<string>();
         if (truncated) { diagnostics.Add("The historical observation limit was reached; comparison covers only the bounded sample."); }
         EventDetectionCoverage coverage = options?.Coverage ?? EventDetectionCoverage.Unknown();
@@ -77,7 +92,7 @@ public static partial class EventDetectionEngine {
                 runOptions.MaximumStateObservations, runOptions.MaximumStateBytes, runOptions.MaximumCandidateRules,
                 coverage.WithFailures(failures)).WithAbsenceWindow(runOptions.AbsenceWindow);
         }
-        EventDetectionFinding[] Run(EventDetectionPlan plan) {
+        EventDetectionFinding[] Run(EventDetectionPlan plan, EventObservation[] sample) {
             EventDetectionFinding[] findings = StreamCore(sample, plan, runOptions, cancellationToken).Take(maximumFindings + 1).ToArray();
             if (findings.Length > maximumFindings) {
                 diagnostics.Add($"Plan {plan.PlanHash} reached the finding limit.");
@@ -87,11 +102,11 @@ public static partial class EventDetectionEngine {
                 .Select(item => item.CompletenessDiagnostic ?? "Detection evaluation was incomplete."));
             return findings;
         }
-        EventDetectionFinding[] before = Run(previous);
-        EventDetectionFinding[] after = Run(current);
+        EventDetectionFinding[] before = Run(previous, previousObservations);
+        EventDetectionFinding[] after = Run(current, currentObservations);
         string[] newRequirements = SourceRequirements(current).Except(SourceRequirements(previous), StringComparer.OrdinalIgnoreCase)
             .OrderBy(item => item, StringComparer.Ordinal).ToArray();
-        return new EventDetectionImpactPreview(previous.PlanHash, current.PlanHash, sample.Count, before, after,
+        return new EventDetectionImpactPreview(previous.PlanHash, current.PlanHash, previousObservations.Length, before, after,
             diagnostics.Count == 0, newRequirements, diagnostics);
     }
 

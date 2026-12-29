@@ -132,8 +132,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>TimeCreated</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.TimeCreated)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>Id</PropertyName>
@@ -177,8 +176,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>Connector</PropertyName>
@@ -228,8 +226,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>ComputerObject</PropertyName>
@@ -282,8 +279,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>ComputerAffected</PropertyName>
@@ -330,8 +326,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>ComputerAffected</PropertyName>
@@ -381,8 +376,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>GroupName</PropertyName>
@@ -438,8 +432,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>Group</PropertyName>
@@ -492,8 +485,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>GroupName</PropertyName>
@@ -543,8 +535,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>GroupName</PropertyName>
@@ -597,8 +588,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>GroupName</PropertyName>
@@ -654,8 +644,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>GpoName</PropertyName>
@@ -714,8 +703,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>GpoName</PropertyName>
@@ -771,8 +759,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>GroupPolicyDisplayName</PropertyName>
@@ -825,8 +812,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>GroupPolicyNames</PropertyName>
@@ -879,8 +865,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>AccountName</PropertyName>
@@ -933,8 +918,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>LevelDisplayName</PropertyName>
@@ -990,8 +974,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>OrganizationalUnit</PropertyName>
@@ -1050,8 +1033,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>User</PropertyName>
@@ -1110,8 +1092,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>User</PropertyName>
@@ -1164,8 +1145,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>UserAffected</PropertyName>
@@ -1215,8 +1195,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>UserAffected</PropertyName>
@@ -1269,8 +1248,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>ObjectAffected</PropertyName>
@@ -1326,8 +1304,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>ObjectAffected</PropertyName>
@@ -1386,8 +1363,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>ObjectAffected</PropertyName>
@@ -1440,8 +1416,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>Who</PropertyName>
@@ -1488,8 +1463,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>UserAffected</PropertyName>
@@ -1536,8 +1510,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>UserAffected</PropertyName>
@@ -1584,8 +1557,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>UserAffected</PropertyName>
@@ -1632,8 +1604,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>GpoName</PropertyName>
@@ -1680,8 +1651,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>GpoName</PropertyName>
@@ -1734,8 +1704,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>GpoName</PropertyName>
@@ -1791,8 +1760,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>ObjectDistinguishedName</PropertyName>
@@ -1839,8 +1807,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>User</PropertyName>
@@ -1887,8 +1854,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>ClientAddress</PropertyName>
@@ -1932,8 +1898,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>Operator</PropertyName>
@@ -1968,8 +1933,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>Operator</PropertyName>
@@ -2010,8 +1974,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>Connector</PropertyName>
@@ -2055,8 +2018,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>Connector</PropertyName>
@@ -2100,8 +2062,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>PartitionName</PropertyName>
@@ -2145,8 +2106,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>PartitionName</PropertyName>
@@ -2187,8 +2147,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>PartitionName</PropertyName>
@@ -2235,8 +2194,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>CertificateTemplate</PropertyName>
@@ -2280,8 +2238,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>MacAddress</PropertyName>
@@ -2316,8 +2273,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>MailboxDatabase</PropertyName>
@@ -2352,8 +2308,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>VirtualMachine</PropertyName>
@@ -2394,8 +2349,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>VmName</PropertyName>
@@ -2439,8 +2393,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>VmName</PropertyName>
@@ -2481,8 +2434,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>SiteName</PropertyName>
@@ -2526,8 +2478,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>ServiceName</PropertyName>
@@ -2580,8 +2531,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>AccountName</PropertyName>
@@ -2640,8 +2590,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>Who</PropertyName>
@@ -2700,8 +2649,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>AccountName</PropertyName>
@@ -2760,8 +2708,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>AccountName</PropertyName>
@@ -2817,8 +2764,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>AccountName</PropertyName>
@@ -2871,8 +2817,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>Who</PropertyName>
@@ -2925,8 +2870,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>Who</PropertyName>
@@ -2976,8 +2920,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>Who</PropertyName>
@@ -3030,8 +2973,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>AccountName</PropertyName>
@@ -3078,8 +3020,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>DatabaseName</PropertyName>
@@ -3120,8 +3061,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>ApplicationName</PropertyName>
@@ -3171,8 +3111,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>ApplicationName</PropertyName>
@@ -3219,8 +3158,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>Who</PropertyName>
@@ -3270,8 +3208,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>VolumeName</PropertyName>
@@ -3324,8 +3261,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>VolumeName</PropertyName>
@@ -3375,8 +3311,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>DurationMilliseconds</PropertyName>
@@ -3429,8 +3364,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>PolicyName</PropertyName>
@@ -3483,8 +3417,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>PolicyName</PropertyName>
@@ -3534,8 +3467,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>ThreatName</PropertyName>
@@ -3582,8 +3514,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>ThreatName</PropertyName>
@@ -3630,8 +3561,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>ThreatName</PropertyName>
@@ -3678,8 +3608,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>DeviceName</PropertyName>
@@ -3732,8 +3661,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>DeviceName</PropertyName>
@@ -3786,8 +3714,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>ReplicationGroup</PropertyName>
@@ -3834,8 +3761,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>DeviceName</PropertyName>
@@ -3876,8 +3802,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>DriverName</PropertyName>
@@ -3918,8 +3843,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>DeviceName</PropertyName>
@@ -3966,8 +3890,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>RuleName</PropertyName>
@@ -4014,8 +3937,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>RuleName</PropertyName>
@@ -4062,8 +3984,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>RuleName</PropertyName>
@@ -4113,8 +4034,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>DeviceName</PropertyName>
@@ -4161,8 +4081,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>DriverName</PropertyName>
@@ -4200,8 +4119,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>Adapter</PropertyName>
@@ -4245,8 +4163,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>BugCheckCode</PropertyName>
@@ -4299,8 +4216,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>ObjectAffected</PropertyName>
@@ -4350,8 +4266,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>ObjectAffected</PropertyName>
@@ -4398,8 +4313,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>ObjectAffected</PropertyName>
@@ -4446,8 +4360,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>ObjectAffected</PropertyName>
@@ -4494,8 +4407,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>ObjectAffected</PropertyName>
@@ -4548,8 +4460,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>ObjectAffected</PropertyName>
@@ -4602,8 +4513,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>ObjectAffected</PropertyName>
@@ -4647,8 +4557,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>Path</PropertyName>
@@ -4695,8 +4604,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>NewProcessName</PropertyName>
@@ -4746,8 +4654,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>TaskName</PropertyName>
@@ -4791,8 +4698,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>TaskName</PropertyName>
@@ -4833,8 +4739,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>TaskName</PropertyName>
@@ -4875,8 +4780,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>TaskName</PropertyName>
@@ -4917,8 +4821,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>TaskName</PropertyName>
@@ -4962,8 +4865,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>ServiceName</PropertyName>
@@ -5013,8 +4915,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>FriendlyName</PropertyName>
@@ -5064,8 +4965,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>DurationMilliseconds</PropertyName>
@@ -5115,8 +5015,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>FriendlyName</PropertyName>
@@ -5160,8 +5059,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>DeviceName</PropertyName>
@@ -5193,8 +5091,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>Computer</PropertyName>
@@ -5232,8 +5129,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>When</PropertyName>
-                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+                <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>UpdateTitle</PropertyName>

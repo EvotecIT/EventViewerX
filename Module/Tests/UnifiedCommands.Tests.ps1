@@ -155,11 +155,12 @@ Describe 'Commands behave alike' {
                     $null = Start-EVXWatcher -Name "${Name}:Application:$Index" -LogName Application -EventId (60000 + $Index) -Action { }
                 }
                 $null = Start-EVXWatcher -Name "$Name-other" -LogName Application -EventId 60002 -Action { }
+                $null = Start-EVXWatcher -Name "${Name}:other:Application:0" -LogName Application -EventId 60003 -Action { }
                 @(Get-EVXWatcher -Name $Name).Count | Should -Be 2
-                @(Get-EVXWatcher -Name "$Name*").Count | Should -Be 3
+                @(Get-EVXWatcher -Name "$Name*").Count | Should -Be 4
                 (Get-EVXWatcher -Name "$Name-other").EventIds | Should -Be 60002
                 Stop-EVXWatcher -Name $Name
-                @(Get-EVXWatcher -Name "$Name*").Count | Should -Be 1
+                @(Get-EVXWatcher -Name "$Name*").Count | Should -Be 2
             } finally {
                 Get-EVXWatcher -Name "$Name*" | ForEach-Object { Stop-EVXWatcher -Id $_.Id }
             }

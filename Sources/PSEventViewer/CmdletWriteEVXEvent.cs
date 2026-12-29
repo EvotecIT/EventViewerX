@@ -41,6 +41,7 @@ namespace PSEventViewer;
 public sealed class CmdletWriteEVXEvent : PSCmdlet, IDisposable {
     private ResolvedManifestEventWriter? _namedWriter;
     private ClassicEventWriter? _classicWriter;
+    private bool? _sourceExists;
     private bool _missingListenerReported;
 
     /// <summary>
@@ -267,7 +268,7 @@ public sealed class CmdletWriteEVXEvent : PSCmdlet, IDisposable {
         string target = string.IsNullOrWhiteSpace(MachineName)
             ? $"{LogName}/{ProviderName}"
             : $"{MachineName}/{LogName}/{ProviderName}";
-        if (!ShouldProcess(target, CreateSource && !SourceExists()
+        if (!ShouldProcess(target, CreateSource && !(_sourceExists ??= SourceExists())
                 ? $"Register source '{ProviderName}' for log '{LogName}' and write classic event {Id}"
                 : $"Write classic event {Id}")) {
             return;

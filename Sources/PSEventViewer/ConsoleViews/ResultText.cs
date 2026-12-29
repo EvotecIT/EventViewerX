@@ -12,4 +12,9 @@ public static class ResultText {
     /// <returns>The text.</returns>
     public static string Get(object result, string heading) =>
         EventResultText.Get(result is PSObject wrapped ? wrapped.BaseObject : result, heading);
+
+    /// <summary>Writes a time in the local zone, and the same way for every culture and its calendar.</summary>
+    /// <param name="value">Time of an event.</param>
+    /// <returns>The text.</returns>
+    public static string Time(DateTime value) => EventResultText.Time(value);
 }
