@@ -44,6 +44,23 @@ public class TestEventSubscriptionPlanner {
         Assert.Throws<ArgumentException>(() => new EventLogSubscription(query, static _ => { }));
     }
 
+    [Fact]
+    public void ForwardedEventsCanLeaveOutValuesOfOneOriginalLog() {
+        EventLogSubscriptionQuery Plan(string account) => Assert.Single(EventSubscriptionPlanner.CreateQueries(new EventSubscriptionDefinition {
+            LogName = "ForwardedEvents",
+            OriginalLogName = "Security",
+            Filter = new EventFilter {
+                ExcludedNamedData = new Dictionary<string, IReadOnlyList<string>> { ["TargetUserName"] = new[] { account } }
+            }
+        }));
+
+        EventLogSubscriptionQuery query = Plan("alice");
+        Assert.True(query.ManagedPredicate!(Forwarded("Security", 4625)));
+        Assert.NotEqual(query.XPath, Plan("bob").XPath);
+        // The text only describes the filter, so another one would be ignored.
+        Assert.Throws<InvalidOperationException>(() => query.XPath = "*");
+    }
+
     private static EventObject Forwarded(string log, int id) => new SavedEventRecord {
         ProviderName = "Microsoft-Windows-Security-Auditing", Channel = log, EventId = id, RecordId = 1, Computer = "SOURCE01",
         TimeCreatedUtc = new DateTime(2026, 8, 16, 10, 0, 0, DateTimeKind.Utc)

@@ -47,7 +47,7 @@ public static class EventSubscriptionPlanner {
         string query = !string.IsNullOrWhiteSpace(definition.FilterXPath)
             ? definition.FilterXPath!.Trim()
             : hasOriginalLog
-                ? EventFilterCompiler.AddOriginalChannelPredicate(EventFilterCompiler.BuildXPath(filter), definition.OriginalLogName!)
+                ? DescribeForwardedFilter(filter, definition.OriginalLogName!)
                 : CompileFilter(filter, logName);
         if (query.Length == 0) {
             throw new ArgumentException("The compiled subscription query is empty.", nameof(definition));
@@ -74,6 +74,15 @@ public static class EventSubscriptionPlanner {
             ForwardedEventsQuerySafety.Apply(subscription, filter, definition.OriginalLogName);
         }
         return new[] { subscription };
+    }
+
+    /// <summary>Windows never runs this text. It shows the filter and tells watchers with different filters apart.</summary>
+    private static string DescribeForwardedFilter(EventFilter filter, string originalLogName) {
+        string query = EventFilterCompiler.AddOriginalChannelPredicate(
+            EventFilterCompiler.BuildXPath(EventFilterCompiler.WithoutExcludedNamedData(filter)), originalLogName);
+        return EventFilterCompiler.HasExcludedNamedData(filter)
+            ? $"{query} and not({EventFilterCompiler.BuildXPath(new EventFilter { NamedData = filter.ExcludedNamedData })})"
+            : query;
     }
 
     private static EventFilter ResolveProviders(
