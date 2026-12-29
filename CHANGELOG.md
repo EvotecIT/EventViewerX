@@ -73,6 +73,11 @@
 - `Get-EVXLog` lists all logs about ten times faster, on this computer and on others. The names in `ProviderNames` are read when something asks for them.
 - `Invoke-EVXDetection` keeps only events that a rule can use, so a large input is evaluated faster and with less memory.
 - Importing the module in Windows PowerShell 5.1 takes about half the time.
+- `Get-EVXEvent` reads the other logs when a pattern such as `Microsoft-Windows-*` matches one that can't be read, and reports that one as an error. Before, one such log meant no events at all.
+- `Get-EVXLog` without a name lists all logs.
+- Patterns in log names are resolved more than twice as fast on other computers.
+- `Get-EVXProvider` lists all providers at once: in less than a second from another computer, where it took more than a minute. Logs, tasks, keywords and other details are read when something asks for them. With a pattern, a provider that Windows can't read is part of the list, and its `Diagnostics` say why. An exact name, `-AsResult` and `-IncludeEvents` still read each provider at once and report its failure.
+- A detection rule with a pattern no longer stops with an error when the computer is so busy that the first comparison takes long.
 - `Install-EVXCollector` collects events of other computers with one command. It sets this computer up as a collector, creates the subscription, sets up the computers that send events and waits until they report. Nothing has to be installed on them. `Uninstall-EVXCollector` undoes only what was changed.
 - `Test-EVXCollector` says for each computer whether its events arrive, and if not, why and what to do. It shows the last event and the events per hour, and warns when the log of the collector is full and loses events or keeps them for less than a day.
 - `Get-EVXForwarding` shows where computers send their events, which subscriptions they received and what is wrong, such as a collector that can't be reached or a log that can't be read. It asks the computers, so it works without access to the collector. In `evx` it is `evx collector forwarding`.

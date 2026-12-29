@@ -59,7 +59,9 @@ public static partial class EventConsoleViews {
             shown = items.Where(item => ((ResultState)verdict.Read(item)!).Tone != ResultTone.Good).ToArray();
             if (shown.Count == 0) { return frame.FooterHint(FrameHint.EveryRow); }
         }
-        return Rows(frame, shown.Count < items.Count ? "Needs attention" : view.Plural, ResultTable(Telling(view, shown, summary.Computer != null), shown.Take(RowLimit).ToArray()), shown.Count - RowLimit, null)
+        // The other rows can still have values that nobody has read.
+        object[] visible = shown.Take(RowLimit).ToArray();
+        return Rows(frame, shown.Count < items.Count ? "Needs attention" : view.Plural, ResultTable(Telling(view, visible, summary.Computer != null), visible), shown.Count - RowLimit, null)
             .FooterHint(FrameHint.EveryRow);
     }
 

@@ -24,4 +24,10 @@ public sealed class EventLogCatalogQuery {
     /// Includes every event definition and template. This can be expensive for large providers.
     /// </summary>
     public bool IncludeEvents { get; set; }
+
+    /// <summary>
+    /// Returns each provider as soon as its name is known, and reads everything else about it when it is used for the
+    /// first time. A provider that can't be read then has no details, and its Diagnostics say why.
+    /// </summary>
+    public bool ReadDetailsOnDemand { get; set; }
 }

@@ -406,19 +406,8 @@ public class TestKerberosEncryptionContracts
                 description: string.Empty)).ToArray();
         return new EventProviderMetadataSnapshot(
             "Kdcsvc",
-            Guid.Empty,
-            string.Empty,
-            string.Empty,
-            string.Empty,
-            string.Empty,
-            helpLink: null,
-            Array.Empty<EventProviderLogLink>(),
-            Array.Empty<EventProviderValue>(),
-            Array.Empty<EventProviderValue>(),
-            Array.Empty<EventProviderValue>(),
-            Array.Empty<EventProviderValue>(),
-            events,
-            diagnostics);
+            () => new EventProviderDetails { Events = events, Diagnostics = diagnostics },
+            static () => (null, null));
     }
 
     private static void SetProperty(object target, string name, object value)

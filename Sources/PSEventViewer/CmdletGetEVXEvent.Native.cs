@@ -123,7 +123,7 @@ public sealed partial class CmdletGetEVXEvent {
                 MaxConcurrency = DisableParallel.IsPresent
                     ? 1
                     : MaxConcurrency,
-                ContinueOnError = ContinueOnError.IsPresent,
+                ContinueOnError = ReportsUnreadableLogs,
                 FailureHandler = failure => WriteError(EventReadError.ForSource(failure.Exception, "EVXEventQuerySourceFailed", failure.Source, failure.MachineName))
             }
         };
@@ -182,6 +182,8 @@ public sealed partial class CmdletGetEVXEvent {
                         usesRemoteCapableSource));
             }
         }
+        // A pattern in one filter decides for all of them.
+        batches.ForEach(ConfigureBatch);
         EventLogBatchQuery batch = batches.Count == 1
             ? batches[0]
             : EventLogBatchQuery.Combine(batches);
@@ -385,6 +387,7 @@ public sealed partial class CmdletGetEVXEvent {
             EventLogTarget.NormalizeMachineNames(MachineName);
         ValidateRemoteCredentialTargets(machines);
         ValidateRawXPathCombination(rawXPath, filter);
+        _findsLogs |= ContainsWildcard(logNames);
         EventFilterCompiler
             .SplitNamedDataExclusions(
                 filter,

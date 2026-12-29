@@ -9,9 +9,17 @@ public sealed partial class CmdletGetEVXEvent {
         batch.MaxConcurrency = DisableParallel.IsPresent
             ? 1
             : MaxConcurrency;
-        batch.ContinueOnError = ContinueOnError;
+        batch.ContinueOnError = ReportsUnreadableLogs;
         batch.FailureHandler = failure => WriteError(EventReadError.ForSource(failure.Exception, "EVXEventQuerySourceFailed", failure.Source, failure.MachineName));
     }
+
+    /// <summary>
+    /// A log that nobody named, but that a pattern or a provider brought in, must not keep the others from being read.
+    /// </summary>
+    private bool ReportsUnreadableLogs => ContinueOnError.IsPresent || _findsLogs ||
+        ParameterSetName == "Provider" || (ParameterSetName == "Channel" && ContainsWildcard(LogName));
+
+    private bool _findsLogs;
 
     private EventFilter CreateCommandFilter() {
         EventFilter? nativeFilter = ResolveNativeFilter();
