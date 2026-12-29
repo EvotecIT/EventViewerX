@@ -607,6 +607,28 @@ public sealed class TestSavedEventPortability {
     }
 
     [Fact]
+    public void FilesThatDifferOnlyInCaseStaySeparateQueries() {
+        string directory = Path.Combine(Path.GetTempPath(), $"eventviewerx-split-case-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+        try {
+            // Windows needs an administrator to make a folder case-sensitive, so this only says that it is.
+            var known = (System.Collections.Concurrent.ConcurrentDictionary<string, bool>)typeof(FileSystemPathIdentity)
+                .GetField("CaseSensitivityByDirectory", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!.GetValue(null)!;
+            known[directory] = true;
+            string[] paths = [Path.Combine(directory, "A.evtx"), Path.Combine(directory, "a.evtx")];
+            string xml = EventFilterCompiler.BuildFileUnionQueryXml(paths, [new EventFilter { EventIds = [1] }]);
+
+            var query = new EventLogStructuredQuery(xml);
+            Assert.Equal(paths, query.ResolveSources().Select(static source => source.Source));
+            EventLogBatchQuery split = EventLogBatchConsolidator.Consolidate(EventLogBatchQuery.ForStructured([query]));
+            Assert.Equal(2, split.StructuredQueries.Count);
+            Assert.All(split.StructuredQueries, static part => Assert.Equal(1, part.GetIndependentSourceCount()));
+        } finally {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
     public void PathComparerUsesTheContainingFilesystemCaseRules() {
         string directory = Path.Combine(Path.GetTempPath(), $"eventviewerx-path-identity-{Guid.NewGuid():N}");
         Directory.CreateDirectory(directory);

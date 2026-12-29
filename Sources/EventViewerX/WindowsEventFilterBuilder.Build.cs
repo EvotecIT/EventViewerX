@@ -32,7 +32,7 @@ public static partial class WindowsEventFilterBuilder {
     /// <param name="minimumEventRecordIdExclusive">Optional native lower bound used by checkpoint/resume queries.</param>
     /// <param name="maximumEventRecordIdExclusive">Optional native upper bound used by reverse paged queries.</param>
     /// <returns>XPath fragment or full QueryList XML depending on <paramref name="xpathOnly"/> and <paramref name="path"/>.</returns>
-    [Obsolete("Use EventFilterCompiler with an EventFilter instead.")]
+    [Obsolete("Use EventFilterCompiler with an EventFilter instead. Several tables in namedDataFilter are alternatives: pass one EventFilter for each to BuildChannelUnionQueryXml or BuildFileUnionQueryXml.")]
     public static string BuildWinEventFilter(
         string[]? id = null,
         string[]? eventRecordId = null,
@@ -175,7 +175,7 @@ public static partial class WindowsEventFilterBuilder {
                     if (values.Any()) {
                         keyFilters.Add(InitializeXPathFilter(values, $"Data[@Name={keyName}] = {{0}}", "{0}", "or", true, formatStringLiterals: true, parameterName: nameof(namedDataFilter)));
                     } else {
-                        keyFilters.Add($"Data[@Name={keyName}]");
+                        keyFilters.Add(FormatNameTest(keyName, table));
                     }
                 }
                 items.Add(
@@ -197,7 +197,7 @@ public static partial class WindowsEventFilterBuilder {
                     if (values.Any()) {
                         keyFilters.Add(InitializeXPathFilter(values, $"Data[@Name={keyName}] = {{0}}", "{0}", "or", true, formatStringLiterals: true, parameterName: nameof(namedDataExcludeFilter)));
                     } else {
-                        keyFilters.Add($"Data[@Name={keyName}]");
+                        keyFilters.Add(FormatNameTest(keyName, table));
                     }
                 }
                 items.Add(
@@ -245,6 +245,16 @@ public static partial class WindowsEventFilterBuilder {
             ? string.Empty
             : $"<Suppress Path=\"{escapedLog}\">{EscapeXmlValue(suppressFilter)}</Suppress>";
         return $"<QueryList><Query Id=\"0\" Path=\"{escapedLog}\"><Select Path=\"{escapedLog}\">{escapedFilter}</Select>{channelSuppress}</Query></QueryList>";
+    }
+
+    /// <summary>
+    /// Windows misses most fields of a test for the name alone when another expression of the same query list compares a value.
+    /// It finds them when the test is written twice. Every repeated test doubles the work of preparing the query, hence the limit.
+    /// </summary>
+    private static string FormatNameTest(string keyName, Hashtable table) {
+        string test = $"Data[@Name={keyName}]";
+        int nameTests = table.Values.Cast<object?>().Count(static values => !AsEnumerable(values).Any());
+        return nameTests <= 4 ? $"({test} or {test})" : test;
     }
 
     internal static int CountWinEventFilterExpressions(

@@ -30,8 +30,11 @@ public static class EventTimeRange {
         (DateTime? periodStart, DateTime? periodEnd, TimeSpan? rollingPeriod) =
             TimeHelper.GetTimePeriod(timePeriod.Value);
         if (!periodStart.HasValue && rollingPeriod.HasValue) {
-            periodStart = DateTime.Now.Subtract(rollingPeriod.Value);
+            periodStart = StartOfRollingPeriod(DateTime.UtcNow, rollingPeriod.Value);
         }
         return (periodStart, periodEnd);
     }
+
+    /// <summary>Subtracts elapsed time. Local times would lose or gain an hour when the clocks change in between.</summary>
+    internal static DateTime StartOfRollingPeriod(DateTime nowUtc, TimeSpan period) => nowUtc.Subtract(period).ToLocalTime();
 }

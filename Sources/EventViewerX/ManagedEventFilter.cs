@@ -27,7 +27,7 @@ internal sealed class ManagedEventFilter {
         _levels = ToSet(filter.Levels);
         _keywordMask = CombineKeywords(filter.Keywords);
         _userIds = ResolveUserIds(filter.UserIds);
-        _data = ToSet(EventFilterCompiler.NormalizeLiterals(filter.Data), StringComparer.Ordinal);
+        _data = ToSet(EventFilterCompiler.NormalizeLiterals(filter.Data), DataValueComparer.Instance);
         _namedData = ToNamedData(filter.NamedData);
         _excludedNamedData = ToNamedData(filter.ExcludedNamedData);
         _excludedEventIds = ToSet(filter.ExcludedEventIds);
@@ -118,7 +118,7 @@ internal sealed class ManagedEventFilter {
             : new HashSet<T>(values);
     }
 
-    private static HashSet<string>? ToSet(string[]? values, StringComparer comparer) =>
+    private static HashSet<string>? ToSet(string[]? values, IEqualityComparer<string> comparer) =>
         values == null ? null : new HashSet<string>(values, comparer);
 
     private static long? CombineKeywords(IReadOnlyList<long>? values) {
@@ -162,7 +162,35 @@ internal sealed class ManagedEventFilter {
             static item => item.Key,
             static item => item.Value.Count == 0
                 ? null
-                : new HashSet<string>(item.Value, StringComparer.Ordinal),
+                : new HashSet<string>(item.Value, DataValueComparer.Instance),
             StringComparer.OrdinalIgnoreCase);
+    }
+
+    /// <summary>Windows ignores the case of the letters A to Z in a query, but not of letters such as Ü.</summary>
+    private sealed class DataValueComparer : IEqualityComparer<string> {
+        internal static readonly DataValueComparer Instance = new();
+
+        public bool Equals(string? x, string? y) {
+            if (x == null || y == null || x.Length != y.Length) {
+                return ReferenceEquals(x, y);
+            }
+            for (int index = 0; index < x.Length; index++) {
+                if (Fold(x[index]) != Fold(y[index])) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        public int GetHashCode(string value) {
+            uint hash = 0;
+            foreach (char character in value) {
+                hash = unchecked(hash * 31 + Fold(character));
+            }
+            return unchecked((int)hash);
+        }
+
+        private static char Fold(char character) =>
+            character is >= 'A' and <= 'Z' ? (char)(character + 32) : character;
     }
 }

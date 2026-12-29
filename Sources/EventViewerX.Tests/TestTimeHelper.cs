@@ -52,6 +52,20 @@ namespace EventViewerX.Tests {
         }
 
         [Theory]
+        [InlineData(3)]
+        [InlineData(10)]
+        public void RollingPeriodsCountElapsedHoursWhenTheClocksChange(int month) {
+            // One of these days has a clock change in most time zones that have summer time.
+            for (int day = 1; day <= 31; day++) {
+                var now = new DateTime(2026, month, day, 12, 0, 0, DateTimeKind.Utc);
+                DateTime start = EventTimeRange.StartOfRollingPeriod(now, TimeSpan.FromHours(24));
+
+                Assert.Equal(DateTimeKind.Local, start.Kind);
+                Assert.Equal(now.AddHours(-24), start.ToUniversalTime());
+            }
+        }
+
+        [Theory]
         [InlineData(TimePeriod.Last1Hour, 1)]
         [InlineData(TimePeriod.Last2Hours, 2)]
         [InlineData(TimePeriod.Last3Hours, 3)]
