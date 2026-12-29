@@ -382,6 +382,9 @@ public class TestCollectorForwarding {
         Assert.Equal(new[] { first, second }, wec.Sids());
         Assert.False(wec.Change(add: "DC02", sid: second).HasChanges);
 
+        // Another tool can list a computer twice. Every entry allows it, so all of them are removed.
+        wec.Allow($"(A;;GR;;;{second})");
+        Assert.Equal(new[] { first, second, second }, wec.Sids());
         // An earlier attempt removed only one of them.
         wec.Change(remove: "DC02", sid: second).Apply();
         wec.Change(remove: "DC01", sid: first).Apply();
@@ -567,6 +570,8 @@ public class TestCollectorForwarding {
         internal List<string> Updates { get; } = new();
 
         internal IEnumerable<string> Sids() => CollectorSubscriptionManager.ReadSources(XDocument.Parse(_xml)).Select(static source => source.Sid!);
+
+        internal void Allow(string entry) => _xml = _xml.Replace("(A;;GA;;;NS)", entry + "(A;;GA;;;NS)");
 
         internal EventForwardingPlan Change(string sid, string? add = null, string? remove = null) => CollectorSubscriptionManager.PlanSourceChange(
             "Lab", add == null ? null : new[] { add }, remove == null ? null : new[] { remove }, static _ => new CollectorSubscriptionSnapshot(), Run, _ => sid, default);

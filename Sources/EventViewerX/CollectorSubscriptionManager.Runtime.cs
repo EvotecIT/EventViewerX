@@ -169,7 +169,7 @@ public static partial class CollectorSubscriptionManager {
             throw new UnauthorizedAccessException("Administrative rights are required to initialize Windows Event Collector.");
         }
         if (configureWinRm) {
-            RunWinRm(new[] { "quickconfig", "-quiet" }, cancellationToken);
+            RunWinRm(new[] { "quickconfig", "-quiet" }, WinRmSetupTimeout, cancellationToken);
         }
         RunWecUtil(new[] { "qc", "/q" }, cancellationToken);
         // Whether the services share a process is known only when both run.
@@ -286,6 +286,7 @@ public static partial class CollectorSubscriptionManager {
     private static bool HasWinRmListener(CancellationToken cancellationToken) {
         string output = RunWinRm(
             new[] { "enumerate", "winrm/config/listener" },
+            WecUtilTimeout,
             cancellationToken);
         return output.IndexOf("Enabled = true", StringComparison.OrdinalIgnoreCase) >= 0 &&
                (output.IndexOf("Transport = HTTP", StringComparison.OrdinalIgnoreCase) >= 0 ||
@@ -307,6 +308,7 @@ public static partial class CollectorSubscriptionManager {
 
     private static string RunWinRm(
         IReadOnlyList<string> arguments,
+        TimeSpan timeout,
         CancellationToken cancellationToken) {
 
         string script = Path.Combine(
@@ -315,12 +317,17 @@ public static partial class CollectorSubscriptionManager {
         return RunSystemTool(
             "cscript.exe",
             new[] { "//nologo", script }.Concat(arguments).ToArray(),
+            timeout,
             cancellationToken);
     }
+
+    private static string RunSystemTool(string executableName, IReadOnlyList<string> arguments, CancellationToken cancellationToken) =>
+        RunSystemTool(executableName, arguments, WecUtilTimeout, cancellationToken);
 
     private static string RunSystemTool(
         string executableName,
         IReadOnlyList<string> arguments,
+        TimeSpan timeout,
         CancellationToken cancellationToken) {
 
         string executable = Path.Combine(
@@ -345,6 +352,6 @@ public static partial class CollectorSubscriptionManager {
             startInfo.ArgumentList.Add(argument);
 #endif
         }
-        return BoundedProcessRunner.Run(startInfo, WecUtilTimeout, cancellationToken);
+        return BoundedProcessRunner.Run(startInfo, timeout, cancellationToken);
     }
 }
