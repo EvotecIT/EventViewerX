@@ -495,8 +495,9 @@ that. Kinds that differ, or that only the remote computer knows, keep the remote
 text. A code the remote computer can't name, such as `%%1936`, is named when this
 computer knows it.
 
-Use `-RemoteMessageText` to get every message exactly as the remote computer
-writes it. This is slower:
+`Watch-EVXEvent` and `Start-EVXWatcher` do the same. Use `-RemoteMessageText` with
+`Get-EVXEvent` or `Watch-EVXEvent` to get every message exactly as the remote
+computer writes it. This is slower:
 
 ```powershell
 Get-EVXEvent -MachineName DC01 -LogName Security -EventId 4688 `

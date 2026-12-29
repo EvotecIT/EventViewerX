@@ -67,6 +67,48 @@ public sealed class TestParallelMessageRendering {
     }
 
     [Fact]
+    public void ASubscriptionDeliversEventsInOrderWithTheMessagesOfARead() {
+        EventObject[] read = EventLogEngine.ReadChannel(new EventLogChannelQuery("System") {
+            Oldest = true, MaxEvents = 300, MaxConcurrency = 1, ReadMode = EventReadMode.StructuredDataAndMessage
+        }).ToArray();
+        var watched = new List<EventObject>();
+        using var enough = new ManualResetEventSlim();
+        using (new EventLogSubscription(new EventLogSubscriptionQuery("System") {
+            Start = EventLogSubscriptionStart.Oldest, ReadMode = EventReadMode.StructuredDataAndMessage
+        }, item => {
+            if (watched.Count < read.Length) { watched.Add(item); }
+            if (watched.Count == read.Length) { enough.Set(); }
+        })) {
+            Assert.True(enough.Wait(TimeSpan.FromSeconds(30)));
+        }
+
+        Assert.True(read.Length > WindowsEventHandleEnumerator.BatchSize);
+        Assert.Equal(watched.Select(static item => item.RecordId).OrderBy(static id => id), watched.Select(static item => item.RecordId));
+        // The log may drop its oldest events between both reads.
+        Dictionary<long, string> messages = watched.ToDictionary(static item => item.RecordId!.Value, static item => item.Message);
+        EventObject[] both = read.Where(item => messages.ContainsKey(item.RecordId!.Value)).ToArray();
+        Assert.NotEmpty(both);
+        Assert.All(both, item => Assert.Equal(item.Message, messages[item.RecordId!.Value]));
+    }
+
+    [Fact]
+    public void ASubscriptionThatFailsWithinABatchReportsItAndStops() {
+        int seen = 0;
+        using var failed = new ManualResetEventSlim();
+        EventLogSubscriptionFailure? failure = null;
+        using (new EventLogSubscription(new EventLogSubscriptionQuery("System") {
+            Start = EventLogSubscriptionStart.Oldest,
+            ManagedPredicate = _ => ++seen < 10 ? true : throw new InvalidDataException("event 10")
+        }, static _ => { }, reported => { failure = reported; failed.Set(); })) {
+            Assert.True(failed.Wait(TimeSpan.FromSeconds(30)));
+        }
+
+        Assert.True(failure!.Terminal);
+        Assert.Equal("event 10", failure.Exception.Message);
+        Assert.Equal(10, seen);
+    }
+
+    [Fact]
     public void CancellationStopsWithinABatch() {
         using var cancellation = new CancellationTokenSource();
         using IEnumerator<EventObject> events = EventLogEngine.ReadFile(
@@ -92,6 +134,8 @@ public sealed class TestParallelMessageRendering {
             EventLogEngine.ReadFile(new EventLogFileQuery(path) { MaxConcurrency = threads }));
         Assert.Throws<ArgumentOutOfRangeException>(() =>
             EventLogEngine.ReadChannel(new EventLogChannelQuery("System") { MaxConcurrency = threads }));
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            new EventLogSubscription(new EventLogSubscriptionQuery("System") { MaxConcurrency = threads }, static _ => { }));
     }
 
     [Fact]

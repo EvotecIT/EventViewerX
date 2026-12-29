@@ -18,7 +18,7 @@ internal interface IWindowsEventPartRenderer<out TPart> : IDisposable {
 /// keeps the event handles open until it has taken every result or disposed this instance.
 /// </remarks>
 internal sealed class WindowsEventBatchRenderer<TPart> : IDisposable {
-    private const int ChunkSize = 4;
+    internal const int ChunkSize = 4;
     private readonly object _sync = new();
     private readonly int _concurrency;
     private readonly Func<IWindowsEventPartRenderer<TPart>> _createRenderer;
@@ -222,9 +222,11 @@ internal static class WindowsEventRenderingThreads {
 
     private static int _helpers;
 
-    internal static int GetConcurrency(NativeEventQuery query) => Math.Min(
-        Math.Min(query.MaximumConcurrency, Environment.ProcessorCount),
-        query.Session == IntPtr.Zero ? MaximumPerQuery : MaximumPerRemoteQuery);
+    internal static int GetConcurrency(NativeEventQuery query) => GetConcurrency(query.Session, query.MaximumConcurrency);
+
+    internal static int GetConcurrency(IntPtr session, int maximumConcurrency) => Math.Min(
+        Math.Min(maximumConcurrency, Environment.ProcessorCount),
+        session == IntPtr.Zero ? MaximumPerQuery : MaximumPerRemoteQuery);
 
     /// <summary>Runs the work on a pool thread, unless every processor already has a helper.</summary>
     internal static bool TryQueue(Action work) {

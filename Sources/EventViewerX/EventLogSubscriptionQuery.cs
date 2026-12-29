@@ -57,6 +57,18 @@ public sealed class EventLogSubscriptionQuery {
     /// <summary>Fallback culture used when provider resources do not contain MessageCulture.</summary>
     public CultureInfo? FallbackMessageCulture { get; set; }
 
+    /// <summary>
+    /// Always asks the remote computer to write the messages. By default this computer writes the messages of an event kind
+    /// once a comparison has shown that both computers write the same text.
+    /// </summary>
+    public bool RemoteMessageText { get; set; }
+
+    /// <summary>
+    /// Maximum number of threads that format messages when many events arrive together. Events keep their order. A value of
+    /// one formats everything on the thread that receives the events.
+    /// </summary>
+    public int MaxConcurrency { get; set; } = 8;
+
     /// <summary>Maximum queued native handles awaiting projection.</summary>
     public int BufferCapacity { get; set; } = 256;
 

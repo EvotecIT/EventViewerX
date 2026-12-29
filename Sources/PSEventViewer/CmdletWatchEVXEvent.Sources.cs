@@ -57,7 +57,7 @@ public sealed partial class CmdletWatchEVXEvent {
         if (_definition != null) {
             var query = new EventDefinitionQuery(_definition) {
                 MachineNames = computers, CollectorLogName = collectorLog, StartTime = start, Predicate = _predicate,
-                ResultPredicate = record => Matches(record.SourceEvent), MaxConcurrency = MaxConcurrency, ReadMode = ReadMode,
+                ResultPredicate = record => Matches(record.SourceEvent), MaxConcurrency = MaxConcurrency, ReadMode = ReadMode, RemoteMessageText = RemoteMessageText,
                 Credential = Credential?.GetNetworkCredential(), Authentication = Authentication,
                 RemoteConnectionTimeoutMilliseconds = ConnectionTimeout, MessageCulture = MessageCulture, FallbackMessageCulture = FallbackMessageCulture
             };
@@ -65,7 +65,7 @@ public sealed partial class CmdletWatchEVXEvent {
         } else if (_typed) {
             var query = new EventTypeQuery(Type) {
                 MachineNames = computers, CollectorLogName = collectorLog, StartTime = start, Predicate = _predicate,
-                ResultPredicate = record => Matches(record.SourceEvent), MaxConcurrency = MaxConcurrency, ReadMode = ReadMode,
+                ResultPredicate = record => Matches(record.SourceEvent), MaxConcurrency = MaxConcurrency, ReadMode = ReadMode, RemoteMessageText = RemoteMessageText,
                 Credential = Credential?.GetNetworkCredential(), Authentication = Authentication,
                 RemoteConnectionTimeoutMilliseconds = ConnectionTimeout, MessageCulture = MessageCulture, FallbackMessageCulture = FallbackMessageCulture
             };

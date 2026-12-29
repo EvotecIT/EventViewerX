@@ -141,6 +141,8 @@ public static class EventWatchEngine {
                     ReadMode = channel.ReadMode,
                     MessageCulture = channel.MessageCulture,
                     FallbackMessageCulture = channel.FallbackMessageCulture,
+                    RemoteMessageText = channel.RemoteMessageText,
+                    MaxConcurrency = Math.Min(channel.MaxConcurrency, batch.MaxConcurrency),
                     BufferCapacity = channel.BufferCapacity,
                     RemoteConnectionTimeoutMilliseconds = channel.RemoteConnectionTimeoutMilliseconds
                 },
@@ -167,6 +169,8 @@ public static class EventWatchEngine {
                         ReadMode = structured.ReadMode,
                         MessageCulture = structured.MessageCulture,
                         FallbackMessageCulture = structured.FallbackMessageCulture,
+                        RemoteMessageText = structured.RemoteMessageText,
+                        MaxConcurrency = Math.Min(structured.MaxConcurrency, batch.MaxConcurrency),
                         BufferCapacity = structured.BufferCapacity,
                         RemoteConnectionTimeoutMilliseconds = structured.RemoteConnectionTimeoutMilliseconds
                     },

@@ -28761,7 +28761,7 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="NumberOfThreads">
           <maml:name>MaxConcurrency</maml:name>
           <maml:description>
-            <maml:para>How many logs and computers are opened at the same time.</maml:para>
+            <maml:para>How many logs and computers are opened at the same time, and how many threads write the messages of one log.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
           <dev:type>
@@ -28822,6 +28822,19 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>EventReadMode</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>RemoteMessageText</maml:name>
+          <maml:description>
+            <maml:para>Always asks the other computer to write the messages. By default this computer writes them itself, once a comparison&#xD;
+has shown that both write the same text for that kind of event.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -29058,7 +29071,7 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="NumberOfThreads">
           <maml:name>MaxConcurrency</maml:name>
           <maml:description>
-            <maml:para>How many logs and computers are opened at the same time.</maml:para>
+            <maml:para>How many logs and computers are opened at the same time, and how many threads write the messages of one log.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
           <dev:type>
@@ -29143,6 +29156,19 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>EventReadMode</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>RemoteMessageText</maml:name>
+          <maml:description>
+            <maml:para>Always asks the other computer to write the messages. By default this computer writes them itself, once a comparison&#xD;
+has shown that both write the same text for that kind of event.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -29367,7 +29393,7 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="NumberOfThreads">
           <maml:name>MaxConcurrency</maml:name>
           <maml:description>
-            <maml:para>How many logs and computers are opened at the same time.</maml:para>
+            <maml:para>How many logs and computers are opened at the same time, and how many threads write the messages of one log.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
           <dev:type>
@@ -29464,6 +29490,19 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>EventReadMode</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>RemoteMessageText</maml:name>
+          <maml:description>
+            <maml:para>Always asks the other computer to write the messages. By default this computer writes them itself, once a comparison&#xD;
+has shown that both write the same text for that kind of event.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -29644,7 +29683,7 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="NumberOfThreads">
           <maml:name>MaxConcurrency</maml:name>
           <maml:description>
-            <maml:para>How many logs and computers are opened at the same time.</maml:para>
+            <maml:para>How many logs and computers are opened at the same time, and how many threads write the messages of one log.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
           <dev:type>
@@ -29705,6 +29744,19 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>EventReadMode</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>RemoteMessageText</maml:name>
+          <maml:description>
+            <maml:para>Always asks the other computer to write the messages. By default this computer writes them itself, once a comparison&#xD;
+has shown that both write the same text for that kind of event.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -29817,7 +29869,7 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="NumberOfThreads">
           <maml:name>MaxConcurrency</maml:name>
           <maml:description>
-            <maml:para>How many logs and computers are opened at the same time.</maml:para>
+            <maml:para>How many logs and computers are opened at the same time, and how many threads write the messages of one log.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
           <dev:type>
@@ -29878,6 +29930,19 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>EventReadMode</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>RemoteMessageText</maml:name>
+          <maml:description>
+            <maml:para>Always asks the other computer to write the messages. By default this computer writes them itself, once a comparison&#xD;
+has shown that both write the same text for that kind of event.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -29990,7 +30055,7 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="NumberOfThreads">
           <maml:name>MaxConcurrency</maml:name>
           <maml:description>
-            <maml:para>How many logs and computers are opened at the same time.</maml:para>
+            <maml:para>How many logs and computers are opened at the same time, and how many threads write the messages of one log.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
           <dev:type>
@@ -30051,6 +30116,19 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>EventReadMode</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>RemoteMessageText</maml:name>
+          <maml:description>
+            <maml:para>Always asks the other computer to write the messages. By default this computer writes them itself, once a comparison&#xD;
+has shown that both write the same text for that kind of event.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -30362,7 +30440,7 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="NumberOfThreads">
           <maml:name>MaxConcurrency</maml:name>
           <maml:description>
-            <maml:para>How many logs and computers are opened at the same time.</maml:para>
+            <maml:para>How many logs and computers are opened at the same time, and how many threads write the messages of one log.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
           <dev:type>
@@ -30442,6 +30520,19 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>EventReadMode</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>RemoteMessageText</maml:name>
+          <maml:description>
+            <maml:para>Always asks the other computer to write the messages. By default this computer writes them itself, once a comparison&#xD;
+has shown that both write the same text for that kind of event.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -30634,7 +30725,7 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="NumberOfThreads">
           <maml:name>MaxConcurrency</maml:name>
           <maml:description>
-            <maml:para>How many logs and computers are opened at the same time.</maml:para>
+            <maml:para>How many logs and computers are opened at the same time, and how many threads write the messages of one log.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
           <dev:type>
@@ -30695,6 +30786,19 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>EventReadMode</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>RemoteMessageText</maml:name>
+          <maml:description>
+            <maml:para>Always asks the other computer to write the messages. By default this computer writes them itself, once a comparison&#xD;
+has shown that both write the same text for that kind of event.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -30991,7 +31095,7 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="NumberOfThreads">
         <maml:name>MaxConcurrency</maml:name>
         <maml:description>
-          <maml:para>How many logs and computers are opened at the same time.</maml:para>
+          <maml:para>How many logs and computers are opened at the same time, and how many threads write the messages of one log.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
         <dev:type>
@@ -31107,6 +31211,19 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>EventReadMode</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>RemoteMessageText</maml:name>
+        <maml:description>
+          <maml:para>Always asks the other computer to write the messages. By default this computer writes them itself, once a comparison&#xD;
+has shown that both write the same text for that kind of event.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>

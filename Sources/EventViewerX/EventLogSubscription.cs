@@ -94,7 +94,9 @@ public sealed class EventLogSubscription : IDisposable {
                     ? string.Empty
                     : _query.LogName,
                 _query.MessageCulture?.LCID ?? 0,
-                _query.FallbackMessageCulture?.LCID ?? 0);
+                _query.FallbackMessageCulture?.LCID ?? 0,
+                remoteMessageText: _query.RemoteMessageText,
+                maximumConcurrency: _query.MaxConcurrency);
             SafeHandleOperationLease operationLease =
                 SafeHandleOperationLease.Capture(
                     _session,
@@ -263,20 +265,25 @@ public sealed class EventLogSubscription : IDisposable {
                         $"Failed while receiving subscription events from '{_query.LogName}'.");
                 }
 
+                _projector!.StartBatch(handles, returned);
                 for (int index = 0;
                      index < returned;
                      index++) {
                     IntPtr eventHandle = handles[index];
-                    handles[index] = IntPtr.Zero;
                     try {
                         EventObject eventObject =
-                            _projector!.Project(eventHandle);
+                            _projector.Project(eventHandle, index);
                         if (_query.ManagedPredicate == null || _query.ManagedPredicate(eventObject)) {
                             _events.Add(
                                 eventObject,
                                 _stopToken);
                         }
+                    } catch {
+                        // Threads may still read the events after this one.
+                        _projector.StopBatches();
+                        throw;
                     } finally {
+                        handles[index] = IntPtr.Zero;
                         WindowsEventNativeMethods.EvtClose(
                             eventHandle);
                     }
@@ -552,6 +559,7 @@ public sealed class EventLogSubscription : IDisposable {
                 nameof(query),
                 "Subscription buffer capacity must be between 1 and 65536.");
         }
+        EventLogEngine.EnsureConcurrency(query.MaxConcurrency, nameof(query));
         if (query.RemoteConnectionTimeoutMilliseconds <= 0) {
             throw new ArgumentOutOfRangeException(
                 nameof(query),
@@ -595,6 +603,8 @@ public sealed class EventLogSubscription : IDisposable {
             MessageCulture = query.MessageCulture,
             FallbackMessageCulture =
                 query.FallbackMessageCulture,
+            RemoteMessageText = query.RemoteMessageText,
+            MaxConcurrency = query.MaxConcurrency,
             BufferCapacity = query.BufferCapacity,
             RemoteConnectionTimeoutMilliseconds =
                 query.RemoteConnectionTimeoutMilliseconds

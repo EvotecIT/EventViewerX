@@ -48,6 +48,9 @@ public sealed class EventSubscriptionDefinition {
     /// <summary>Fallback provider-resource culture.</summary>
     public CultureInfo? FallbackMessageCulture { get; set; }
 
+    /// <inheritdoc cref="EventLogSubscriptionQuery.RemoteMessageText"/>
+    public bool RemoteMessageText { get; set; }
+
     /// <summary>Maximum detached event snapshots awaiting delivery.</summary>
     public int BufferCapacity { get; set; } = 256;
 

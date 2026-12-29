@@ -53,22 +53,22 @@ public static class EventSubscriptionPlanner {
             throw new ArgumentException("The compiled subscription query is empty.", nameof(definition));
         }
         var subscription = new EventLogSubscriptionQuery(logName) {
-                MachineName = EventLogTarget.IsLocalMachine(definition.MachineName)
-                    ? null
-                    : definition.MachineName,
-                Credential = definition.Credential,
-                Authentication = definition.Authentication,
-                XPath = query,
-                Start = definition.Start,
-                BookmarkXml = definition.BookmarkXml,
-                StrictBookmark = definition.StrictBookmark,
-                TolerateQueryErrors = definition.TolerateQueryErrors,
-                ReadMode = definition.ReadMode,
-                MessageCulture = definition.MessageCulture,
-                FallbackMessageCulture = definition.FallbackMessageCulture,
-                BufferCapacity = definition.BufferCapacity,
-                RemoteConnectionTimeoutMilliseconds =
-                    definition.RemoteConnectionTimeoutMilliseconds
+            MachineName = EventLogTarget.IsLocalMachine(definition.MachineName)
+                ? null
+                : definition.MachineName,
+            Credential = definition.Credential,
+            Authentication = definition.Authentication,
+            XPath = query,
+            Start = definition.Start,
+            BookmarkXml = definition.BookmarkXml,
+            StrictBookmark = definition.StrictBookmark,
+            TolerateQueryErrors = definition.TolerateQueryErrors,
+            ReadMode = definition.ReadMode,
+            MessageCulture = definition.MessageCulture,
+            FallbackMessageCulture = definition.FallbackMessageCulture,
+            RemoteMessageText = definition.RemoteMessageText,
+            BufferCapacity = definition.BufferCapacity,
+            RemoteConnectionTimeoutMilliseconds = definition.RemoteConnectionTimeoutMilliseconds
         };
         if (string.IsNullOrWhiteSpace(definition.FilterXPath)) {
             ForwardedEventsQuerySafety.Apply(subscription, filter, definition.OriginalLogName);

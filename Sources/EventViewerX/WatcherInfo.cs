@@ -575,6 +575,8 @@ namespace EventViewerX {
                         ? null
                         : System.Globalization.CultureInfo.GetCultureInfo(
                             source.FallbackMessageCulture.Name),
+                RemoteMessageText = source.RemoteMessageText,
+                MaxConcurrency = source.MaxConcurrency,
                 BufferCapacity = source.BufferCapacity,
                 RemoteConnectionTimeoutMilliseconds =
                     source.RemoteConnectionTimeoutMilliseconds
