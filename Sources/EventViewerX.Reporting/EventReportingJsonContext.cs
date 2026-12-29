@@ -5,6 +5,7 @@ namespace EventViewerX.Reporting;
 [JsonSourceGenerationOptions(GenerationMode = JsonSourceGenerationMode.Metadata)]
 [JsonSerializable(typeof(EventNotificationBatchManifest))]
 [JsonSerializable(typeof(EventNotificationDeliveryState))]
+[JsonSerializable(typeof(string[]))]
 [JsonSerializable(typeof(EventCsvMetadata))]
 [JsonSerializable(typeof(EventCsvManifest))]
 internal partial class EventReportingJsonContext : JsonSerializerContext { }

@@ -40,7 +40,8 @@ public sealed class EventNotificationOutboxLimits {
 
     /// <summary>
     /// Maximum retained file bytes across pending, delivered, dead-letter, and staging data. A new batch replaces the oldest
-    /// delivered ones when it needs their space. Pending and dead-letter batches are never removed.
+    /// delivered ones when it needs their space. Pending and dead-letter batches are never removed. The identifiers of the
+    /// last 10,000 removed batches are kept in a small file, so that none of them is sent again; that file is not counted.
     /// </summary>
     public long MaximumOutboxBytes { get; }
 

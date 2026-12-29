@@ -74,7 +74,9 @@ It publishes each batch atomically, records acknowledgement and retry state,
 fails closed on incompatible or damaged completed batches, and reports
 incomplete staging bytes. The host owns downstream credentials and decides
 when dead-letter data is removed. The oldest delivered batches are removed when
-the outbox reaches its size limit, so keep a copy of those you have to retain.
+the outbox reaches its size limit, so keep a copy of those you have to retain. Their
+identifiers stay in `.eventviewerx-outbox.delivered.json` (the last 10,000), which
+prevents a repeated batch from being sent again.
 
 Checkpoint advancement must occur only at the configured durability boundary.
 Do not delete or edit checkpoint state to bypass an error; reset it through the
