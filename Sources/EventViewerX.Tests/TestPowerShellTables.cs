@@ -73,8 +73,8 @@ public class TestPowerShellTables {
                     index == 0 ? new object[] { new XElement("Label", name), new XElement("Width", 19.ToString(CultureInfo.InvariantCulture)) } : new object[] { new XElement("Label", name) }))),
                 new XElement("TableRowEntries", new XElement("TableRowEntry",
                     new XElement("TableColumnItems", names.Select(static (name, index) => new XElement("TableColumnItem", new XElement("PropertyName", name),
-                        // The time of some cultures is longer than the column, and would lose AM or PM.
-                        index == 0 ? new XElement("FormatString", "{0:yyyy-MM-dd HH:mm:ss}") : null)))))));
+                        // The same time for every culture: some are longer than the column, and would lose AM or PM.
+                        index == 0 ? new XElement("FormatString", "{0:yyyy-MM-dd HH':'mm':'ss}") : null)))))));
     }
 
     private static string[] Lines(string text) => text.TrimStart('\uFEFF').Replace("\r\n", "\n").Split('\n');
