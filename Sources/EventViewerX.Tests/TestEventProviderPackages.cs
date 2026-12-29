@@ -1275,6 +1275,30 @@ public sealed class TestEventProviderPackages {
         }
     }
 
+    [Theory]
+    [InlineData("S-1-5-21-1111111111-2222222222-3333333333-1105", false)]
+    [InlineData("S-1-5-32-545", false)]
+    [InlineData("S-1-5-32-544", true)]
+    [InlineData("S-1-5-18", true)]
+    [InlineData("S-1-5-21-1111111111-2222222222-3333333333-512", true)]
+    public void RefusesAProviderRootBelowTheDirectoryOfAnotherUser(string owner, bool accepted) {
+        string folder = Directory.CreateTempSubdirectory("evx-provider-parent-").FullName;
+        try {
+            // "Providers" does not exist yet, so only the directories above it are asked for their owner.
+            string root = Path.Combine(folder, "Providers");
+            void Check() => EventProviderManagedDirectorySecurity.RejectUnsafeParents(
+                root, path => path == folder ? owner : "S-1-5-18");
+
+            if (accepted) {
+                Check();
+                return;
+            }
+            Assert.Contains($"'{folder}' belongs to '{owner}'", Assert.Throws<UnauthorizedAccessException>(Check).Message);
+        } finally {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
     [Fact]
     public void RefusesToClaimAnUnverifiedGuidNamedDirectory() {
         string root = Path.Combine(

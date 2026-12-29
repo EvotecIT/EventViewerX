@@ -67,9 +67,13 @@ public sealed partial class EventStore {
                 checkpointFactory(Array.AsReadOnly(batchRows)) ??
                 throw new InvalidDataException("The checkpoint factory cannot return null."));
             EventReport report = EventReportEngine.CreateStoredCore(_serialization.ResolveType, batchRows, snapshot);
-            EventStoreWriteResult result = next == null
-                ? await WriteAsync(report, cancellationToken: cancellationToken).ConfigureAwait(false)
-                : await WriteAsync(report, next, previous, cancellationToken).ConfigureAwait(false);
+            EventStoreWriteResult result = await WriteCoreAsync(
+                report,
+                next,
+                previous,
+                compareExpectedCheckpoint: next != null,
+                cancellationToken,
+                normalized: true).ConfigureAwait(false);
             attempted += result.Attempted;
             inserted += result.Inserted;
             committedBatches++;

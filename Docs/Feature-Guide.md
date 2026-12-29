@@ -1178,7 +1178,10 @@ hard capacity. Defaults are 64 MiB per batch, 1 GiB across pending, delivered,
 dead-letter, and staging files, and 10,000 pending batches. Use
 `--outbox-maximum-batch-bytes`, `--outbox-maximum-bytes`, and
 `--outbox-maximum-pending-batches` to set operator-owned limits. When a new batch
-would exceed the total size, the oldest delivered batches are removed to make room.
+would exceed the total size, the oldest delivered batches are removed to make room,
+but only when that frees enough space. `.eventviewerx-outbox.delivered.json` keeps the
+identifiers of the last 10,000 removed batches, so repeating one of them does not send
+it again. Keep that file with the outbox.
 Pending and dead-letter batches are never removed, and when they alone reach the
 byte limit, checkpoint progress stops. Copy delivered batches elsewhere if you have
 to keep them.

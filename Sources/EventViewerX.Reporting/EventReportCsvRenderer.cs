@@ -60,8 +60,7 @@ public static partial class EventReportCsvRenderer {
                 if (report.Sections.Count > 0) { WriteSection(writer, report.Sections[0]); }
             }
             WriteSingleMetadata(report, temporaryPath, fullPath, temporaryMetadataPath);
-            FilePublication.Promote(temporaryPath, fullPath, overwrite: true);
-            FilePublication.Promote(temporaryMetadataPath, metadataPath, overwrite: true);
+            FilePublication.PromotePair(temporaryPath, fullPath, temporaryMetadataPath, metadataPath);
             return fullPath;
         } finally {
             TryDelete(temporaryPath);
@@ -159,7 +158,6 @@ public static partial class EventReportCsvRenderer {
     }
 
     private static void WriteSection(CsvRowWriter writer, EventReportSection section) {
-        List<Dictionary<string, object?>> rows = EventReportTableProjection.Project(section);
         IReadOnlyDictionary<string, string> displayNames =
             EventReportTableProjection.CreateUniqueDisplayNames(section.Columns);
         EventReportColumn[] rawColumns = section.Columns.Where(column => section.Rows.Any(row =>
@@ -173,12 +171,13 @@ public static partial class EventReportCsvRenderer {
         string[] headers = section.Columns.Select(column => displayNames[column.Name])
             .Concat(rawColumns.Select(column => rawHeaders[column.Name]))
             .ToArray();
-        writer.WriteRows(headers, rows.Select((row, index) =>
-            section.Columns.Select(column => row.TryGetValue(column.Name, out object? value) ? value : null)
-                .Concat(rawColumns.Select(column => section.Rows[index].Values.TryGetValue(
-                    column.Name,
-                    out object? raw) ? raw : null))
-                .ToArray()));
+        // One row at a time, so the file does not need a second copy of the report in memory.
+        writer.WriteRows(headers, section.Rows.Select(row => {
+            Dictionary<string, object?> projected = EventReportTableProjection.ProjectRow(section, row);
+            return section.Columns.Select(column => projected[column.Name])
+                .Concat(rawColumns.Select(column => row.Values.TryGetValue(column.Name, out object? raw) ? raw : null))
+                .ToArray();
+        }));
     }
 
     private static string CreateUniqueHeader(string requested, ISet<string> usedHeaders) {

@@ -37,7 +37,12 @@ internal static class FilePublication {
         }
     }
 
-    internal static void Promote(string temporaryPath, string destination, bool overwrite) {
+    /// <summary>Moves a finished file to its destination.</summary>
+    /// <param name="temporaryPath">Finished file in the folder of the destination.</param>
+    /// <param name="destination">File to create or replace.</param>
+    /// <param name="overwrite">Replace an existing file.</param>
+    /// <param name="previous">Optional path that receives the replaced file. The caller deletes it.</param>
+    internal static void Promote(string temporaryPath, string destination, bool overwrite, string? previous = null) {
         using (AcquireOwnership(destination)) {
             if (!overwrite) {
                 File.Move(temporaryPath, destination);
@@ -51,7 +56,7 @@ internal static class FilePublication {
                     // A non-cooperating writer can create the destination after the check.
                 }
             }
-            string backup = temporaryPath + ".recovery";
+            string backup = previous ?? temporaryPath + ".recovery";
             try {
                 // A native backup prevents ERROR_UNABLE_TO_MOVE_REPLACEMENT from
                 // discarding the old file. It also retains metadata needed for recovery.
@@ -60,8 +65,31 @@ internal static class FilePublication {
                 RestoreFailedReplacement(destination, backup, failure);
                 throw;
             }
-            DeleteBestEffort(backup);
+            if (previous == null) {
+                DeleteBestEffort(backup);
+            }
         }
+    }
+
+    /// <summary>Replaces two files that belong together. When the second one can't be replaced, the first one is put back.</summary>
+    internal static void PromotePair(string temporaryPath, string destination, string secondTemporaryPath, string secondDestination) {
+        string previous = temporaryPath + ".previous";
+        Promote(temporaryPath, destination, overwrite: true, previous);
+        try {
+            Promote(secondTemporaryPath, secondDestination, overwrite: true);
+        } catch (Exception failure) when (failure is IOException or UnauthorizedAccessException or TimeoutException) {
+            try {
+                if (File.Exists(previous)) {
+                    Promote(previous, destination, overwrite: true);
+                } else {
+                    File.Delete(destination);
+                }
+            } catch (Exception recoveryFailure) when (recoveryFailure is IOException or UnauthorizedAccessException or TimeoutException) {
+                throw new FilePublicationRecoveryException(destination, previous, failure, recoveryFailure);
+            }
+            throw;
+        }
+        DeleteBestEffort(previous);
     }
 
     /// <summary>Writes a complete UTF-8 file. A failure leaves an existing file as it was.</summary>

@@ -10,6 +10,7 @@ internal static class EventProviderManagedDirectorySecurity {
         ".eventviewerx-provider-root.lock";
     private const string SystemSid = "S-1-5-18";
     private const string AdministratorsSid = "S-1-5-32-544";
+    private const string TrustedInstallerSid = "S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464";
     private const int FullControlMask = 0x1F01FF;
     private const int ReadAndExecuteMask = 0x1200A9;
 
@@ -27,7 +28,7 @@ internal static class EventProviderManagedDirectorySecurity {
         TimeSpan timeout) {
 
         string root = Path.GetFullPath(rootPath);
-        RejectReparsePointParents(root);
+        RejectUnsafeParents(root, GetOwner);
         bool existed = Directory.Exists(root);
         Directory.CreateDirectory(root);
         string marker = Path.Combine(
@@ -42,7 +43,7 @@ internal static class EventProviderManagedDirectorySecurity {
                     claimLock,
                     timeout);
             // Windows doesn't rename a directory while a file below it is open, so nothing above the root changes from here on.
-            RejectReparsePointParents(root);
+            RejectUnsafeParents(root, GetOwner);
             RejectReparsePoints(root);
             bool isClaimed = File.Exists(marker);
             if (!isClaimed) {
@@ -276,14 +277,36 @@ internal static class EventProviderManagedDirectorySecurity {
         }
     }
 
-    /// <summary>A link above the root would let its owner move the provider files elsewhere.</summary>
-    private static void RejectReparsePointParents(string root) {
+    /// <summary>
+    /// The owner of a directory or link above the root could replace the root with another one, whatever its own access rules are.
+    /// </summary>
+    internal static void RejectUnsafeParents(string root, Func<string, string?> getOwner) {
+        using WindowsIdentity identity = WindowsIdentity.GetCurrent();
         for (DirectoryInfo? parent = Directory.GetParent(root); parent?.Parent != null; parent = parent.Parent) {
-            if (parent.Exists && (parent.Attributes & FileAttributes.ReparsePoint) != 0) {
+            if (!parent.Exists) {
+                continue;
+            }
+            if ((parent.Attributes & FileAttributes.ReparsePoint) != 0) {
                 throw new InvalidDataException(
                     $"Provider root '{root}' cannot be used because '{parent.FullName}' is a link to another directory.");
             }
+            string? owner = getOwner(parent.FullName);
+            if (owner != identity.User?.Value && !IsAdministrativeOwner(owner)) {
+                throw new UnauthorizedAccessException(
+                    $"Provider root '{root}' cannot be used because '{parent.FullName}' belongs to '{owner}', who could replace the provider files. " +
+                    "Check its content, then make the local Administrators group its owner and remove that account's own permissions, or use another directory.");
+            }
         }
+    }
+
+    private static bool IsAdministrativeOwner(string? owner) {
+        if (owner is null or AdministratorsSid or SystemSid or TrustedInstallerSid) {
+            return owner != null;
+        }
+        var sid = new SecurityIdentifier(owner);
+        return sid.IsWellKnown(WellKnownSidType.AccountAdministratorSid) ||
+               sid.IsWellKnown(WellKnownSidType.AccountDomainAdminsSid) ||
+               sid.IsWellKnown(WellKnownSidType.AccountEnterpriseAdminsSid);
     }
 
     /// <summary>Another account that prepared the directory could have kept a way to change the provider files.</summary>

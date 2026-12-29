@@ -80,6 +80,8 @@ public sealed partial class EventStore {
                 : EventPredicateEvaluator.CompileFields(snapshot.Predicate);
             onSchemas?.Invoke(schemaContext.Schemas);
             int candidateLimit = BuildReadCommand(snapshot, schemaContext.Pushdown).CandidateLimit;
+            string[] definitionNames = snapshot.ResolveDefinitionNames();
+            bool filtersRows = matches != null || RequiresManagedTextMatching(snapshot);
             long scanned = 0;
             long delivered = 0;
             bool scanLimitReached = false;
@@ -88,10 +90,14 @@ public sealed partial class EventStore {
             long? cursorRowId = null;
             bool continueReading = true;
             while (continueReading) {
+                // Without a managed filter, the rows still wanted and one more, which tells whether others follow, are enough.
+                int pageLimit = snapshot.MaxEvents > 0 && !filtersRows
+                    ? (int)Math.Min(snapshot.MaxEvents - delivered, StoredReadPageSize - 1) + 1
+                    : StoredReadPageSize;
                 QueryCommand command = BuildReadCommand(
                     snapshot, schemaContext.Pushdown, cursorTime, cursorRowId, includeRowId: true);
                 var parameters = new Dictionary<string, object?>(command.Parameters) {
-                    ["$pageLimit"] = StoredReadPageSize
+                    ["$pageLimit"] = pageLimit
                 };
                 IReadOnlyList<(EventReportRow Row, string CursorTime, long CursorRowId)> page =
                     await session.QueryAsListAsync(
@@ -108,7 +114,7 @@ public sealed partial class EventStore {
                         break;
                     }
                 }
-                if (page.Count < StoredReadPageSize) {
+                if (page.Count < pageLimit) {
                     break;
                 }
             }
@@ -125,7 +131,7 @@ public sealed partial class EventStore {
                     return false;
                 }
                 scanned++;
-                if (!MatchesDirectTextSelection(snapshot, row) ||
+                if (!MatchesDirectTextSelection(snapshot, definitionNames, row) ||
                     matches != null && !matches(row.ToPredicateDictionary())) {
                     return true;
                 }

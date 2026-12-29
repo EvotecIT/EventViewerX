@@ -45,12 +45,19 @@ public sealed partial class EventStore {
             compareExpectedCheckpoint: true,
             cancellationToken);
 
+    /// <param name="report">Report to store.</param>
+    /// <param name="checkpoint">Checkpoint that is stored with it.</param>
+    /// <param name="expectedCheckpoint">Checkpoint that the caller saw before it read the events.</param>
+    /// <param name="compareExpectedCheckpoint">Refuse the write when the stored checkpoint is another one.</param>
+    /// <param name="cancellationToken">Cancels the write.</param>
+    /// <param name="normalized">This store already copied the rows and converted their values.</param>
     private async Task<EventStoreWriteResult> WriteCoreAsync(
         EventReport report,
         EventStoreCheckpoint? checkpoint,
         EventStoreCheckpoint? expectedCheckpoint,
         bool compareExpectedCheckpoint,
-        CancellationToken cancellationToken) {
+        CancellationToken cancellationToken,
+        bool normalized = false) {
 
         if (report == null) {
             throw new ArgumentNullException(nameof(report));
@@ -77,7 +84,9 @@ public sealed partial class EventStore {
                             !string.Equals(row.Type, "Generic", StringComparison.OrdinalIgnoreCase))) {
             throw new InvalidDataException("Every stored typed row must have a matching homogeneous report schema.");
         }
-        rows = EventReportEngine.CreateStoredCore(_serialization.ResolveType, rows, schemas).Rows.ToArray();
+        if (!normalized) {
+            rows = EventReportEngine.CreateStoredCore(_serialization.ResolveType, rows, schemas).Rows.ToArray();
+        }
         EnsureWritable();
 
         using var sqlite = new SQLite { BusyTimeoutMs = 10000 };
@@ -104,11 +113,15 @@ public sealed partial class EventStore {
                     string.Join(", ", ambiguousDefinitions) + ".");
             }
             var canonicalNames = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            var builtInNames = new HashSet<string>(
+                schemas.Where(static schema => schema.Kind == EventReportSectionKind.Typed).Select(static schema => schema.Name),
+                StringComparer.OrdinalIgnoreCase);
             foreach (EventReportSectionSchema incomingSchema in schemas) {
                 string requestedName = incomingSchema.Name;
                 StoredDefinitionSchema? existingDefinition = storedDefinitions.FirstOrDefault(definition =>
                     string.Equals(definition.Name, requestedName, StringComparison.OrdinalIgnoreCase));
                 EventReportSectionSchema schema = incomingSchema;
+                bool extended = false;
                 if (existingDefinition != null) {
                     EventReportSectionSchema storedSchema = DeserializeStoredSchema(existingDefinition);
                     if (storedSchema.Kind != schema.Kind) {
@@ -116,14 +129,17 @@ public sealed partial class EventStore {
                             $"Stored definition '{existingDefinition.Name}' cannot change from " +
                             $"{storedSchema.Kind} to {schema.Kind}.");
                     }
-                    schema = schema.Kind == EventReportSectionKind.Generic
-                        ? MergeGenericSchemas(storedSchema, schema)
-                        : schema;
+                    if (schema.Kind == EventReportSectionKind.Generic) {
+                        schema = MergeGenericSchemas(storedSchema, schema);
+                    } else if (ExtendsStoredSchema(schema, storedSchema)) {
+                        schema = MergeBuiltInSchemas(schema, storedSchema);
+                        extended = true;
+                    }
                     schema.Name = existingDefinition.Name;
                 }
                 canonicalNames[requestedName] = schema.Name;
                 string schemaHash = CreateSchemaHash(schema);
-                if (existingDefinition != null &&
+                if (existingDefinition != null && !extended &&
                     !string.Equals(existingDefinition.Hash, schemaHash, StringComparison.Ordinal) &&
                     !HasEquivalentSchema(existingDefinition.Json, schemaHash)) {
                     object? existingRows = await transaction.ExecuteScalarAsync(
@@ -157,7 +173,7 @@ public sealed partial class EventStore {
                     ? canonicalName
                     : row.Type;
                 inserted += await insert.ExecuteNonQueryAsync(
-                    CreateEventParameters(row, definitionName, updatedAt),
+                    CreateEventParameters(row, definitionName, updatedAt, builtInNames.Contains(row.Type)),
                     token).ConfigureAwait(false);
             }
             EventStoreCheckpoint? committedCheckpoint = null;
@@ -241,13 +257,15 @@ public sealed partial class EventStore {
         "$values",
         "$received",
         "$processed",
-        "$inserted"
+        "$inserted",
+        "$builtIn"
     };
 
     private object?[] CreateEventParameters(
         EventReportRow row,
         string definitionName,
-        string insertedAt) {
+        string insertedAt,
+        bool builtIn) {
 
         EventTransportKind transport = GetTransportKind(
             row.SourceKind,
@@ -279,7 +297,8 @@ public sealed partial class EventStore {
             EventJson.Serialize(row.Values, JsonOptions),
             row.ReceivedTimeUtc?.ToUniversalTime().ToString("O", CultureInfo.InvariantCulture),
             row.ProcessedTimeUtc?.ToUniversalTime().ToString("O", CultureInfo.InvariantCulture),
-            insertedAt
+            insertedAt,
+            builtIn ? 1 : 0
         };
     }
 
@@ -466,6 +485,8 @@ ON CONFLICT(definition_name) DO UPDATE SET
     schema_json = excluded.schema_json,
     updated_utc = excluded.updated_utc;";
 
+    // The key of a row covers its values. A built-in type that got a column gives the same event another key, so its rows are
+    // also compared by the record they come from. Otherwise events of an earlier version would be stored a second time.
     private const string InsertEventSql = @"
 INSERT OR IGNORE INTO evx_events
     (event_key, original_event_key, transport_kind, observation_identity,
@@ -478,7 +499,15 @@ SELECT
      $definition, $time, $eventId, $recordId, $provider,
      $sourceLog, $containerLog, $sourceComputer, $collectorComputer, $level,
      $levelValue, $activityId, $relatedActivityId, $processId, $threadId, $auditSucceeded, $message, $values,
-     COALESCE($received, $inserted), COALESCE($processed, $inserted), $inserted;";
+     COALESCE($received, $inserted), COALESCE($processed, $inserted), $inserted
+WHERE $builtIn = 0 OR $recordId IS NULL OR NOT EXISTS (
+    SELECT 1 FROM evx_events
+    WHERE definition_name = $definition AND event_time_utc = $time AND record_id = $recordId AND event_id = $eventId
+      AND provider = $provider COLLATE NOCASE
+      AND source_log = $sourceLog COLLATE NOCASE
+      AND source_computer = $sourceComputer COLLATE NOCASE
+      AND container_log = $containerLog COLLATE NOCASE
+      AND collector_computer = $collectorComputer COLLATE NOCASE);";
 
     private const string UpsertCheckpointSql = @"
 INSERT INTO evx_checkpoints
