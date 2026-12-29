@@ -6,7 +6,7 @@
     <AssemblyTitle>EventViewerX CLI</AssemblyTitle>
     <VersionPrefix>5.0.0</VersionPrefix>
     <PackageId>EventViewerX.Cli</PackageId>
-    <Description>Command-line host for EventViewerX queries, reports, detections, watchers, storage, collectors, and custom providers.</Description>
+    <Description>Windows event logs in the terminal: sign-ins, lockouts and Active Directory changes, a live dashboard, built-in and Sigma detections, HTML and Excel reports, and saved EVTX files on Windows, Linux and macOS.</Description>
     <Company>Evotec</Company>
     <Authors>Przemyslaw Klys</Authors>
     <Copyright>Copyright (c) 2011-2026 Przemyslaw Klys @ Evotec. All rights reserved.</Copyright>
@@ -18,7 +18,7 @@
     <PackageProjectUrl>https://github.com/EvotecIT/EventViewerX</PackageProjectUrl>
     <RepositoryUrl>https://github.com/EvotecIT/EventViewerX</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
-    <PackageTags>Windows;Events;EventLog;EVTX;WEC;Reporting;Detection;CLI;Tool</PackageTags>
+    <PackageTags>eventlog;windows-events;evtx;active-directory;security;audit;sigma;detection;dfir;wec;reporting;monitoring;cli;tool</PackageTags>
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -43,7 +43,7 @@
     <RuntimeHostConfigurationOption Include="System.GC.Gen0MaxBudget" Value="6291456" />
   </ItemGroup>
   <ItemGroup>
-    <None Include="..\..\README.md" Pack="true" PackagePath="" />
+    <None Include="README.md" Pack="true" PackagePath="" />
     <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
       <_Parameter1>EventViewerX.Tests</_Parameter1>
     </AssemblyAttribute>

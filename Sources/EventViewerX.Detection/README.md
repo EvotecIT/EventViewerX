@@ -5,7 +5,7 @@ EventViewerX detections, so thresholds, sequences and evidence work the same way
 
 ```csharp
 using EventViewerX;
-using EventViewerX.Detection;
+using EventViewerX.Sigma;
 
 SigmaCompilationResult sigma = SigmaRuleCompiler.Load("SuspiciousLogon.yml");
 foreach (SigmaDiagnostic problem in sigma.Diagnostics) {

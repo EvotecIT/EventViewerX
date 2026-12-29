@@ -8,6 +8,9 @@
     <VersionPrefix>5.0.0</VersionPrefix>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageTags>evtx;evtx-parser;eventlog;windows-events;forensics;dfir;linux;macos;cross-platform;eventviewerx</PackageTags>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/EvotecIT/EventViewerX</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/EvotecIT/EventViewerX</RepositoryUrl>
     <PackageReleaseNotes>https://github.com/EvotecIT/EventViewerX/blob/master/CHANGELOG.md</PackageReleaseNotes>
     <GeneratePackageOnBuild>false</GeneratePackageOnBuild>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>

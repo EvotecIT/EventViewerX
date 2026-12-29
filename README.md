@@ -66,7 +66,7 @@ Get-EVXEvent -Path .\Security.evtx -EventId 4624, 4625 -MaxEvents 100
 ```
 
 `Get-EVXEvent` also accepts the `-FilterHashtable`, `-FilterXPath` and `-FilterXml` queries that you use with
-`Get-WinEvent`. The [event type list](Docs/PowerShell-Guide.md) and `evx types` show what else you can ask.
+`Get-WinEvent`. `evx types` lists every event type, and the [PowerShell guide](Docs/PowerShell-Guide.md) has examples for each task.
 
 ## Send a report
 
