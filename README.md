@@ -131,7 +131,8 @@ evx watch --type ADUserLockouts,ADUserLogonFailed,ADGroupMembershipChange --mach
 ```
 
 This opens the dashboard at the top of this page. `Start-EVXWatcher` runs your own script block for each new event, and
-`evx watch` can send mail, write files or [forward to Splunk, Microsoft Sentinel and syslog](Docs/Forwarding.md).
+`evx watch` can also send mail and write files. To send events to Splunk, Microsoft Sentinel or syslog, use
+[`evx forward`](Docs/Forwarding.md).
 
 ## And also
 
