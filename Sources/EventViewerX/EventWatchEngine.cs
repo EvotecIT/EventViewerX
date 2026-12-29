@@ -45,6 +45,9 @@ public static class EventWatchEngine {
         CancellationToken cancellationToken = default) =>
         EventDefinitionEngine.WatchAsync(query, options ?? new EventWatchOptions(), cancellationToken);
 
+    /// <summary>Finds the logs of one computer. Reports what it can't find, and returns null when nothing is left.</summary>
+    internal delegate EventLogBatchQuery? Plan(Action<EventLogSubscriptionFailure> failed, CancellationToken cancellationToken);
+
     internal delegate IDisposable Subscribe(
         EventLogSubscriptionQuery query,
         Action<EventObject> received,
@@ -58,14 +61,31 @@ public static class EventWatchEngine {
         CancellationToken cancellationToken) {
         if (query == null) { throw new ArgumentNullException(nameof(query)); }
         options ??= new EventWatchOptions();
+        IReadOnlyList<Source> sources = CreateSources(query, options.IncludeExisting);
         return ReadAsync(
-            CreateSources(query, options.IncludeExisting),
+            new Func<Action<EventLogSubscriptionFailure>, CancellationToken, IReadOnlyList<Source>>[] { (_, _) => sources },
             query.MaxEvents,
             query.MaxConcurrency,
             options.FailureHandler,
             subscribe,
             cancellationToken);
     }
+
+    /// <summary>Plans every computer on its own, so that the others are already watched while a slow one is asked for its logs.</summary>
+    internal static IAsyncEnumerable<EventObject> WatchAsync(
+        IEnumerable<Plan> plans,
+        EventWatchOptions options,
+        int maxConcurrency,
+        CancellationToken cancellationToken,
+        Subscribe? subscribe = null) =>
+        ReadAsync(
+            plans.Select(plan => new Func<Action<EventLogSubscriptionFailure>, CancellationToken, IReadOnlyList<Source>>((failed, token) =>
+                plan(failed, token) is { } batch ? CreateSources(batch, options.IncludeExisting) : Array.Empty<Source>())).ToArray(),
+            maxEvents: 0,
+            maxConcurrency,
+            options.FailureHandler,
+            subscribe ?? StartSubscription,
+            cancellationToken);
 
     /// <summary>A period says when to start here. It can't also say when to stop, because that moment is now.</summary>
     internal static DateTime? ResolveStart(DateTime? startTime, DateTime? endTime, TimePeriod? period) {
@@ -81,15 +101,15 @@ public static class EventWatchEngine {
         new EventLogSubscription(query, received, failed, cancellationToken);
 
     private static async IAsyncEnumerable<EventObject> ReadAsync(
-        IReadOnlyList<Source> sources,
+        IReadOnlyList<Func<Action<EventLogSubscriptionFailure>, CancellationToken, IReadOnlyList<Source>>> plans,
         long maxEvents,
         int maxConcurrency,
         Action<EventLogSubscriptionFailure>? failureHandler,
         Subscribe subscribe,
         [EnumeratorCancellation] CancellationToken cancellationToken) {
-        using var watch = new Watch(sources, failureHandler, subscribe, cancellationToken);
+        using var watch = new Watch(maxConcurrency, failureHandler, subscribe, cancellationToken);
         // Computers that answer deliver events while others are still connecting.
-        Task starting = watch.StartAsync(maxConcurrency);
+        Task starting = watch.StartAsync(plans);
         try {
             long returned = 0;
             while (await watch.Events.WaitToReadAsync(cancellationToken).ConfigureAwait(false)) {
@@ -124,7 +144,9 @@ public static class EventWatchEngine {
                     RemoteConnectionTimeoutMilliseconds = channel.RemoteConnectionTimeoutMilliseconds
                 },
                 channel.ManagedStartTimeUtc,
-                channel.ManagedPredicate));
+                channel.ManagedPredicate,
+                channel.ManagedMaxEventsScanned,
+                channel.ManagedScanLimitReached));
         }
         foreach (EventLogStructuredQuery structured in batch.StructuredQueries) {
             RejectBookmark(structured.BookmarkXml);
@@ -146,8 +168,7 @@ public static class EventWatchEngine {
                         BufferCapacity = structured.BufferCapacity,
                         RemoteConnectionTimeoutMilliseconds = structured.RemoteConnectionTimeoutMilliseconds
                     },
-                    structured.ManagedStartTimeUtc,
-                    predicate: null));
+                    structured.ManagedStartTimeUtc));
             }
         }
         if (sources.Count == 0) { throw new ArgumentException("The query has no event log to watch.", nameof(batch)); }
@@ -166,51 +187,74 @@ public static class EventWatchEngine {
     /// Windows still returns an event that matches several of them once.
     /// </summary>
     private static IEnumerable<(string LogName, string QueryXml)> SplitByLog(EventLogStructuredQuery structured) {
-        (string[] Logs, XElement Query)[] queries = EventLogStructuredQueryParser.ParseQueries(structured.QueryXml)
-            .Select(static query => (Logs(query), query))
-            .ToArray();
-        if (queries.Any(static item => item.Logs.Length != 1)) {
-            string all = string.Join(", ", queries.SelectMany(static item => item.Logs).Distinct(StringComparer.OrdinalIgnoreCase));
-            yield return (all.Length == 0 ? "query list" : all, structured.QueryXml);
-            yield break;
+        var queries = new List<(string Log, XElement Query)>();
+        foreach (XElement query in EventLogStructuredQueryParser.ParseQueries(structured.QueryXml)) {
+            string[] logs = query.Elements().Where(static element => element.Name.LocalName == "Select").Select(Log)
+                .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+            if (logs.Length == 0 || logs.Contains(string.Empty)) {
+                // Windows explains what is wrong with a query that doesn't name its log.
+                yield return ("query list", structured.QueryXml);
+                yield break;
+            }
+            foreach (string log in logs) {
+                // Suppress only affects events of its own log.
+                queries.Add((log, new XElement(query.Name,
+                    query.Attributes().Where(static attribute => attribute.Name.LocalName != "Path"),
+                    new XAttribute("Path", log),
+                    query.Elements().Where(clause => string.Equals(Log(clause), log, StringComparison.OrdinalIgnoreCase)).Select(clause => {
+                        var copy = new XElement(clause);
+                        copy.SetAttributeValue("Path", log);
+                        return copy;
+                    }))));
+            }
         }
-        foreach (IGrouping<string, (string[] Logs, XElement Query)> group in queries.GroupBy(static item => item.Logs[0], StringComparer.OrdinalIgnoreCase)) {
+        foreach (IGrouping<string, (string Log, XElement Query)> group in queries.GroupBy(static item => item.Log, StringComparer.OrdinalIgnoreCase)) {
             yield return (group.Key, new XElement("QueryList", group.Select(static item => item.Query)).ToString(SaveOptions.DisableFormatting));
         }
     }
 
-    private static string[] Logs(XElement query) => query
-        .DescendantsAndSelf()
-        .Select(static element => element.Attribute("Path")?.Value.Trim())
-        .OfType<string>()
-        .Where(static path => path.Length > 0)
-        .Distinct(StringComparer.OrdinalIgnoreCase)
-        .ToArray();
+    /// <summary>A clause without its own path uses the path of its query.</summary>
+    private static string Log(XElement clause) =>
+        clause.Attribute("Path")?.Value.Trim() is { Length: > 0 } own ? own : clause.Parent?.Attribute("Path")?.Value.Trim() ?? string.Empty;
 
     private sealed class Source {
         private readonly DateTime? _startUtc;
         private readonly Func<EventObject, bool>? _predicate;
-        private int _lost;
+        private readonly long _maxScanned;
+        private readonly Action? _scanLimitReached;
+        private long _scanned;
+        private int _ended;
 
-        internal Source(EventLogSubscriptionQuery query, DateTime? startUtc, Func<EventObject, bool>? predicate) {
+        internal Source(EventLogSubscriptionQuery query, DateTime? startUtc, Func<EventObject, bool>? predicate = null, long maxScanned = 0, Action? scanLimitReached = null) {
             Query = query;
             _startUtc = startUtc;
             _predicate = predicate;
+            _maxScanned = maxScanned;
+            _scanLimitReached = scanLimitReached;
         }
 
         internal EventLogSubscriptionQuery Query { get; }
+
+        internal bool Ended => Volatile.Read(ref _ended) != 0;
 
         internal bool Matches(EventObject item) =>
             (_startUtc == null || item.TimeCreated.ToUniversalTime() >= _startUtc) &&
             (_predicate == null || _predicate(item));
 
-        /// <summary>A subscription can fail while it starts and report the same failure from its worker.</summary>
-        internal bool Lose() => Interlocked.Exchange(ref _lost, 1) == 0;
+        /// <summary>Counts what Windows delivers, before the filters that only run here. False when the limit was reached before.</summary>
+        internal bool Scan() {
+            if (_maxScanned <= 0 || Interlocked.Increment(ref _scanned) <= _maxScanned) { return true; }
+            _scanLimitReached?.Invoke();
+            return false;
+        }
+
+        /// <summary>True for the first caller. A subscription can fail while it starts and report the same failure from its worker.</summary>
+        internal bool End() => Interlocked.Exchange(ref _ended, 1) == 0;
     }
 
     private sealed class Watch : IDisposable {
         private readonly object _gate = new();
-        private readonly IReadOnlyList<Source> _sources;
+        private readonly SemaphoreSlim _slots;
         private readonly Action<EventLogSubscriptionFailure>? _failureHandler;
         private readonly Subscribe _subscribe;
         private readonly CancellationTokenSource _stop;
@@ -218,30 +262,56 @@ public static class EventWatchEngine {
         private readonly List<IDisposable> _subscriptions = new();
         private readonly Channel<EventObject> _events = Channel.CreateBounded<EventObject>(
             new BoundedChannelOptions(Buffered) { SingleReader = true, FullMode = BoundedChannelFullMode.Wait });
+        // Plans and sources that can still deliver events.
         private int _left;
 
-        internal Watch(IReadOnlyList<Source> sources, Action<EventLogSubscriptionFailure>? failureHandler, Subscribe subscribe, CancellationToken cancellationToken) {
-            _sources = sources;
+        internal Watch(int maxConcurrency, Action<EventLogSubscriptionFailure>? failureHandler, Subscribe subscribe, CancellationToken cancellationToken) {
+            _slots = new SemaphoreSlim(Math.Max(1, maxConcurrency));
             _failureHandler = failureHandler;
             _subscribe = subscribe;
             _stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             _stopToken = _stop.Token;
-            _left = sources.Count;
         }
 
         internal ChannelReader<EventObject> Events => _events.Reader;
 
         internal void Stop() => _stop.Cancel();
 
-        /// <summary>Opening a remote session blocks for up to its timeout, so each source gets its own worker.</summary>
-        internal Task StartAsync(int maxConcurrency) {
-            int next = -1;
-            void Work() {
-                int index;
-                while (!_stopToken.IsCancellationRequested && (index = Interlocked.Increment(ref next)) < _sources.Count) { Start(_sources[index]); }
+        internal Task StartAsync(IReadOnlyList<Func<Action<EventLogSubscriptionFailure>, CancellationToken, IReadOnlyList<Source>>> plans) {
+            _left = plans.Count;
+            return Task.WhenAll(plans.Select(async plan => {
+                IReadOnlyList<Source> sources = Array.Empty<Source>();
+                await RunAsync(() => sources = Find(plan)).ConfigureAwait(false);
+                await Task.WhenAll(sources.Select(source => RunAsync(() => Start(source)))).ConfigureAwait(false);
+            }));
+        }
+
+        /// <summary>Asking a computer for its logs and opening one blocks for up to the timeout, so each gets its own thread.</summary>
+        private async Task RunAsync(Action action) {
+            try {
+                await _slots.WaitAsync(_stopToken).ConfigureAwait(false);
+            } catch (OperationCanceledException) {
+                return;
             }
-            return Task.WhenAll(Enumerable.Range(0, Math.Min(Math.Max(1, maxConcurrency), _sources.Count))
-                .Select(_ => Task.Factory.StartNew(Work, CancellationToken.None, TaskCreationOptions.LongRunning | TaskCreationOptions.DenyChildAttach, TaskScheduler.Default)));
+            try {
+                await Task.Factory.StartNew(action, CancellationToken.None, TaskCreationOptions.LongRunning | TaskCreationOptions.DenyChildAttach, TaskScheduler.Default).ConfigureAwait(false);
+            } finally {
+                _slots.Release();
+            }
+        }
+
+        private IReadOnlyList<Source> Find(Func<Action<EventLogSubscriptionFailure>, CancellationToken, IReadOnlyList<Source>> plan) {
+            try {
+                IReadOnlyList<Source> sources = plan(failure => Report(failure), _stopToken);
+                lock (_gate) { _left += sources.Count; }
+                Leave();
+                return sources;
+            } catch (OperationCanceledException) when (_stopToken.IsCancellationRequested) {
+                // The reader has stopped.
+            } catch (Exception exception) {
+                _events.Writer.TryComplete(exception);
+            }
+            return Array.Empty<Source>();
         }
 
         private void Start(Source source) {
@@ -255,24 +325,40 @@ public static class EventWatchEngine {
 
         // A full buffer makes the subscription wait. Windows keeps the events in the log until it continues.
         private void Receive(Source source, EventObject item) {
+            if (source.Ended) { return; }
+            if (!source.Scan()) {
+                if (source.End()) { Leave(); }
+                return;
+            }
             if (!source.Matches(item) || _events.Writer.TryWrite(item)) { return; }
             _events.Writer.WriteAsync(item, _stopToken).AsTask().GetAwaiter().GetResult();
         }
 
         private void Fail(Source source, EventLogSubscriptionFailure failure) {
-            if (_stopToken.IsCancellationRequested || failure.Terminal && !source.Lose()) { return; }
+            if (_stopToken.IsCancellationRequested || failure.Terminal && !source.End()) { return; }
+            if (Report(failure) && failure.Terminal) { Leave(); }
+        }
+
+        /// <summary>False when the failure ended the stream.</summary>
+        private bool Report(EventLogSubscriptionFailure failure) {
             lock (_gate) {
                 if (_failureHandler == null) {
                     _events.Writer.TryComplete(failure.Exception);
-                    return;
+                    return false;
                 }
                 try {
                     _failureHandler(failure);
+                    return true;
                 } catch (Exception exception) {
                     _events.Writer.TryComplete(exception);
-                    return;
+                    return false;
                 }
-                if (failure.Terminal && --_left == 0) { _events.Writer.TryComplete(); }
+            }
+        }
+
+        private void Leave() {
+            lock (_gate) {
+                if (--_left == 0) { _events.Writer.TryComplete(); }
             }
         }
 

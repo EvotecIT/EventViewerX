@@ -28654,7 +28654,7 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
       <command:noun>EVXEvent</command:noun>
       <maml:description>
         <maml:para>Shows events while they happen, until you press Ctrl+C.</maml:para>
-        <maml:para>Takes the same sources and filters as Get-EVXEvent. At the prompt it fills the screen with a live view: how many events arrive, the newest ones, and who and what appears most. Ctrl+C closes the view and leaves a summary.</maml:para>
+        <maml:para>Takes the logs, event types, presets, definitions and filters of Get-EVXEvent, but no saved files and no end time. At the prompt it fills the screen with a live view: how many events arrive, the newest ones, and who and what appears most. Ctrl+C closes the view and leaves a summary.</maml:para>
         <maml:para>In a pipeline, a variable or a script it returns the same objects as Get-EVXEvent, one by one as they arrive. Use MaxEvents or TimeOut to end it there.</maml:para>
         <maml:para>Every log of every computer is watched on its own. One that can't be opened or stops answering is reported, and the others go on.</maml:para>
       </maml:description>
@@ -31407,9 +31407,9 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
       </command:example>
       <command:example>
         <maml:title>Wait for one event</maml:title>
-        <dev:code>$restart = Watch-EVXEvent -LogName System -EventId 1074 -MaxEvents 1 -TimeOut 01:00:00</dev:code>
+        <dev:code>$shutdown = Watch-EVXEvent -LogName System -EventId 1074 -MaxEvents 1 -TimeOut 01:00:00</dev:code>
         <dev:remarks>
-          <maml:para>Waits up to an hour for a restart and returns its event.</maml:para>
+          <maml:para>Waits up to an hour for a planned restart or shutdown and returns its event.</maml:para>
         </dev:remarks>
       </command:example>
     </command:examples>

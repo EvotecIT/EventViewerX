@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using System.Runtime.CompilerServices;
 
 namespace PSEventViewer;
@@ -51,7 +50,7 @@ public sealed partial class CmdletWatchEVXEvent {
         DateTime? start,
         Action<EventLogSubscriptionFailure> lost,
         [EnumeratorCancellation] CancellationToken token) {
-        var options = new EventWatchOptions { FailureHandler = lost, IncludeExisting = start.HasValue };
+        var options = new EventWatchOptions { FailureHandler = lost, IncludeExisting = StartTime.HasValue || TimePeriod.HasValue };
         bool Matches(EventObject source) => MessageRegex == null || MessageRegex.IsMatch(source.Message ?? string.Empty);
         List<string?>? computers = Collector ?? MachineName;
         string? collectorLog = Collector == null ? null : "ForwardedEvents";
@@ -75,16 +74,15 @@ public sealed partial class CmdletWatchEVXEvent {
             EventQueryDefinition[] queries = CreateNativeQueries(start, out bool includeExisting);
             options.IncludeExisting = includeExisting;
             // Windows never lets anyone subscribe to an analytic or debug log. Many providers have one beside their other logs.
-            var unsupported = new ConcurrentQueue<EventLogSubscriptionFailure>();
-            if (queries.All(static query => query.LogNames == null && query.QueryXml == null)) {
-                options.FailureHandler = failure => {
-                    if (CannotSubscribe(failure.Exception)) { unsupported.Enqueue(failure); } else { lost(failure); }
-                };
-            }
-            EventLogBatchQuery? batch = await PlanAsync(queries, lost, token);
-            if (batch == null) { yield break; }
-            batch.MaxConcurrency = MaxConcurrency;
-            await foreach (EventObject record in EventWatchEngine.WatchAsync(batch, options, token)) {
+            var unsupported = new List<EventLogSubscriptionFailure>();
+            var named = new HashSet<string>(queries.SelectMany(static query => query.LogNames ?? Array.Empty<string>()), StringComparer.OrdinalIgnoreCase);
+            bool providers = queries.Any(static query => query.ProviderNames != null);
+            options.FailureHandler = failure => {
+                if (providers && CannotSubscribe(failure.Exception) && !named.Contains(failure.LogName)) { unsupported.Add(failure); } else { lost(failure); }
+            };
+            IEnumerable<EventWatchEngine.Plan> plans = EventLogTarget.NormalizeMachineNames(MachineName)
+                .Select(machine => new EventWatchEngine.Plan((failed, stop) => Plan(queries, machine, failed, stop)));
+            await foreach (EventObject record in EventWatchEngine.WatchAsync(plans, options, MaxConcurrency, token)) {
                 if (Matches(record)) { yield return (record, record); }
             }
             // The watch ended by itself, so nothing else is left that could explain it.
@@ -92,25 +90,19 @@ public sealed partial class CmdletWatchEVXEvent {
         }
     }
 
-    /// <summary>Finding the logs asks each computer, so one that doesn't answer must not hold up or stop the others.</summary>
-    private async Task<EventLogBatchQuery?> PlanAsync(EventQueryDefinition[] queries, Action<EventLogSubscriptionFailure> lost, CancellationToken token) {
-        IReadOnlyList<string?> machines = EventLogTarget.NormalizeMachineNames(MachineName);
-        using var slots = new SemaphoreSlim(MaxConcurrency);
-        object gate = new();
-        EventLogBatchQuery?[] planned = await Task.WhenAll(machines.Select(async machine => {
-            await slots.WaitAsync(token);
+    /// <summary>A query that finds no log must not stop the others of the same computer.</summary>
+    private EventLogBatchQuery? Plan(EventQueryDefinition[] queries, string? machine, Action<EventLogSubscriptionFailure> failed, CancellationToken token) {
+        var found = new List<EventLogBatchQuery>();
+        foreach (EventQueryDefinition query in queries) {
             try {
-                return await Task.Factory.StartNew(() => EventLogBatchQuery.Combine(queries.Select(query => Plan(query, machine, token)).ToArray()),
-                    token, TaskCreationOptions.LongRunning, TaskScheduler.Default);
-            } catch (Exception exception) when (exception is not OperationCanceledException && !EventLogTarget.IsLocalMachine(machine)) {
-                lock (gate) { lost(new EventLogSubscriptionFailure(Describe(), machine, exception, terminal: true)); }
-                return null;
-            } finally {
-                slots.Release();
+                found.Add(Plan(query, machine, token));
+            } catch (Exception exception) when (exception is not OperationCanceledException) {
+                string source = Shorten(query.LogNames ?? query.ProviderNames ?? new[] { "The query" }, query.LogNames != null ? "logs" : "providers");
+                failed(new EventLogSubscriptionFailure(source, machine, exception, terminal: true));
             }
-        }));
-        EventLogBatchQuery[] found = planned.OfType<EventLogBatchQuery>().ToArray();
-        return found.Length == 0 ? null : EventLogBatchQuery.Combine(found);
+        }
+        // Together Windows returns an event once that matches several queries.
+        return found.Count == 0 ? null : EventLogBatchConsolidator.Consolidate(EventLogBatchQuery.Combine(found));
     }
 
     private EventLogBatchQuery Plan(EventQueryDefinition query, string? machine, CancellationToken token) {
@@ -121,6 +113,7 @@ public sealed partial class CmdletWatchEVXEvent {
             QueryXml = query.QueryXml,
             MachineNames = new[] { machine },
             Filter = query.Filter,
+            Suppress = query.Suppress,
             FilterXPath = query.FilterXPath,
             Options = new EventLogQueryOptions {
                 ReadMode = ReadMode,
@@ -138,28 +131,23 @@ public sealed partial class CmdletWatchEVXEvent {
             case "Hashtable":
                 PowerShellEventFilterBinding[] bindings = FilterHashtable!.Select(PowerShellEventFilterAdapter.Bind).ToArray();
                 includeExisting = bindings.Any(static binding => binding.Select.StartTime.HasValue);
-                return bindings.SelectMany(static binding => {
+                return bindings.Select(static binding => {
                     if (binding.UsesFiles) { throw new PSArgumentException("Saved event files can't be watched. Use Get-EVXEvent to read them.", nameof(FilterHashtable)); }
                     if (binding.Select.EndTime.HasValue) { throw new PSArgumentException("A watch has no EndTime. Use -TimeOut or -MaxEvents.", nameof(FilterHashtable)); }
-                    if (binding.Suppress?.HasAny == true) {
-                        if (binding.ProviderOnly) { throw new PSArgumentException("SuppressHashFilter needs a LogName in a watch.", nameof(FilterHashtable)); }
-                        IReadOnlyList<EventFilter> suppressed = EventFilterPartitioner.Partition(binding.Suppress);
-                        return EventFilterPartitioner.Partition(binding.Select).Select(part => new EventQueryDefinition {
-                            QueryXml = EventFilterCompiler.BuildChannelQueryXmlWithSuppressions(binding.LogNames, part, suppressed)
-                        });
-                    }
-                    return new[] { new EventQueryDefinition {
+                    if (binding.ProviderOnly && binding.Suppress?.HasAny == true) { throw new PSArgumentException("SuppressHashFilter needs a LogName in a watch.", nameof(FilterHashtable)); }
+                    return new EventQueryDefinition {
                         LogNames = binding.ProviderOnly ? null : binding.LogNames,
                         ProviderNames = binding.ProviderOnly ? binding.Select.ProviderNames : null,
-                        Filter = binding.Select
-                    } };
+                        Filter = binding.Select,
+                        Suppress = binding.Suppress
+                    };
                 }).ToArray();
             case "Xml":
                 includeExisting = false;
                 return new[] { new EventQueryDefinition { QueryXml = FilterXml!.OuterXml } };
             default:
                 EventFilter filter = CreateFilter(start);
-                includeExisting = filter.StartTime.HasValue;
+                includeExisting = filter.StartTime.HasValue || TimePeriod.HasValue;
                 return new[] { new EventQueryDefinition {
                     LogNames = ParameterSetName == "Channel" ? LogName : null,
                     ProviderNames = ParameterSetName == "Provider" ? ProviderName : null,

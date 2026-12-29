@@ -9,7 +9,7 @@ namespace PSEventViewer;
 
 /// <summary>
 /// <para type="synopsis">Shows events while they happen, until you press Ctrl+C.</para>
-/// <para type="description">Takes the same sources and filters as Get-EVXEvent. At the prompt it fills the screen with a live view: how many events arrive, the newest ones, and who and what appears most. Ctrl+C closes the view and leaves a summary.</para>
+/// <para type="description">Takes the logs, event types, presets, definitions and filters of Get-EVXEvent, but no saved files and no end time. At the prompt it fills the screen with a live view: how many events arrive, the newest ones, and who and what appears most. Ctrl+C closes the view and leaves a summary.</para>
 /// <para type="description">In a pipeline, a variable or a script it returns the same objects as Get-EVXEvent, one by one as they arrive. Use MaxEvents or TimeOut to end it there.</para>
 /// <para type="description">Every log of every computer is watched on its own. One that can't be opened or stops answering is reported, and the others go on.</para>
 /// </summary>
@@ -35,8 +35,8 @@ namespace PSEventViewer;
 /// </example>
 /// <example>
 ///   <summary>Wait for one event</summary>
-///   <code>$restart = Watch-EVXEvent -LogName System -EventId 1074 -MaxEvents 1 -TimeOut 01:00:00</code>
-///   <para>Waits up to an hour for a restart and returns its event.</para>
+///   <code>$shutdown = Watch-EVXEvent -LogName System -EventId 1074 -MaxEvents 1 -TimeOut 01:00:00</code>
+///   <para>Waits up to an hour for a planned restart or shutdown and returns its event.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Watch, "EVXEvent", DefaultParameterSetName = "TypedFilter")]
 [OutputType(typeof(EventObject), ParameterSetName = new[] { "Channel", "Provider", "Hashtable", "Xml" })]
@@ -205,11 +205,14 @@ public sealed partial class CmdletWatchEVXEvent : AsyncPSCmdlet {
     [ValidateRange(1, EventLogLimits.MaximumConcurrency)]
     public int MaxConcurrency { get; set; } = 8;
 
+    private readonly object _screenGate = new();
     private EventWatchScreen? _screen;
+    private bool _stopped;
 
     /// <inheritdoc/>
     protected override void StopProcessing() {
         // PowerShell shows the prompt as soon as the command is canceled, so the summary has to be there before that.
+        lock (_screenGate) { _stopped = true; }
         CloseScreen();
         base.StopProcessing();
     }
@@ -248,9 +251,11 @@ public sealed partial class CmdletWatchEVXEvent : AsyncPSCmdlet {
         var view = new EventLiveView(Describe(), computers == null || computers.Count == 0 ? Environment.MachineName : Shorten(computers.Select(static name => string.IsNullOrWhiteSpace(name) ? Environment.MachineName : name!), "computers"), start);
         // PowerShell handles Ctrl+C itself and calls StopProcessing.
         using var screen = new EventWatchScreen(view, handleCancelKey: false);
-        screen.Start();
-        _screen = screen;
-        token.ThrowIfCancellationRequested();
+        lock (_screenGate) {
+            if (_stopped) { throw new OperationCanceledException(token); }
+            screen.Start();
+            _screen = screen;
+        }
         long count = 0;
         await foreach ((object record, _) in ReadAsync(start, failure => view.Lost($"{failure.LogName} on {failure.MachineName ?? Environment.MachineName}", Reason(failure)), token)) {
             view.Add(record);
@@ -285,6 +290,8 @@ public sealed partial class CmdletWatchEVXEvent : AsyncPSCmdlet {
         5 => "access is denied. Reading it needs administrator rights or membership in Event Log Readers.",
         15009 or 50 => "Windows can't send its events live, as with every analytic and debug log. Get-EVXEvent can read it.",
         int code => new System.ComponentModel.Win32Exception(code).Message,
+        _ when failure.Exception is ArgumentException { ParamName: { } name } => failure.Exception.Message
+            .Replace($" (Parameter '{name}')", string.Empty).Replace($"{Environment.NewLine}Parameter name: {name}", string.Empty),
         _ => failure.Exception.Message
     };
 
@@ -294,7 +301,7 @@ public sealed partial class CmdletWatchEVXEvent : AsyncPSCmdlet {
             5 => ErrorCategory.PermissionDenied,
             15007 => ErrorCategory.ObjectNotFound,
             15009 or 50 => ErrorCategory.InvalidOperation,
-            _ => failure.Exception is TimeoutException ? ErrorCategory.OperationTimeout : ErrorCategory.ResourceUnavailable
+            _ => failure.Exception is TimeoutException ? ErrorCategory.OperationTimeout : failure.Exception is ArgumentException ? ErrorCategory.InvalidArgument : ErrorCategory.ResourceUnavailable
         };
         return new ErrorRecord(failure.Exception, "EVXWatchSourceLost", category, source) {
             ErrorDetails = new ErrorDetails($"{source} is not watched: {Reason(failure)}")

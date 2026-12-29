@@ -131,7 +131,7 @@ Watch-EVXEvent -Type ADUserLockouts, ADUserLogonFailed, ADGroupMembershipChange 
 ```
 
 This opens the dashboard at the top of this page and keeps it up to date until you press Ctrl+C. `Watch-EVXEvent` takes the
-same sources and filters as `Get-EVXEvent`. In a pipeline it returns the events one by one, as they happen:
+logs, event types and filters of `Get-EVXEvent`, but no saved files and no end time. In a pipeline it returns the events one by one, as they happen:
 
 ```powershell
 Watch-EVXEvent -Type ADUserLockouts -MachineName DC01 | ForEach-Object { "$($_.UserAffected) was locked out" }

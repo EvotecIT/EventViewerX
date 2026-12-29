@@ -15,6 +15,8 @@ Describe 'Watch-EVXEvent' {
     It 'follows <Name>' -ForEach @(
         @{ Name = 'a hashtable'; Parameters = { @{ FilterHashtable = @{ LogName = 'System'; Id = $Newest.Id; StartTime = $Since } } } }
         @{ Name = 'a hashtable with exclusions'; Parameters = { @{ FilterHashtable = @{ LogName = 'System'; StartTime = $Since; SuppressHashFilter = @{ Id = 65000 } } } } }
+        @{ Name = 'a wildcard with a provider pattern to leave out'; Parameters = { @{ FilterHashtable = @{ LogName = 'Syste?'; Id = $Newest.Id; StartTime = $Since; SuppressHashFilter = @{ ProviderName = 'EVX-No-Such-*' } } } } }
+        @{ Name = 'every event so far'; Parameters = { @{ LogName = 'System'; EventId = $Newest.Id; TimePeriod = 'Everything' } } }
         @{ Name = 'a filter object'; Parameters = { @{ LogName = 'System'; Filter = New-EVXFilter -EventId $Newest.Id -StartTime $Since } } }
     ) {
         $Splat = & $Parameters
@@ -28,6 +30,10 @@ Describe 'Watch-EVXEvent' {
         # Windows refuses subscriptions to them. The Security log may also be refused, because it needs more rights.
         $null = Watch-EVXEvent -ProviderName Microsoft-Windows-Eventlog -EventId 65000 -TimeOut 00:00:02 -ErrorVariable Failed -ErrorAction SilentlyContinue
 
+        "$Failed" | Should -Not -Match '/(Analytic|Debug)'
+
+        # Another log beside the provider changes nothing about that.
+        $null = Watch-EVXEvent -FilterHashtable @{ ProviderName = 'Microsoft-Windows-Eventlog'; Id = 65000 }, @{ LogName = 'System'; Id = 65000 } -TimeOut 00:00:02 -ErrorVariable Failed -ErrorAction SilentlyContinue
         "$Failed" | Should -Not -Match '/(Analytic|Debug)'
     }
 
@@ -44,6 +50,18 @@ Describe 'Watch-EVXEvent' {
         $Failed | Should -HaveCount 1
         $Failed[0].CategoryInfo.Category | Should -Be 'ObjectNotFound'
         "$($Failed[0])" | Should -BeLike 'EVX-Missing-Log on * is not watched:*'
+    }
+
+    It 'keeps every hashtable that can be watched' {
+        $Watched = Watch-EVXEvent -FilterHashtable @{ LogName = 'EVX-Missing-*' }, @{ LogName = 'System'; Id = $Newest.Id; StartTime = $Since } -TimeOut 00:00:03 -ErrorVariable Failed -ErrorAction SilentlyContinue
+
+        $Watched | Should -Not -BeNullOrEmpty
+        "$Failed" | Should -BeLike 'EVX-Missing-`* on * is not watched: No event log matches*'
+    }
+
+    It 'leaves out providers that match a pattern' {
+        $Suppressed = @{ LogName = 'System'; Id = $Newest.Id; StartTime = $Since; SuppressHashFilter = @{ ProviderName = '*' } }
+        Watch-EVXEvent -FilterHashtable $Suppressed -TimeOut 00:00:03 -ErrorAction Stop | Should -BeNullOrEmpty
     }
 
     It 'ends quietly at its time limit' {

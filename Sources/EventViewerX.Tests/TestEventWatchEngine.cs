@@ -69,6 +69,77 @@ public sealed class TestEventWatchEngine {
     }
 
     [Fact]
+    public async Task AQueryOverSeveralLogsIsSplitWithItsSuppressions() {
+        const string xml = """
+            <QueryList><Query Id="0" Path="System">
+              <Select>*[System[Level=2]]</Select><Select Path="Security">*</Select>
+              <Suppress>*[System[EventID=10]]</Suppress><Suppress Path="Security">*[System[EventID=20]]</Suppress>
+            </Query></QueryList>
+            """;
+        var logs = new FakeLogs { Refused = "Security" };
+        logs.Started += log => log.Received(Event(1));
+        EventLogBatchQuery query = EventLogBatchQuery.ForStructured(new[] { new EventLogStructuredQuery(xml) });
+        query.MaxEvents = 1;
+
+        Assert.Single(await Read(EventWatchEngine.WatchAsync(query, new EventWatchOptions { FailureHandler = static _ => { } }, logs.Subscribe, Timeout())));
+
+        FakeLog system = Assert.Single(logs.Open);
+        Assert.Contains("Level=2", system.Query.XPath);
+        Assert.Contains("EventID=10", system.Query.XPath);
+        Assert.DoesNotContain("Security", system.Query.XPath);
+        Assert.DoesNotContain("EventID=20", system.Query.XPath);
+    }
+
+    [Fact]
+    public async Task AScanLimitCountsEventsThatTheFilterDrops() {
+        bool reached = false;
+        EventLogBatchQuery query = Channels("ForwardedEvents");
+        EventLogChannelQuery channel = query.ChannelQueries.Single();
+        channel.ManagedPredicate = static item => item.Id == 2;
+        channel.ManagedMaxEventsScanned = 1;
+        channel.ManagedScanLimitReached = () => reached = true;
+        var logs = new FakeLogs();
+        logs.Started += log => { log.Received(Event(1)); log.Received(Event(2)); };
+
+        Assert.Empty(await Read(EventWatchEngine.WatchAsync(query, null, logs.Subscribe, Timeout())));
+        Assert.True(reached);
+    }
+
+    [Fact]
+    public async Task AComputerIsWatchedWhileAnotherIsStillAskedForItsLogs() {
+        using var answered = new ManualResetEventSlim();
+        var logs = new FakeLogs();
+        logs.Started += log => log.Received(Event(1));
+        var plans = new EventWatchEngine.Plan[] {
+            (_, stop) => { answered.Wait(stop); return null; },
+            (_, _) => Channels("System")
+        };
+
+        await foreach (EventObject item in EventWatchEngine.WatchAsync(plans, new EventWatchOptions(), 8, Timeout(), logs.Subscribe)) {
+            Assert.False(answered.IsSet);
+            Assert.Equal(1, item.Id);
+            break;
+        }
+        Assert.Single(logs.Open);
+    }
+
+    [Fact]
+    public async Task APeriodWithoutAStartReturnsWhatIsAlreadyThere() {
+        if (!OperatingSystem.IsWindows()) { return; }
+        EventObject newest = EventLogEngine.ReadChannel(new EventLogChannelQuery("System") { MaxEvents = 1 }).Single();
+        var definition = new EventDefinition {
+            Name = "Everything",
+            Sources = new[] { new EventDefinitionSource { LogName = "System", EventIds = new[] { newest.Id } } }
+        };
+        var query = new EventDefinitionQuery(definition) { TimePeriod = TimePeriod.Everything, MaxEvents = 1 };
+
+        var records = new List<CustomEventRecord>();
+        await foreach (CustomEventRecord record in EventWatchEngine.WatchAsync(query, null, Timeout())) { records.Add(record); }
+
+        Assert.InRange(Assert.Single(records).SourceEvent.RecordId!.Value, 1, newest.RecordId!.Value);
+    }
+
+    [Fact]
     public async Task ATypedWatchReturnsWhatIsAlreadyThereAndStopsAtItsLimit() {
         if (!OperatingSystem.IsWindows()) { return; }
         EventObject newest = EventLogEngine.ReadChannel(new EventLogChannelQuery("System") { MaxEvents = 1 }).Single();

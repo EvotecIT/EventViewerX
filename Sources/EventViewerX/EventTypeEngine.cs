@@ -28,10 +28,12 @@ public static partial class EventTypeEngine {
         CancellationToken cancellationToken) {
 
         EventTypeQuery snapshot = EventTypeQuerySnapshot.Copy(query);
+        // TimePeriod.Everything has no start time, but it still asks for what is already there.
+        bool includeExisting = snapshot.StartTime.HasValue || snapshot.TimePeriod.HasValue;
         snapshot.StartTime = EventWatchEngine.ResolveStart(snapshot.StartTime, snapshot.EndTime, snapshot.TimePeriod);
         snapshot.TimePeriod = null;
         Validate(snapshot);
-        return ReadSnapshotAsync(snapshot, null, cancellationToken, options.Copy(snapshot.StartTime.HasValue));
+        return ReadSnapshotAsync(snapshot, null, cancellationToken, options.Copy(includeExisting));
     }
 
     private static async IAsyncEnumerable<EventTypeRecord>

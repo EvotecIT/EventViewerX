@@ -52,9 +52,11 @@ public static partial class EventDefinitionEngine {
         EventWatchOptions options,
         CancellationToken cancellationToken) {
         EventDefinitionQuery snapshot = CreateSnapshot(query);
+        // TimePeriod.Everything has no start time, but it still asks for what is already there.
+        bool includeExisting = snapshot.StartTime.HasValue || snapshot.TimePeriod.HasValue;
         snapshot.StartTime = EventWatchEngine.ResolveStart(snapshot.StartTime, snapshot.EndTime, snapshot.TimePeriod);
         snapshot.TimePeriod = null;
-        return ReadSnapshotAsync(snapshot, null, cancellationToken, options.Copy(snapshot.StartTime.HasValue));
+        return ReadSnapshotAsync(snapshot, null, cancellationToken, options.Copy(includeExisting));
     }
 
     private static async IAsyncEnumerable<CustomEventRecord> ReadSnapshotAsync(EventDefinitionQuery query,

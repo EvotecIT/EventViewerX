@@ -8,7 +8,7 @@ schema: 2.0.0
 ## SYNOPSIS
 Shows events while they happen, until you press Ctrl+C.
 
-Takes the same sources and filters as Get-EVXEvent. At the prompt it fills the screen with a live view: how many events arrive, the newest ones, and who and what appears most. Ctrl+C closes the view and leaves a summary.
+Takes the logs, event types, presets, definitions and filters of Get-EVXEvent, but no saved files and no end time. At the prompt it fills the screen with a live view: how many events arrive, the newest ones, and who and what appears most. Ctrl+C closes the view and leaves a summary.
 
 In a pipeline, a variable or a script it returns the same objects as Get-EVXEvent, one by one as they arrive. Use MaxEvents or TimeOut to end it there.
 
@@ -96,10 +96,10 @@ Runs the script block as soon as an account is locked out.
 
 ### EXAMPLE 5
 ```powershell
-$restart = Watch-EVXEvent -LogName System -EventId 1074 -MaxEvents 1 -TimeOut 01:00:00
+$shutdown = Watch-EVXEvent -LogName System -EventId 1074 -MaxEvents 1 -TimeOut 01:00:00
 ```
 
-Waits up to an hour for a restart and returns its event.
+Waits up to an hour for a planned restart or shutdown and returns its event.
 
 ## PARAMETERS
 

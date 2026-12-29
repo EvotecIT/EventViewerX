@@ -665,7 +665,7 @@ In a pipeline, a variable or a script it returns the same objects as `Get-EVXEve
 
 ```powershell
 Watch-EVXEvent -Type ADUserLockouts -MachineName DC01 | ForEach-Object { "$($_.UserAffected) was locked out" }
-$restart = Watch-EVXEvent -LogName System -EventId 1074 -MaxEvents 1 -TimeOut 01:00:00
+$shutdown = Watch-EVXEvent -LogName System -EventId 1074 -MaxEvents 1 -TimeOut 01:00:00
 ```
 
 Every log of every computer is watched on its own. One that can't be opened or stops answering is reported, on the

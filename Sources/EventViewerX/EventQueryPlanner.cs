@@ -81,6 +81,18 @@ public static class EventQueryPlanner {
                 definition.Filter,
                 catalog,
                 cancellationToken);
+            if (definition.Suppress?.HasAny == true) {
+                EventFilter suppress = ResolveProviderPatterns(definition.Suppress, catalog, cancellationToken, optional: true);
+                IReadOnlyList<EventFilter> suppressions = EventFilterPartitioner.Partition(suppress);
+                foreach (EventFilter part in EventFilterPartitioner.Partition(filter)) {
+                    batches.Add(CreateStructuredBatch(new EventQueryDefinition {
+                        QueryXml = EventFilterCompiler.BuildChannelQueryXmlWithSuppressions(channels, part, suppressions),
+                        MachineNames = new[] { machine },
+                        TolerateQueryErrors = definition.TolerateQueryErrors
+                    }, options));
+                }
+                continue;
+            }
             EventLogQueryOptions targetOptions = CopyOptions(options, machine);
             batches.Add(string.IsNullOrWhiteSpace(definition.FilterXPath)
                 ? EventLogQueryFactory.ForChannels(channels, new[] { machine }, filter, targetOptions)
@@ -293,7 +305,8 @@ public static class EventQueryPlanner {
     private static EventFilter ResolveProviderPatterns(
         EventFilter? source,
         EventLogCatalogQuery catalog,
-        CancellationToken cancellationToken) {
+        CancellationToken cancellationToken,
+        bool optional = false) {
 
         EventFilter filter = source?.Clone() ?? new EventFilter();
         if (filter.ProviderNames?.Any(ContainsWildcard) != true) {
@@ -305,6 +318,8 @@ public static class EventQueryPlanner {
                 cancellationToken)
             .ToArray();
         if (providers.Length == 0) {
+            // A pattern that matches nothing also leaves nothing out.
+            if (optional) { return filter; }
             throw new ArgumentException(
                 "The provider patterns in Filter did not match any registered providers.",
                 nameof(source));
