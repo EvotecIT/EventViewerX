@@ -35,15 +35,13 @@ public static partial class CollectorSubscriptionManager {
     /// <param name="subscriptionName">The subscription.</param>
     /// <param name="add">Computers to add.</param>
     /// <param name="remove">Computers to remove.</param>
-    /// <param name="collectorHostName">Name under which the added computers reach the collector, when it is not the usual one.</param>
     /// <param name="cancellationToken">Cancels the inspection.</param>
     public static EventForwardingPlan PlanSourceChange(
         string subscriptionName,
         IEnumerable<string>? add = null,
         IEnumerable<string>? remove = null,
-        string? collectorHostName = null,
         CancellationToken cancellationToken = default) =>
-        PlanSourceChange(subscriptionName, add, remove, static name => GetCollectorSubscriptionSnapshot(name), RunWecUtil, static name => ResolveSourceSid(name), cancellationToken, collectorHostName);
+        PlanSourceChange(subscriptionName, add, remove, static name => GetCollectorSubscriptionSnapshot(name), RunWecUtil, static name => ResolveSourceSid(name), cancellationToken);
 
     internal static EventForwardingPlan PlanSourceChange(
         string subscriptionName,
@@ -52,36 +50,50 @@ public static partial class CollectorSubscriptionManager {
         Func<string, CollectorSubscriptionSnapshot?> snapshotResolver,
         Func<IReadOnlyList<string>, CancellationToken, string> wecUtilRunner,
         Func<string, string> sidResolver,
-        CancellationToken cancellationToken,
-        string? collectorHostName = null) {
+        CancellationToken cancellationToken) {
 
         string name = subscriptionName.Trim();
-        XDocument document = ReadXml(name, wecUtilRunner, cancellationToken);
-        bool accounts = IsSourceInitiated(document);
-        (string Name, SecurityIdentifier? Sid)[] Resolve(IEnumerable<string>? computers) => (computers ?? Array.Empty<string>())
-            .Select(computer => (computer, accounts ? new SecurityIdentifier(sidResolver(computer)) : null)).ToArray();
-        (string Name, SecurityIdentifier? Sid)[] adding = Resolve(add), removing = Resolve(remove);
-        (List<string> added, List<string> removed) = ChangeSources(document, adding, removing);
-        string? missing = removing.Select(static item => item.Name).FirstOrDefault(computer => !removed.Contains(computer));
-        if (missing != null) {
-            throw new InvalidOperationException($"{missing} is not listed in '{name}'." +
-                (accounts ? " If it is allowed through a group, take it out of that group, or stop it with Disable-EVXForwarding." : string.Empty));
-        }
-        var plan = new EventForwardingPlan(name);
-        AddHostName(plan, name, collectorHostName);
-        if (added.Count + removed.Count == 0) { return plan; }
-        string text = string.Join(" and ", new[] {
-            added.Count > 0 ? $"add {string.Join(", ", added)}" : null,
-            removed.Count > 0 ? $"remove {string.Join(", ", removed)}" : null
-        }.Where(static part => part != null));
-        plan.Add(char.ToUpperInvariant(text[0]) + text.Substring(1), token => {
-            // Someone else may have changed the list since the plan was made.
-            XDocument current = ReadXml(name, wecUtilRunner, token);
-            (List<string> nowAdded, List<string> nowRemoved) = ChangeSources(current, adding, removing);
-            if (nowAdded.Count + nowRemoved.Count == 0) { return; }
-            ApplyCollectorSubscriptionXmlCore(name, current.ToString(SaveOptions.DisableFormatting), snapshotResolver, wecUtilRunner, token);
+        return EventForwardingPlan.Create(() => {
+            XDocument document = ReadXml(name, wecUtilRunner, cancellationToken);
+            bool accounts = IsSourceInitiated(document);
+            (string Name, SecurityIdentifier? Sid)[] Resolve(IEnumerable<string>? computers) => (computers ?? Array.Empty<string>())
+                .Select(computer => (computer, accounts ? new SecurityIdentifier(sidResolver(computer)) : null)).ToArray();
+            (string Name, SecurityIdentifier? Sid)[] removing = Resolve(remove);
+            (List<string> added, List<string> removed) = ChangeSources(document, Resolve(add), removing);
+            // Some may be gone already, because an earlier attempt could remove only them.
+            if (removing.Length > 0 && removed.Count == 0) { throw NotListed(name, removing.Select(static item => item.Name), accounts); }
+            var plan = new EventForwardingPlan(name);
+            if (added.Count + removed.Count == 0) { return plan; }
+            string text = string.Join(" and ", new[] {
+                added.Count > 0 ? $"add {string.Join(", ", added)}" : null,
+                removed.Count > 0 ? $"remove {string.Join(", ", removed)}" : null
+            }.Where(static part => part != null));
+            plan.Add(char.ToUpperInvariant(text[0]) + text.Substring(1), token =>
+                ApplyCollectorSubscriptionXmlCore(name, document.ToString(SaveOptions.DisableFormatting), snapshotResolver, wecUtilRunner, token));
+            return plan;
         });
-        return plan;
+    }
+
+    private static InvalidOperationException NotListed(string subscription, IEnumerable<string> computers, bool accounts) =>
+        new($"{string.Join(", ", computers)} is not listed in '{subscription}'." +
+            (accounts ? " If it is allowed through a group, take it out of that group, or stop it with Disable-EVXForwarding." : string.Empty));
+
+    /// <summary>Returns the given computers that a subscription lists, and fails when it lists none of them.</summary>
+    /// <param name="subscription">Name of the subscription.</param>
+    /// <param name="document">Its definition.</param>
+    /// <param name="computers">Computers to look for.</param>
+    /// <param name="sids">Receives the account of each listed computer, when the subscription stores accounts.</param>
+    internal static IReadOnlyList<string> FindListed(string subscription, XDocument document, IReadOnlyList<string> computers, IDictionary<string, string> sids) {
+        bool accounts = IsSourceInitiated(document);
+        IReadOnlyList<CollectorSubscriptionSourceAccount> sources = ReadSources(document);
+        var listed = new List<string>();
+        foreach (string computer in computers) {
+            string? sid = accounts ? ResolveSourceSid(computer) : null;
+            if (!sources.Any(source => sid != null ? source.Sid == sid : EventLogTarget.IsSameHost(source.Name, computer))) { continue; }
+            listed.Add(computer);
+            if (sid != null) { sids[computer] = sid; }
+        }
+        return listed.Count > 0 ? listed : throw NotListed(subscription, computers, accounts);
     }
 
     /// <summary>Adds computers that are missing and removes those that are listed. Returns what was changed.</summary>
@@ -163,7 +175,7 @@ public static partial class CollectorSubscriptionManager {
         return new CollectorSubscriptionSourceAccount(computer ? account.Substring(account.IndexOf('\\') + 1).TrimEnd('$') : account, sid.Value, !computer);
     }
 
-    private static bool IsSourceInitiated(XDocument document) => string.Equals(
+    internal static bool IsSourceInitiated(XDocument document) => string.Equals(
         document.Root?.Elements().FirstOrDefault(static item => item.Name.LocalName == "SubscriptionType")?.Value.Trim(), "SourceInitiated", StringComparison.OrdinalIgnoreCase);
 
     private static XElement? Find(XElement sources, string computer) => sources.Elements().FirstOrDefault(item =>

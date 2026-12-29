@@ -49,10 +49,6 @@ public static class EventForwardingSetup {
         $"Set up the computers of {string.Join(", ", groups)} with a group policy: Computer Configuration > Administrative Templates > " +
         $"Windows Components > Event Forwarding > Configure target Subscription Manager = {definition.SourceSubscriptionManagerValue}";
 
-    /// <summary>Logs that a subscription of this computer reads.</summary>
-    public static IReadOnlyList<string> GetLogs(string subscriptionName, CancellationToken cancellationToken = default) =>
-        EventForwardingCheck.LogsOf(CollectorSubscriptionManager.ReadXml(subscriptionName, CollectorSubscriptionManager.RunCollectorUtility, cancellationToken));
-
     /// <summary>Returns the policy value that computers need to send events to a subscription of this computer, with its transport and port.</summary>
     /// <param name="subscriptionName">The subscription.</param>
     /// <param name="collectorHostName">Name under which the computers reach the collector. Null means the one that the subscription was set up with.</param>
@@ -61,18 +57,10 @@ public static class EventForwardingSetup {
         (string transport, int port) = CollectorSubscriptionManager.TransportOf(
             CollectorSubscriptionManager.ReadXml(subscriptionName, CollectorSubscriptionManager.RunCollectorUtility, cancellationToken));
         return CollectorSourcePolicy.BuildSubscriptionManagerValue(
-            string.IsNullOrWhiteSpace(collectorHostName) ? CollectorSubscriptionManager.GetCollectorHostNames(subscriptionName)[0] : collectorHostName!, transport, port);
+            string.IsNullOrWhiteSpace(collectorHostName) ? CollectorSubscriptionManager.GetCollectorHostName(subscriptionName) : collectorHostName!, transport, port);
     }
 
-    /// <summary>Returns the computers that another subscription of this collector still needs.</summary>
-    public static IReadOnlyList<string> FindStillNeeded(string subscriptionName, IEnumerable<string> computers, CancellationToken cancellationToken = default) {
-        CollectorSubscriptionSourceAccount[] others = CollectorSubscriptionManager.GetCollectorSubscriptionSnapshots()
-            .Where(item => !string.Equals(item.SubscriptionName, subscriptionName, StringComparison.OrdinalIgnoreCase))
-            .SelectMany(item => CollectorSubscriptionManager.GetSources(item.SubscriptionName, cancellationToken)).ToArray();
-        return computers.Where(computer => others.Any(item => item.IsGroup || EventLogTarget.IsSameHost(item.Name, computer))).ToArray();
-    }
-
-    /// <summary>Checks a subscription until every computer reports or the time is over.</summary>
+    /// <summary>Checks a subscription until every named computer reports or the time is over. Computers of a group are not waited for, because a group policy sets them up.</summary>
     /// <param name="subscriptionName">The subscription.</param>
     /// <param name="timeout">Longest time to wait. Zero checks once.</param>
     /// <param name="progress">Called after each check with the results and the elapsed time.</param>
@@ -83,7 +71,7 @@ public static class EventForwardingSetup {
         var elapsed = Stopwatch.StartNew();
         while (true) {
             IReadOnlyList<EventForwardingCheckResult> results = EventForwardingCheck.Run(subscriptionName, cancellationToken);
-            if (results.All(static result => result.State == EventForwardingState.Working) || elapsed.Elapsed >= timeout) { return results; }
+            if (results.All(static result => result.IsGroup || result.State == EventForwardingState.Working) || elapsed.Elapsed >= timeout) { return results; }
             progress?.Invoke(results, elapsed.Elapsed);
             TimeSpan left = timeout - elapsed.Elapsed;
             cancellationToken.WaitHandle.WaitOne(left <= TimeSpan.Zero ? TimeSpan.Zero : left < Interval ? left : Interval);

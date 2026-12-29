@@ -19,7 +19,7 @@ Remove-EVXCollectorSource [-Name] <string> [-SourceComputer] <string[]> [-Subscr
 ## DESCRIPTION
 Removes computers from a subscription of this collector.
 
-The computers may no longer send events for it, and their settings are undone unless another subscription of this collector needs them.
+The computers may no longer send events for it, and their settings are undone unless another subscription of this collector needs them. A computer that can not be reached stays in the subscription, so that the command can be repeated.
 
 ## EXAMPLES
 

@@ -5,7 +5,7 @@ namespace EventViewerX.Cli;
 
 internal static partial class Program {
     private static int Collector(CliArguments options) {
-        if (options.Subcommand == "remove") {
+        if (options.Subcommand == "remove" && !options.Has("what-if")) {
             return WriteJson(CollectorSubscriptionManager.RemoveCollectorSubscription(options.Require("name")));
         }
         if (options.Subcommand == "readiness") {

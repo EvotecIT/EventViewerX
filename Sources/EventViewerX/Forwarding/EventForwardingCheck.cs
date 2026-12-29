@@ -28,6 +28,8 @@ public sealed class EventForwardingCheckResult {
     public string? Problem { get; internal set; }
     /// <summary>What to do about it.</summary>
     public string? Fix { get; internal set; }
+    /// <summary>Whether the row stands for groups of which no computer has reported yet.</summary>
+    internal bool IsGroup { get; set; }
 }
 
 /// <summary>Finds out why forwarded events do not arrive. Runs on the collector and changes nothing.</summary>
@@ -59,19 +61,31 @@ public static class EventForwardingCheck {
         XDocument definition = CollectorSubscriptionManager.ReadXml(name, CollectorSubscriptionManager.RunCollectorUtility, cancellationToken);
         CollectorSubscriptionRuntimeStatus runtime = CollectorSubscriptionManager.GetCollectorSubscriptionRuntimeStatus(name, cancellationToken);
         string[] logs = LogsOf(definition);
-        IReadOnlyList<string> hosts = CollectorSubscriptionManager.GetCollectorHostNames(name);
+        IReadOnlyList<EventForwardingComputer> known = EventForwardingComputer.Read(new EventForwardingSourceHost(null).ReadRecord());
+        string[] hosts = new[] { CollectorSubscriptionManager.GetCollectorHostName(name) }.Concat(known.SelectMany(static item => item.Collectors))
+            .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        bool pushes = CollectorSubscriptionManager.IsSourceInitiated(definition);
+        // The account alone does not say in which domain the computer is.
+        CollectorSubscriptionSourceAccount[] allowed = CollectorSubscriptionManager.ReadSources(definition).Select(account =>
+            known.FirstOrDefault(item => item.Sid == account.Sid) is { } computer ? new CollectorSubscriptionSourceAccount(computer.Name, account.Sid, false) : account).ToArray();
         (string transport, int port) = CollectorSubscriptionManager.TransportOf(definition);
         string options = (transport == "HTTPS" ? " -TransportName HTTPS" : string.Empty) + (port > 0 ? $" -TransportPort {port}" : string.Empty);
-        string[] distinct = ExpectedComputers(CollectorSubscriptionManager.ReadSources(definition), runtime.Sources.Select(static source => source.Address).ToArray());
+        string[] distinct = ExpectedComputers(allowed, runtime.Sources.Select(static source => source.Address).ToArray());
         var checkedSources = new EventForwardingCheckResult[distinct.Length];
         Parallel.For(0, distinct.Length, new ParallelOptions { MaxDegreeOfParallelism = 8, CancellationToken = cancellationToken }, index => {
             string computer = distinct[index];
             CollectorSubscriptionSourceRuntimeStatus? seen = runtime.Sources.FirstOrDefault(source => EventLogTarget.IsSameHost(source.Address, computer));
-            checkedSources[index] = Evaluate(name, computer, hosts, options, seen,
+            if (!pushes) {
+                checkedSources[index] = EvaluatePull(name, computer, seen);
+                return;
+            }
+            bool listed = allowed.Any(account => !account.IsGroup && EventLogTarget.IsSameHost(account.Name, computer));
+            checkedSources[index] = Evaluate(name, computer, hosts, options, listed, seen,
                 () => EventForwardingSourceManager.GetStatus(computer, logs, cancellationToken),
-                () => ReadLastError(computer, cancellationToken));
+                () => ReadLastError(computer, cancellationToken), logs.Length);
         });
         results.AddRange(checkedSources);
+        if (NoGroupReports(name, allowed, runtime.Sources.Count) is { } silent) { results.Add(silent); }
         return results;
     }
 
@@ -86,17 +100,48 @@ public static class EventForwardingCheck {
         return known.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
     }
 
+    /// <summary>Who is in a group is not known here. Without this row, a group of which nobody reports would look fine.</summary>
+    internal static EventForwardingCheckResult? NoGroupReports(string subscription, IReadOnlyList<CollectorSubscriptionSourceAccount> allowed, int reporting) {
+        string[] groups = allowed.Where(static account => account.IsGroup).Select(static account => account.Name).ToArray();
+        return groups.Length == 0 || reporting > 0 ? null : new EventForwardingCheckResult {
+            Subscription = subscription, Computer = string.Join(", ", groups), IsGroup = true, State = EventForwardingState.Waiting,
+            Problem = "No computer of this group has reported yet.",
+            Fix = "Check that the group policy names this collector and has reached the computers."
+        };
+    }
+
+    /// <summary>The collector fetches these events itself, so only its own status counts.</summary>
+    private static EventForwardingCheckResult EvaluatePull(string subscription, string computer, CollectorSubscriptionSourceRuntimeStatus? seen) {
+        var result = new EventForwardingCheckResult { Subscription = subscription, Computer = computer, LastContact = seen?.LastHeartbeatTime };
+        if (IsActive(seen)) {
+            result.State = EventForwardingState.Working;
+        } else if (seen?.LastErrorCode is > 0 || !string.IsNullOrWhiteSpace(seen?.ErrorMessage)) {
+            return Problem(result, string.IsNullOrWhiteSpace(seen!.ErrorMessage) ? $"The collector can't read it. Windows error {seen.LastErrorCode}." : seen.ErrorMessage!,
+                $"Check that {computer} is on, accepts Windows Remote Management, and lets the account of the subscription read its logs.");
+        } else {
+            result.State = EventForwardingState.Waiting;
+            result.Problem = "The collector has not read it yet.";
+            result.Fix = "Check again in a minute.";
+        }
+        return result;
+    }
+
+    private static bool IsActive(CollectorSubscriptionSourceRuntimeStatus? seen) =>
+        seen != null && string.Equals(seen.Status, "Active", StringComparison.OrdinalIgnoreCase) && seen.LastErrorCode is null or 0;
+
     internal static EventForwardingCheckResult Evaluate(
         string subscription,
         string computer,
         IReadOnlyList<string> collectors,
         string options,
+        bool listed,
         CollectorSubscriptionSourceRuntimeStatus? seen,
         Func<EventForwardingSourceStatus> readSource,
-        Func<string?> readLastError) {
+        Func<string?> readLastError,
+        int logCount = 1) {
 
         var result = new EventForwardingCheckResult { Subscription = subscription, Computer = computer, LastContact = seen?.LastHeartbeatTime };
-        bool active = seen != null && string.Equals(seen.Status, "Active", StringComparison.OrdinalIgnoreCase) && seen.LastErrorCode is null or 0;
+        bool active = IsActive(seen);
         string enable = $"Enable-EVXForwarding -ComputerName {computer} -Collector {collectors[0]}{options}";
         EventForwardingSourceStatus source;
         try {
@@ -111,16 +156,21 @@ public static class EventForwardingCheck {
         }
 
         string? problem =
-            source.UnreadableLogs.Count > 0 ? $"The forwarding service may not read the {string.Join(", ", source.UnreadableLogs)} log."
+            source.MissingLogs.Count > 0 && source.MissingLogs.Count == logCount ? $"It does not have the {string.Join(", ", source.MissingLogs)} log."
+            : source.UnreadableLogs.Count > 0 ? $"The forwarding service may not read the {string.Join(", ", source.UnreadableLogs)} log."
             : !active && !source.Collectors.Any(host => collectors.Any(name => EventLogTarget.IsSameHost(host, name))) ? "It is not set up to send events to this collector."
             : !source.WinRmRunning ? "Windows Remote Management, which sends the events, is not running."
             : null;
+        if (source.MissingLogs.Count > 0 && source.MissingLogs.Count == logCount) { return Problem(result, problem!, "Install the role that writes this log, or take the computer out of the subscription."); }
         if (problem != null) {
             string option = source.UnreadableLogs.Count > 0 ? $" -LogName {string.Join(",", source.UnreadableLogs.Select(static log => log.IndexOf(' ') < 0 ? log : $"'{log}'"))}" : string.Empty;
-            return Problem(result, problem, enable + option);
+            // The collector remembers a computer that it set up itself, so that uninstalling undoes it.
+            return Problem(result, problem, listed ? $"Add-EVXCollectorSource -Name '{subscription}' -SourceComputer {computer}" : enable + option);
         }
         if (active) {
             result.State = EventForwardingState.Working;
+            // Common: a subscription for many computers names logs that only some have.
+            if (source.MissingLogs.Count > 0) { result.Problem = $"Nothing arrives from {string.Join(", ", source.MissingLogs)}, because it does not have that log."; }
             return result;
         }
         string? error = null;

@@ -58,7 +58,7 @@ Watch-EVXEvent -Definition <Object> [-Where <Object>] [-MachineName <List[string
 ## DESCRIPTION
 Shows events while they happen, until you press Ctrl+C.
 
-Takes the same sources and filters as Get-EVXEvent. At the prompt it fills the screen with a live view: how many events arrive, the newest ones, and who and what appears most. Ctrl+C closes the view and leaves a summary.
+Takes the logs, event types, presets, definitions and filters of Get-EVXEvent, but no saved files and no end time. At the prompt it fills the screen with a live view: how many events arrive, the newest ones, and who and what appears most. Ctrl+C closes the view and leaves a summary.
 
 In a pipeline, a variable or a script it returns the same objects as Get-EVXEvent, one by one as they arrive. Use MaxEvents or TimeOut to end it there.
 

@@ -33,8 +33,7 @@ public sealed class CmdletAddEVXCollectorSource : EventForwardingCmdlet {
     /// <inheritdoc />
     protected override void ProcessRecord() {
         string[] computers = EventLogCommandTargets.Names(SourceComputer, nameof(SourceComputer));
-        if (!TryRun(Name, () => CollectorSubscriptionManager.PlanSourceChange(Name, add: computers, collectorHostName: CollectorHostName, cancellationToken: StopToken)) || SubscriptionOnly) { return; }
-        EnableSources(computers, EventForwardingSetup.GetPolicyValue(Name, CollectorHostName, StopToken), EventForwardingSetup.GetLogs(Name, StopToken), write: true);
+        Workflow().Add(Name, computers, CollectorHostName, SubscriptionOnly.IsPresent);
     }
 }
 
@@ -67,15 +66,6 @@ public sealed class CmdletRemoveEVXCollectorSource : EventForwardingCmdlet {
     /// <inheritdoc />
     protected override void ProcessRecord() {
         string[] computers = EventLogCommandTargets.Names(SourceComputer, nameof(SourceComputer));
-        if (!SubscriptionOnly) {
-            // Nothing is changed on a computer that the subscription does not list.
-            if (!TryRun(Name, () => {
-                    CollectorSubscriptionManager.PlanSourceChange(Name, remove: computers, cancellationToken: StopToken);
-                    return new EventForwardingPlan(Name);
-                }, write: false)) { return; }
-            computers = DisableSources(computers, Name, write: true);
-            if (computers.Length == 0) { return; }
-        }
-        TryRun(Name, () => CollectorSubscriptionManager.PlanSourceChange(Name, remove: computers, cancellationToken: StopToken));
+        Workflow().Remove(Name, computers, SubscriptionOnly.IsPresent);
     }
 }

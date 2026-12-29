@@ -4,9 +4,13 @@ public static partial class CollectorSubscriptionManager {
     private const string CollectorRecord = "Collector";
     private const string AddressRecord = "CollectorAddress";
     private const string HostRecordPrefix = "Host:";
+    private const string CreatedRecordPrefix = "Created:";
 
     /// <summary>Plans what this computer needs to collect events. The plan is empty when it is ready.</summary>
-    public static EventForwardingPlan PlanCollectorSetup(CancellationToken cancellationToken = default) {
+    public static EventForwardingPlan PlanCollectorSetup(CancellationToken cancellationToken = default) =>
+        EventForwardingPlan.Create(() => BuildCollectorSetup(cancellationToken));
+
+    private static EventForwardingPlan BuildCollectorSetup(CancellationToken cancellationToken) {
         var plan = new EventForwardingPlan(Environment.MachineName);
         CollectorReadinessStatus state = GetCollectorReadiness(cancellationToken);
         bool ready = state.CollectorServiceRunning && state.WinRmServiceRunning && state.WinRmListenerAvailable && state.ForwardedEventsEnabled;
@@ -19,9 +23,11 @@ public static partial class CollectorSubscriptionManager {
             return plan;
         }
         bool configureWinRm = !state.WinRmServiceRunning || !state.WinRmListenerAvailable;
+        // Only running services show whether this is needed.
+        const string address = "and if it is needed, let the collector service use the address on which events arrive and restart it";
         plan.Add(configureWinRm
-            ? "Set this computer up as a collector: start the collector service, turn on the Forwarded Events log, and let Windows Remote Management accept connections"
-            : "Set this computer up as a collector: start the collector service and turn on the Forwarded Events log", token => {
+            ? "Set this computer up as a collector: start the collector service, turn on the Forwarded Events log, let Windows Remote Management accept connections, " + address
+            : "Set this computer up as a collector: start the collector service, turn on the Forwarded Events log, " + address, token => {
                 var host = new EventForwardingSourceHost(null);
                 if (!host.ReadRecord().ContainsKey(CollectorRecord)) {
                     host.WriteRecord(CollectorRecord, $"{state.CollectorServiceStartMode};{state.CollectorServiceRunning};{state.ForwardedEventsEnabled}");
@@ -32,82 +38,68 @@ public static partial class CollectorSubscriptionManager {
     }
 
     private static void AllowAndRecord(string access, CancellationToken cancellationToken) {
-        new EventForwardingSourceHost(null).WriteRecord(AddressRecord, access);
+        new EventForwardingSourceHost(null).WriteRecord(AddressRecord, "added");
         AllowCollectorAddress(access, cancellationToken);
     }
 
     /// <summary>Plans creating a subscription on this computer. An existing one with another definition is replaced only when asked to.</summary>
-    public static EventForwardingPlan PlanInstall(CollectorSubscriptionDefinition definition, bool replace = false, CancellationToken cancellationToken = default) {
+    public static EventForwardingPlan PlanInstall(CollectorSubscriptionDefinition definition, bool replace = false, CancellationToken cancellationToken = default) =>
+        EventForwardingPlan.Create(() => BuildInstall(definition, replace, cancellationToken));
+
+    private static EventForwardingPlan BuildInstall(CollectorSubscriptionDefinition definition, bool replace, CancellationToken cancellationToken) {
         string name = definition.SubscriptionId.Trim();
         var plan = new EventForwardingPlan(name);
         bool exists = GetCollectorSubscriptionSnapshot(name) != null;
-        if (exists) {
-            if (CollectorSubscriptionXml.AreEquivalent(RunWecUtil(new[] { "gs", name, "/f:xml" }, cancellationToken), definition.ToXml())) {
-                AddHostName(plan, name, definition.CollectorHostName, usual: true);
-                return plan;
-            }
-            if (!replace) {
-                throw new InvalidOperationException($"A subscription named '{name}' exists already. Add computers with Add-EVXCollectorSource, or replace it with -Force.");
-            }
+        bool same = exists && CollectorSubscriptionXml.AreEquivalent(RunWecUtil(new[] { "gs", name, "/f:xml" }, cancellationToken), definition.ToXml());
+        if (exists && !same && !replace) {
+            throw new InvalidOperationException($"A subscription named '{name}' exists already. Add computers with Add-EVXCollectorSource, or replace it with -Force.");
         }
-        plan.Add($"{(exists ? "Replace" : "Create")} the subscription", token => {
-            exists = GetCollectorSubscriptionSnapshot(name) != null;
-            ApplyCollectorSubscription(definition, token);
-        });
-        AddHostName(plan, name, definition.CollectorHostName, usual: true, () => !exists);
+        var host = new EventForwardingSourceHost(null);
+        if (!same) {
+            plan.Add($"{(exists ? "Replace" : "Create")} the subscription", token => ApplyCollectorSubscription(definition, token));
+            plan.AddNote(() => host.WriteRecord(CreatedRecordPrefix + name, "true"));
+        }
+        string collector = EventForwardingSetup.CollectorName(definition.CollectorHostName);
+        if (!string.Equals(GetCollectorHostName(name), collector, StringComparison.OrdinalIgnoreCase)) {
+            plan.Add($"Remember that computers reach this collector as {collector}", _ => host.WriteRecord(HostRecordPrefix + name, collector));
+        }
         return plan;
     }
 
     /// <summary>
-    /// Returns the names under which the computers of a subscription reach this collector. Windows does not store them with
-    /// the subscription, so names other than the full name of this computer are remembered separately.
+    /// Returns the name under which the computers of a subscription reach this collector. Windows does not store it with the
+    /// subscription, so another name than the full one of this computer is remembered separately.
     /// </summary>
-    public static IReadOnlyList<string> GetCollectorHostNames(string subscriptionName) =>
-        new EventForwardingSourceHost(null).ReadRecord().TryGetValue(HostRecordPrefix + subscriptionName.Trim(), out string? names)
-            ? names.Split(';') : new[] { EventLogTarget.LocalMachineName };
+    public static string GetCollectorHostName(string subscriptionName) =>
+        new EventForwardingSourceHost(null).ReadRecord().TryGetValue(HostRecordPrefix + subscriptionName.Trim(), out string? name) ? name : EventLogTarget.LocalMachineName;
 
-    /// <summary>Remembers a name under which computers reach this collector. The usual one of the subscription comes first.</summary>
-    internal static void AddHostName(EventForwardingPlan plan, string subscriptionName, string? hostName, bool usual = false, Func<bool>? isNew = null) {
-        if (string.IsNullOrWhiteSpace(hostName)) { return; }
-        string added = hostName!.Trim();
-        IReadOnlyList<string> known = GetCollectorHostNames(subscriptionName);
-        if (MergeHostNames(known, added, usual, isNew?.Invoke() == true).SequenceEqual(known, StringComparer.OrdinalIgnoreCase)) { return; }
-        plan.Add($"Remember that computers reach this collector as {added}", _ =>
-            new EventForwardingSourceHost(null).WriteRecord(HostRecordPrefix + subscriptionName.Trim(),
-                string.Join(";", MergeHostNames(GetCollectorHostNames(subscriptionName), added, usual, isNew?.Invoke() == true))));
-    }
+    /// <summary>Whether <see cref="PlanInstall"/> created or replaced the subscription, so that uninstalling may delete it.</summary>
+    internal static bool WasCreatedHere(string subscriptionName) =>
+        new EventForwardingSourceHost(null).ReadRecord().ContainsKey(CreatedRecordPrefix + subscriptionName.Trim());
 
-    internal static IReadOnlyList<string> MergeHostNames(IReadOnlyList<string> known, string added, bool usual, bool isNew) {
-        if (isNew) { return new[] { added }; }
-        if (!usual && known.Contains(added, StringComparer.OrdinalIgnoreCase)) { return known; }
-        IEnumerable<string> others = known.Where(name => !name.Equals(added, StringComparison.OrdinalIgnoreCase));
-        return (usual ? new[] { added }.Concat(others) : others.Concat(new[] { added })).ToArray();
+    private static void ForgetSubscription(string name) {
+        var host = new EventForwardingSourceHost(null);
+        host.WriteRecord(HostRecordPrefix + name, null);
+        host.WriteRecord(CreatedRecordPrefix + name, null);
     }
 
     /// <summary>Plans turning a subscription of this computer on or off.</summary>
-    public static EventForwardingPlan PlanState(string name, bool enabled) {
+    public static EventForwardingPlan PlanState(string name, bool enabled) => EventForwardingPlan.Create(() => {
         CollectorSubscriptionSnapshot current = Require(name);
         var plan = new EventForwardingPlan(current.SubscriptionName);
         if (current.IsEnabled != enabled) {
             plan.Add($"Turn the subscription {(enabled ? "on" : "off")}", _ => SetCollectorSubscriptionEnabled(current.SubscriptionName, enabled));
         }
         return plan;
-    }
-
-    /// <summary>Whether an earlier uninstall deleted the subscription, but could not finish turning the collector off.</summary>
-    public static bool NeedsOnlyCollectorRemoval(string name, CancellationToken cancellationToken = default) =>
-        GetCollectorSubscriptionSnapshot(name.Trim()) == null && PlanCollectorRemoval(cancellationToken: cancellationToken).HasChanges;
+    });
 
     /// <summary>Plans deleting a subscription of this computer.</summary>
-    public static EventForwardingPlan PlanRemove(string name) {
+    public static EventForwardingPlan PlanRemove(string name) => EventForwardingPlan.Create(() => {
         CollectorSubscriptionSnapshot current = Require(name);
         var plan = new EventForwardingPlan(current.SubscriptionName);
-        plan.Add("Delete the subscription", token => {
-            RemoveCollectorSubscription(current.SubscriptionName, token);
-            new EventForwardingSourceHost(null).WriteRecord(HostRecordPrefix + current.SubscriptionName, null);
-        });
+        plan.Add("Delete the subscription", token => RemoveCollectorSubscription(current.SubscriptionName, token));
         return plan;
-    }
+    });
 
     private static CollectorSubscriptionSnapshot Require(string name) => GetCollectorSubscriptionSnapshot(name.Trim())
         ?? throw new ArgumentException($"There is no subscription named '{name.Trim()}' on this computer.", nameof(name));
@@ -118,20 +110,23 @@ public static partial class CollectorSubscriptionManager {
     /// </summary>
     /// <param name="removedSubscriptions">Subscriptions that are going to be removed first.</param>
     /// <param name="cancellationToken">Cancels the inspection.</param>
-    public static EventForwardingPlan PlanCollectorRemoval(IEnumerable<string>? removedSubscriptions = null, CancellationToken cancellationToken = default) {
+    public static EventForwardingPlan PlanCollectorRemoval(IEnumerable<string>? removedSubscriptions = null, CancellationToken cancellationToken = default) =>
+        EventForwardingPlan.Create(() => BuildCollectorRemoval(removedSubscriptions, cancellationToken));
+
+    private static EventForwardingPlan BuildCollectorRemoval(IEnumerable<string>? removedSubscriptions, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         var plan = new EventForwardingPlan(Environment.MachineName);
         var host = new EventForwardingSourceHost(null);
         var removed = new HashSet<string>(removedSubscriptions ?? Array.Empty<string>(), StringComparer.OrdinalIgnoreCase);
         IReadOnlyDictionary<string, string> records = host.ReadRecord();
-        bool hasAddress = records.TryGetValue(AddressRecord, out string? address);
+        bool hasAddress = records.ContainsKey(AddressRecord);
         if (!(records.TryGetValue(CollectorRecord, out string? record) || hasAddress) ||
             GetCollectorSubscriptionSnapshots().Any(item => !removed.Contains(item.SubscriptionName))) {
             return plan;
         }
         if (hasAddress) {
-            plan.Add("Set the access rights of the address on which events arrive back", token => {
-                SetAddressAccess(address!, ReadAddressAccess(token), token);
+            plan.Add("Take back the collector service's access to the address on which events arrive", token => {
+                RemoveCollectorAddress(token);
                 host.WriteRecord(AddressRecord, null);
             });
         }
@@ -143,7 +138,7 @@ public static partial class CollectorSubscriptionManager {
                     ChannelPolicyApplyResult result = EventLogChannelPolicyService.ApplyDetailed(new ChannelPolicy { LogName = "ForwardedEvents", IsEnabled = false }, token);
                     if (!result.Success) { throw new InvalidOperationException(string.Join(" ", result.Errors)); }
                 }
-                SetServiceStartMode("Wecsvc", before[0], null, token);
+                WindowsServiceControl.SetStartMode("Wecsvc", before[0], null);
                 if (before[1] == bool.FalseString) { StopService("Wecsvc", null, token); }
             }
             host.WriteRecord(CollectorRecord, null);
