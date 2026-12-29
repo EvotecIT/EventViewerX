@@ -32,7 +32,7 @@ public static class EventForwardingSourceManager {
 
     /// <summary>Plans what a computer needs to send the given logs to a collector.</summary>
     /// <param name="machineName">Computer that sends events. Null means this one.</param>
-    /// <param name="subscriptionManager">Policy value of the collector, from <see cref="CollectorSourcePolicy.BuildSubscriptionManagerValue"/>.</param>
+    /// <param name="subscriptionManager">Policy value of the collector, from <see cref="CollectorSourcePolicy.BuildSubscriptionManagerValue"/>. An entry that is already there keeps its other options. It also keeps its refresh time when this value has the default of 60 seconds.</param>
     /// <param name="logNames">Logs that the forwarding service must be able to read.</param>
     /// <param name="cancellationToken">Cancels the inspection.</param>
     public static EventForwardingPlan PlanEnable(
