@@ -13,7 +13,11 @@ internal sealed class EvtxDumpXmlRecordFramer {
     private readonly EvtxDumpXmlDepthTracker _depthTracker = new();
     private long? _pendingRecordNumber;
     private long? _possibleRecoveryRecordNumber;
+    private int _possibleEmptyRecords;
     internal long? ContainerRecordNumber { get; private set; }
+
+    /// <summary>Number of records that the last recovery error stands for.</summary>
+    internal int LostRecords { get; private set; }
 
     internal bool TryAdd(string line, out string? xml) =>
         TryAdd(line, out xml, out _);
@@ -39,6 +43,10 @@ internal sealed class EvtxDumpXmlRecordFramer {
                 _pendingRecordNumber = null;
                 throw new InvalidDataException("evtx_dump produced an invalid container record number.");
             }
+            if (_pendingRecordNumber.HasValue) {
+                recoveryError = $"evtx_dump wrote no Event for record {_pendingRecordNumber}.";
+                LostRecords = 1;
+            }
             _pendingRecordNumber = number;
             return false;
         }
@@ -46,6 +54,7 @@ internal sealed class EvtxDumpXmlRecordFramer {
             TryGetXmlDeclarationEnd(line, first, out int declarationEnd)) {
             if (_record != null) {
                 recoveryError = "evtx_dump started a new XML document before the previous Event fragment ended.";
+                LostRecords = 1 + _possibleEmptyRecords;
                 Reset();
                 _pendingRecordNumber = _possibleRecoveryRecordNumber;
             }
@@ -58,10 +67,13 @@ internal sealed class EvtxDumpXmlRecordFramer {
 
         // A Record line can be ordinary payload text. Only a following XML declaration
         // can confirm that it was a banner after an interrupted document.
+        bool followsBanner = _possibleRecoveryRecordNumber.HasValue;
         _possibleRecoveryRecordNumber = _record != null && _depthTracker.CanResynchronizeAtDocumentBoundary &&
             StartsWith(line, first, "Record ") && long.TryParse(line.Substring(first + 7).Trim(),
                 System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out long possibleNumber)
             ? possibleNumber : null;
+        // A banner right after another one means that the record before has no Event.
+        _possibleEmptyRecords = followsBanner && _possibleRecoveryRecordNumber.HasValue ? _possibleEmptyRecords + 1 : 0;
         if (_record == null) {
             if (first == line.Length) {
                 return false;

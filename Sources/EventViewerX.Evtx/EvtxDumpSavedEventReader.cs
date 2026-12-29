@@ -124,7 +124,7 @@ public sealed class EvtxDumpSavedEventReader : ISavedEventReader {
                 try {
                     bool framed = framer.TryAdd(line, out xml, out string? recoveryError);
                     if (recoveryError != null) {
-                        rejectedRecords++;
+                        rejectedRecords += framer.LostRecords;
                         firstRejection ??= recoveryError;
                     }
                     if (!framed) {
