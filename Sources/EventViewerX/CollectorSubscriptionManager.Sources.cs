@@ -32,12 +32,18 @@ public static partial class CollectorSubscriptionManager {
         ReadSources(ReadXml(subscriptionName, RunWecUtil, cancellationToken));
 
     /// <summary>Plans adding computers to a local subscription, or removing them from it.</summary>
+    /// <param name="subscriptionName">The subscription.</param>
+    /// <param name="add">Computers to add.</param>
+    /// <param name="remove">Computers to remove.</param>
+    /// <param name="collectorHostName">Name under which the added computers reach the collector, when it is not the usual one.</param>
+    /// <param name="cancellationToken">Cancels the inspection.</param>
     public static EventForwardingPlan PlanSourceChange(
         string subscriptionName,
         IEnumerable<string>? add = null,
         IEnumerable<string>? remove = null,
+        string? collectorHostName = null,
         CancellationToken cancellationToken = default) =>
-        PlanSourceChange(subscriptionName, add, remove, static name => GetCollectorSubscriptionSnapshot(name), RunWecUtil, static name => ResolveSourceSid(name), cancellationToken);
+        PlanSourceChange(subscriptionName, add, remove, static name => GetCollectorSubscriptionSnapshot(name), RunWecUtil, static name => ResolveSourceSid(name), cancellationToken, collectorHostName);
 
     internal static EventForwardingPlan PlanSourceChange(
         string subscriptionName,
@@ -46,11 +52,42 @@ public static partial class CollectorSubscriptionManager {
         Func<string, CollectorSubscriptionSnapshot?> snapshotResolver,
         Func<IReadOnlyList<string>, CancellationToken, string> wecUtilRunner,
         Func<string, string> sidResolver,
-        CancellationToken cancellationToken) {
+        CancellationToken cancellationToken,
+        string? collectorHostName = null) {
 
         string name = subscriptionName.Trim();
         XDocument document = ReadXml(name, wecUtilRunner, cancellationToken);
+        bool accounts = IsSourceInitiated(document);
+        (string Name, SecurityIdentifier? Sid)[] Resolve(IEnumerable<string>? computers) => (computers ?? Array.Empty<string>())
+            .Select(computer => (computer, accounts ? new SecurityIdentifier(sidResolver(computer)) : null)).ToArray();
+        (string Name, SecurityIdentifier? Sid)[] adding = Resolve(add), removing = Resolve(remove);
+        (List<string> added, List<string> removed) = ChangeSources(document, adding, removing);
+        string? missing = removing.Select(static item => item.Name).FirstOrDefault(computer => !removed.Contains(computer));
+        if (missing != null) {
+            throw new InvalidOperationException($"{missing} is not listed in '{name}'." +
+                (accounts ? " If it is allowed through a group, take it out of that group, or stop it with Disable-EVXForwarding." : string.Empty));
+        }
         var plan = new EventForwardingPlan(name);
+        AddHostName(plan, name, collectorHostName);
+        if (added.Count + removed.Count == 0) { return plan; }
+        string text = string.Join(" and ", new[] {
+            added.Count > 0 ? $"add {string.Join(", ", added)}" : null,
+            removed.Count > 0 ? $"remove {string.Join(", ", removed)}" : null
+        }.Where(static part => part != null));
+        plan.Add(char.ToUpperInvariant(text[0]) + text.Substring(1), token => {
+            // Someone else may have changed the list since the plan was made.
+            XDocument current = ReadXml(name, wecUtilRunner, token);
+            (List<string> nowAdded, List<string> nowRemoved) = ChangeSources(current, adding, removing);
+            if (nowAdded.Count + nowRemoved.Count == 0) { return; }
+            ApplyCollectorSubscriptionXmlCore(name, current.ToString(SaveOptions.DisableFormatting), snapshotResolver, wecUtilRunner, token);
+        });
+        return plan;
+    }
+
+    /// <summary>Adds computers that are missing and removes those that are listed. Returns what was changed.</summary>
+    private static (List<string> Added, List<string> Removed) ChangeSources(
+        XDocument document, (string Name, SecurityIdentifier? Sid)[] add, (string Name, SecurityIdentifier? Sid)[] remove) {
+
         var added = new List<string>();
         var removed = new List<string>();
         if (IsSourceInitiated(document)) {
@@ -58,19 +95,16 @@ public static partial class CollectorSubscriptionManager {
             var descriptor = new RawSecurityDescriptor(access.Value);
             descriptor.DiscretionaryAcl ??= new RawAcl(GenericAcl.AclRevision, 1);
             RawAcl acl = descriptor.DiscretionaryAcl;
-            foreach (string computer in add ?? Array.Empty<string>()) {
-                var sid = new SecurityIdentifier(sidResolver(computer));
-                if (IndexOf(acl, sid) >= 0) { continue; }
+            foreach ((string computer, SecurityIdentifier? sid) in add) {
+                if (IndexOf(acl, sid!) >= 0) { continue; }
                 // The entry of the service stays last, as in a new subscription.
                 int service = IndexOf(acl, new SecurityIdentifier(WellKnownSidType.NetworkServiceSid, null));
-                acl.InsertAce(service < 0 ? acl.Count : service, new CommonAce(AceFlags.None, AceQualifier.AccessAllowed, GenericAll, sid, false, null));
+                acl.InsertAce(service < 0 ? acl.Count : service, new CommonAce(AceFlags.None, AceQualifier.AccessAllowed, GenericAll, sid!, false, null));
                 added.Add(computer);
             }
-            foreach (string computer in remove ?? Array.Empty<string>()) {
-                int index = IndexOf(acl, new SecurityIdentifier(sidResolver(computer)));
-                if (index < 0) {
-                    throw new InvalidOperationException($"{computer} is not listed in '{name}'. If it is allowed through a group, take it out of that group, or stop it with Disable-EVXForwarding.");
-                }
+            foreach ((string computer, SecurityIdentifier? sid) in remove) {
+                int index = IndexOf(acl, sid!);
+                if (index < 0) { continue; }
                 acl.RemoveAce(index);
                 removed.Add(computer);
             }
@@ -78,24 +112,25 @@ public static partial class CollectorSubscriptionManager {
         } else {
             XElement sources = document.Root!.Elements().First(static item => item.Name.LocalName == "EventSources");
             XNamespace ns = sources.Name.Namespace;
-            foreach (string computer in add ?? Array.Empty<string>()) {
+            foreach ((string computer, _) in add) {
                 if (Find(sources, computer) != null) { continue; }
                 sources.Add(new XElement(ns + "EventSource", new XAttribute("Enabled", "true"), new XElement(ns + "Address", computer)));
                 added.Add(computer);
             }
-            foreach (string computer in remove ?? Array.Empty<string>()) {
-                (Find(sources, computer) ?? throw new InvalidOperationException($"{computer} is not listed in '{name}'.")).Remove();
+            foreach ((string computer, _) in remove) {
+                if (Find(sources, computer) is not { } listed) { continue; }
+                listed.Remove();
                 removed.Add(computer);
             }
         }
-        if (added.Count + removed.Count == 0) { return plan; }
-        string xml = document.ToString(SaveOptions.DisableFormatting);
-        string text = string.Join(" and ", new[] {
-            added.Count > 0 ? $"add {string.Join(", ", added)}" : null,
-            removed.Count > 0 ? $"remove {string.Join(", ", removed)}" : null
-        }.Where(static part => part != null));
-        plan.Add(char.ToUpperInvariant(text[0]) + text.Substring(1), token => ApplyCollectorSubscriptionXmlCore(name, xml, snapshotResolver, wecUtilRunner, token));
-        return plan;
+        return (added, removed);
+    }
+
+    /// <summary>Returns the transport (HTTP or HTTPS) and the port of a subscription. Port 0 is the usual one.</summary>
+    internal static (string Transport, int Port) TransportOf(XDocument definition) {
+        string? Value(string name) => definition.Root?.Elements().FirstOrDefault(item => item.Name.LocalName == name)?.Value.Trim();
+        return (string.Equals(Value("TransportName"), "HTTPS", StringComparison.OrdinalIgnoreCase) ? "HTTPS" : "HTTP",
+            int.TryParse(Value("TransportPort"), out int port) ? port : 0);
     }
 
     internal static IReadOnlyList<CollectorSubscriptionSourceAccount> ReadSources(XDocument document) {

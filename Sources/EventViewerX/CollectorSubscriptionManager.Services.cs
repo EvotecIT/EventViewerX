@@ -28,7 +28,8 @@ public static partial class CollectorSubscriptionManager {
 
     private static void WaitForService(string service, string? machine, bool running, CancellationToken cancellationToken) {
         var elapsed = System.Diagnostics.Stopwatch.StartNew();
-        while (ReadService(service, machine, cancellationToken).Running != running) {
+        // A service that is still stopping can not be started, so wait for the final state.
+        while (ServiceValue(RunServiceTool(machine, cancellationToken, "query", service), "STATE") != (running ? "4" : "1")) {
             if (elapsed.Elapsed > ServiceStartTimeout) {
                 throw new TimeoutException($"The service {service} did not {(running ? "start" : "stop")} in {ServiceStartTimeout.TotalSeconds:0} seconds.");
             }

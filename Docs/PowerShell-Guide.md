@@ -792,8 +792,9 @@ Uninstall-EVXCollector -Name DomainControllers
 `Install-EVXCollector` starts the collector service, turns on the Forwarded Events
 log, lets the collector service use the address on which events arrive, creates the
 subscription and sets up the computers. Then it waits until they report. Nothing is
-installed on the computers. Your account needs administrator rights there, and their
-Remote Registry service must be reachable. Windows Remote Management restarts on
+installed on the computers. Your account needs administrator rights there, their
+Remote Registry service must run, and their firewall must let the collector manage
+services and event logs remotely. Windows Remote Management restarts on
 them, which closes open remote sessions.
 
 `Enable-EVXForwarding` and `Disable-EVXForwarding` change only the computers that
@@ -803,9 +804,11 @@ the group policy setting that the command shows. A group policy that sets the li
 of collectors replaces what these commands wrote.
 
 Each computer and the collector keep a note of what was changed under
-`HKLM\SOFTWARE\Evotec\EventViewerX\Forwarding`. Removing the last subscription
-undoes only that. Collected events stay in the log, and connections to Windows
-Remote Management stay allowed.
+`HKLM\SOFTWARE\Evotec\EventViewerX\Forwarding`. `Uninstall-EVXCollector` undoes only
+that. A subscription stays while one of its computers can't be reached, so that you can
+repeat the command; `-Force` removes it anyway. `Remove-EVXCollectorSubscription` deletes
+only the subscription and cleans nothing up. Collected events stay in the log, and
+connections to Windows Remote Management stay allowed.
 
 For full control, build and apply the definition yourself:
 

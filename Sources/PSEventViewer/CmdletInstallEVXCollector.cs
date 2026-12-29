@@ -4,8 +4,8 @@ namespace PSEventViewer;
 
 /// <summary>
 /// <para type="synopsis">Collects events of other computers in the Forwarded Events log of this one.</para>
-/// <para type="description">Sets this computer up as a Windows Event Collector, creates a subscription, sets up the computers that send the events, and waits until they report. Run it as administrator on the collector. The other computers need nothing installed, only an account with administrator rights and access to their Remote Registry service.</para>
-/// <para type="description">What was changed is remembered, so Uninstall-EVXCollector undoes these changes and leaves everything else alone.</para>
+/// <para type="description">Sets this computer up as a Windows Event Collector, creates a subscription, sets up the computers that send the events, and waits until they report. Run it as administrator on the collector. The other computers need nothing installed, only an account with administrator rights, a running Remote Registry service, and a firewall that lets the collector manage their services and event logs remotely.</para>
+/// <para type="description">What was changed is remembered, so Uninstall-EVXCollector undoes these changes and leaves everything else alone. Two things stay: Windows Remote Management keeps accepting connections on the collector, and a subscription that -Force replaced does not come back.</para>
 /// </summary>
 /// <example>
 ///   <summary>See what would change</summary>
@@ -70,7 +70,7 @@ public sealed class CmdletInstallEVXCollector : EventForwardingCmdlet {
     [ValidateRange(0, 3600)]
     public int TimeoutSeconds { get; set; } = 120;
 
-    /// <summary>Replaces an existing subscription of this name.</summary>
+    /// <summary>Replaces an existing subscription of this name. The replaced one can not be brought back, so save it first if you still need it.</summary>
     [Parameter]
     public SwitchParameter Force { get; set; }
 
@@ -93,17 +93,14 @@ public sealed class CmdletInstallEVXCollector : EventForwardingCmdlet {
         definition.ReadExistingEvents = ReadExistingEvents.IsPresent;
         definition.Validate();
 
-        if (!TryRun(Environment.MachineName, () => CollectorSubscriptionManager.PlanCollectorSetup(StopToken), write: false) && !IsWhatIf) { return; }
-        if (!TryRun(name, () => CollectorSubscriptionManager.PlanInstall(definition, Force.IsPresent, StopToken), write: false) && !IsWhatIf) { return; }
-        EnableSources(computers, definition.CollectorHostName!, EventForwardingCheck.LogsOf(XDocument.Parse(definition.ToXml())), write: false);
+        if (!TryRun(Environment.MachineName, () => CollectorSubscriptionManager.PlanCollectorSetup(StopToken), write: false)) { return; }
+        if (!TryRun(name, () => CollectorSubscriptionManager.PlanInstall(definition, Force.IsPresent, StopToken), write: false)) { return; }
+        EnableSources(computers, definition.SourceSubscriptionManagerValue!, EventForwardingCheck.LogsOf(XDocument.Parse(definition.ToXml())), write: false);
         if (groups.Length > 0) {
             WriteWarning(EventForwardingSetup.DescribeGroupPolicy(definition, groups));
         }
         if (!IsWhatIf) { WriteObject(WaitForSources(name), enumerateCollection: true); }
     }
-
-    private bool IsWhatIf => MyInvocation.BoundParameters.TryGetValue("WhatIf", out object? value) && value is SwitchParameter { IsPresent: true } ||
-                             SessionState.PSVariable.GetValue("WhatIfPreference") is true or SwitchParameter { IsPresent: true };
 
     private IReadOnlyList<EventForwardingCheckResult> WaitForSources(string name) {
         var progress = new ProgressRecord(1, $"Event collector {name}", "Waiting for the computers to report");

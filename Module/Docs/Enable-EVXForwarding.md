@@ -13,7 +13,7 @@ Adds the collector to the event forwarding settings, starts Windows Remote Manag
 ## SYNTAX
 ### __AllParameterSets
 ```powershell
-Enable-EVXForwarding [-Collector] <string> [[-ComputerName] <string[]>] [-LogName <string[]>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Enable-EVXForwarding [-Collector] <string> [[-ComputerName] <string[]>] [-LogName <string[]>] [-TransportName <string>] [-TransportPort <int>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -74,6 +74,38 @@ Logs that the forwarding service must be able to read. The Security log usually 
 
 ```yaml
 Type: String[]
+Parameter Sets: __AllParameterSets
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -TransportName
+How events are sent: HTTP, which Windows encrypts inside a domain, or HTTPS, which needs a certificate on the collector.
+
+```yaml
+Type: String
+Parameter Sets: __AllParameterSets
+Aliases: None
+Possible values: HTTP, HTTPS
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -TransportPort
+Port of the collector. 0 is the usual one.
+
+```yaml
+Type: Int32
 Parameter Sets: __AllParameterSets
 Aliases: None
 Possible values:

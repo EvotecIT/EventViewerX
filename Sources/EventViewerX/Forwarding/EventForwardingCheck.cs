@@ -1,4 +1,3 @@
-using System.Text.RegularExpressions;
 using System.Xml.Linq;
 
 namespace EventViewerX;
@@ -60,12 +59,15 @@ public static class EventForwardingCheck {
         XDocument definition = CollectorSubscriptionManager.ReadXml(name, CollectorSubscriptionManager.RunCollectorUtility, cancellationToken);
         CollectorSubscriptionRuntimeStatus runtime = CollectorSubscriptionManager.GetCollectorSubscriptionRuntimeStatus(name, cancellationToken);
         string[] logs = LogsOf(definition);
+        IReadOnlyList<string> hosts = CollectorSubscriptionManager.GetCollectorHostNames(name);
+        (string transport, int port) = CollectorSubscriptionManager.TransportOf(definition);
+        string options = (transport == "HTTPS" ? " -TransportName HTTPS" : string.Empty) + (port > 0 ? $" -TransportPort {port}" : string.Empty);
         string[] distinct = ExpectedComputers(CollectorSubscriptionManager.ReadSources(definition), runtime.Sources.Select(static source => source.Address).ToArray());
         var checkedSources = new EventForwardingCheckResult[distinct.Length];
         Parallel.For(0, distinct.Length, new ParallelOptions { MaxDegreeOfParallelism = 8, CancellationToken = cancellationToken }, index => {
             string computer = distinct[index];
             CollectorSubscriptionSourceRuntimeStatus? seen = runtime.Sources.FirstOrDefault(source => EventLogTarget.IsSameHost(source.Address, computer));
-            checkedSources[index] = Evaluate(name, computer, EventLogTarget.LocalMachineName, seen,
+            checkedSources[index] = Evaluate(name, computer, hosts, options, seen,
                 () => EventForwardingSourceManager.GetStatus(computer, logs, cancellationToken),
                 () => ReadLastError(computer, cancellationToken));
         });
@@ -87,14 +89,15 @@ public static class EventForwardingCheck {
     internal static EventForwardingCheckResult Evaluate(
         string subscription,
         string computer,
-        string collector,
+        IReadOnlyList<string> collectors,
+        string options,
         CollectorSubscriptionSourceRuntimeStatus? seen,
         Func<EventForwardingSourceStatus> readSource,
         Func<string?> readLastError) {
 
         var result = new EventForwardingCheckResult { Subscription = subscription, Computer = computer, LastContact = seen?.LastHeartbeatTime };
         bool active = seen != null && string.Equals(seen.Status, "Active", StringComparison.OrdinalIgnoreCase) && seen.LastErrorCode is null or 0;
-        string enable = $"Enable-EVXForwarding -ComputerName {computer} -Collector {collector}";
+        string enable = $"Enable-EVXForwarding -ComputerName {computer} -Collector {collectors[0]}{options}";
         EventForwardingSourceStatus source;
         try {
             source = readSource();
@@ -109,8 +112,7 @@ public static class EventForwardingCheck {
 
         string? problem =
             source.UnreadableLogs.Count > 0 ? $"The forwarding service may not read the {string.Join(", ", source.UnreadableLogs)} log."
-            : active ? null
-            : !source.Collectors.Any(host => EventLogTarget.IsSameHost(host, collector)) ? "It is not set up to send events to this collector."
+            : !active && !source.Collectors.Any(host => collectors.Any(name => EventLogTarget.IsSameHost(host, name))) ? "It is not set up to send events to this collector."
             : !source.WinRmRunning ? "Windows Remote Management, which sends the events, is not running."
             : null;
         if (problem != null) {
@@ -146,9 +148,11 @@ public static class EventForwardingCheck {
 
     /// <summary>Logs that a subscription reads on the computers.</summary>
     internal static string[] LogsOf(XDocument definition) => definition.Descendants()
-        .Where(static item => item.Name.LocalName == "Query")
-        .SelectMany(static item => Regex.Matches(item.Value, "<Select[^>]*\\sPath=[\"']([^\"']+)[\"']").Cast<Match>())
-        .Select(static match => match.Groups[1].Value)
+        .Where(static item => item.Name.LocalName == "Query" && item.Value.IndexOf('<') >= 0)
+        .SelectMany(static item => XElement.Parse(item.Value.Trim()).DescendantsAndSelf())
+        .Where(static item => item.Name.LocalName == "Select")
+        .Select(static item => (string?)item.Attribute("Path") ?? (string?)item.Parent?.Attribute("Path") ?? string.Empty)
+        .Where(static log => log.Length > 0)
         .Distinct(StringComparer.OrdinalIgnoreCase)
         .ToArray();
 

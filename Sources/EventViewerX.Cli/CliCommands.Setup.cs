@@ -88,8 +88,8 @@ internal static partial class CliCommands {
             Examples = [("Add a domain controller", "evx collector add-source --name Logons --source DC03")]
         },
         new("collector", "remove-source", "Remove computers from a subscription.") {
-            Usage = ["--name NAME --source HOST[,HOST] [--what-if] [--json]"],
-            Options = [SubscriptionName, List("source", "HOST", "Computers to remove.") with { IsRequired = true }, WhatIf, Json],
+            Usage = ["--name NAME --source HOST[,HOST] [--subscription-only] [--what-if] [--json]"],
+            Options = [SubscriptionName, List("source", "HOST", "Computers to remove.") with { IsRequired = true }, Switch("subscription-only", "Leave the computers alone, for those that are gone."), WhatIf, Json],
             Examples = [("Remove a domain controller", "evx collector remove-source --name Logons --source DC03")]
         },
         new("collector", "enable", "Turn a subscription on.") {
@@ -99,17 +99,19 @@ internal static partial class CliCommands {
             Usage = ["--name NAME [--what-if] [--json]"], Options = [SubscriptionName, WhatIf, Json], Examples = [("Stop collecting for a while", "evx collector disable --name Logons")]
         },
         new("collector", "uninstall", "Remove a subscription and everything that was set up for it.") {
-            Usage = ["--name NAME [--what-if] [--json]"],
-            Notes = ["Only changes that EventViewerX made are undone. Collected events stay in the log."],
-            Options = [SubscriptionName, WhatIf, Json],
+            Usage = ["--name NAME [--force] [--what-if] [--json]"],
+            Notes = ["Only changes that EventViewerX made are undone. Collected events stay in the log.", "The subscription stays while a computer can not be reached, so that the command can be repeated."],
+            Options = [SubscriptionName, Switch("force", "Remove the subscription even then. The computer keeps its settings."), WhatIf, Json],
             Examples = [("Remove a subscription", "evx collector uninstall --name Logons")]
         },
         new("collector", "enable-forwarding", "Set computers up to send their events to a collector.") {
-            Usage = ["--collector-host HOST [--source HOST[,HOST]] [--log LOG[,LOG]] [--what-if] [--json]"],
+            Usage = ["--collector-host HOST [--source HOST[,HOST]] [--log LOG[,LOG]] [--transport HTTP|HTTPS] [--port N] [--what-if] [--json]"],
             Options = [
                 Text("collector-host", "HOST", "Full name of the collector.") with { IsRequired = true },
                 List("source", "HOST", "Computers to set up. Without it, this one."),
                 List("log", "LOG", "Logs that the computers must be able to send.") with { Default = "Security" },
+                Text("transport", "NAME", "HTTP or HTTPS.") with { Default = "HTTP" },
+                Number("port", "Port of the collector, when it is not the usual one."),
                 WhatIf,
                 Json
             ],

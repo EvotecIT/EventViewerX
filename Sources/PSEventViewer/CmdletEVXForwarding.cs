@@ -31,8 +31,19 @@ public sealed class CmdletEnableEVXForwarding : EventForwardingCmdlet {
     [ArgumentCompleter(typeof(LogNameCompleter))]
     public string[] LogName { get; set; } = { "Security" };
 
+    /// <summary>How events are sent: HTTP, which Windows encrypts inside a domain, or HTTPS, which needs a certificate on the collector.</summary>
+    [Parameter]
+    [ValidateSet("HTTP", "HTTPS", IgnoreCase = true)]
+    public string TransportName { get; set; } = "HTTP";
+
+    /// <summary>Port of the collector. 0 is the usual one.</summary>
+    [Parameter]
+    [ValidateRange(0, ushort.MaxValue)]
+    public int TransportPort { get; set; }
+
     /// <inheritdoc />
-    protected override void ProcessRecord() => EnableSources(Trim(ComputerName), Collector.Trim(), Trim(LogName), write: true);
+    protected override void ProcessRecord() =>
+        EnableSources(Trim(ComputerName), CollectorSourcePolicy.BuildSubscriptionManagerValue(Collector, TransportName, TransportPort), Trim(LogName), write: true);
 }
 
 /// <summary>

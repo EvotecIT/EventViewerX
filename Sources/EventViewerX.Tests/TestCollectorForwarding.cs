@@ -47,6 +47,60 @@ public class TestCollectorForwarding {
         Assert.Equal(("Automatic", true), (host.StartMode, host.Running));
     }
 
+    [Theory]
+    [InlineData(5985)]
+    [InlineData(80)]
+    public void UninstallBringsBackTheEntryThatWasThere(int port) {
+        var host = new FakeHost();
+        string before = host.Policy["1"] = CollectorSourcePolicy.BuildSubscriptionManagerValue(Collector, "HTTP", port);
+
+        Enable(host).Apply();
+        Assert.Equal(Policy, host.Policy["1"]);
+        Undo(host).Apply();
+
+        Assert.Equal(before, host.Policy["1"]);
+        Assert.DoesNotContain(host.Record.Keys, static key => key.StartsWith("Policy:", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void FailedRestartIsFinishedByTheNextAttempt() {
+        var host = new FakeHost { FailRestart = true };
+        Assert.Throws<InvalidOperationException>(() => Enable(host).Apply());
+        Assert.False(host.Running);
+
+        host.FailRestart = false;
+        Enable(host).Apply();
+        Assert.True(host.Running);
+        Assert.False(Enable(host).HasChanges);
+
+        // The service ran before all this, so it must run afterwards.
+        host.FailRestart = true;
+        Assert.Throws<InvalidOperationException>(() => Undo(host).Apply());
+        host.FailRestart = false;
+        Undo(host).Apply();
+        Assert.True(host.Running);
+        Assert.Empty(host.Record);
+    }
+
+    [Fact]
+    public void ShortCollectorNameThatFitsTwoIsRefused() {
+        var host = new FakeHost();
+        host.Policy["1"] = Policy;
+        host.Policy["2"] = CollectorSourcePolicy.BuildSubscriptionManagerValue("wec01.fabrikam.com");
+
+        Assert.Contains("wec01.fabrikam.com", Assert.Throws<ArgumentException>(() => Disable(host, "WEC01")).Message);
+        Disable(host, Collector).Apply();
+        Assert.Equal(new[] { "2" }, host.Policy.Keys);
+    }
+
+    [Fact]
+    public void LogThatDeniesTheForwarderIsReportedBeforeAnythingChanges() {
+        var host = new FakeHost();
+        host.Access["Security"] = "O:BAG:SYD:(D;;0x1;;;NS)(A;;0x1;;;AU)";
+
+        Assert.Contains("Security", Assert.Throws<InvalidOperationException>(() => Enable(host)).Message);
+    }
+
     [Fact]
     public void RunningForwarderReadsTheSettingAfterItIsWritten() {
         var host = new FakeHost();
@@ -95,6 +149,26 @@ public class TestCollectorForwarding {
     }
 
     [Fact]
+    public void ComputersAddedMeanwhileStay() {
+        const string first = "S-1-5-21-1-2-3-1001", second = "S-1-5-21-1-2-3-1002", third = "S-1-5-21-1-2-3-1003";
+        var wec = new FakeCollector(SourceInitiated(CollectorSourcePolicy.BuildAllowedSourceSddl(new[] { first })));
+        EventForwardingPlan one = wec.Change(add: "DC02", sid: second), two = wec.Change(add: "DC03", sid: third);
+
+        one.Apply();
+        two.Apply();
+
+        Assert.Equal(new[] { first, second, third }, wec.Sids());
+    }
+
+    [Fact]
+    public void LogsOfASubscriptionLeaveOutComments() {
+        XDocument definition = XDocument.Parse(SourceInitiated(CollectorSourcePolicy.BuildAllowedSourceSddl(new[] { "S-1-5-21-1-2-3-1001" }))
+            .Replace("<Select", "<!-- <Select Path=\"Security\">*</Select> --><Select"));
+
+        Assert.Equal(new[] { "System" }, EventForwardingCheck.LogsOf(definition));
+    }
+
+    [Fact]
     public void ExistingSubscriptionKeepsItsType() {
         var wec = new FakeCollector(SourceInitiated(CollectorSourcePolicy.BuildAllowedSourceSddl(new[] { "S-1-5-21-1-2-3-1001" })));
         var pull = new CollectorSubscriptionDefinition {
@@ -108,10 +182,13 @@ public class TestCollectorForwarding {
     }
 
     [Theory]
-    [InlineData("D:(A;;GX;;;S-1-5-80-569256582-2953403351-2909559716-1301513147-412116970)", true)]
-    [InlineData("D:(A;;GX;;;S-1-5-80-4059739203-877974739-1245631912-527174227-2996563517)", false)]
-    public void CollectorAddressIsBlockedUntilItsServiceIsAllowed(string access, bool blocked) =>
-        Assert.Equal(blocked ? access : null, CollectorSubscriptionManager.BlockingAccess($"  User: x\r\n      SDDL: {access}\r\n"));
+    [InlineData("D:(A;;GX;;;S-1-5-80-569256582-2953403351-2909559716-1301513147-412116970)", false)]
+    [InlineData("D:(A;;GX;;;S-1-5-80-4059739203-877974739-1245631912-527174227-2996563517)", true)]
+    [InlineData("D:(D;;GX;;;S-1-5-80-4059739203-877974739-1245631912-527174227-2996563517)", false)]
+    public void CollectorAddressIsBlockedUntilItsServiceIsAllowed(string access, bool allowed) {
+        Assert.Equal(access, CollectorSubscriptionManager.AddressAccess($"  User: x\r\n      SDDL: {access}\r\n"));
+        Assert.Equal(allowed, CollectorSubscriptionManager.AllowsCollector(access));
+    }
 
     [Fact]
     public void ServiceStateIsReadByItsNumber() {
@@ -133,12 +210,15 @@ public class TestCollectorForwarding {
         Assert.Contains("not set up", notSet.Problem);
         Assert.Equal($"Enable-EVXForwarding -ComputerName DC01 -Collector {Collector}", notSet.Fix);
 
+        // The collector learns only later that the service has stopped.
+        Assert.Equal(EventForwardingState.Problem, Check(active, new EventForwardingSourceStatus { Collectors = ready.Collectors }).State);
+
         // It reports, but the events of this log never arrive.
         ready.UnreadableLogs = new[] { "Security" };
         Assert.Equal(EventForwardingState.Problem, Check(active, ready).State);
         Assert.EndsWith("-LogName Security", Check(active, ready).Fix);
 
-        EventForwardingCheckResult unreachable = EventForwardingCheck.Evaluate("Lab", "DC01", Collector, null, static () => throw new IOException("Not found."), static () => null);
+        EventForwardingCheckResult unreachable = EventForwardingCheck.Evaluate("Lab", "DC01", new[] { Collector }, string.Empty, null, static () => throw new IOException("Not found."), static () => null);
         Assert.Equal(EventForwardingState.Unknown, unreachable.State);
         Assert.Contains("Not found.", unreachable.Problem);
     }
@@ -154,11 +234,14 @@ public class TestCollectorForwarding {
     }
 
     private static EventForwardingCheckResult Check(CollectorSubscriptionSourceRuntimeStatus? seen, EventForwardingSourceStatus source, string? error = null) =>
-        EventForwardingCheck.Evaluate("Lab", "DC01", Collector, seen, () => source, () => error);
+        EventForwardingCheck.Evaluate("Lab", "DC01", new[] { Collector }, string.Empty, seen, () => source, () => error);
 
     private static EventForwardingPlan Enable(FakeHost host) => EventForwardingSourceManager.PlanEnable(host, "DC01", Policy, new[] { "Security", "Missing" }, default);
 
-    private static EventForwardingPlan Disable(FakeHost host, string? collector) => EventForwardingSourceManager.PlanDisable(host, "DC01", collector, default);
+    private static EventForwardingPlan Disable(FakeHost host, string? collector) => EventForwardingSourceManager.PlanDisable(
+        host, "DC01", collector == null ? Array.Empty<string>() : new[] { collector }, restore: false, default);
+
+    private static EventForwardingPlan Undo(FakeHost host) => EventForwardingSourceManager.PlanDisable(host, "DC01", new[] { Collector }, restore: true, default);
 
     private static string SourceInitiated(string access) => new CollectorSubscriptionDefinition {
         SubscriptionId = "Lab", SubscriptionType = CollectorSubscriptionType.SourceInitiated, DeliveryMode = CollectorSubscriptionDeliveryMode.Push,
@@ -196,10 +279,15 @@ public class TestCollectorForwarding {
         internal string StartMode { get; set; } = "Automatic";
         internal bool Running { get; set; } = true;
         internal bool FailPolicy { get; set; }
+        internal bool FailRestart { get; set; }
         internal int PoliciesAtRefresh { get; private set; } = -1;
 
         public string RefreshText => "Refresh";
-        public void RefreshForwarder(CancellationToken cancellationToken) => PoliciesAtRefresh = Policy.Count;
+        public void RefreshForwarder(CancellationToken cancellationToken) {
+            PoliciesAtRefresh = Policy.Count;
+            Running = !FailRestart;
+            if (FailRestart) { throw new TimeoutException("The service did not start."); }
+        }
         public IReadOnlyDictionary<string, string> ReadPolicy() => new Dictionary<string, string>(Policy);
         public IReadOnlyDictionary<string, string> ReadRecord() => new Dictionary<string, string>(Record);
         public void WritePolicy(string name, string? value) {

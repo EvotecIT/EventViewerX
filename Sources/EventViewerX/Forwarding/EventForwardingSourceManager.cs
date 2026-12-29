@@ -11,6 +11,9 @@ public static class EventForwardingSourceManager {
     private const string StartModeRecord = "WinRmStartMode";
     private const string StartedRecord = "WinRmWasStopped";
     private const string AccessRecordPrefix = "Access:";
+    private const string PolicyRecordPrefix = "Policy:";
+    private const string PreviousPrefix = "was:";
+    private const string RefreshRecord = "RefreshPending";
     private static readonly SecurityIdentifier NetworkService = new(WellKnownSidType.NetworkServiceSid, null);
 
     // Windows forwards events as Network Service. These groups are in the token of that account.
@@ -42,7 +45,20 @@ public static class EventForwardingSourceManager {
         string? machineName,
         string? collectorHostName,
         CancellationToken cancellationToken = default) =>
-        PlanDisable(new EventForwardingSourceHost(machineName), Name(machineName), collectorHostName, cancellationToken);
+        PlanDisable(new EventForwardingSourceHost(machineName), Name(machineName),
+            string.IsNullOrWhiteSpace(collectorHostName) ? Array.Empty<string>() : new[] { collectorHostName!.Trim() }, restore: false, cancellationToken);
+
+    /// <summary>
+    /// Plans how a computer leaves the collector of a subscription. An entry that was there before stays, and one that was
+    /// replaced comes back.
+    /// </summary>
+    public static EventForwardingPlan PlanUndo(
+        string? machineName,
+        IReadOnlyList<string> collectorHostNames,
+        CancellationToken cancellationToken = default) =>
+        collectorHostNames.Count == 0
+            ? throw new ArgumentException("Name the collector.", nameof(collectorHostNames))
+            : PlanDisable(new EventForwardingSourceHost(machineName), Name(machineName), collectorHostNames, restore: true, cancellationToken);
 
     internal static EventForwardingSourceStatus GetStatus(
         IEventForwardingSourceHost host, string machineName, IReadOnlyList<string> logNames, CancellationToken cancellationToken) {
@@ -66,6 +82,9 @@ public static class EventForwardingSourceManager {
         foreach (string log in logNames) {
             string? access = host.ReadAccess(log);
             if (CanForward(access)) { continue; }
+            if (!CanForward(AddForwarder(access!))) {
+                throw new InvalidOperationException($"The access rights of the {log} log deny reading to the forwarding service. Remove that entry first.");
+            }
             plan.Add($"Let the forwarding service read the {log} log", _ => {
                 host.WriteRecord(AccessRecordPrefix + log, "added");
                 host.WriteAccess(log, AddForwarder(host.ReadAccess(log)!));
@@ -79,15 +98,21 @@ public static class EventForwardingSourceManager {
             });
         }
         IReadOnlyDictionary<string, string> policy = host.ReadPolicy();
-        KeyValuePair<string, string>[] existing = policy.Where(item => IsCollector(item.Value, collector)).ToArray();
-        if (!existing.Any(item => string.Equals(item.Value, subscriptionManager, StringComparison.OrdinalIgnoreCase))) {
+        bool pending = host.ReadRecord().ContainsKey(RefreshRecord);
+        KeyValuePair<string, string>[] existing = FindCollector(policy, collector);
+        bool changes = !existing.Any(item => string.Equals(item.Value, subscriptionManager, StringComparison.OrdinalIgnoreCase));
+        if (changes) {
             string name = existing.Length > 0
                 ? existing[0].Key
                 : Enumerable.Range(1, int.MaxValue).Select(static number => number.ToString(System.Globalization.CultureInfo.InvariantCulture)).First(number => !policy.ContainsKey(number));
-            plan.Add($"Send events to {collector}", _ => host.WritePolicy(name, subscriptionManager));
-            if (running) { plan.Add(host.RefreshText, host.RefreshForwarder); }
+            string record = PolicyRecordPrefix + collector;
+            plan.Add($"Send events to {collector}", _ => {
+                if (!host.ReadRecord().ContainsKey(record)) { host.WriteRecord(record, existing.Length > 0 ? PreviousPrefix + existing[0].Value : "added"); }
+                WritePolicy(host, name, subscriptionManager, running);
+            });
         }
-        if (!running) {
+        AddRefresh(plan, host, running, changes, pending);
+        if (!running && !pending) {
             plan.Add("Start Windows Remote Management", token => {
                 host.WriteRecord(StartedRecord, "true");
                 host.StartWinRm(token);
@@ -96,20 +121,52 @@ public static class EventForwardingSourceManager {
         return plan;
     }
 
+    // The note stays until the service has read the setting, so that the next attempt finishes what this one could not.
+    private static void WritePolicy(IEventForwardingSourceHost host, string name, string? value, bool running) {
+        if (running) { host.WriteRecord(RefreshRecord, "true"); }
+        host.WritePolicy(name, value);
+    }
+
+    private static void AddRefresh(EventForwardingPlan plan, IEventForwardingSourceHost host, bool running, bool changed, bool pending) {
+        if (running ? changed || pending : pending) {
+            // A stopped service with an open note was running before: only its restart failed.
+            plan.Add(running ? host.RefreshText : "Start Windows Remote Management again, which an earlier attempt could not", token => {
+                if (running) { host.RefreshForwarder(token); } else { host.StartWinRm(token); }
+                host.WriteRecord(RefreshRecord, null);
+            });
+        }
+    }
+
+    /// <param name="host">Computer to change.</param>
+    /// <param name="machineName">Name of that computer.</param>
+    /// <param name="collectorHostNames">Collectors to leave. Empty means all.</param>
+    /// <param name="restore">Whether only entries that were made here are undone, and replaced ones come back.</param>
+    /// <param name="cancellationToken">Cancels the inspection.</param>
     internal static EventForwardingPlan PlanDisable(
-        IEventForwardingSourceHost host, string machineName, string? collectorHostName, CancellationToken cancellationToken) {
+        IEventForwardingSourceHost host, string machineName, IReadOnlyList<string> collectorHostNames, bool restore, CancellationToken cancellationToken) {
 
         var plan = new EventForwardingPlan(machineName);
         IReadOnlyDictionary<string, string> policy = host.ReadPolicy();
-        KeyValuePair<string, string>[] leaving = policy.Where(item => CollectorOf(item.Value) != null &&
-            (string.IsNullOrWhiteSpace(collectorHostName) || IsCollector(item.Value, collectorHostName!.Trim()))).ToArray();
-        foreach (KeyValuePair<string, string> item in leaving) {
-            plan.Add($"Stop sending events to {CollectorOf(item.Value)}", _ => host.WritePolicy(item.Key, null));
-        }
         IReadOnlyDictionary<string, string> record = host.ReadRecord();
-        bool last = policy.Count == leaving.Length;
-        if (leaving.Length > 0 && !(last && record.ContainsKey(StartedRecord)) && host.ReadWinRm(cancellationToken).Running) {
-            plan.Add(host.RefreshText, host.RefreshForwarder);
+        bool running = host.ReadWinRm(cancellationToken).Running;
+        KeyValuePair<string, string>[] leaving = collectorHostNames.Count == 0
+            ? policy.Where(static item => CollectorOf(item.Value) != null).ToArray()
+            : collectorHostNames.SelectMany(name => FindCollector(policy, name)).GroupBy(static item => item.Key).Select(static group => group.First()).ToArray();
+        if (restore) { leaving = leaving.Where(item => record.ContainsKey(PolicyRecordPrefix + CollectorOf(item.Value))).ToArray(); }
+        int kept = policy.Count - leaving.Length;
+        foreach (KeyValuePair<string, string> item in leaving) {
+            string collector = CollectorOf(item.Value)!;
+            string? previous = restore && record[PolicyRecordPrefix + collector] is { } text && text.StartsWith(PreviousPrefix, StringComparison.Ordinal)
+                ? text.Substring(PreviousPrefix.Length) : null;
+            if (previous != null) { kept++; }
+            plan.Add(previous == null ? $"Stop sending events to {collector}" : $"Set the entry for {collector} back to what it was", _ => {
+                WritePolicy(host, item.Key, previous, running);
+                host.WriteRecord(PolicyRecordPrefix + collector, null);
+            });
+        }
+        bool last = kept == 0;
+        if (!(last && record.ContainsKey(StartedRecord))) {
+            AddRefresh(plan, host, running, leaving.Length > 0, record.ContainsKey(RefreshRecord));
         }
         if (!last) { return plan; }
 
@@ -131,6 +188,7 @@ public static class EventForwardingSourceManager {
             plan.Add("Stop Windows Remote Management, which was not running before", token => {
                 host.StopWinRm(token);
                 host.WriteRecord(StartedRecord, null);
+                host.WriteRecord(RefreshRecord, null);
             });
         }
         return plan;
@@ -179,8 +237,12 @@ public static class EventForwardingSourceManager {
         return null;
     }
 
-    private static bool IsCollector(string value, string collector) =>
-        CollectorOf(value) is { } host && EventLogTarget.IsSameHost(host, collector);
+    private static KeyValuePair<string, string>[] FindCollector(IReadOnlyDictionary<string, string> policy, string collector) {
+        KeyValuePair<string, string>[] found = policy.Where(item => CollectorOf(item.Value) is { } host && EventLogTarget.IsSameHost(host, collector)).ToArray();
+        string[] full = found.Select(static item => CollectorOf(item.Value)!).Where(static host => host.IndexOf('.') > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        return full.Length < 2 ? found
+            : throw new ArgumentException($"'{collector}' could be {string.Join(" or ", full)}. Use the full name.", nameof(collector));
+    }
 
     private static string Name(string? machineName) =>
         EventLogTarget.IsLocalMachine(machineName) ? Environment.MachineName : machineName!.Trim();

@@ -8,12 +8,14 @@ schema: 2.0.0
 ## SYNOPSIS
 Removes a subscription and everything that was set up for it.
 
-The computers stop sending events to this collector, the subscription is deleted, and with the last subscription this computer stops being a collector. Only changes that EventViewerX made are undone. Events that were already collected stay in the log.
+The computers stop sending events to this collector, the subscription is deleted, and with the last subscription this computer stops being a collector. Only changes that EventViewerX made are undone. Events that were already collected stay in the log, and Windows Remote Management keeps accepting connections on the collector.
+
+When a computer can not be reached, the subscription stays, so that the command can be repeated.
 
 ## SYNTAX
 ### __AllParameterSets
 ```powershell
-Uninstall-EVXCollector [-Name] <string[]> [-WhatIf] [-Confirm] [<CommonParameters>]
+Uninstall-EVXCollector [-Name] <string[]> [-Force] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -36,6 +38,22 @@ Uninstall-EVXCollector -Name DomainControllers
 
 
 ## PARAMETERS
+
+### -Force
+Removes the subscription even when a computer can not be reached. Such a computer keeps its settings.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: __AllParameterSets
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
 
 ### -Name
 Name of the subscription.
