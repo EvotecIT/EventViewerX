@@ -91,6 +91,7 @@ public sealed class TestEventReportAnalysis {
     [Theory]
     [InlineData("Status", "0x6", true)]
     [InlineData("StatusText", "KdcErrCPrincipalUnknown (0x00000006)", true)]
+    [InlineData("Status", "KdcErrCPrincipalUnknown", true)]
     [InlineData("Status", "0x0", false)]
     public void Analyze_KerberosTicketRequests_AreASprayOnlyWhenTheAccountsDoNotExist(string field, string status, bool isSpray) {
         EventReportIssue[] sprays = Analyze(Enumerable.Range(0, 10).Select(index => Row(Security, 4768, index, ("TargetUserName", "user" + index),
