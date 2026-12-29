@@ -100,6 +100,7 @@ public sealed partial class CmdletGetEVXEvent : AsyncPSCmdlet {
         ValueFromPipeline = true,
         ValueFromPipelineByPropertyName = true,
         ParameterSetName = "Channel")]
+    [ArgumentCompleter(typeof(LogNameCompleter))]
     public string[] LogName { get; set; } = Array.Empty<string>();
 
     /// <summary>
@@ -219,6 +220,7 @@ public sealed partial class CmdletGetEVXEvent : AsyncPSCmdlet {
     [Alias("Source", "Provider")]
     [Parameter(Mandatory = false, ParameterSetName = "Path")]
     [Parameter(Mandatory = true, ParameterSetName = "Provider")]
+    [ArgumentCompleter(typeof(ProviderNameCompleter))]
     public string[]? ProviderName { get; set; }
 
     /// <summary>
@@ -653,10 +655,7 @@ public sealed partial class CmdletGetEVXEvent : AsyncPSCmdlet {
             ParameterSetName != "TypedFilter" && ParameterSetName != "Path") {
             return;
         }
-        object? value = Filter;
-        while (value is PSObject wrapper && wrapper.BaseObject != value) {
-            value = wrapper.BaseObject;
-        }
+        object? value = PowerShellEventInput.Unwrap(Filter);
         _typedFilter = value as PowerShellEventPredicateBuilder;
         if (_typedFilter == null) {
             if (ParameterSetName == "TypedFilter") {
@@ -708,10 +707,7 @@ public sealed partial class CmdletGetEVXEvent : AsyncPSCmdlet {
         if (_resolvedDefinition != null) {
             return _resolvedDefinition;
         }
-        object? value = Definition;
-        while (value is PSObject wrapper && wrapper.BaseObject != value) {
-            value = wrapper.BaseObject;
-        }
+        object? value = PowerShellEventInput.Unwrap(Definition);
         _resolvedDefinition = value switch {
             EventDefinition typed => typed,
             string path => EventDefinition.Load(path),

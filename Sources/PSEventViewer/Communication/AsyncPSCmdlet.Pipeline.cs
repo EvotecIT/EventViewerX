@@ -379,6 +379,10 @@ public abstract partial class AsyncPSCmdlet
         {
             RunBlockInAsyncCore(task);
         }
+        catch (Exception exception) when (EventReadError.ForCommand(exception, null) != null)
+        {
+            base.ThrowTerminatingError(EventReadError.ForCommand(exception, null)!);
+        }
         finally
         {
             Volatile.Write(ref _pipelineThreadId, 0);

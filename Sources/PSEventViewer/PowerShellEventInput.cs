@@ -28,8 +28,12 @@ internal static class PowerShellEventInput {
         EventTypeRecord typed when projection == null => EventObservation.Create(typed.SourceEvent, typed),
         _ => Source(value) is EventObject source
             ? EventObservation.Create(source, projection == null ? null : EventTypeCatalog.CreateEventRule(source, projection))
-            : throw new PSArgumentException("InputObject must be an event from Get-EVXEvent or an event observation.")
+            : throw Unsupported(value)
     };
+
+    internal static PSArgumentException Unsupported(object? value) => new(value is EventReportRow
+        ? "Rows of an event store can't be piped here. Use Invoke-EVXDetection -FromStore."
+        : $"InputObject must be an event from Get-EVXEvent, not {value?.GetType().Name ?? "null"}.");
 
     internal static EventTypeProjectionPlan? Projection(EventDetectionPlan? plan) =>
         plan == null || plan.RequiredEventTypes.Count == 0 ? null : EventTypeCatalog.CompileProjectionPlan(plan.RequiredEventTypes);

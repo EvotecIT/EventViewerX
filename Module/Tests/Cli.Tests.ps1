@@ -1387,6 +1387,7 @@ detection:
             )
         } | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $DefinitionPath -Encoding UTF8
 
+        [EventViewerX.Storage.EventStore]::new($StorePath).Initialize()
         $Output = @(& $script:CliPath report `
                 --store $StorePath `
                 --definition $DefinitionPath `

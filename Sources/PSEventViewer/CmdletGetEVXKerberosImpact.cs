@@ -63,7 +63,7 @@ public sealed class CmdletGetEVXKerberosImpact : AsyncPSCmdlet {
             }
             return;
         }
-        string resolved = SessionState.Path.GetUnresolvedProviderPathFromPSPath(FromStore!);
+        string resolved = FileSystemPathAttribute.Resolve(SessionState, FromStore!);
         var query = new EventStoreQuery {
             Types = new[] { EventType.KerberosKdcRc4Audit },
             StartTime = StartTime,

@@ -47,13 +47,13 @@ public sealed partial class CmdletInvokeEVXDetection {
         if (CheckpointIn == null) {
             _replay = new EventDetectionReplaySession(plan, source, retention, options, CancelToken);
         } else {
-            string path = SessionState.Path.GetUnresolvedProviderPathFromPSPath(CheckpointIn);
+            string path = FileSystemPathAttribute.Resolve(SessionState, CheckpointIn);
             using var checkpointFile = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
             if (checkpointFile.Length > 64 * 1024 * 1024) { throw new InvalidDataException("Checkpoint exceeds 64 MiB."); }
             using var checkpointReader = new StreamReader(checkpointFile);
             _replay = EventDetectionReplaySession.Restore(checkpointReader.ReadToEnd(), plan, source, retention, options, cancellationToken: CancelToken);
         }
-        _checkpointOutputPath = CheckpointOut == null ? null : SessionState.Path.GetUnresolvedProviderPathFromPSPath(CheckpointOut);
+        _checkpointOutputPath = CheckpointOut == null ? null : FileSystemPathAttribute.Resolve(SessionState, CheckpointOut);
         if (_checkpointOutputPath != null && File.Exists(_checkpointOutputPath)) { throw new IOException("CheckpointOut must name a new file."); }
         return Task.CompletedTask;
     }

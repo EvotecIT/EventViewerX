@@ -14,6 +14,15 @@ public sealed class EventLogBatchQuery {
         StructuredQueries = structured;
     }
 
+    /// <summary>Creates a query without sources, for when none of them can be read.</summary>
+    internal static EventLogBatchQuery CreateEmpty(EventLogQueryOptions options) =>
+        new(Array.Empty<EventLogChannelQuery>(), Array.Empty<EventLogFileQuery>(), Array.Empty<EventLogStructuredQuery>()) {
+            MaxEvents = options.MaxEvents,
+            MaxConcurrency = options.MaxConcurrency,
+            ContinueOnError = options.ContinueOnError,
+            FailureHandler = options.FailureHandler
+        };
+
     /// <summary>Creates a multi-source channel query.</summary>
     public static EventLogBatchQuery ForChannels(
         IEnumerable<EventLogChannelQuery> channels) {

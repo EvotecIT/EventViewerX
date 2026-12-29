@@ -15,6 +15,17 @@ namespace EventViewerX.Tests {
             Assert.Equal(expectedEnd, result.EndTime);
         }
 
+        [Theory]
+        [InlineData(TimePeriod.TillLastMonday, DayOfWeek.Monday)]
+        [InlineData(TimePeriod.TillLastSunday, DayOfWeek.Sunday)]
+        public void TillLastWeekdayStartsAtMidnight(TimePeriod period, DayOfWeek day) {
+            DateTime start = TimeHelper.GetTimePeriod(period).StartTime!.Value;
+
+            Assert.Equal(TimeSpan.Zero, start.TimeOfDay);
+            Assert.Equal(day, start.DayOfWeek);
+            Assert.InRange((DateTime.Now - start).TotalDays, 0, 7.05);
+        }
+
         [Fact]
         public void LastSevenDaysStartsFromLocal() {
             var now = DateTime.Now;

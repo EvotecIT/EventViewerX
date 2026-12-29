@@ -122,10 +122,7 @@ public sealed class CmdletMeasureEVXEvent : AsyncPSCmdlet {
     /// <inheritdoc />
     protected override Task ProcessRecordAsync() {
         if (ParameterSetName == "Input" && InputObject != null) {
-            object value = InputObject;
-            while (value is PSObject wrapper && wrapper.BaseObject != value) {
-                value = wrapper.BaseObject;
-            }
+            object value = PowerShellEventInput.Unwrap(InputObject)!;
             if (!_hasFirstInput) {
                 _firstInput = value;
                 _hasFirstInput = true;
@@ -220,12 +217,16 @@ public sealed class CmdletMeasureEVXEvent : AsyncPSCmdlet {
         Top = Top,
         TopScope = TopScope,
         RankingMeasure = RankingMeasure,
-        WindowStart = WindowStart,
-        WindowEnd = WindowEnd,
+        WindowStart = Local(WindowStart),
+        WindowEnd = Local(WindowEnd),
         MaximumGroups = MaximumGroups,
         MaximumDistinctValues = MaximumDistinctValues,
         MaximumStateBytes = MaximumStateBytes
     };
+
+    /// <summary>A time without a zone means local time, as in StartTime.</summary>
+    private static DateTime? Local(DateTime? value) =>
+        value is { Kind: DateTimeKind.Unspecified } time ? DateTime.SpecifyKind(time, DateTimeKind.Local) : value;
 
     private static EventAggregationMeasure ParseMeasure(object value) {
         while (value is PSObject wrapper && wrapper.BaseObject != value) {

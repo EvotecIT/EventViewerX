@@ -40,11 +40,19 @@ public sealed class CmdletResetEVXEventCheckpoint : AsyncPSCmdlet {
     /// <inheritdoc />
     protected override Task ProcessRecordAsync() {
         string target = Key == null ? Path : $"{Path} [{Key}]";
+        if (!File.Exists(Path) && !File.Exists(EventCheckpointStore.GetStateFilePath(Path))) {
+            WriteError(new ErrorRecord(new FileNotFoundException($"There is no checkpoint file '{Path}', so nothing was reset.", Path),
+                "EVXEventCheckpointNotFound", ErrorCategory.ObjectNotFound, target));
+            return Task.CompletedTask;
+        }
         if (!ShouldProcess(target, "Reset event checkpoint generation")) {
             return Task.CompletedTask;
         }
 
         try {
+            if (Key != null && !EventCheckpointStore.Load(Path).Checkpoints.Keys.Any(name => name.StartsWith(Key, StringComparison.OrdinalIgnoreCase))) {
+                WriteWarning($"'{Path}' has no checkpoint '{Key}' yet.");
+            }
             EventCheckpointSnapshot snapshot = EventCheckpointStore.Reset(Path, Key);
             if (PassThru) {
                 WriteObject(snapshot);

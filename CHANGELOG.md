@@ -51,6 +51,21 @@
 - Password spraying is detected: one address or workstation that fails to sign in to 10 or more accounts within 10 minutes. The new rule `EVX-AUTH-0011` reports it once an hour for each source, and the HTML report shows one problem with the source, the accounts, their lockouts and any later sign-in from there, instead of a minor problem for every account. See `Docs/Operational-Packs.md` for the cases that look the same.
 - `EVX-AUTH-0002` has the tag `password-guessing` instead of `password-spray`, because it counts failures of one account.
 - Distinct-value detection rules have an optional `Cooldown`, the time in which the same group gives no further finding.
+- **Breaking:** reading an event store that does not exist is an error. Before, a mistyped path created an empty store and the command reported no events. A file that is not an event store is refused and left unchanged.
+- **Breaking:** `Get-EVXLog` and `Get-EVXProvider` report a log or provider that does not exist as an error, so `-ErrorAction Stop` works. Before, it was a warning or nothing. `Get-EVXCollectorSubscription` and `Reset-EVXEventCheckpoint` do the same.
+- **Breaking:** `Get-EVXKerberosImpact` returns the report object, and errors have a category and an ID such as `EVXPermissionDenied`.
+- `Invoke-EVXStoreRetention -EventRetention 90` means 90 days. PowerShell read a plain number as a tiny fraction of a second, which deleted every event. `-WhatIf` and the confirmation show the date before which events are deleted.
+- `Restore-EVXStore` can replace a damaged store. The damaged file is kept beside it.
+- One computer that can't be reached no longer stops `Get-EVXEvent`, `Watch-EVXEvent`, `Export-EVXEvent` or `Show-EVXEvent` for the others. `Show-EVXEvent` warns about every log that is missing from the report.
+- The commands that create, change, clear, test or remove logs and sources take several names and computers, accept them from the pipeline, continue after an error, and say with `-WhatIf` exactly what they would do.
+- Events from `Get-EVXEvent` can be piped to every detection and investigation command, and `-StartTime` and `-EndTime` apply to them too.
+- `Get-EVXStoredEvent` has the filters of `Show-EVXEvent -FromStore`: `-TimePeriod`, `-ProviderName`, `-EventRecordId`, `-SourceComputer`, and a script block or JSON for `-Where`.
+- `Export-EVXEvent` takes the format from the extension of the output file, accepts files from the pipeline and an `[xml]` filter, and refuses `-MaxEvents` for EVTX files, where it had no effect.
+- Every `-Path` for saved logs accepts wildcards, and finds files with brackets in their names.
+- `Get-EVXWatcher` and `Stop-EVXWatcher` find all watchers that one `Start-EVXWatcher -Name` started, and accept wildcards. `EventIds` of a watcher is no longer empty.
+- The Tab key completes the names of logs, providers and watchers.
+- `New-EVXFilter` refuses event IDs above 65535 and a start after the end. `Install-EVXProviderPackage -WhatIf` checks the package and shows its version and signer.
+- `TillLastMonday` and the other `TillLast` periods start at midnight.
 
 ## 5.0.0
 

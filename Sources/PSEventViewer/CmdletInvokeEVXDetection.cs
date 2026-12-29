@@ -119,7 +119,7 @@ public sealed partial class CmdletInvokeEVXDetection : AsyncPSCmdlet {
             return Task.CompletedTask;
         }
         EventObject? source = value is null ? null : PowerShellEventInput.Source(value) ??
-            throw new PSArgumentException("InputObject must be an event from Get-EVXEvent.", nameof(InputObject));
+            throw PowerShellEventInput.Unsupported(value);
         if (source != null && (MaximumObservations == 0 || _events.Count <= MaximumObservations)) {
             _events.Add(source);
         }
@@ -188,7 +188,7 @@ public sealed partial class CmdletInvokeEVXDetection : AsyncPSCmdlet {
         }
         string? storePath = string.IsNullOrWhiteSpace(FromStore)
             ? null
-            : SessionState.Path.GetUnresolvedProviderPathFromPSPath(FromStore!);
+            : FileSystemPathAttribute.Resolve(SessionState, FromStore!);
         EventDetectionCoverage effectiveCoverage = Coverage ?? (storePath == null
             ? EventDetectionCoverage.Unknown()
             : EventDetectionCoverage.Create(

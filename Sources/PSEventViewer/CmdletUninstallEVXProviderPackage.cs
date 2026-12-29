@@ -6,6 +6,10 @@ namespace PSEventViewer;
 /// <para type="synopsis">Unregisters an EventViewerX-managed custom event provider.</para>
 /// <para type="description">Removes the active manifest registration. Package and schema files are retained by default so archived EVTX records remain renderable and the provider can be restored; use RemoveFiles only when that history is no longer required.</para>
 /// </summary>
+/// <example>
+///   <summary>Remove a provider but keep its old events readable</summary>
+///   <code>Uninstall-EVXProviderPackage -ProviderName Contoso-Orders</code>
+/// </example>
 [Cmdlet(
     VerbsLifecycle.Uninstall,
     "EVXProviderPackage",
@@ -23,6 +27,7 @@ public sealed class CmdletUninstallEVXProviderPackage : PSCmdlet {
         Position = 0)]
     [Alias("Name")]
     [ValidateNotNullOrEmpty]
+    [ArgumentCompleter(typeof(ProviderNameCompleter))]
     public string ProviderName { get; set; } = string.Empty;
 
     /// <summary>

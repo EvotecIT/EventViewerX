@@ -324,6 +324,7 @@ Describe 'Show-EVXEvent' {
             )
         } | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $DefinitionPath -Encoding UTF8
 
+        [EventViewerX.Storage.EventStore]::new($StorePath).Initialize()
         $Report = Show-EVXEvent `
             -FromStore $StorePath `
             -Definition $DefinitionPath `

@@ -52,6 +52,7 @@ public sealed class CmdletWriteEVXEvent : PSCmdlet, IDisposable {
     [Parameter(Mandatory = true, Position = 1, ParameterSetName = "Classic")]
     [Alias("Source", "Provider")]
     [ValidateNotNullOrEmpty]
+    [ArgumentCompleter(typeof(ProviderNameCompleter))]
     public string ProviderName { get; set; } = null!;
 
     /// <summary>
@@ -77,6 +78,7 @@ public sealed class CmdletWriteEVXEvent : PSCmdlet, IDisposable {
     /// <summary>Classic event log receiving the entry.</summary>
     [Parameter(Mandatory = true, Position = 0, ParameterSetName = "Classic")]
     [ValidateNotNullOrEmpty]
+    [ArgumentCompleter(typeof(LogNameCompleter))]
     public string LogName { get; set; } = string.Empty;
 
     /// <summary>Remote computer receiving the classic entry. Omit for the local computer.</summary>
@@ -255,7 +257,9 @@ public sealed class CmdletWriteEVXEvent : PSCmdlet, IDisposable {
         string target = string.IsNullOrWhiteSpace(MachineName)
             ? $"{LogName}/{ProviderName}"
             : $"{MachineName}/{LogName}/{ProviderName}";
-        if (!ShouldProcess(target, $"Write classic event {Id}")) {
+        if (!ShouldProcess(target, CreateSource && !ClassicEventLogManager.SourceExists(ProviderName, MachineName)
+                ? $"Register source '{ProviderName}' for log '{LogName}' and write classic event {Id}"
+                : $"Write classic event {Id}")) {
             return;
         }
 

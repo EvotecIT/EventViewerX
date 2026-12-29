@@ -1,6 +1,11 @@
 namespace PSEventViewer;
 
 /// <summary>Compares detection pack content or previews changes against bounded historical observations.</summary>
+/// <example>
+///   <summary>See which findings a changed pack adds or removes</summary>
+///   <code>Get-EVXEvent -Path .\Security.evtx -ReadMode StructuredDataAndMessage | Compare-EVXDetectionPack -Previous $oldPack -Current $newPack -Historical</code>
+///   <para>Runs both packs on the same events.</para>
+/// </example>
 [Cmdlet(VerbsData.Compare, "EVXDetectionPack")]
 [OutputType(typeof(EventDetectionPackComparison))]
 [OutputType(typeof(EventDetectionImpactPreview))]

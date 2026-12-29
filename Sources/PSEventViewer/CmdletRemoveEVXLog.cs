@@ -30,6 +30,7 @@ public sealed class CmdletRemoveEVXLog : AsyncPSCmdlet {
     /// Names of the logs to remove.
     /// </summary>
     [Parameter(Mandatory = true, Position = 0, ValueFromPipeline = true, ValueFromPipelineByPropertyName = true)]
+    [ArgumentCompleter(typeof(LogNameCompleter))]
     public string[] LogName { get; set; } = Array.Empty<string>();
 
     /// <summary>

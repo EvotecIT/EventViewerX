@@ -38,6 +38,7 @@ public sealed class CmdletGetEVXLog : AsyncPSCmdlet {
         Mandatory = true,
         Position = 0,
         ParameterSetName = "Channel")]
+    [ArgumentCompleter(typeof(LogNameCompleter))]
     public string[] LogName { get; set; } = Array.Empty<string>();
 
     /// <summary>
@@ -46,9 +47,10 @@ public sealed class CmdletGetEVXLog : AsyncPSCmdlet {
     [Parameter(
         Mandatory = true,
         Position = 0,
+        ValueFromPipelineByPropertyName = true,
         ParameterSetName = "Path")]
-    [Alias("FilePath")]
-    [FileSystemPath]
+    [Alias("FilePath", "PSPath")]
+    [FileSystemPath(AcceptsPatterns = true)]
     public string[] Path { get; set; } = Array.Empty<string>();
 
     /// <summary>
@@ -90,34 +92,33 @@ public sealed class CmdletGetEVXLog : AsyncPSCmdlet {
     [Parameter(ParameterSetName = "Channel")]
     public SwitchParameter Force { get; set; }
 
+    /// <summary>One missing file must not hide the information about the others.</summary>
+    private IEnumerable<string> ExpandPath(string path) {
+        try {
+            return string.IsNullOrWhiteSpace(path) ? Array.Empty<string>() : PowerShellEventFiles.Expand(SessionState, new[] { path }, nameof(Path));
+        } catch (Exception exception) when (exception is ItemNotFoundException or PSArgumentException) {
+            WriteError(new ErrorRecord(exception, "EVXLogFileNotFound", ErrorCategory.ObjectNotFound, path));
+            return Array.Empty<string>();
+        }
+    }
+
     /// <summary>
     /// Queries the log information.
     /// </summary>
     protected override Task ProcessRecordAsync() {
         if (ParameterSetName == "Path") {
             foreach (string path in Path
-                         .Select(static value => value?.Trim() ?? string.Empty)
-                         .Where(static value => value.Length > 0)
-                         .Distinct(StringComparer.OrdinalIgnoreCase)) {
-                WriteObject(EventLogArchive.GetInformation(path));
+                         .SelectMany(ExpandPath)) {
+                try {
+                    WriteObject(EventLogArchive.GetInformation(path));
+                } catch (Exception exception) when (exception is not OutOfMemoryException) {
+                    WriteError(EventReadError.ForSource(exception, "EVXLogFileUnreadable", path, null));
+                }
             }
             return Task.CompletedTask;
         }
 
-        string?[] machines = MachineName.Length == 0
-            ? new string?[] { null }
-            : MachineName
-                .Select(static value =>
-                    string.IsNullOrWhiteSpace(value)
-                        ? null
-                        : value.Trim())
-                .Distinct(StringComparer.OrdinalIgnoreCase)
-                .ToArray();
-        if (Credential != null &&
-            machines.Any(EventLogTarget.IsLocalMachine)) {
-            throw new PSArgumentException(
-                "Credential can only be used when every MachineName is remote.");
-        }
+        IReadOnlyList<string?> machines = EventLogCommandTargets.Computers(MachineName, Credential);
         foreach (string? machine in machines) {
             foreach (EventLogDetailsResult result in
                      EventLogCatalog.DisplayEventLogResults(
@@ -132,12 +133,20 @@ public sealed class CmdletGetEVXLog : AsyncPSCmdlet {
                 if (AsResult) {
                     WriteObject(result);
                 } else {
+                    if (result.Details == null) {
+                        WriteError(new ErrorRecord(new InvalidOperationException(result.DiagnosticMessage), "EVXLogUnavailable", result.Status switch {
+                            EventLogDetailsStatus.Timeout => ErrorCategory.OperationTimeout,
+                            EventLogDetailsStatus.AccessDenied => ErrorCategory.PermissionDenied,
+                            EventLogDetailsStatus.LogConfigurationUnavailable => ErrorCategory.ObjectNotFound,
+                            EventLogDetailsStatus.HostUnavailable or EventLogDetailsStatus.SessionUnavailable => ErrorCategory.ConnectionError,
+                            _ => ErrorCategory.ReadError
+                        }, EventLogCommandTargets.Describe(result.LogName, machine)));
+                        continue;
+                    }
                     if (result.HasDiagnosticFailure) {
                         WriteWarning(result.DiagnosticMessage);
                     }
-                    if (result.Details != null) {
-                        WriteObject(result.Details);
-                    }
+                    WriteObject(result.Details);
                 }
             }
         }

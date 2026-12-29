@@ -38,6 +38,7 @@ public sealed class CmdletRemoveEVXSource : AsyncPSCmdlet {
     /// Optional log name to scope source checks (avoids probing Security/State). Defaults to Application when specified.
     /// </summary>
     [Parameter]
+    [ArgumentCompleter(typeof(LogNameCompleter))]
     public string? LogName { get; set; }
 
     /// <summary>

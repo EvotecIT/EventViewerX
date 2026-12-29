@@ -1,6 +1,11 @@
 namespace PSEventViewer;
 
 /// <summary>Replays a verified investigation without rewriting its original evidence or generated outputs.</summary>
+/// <example>
+///   <summary>Run a saved investigation again</summary>
+///   <code>Open-EVXInvestigation -Path .\Case-001 | Invoke-EVXInvestigation</code>
+///   <para>Uses the saved events and rules, so the result does not depend on this computer.</para>
+/// </example>
 [Cmdlet(VerbsLifecycle.Invoke, "EVXInvestigation", DefaultParameterSetName = "Events")]
 [OutputType(typeof(EventDetectionExecutionResult), typeof(EventEndpointAnalysis))]
 public sealed class CmdletInvokeEVXInvestigation : AsyncPSCmdlet {
@@ -24,7 +29,7 @@ public sealed class CmdletInvokeEVXInvestigation : AsyncPSCmdlet {
         if (Endpoint) {
             EventEndpointAnalysis analysis = Session.ReplayEndpoint(AllowDifferentEngine, CancelToken);
             if (HtmlPath != null) {
-                string destination = SessionState.Path.GetUnresolvedProviderPathFromPSPath(HtmlPath);
+                string destination = FileSystemPathAttribute.Resolve(SessionState, HtmlPath);
                 if (destination.StartsWith(Session.DirectoryPath.TrimEnd(System.IO.Path.DirectorySeparatorChar) + System.IO.Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) {
                     throw new PSArgumentException("Write presentation exports outside the immutable investigation directory.");
                 }

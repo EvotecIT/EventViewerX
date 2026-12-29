@@ -375,7 +375,7 @@ namespace EventViewerX {
                     };
             return string.Equals(existing.MachineName, machineName, StringComparison.OrdinalIgnoreCase) &&
                    string.Equals(existing.LogName, logName, StringComparison.OrdinalIgnoreCase) &&
-                   existing.EventIds.SequenceEqual(eventIds) &&
+                   existing.ConfiguredEventIds.SequenceEqual(eventIds) &&
                    existing.Types.SequenceEqual(namedEvents) &&
                    actionMatches &&
                    existing.Staging == staging &&

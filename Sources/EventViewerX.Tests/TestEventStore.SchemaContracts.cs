@@ -340,6 +340,7 @@ CREATE TABLE evx_events (future_only TEXT NOT NULL);");
         string csv = Path.Combine(Path.GetTempPath(), $"evx-empty-typed-store-{Guid.NewGuid():N}.csv");
         try {
             var store = new EventStore(path);
+            store.Initialize();
             EventReport report = await store.ReadReportAsync(new EventStoreQuery {
                 Types = new[] { EventType.ADUserLogonFailed }
             });
@@ -374,6 +375,7 @@ CREATE TABLE evx_events (future_only TEXT NOT NULL);");
         };
         try {
             var store = new EventStore(path);
+            store.Initialize();
             EventReport report = await store.ReadReportAsync(new EventStoreQuery {
                 DefinitionNames = new[] { schema.Name },
                 DefinitionSchemas = new[] { schema }

@@ -45,6 +45,7 @@ namespace PSEventViewer;
 public sealed partial class CmdletWatchEVXEvent : AsyncPSCmdlet {
     /// <summary>Logs to watch. Wildcards select several.</summary>
     [Parameter(Mandatory = true, Position = 0, ParameterSetName = "Channel")]
+    [ArgumentCompleter(typeof(LogNameCompleter))]
     public string[] LogName { get; set; } = Array.Empty<string>();
 
     /// <summary>Event identifiers to watch.</summary>
@@ -56,6 +57,7 @@ public sealed partial class CmdletWatchEVXEvent : AsyncPSCmdlet {
     /// <summary>Event providers to watch in every log they write to. Wildcards select several.</summary>
     [Alias("Source", "Provider")]
     [Parameter(Mandatory = true, ParameterSetName = "Provider")]
+    [ArgumentCompleter(typeof(ProviderNameCompleter))]
     public string[]? ProviderName { get; set; }
 
     /// <summary>Event keywords to watch.</summary>
@@ -288,30 +290,11 @@ public sealed partial class CmdletWatchEVXEvent : AsyncPSCmdlet {
         return output;
     }
 
-    private static int? WindowsError(Exception exception) => (exception as System.ComponentModel.Win32Exception)?.NativeErrorCode;
-
     /// <summary>Windows answers with ERROR_EVT_SUBSCRIPTION_TO_DIRECT_CHANNEL or ERROR_NOT_SUPPORTED for analytic and debug logs.</summary>
-    private static bool CannotSubscribe(Exception exception) => WindowsError(exception) is 15009 or 50;
+    private static bool CannotSubscribe(Exception exception) => EventReadError.WindowsCode(exception) is 15009 or 50;
 
-    private static string Reason(EventLogSubscriptionFailure failure) => WindowsError(failure.Exception) switch {
-        5 => "access is denied. Reading it needs administrator rights or membership in Event Log Readers.",
-        15009 or 50 => "Windows can't send its events live, as with every analytic and debug log. Get-EVXEvent can read it.",
-        int code => new System.ComponentModel.Win32Exception(code).Message,
-        _ when failure.Exception is ArgumentException { ParamName: { } name } => failure.Exception.Message
-            .Replace($" (Parameter '{name}')", string.Empty).Replace($"{Environment.NewLine}Parameter name: {name}", string.Empty),
-        _ => failure.Exception.Message
-    };
+    private static string Reason(EventLogSubscriptionFailure failure) => EventReadError.Reason(failure.Exception);
 
-    private static ErrorRecord ToError(EventLogSubscriptionFailure failure) {
-        string source = $"{failure.LogName} on {failure.MachineName ?? Environment.MachineName}";
-        ErrorCategory category = WindowsError(failure.Exception) switch {
-            5 => ErrorCategory.PermissionDenied,
-            15007 => ErrorCategory.ObjectNotFound,
-            15009 or 50 => ErrorCategory.InvalidOperation,
-            _ => failure.Exception is TimeoutException ? ErrorCategory.OperationTimeout : failure.Exception is ArgumentException ? ErrorCategory.InvalidArgument : ErrorCategory.ResourceUnavailable
-        };
-        return new ErrorRecord(failure.Exception, "EVXWatchSourceLost", category, source) {
-            ErrorDetails = new ErrorDetails($"{source} is not watched: {Reason(failure)}")
-        };
-    }
+    private static ErrorRecord ToError(EventLogSubscriptionFailure failure) =>
+        EventReadError.ForSource(failure.Exception, "EVXWatchSourceLost", failure.LogName, failure.MachineName ?? Environment.MachineName, "is not watched");
 }

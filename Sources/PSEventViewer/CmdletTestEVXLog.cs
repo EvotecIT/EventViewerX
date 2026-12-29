@@ -23,6 +23,7 @@ public sealed class CmdletTestEVXLog : AsyncPSCmdlet {
         Position = 0,
         ValueFromPipeline = true,
         ValueFromPipelineByPropertyName = true)]
+    [ArgumentCompleter(typeof(LogNameCompleter))]
     public string[] LogName { get; set; } = Array.Empty<string>();
 
     /// <summary>Target computers. Omit for the local computer.</summary>

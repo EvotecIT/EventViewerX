@@ -110,9 +110,7 @@ public static class EventLogBatchConsolidator {
 
         QueryInput[] inputs = Snapshot(query);
         if (inputs.Length == 0) {
-            throw new ArgumentException(
-                "The batch does not contain any query sources.",
-                nameof(query));
+            return query;
         }
 
         EventLogStructuredQuery[] consolidated = inputs

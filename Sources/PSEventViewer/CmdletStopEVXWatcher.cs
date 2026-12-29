@@ -43,6 +43,7 @@ public sealed class CmdletStopEVXWatcher : PSCmdlet {
     /// <summary>Name of the watchers to stop.</summary>
     [Parameter(Mandatory = true, ParameterSetName = ByNameParameterSet)]
     [ValidateNotNullOrEmpty]
+    [ArgumentCompleter(typeof(WatcherNameCompleter))]
     public string Name { get; set; } = string.Empty;
 
     /// <summary>Stops all running watchers.</summary>
@@ -59,7 +60,7 @@ public sealed class CmdletStopEVXWatcher : PSCmdlet {
             ParameterSetName switch {
                 ByIdParameterSet => GetByIds(),
                 ByNameParameterSet =>
-                    WatcherManager.GetWatchers(Name.Trim()),
+                    PowerShellWatcherSelection.Find(Name),
                 AllParameterSet => WatcherManager.GetWatchers(),
                 _ => throw new PSInvalidOperationException(
                     $"Unsupported parameter set '{ParameterSetName}'.")

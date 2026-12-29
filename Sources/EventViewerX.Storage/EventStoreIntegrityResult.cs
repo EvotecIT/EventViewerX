@@ -38,4 +38,6 @@ public sealed class EventStoreIntegrityResult {
     public long FindingCount { get; }
     /// <summary>Current primary database file size.</summary>
     public long DatabaseBytes { get; }
+    /// <summary>Where a restore put the damaged store that it replaced, or null.</summary>
+    public string? DamagedStorePath { get; internal set; }
 }

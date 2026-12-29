@@ -51,6 +51,7 @@ namespace PSEventViewer {
         [Parameter(Mandatory = true, Position = 0, ParameterSetName = "FilterHashtable")]
         [Parameter(Mandatory = true, Position = 0, ParameterSetName = "Filter")]
         [Parameter(Mandatory = true, Position = 0, ParameterSetName = "FilterXPath")]
+        [ArgumentCompleter(typeof(LogNameCompleter))]
         public string LogName { get; set; } = null!;
 
         /// <summary>
@@ -321,6 +322,7 @@ namespace PSEventViewer {
                 if (!createdPowerShellWatcher) {
                     RemovePowerShellSubscription();
                 } else {
+                    watcher.EventIds = filter?.EventIds?.ToArray() ?? Array.Empty<int>();
                     watcher.AttachHostDelivery(bridge.Delivery);
                     PowerShellWatcherRegistry.Register(watcherOwnerId, watcher.Id);
                     stoppedHandler = (_, _) => {
@@ -366,10 +368,7 @@ namespace PSEventViewer {
             IReadOnlyList<EventType> leaves = Array.Empty<EventType>();
             IReadOnlyList<(string LogName, IReadOnlyList<int> EventIds, IReadOnlyList<string> Providers)> sources;
             if (custom) {
-                object? value = Definition;
-                while (value is PSObject wrapper && wrapper.BaseObject != value) {
-                    value = wrapper.BaseObject;
-                }
+                object? value = PowerShellEventInput.Unwrap(Definition);
                 definition = value switch {
                     EventDefinition typed => typed,
                     string path => EventDefinition.Load(path),

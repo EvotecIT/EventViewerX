@@ -6,7 +6,7 @@ namespace PSEventViewer;
 /// </summary>
 /// <example>
 ///   <summary>Retain 30 days of events and 90 days of findings</summary>
-///   <code>Invoke-EVXStoreRetention -Path C:\Data\events.db -EventRetention 30.00:00:00 -FindingRetention 90.00:00:00 -Vacuum</code>
+///   <code>Invoke-EVXStoreRetention -Path C:\Data\events.db -EventRetention 30 -FindingRetention 90 -Vacuum</code>
 ///   <para>Returns deleted row counts and database sizes before and after maintenance.</para>
 /// </example>
 [Cmdlet(VerbsLifecycle.Invoke, "EVXStoreRetention", SupportsShouldProcess = true)]
@@ -16,12 +16,14 @@ public sealed class CmdletInvokeEVXStoreRetention : AsyncPSCmdlet {
     [Parameter(Mandatory = true, Position = 0)]
     public string Path { get; set; } = string.Empty;
 
-    /// <summary>Maximum source-event age.</summary>
+    /// <summary>Maximum age of events. A number means days. A shorter time can be given as hh:mm:ss.</summary>
     [Parameter]
+    [Days]
     public TimeSpan? EventRetention { get; set; }
 
-    /// <summary>Maximum durable-finding age.</summary>
+    /// <summary>Maximum age of findings. A number means days. A shorter time can be given as hh:mm:ss.</summary>
     [Parameter]
+    [Days]
     public TimeSpan? FindingRetention { get; set; }
 
     /// <summary>Compacts free SQLite pages after rows are removed.</summary>
@@ -30,8 +32,16 @@ public sealed class CmdletInvokeEVXStoreRetention : AsyncPSCmdlet {
 
     /// <inheritdoc />
     protected override async Task ProcessRecordAsync() {
-        string resolved = SessionState.Path.GetUnresolvedProviderPathFromPSPath(Path);
-        if (!ShouldProcess(resolved, "Apply EventStore retention policy")) {
+        string resolved = FileSystemPathAttribute.Resolve(SessionState, Path);
+        if (EventRetention == null && FindingRetention == null) {
+            throw new PSArgumentException("Give EventRetention, FindingRetention or both.");
+        }
+        DateTime now = DateTime.UtcNow;
+        string action = string.Join(" and ", new[] {
+            EventRetention is TimeSpan events ? $"events before {(now - events).ToLocalTime():g}" : null,
+            FindingRetention is TimeSpan findings ? $"findings before {(now - findings).ToLocalTime():g}" : null
+        }.Where(static part => part != null));
+        if (!ShouldProcess(resolved, $"Delete {action}")) {
             return;
         }
         EventStoreRetentionResult result = await new EventStore(resolved)
@@ -41,7 +51,8 @@ public sealed class CmdletInvokeEVXStoreRetention : AsyncPSCmdlet {
                     FindingRetention = FindingRetention,
                     VacuumAfterPrune = Vacuum
                 },
-                cancellationToken: CancelToken).ConfigureAwait(false);
+                now,
+                CancelToken).ConfigureAwait(false);
         WriteObject(result, enumerateCollection: false);
     }
 }

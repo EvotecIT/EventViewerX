@@ -29,6 +29,7 @@ public sealed partial class TestEventStore {
                 }
             };
             var store = new EventStore(path, contracts);
+            store.Initialize();
             EventReport report = await store.ReadReportAsync(new EventStoreQuery {
                 DefinitionNames = new[] { schema.Name }, DefinitionSchemas = new[] { schema }
             });

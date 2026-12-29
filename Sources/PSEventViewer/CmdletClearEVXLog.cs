@@ -18,6 +18,7 @@ namespace PSEventViewer;
 public sealed class CmdletClearEVXLog : AsyncPSCmdlet {
     /// <summary>Channel names to clear.</summary>
     [Parameter(Mandatory = true, Position = 0, ValueFromPipeline = true, ValueFromPipelineByPropertyName = true)]
+    [ArgumentCompleter(typeof(LogNameCompleter))]
     public string[] LogName { get; set; } = Array.Empty<string>();
 
     /// <summary>Target computers. Omit for the local computer. Logs from Get-EVXLog bring their computer with them.</summary>

@@ -36,13 +36,14 @@ namespace PSEventViewer {
         /// Name of the watcher to return.
         /// </summary>
         [Parameter]
+        [ArgumentCompleter(typeof(WatcherNameCompleter))]
         public string? Name { get; set; }
 
         /// <summary>
         /// Outputs watcher information matching the provided parameters.
         /// </summary>
         protected override void ProcessRecord() {
-            var watchers = WatcherManager.GetWatchers(Name);
+            var watchers = string.IsNullOrWhiteSpace(Name) ? WatcherManager.GetWatchers() : PowerShellWatcherSelection.Find(Name!);
             if (watchers == null) {
                 return;
             }

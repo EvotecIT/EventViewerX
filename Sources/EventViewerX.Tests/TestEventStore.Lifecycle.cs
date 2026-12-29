@@ -7,6 +7,52 @@ namespace EventViewerX.Tests;
 
 public sealed partial class TestEventStore {
     [Fact]
+    public async Task ReadingAStoreThatDoesNotExistCreatesNoFile() {
+        string path = CreateStorePath();
+        try {
+            await Assert.ThrowsAsync<FileNotFoundException>(() => new EventStore(path).ReadReportAsync(new EventStoreQuery()));
+            Assert.False(File.Exists(path));
+        } finally { DeleteStore(path); }
+    }
+
+    [Fact]
+    public async Task ReadingAnUnrelatedFileLeavesItUntouched() {
+        string path = CreateStorePath();
+        try {
+            new SQLite().ExecuteNonQuery(path, "CREATE TABLE customers (name TEXT); INSERT INTO customers VALUES ('alice');");
+            byte[] before = File.ReadAllBytes(path);
+            await Assert.ThrowsAsync<InvalidDataException>(() => new EventStore(path).ReadReportAsync(new EventStoreQuery()));
+            Assert.Equal(before, File.ReadAllBytes(path));
+        } finally { DeleteStore(path); }
+    }
+
+    [Fact]
+    public async Task RestoreReplacesADamagedStoreAndKeepsTheDamagedFile() {
+        string path = CreateStorePath();
+        string backup = CreateStorePath();
+        string? damaged = null;
+        try {
+            var store = new EventStore(path);
+            await store.WriteAsync(CreateReport((new DateTime(2026, 8, 28, 10, 0, 0, DateTimeKind.Utc), 1, "alice")));
+            await store.BackupAsync(backup);
+            DeleteStore(path);
+            byte[] rubbish = System.Text.Encoding.ASCII.GetBytes(new string('x', 8192));
+            File.WriteAllBytes(path, rubbish);
+
+            EventStoreIntegrityResult restored = await new EventStore(path).RestoreAsync(backup);
+
+            damaged = restored.DamagedStorePath;
+            Assert.True(restored.IsHealthy);
+            Assert.Equal(rubbish, File.ReadAllBytes(damaged!));
+            Assert.Single((await new EventStore(path).ReadReportAsync(new EventStoreQuery { Oldest = true })).Rows);
+        } finally {
+            DeleteStore(path);
+            DeleteStore(backup);
+            if (damaged != null) { DeleteStore(damaged); }
+        }
+    }
+
+    [Fact]
     public async Task BackupAndRestoreAcceptStoresFromBeforeTheLaterColumns() {
         string path = CreateStorePath();
         string copy = CreateStorePath();

@@ -473,7 +473,7 @@ Set-EVXLog -LogName Microsoft-Windows-PowerShell/Operational `
 New-EVXLog -LogName Contoso-App -ProviderName Contoso-App-Source `
     -MaximumKilobytes 20480 -OverflowAction OverwriteAsNeeded
 New-EVXSource -LogName Application -SourceName Contoso-App
-Clear-EVXLog -LogName Contoso-App -BackupPath C:\EventBackups
+Clear-EVXLog -LogName Contoso-App -BackupPath C:\EventBackups\Contoso-App.evtx
 Remove-EVXSource -LogName Application -SourceName Contoso-App
 Remove-EVXLog -LogName Contoso-App
 

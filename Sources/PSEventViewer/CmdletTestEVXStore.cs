@@ -18,7 +18,7 @@ public sealed class CmdletTestEVXStore : AsyncPSCmdlet {
 
     /// <inheritdoc />
     protected override async Task ProcessRecordAsync() {
-        string resolved = SessionState.Path.GetUnresolvedProviderPathFromPSPath(Path);
+        string resolved = FileSystemPathAttribute.Resolve(SessionState, Path);
         EventStoreIntegrityResult result = await new EventStore(resolved)
             .CheckIntegrityAsync(CancelToken).ConfigureAwait(false);
         WriteObject(result, enumerateCollection: false);

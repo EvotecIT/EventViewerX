@@ -606,9 +606,7 @@ public static class EventLogExporter {
                     CopyStructuredQuery(query, readMode))));
         }
         if (batches.Count == 0) {
-            throw new ArgumentException(
-                "The batch does not contain any query sources.",
-                nameof(source));
+            throw new InvalidOperationException("No computer could be reached, so nothing was exported.");
         }
         EventLogBatchQuery copy = batches.Count == 1
             ? batches[0]

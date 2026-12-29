@@ -10,13 +10,7 @@ public sealed partial class CmdletGetEVXEvent {
             ? 1
             : MaxConcurrency;
         batch.ContinueOnError = ContinueOnError;
-        batch.FailureHandler = failure => WriteError(new ErrorRecord(
-            failure.Exception,
-            "EVXEventQuerySourceFailed",
-            ErrorCategory.ReadError,
-            string.IsNullOrWhiteSpace(failure.MachineName)
-                ? failure.Source
-                : $"{failure.Source} on {failure.MachineName}"));
+        batch.FailureHandler = failure => WriteError(EventReadError.ForSource(failure.Exception, "EVXEventQuerySourceFailed", failure.Source, failure.MachineName));
     }
 
     private EventFilter CreateCommandFilter() {
@@ -65,10 +59,7 @@ public sealed partial class CmdletGetEVXEvent {
     }
 
     private EventFilter? ResolveNativeFilter() {
-        object? value = Filter;
-        while (value is PSObject wrapper && wrapper.BaseObject != value) {
-            value = wrapper.BaseObject;
-        }
+        object? value = PowerShellEventInput.Unwrap(Filter);
         if (value == null) {
             return null;
         }
@@ -150,57 +141,8 @@ public sealed partial class CmdletGetEVXEvent {
         return normalized;
     }
 
-    private IReadOnlyList<string> ExpandFilePaths(
-        IEnumerable<string> values,
-        string parameterName) {
-
-        var paths = new HashSet<string>(FileSystemPathIdentity.Comparer);
-        string[] requestedPaths = FileSystemPathIdentity.NormalizeUnresolvedPaths(values);
-        if (requestedPaths.Length == 0) {
-            throw new PSArgumentException(
-                $"Parameter '{parameterName}' requires at least one non-empty value.");
-        }
-        foreach (string value in requestedPaths) {
-            string pathValue = value.Trim().Trim('"', '\'');
-            // A file whose name has wildcard characters comes before the files that match the name as a pattern.
-            string literal = FileSystemPathAttribute.Resolve(SessionState, pathValue);
-            string wildcardCandidate =
-                FileSystemPathIdentity.GetWildcardCandidate(pathValue);
-            if (!WildcardPattern.ContainsWildcardCharacters(wildcardCandidate) || File.Exists(literal)) {
-                paths.Add(FileSystemPathIdentity.GetFullPath(
-                    literal));
-                continue;
-            }
-            if (FileSystemPathIdentity.IsWindowsExtendedLengthPath(pathValue)) {
-                foreach (string resolved in PowerShellExtendedPathExpander.Expand(
-                             pathValue)) {
-                    paths.Add(resolved);
-                }
-                continue;
-            }
-            ProviderInfo provider;
-            foreach (string resolved in
-                     SessionState.Path.GetResolvedProviderPathFromPSPath(
-                         pathValue,
-                         out provider)) {
-                if (!string.Equals(
-                        provider.Name,
-                        "FileSystem",
-                        StringComparison.OrdinalIgnoreCase)) {
-                    throw new PSArgumentException(
-                        $"Path pattern '{value}' resolved through provider '{provider.Name}', but event log paths must use FileSystem.");
-                }
-                paths.Add(FileSystemPathIdentity.GetFullPath(resolved));
-            }
-        }
-        if (paths.Count == 0) {
-            throw new ItemNotFoundException(
-                $"No event log files matched parameter '{parameterName}'.");
-        }
-        return paths
-            .OrderBy(static path => path, FileSystemPathIdentity.Comparer)
-            .ToArray();
-    }
+    private IReadOnlyList<string> ExpandFilePaths(IEnumerable<string> values, string parameterName) =>
+        PowerShellEventFiles.Expand(SessionState, values, parameterName);
 
     private IReadOnlyList<string> ExpandChannelPatterns(
         IReadOnlyList<string> values,
