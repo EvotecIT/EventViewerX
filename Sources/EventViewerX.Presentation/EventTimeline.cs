@@ -95,6 +95,8 @@ internal sealed class EventTimeline : IWidget {
             int fill = Math.Min(8, eighths - row * 8);
             string glyph = !context.HasColor && weight == 0 ? "x" : !context.HasColor && weight == 1 ? "!"
                 : fill == 8 ? context.Glyphs.Get(Glyph.BlockFull) : context.Glyphs.VerticalFill(fill);
+            // Many terminals have no block for the lowest heights. A period with one event must still differ from one without.
+            for (int higher = fill + 1; row == 0 && glyph.Length == 0 && higher <= 8; higher++) { glyph = context.Glyphs.VerticalFill(higher); }
             if (glyph.Length > 0) { region.HorizontalLine(x, rows - 1 - row, width, glyph, context.Style(Roles[weight])); }
         }
         if (!seen && counts[0] + counts[1] > 0) {

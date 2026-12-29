@@ -275,6 +275,17 @@ public class TestEventConsoleViews {
     }
 
     [Fact]
+    public void ActivityShowsAPeriodWithOneEventNextToABusyOne() {
+        EventReportRow[] rows = Enumerable.Range(0, 60).Select(static index => Security(4624, index == 0 ? 0 : 3600 + index)).ToArray();
+        foreach (EventReportRow row in rows) { row.Type = nameof(EventType.ADUserLogon); }
+        IWidget view = EventConsoleViews.Report(EventReportEngine.CreateStored(rows, new[] { EventReportSectionSchema.FromType(EventType.ADUserLogon) }, "Sign-ins"));
+
+        string text = Terminal.Render(view, TerminalProfile.Fixed(160, 60, ColorDepth.None, GlyphTier.Basic, OutputMode.Plain)).ToPlainText();
+
+        Assert.Matches("(?m)^ *[▄█]+ {20,}[▄█]+ *\\r?$", text);
+    }
+
+    [Fact]
     public void ActivityKeepsEveryEventWhenThePeriodGrows() {
         var activity = new EventActivity();
         var start = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
