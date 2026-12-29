@@ -98,7 +98,7 @@ internal sealed class EvtxFieldFilter {
             }
             string text = _xpath.Substring(_position + 1, end - _position - 1);
             _position = end + 1;
-            if (isAttribute && name == "SystemTime" && comparison != "!=") {
+            if (isAttribute && name == "SystemTime") {
                 // The matcher compares this attribute as a time, but not when the literal contains a quote.
                 return text.IndexOfAny(['\'', '"']) < 0 && TryReadTime(text, out DateTime time)
                     ? new ValueCondition(name, isAttribute, predicate, comparison, null, null, time)
@@ -315,7 +315,7 @@ internal sealed class EvtxFieldFilter {
                 return true;
             }
             if (_text != null) {
-                return value == _text == (_comparison == "=");
+                return WindowsTextComparer.Instance.Equals(value, _text) == (_comparison == "=");
             }
             if (_time.HasValue) {
                 return SavedEventXmlProjector.TryReadUtcTime(value, out DateTime time)

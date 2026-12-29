@@ -79,8 +79,9 @@ internal sealed class CliArguments {
 
     /// <summary>Returns where to begin, from --start or --since.</summary>
     internal DateTime? GetStart() => GetDuration("since") is TimeSpan since
-        ? since <= DateTime.Now - DateTime.MinValue
-            ? DateTime.Now.Subtract(since)
+        ? since < DateTime.UtcNow - DateTime.MinValue
+            // Elapsed time: a local time would lose or gain an hour when the clocks change in between.
+            ? DateTime.UtcNow.Subtract(since).ToLocalTime()
             : throw new CliUsageException($"--since '{Get("since")}' goes back too far.", _command?.FullName)
         : GetTime("start");
 

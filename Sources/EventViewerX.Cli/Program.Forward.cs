@@ -37,7 +37,7 @@ internal static partial class Program {
             StartTime = options.GetStart(),
             EndTime = options.GetTime("end")
         };
-        if (filter.StartTime > filter.EndTime) {
+        if (filter.StartTime?.ToUniversalTime() > filter.EndTime?.ToUniversalTime()) {
             throw new ArgumentException("The start time must not be later than --end.");
         }
         bool includeXml = options.Has("include-xml");

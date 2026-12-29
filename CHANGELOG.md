@@ -107,12 +107,16 @@
 - **Breaking:** exports of `ForwardedEvents` for one original log to XML, JSON Lines and CSV keep the filter, the time range and the scan limit. Before, they contained all events of that log. An EVTX export refuses a filter that Windows can't apply there.
 - `EventLogChannelQuery.ForCollector` reads the events of one original log again. It accepts only `*` as XPath.
 - Watches refuse an end time or a limit that they can't keep, instead of ignoring it.
-- The portable reader returns the events of a full, wrapped log in the order in which they were written. Before, the newest events could come first in the file and were taken for the oldest.
+- The portable reader returns the events of a full, wrapped log in the order in which they were written. Before, the newest events could come first in the file and were taken for the oldest. An invalid user SID no longer ends the read, and records for which `evtx_dump` writes no event are counted as lost.
 - Results of several logs and files are ordered by UTC time, also in the hour that repeats when daylight saving time ends and when saved and live events are combined.
-- Periods such as Yesterday, `PastHour` and `PastMonth` no longer include the first moment of the next period.
+- Periods such as Yesterday, `PastHour` and `PastMonth` no longer include the first moment of the next period. "Last 24 hours", `--since` and similar periods count elapsed hours when the clocks change.
 - Two filters that differ only in the case of a value are no longer combined into one. Values that contain "and" or "or" stay intact.
+- Several filters in one query each return what they select. Before, an exclusion in one could remove events that another one selects, and a filter that only checks whether a field exists could miss events beside others.
+- Filters on `ForwardedEvents` and of the portable reader ignore the case of the letters A to Z, as Windows does. Before, the same filter could return fewer events there.
+- Saved files whose names differ only in case are read separately in case-sensitive folders.
 - An unreachable port of a computer no longer blocks its other ports, and failed remote queries are reported even when the result limit is reached.
-- Checkpoint keys that differ only in spaces around them are one key.
+- Checkpoint keys that differ only in spaces are one key. Files that hold both spellings keep working.
+- A wrong query option is an error, also with `-ContinueOnError`.
 - Built-in rules for SID history and for user, account and computer changes match again. Records have the name of their event type: `ADUserCreateChange`, `ADUserStatus`, `ADComputerCreateChange` and `HyperVCheckpointCreated`.
 - Changes of privileged groups are found by the SID of the group, so they are found in every language. Account, Server, Print and Backup Operators, Key Admins and Enterprise Key Admins count too.
 - Lockouts of one account by several computers count together, and one change of Group Policy links gives one finding instead of two.

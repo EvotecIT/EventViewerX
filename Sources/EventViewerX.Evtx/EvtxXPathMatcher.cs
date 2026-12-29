@@ -65,21 +65,25 @@ internal sealed class EvtxXPathMatcher {
         }
     }
 
+    // The engine compares exactly and Windows ignores the case of A to Z, so values and literals are both in lower case.
+    // Times are compared as times and keep their text.
     private static XElement RemoveNamespaces(XElement element) => new(
         element.Name.LocalName,
         element.Attributes()
             .Where(static attribute => !attribute.IsNamespaceDeclaration)
             .GroupBy(static attribute => attribute.Name.LocalName, StringComparer.Ordinal)
-            .Select(static group => new XAttribute(group.Key, group.First().Value)),
+            .Select(static group => new XAttribute(group.Key, group.Key == "SystemTime"
+                ? group.First().Value
+                : WindowsTextComparer.ToLower(group.First().Value))),
         element.Nodes().Select(static node => node is XElement child
             ? RemoveNamespaces(child)
-            : node));
+            : node is XText text ? new XText(WindowsTextComparer.ToLower(text.Value)) : node));
 
     /// <summary>Holds everything that only the XPath engine needs.</summary>
     private static class XPathEngine {
         // Quoted values come first, so text that looks like a comparison stays text.
         private static readonly Regex LiteralOrTimeComparison = new(
-            "'[^']*'|\"[^\"]*\"|@SystemTime\\s*(?<operator>>=|<=|>|<|=)\\s*(?<quote>['\"])(?<value>[^'\"]+)\\k<quote>",
+            "'[^']*'|\"[^\"]*\"|@SystemTime\\s*(?<operator>!=|>=|<=|>|<|=)\\s*(?<quote>['\"])(?<value>[^'\"]+)\\k<quote>",
             RegexOptions.CultureInvariant);
         private static readonly EventXPathContext Context = new();
 
@@ -87,7 +91,7 @@ internal sealed class EvtxXPathMatcher {
             try {
                 string portableXPath = LiteralOrTimeComparison.Replace(xpath, static match => {
                     if (match.Value[0] != '@') {
-                        return match.Value;
+                        return WindowsTextComparer.ToLower(match.Value);
                     }
                     string comparison = match.Groups["operator"].Value;
                     string quote = match.Groups["quote"].Value;
@@ -166,6 +170,7 @@ internal sealed class EvtxXPathMatcher {
                 ">" => result > 0,
                 "<" => result < 0,
                 "=" => result == 0,
+                "!=" => result != 0,
                 _ => false
             };
         }

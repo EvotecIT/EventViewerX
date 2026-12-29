@@ -185,7 +185,7 @@ public sealed class CmdletNewEVXFilter : PSCmdlet {
             NamedDataFilter,
             NamedDataExcludeFilter,
             ExcludeEventId);
-        if (filter.StartTime > filter.EndTime) {
+        if (filter.StartTime?.ToUniversalTime() > filter.EndTime?.ToUniversalTime()) {
             throw new PSArgumentException("StartTime is later than EndTime.");
         }
         if ((EventId ?? Array.Empty<int>()).Concat(ExcludeEventId ?? Array.Empty<int>()).Where(static id => id is < 0 or > 65535).ToArray() is { Length: > 0 } invalid) {
