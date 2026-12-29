@@ -20,6 +20,7 @@ internal static partial class Program {
     }
 
     private static async Task<int> Main(string[] args) {
+        using var cancellation = new ConsoleCancellation();
         try {
             var options = new CliArguments(args);
             if (options.ShowsHelp) {
@@ -28,17 +29,17 @@ internal static partial class Program {
             ExpandPaths(options);
             ValidateFilePaths(options);
             return options.Command switch {
-                "query" => await QueryAsync(options).ConfigureAwait(false),
-                "report" => await ReportAsync(options).ConfigureAwait(false),
-                "bundle" => VerifyEvidenceBundle(options),
-                "investigation" => EndpointInvestigation(options),
-                "diagnostics" => Diagnostic(options),
-                "measure" => await MeasureAsync(options).ConfigureAwait(false),
-                "detect" => await DetectAsync(options).ConfigureAwait(false),
-                "kerberos-impact" => await KerberosImpactAsync(options).ConfigureAwait(false),
-                "forward" => await ForwardAsync(options).ConfigureAwait(false),
+                "query" => await QueryAsync(options, cancellation.Token).ConfigureAwait(false),
+                "report" => await ReportAsync(options, cancellation.Token).ConfigureAwait(false),
+                "bundle" => VerifyEvidenceBundle(options, cancellation.Token),
+                "investigation" => EndpointInvestigation(options, cancellation.Token),
+                "diagnostics" => Diagnostic(options, cancellation.Token),
+                "measure" => await MeasureAsync(options, cancellation.Token).ConfigureAwait(false),
+                "detect" => await DetectAsync(options, cancellation.Token).ConfigureAwait(false),
+                "kerberos-impact" => await KerberosImpactAsync(options, cancellation.Token).ConfigureAwait(false),
+                "forward" => await ForwardAsync(options, cancellation.Token).ConfigureAwait(false),
                 "watch" => await WatchAsync(options).ConfigureAwait(false),
-                "store" => await StoreAsync(options).ConfigureAwait(false),
+                "store" => await StoreAsync(options, cancellation.Token).ConfigureAwait(false),
                 "collector" => Collector(options),
                 "provider" => Provider(options),
                 "types" => ListTypes(options),

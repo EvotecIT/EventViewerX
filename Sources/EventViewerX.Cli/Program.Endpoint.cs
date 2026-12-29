@@ -6,8 +6,7 @@ using EventViewerX.Reporting;
 namespace EventViewerX.Cli;
 
 internal static partial class Program {
-    private static int Diagnostic(CliArguments options) {
-        using var cancellation = new ConsoleQueryCancellation();
+    private static int Diagnostic(CliArguments options, CancellationToken token) {
         if (options.Subcommand == "code") {
             return WriteJson(EventDiagnosticCode.Resolve(options.Require("value"), options.GetEnum("kind", EventDiagnosticCodeKind.Unknown)));
         }
@@ -25,7 +24,7 @@ internal static partial class Program {
         var result = EventDiagnosticLogReader.Read(inputPath, new EventDiagnosticReadOptions {
             UtcOffset = Offset(options), FinalFile = !options.Has("live"), MaximumRecords = options.GetInt("max-records", 10_000),
             MaximumBatchBytes = options.GetInt("max-batch-bytes", 8 * 1024 * 1024), MaximumRecordBytes = options.GetInt("max-record-bytes", 256 * 1024)
-        }, checkpoint, cancellation.Token);
+        }, checkpoint, token);
         int exit = WriteJson(result);
         // The caller must durably retain stdout before accepting this position. A reader cannot make an external sink atomic.
         if (checkpointPath != null) {
@@ -37,8 +36,7 @@ internal static partial class Program {
     private static TimeSpan? Offset(CliArguments options) => options.Get("utc-offset-minutes") is string minutes
         ? TimeSpan.FromMinutes(int.Parse(minutes, CultureInfo.InvariantCulture)) : null;
 
-    private static int EndpointInvestigation(CliArguments options) {
-        using var cancellation = new ConsoleQueryCancellation();
+    private static int EndpointInvestigation(CliArguments options, CancellationToken token) {
         EventInvestigationSession session;
         if (options.Subcommand == "create") {
             var inputs = new List<EventEndpointInput>();
@@ -51,11 +49,11 @@ internal static partial class Program {
             session = EventInvestigationSession.CreateEndpoint(options.Require("directory"), new EventEndpointCapture {
                 Inputs = inputs.ToArray(), ExpectedJoin = options.Get("expected-join"), MaximumRecords = options.GetInt("max-records", 25_000),
                 MaximumInputBytes = options.GetLong("max-input-bytes", 256L * 1024 * 1024), MaximumRecordBytes = options.GetLong("max-record-bytes", 64L * 1024 * 1024)
-            }, cancellationToken: cancellation.Token);
+            }, cancellationToken: token);
         } else if (options.Subcommand is "replay" or "inspect") {
-            session = EventInvestigationSession.Open(options.Require("directory"), cancellation.Token);
+            session = EventInvestigationSession.Open(options.Require("directory"), token);
         } else { throw new ArgumentException("Use investigation create, inspect, or replay."); }
-        EventEndpointAnalysis analysis = options.Subcommand == "replay" ? session.ReplayEndpoint(options.Has("allow-different-engine"), cancellation.Token) : session.ReadEndpointAnalysis(cancellation.Token);
+        EventEndpointAnalysis analysis = options.Subcommand == "replay" ? session.ReplayEndpoint(options.Has("allow-different-engine"), token) : session.ReadEndpointAnalysis(token);
         if (options.Get("html") is string html) {
             string destination = System.IO.Path.GetFullPath(html);
             if (destination.StartsWith(session.DirectoryPath.TrimEnd(System.IO.Path.DirectorySeparatorChar) + System.IO.Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) {

@@ -18,8 +18,8 @@ internal static partial class Program {
         return 0;
     }
 
-    private static void WriteFindingsView(IReadOnlyList<EventDetectionFinding> findings, EventDetectionCoverage coverage, CliArguments options) {
-        if (options.Has("browse") && findings.Count > 0) { EventBrowser.For(findings).Show(); }
+    private static void WriteFindingsView(IReadOnlyList<EventDetectionFinding> findings, EventDetectionCoverage coverage, CliArguments options, CancellationToken token) {
+        if (options.Has("browse") && findings.Count > 0) { EventBrowser.For(findings).Show(token); }
         // The summary also says what the rules could not read, so it follows the list.
         WriteView(EventConsoleViews.Findings(findings, coverage, BrowseAll));
     }

@@ -37,13 +37,21 @@ internal static partial class CliCommands {
             ],
             Examples = [("Delete everything before 2026", "evx store prune --path events.db --before 2026-01-01T00:00:00Z")]
         },
-        new("store", "reset-checkpoint", "Forget where a collection run stopped.") {
+        new("store", "checkpoints", "List the saved positions of query, watch and forward.") {
+            Usage = ["--path FILE"],
+            Options = [StorePath],
+            Examples = [("See where each run stopped", "evx store checkpoints --path events.db")]
+        },
+        new("store", "reset-checkpoint", "Forget a saved position.") {
             Usage = ["--path FILE --consumer NAME --computer HOST --container LOG"],
-            Notes = ["The events in the store stay. The next run starts at its --since or --start again."],
+            Notes = [
+                "The events in the store stay. The next run starts as if it was the first one.",
+                "'evx store checkpoints' lists the positions. The exit code is 1 when none matches."
+            ],
             Options = [
-                StorePath, Text("consumer", "NAME", "Name given with --checkpoint.") with { IsRequired = true },
-                Text("computer", "HOST", "Collector that was read.") with { IsRequired = true },
-                Text("container", "LOG", "Log that was read.") with { IsRequired = true }
+                StorePath, Text("consumer", "NAME", "Name given with --checkpoint or --checkpoint-consumer. Without that option it is evx-watch or evx-forward.") with { IsRequired = true },
+                Text("computer", "HOST", "Computer or collector that was read.") with { IsRequired = true },
+                Text("container", "LOG", "Log that was read. This removes its position for every filter. Give the whole container from the list to remove one.") with { IsRequired = true }
             ],
             Examples = [("Start a collection again", "evx store reset-checkpoint --path events.db --consumer ADChanges --computer WEC01 --container ForwardedEvents")]
         }

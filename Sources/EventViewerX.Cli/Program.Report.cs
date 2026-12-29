@@ -6,24 +6,18 @@ using EventViewerX.Storage;
 namespace EventViewerX.Cli;
 
 internal static partial class Program {
-    private static async Task<int> ReportAsync(CliArguments options) {
+    private static async Task<int> ReportAsync(CliArguments options, CancellationToken token) {
         ValidateQuerySource(options);
         ValidateOccurrenceOptions(options);
         ValidateQuerySummary(options);
         ValidateReportOutputs(options);
         string? mailProfileId = options.Get("mail-profile");
-        if (mailProfileId == null &&
-            (options.Has("mail-profile-store") || options.Has("mail-to") || options.Has("mail-dry-run"))) {
-            throw new ArgumentException("--mail-profile is required for mail delivery options.");
-        }
         EventNotificationMailDelivery? mailDelivery = mailProfileId == null
             ? null
             : EventNotificationMailDelivery.Create(options.Get("mail-profile-store"));
         if (mailDelivery != null) {
-            await mailDelivery.ValidateAsync(mailProfileId!, options.GetMany("mail-to")).ConfigureAwait(false);
+            await mailDelivery.ValidateAsync(mailProfileId!, options.GetMany("mail-to"), token).ConfigureAwait(false);
         }
-        using var cancellation = new ConsoleQueryCancellation();
-        CancellationToken token = cancellation.Token;
         (EventReportPrivacyOptions? privacy, byte[]? key) = LoadReportPrivacy(options);
         try {
             EventReport report;

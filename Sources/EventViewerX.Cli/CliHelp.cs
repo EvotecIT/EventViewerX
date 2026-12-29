@@ -33,7 +33,7 @@ internal static class CliHelp {
         foreach ((string code, string meaning) in new[] {
                      ("0", "Done."),
                      ("1", "Failed, or the command line has a mistake."),
-                     ("2", "Finished, but something is missing: a log could not be read, a limit was reached or a check failed."),
+                     ("2", "Finished, but something is missing or a check failed. query, report and measure use it only with --require-complete."),
                      ("130", "Canceled with Ctrl+C.")
                  }) {
             topic.CommandLine.Values.Add(new HelpValue(code, meaning));

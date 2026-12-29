@@ -7,9 +7,7 @@ using EventViewerX.Storage;
 namespace EventViewerX.Cli;
 
 internal static partial class Program {
-    private static readonly string[] FollowOnlyOptions = { "interval" };
-
-    private static async Task<int> ForwardAsync(CliArguments options) {
+    private static async Task<int> ForwardAsync(CliArguments options, CancellationToken token) {
         EventForwardTarget target = ForwardTargetOptions.Create(options) ??
             throw new CliUsageException("evx forward needs --to splunk, sentinel or syslog.", "forward");
         string[] logs = options.GetMany("log");
@@ -26,12 +24,6 @@ internal static partial class Program {
         }
         if (follow && (options.Has("end") || options.Has("max"))) {
             throw new ArgumentException("--follow cannot be combined with --end or --max.");
-        }
-        if (!follow && FollowOnlyOptions.FirstOrDefault(options.Has) is string misplaced) {
-            throw new ArgumentException($"--{misplaced} requires --follow.");
-        }
-        if (!options.Has("checkpoint-store") && options.Has("checkpoint-consumer")) {
-            throw new ArgumentException("--checkpoint-consumer requires --checkpoint-store.");
         }
         long maximum = options.GetLong("max");
         TimeSpan interval = options.GetDuration("interval") ?? TimeSpan.FromSeconds(5);
@@ -51,8 +43,6 @@ internal static partial class Program {
         bool includeXml = options.Has("include-xml");
         EventReadMode readMode = includeXml ? EventReadMode.Full : EventReadMode.StructuredDataAndMessage;
         var forwarderOptions = new EventForwarderOptions { IncludeXml = includeXml };
-        using var cancellation = new ConsoleQueryCancellation();
-        CancellationToken token = cancellation.Token;
         var totals = new ForwardTotals(target.Description);
         bool complete = true;
         var forwarder = new EventForwarder(target, forwarderOptions);
@@ -151,21 +141,21 @@ internal static partial class Program {
 
     /// <summary>Sends the findings and returns whether all of them were small enough for the target.</summary>
     private static async Task<bool> ForwardFindingsAsync(
-        EventForwardTarget target, IReadOnlyList<EventDetectionFinding> findings) {
+        EventForwardTarget target, IReadOnlyList<EventDetectionFinding> findings, CancellationToken token) {
 
         using var forwarder = new EventForwarder(target);
         var totals = new ForwardTotals(target.Description);
         try {
             foreach (EventDetectionFinding finding in findings) {
                 long rejected = forwarder.Rejected;
-                await forwarder.SendAsync(finding).ConfigureAwait(false);
+                await forwarder.SendAsync(finding, token).ConfigureAwait(false);
                 if (forwarder.Rejected > rejected) {
                     await Console.Error.WriteLineAsync(
                         $"The finding of rule '{finding.RuleId}' at {finding.StartTimeUtc:O} with evidence {finding.EvidenceIdentities.FirstOrDefault()} is too large for the target and was not sent.")
                         .ConfigureAwait(false);
                 }
             }
-            await forwarder.FlushAsync().ConfigureAwait(false);
+            await forwarder.FlushAsync(token).ConfigureAwait(false);
         } finally {
             totals.Add(forwarder.GetStatistics());
             Console.Error.WriteLine(totals);
