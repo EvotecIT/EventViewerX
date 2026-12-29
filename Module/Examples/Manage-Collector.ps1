@@ -1,5 +1,12 @@
 Import-Module PSEventViewer -Force
 
+# The short way: one command sets up the collector and the computers, and waits until they report.
+Install-EVXCollector -Name 'DomainControllers' -Type ActiveDirectoryAuthentication -SourceComputer DC01, DC02 -WhatIf
+Test-EVXCollector
+Uninstall-EVXCollector -Name 'DomainControllers' -WhatIf
+
+# The rest of this example builds and applies the definition step by step.
+
 # Inventory can target remote collectors. Readiness, runtime, and updates are
 # local-only because the Windows Event Collector APIs have no remote session.
 Get-EVXCollectorSubscription -Readiness

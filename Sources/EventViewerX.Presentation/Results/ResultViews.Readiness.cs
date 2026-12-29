@@ -33,6 +33,22 @@ internal static partial class ResultViews {
             .Computer(x => x.MachineName)
             .Section("Checks", CollectorChecks)
             .Because(static x => x.Issues, "Issues"));
+        Add(static () => new ResultView<EventForwardingCheckResult>("Computer")
+            .Text("Name", x => x.Computer, wide: true)
+            .Verdict("State", static x => x.State switch {
+                EventForwardingState.Working => ResultState.Good("Working"),
+                EventForwardingState.Problem => ResultState.Bad("Problem"),
+                EventForwardingState.Waiting => ResultState.Warning("Waiting"),
+                _ => ResultState.Warning("Unknown")
+            })
+            .Text("Last contact", static x => x.LastContact?.LocalDateTime)
+            .Text("Problem", x => x.Problem, wide: true)
+            .Text("Fix", x => x.Fix, wide: true)
+            .Text("Subscription", x => x.Subscription));
+        Add(static () => new ResultView<EventForwardingChange>("Target")
+            .Text("Target", x => x.Target, wide: true)
+            .Verdict("Result", static x => x.Changed ? ResultState.Good("Changed") : ResultState.Quiet("No change needed"))
+            .Text("Changes", static x => string.Join("; ", x.Changes), wide: true));
         Add(static () => new ResultView<CollectorCheck>("Check")
             .State("Status", static x => x.State)
             .Text("Check", static x => x.Name)

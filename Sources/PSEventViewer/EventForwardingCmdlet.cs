@@ -1,20 +1,5 @@
 namespace PSEventViewer;
 
-/// <summary>A change that a forwarding command made on one computer.</summary>
-public sealed class EventForwardingChange {
-    internal EventForwardingChange(EventForwardingPlan plan) {
-        Target = plan.Target;
-        Changes = plan.Changes.ToArray();
-    }
-
-    /// <summary>The computer or subscription.</summary>
-    public string Target { get; }
-    /// <summary>Whether something had to change.</summary>
-    public bool Changed => Changes.Length > 0;
-    /// <summary>What was changed.</summary>
-    public string[] Changes { get; }
-}
-
 /// <summary>Shows and applies forwarding changes the same way in every command.</summary>
 public abstract class EventForwardingCmdlet : PSCmdlet, IDisposable {
     private readonly CancellationTokenSource _stopping = new();
@@ -53,7 +38,7 @@ public abstract class EventForwardingCmdlet : PSCmdlet, IDisposable {
         .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
 
     /// <summary>Sets up the computers of a subscription.</summary>
-    internal void EnableSources(IEnumerable<string> computers, string collector, string[] logs, bool write) {
+    internal void EnableSources(IEnumerable<string> computers, string collector, IReadOnlyList<string> logs, bool write) {
         string policy = CollectorSourcePolicy.BuildSubscriptionManagerValue(collector);
         foreach (string computer in computers) {
             TryRun(computer, () => EventForwardingSourceManager.PlanEnable(computer, policy, logs, StopToken), write);
@@ -62,11 +47,9 @@ public abstract class EventForwardingCmdlet : PSCmdlet, IDisposable {
 
     /// <summary>Stops computers from sending to this collector, unless another subscription still needs them.</summary>
     internal void DisableSources(IEnumerable<string> computers, string subscription, bool write) {
-        CollectorSubscriptionSourceAccount[] others = CollectorSubscriptionManager.GetCollectorSubscriptionSnapshots()
-            .Where(item => !string.Equals(item.SubscriptionName, subscription, StringComparison.OrdinalIgnoreCase))
-            .SelectMany(item => CollectorSubscriptionManager.GetSources(item.SubscriptionName, StopToken)).ToArray();
+        IReadOnlyList<string> needed = EventForwardingSetup.FindStillNeeded(subscription, computers, StopToken);
         foreach (string computer in computers) {
-            if (others.Any(item => item.IsGroup || EventLogTarget.IsSameHost(item.Name, computer))) {
+            if (needed.Contains(computer)) {
                 WriteWarning($"{computer} still sends events for another subscription, so its settings stay.");
                 continue;
             }

@@ -766,6 +766,49 @@ normally requires elevation. See [`Manage-Logs.ps1`](../Module/Examples/Manage-L
 
 ### Windows Event Collector
 
+Collect events of other computers with one command. Run it as administrator on the collector:
+
+```powershell
+# See what would change, then do it.
+Install-EVXCollector -Name DomainControllers -Type ActiveDirectoryAuthentication -SourceComputer DC01,DC02 -WhatIf
+Install-EVXCollector -Name DomainControllers -Type ActiveDirectoryAuthentication -SourceComputer DC01,DC02
+
+# Which computers report, and what is wrong with the others?
+Test-EVXCollector
+
+# Add and remove computers, or stop for a while.
+Add-EVXCollectorSource -Name DomainControllers -SourceComputer DC03
+Remove-EVXCollectorSource -Name DomainControllers -SourceComputer DC01
+Disable-EVXCollectorSubscription -Name DomainControllers
+Enable-EVXCollectorSubscription -Name DomainControllers
+
+# Watch or read what arrives.
+Watch-EVXEvent -Type ADUserLogonFailed -Collector localhost
+
+# Undo everything that was set up.
+Uninstall-EVXCollector -Name DomainControllers
+```
+
+`Install-EVXCollector` starts the collector service, turns on the Forwarded Events
+log, lets the collector service use the address on which events arrive, creates the
+subscription and sets up the computers. Then it waits until they report. Nothing is
+installed on the computers. Your account needs administrator rights there, and their
+Remote Registry service must be reachable. Windows Remote Management restarts on
+them, which closes open remote sessions.
+
+`Enable-EVXForwarding` and `Disable-EVXForwarding` change only the computers that
+send events. Run them on such a computer when it can't be reached from the collector.
+For many computers, allow a group with `-SourceGroup` and set the computers up with
+the group policy setting that the command shows. A group policy that sets the list
+of collectors replaces what these commands wrote.
+
+Each computer and the collector keep a note of what was changed under
+`HKLM\SOFTWARE\Evotec\EventViewerX\Forwarding`. Removing the last subscription
+undoes only that. Collected events stay in the log, and connections to Windows
+Remote Management stay allowed.
+
+For full control, build and apply the definition yourself:
+
 ```powershell
 # One-time collector setup and a read-only readiness check use the existing
 # Set/Get cmdlets rather than adding WEC-specific command sprawl.
@@ -941,7 +984,7 @@ limits. See [Custom providers](Custom-Providers.md) and
 | Provider/channel catalog | `Get-EVXProvider`, `Get-EVXLog`, `Test-EVXLog` |
 | Channel/archive administration | `Set-EVXLog`, `Clear-EVXLog`, `Update-EVXLogArchive` |
 | Classic log/source lifecycle | `New-EVXLog`, `Remove-EVXLog`, `New-EVXSource`, `Remove-EVXSource` |
-| Collector subscriptions | `New-EVXCollectorSubscription`, `Get-EVXCollectorSubscription`, `Set-EVXCollectorSubscription` |
+| Collector subscriptions | `Install-EVXCollector`, `Test-EVXCollector`, `Uninstall-EVXCollector`, `Add-EVXCollectorSource`, `Remove-EVXCollectorSource`, `Enable-EVXForwarding`, `Disable-EVXForwarding`, `New-`, `Get-`, `Set-`, `Enable-`, `Disable-` and `Remove-EVXCollectorSubscription` |
 | PowerShell recovery | `Get-EVXPowerShellScript` |
 | Event writes | `Write-EVXEvent` |
 | Provider definitions/packages | `Test-EVXProviderDefinition`, `New-EVXProviderPackage`, `Get-EVXProvider`, `Install-EVXProviderPackage`, `Uninstall-EVXProviderPackage` |

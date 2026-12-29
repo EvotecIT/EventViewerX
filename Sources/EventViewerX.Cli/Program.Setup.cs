@@ -17,6 +17,7 @@ internal static partial class Program {
         if (options.Subcommand == "initialize") {
             return WriteJson(CollectorSubscriptionManager.InitializeCollector(!options.Has("skip-winrm")));
         }
+        if (options.Subcommand != "create") { return CollectorSetup(options); }
         EventType[] types = ParseTypes(options.GetMany("type"));
         string[] computers = options.GetMany("source");
         bool sourceInitiated = options.Has("source-initiated");

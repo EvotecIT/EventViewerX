@@ -1,5 +1,3 @@
-using System.Xml.Linq;
-
 namespace PSEventViewer;
 
 /// <summary>
@@ -36,8 +34,7 @@ public sealed class CmdletAddEVXCollectorSource : EventForwardingCmdlet {
     protected override void ProcessRecord() {
         string[] computers = EventLogCommandTargets.Names(SourceComputer, nameof(SourceComputer));
         if (!TryRun(Name, () => CollectorSubscriptionManager.PlanSourceChange(Name, add: computers, cancellationToken: StopToken)) || SubscriptionOnly) { return; }
-        XDocument definition = CollectorSubscriptionManager.ReadXml(Name, CollectorSubscriptionManager.RunCollectorUtility, StopToken);
-        EnableSources(computers, string.IsNullOrWhiteSpace(CollectorHostName) ? EventLogTarget.LocalMachineName : CollectorHostName!.Trim(), EventForwardingCheck.LogsOf(definition), write: true);
+        EnableSources(computers, EventForwardingSetup.CollectorName(CollectorHostName), EventForwardingSetup.GetLogs(Name, StopToken), write: true);
     }
 }
 

@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Xml.Linq;
 
 namespace PSEventViewer;
@@ -82,28 +81,23 @@ public sealed class CmdletInstallEVXCollector : EventForwardingCmdlet {
         string[] groups = Trim(SourceGroup);
         if (computers.Length + groups.Length == 0) { throw new PSArgumentException("Name the computers that send events with -SourceComputer, or a group with -SourceGroup."); }
 
-        string collector = string.IsNullOrWhiteSpace(CollectorHostName) ? EventLogTarget.LocalMachineName : CollectorHostName!.Trim();
-        var definition = new CollectorSubscriptionDefinition {
-            SubscriptionId = name,
-            Description = Description,
-            SubscriptionType = CollectorSubscriptionType.SourceInitiated,
-            DeliveryMode = CollectorSubscriptionDeliveryMode.Push,
-            CollectorHostName = collector,
-            ReadExistingEvents = ReadExistingEvents.IsPresent,
-            AllowedSourceDomainComputersSddl = CollectorSourcePolicy.BuildAllowedSourceSddl(
-                computers.Select(static computer => CollectorSubscriptionManager.ResolveSourceSid(computer))
-                    .Concat(groups.Select(static group => CollectorSubscriptionManager.ResolveSourceSid(group, group: true)))),
-            QueryXml = ParameterSetName == "Type"
+        CollectorSubscriptionDefinition definition = EventForwardingSetup.CreateDefinition(
+            name,
+            ParameterSetName == "Type"
                 ? EventDefinitionCompiler.BuildQueryXml(Type)
-                : EventFilterCompiler.BuildChannelUnionQueryXml(EventLogCommandTargets.Names(LogName, nameof(LogName)), EventFilterPartitioner.Partition(new EventFilter { EventIds = EventId }))
-        };
+                : EventFilterCompiler.BuildChannelUnionQueryXml(EventLogCommandTargets.Names(LogName, nameof(LogName)), EventFilterPartitioner.Partition(new EventFilter { EventIds = EventId })),
+            computers,
+            groups,
+            CollectorHostName);
+        definition.Description = Description;
+        definition.ReadExistingEvents = ReadExistingEvents.IsPresent;
         definition.Validate();
 
         if (!TryRun(Environment.MachineName, () => CollectorSubscriptionManager.PlanCollectorSetup(StopToken), write: false) && !IsWhatIf) { return; }
         if (!TryRun(name, () => CollectorSubscriptionManager.PlanInstall(definition, Force.IsPresent, StopToken), write: false) && !IsWhatIf) { return; }
-        EnableSources(computers, collector, EventForwardingCheck.LogsOf(XDocument.Parse(definition.ToXml())), write: false);
+        EnableSources(computers, definition.CollectorHostName!, EventForwardingCheck.LogsOf(XDocument.Parse(definition.ToXml())), write: false);
         if (groups.Length > 0) {
-            WriteWarning($"Set up the computers of {string.Join(", ", groups)} with a group policy: Computer Configuration > Administrative Templates > Windows Components > Event Forwarding > Configure target Subscription Manager = {definition.SourceSubscriptionManagerValue}");
+            WriteWarning(EventForwardingSetup.DescribeGroupPolicy(definition, groups));
         }
         if (!IsWhatIf) { WriteObject(WaitForSources(name), enumerateCollection: true); }
     }
@@ -113,20 +107,13 @@ public sealed class CmdletInstallEVXCollector : EventForwardingCmdlet {
 
     private IReadOnlyList<EventForwardingCheckResult> WaitForSources(string name) {
         var progress = new ProgressRecord(1, $"Event collector {name}", "Waiting for the computers to report");
-        var elapsed = Stopwatch.StartNew();
-        while (true) {
-            IReadOnlyList<EventForwardingCheckResult> results = EventForwardingCheck.Run(name, StopToken);
-            int waiting = results.Count(static result => result.State != EventForwardingState.Working);
-            if (waiting == 0 || elapsed.Elapsed.TotalSeconds >= TimeoutSeconds) {
-                progress.RecordType = ProgressRecordType.Completed;
-                WriteProgress(progress);
-                return results;
-            }
-            progress.StatusDescription = $"{results.Count - waiting} of {results.Count} report";
-            progress.PercentComplete = (int)Math.Min(100, elapsed.Elapsed.TotalSeconds * 100 / TimeoutSeconds);
+        IReadOnlyList<EventForwardingCheckResult> found = EventForwardingSetup.WaitForSources(name, TimeSpan.FromSeconds(TimeoutSeconds), (results, elapsed) => {
+            progress.StatusDescription = $"{results.Count(static result => result.State == EventForwardingState.Working)} of {results.Count} report";
+            progress.PercentComplete = (int)Math.Min(100, elapsed.TotalSeconds * 100 / TimeoutSeconds);
             WriteProgress(progress);
-            StopToken.WaitHandle.WaitOne(3000);
-            StopToken.ThrowIfCancellationRequested();
-        }
+        }, StopToken);
+        progress.RecordType = ProgressRecordType.Completed;
+        WriteProgress(progress);
+        return found;
     }
 }
