@@ -204,9 +204,13 @@ public static partial class EventLogEngine {
                     new[] { query });
             splitBatch.MaxEvents = query.MaxEvents;
             splitBatch.MaxConcurrency = query.MaxConcurrency;
+            EventLogBatchQuery split = EventLogBatchConsolidator.Consolidate(splitBatch);
+            if (split.StructuredQueries.Count < 2) {
+                // Every part comes back here, so a query that stays whole would be split forever.
+                throw new InvalidOperationException("The structured query could not be split into its separate sources.");
+            }
             return EventLogBatchEngine.Read(
-                EventLogBatchConsolidator.Consolidate(
-                    splitBatch),
+                split,
                 cancellationToken);
         }
         EventLogQuerySourceKind sourceKind = sourceKinds[0];

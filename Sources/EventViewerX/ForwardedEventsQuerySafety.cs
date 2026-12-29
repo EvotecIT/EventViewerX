@@ -103,7 +103,7 @@ internal static class ForwardedEventsQuerySafety {
 
         if (startTime.HasValue &&
             endTime.HasValue &&
-            startTime.Value > endTime.Value) {
+            startTime.Value.ToUniversalTime() > endTime.Value.ToUniversalTime()) {
             throw new ArgumentException(
                 "StartTime must be less than or equal to EndTime.",
                 nameof(startTime));

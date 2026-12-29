@@ -194,24 +194,36 @@ internal sealed class EvtxContainer {
 
     /// <summary>Returns zero for a region without a chunk or a chunk without a usable number.</summary>
     private static long ReadFirstRecordNumber(Stream stream, long chunkIndex, byte[] header) {
+        long declared;
+        long number;
+        uint size;
         try {
             stream.Position = GetChunkOffset(chunkIndex);
             if (ReadAvailable(stream, header, 0, header.Length) < header.Length ||
                 BitConverter.ToInt64(header, 0) != ChunkSignature) {
                 return 0;
             }
+            declared = Math.Max(0, BitConverter.ToInt64(header, 0x18));
+            // The record itself counts. The number in the chunk header can be damaged on its own.
+            size = BitConverter.ToUInt32(header, ChunkHeaderSize + 4);
+            number = BitConverter.ToInt64(header, ChunkHeaderSize + 8);
+            if (number == declared || number <= 0 ||
+                BitConverter.ToInt32(header, ChunkHeaderSize) != RecordSignature ||
+                size < MinimumRecordSize || size > ChunkSize - ChunkHeaderSize || (size & 7) != 0) {
+                return declared;
+            }
         } catch (IOException) {
             // Reported when the chunk itself is read, after the events before it.
             return 0;
         }
-        // The record itself counts. The number in the chunk header can be damaged on its own.
-        uint size = BitConverter.ToUInt32(header, ChunkHeaderSize + 4);
-        bool isRecord = BitConverter.ToInt32(header, ChunkHeaderSize) == RecordSignature &&
-                        size >= MinimumRecordSize && size <= ChunkSize - ChunkHeaderSize && (size & 7) == 0;
-        long number = isRecord
-            ? BitConverter.ToInt64(header, ChunkHeaderSize + 8)
-            : BitConverter.ToInt64(header, 0x18);
-        return Math.Max(0, number);
+        try {
+            // Both numbers are plausible but differ. Only a whole record, which ends with its size, is read later.
+            stream.Position = GetChunkOffset(chunkIndex) + ChunkHeaderSize + size - RecordTrailerSize;
+            return ReadAvailable(stream, header, 0, RecordTrailerSize) == RecordTrailerSize &&
+                   BitConverter.ToUInt32(header, 0) == size ? number : declared;
+        } catch (IOException) {
+            return declared;
+        }
     }
 
     private static bool IsZero(byte[] buffer, int start, int end) {

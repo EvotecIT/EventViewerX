@@ -62,6 +62,16 @@ public sealed class TestManagedEvtxNewestFirst {
             int[] damaged = RecordIds(oldest: true).ToArray();
             Assert.Equal(damaged.Order(), damaged);
             Assert.InRange(damaged.Length, 27, 29);
+
+            // The size is plausible, but the record does not end with it.
+            bytes = Create("wrapped");
+            int record = FirstChunk + 5 * ChunkSize + 512;
+            BitConverter.GetBytes(BitConverter.ToInt32(bytes, record + 4) + 8).CopyTo(bytes, record + 4);
+            BitConverter.GetBytes(long.MaxValue).CopyTo(bytes, record + 8);
+            File.WriteAllBytes(path, bytes);
+            damaged = RecordIds(oldest: true).ToArray();
+            Assert.Equal(damaged.Order(), damaged);
+            Assert.Equal(29, damaged.Length);
         } finally {
             File.Delete(path);
         }

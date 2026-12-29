@@ -218,6 +218,24 @@ public sealed class TestEventFilterCompiler {
             EventFilterCompiler.BuildXPath(filter));
     }
 
+    [Theory]
+    [InlineData(1, true)]
+    [InlineData(-1, false)]
+    public void TimeRangesCompareMomentsAndNotClockFaces(int minutes, bool valid) {
+        // At least one of the two pairs has a later clock face at the earlier moment, unless this computer uses UTC.
+        var utc = new DateTime(2026, 7, 1, 12, 0, 0, DateTimeKind.Utc);
+        foreach ((DateTime start, DateTime end) in new[] {
+                     (utc.ToLocalTime(), utc.AddMinutes(minutes)),
+                     (utc, utc.AddMinutes(minutes).ToLocalTime())
+                 }) {
+            Exception?[] errors = {
+                Record.Exception(() => EventFilterCompiler.BuildXPath(new EventFilter { StartTime = start, EndTime = end })),
+                Record.Exception(() => ForwardedEventsQuerySafety.ValidateTimeWindow(start, end))
+            };
+            Assert.All(errors, error => Assert.Equal(valid, error == null));
+        }
+    }
+
     [Fact]
     public void ExpressionCountMatchesProviderAndNamedDataCost() {
         var filter = new EventFilter {
@@ -305,159 +323,78 @@ public sealed class TestEventFilterCompiler {
     }
 
     [Fact]
-    public void ChannelUnionScopesNamedDataExclusionsToTheirSelect() {
-        string xml =
-            EventFilterCompiler
-                .BuildChannelUnionQueryXml(
-                    new[] { "Application" },
-                    new[] {
-                        new EventFilter {
-                            EventIds =
-                                new[] { 1 },
-                            ExcludedNamedData =
-                                new Dictionary<
-                                    string,
-                                    IReadOnlyList<string>> {
-                                    ["State"] =
-                                        new[] { "Ignored" }
-                                }
-                        },
-                        new EventFilter {
-                            EventIds =
-                                new[] { 2 }
-                        }
-                    });
-        XElement query = XDocument.Parse(xml)
-            .Root!
-            .Element("Query")!;
-        XElement suppression =
-            Assert.Single(
-                query.Elements("Suppress"));
+    public void UnionGivesEveryKindOfExclusionItsOwnQuery() {
+        EventFilter Filter(int id, params string[] ignored) => new() {
+            EventIds = new[] { id },
+            // A field can repeat, so an event with this state can also have an ignored one.
+            NamedData = Named("State", "Ready"),
+            ExcludedNamedData = ignored.Length == 0 ? null : Named("State", ignored)
+        };
 
-        Assert.Contains(
-            "EventID=1",
-            suppression.Value,
-            StringComparison.Ordinal);
-        Assert.DoesNotContain(
-            "EventID=2",
-            suppression.Value,
-            StringComparison.Ordinal);
-        Assert.Contains(
-            "State",
-            suppression.Value,
-            StringComparison.Ordinal);
-        Assert.Contains(
-            "Ignored",
-            suppression.Value,
-            StringComparison.Ordinal);
+        XElement[] queries = XDocument.Parse(EventFilterCompiler.BuildChannelUnionQueryXml(
+                new[] { "Application" },
+                new[] { Filter(1, "Ignored"), Filter(2), Filter(3, "Ignored"), Filter(4) },
+                new[] { new EventFilter { EventIds = new[] { 9 } } }))
+            .Root!.Elements("Query").ToArray();
+
+        Assert.Equal(new[] { "0", "1" }, queries.Select(static query => query.Attribute("Id")!.Value));
+        Assert.All(queries, static query => Assert.Equal(2, query.Elements("Select").Count()));
+        Assert.Equal(
+            new[] { "*[System[EventID=9]]", "*[EventData[Data[@Name='State'] = 'Ignored']]" },
+            queries[0].Elements("Suppress").Select(static item => item.Value));
+        Assert.Equal("*[System[EventID=9]]", Assert.Single(queries[1].Elements("Suppress")).Value);
     }
 
-    [Fact]
-    public void ChannelUnionOmitsImpossibleSameFieldSuppression() {
-        string xml =
-            EventFilterCompiler
-                .BuildChannelUnionQueryXml(
-                    new[] { "Application" },
-                    new[] {
-                        new EventFilter {
-                            EventIds =
-                                new[] { 1 },
-                            NamedData =
-                                new Dictionary<
-                                    string,
-                                    IReadOnlyList<string>> {
-                                    ["State"] =
-                                        new[] { "Included" }
-                                },
-                            ExcludedNamedData =
-                                new Dictionary<
-                                    string,
-                                    IReadOnlyList<string>> {
-                                    ["State"] =
-                                        new[] { "Ignored" }
-                                }
-                        }
-                    });
-        XElement query = XDocument.Parse(xml)
-            .Root!
-            .Element("Query")!;
+    [Theory]
+    [InlineData("excluded by one, selected by the other", 184)]
+    [InlineData("field exists", 0)]
+    [InlineData("different exclusions", 184)]
+    [InlineData("overlapping", 184)]
+    [InlineData("other case", 97)]
+    [InlineData("other case of a letter outside A to Z", 0)]
+    public void UnionReturnsWhatEachFilterSelectsOnItsOwn(string scenario, int expected) {
+        if (!OperatingSystem.IsWindows()) return;
+        string path = Path.GetFullPath(Path.Combine(
+            AppContext.BaseDirectory, "..", "..", "..", "..", "..", "Tests", "Logs", "NamedFilterExamples.evtx"));
+        EventFilter[] filters = scenario switch {
+            "excluded by one, selected by the other" => new[] {
+                new EventFilter { EventIds = new[] { 7040 }, ExcludedNamedData = Named("param4", "BITS") },
+                new EventFilter { ProviderNames = new[] { "Service Control Manager" } }
+            },
+            "field exists" => new[] {
+                new EventFilter { NamedData = Named("param4", "BITS"), ExcludedNamedData = Named("param4") }
+            },
+            "different exclusions" => new[] {
+                new EventFilter { ExcludedNamedData = Named("param4", "BITS") },
+                new EventFilter { ExcludedNamedData = Named("param4", "cphs") }
+            },
+            "other case" => new[] {
+                new EventFilter { NamedData = Named("PARAM4", "bits") },
+                new EventFilter { Data = new[] { "TREIBER F\u00fcR SERIELLEN ANSCHLUSS" } }
+            },
+            "other case of a letter outside A to Z" => new[] {
+                new EventFilter { Data = new[] { "TREIBER F\u00dcR SERIELLEN ANSCHLUSS" } }
+            },
+            _ => new[] {
+                new EventFilter { EventIds = new[] { 7040 } },
+                new EventFilter { EventIds = new[] { 7040 }, ExcludedNamedData = Named("param4", "BITS") }
+            }
+        };
+        Func<EventObject, bool>[] managed = filters.Select(static filter => ManagedEventFilter.CreatePredicate(filter)!).ToArray();
+        long?[] alone = EventLogEngine.ReadFile(new EventLogFileQuery(path) { ReadMode = EventReadMode.StructuredData })
+            .Where(item => managed.Any(matches => matches(item)))
+            .Select(static item => item.RecordId).ToArray();
 
-        Assert.Empty(
-            query.Elements("Suppress"));
+        long?[] together = EventLogEngine.ReadStructured(
+                new EventLogStructuredQuery(EventFilterCompiler.BuildFileUnionQueryXml(new[] { path }, filters)) { ReadMode = EventReadMode.Metadata })
+            .Select(static item => item.RecordId).ToArray();
+
+        Assert.Equal(expected, together.Length);
+        Assert.Equal(alone, together);
     }
 
-    [Fact]
-    public void ChannelUnionUsesCaseSensitiveNamedDataIntersections() {
-        string xml =
-            EventFilterCompiler
-                .BuildChannelUnionQueryXml(
-                    new[] { "Application" },
-                    new[] {
-                        new EventFilter {
-                            NamedData =
-                                new Dictionary<
-                                    string,
-                                    IReadOnlyList<string>> {
-                                    ["State"] =
-                                        new[] { "Ready" }
-                                },
-                            ExcludedNamedData =
-                                new Dictionary<
-                                    string,
-                                    IReadOnlyList<string>> {
-                                    ["State"] =
-                                        new[] { "ready" }
-                                }
-                        }
-                    });
-        XElement query = XDocument.Parse(xml)
-            .Root!
-            .Element("Query")!;
-
-        Assert.Empty(
-            query.Elements("Suppress"));
-    }
-
-    [Fact]
-    public void ChannelUnionRetainsExclusionsForExistenceOnlyNamedData() {
-        string xml =
-            EventFilterCompiler
-                .BuildChannelUnionQueryXml(
-                    new[] { "Application" },
-                    new[] {
-                        new EventFilter {
-                            NamedData =
-                                new Dictionary<
-                                    string,
-                                    IReadOnlyList<string>> {
-                                    ["State"] =
-                                        Array.Empty<string>()
-                                },
-                            ExcludedNamedData =
-                                new Dictionary<
-                                    string,
-                                    IReadOnlyList<string>> {
-                                    ["State"] =
-                                        new[] { "Ignored" }
-                                }
-                        }
-                    });
-        XElement query = XDocument.Parse(xml)
-            .Root!
-            .Element("Query")!;
-        XElement suppression =
-            Assert.Single(
-                query.Elements("Suppress"));
-
-        Assert.Contains(
-            "State",
-            suppression.Value,
-            StringComparison.Ordinal);
-        Assert.Contains(
-            "Ignored",
-            suppression.Value,
-            StringComparison.Ordinal);
-    }
+    private static IReadOnlyDictionary<string, IReadOnlyList<string>> Named(string name, params string[] values) =>
+        new Dictionary<string, IReadOnlyList<string>> { [name] = values };
 
     [Fact]
     public void FileQueryEscapesReservedUriCharacters() {

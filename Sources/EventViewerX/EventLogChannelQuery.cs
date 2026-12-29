@@ -20,7 +20,8 @@ public sealed class EventLogChannelQuery {
     /// <param name="machineName">Collector computer. A null or empty value targets the local collector.</param>
     /// <param name="xpath">
     /// Only <c>*</c> is supported, because filtering this channel can stop the Event Log service of Windows Server 2025.
-    /// The original channel is compared while the events are read. Use <see cref="EventLogQueryFactory"/> for other filters.
+    /// The original channel is compared while the events are read. For other filters, read ForwardedEvents with
+    /// <see cref="EventLogQueryFactory.ForChannels"/> and an <see cref="EventFilter"/>, and compare <see cref="EventObject.OriginalLogName"/>.
     /// </param>
     /// <exception cref="ArgumentException">The channel name is empty, or the XPath is a filter.</exception>
     public static EventLogChannelQuery ForCollector(
@@ -33,7 +34,7 @@ public sealed class EventLogChannelQuery {
         }
         if (xpath?.Trim() != "*") {
             throw new ArgumentException(
-                "ForwardedEvents can't be read with an XPath filter, because it can stop the Event Log service of Windows Server 2025. Use EventLogQueryFactory.ForChannels with an EventFilter, or filter the returned events.",
+                "ForwardedEvents can't be read with an XPath filter, because it can stop the Event Log service of Windows Server 2025. Leave out the XPath and filter the returned events, or use EventLogQueryFactory.ForChannels with ForwardedEvents and an EventFilter, and keep the events whose OriginalLogName is the wanted log.",
                 nameof(xpath));
         }
         string channel = originalLogName.Trim();

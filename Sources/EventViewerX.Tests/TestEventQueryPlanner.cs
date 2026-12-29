@@ -424,6 +424,34 @@ public class TestEventQueryPlanner {
         Assert.Equal("evx-unreachable.invalid", Assert.Single(failures).MachineName);
     }
 
+    [Theory]
+    [InlineData(false, "buffer")]
+    [InlineData(true, "buffer")]
+    [InlineData(false, "period")]
+    [InlineData(true, "period")]
+    [InlineData(false, "authentication")]
+    public void AWrongOptionIsAnErrorAlsoWhenOthersContinue(bool byProvider, string wrong) {
+        if (!OperatingSystem.IsWindows()) return;
+        var failures = new List<EventLogQueryFailure>();
+        EventQueryDefinition definition = UnreachableDefinition(byProvider, failures, wrong == "authentication" ? "evx-unreachable.invalid" : null);
+        switch (wrong) {
+            case "buffer": definition.Options.BufferCapacity = 0; break;
+            case "period": definition.Filter = new EventFilter { StartTime = DateTime.UtcNow, EndTime = DateTime.UtcNow.AddDays(-1) }; break;
+            default: definition.Options.Authentication = EventLogAuthentication.Kerberos; break;
+        }
+
+        Assert.ThrowsAny<ArgumentException>(() => EventQueryPlanner.CreateBatch(definition));
+        Assert.Empty(failures);
+    }
+
+    [Fact]
+    public void ABatchWithAWrongOptionIsAnErrorAlsoWhenOthersContinue() {
+        EventLogBatchQuery batch = EventLogBatchQuery.ForChannels(new[] { new EventLogChannelQuery("Application") { BufferCapacity = 0 } });
+        batch.ContinueOnError = true;
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => EventLogBatchEngine.Read(batch).Any());
+    }
+
     [Fact]
     public async Task OnlyUnreachableComputersGiveNoEvents() {
         if (!OperatingSystem.IsWindows()) return;

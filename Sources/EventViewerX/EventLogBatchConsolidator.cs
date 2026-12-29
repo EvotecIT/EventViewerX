@@ -120,8 +120,7 @@ public static class EventLogBatchConsolidator {
                         input.Profile.MachineName ??
                         string.Empty).ToUpperInvariant(),
                     input.SourceKind,
-                    SourceIdentity =
-                        input.SourceIdentity.ToUpperInvariant(),
+                    input.SourceIdentity,
                     input.ConsolidationScope,
                     input.Profile.ManagedStartTimeUtc,
                     input.Profile.ManagedEndTimeUtc,
@@ -379,7 +378,10 @@ public static class EventLogBatchConsolidator {
 
             Profile = profile;
             SourceKind = sourceKind;
-            SourceIdentity = sourceIdentity;
+            // The same identity decides whether a query has several files, so splitting it always ends.
+            SourceIdentity = sourceKind == EventLogQuerySourceKind.File
+                ? FileSystemPathIdentity.GetIdentity(EventLogStructuredQueryParser.GetFilePath(sourceIdentity))
+                : sourceIdentity;
             Queries = queries;
             ConsolidationScope = consolidationScope;
             TolerateQueryErrors = tolerateQueryErrors;
