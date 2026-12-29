@@ -63,7 +63,9 @@ public class ADGroupMembershipChange : EventRuleBase {
         Action = SourceEvent.MessageSubject;
 
         GroupName = SourceEvent.GetTargetAccountOrEmpty();
-        MemberName = SourceEvent.GetValueFromDataDictionary("MemberNameWithoutCN");
+        // Windows records "-" for members without a name in the directory, such as local accounts.
+        string member = SourceEvent.GetValueFromDataDictionary("MemberName").Trim();
+        MemberName = member.Length > 0 && member != "-" ? member : SourceEvent.GetValueFromDataDictionary("MemberSid");
 
         // common fields
         Who = SourceEvent.GetSubjectAccountOrEmpty();

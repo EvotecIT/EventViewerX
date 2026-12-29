@@ -15,7 +15,7 @@ internal static class EventSignInSource {
     private const string NoCode = @"^(?:-*|(?:0x)?0+|None(?:\s*\(.*\))?)$";
 
     /// <summary>
-    /// Matches failed sign-ins (4625, 4771) with a wrong name or password, or a disabled or locked account.
+    /// Matches failed sign-ins (4625, 4768, 4771) with a wrong name or password, or a disabled or locked account.
     /// The general status only decides when there is no more specific one: Windows can record a logon failure (c000006d)
     /// together with an expired password.
     /// </summary>
@@ -26,7 +26,8 @@ internal static class EventSignInSource {
                 EventPredicate.Compare("SubStatus", EventPredicateOperator.IsNull),
                 EventPredicate.Compare("SubStatus", EventPredicateOperator.MatchesRegex, NoCode)),
             EventPredicate.Compare("Status", EventPredicateOperator.MatchesRegex, GuessedPassword)),
-        EventPredicate.Compare("FailureCode", EventPredicateOperator.MatchesRegex, GuessedPassword));
+        EventPredicate.Compare("FailureCode", EventPredicateOperator.MatchesRegex, GuessedPassword),
+        EventPredicate.Compare("StatusText", EventPredicateOperator.MatchesRegex, GuessedPassword));
 
     /// <summary>
     /// The address in one spelling, or the workstation name when Windows recorded no address or only the computer's own.

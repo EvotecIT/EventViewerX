@@ -101,7 +101,7 @@ if (-not $Plan.IsPresent) {
             throw 'Publishing remote benchmark evidence requires at least three rotated iterations.'
         }
         Update-BenchmarkDocument `
-            -Path (Join-Path $repositoryRoot 'README.MD') `
+            -Path (Join-Path $repositoryRoot 'Docs\Performance.md') `
             -BlockId 'event-log-remote-benchmark' `
             -ComparisonPath $result.Artifacts['comparison.json'] `
             -Renderer ComparisonTable `

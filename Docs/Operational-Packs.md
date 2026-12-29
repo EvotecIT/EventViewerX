@@ -45,8 +45,9 @@ Get-EVXEvent -Type ActiveDirectoryAuthentication -TimePeriod Last24Hours |
 accounts within 10 minutes (ATT&CK T1110.003). `EVX-AUTH-0002` counts failures
 of one account, so it cannot see a spray that tries each account only a few times.
 
-- It reads failed logons (4625) and Kerberos pre-authentication failures (4771)
-  and counts an account once across both. Failed NTLM checks on domain
+- It reads failed logons (4625), Kerberos pre-authentication failures (4771) and
+  Kerberos ticket requests for accounts that don't exist (4768), and counts an
+  account once across all of them. Failed NTLM checks on domain
   controllers (4776) are not included.
 - Kerberos failures don't name the domain, so the rule compares account names
   only. `CORP\alex` and `LAB\alex` count as one account. The HTML report counts

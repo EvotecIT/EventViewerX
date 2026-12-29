@@ -178,6 +178,22 @@ public class TestEventObjectTypedAccessors
         Assert.Equal("CONTOSO\\john.smith", rule.UserAffected);
     }
 
+    [Theory]
+    [InlineData("CN=John Smith,OU=Users,DC=contoso,DC=com", "CN=John Smith,OU=Users,DC=contoso,DC=com")]
+    [InlineData("-", "S-1-5-21-1-2-3-1105")]
+    public void ADGroupMembershipChange_NamesTheMember(string recordedName, string expected)
+    {
+        var eo = BuildEventObject(data: new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["MemberName"] = recordedName,
+            ["MemberSid"] = "S-1-5-21-1-2-3-1105",
+            ["TargetUserName"] = "Domain Admins",
+            ["TargetDomainName"] = "CONTOSO"
+        });
+
+        Assert.Equal(expected, new ADGroupMembershipChange(eo).MemberName);
+    }
+
     [Fact]
     public void ADUserUnlocked_NamesTheAccountWithItsDomain()
     {

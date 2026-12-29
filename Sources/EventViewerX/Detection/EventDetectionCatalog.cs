@@ -181,7 +181,7 @@ public static partial class EventDetectionCatalog {
                 Severity = EventDetectionSeverity.High,
                 Confidence = 75,
                 Kind = EventDetectionRuleKind.DistinctValue,
-                EventTypes = new[] { EventType.ADUserLogonFailed, EventType.KerberosTicketFailure },
+                EventTypes = new[] { EventType.ADUserLogonFailed, EventType.KerberosTicketFailure, EventType.KerberosTGTRequest },
                 Predicate = EventPredicate.AllOf(
                     EventPredicate.Compare("SignInSource", EventPredicateOperator.IsNotNull),
                     // Computer accounts end with $ and don't use passwords that people choose.

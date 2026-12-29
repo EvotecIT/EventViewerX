@@ -153,8 +153,8 @@ internal static partial class EventIssueCatalog {
         text.Fact("Locked out", spray.LockedOut.Count == 0 ? "None recorded" : List(spray.LockedOut, 20));
         text.Fact("Signed in afterwards", signedIn.Length == 0 ? "None recorded" : List(spray.SignedIn
             .Select(static item => item.Account + " at " + item.Time.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture) + " UTC").ToArray(), 20));
-        text.Fact("Reason", events.Summary(static row => (row.EventId == 4771
-            ? KerberosFailure(Field(row, "Status", "FailureCode"))
+        text.Fact("Reason", events.Summary(static row => (row.EventId is 4768 or 4771
+            ? KerberosFailure(Field(row, "Status", "FailureCode", "StatusText"))
             : SignInFailure(row))?.TrimEnd('.')));
         if (signedIn.Length > 0) {
             text.Step($"Ask the owner of {List(signedIn)} about the sign-in. If they don't recognize it, reset the password, end the sessions and check what was done with the account.");

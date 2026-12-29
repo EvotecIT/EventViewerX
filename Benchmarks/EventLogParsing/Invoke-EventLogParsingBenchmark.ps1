@@ -305,7 +305,7 @@ if (-not $Plan) {
 
     $readmePath = Join-Path $PSScriptRoot 'README.md'
     if ($ReadmeTable -in 'Scale', 'ColdStart', 'Reporting') {
-        $readmePath = Join-Path $repositoryRoot 'README.md'
+        $readmePath = Join-Path $repositoryRoot 'Docs\Performance.md'
     }
     if ($ReadmeTable -eq 'Common') {
         Update-BenchmarkDocument `

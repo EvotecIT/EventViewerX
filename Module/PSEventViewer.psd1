@@ -5,7 +5,7 @@
     CompanyName           = 'Evotec'
     CompatiblePSEditions  = @('Desktop', 'Core')
     Copyright             = '(c) 2011 - 2026 Przemyslaw Klys @ Evotec. All rights reserved.'
-    Description           = 'High-performance typed Windows Event Log queries, reports, exports, watchers, WEC, custom providers, diagnostics, and administration for PowerShell.'
+    Description           = 'Windows event logs for PowerShell: ask who failed to sign in, who was locked out and by which computer, or who changed a group, and get readable results in the console, objects for scripts, or HTML, Excel and email reports. About 100 built-in event types, fast local and remote queries, saved EVTX files, forwarded events, live watching, Sigma and built-in detections, event writing and custom providers. A faster alternative to Get-WinEvent and Get-EventLog.'
     FormatsToProcess      = @('PSEventViewer.Format.ps1xml')
     FunctionsToExport     = @()
     GUID                  = '5df72a79-cdf6-4add-b38d-bcacf26fb7bc'
@@ -16,9 +16,9 @@
         PSData = @{
             ExternalModuleDependencies = @()
             IconUri                    = 'https://evotec.xyz/wp-content/uploads/2018/10/PSEventViewer.png'
-            ProjectUri                 = 'https://github.com/EvotecIT/EventViewerX'
+            ProjectUri                 = 'https://testimox.com/eventviewerx/'
             RequireLicenseAcceptance   = $false
-            Tags                       = @('Events', 'Viewer', 'Windows', 'XML', 'XPATH', 'EVTX', 'WEC', 'Reporting')
+            Tags                       = @('EventLog', 'Events', 'EventViewer', 'WinEvent', 'Windows', 'EVTX', 'ActiveDirectory', 'Security', 'Audit', 'Logon', 'Lockout', 'Monitoring', 'Reporting', 'Sigma', 'Detection', 'DFIR', 'WEF', 'WEC', 'XPath')
         }
     }
     RequiredModules       = @()

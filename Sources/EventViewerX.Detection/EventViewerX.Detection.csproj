@@ -2,11 +2,16 @@
   <PropertyGroup>
     <PackageVersion>5.0.0</PackageVersion>
     <TargetFrameworks>net472;net10.0</TargetFrameworks>
-    <Description>Sigma YAML import, validation, and compilation for the EventViewerX detection engine.</Description>
+    <Description>Run Sigma rules against Windows events from .NET. Rules are checked, compiled and evaluated by EventViewerX, together with its built-in detections and correlation. Add-on for EventViewerX.</Description>
     <AssemblyName>EventViewerX.Detection</AssemblyName>
     <AssemblyTitle>EventViewerX.Detection</AssemblyTitle>
     <VersionPrefix>5.0.0</VersionPrefix>
     <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageTags>sigma;sigma-rules;detection;threat-hunting;mitre-attack;eventlog;windows-events;security;dfir;siem;eventviewerx</PackageTags>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://testimox.com/eventviewerx/</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/EvotecIT/EventViewerX</RepositoryUrl>
+    <PackageReleaseNotes>https://github.com/EvotecIT/EventViewerX/blob/master/CHANGELOG.md</PackageReleaseNotes>
     <GeneratePackageOnBuild>false</GeneratePackageOnBuild>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <Company>Evotec</Company>
@@ -24,7 +29,7 @@
     <TrimmerSingleWarn>false</TrimmerSingleWarn>
   </PropertyGroup>
   <ItemGroup>
-    <None Include="..\..\README.md" Pack="true" PackagePath="" />
+    <None Include="README.md" Pack="true" PackagePath="" />
     <EmbeddedResource Include="Schemas\*.json" Pack="true" PackagePath="schemas\">
       <LogicalName>EventViewerX.Detection.Schemas.%(Filename)%(Extension)</LogicalName>
     </EmbeddedResource>

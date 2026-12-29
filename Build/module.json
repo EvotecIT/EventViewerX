@@ -70,24 +70,35 @@
         "Author": "Przemyslaw Klys",
         "CompanyName": "Evotec",
         "Copyright": "(c) 2011 - 2026 Przemyslaw Klys @ Evotec. All rights reserved.",
-        "Description": "High-performance typed Windows Event Log queries, reports, exports, watchers, WEC, custom providers, diagnostics, and administration for PowerShell.",
+        "Description": "Windows event logs for PowerShell: ask who failed to sign in, who was locked out and by which computer, or who changed a group, and get readable results in the console, objects for scripts, or HTML, Excel and email reports. About 100 built-in event types, fast local and remote queries, saved EVTX files, forwarded events, live watching, Sigma and built-in detections, event writing and custom providers. A faster alternative to Get-WinEvent and Get-EventLog.",
         "PowerShellVersion": "5.1",
         "ProcessorArchitecture": "None",
         "FormatsToProcess": [
           "PSEventViewer.Format.ps1xml"
         ],
         "Tags": [
+          "EventLog",
           "Events",
-          "Viewer",
+          "EventViewer",
+          "WinEvent",
           "Windows",
-          "XML",
-          "XPATH",
           "EVTX",
+          "ActiveDirectory",
+          "Security",
+          "Audit",
+          "Logon",
+          "Lockout",
+          "Monitoring",
+          "Reporting",
+          "Sigma",
+          "Detection",
+          "DFIR",
+          "WEF",
           "WEC",
-          "Reporting"
+          "XPath"
         ],
         "IconUri": "https://evotec.xyz/wp-content/uploads/2018/10/PSEventViewer.png",
-        "ProjectUri": "https://github.com/EvotecIT/EventViewerX",
+        "ProjectUri": "https://testimox.com/eventviewerx/",
         "RequireLicenseAcceptance": false
       }
     },
