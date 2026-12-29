@@ -457,7 +457,8 @@ same provider GUID are serialized across processes.
 The default installation root is a dedicated EventViewerX directory under
 ProgramData. A custom C# root must also be dedicated to EventViewerX; the
 installer refuses to claim a directory containing unrelated content and sets
-the managed ACL throughout the tree.
+the managed ACL throughout the tree. It also refuses a root that is a link, lies
+behind one, or belongs to an account other than `SYSTEM` or Administrators.
 
 ## CI/CD recommendation
 
