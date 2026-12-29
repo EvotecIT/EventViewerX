@@ -24,7 +24,7 @@ public static partial class EventReportEngine {
                     ? string.IsNullOrWhiteSpace(request.Definition.DisplayName) ? request.Definition.Name : request.Definition.DisplayName
                 : request.Paths != null && request.Paths.Count > 0
                     ? $"{request.Paths.Count} offline event log{(request.Paths.Count == 1 ? string.Empty : "s")}"
-                    : $"{request.LogName} events"
+                    : $"{string.Join(", ", request.LogNames ?? new[] { request.LogName! })} events"
             : request.Title!.Trim();
         EventReportRow[] rows = projections.Select(static projection => projection.Row).ToArray();
         IReadOnlyList<EventReportSectionDefinition>? emptyDefinitions = projections.Count == 0
@@ -236,7 +236,7 @@ public static partial class EventReportEngine {
         };
     }
 
-    private static EventReportProjection CreateProjection(object input) {
+    internal static EventReportProjection CreateProjection(object input) {
         return input switch {
             EventTypeRecord typed => EventReportProjectionFactory.Create(typed),
             EventObject source => EventReportProjectionFactory.Create(source),

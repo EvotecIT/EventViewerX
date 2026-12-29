@@ -18,64 +18,11 @@ internal static partial class Program {
                 "--portable-evtx and --portable-evtx-executable are mutually exclusive. Select one portable EVTX engine.");
         }
         EventForwardTarget? forwardTarget = ForwardTargetOptions.Create(options);
-        EventDetectionTuning? tuning = options.Get("tuning") is string tuningPath
-            ? JsonSerializer.Deserialize<EventDetectionTuning>(
-                await File.ReadAllTextAsync(Path.GetFullPath(tuningPath)).ConfigureAwait(false),
-                JsonOptions) ?? throw new InvalidDataException($"Detection tuning '{tuningPath}' is empty.")
-            : null;
-        var rules = new List<IEventDetectionRule>();
-        var packs = new List<EventDetectionPack>();
-        string[] packPaths = options.GetMany("pack");
-        string[] sigmaPaths = options.GetMany("sigma");
-        SigmaCompilationOptions? sigmaOptions = ResolveSigmaCompilationOptions(
-            options.Get("sigma-profile"),
-            sigmaPaths.Length > 0);
-        string? skippedSigmaPath = options.Get("sigma-skipped-jsonl");
-        if (sigmaPaths.Length == 0 && (skippedSigmaPath != null || options.Has("sigma-require-all"))) {
-            throw new ArgumentException("--sigma-require-all and --sigma-skipped-jsonl require at least one --sigma input.");
-        }
-        string? incompleteSigma = null;
-        bool explicitContent = packPaths.Length > 0 || sigmaPaths.Length > 0;
-        if (!explicitContent || options.Has("include-built-in")) {
-            EventDetectionPack[] builtIn = EventDetectionCatalog.GetBuiltInPacks().ToArray();
-            packs.AddRange(builtIn);
-            rules.AddRange(builtIn.SelectMany(static pack => pack.GetRules()));
-        }
-        foreach (string packPath in packPaths) {
-            EventDetectionPack pack = EventDetectionPack.Load(packPath);
-            EventDetectionPackValidationResult validation = pack.Validate();
-            if (!validation.IsValid) {
-                throw new InvalidDataException(
-                    $"Detection pack '{packPath}' failed validation: {string.Join(" ", validation.Diagnostics)}");
-            }
-            packs.Add(pack);
-            rules.AddRange(pack.GetRules());
-        }
-        if (sigmaPaths.Length > 0) {
-            SigmaCompilationResult result = SigmaRuleCompiler.Load(
-                sigmaPaths,
-                sigmaOptions);
-            foreach (SigmaDiagnostic diagnostic in result.Diagnostics) {
-                if (diagnostic.Severity != SigmaDiagnosticSeverity.Error) {
-                    Console.Error.WriteLine($"{diagnostic.Severity} {diagnostic.Code}: {diagnostic.Message}");
-                }
-            }
-            foreach (SigmaSkippedRule rule in result.SkippedRules) {
-                Console.Error.WriteLine(rule);
-            }
-            WriteSkippedSigmaRules(result.SkippedRules, skippedSigmaPath);
-            Console.Error.WriteLine(result.Summary);
-            if (result.SkippedRules.Count > 0) {
-                if (options.Has("sigma-require-all")) {
-                    throw new InvalidDataException("--sigma-require-all was set and not every Sigma rule can run.");
-                }
-                incompleteSigma = result.Summary;
-            }
-            rules.AddRange(result.GetRules(requireAll: false));
-        }
-        EventDetectionPlan plan = EventDetectionPlan.Compile(rules, tuning);
+        DetectionContent content = await LoadDetectionContentAsync(options).ConfigureAwait(false);
+        (List<EventDetectionPack> packs, EventDetectionTuning? tuning, string? incompleteSigma) = (content.Packs, content.Tuning, content.IncompleteSigma);
+        EventDetectionPlan plan = EventDetectionPlan.Compile(content.Rules, tuning);
         if (options.Has("test-fixtures")) {
-            if (explicitContent || tuning != null) {
+            if (options.Has("pack") || options.Has("sigma") || tuning != null) {
                 throw new ArgumentException("--test-fixtures validates the immutable built-in content and cannot be combined with --pack, --sigma, or --tuning.");
             }
             IReadOnlyList<EventDetectionFixtureResult> fixtureResults = EventDetectionCatalog.TestBuiltInFixtures();
@@ -106,20 +53,20 @@ internal static partial class Program {
         }
 
         EventType[] types = ParseTypes(options.GetMany("type"));
-        string? logName = options.Get("log");
+        string[] logNames = options.GetMany("log");
         string[] paths = options.GetMany("path");
         string? storePath = options.Get("store");
         bool storedSource = storePath != null;
         bool portableEvtx = options.Has("portable-evtx") || options.Get("portable-evtx-executable") != null;
         bool typedSource = types.Length > 0;
-        if (storedSource && (logName != null || paths.Length > 0 || portableEvtx ||
+        if (storedSource && (logNames.Length > 0 || paths.Length > 0 || portableEvtx ||
                 options.GetMany("machine").Length > 0 || options.GetMany("collector").Length > 0)) {
             throw new ArgumentException(
                 "--store cannot be combined with live channels, saved EVTX paths, portable EVTX, machines, or collectors.");
         }
         if (!storedSource &&
-            (typedSource && logName != null ||
-             !typedSource && (logName != null ? 1 : 0) + (paths.Length > 0 ? 1 : 0) != 1)) {
+            (typedSource && logNames.Length > 0 ||
+             !typedSource && (logNames.Length > 0 ? 1 : 0) + (paths.Length > 0 ? 1 : 0) != 1)) {
             throw new ArgumentException(
                 "detect requires --store, --type (optionally with --path), --log, or standalone --path as one source mode.");
         }
@@ -147,15 +94,12 @@ internal static partial class Program {
             : portableEvtx
                 ? new EvtxSavedEventReader()
                 : null;
-        DateTime? start = ParseDate(options.Get("start"));
-        DateTime? end = ParseDate(options.Get("end"));
-        if (options.Get("since") is string since) {
-            start = DateTime.Now.Subtract(TimeSpan.Parse(since, CultureInfo.InvariantCulture));
+        if (paths.Length > 0 && HasPattern(options.GetMany("provider"))) {
+            throw new ArgumentException("--provider needs full names with --path. * and ? work with --log.");
         }
+        DateTime? start = options.GetStart();
+        DateTime? end = options.GetTime("end");
         long max = options.GetLong("max", 100000);
-        if (max < 0) {
-            throw new ArgumentOutOfRangeException("max");
-        }
         var engineOptions = new EventDetectionEngineOptions(
             maximumObservations: options.GetLong("maximum-observations", 1000000),
             maximumGroups: options.GetInt("maximum-groups", 25000),
@@ -173,8 +117,10 @@ internal static partial class Program {
         var input = new EventDetectionInput(
             plan, engineOptions, listsEveryEvent, findingsOnly: writesOnlyFindings && types.Length == 0);
         var sourceFailures = new ConcurrentQueue<string>();
+        using var status = new ScanStatus();
         Action<SavedEventReadDiagnostic>? savedEventDiagnosticHandler = portableEvtx
             ? diagnostic => {
+                status.Clear();
                 WriteSavedEventDiagnostic(diagnostic);
                 if (diagnostic.AffectsCompleteness) {
                     sourceFailures.Enqueue(
@@ -206,6 +152,7 @@ internal static partial class Program {
             if (options.GetMany("collector").Length > 0) {
                 query.MachineNames = options.GetMany("collector");
             }
+            status.Set("Reading events", () => input.Count);
             await foreach (EventTypeRecord record in EventTypeEngine.ReadAsync(query, typedExecution)) {
                 EventTypeRecord? projected = detectionProjection == null
                     ? null
@@ -224,71 +171,71 @@ internal static partial class Program {
                 StartTime = start,
                 EndTime = end
             };
-            if (logName != null) {
+            // Returns false when the limit is reached.
+            bool Add(EventObject source, string name) {
+                if (max > 0 && input.Count >= max) {
+                    sourceFailures.Enqueue(
+                        $"The generic source result limit of {max} observations was reached while reading {name}; later matching events were not evaluated.");
+                    return false;
+                }
+                input.Add(source, detectionProjection == null ? null : EventTypeCatalog.CreateEventRule(source, detectionProjection));
+                return true;
+            }
+            bool HasRoom(string name, int left) {
+                if (max == 0 || input.Count < max) {
+                    return true;
+                }
+                sourceFailures.Enqueue(
+                    $"The generic source result limit of {max} observations was reached before {name}{(left > 1 ? $" and {left - 1} more source(s)" : string.Empty)} could be evaluated.");
+                return false;
+            }
+            if (logNames.Length > 0) {
                 string[] collectors = options.GetMany("collector");
                 bool useCollectorLog = collectors.Length > 0;
-                string[] targets = useCollectorLog
-                    ? collectors
-                    : options.GetMany("machine");
-                if (targets.Length == 0) {
-                    targets = new[] { string.Empty };
-                }
-                for (int targetIndex = 0; targetIndex < targets.Length; targetIndex++) {
-                    string target = targets[targetIndex];
-                    long remaining = Remaining(max, input.Count);
-                    if (max > 0 && remaining == 0) {
-                        sourceFailures.Enqueue(
-                            $"The generic source result limit of {max} observations was reached before target '{DisplayTarget(target)}' was evaluated.");
+                (string Target, string Log, EventFilter Filter)[] sources = ResolveDetectionLogs(
+                    logNames, useCollectorLog ? collectors : options.GetMany("machine"), useCollectorLog, filter);
+                bool severalLogs = logNames.Length > 1 || HasPattern(logNames);
+                var failed = new List<Exception>();
+                for (int index = 0; index < sources.Length; index++) {
+                    (string target, string log, EventFilter logFilter) = sources[index];
+                    string name = $"log '{log}' of '{DisplayTarget(target)}'";
+                    if (!HasRoom(name, sources.Length - index)) {
                         break;
                     }
+                    status.Set($"Reading {name}", () => input.Count);
                     EventLogBatchQuery query = DetectionSourceQuery.ForLog(
-                        logName, target, useCollectorLog, filter, ProbeLimit(max, remaining), readMode);
-                    await foreach (EventObject source in EventLogEngine.ReadBatchAsync(query)) {
-                        if (max > 0 && input.Count >= max) {
-                            sourceFailures.Enqueue(
-                                $"The generic source result limit of {max} observations was reached while reading target '{DisplayTarget(target)}'; later matching events were not evaluated.");
-                            break;
+                        log, target, useCollectorLog, logFilter, ProbeLimit(max, Remaining(max, input.Count)), readMode);
+                    try {
+                        await foreach (EventObject source in EventLogEngine.ReadBatchAsync(query)) {
+                            if (!Add(source, name)) {
+                                break;
+                            }
                         }
-                        EventTypeRecord? projected = detectionProjection == null
-                            ? null
-                            : EventTypeCatalog.CreateEventRule(source, detectionProjection);
-                        input.Add(source, projected);
+                    } catch (Exception exception) when (severalLogs && exception is not OperationCanceledException) {
+                        // One log without access must not cost the others. The exit code and the output say what is missing.
+                        failed.Add(exception);
+                        sourceFailures.Enqueue(exception.Message);
                     }
-                    if (max > 0 && input.Count >= max && targetIndex + 1 < targets.Length) {
-                        sourceFailures.Enqueue(
-                            $"The generic source result limit of {max} observations was reached before {targets.Length - targetIndex - 1} later target(s) were evaluated.");
-                        break;
-                    }
+                }
+                if (failed.Count > 0 && failed.Count == sources.Length) {
+                    throw failed[0];
                 }
             } else {
-                for (int pathIndex = 0; pathIndex < paths.Length; pathIndex++) {
-                    string path = paths[pathIndex];
-                    long remaining = Remaining(max, input.Count);
-                    if (max > 0 && remaining == 0) {
-                        sourceFailures.Enqueue(
-                            $"The generic source result limit of {max} observations was reached before file '{Path.GetFullPath(path)}' was evaluated.");
+                for (int index = 0; index < paths.Length; index++) {
+                    string name = $"file '{Path.GetFullPath(paths[index])}'";
+                    if (!HasRoom(name, paths.Length - index)) {
                         break;
                     }
+                    status.Set($"Reading {Path.GetFileName(paths[index])}", () => input.Count);
                     EventLogBatchQuery query = DetectionSourceQuery.ForFile(
-                        path, savedEventReader, savedEventDiagnosticHandler, filter, ProbeLimit(max, remaining), readMode,
+                        paths[index], savedEventReader, savedEventDiagnosticHandler, filter, ProbeLimit(max, Remaining(max, input.Count)), readMode,
                         // Typed fields need the complete event.
                         detectionProjection == null ? input.RuleFilter : null);
                     // Nothing else runs meanwhile, so a queue between reading and checking only adds work.
                     foreach (EventObject source in EventLogBatchEngine.Read(query)) {
-                        if (max > 0 && input.Count >= max) {
-                            sourceFailures.Enqueue(
-                                $"The generic source result limit of {max} observations was reached while reading file '{Path.GetFullPath(path)}'; later matching events were not evaluated.");
+                        if (!Add(source, name)) {
                             break;
                         }
-                        EventTypeRecord? projected = detectionProjection == null
-                            ? null
-                            : EventTypeCatalog.CreateEventRule(source, detectionProjection);
-                        input.Add(source, projected);
-                    }
-                    if (max > 0 && input.Count >= max && pathIndex + 1 < paths.Length) {
-                        sourceFailures.Enqueue(
-                            $"The generic source result limit of {max} observations was reached before {paths.Length - pathIndex - 1} later file(s) were evaluated.");
-                        break;
                     }
                 }
             }
@@ -311,7 +258,7 @@ internal static partial class Program {
                     failures: new[] {
                         "Stored history ingestion coverage was not supplied. Pass --coverage with a versioned EventDetectionCoverage document before treating an empty historical result as clean."
                     })
-                : CreateDetectionCoverage(types, logName, paths, input, plan, options, sourceFailureSnapshot);
+                : CreateDetectionCoverage(types, logNames, paths, input, plan, options, sourceFailureSnapshot);
         if (incompleteSigma != null) {
             // Every finding and report says that some rules did not run, and the exit code is 2.
             coverage = coverage.WithFailures(new[] { incompleteSigma });
@@ -319,12 +266,17 @@ internal static partial class Program {
         EventDetectionExecutionResult execution;
         if (writesOnlyFindings) {
             // Nothing needs the events or the findings again, so neither is kept.
+            status.Set("Checking the rules", () => input.Count);
             if (ShowsViews(options) && !options.Has("jsonl")) {
                 EventDetectionFinding[] found = input.Stream(coverage).ToArray();
+                status.Dispose();
                 WriteFindingsView(found, coverage, options);
                 return coverage.IsComplete && Array.TrueForAll(found, static finding => finding.Status == EventDetectionFindingStatus.Matched) ? 0 : 2;
             }
+            // Findings appear while the rules run, so the line would be in their way.
+            if (!options.Has("jsonl")) { status.Dispose(); }
             bool isComplete = WriteFindings(input.Stream(coverage), options.Get("jsonl"));
+            status.Dispose();
             WriteGaps(coverage, incompleteSigma);
             return coverage.IsComplete && isComplete ? 0 : 2;
         }
@@ -344,8 +296,10 @@ internal static partial class Program {
                 plan,
                 engineOptions.WithCoverage(coverage)).ConfigureAwait(false);
         } else {
+            status.Set("Checking the rules", () => input.Count);
             execution = input.Evaluate(coverage);
         }
+        status.Dispose();
         if (findingStore != null) {
             await new EventStore(findingStore).WriteFindingsAsync(execution.Findings).ConfigureAwait(false);
         }
@@ -383,9 +337,9 @@ internal static partial class Program {
                 storedSource,
                 new[] { $"Maximum source observations: {(max == 0 ? "unlimited" : max.ToString(CultureInfo.InvariantCulture))}" },
                 coverage: execution.Coverage);
-            EventDetectionReportSnapshot snapshot = options.Get("report-kind") is string reportKindText
+            EventDetectionReportSnapshot snapshot = options.GetEnum<EventDecisionReportKind>("report-kind") is EventDecisionReportKind reportKind
                 ? EventDecisionReportEngine.Create(
-                    Enum.Parse<EventDecisionReportKind>(reportKindText, ignoreCase: true),
+                    reportKind,
                     execution.Observations,
                     execution.Findings,
                     packs,
@@ -411,91 +365,6 @@ internal static partial class Program {
         return execution.IsComplete && delivered ? 0 : 2;
     }
 
-    /// <summary>Says why the exit code is 2. Without findings, nothing else in the output does.</summary>
-    private static void WriteGaps(EventDetectionCoverage coverage, string? alreadyWritten) {
-        foreach (string gap in EventConsoleViews.Gaps(coverage).Where(gap => gap != alreadyWritten)) {
-            Console.Error.WriteLine("Incomplete: " + gap);
-        }
-    }
-
-    /// <summary>Writes each finding as one line of JSON and returns whether every rule was evaluated completely.</summary>
-    private static bool WriteFindings(IEnumerable<EventDetectionFinding> findings, string? path) {
-        bool isComplete = true;
-        if (string.IsNullOrWhiteSpace(path) || findings is IReadOnlyCollection<EventDetectionFinding>) {
-            using StreamWriter? direct = CreateJsonLinesWriter(path);
-            TextWriter output = direct ?? Console.Out;
-            foreach (EventDetectionFinding finding in findings) {
-                isComplete &= finding.Status == EventDetectionFindingStatus.Matched;
-                output.WriteLine(EventAnalysisJson.Serialize(finding));
-            }
-            return isComplete;
-        }
-        // The rules run while this writes, so an interrupted run must not touch the findings of an earlier one. The
-        // file itself is written again instead of replaced, which keeps its permissions.
-        using FileStream complete = CreatePrivateTemporaryFile();
-        using (var buffer = new StreamWriter(complete, new UTF8Encoding(false), bufferSize: 65536, leaveOpen: true)) {
-            foreach (EventDetectionFinding finding in findings) {
-                isComplete &= finding.Status == EventDetectionFindingStatus.Matched;
-                buffer.WriteLine(EventAnalysisJson.Serialize(finding));
-            }
-        }
-        complete.Position = 0;
-        using StreamWriter writer = CreateJsonLinesWriter(path)!;
-        complete.CopyTo(writer.BaseStream);
-        return isComplete;
-    }
-
-    /// <summary>Creates a file in the temporary folder of the user that only the user can read. Closing it deletes it.</summary>
-    private static FileStream CreatePrivateTemporaryFile() {
-        var options = new FileStreamOptions {
-            Mode = FileMode.CreateNew, Access = FileAccess.ReadWrite, Options = FileOptions.DeleteOnClose
-        };
-        if (!OperatingSystem.IsWindows()) {
-            options.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
-        }
-        return new FileStream(Path.Combine(Path.GetTempPath(), $"evx-{Guid.NewGuid():N}.tmp"), options);
-    }
-
-    private static void WriteSkippedSigmaRules(IReadOnlyList<SigmaSkippedRule> rules, string? path) {
-        using StreamWriter? writer = CreateJsonLinesWriter(path);
-        if (writer == null) {
-            return;
-        }
-        foreach (SigmaSkippedRule rule in rules) {
-            writer.WriteLine(JsonSerializer.Serialize(new {
-                path = rule.Path,
-                title = rule.Title,
-                id = rule.Id,
-                code = rule.Code,
-                reason = rule.Reason,
-                malformed = rule.IsMalformed
-            }, JsonOptions));
-        }
-    }
-
-    private static SigmaCompilationOptions? ResolveSigmaCompilationOptions(
-        string? profile,
-        bool hasSigmaInput) {
-
-        if (profile == null) {
-            return null;
-        }
-        if (!hasSigmaInput) {
-            throw new ArgumentException("--sigma-profile requires at least one --sigma input.");
-        }
-        return profile.Trim().ToLowerInvariant() switch {
-            "strict" => null,
-            "windows-security" => new SigmaCompilationOptions {
-                LogSourceProfile = SigmaLogSourceProfile.WindowsSecurity
-            },
-            "windows-sysmon-powershell" => new SigmaCompilationOptions {
-                LogSourceProfile = SigmaLogSourceProfile.WindowsSysmonAndPowerShell
-            },
-            _ => throw new ArgumentException(
-                "--sigma-profile must be 'strict', 'windows-security' or 'windows-sysmon-powershell'.")
-        };
-    }
-
     private static long Remaining(long maximum, long current) =>
         maximum == 0 ? 0 : Math.Max(0, maximum - current);
 
@@ -505,115 +374,4 @@ internal static partial class Program {
     private static string DisplayTarget(string target) =>
         string.IsNullOrWhiteSpace(target) ? Environment.MachineName : target;
 
-    private static EventDetectionCoverage CreateDetectionCoverage(
-        IReadOnlyList<EventType> selectedTypes,
-        string? logName,
-        IReadOnlyList<string> paths,
-        EventDetectionInput input,
-        EventDetectionPlan plan,
-        CliArguments options,
-        IReadOnlyList<string> sourceFailures) {
-
-        string[] requestedTargets = options.GetMany("collector").Concat(options.GetMany("machine"))
-            .Where(static value => !string.IsNullOrWhiteSpace(value))
-            .ToArray();
-        if (requestedTargets.Length == 0) {
-            requestedTargets = paths.Count > 0 ? paths.ToArray() : new[] { Environment.MachineName };
-        }
-        EventType[] expectedTypes = plan.RequiredEventTypes.ToArray();
-        EventType[] successfulTypes = selectedTypes.Count > 0
-            ? EventTypeCatalog.Expand(selectedTypes).Where(expectedTypes.Contains).ToArray()
-            : input.TypeNames.Select(static name => Enum.TryParse(name, ignoreCase: true, out EventType type) ? (EventType?)type : null)
-                .Where(static type => type.HasValue)
-                .Select(static type => type!.Value)
-                .Distinct()
-                .ToArray();
-        EventSourceDefinition[] selectedSources = selectedTypes.Count > 0
-            ? EventTypeCatalog.GetSources(selectedTypes).ToArray()
-            : Array.Empty<EventSourceDefinition>();
-        string[] expectedChannels = GetRequiredChannels(plan);
-        IReadOnlyList<string> successfulChannels = selectedTypes.Count > 0
-            ? selectedSources.Select(static source => source.LogName).ToArray()
-            : logName != null
-                ? new[] { logName }
-                : input.SourceLogs;
-        string[] expectedProviders = plan.Rules.SelectMany(static rule => rule.Providers
-                .Concat(rule.Steps.SelectMany(static step => step.Providers)))
-            .Concat(EventTypeCatalog.GetSources(expectedTypes)
-                .SelectMany(static source => source.ProviderNames))
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToArray();
-        string[] requestedProviders = options.GetMany("provider");
-        IReadOnlyList<string> successfulProviders = expectedProviders.Length == 0
-            ? input.ProviderNames
-            : requestedProviders.Length == 0
-                ? expectedProviders
-                : expectedProviders.Where(provider => requestedProviders.Contains(
-                    provider,
-                    StringComparer.OrdinalIgnoreCase)).ToArray();
-        int[] expectedEventIds = GetRequiredEventIds(plan);
-        int[] requestedEventIds = ParseInts(options.GetMany("event-id")) ?? Array.Empty<int>();
-        int[] successfulEventIds = selectedTypes.Count > 0
-            ? selectedSources.SelectMany(static source => source.EventIds).Distinct().ToArray()
-            : requestedEventIds.Length == 0
-                ? expectedEventIds
-                : expectedEventIds.Where(requestedEventIds.Contains).ToArray();
-        return EventDetectionCoverage.Create(
-            expectedTargets: requestedTargets,
-            observedTargets: requestedTargets,
-            expectedChannels: expectedChannels,
-            observedChannels: successfulChannels,
-            expectedProviders: expectedProviders,
-            observedProviders: successfulProviders,
-            expectedEventIds: expectedEventIds,
-            observedEventIds: successfulEventIds,
-            expectedEventTypes: expectedTypes,
-            observedEventTypes: successfulTypes,
-            failures: sourceFailures);
-    }
-
-    // An empty result reads every event. One rule without an event ID needs that, whatever the others name.
-    private static int[] GetEventIdQueryScope(EventDetectionPlan plan) =>
-        plan.Rules.Any(static rule =>
-            rule.EventIds.Count == 0 &&
-            rule.EventTypes.Count == 0 &&
-            (rule.Steps.Count == 0 || rule.Steps.Any(static step =>
-                step.EventIds.Count == 0 && step.EventTypes.Count == 0)))
-            ? Array.Empty<int>()
-            : GetRequiredEventIds(plan);
-
-    private static int[] GetRequiredEventIds(EventDetectionPlan plan) {
-        EventType[] eventTypes = plan.RequiredEventTypes.ToArray();
-        return plan.Rules.SelectMany(static rule => rule.EventIds
-                .Concat(rule.Steps.SelectMany(static step => step.EventIds)))
-            .Concat(EventTypeCatalog.GetSources(eventTypes).SelectMany(static source => source.EventIds))
-            .Distinct()
-            .ToArray();
-    }
-
-    private static string[] GetRequiredChannels(EventDetectionPlan plan) =>
-        plan.Rules.SelectMany(static rule => rule.Channels
-                .Concat(rule.Steps.SelectMany(static step => step.Channels)))
-            .Concat(EventTypeCatalog.GetSources(plan.RequiredEventTypes)
-                .Select(static source => source.LogName))
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToArray();
-
-    private static string[] CreateTypedSourceFailures(EventTypeQueryExecutionInfo? execution) {
-        if (execution == null) {
-            return Array.Empty<string>();
-        }
-        var failures = new List<string>();
-        if (execution.ResultLimitReached) {
-            failures.Add(
-                $"The typed source result limit was reached after {execution.EventsEmitted} observations; later matching events were not evaluated.");
-        }
-        if (execution.ScanLimitReached) {
-            failures.Add(
-                $"The typed source candidate scan limit of {execution.MaxEventsScanned} was reached after {execution.EventsScanned} candidates; detection coverage is incomplete.");
-        }
-        failures.AddRange(execution.TargetFailures.Select(static failure =>
-            $"Typed source '{failure.LogName}' on '{failure.MachineName}' failed with {failure.Kind}: {failure.Message}"));
-        return failures.ToArray();
-    }
 }

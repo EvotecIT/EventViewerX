@@ -88,6 +88,26 @@ internal static partial class Program {
         files.Validate();
     }
 
+    /// <summary>Replaces folders and patterns in --path with the saved files in them. Other names stay as they were typed.</summary>
+    private static void ExpandPaths(CliArguments options) {
+        if (options.Command is not ("query" or "report" or "measure" or "detect" or "forward") || !options.Has("path")) {
+            return;
+        }
+        options.Set("path", options.GetMany("path")
+            .SelectMany(static path => {
+                bool isPattern = path.IndexOfAny(['*', '?']) >= 0 && !File.Exists(path);
+                if (!isPattern && !Directory.Exists(path)) {
+                    return [path];
+                }
+                string[] files = EventQueryPlanner.ExpandFilePaths([path]);
+                return files.Length > 0 ? files : throw new FileNotFoundException(isPattern
+                    ? $"No file matches --path '{path}'."
+                    : $"The folder '{path}' has no .evtx files.");
+            })
+            .Distinct(OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal)
+            .ToArray());
+    }
+
     private static void AddMailProfileStores(OutputFileGuard files, CliArguments options) {
         files.Input("--mail-profile-store", options.Get("mail-profile-store"));
         if (options.Get("mail-profile") != null) {

@@ -11,7 +11,7 @@ internal static partial class Program {
 
     private static async Task<int> ForwardAsync(CliArguments options) {
         EventForwardTarget target = ForwardTargetOptions.Create(options) ??
-            throw new ArgumentException("forward requires --to splunk, sentinel or syslog.");
+            throw new CliUsageException("evx forward needs --to splunk, sentinel or syslog.", "forward");
         string[] logs = options.GetMany("log");
         string[] paths = options.GetMany("path");
         bool follow = options.Has("follow");
@@ -34,22 +34,16 @@ internal static partial class Program {
             throw new ArgumentException("--checkpoint-consumer requires --checkpoint-store.");
         }
         long maximum = options.GetLong("max");
-        if (maximum < 0) {
-            throw new ArgumentOutOfRangeException("max");
-        }
-        TimeSpan interval = options.Get("interval") is string intervalText
-            ? TimeSpan.Parse(intervalText, CultureInfo.InvariantCulture)
-            : TimeSpan.FromSeconds(5);
+        TimeSpan interval = options.GetDuration("interval") ?? TimeSpan.FromSeconds(5);
         if (interval <= TimeSpan.Zero) {
             throw new ArgumentOutOfRangeException("interval", "The interval must be greater than zero.");
         }
         var filter = new EventFilter {
             EventIds = ParseInts(options.GetMany("event-id")),
             ProviderNames = NullWhenEmpty(options.GetMany("provider")),
-            StartTime = options.Get("since") is string since
-                ? DateTime.Now.Subtract(TimeSpan.Parse(since, CultureInfo.InvariantCulture))
-                : ParseDate(options.Get("start")),
-            EndTime = ParseDate(options.Get("end"))
+            Levels = ParseLevels(options),
+            StartTime = options.GetStart(),
+            EndTime = options.GetTime("end")
         };
         if (filter.StartTime > filter.EndTime) {
             throw new ArgumentException("The start time must not be later than --end.");

@@ -5,24 +5,42 @@ namespace EventViewerX.Cli;
 
 /// <summary>Command options that choose where events and findings are sent.</summary>
 internal static class ForwardTargetOptions {
-    private static readonly string[] SplunkNames = { "url", "index", "certificate-sha256", "allow-unencrypted", "secret-env", "secret-file" };
-    private static readonly string[] SentinelNames = { "url", "rule-id", "stream", "tenant", "client-id", "cloud", "secret-env", "secret-file" };
-    private static readonly string[] SyslogNames = { "server", "protocol", "facility", "framing", "maximum-message-bytes", "certificate-sha256" };
+    private static readonly string[] SplunkNames = ["url", "index", "certificate-sha256", "allow-unencrypted", "secret-env", "secret-file"];
+    private static readonly string[] SentinelNames = ["url", "rule-id", "stream", "tenant", "client-id", "cloud", "secret-env", "secret-file"];
+    private static readonly string[] SyslogNames = ["server", "protocol", "facility", "framing", "maximum-message-bytes", "certificate-sha256"];
 
-    internal static readonly string[] Names = SplunkNames.Concat(SentinelNames).Concat(SyslogNames)
-        .Append("to").Distinct(StringComparer.Ordinal).ToArray();
+    /// <summary>The options, for the table of commands.</summary>
+    internal static CliOption[] Options(string group) => new[] {
+        CliOption.Choice("to", "TARGET", "The kind of target.", "splunk", "sentinel", "syslog"),
+        CliOption.Text("url", "URL", "Address of Splunk or of the Sentinel endpoint."),
+        CliOption.Text("secret-env", "NAME", "Environment variable with the secret."),
+        CliOption.File("secret-file", "File with the secret."),
+        CliOption.Text("index", "NAME", "Splunk index."),
+        CliOption.Switch("allow-unencrypted", "Accept an http address for Splunk."),
+        CliOption.Text("rule-id", "ID", "Sentinel data collection rule, dcr-..."),
+        CliOption.Text("stream", "NAME", "Sentinel stream."),
+        CliOption.Text("tenant", "ID", "Entra tenant for Sentinel."),
+        CliOption.Text("client-id", "ID", "Entra application for Sentinel."),
+        CliOption.Choice<SentinelCloud>("cloud", "CLOUD", "Azure cloud of Sentinel.") with { Default = nameof(SentinelCloud.Public) },
+        CliOption.Text("server", "HOST[:PORT]", "Syslog server."),
+        CliOption.Choice<SyslogProtocol>("protocol", "PROTOCOL", "Syslog protocol.") with { Default = nameof(SyslogProtocol.Tls) },
+        CliOption.Choice<SyslogFraming>("framing", "FRAMING", "How syslog messages are separated.") with { Default = nameof(SyslogFraming.OctetCounting) },
+        CliOption.Number("facility", "Syslog facility.", 0, 23) with { Default = "13" },
+        CliOption.Number("maximum-message-bytes", "Largest syslog message."),
+        CliOption.Text("certificate-sha256", "HEX", "Accept only this server certificate, for Splunk and syslog.")
+    }.Select(option => option with { Group = group }).ToArray();
 
     /// <summary>Returns null when the command names no target.</summary>
     internal static EventForwardTarget? Create(CliArguments options) {
-        string? kind = options.Get("to")?.Trim().ToLowerInvariant();
+        string? kind = options.Get("to");
         string[] supported = kind switch {
-            null => Array.Empty<string>(),
+            null => [],
             "splunk" => SplunkNames,
             "sentinel" => SentinelNames,
-            "syslog" => SyslogNames,
-            _ => throw new ArgumentException("--to must be splunk, sentinel or syslog.")
+            _ => SyslogNames
         };
-        string? misplaced = Names.FirstOrDefault(name => name != "to" && options.Has(name) && !supported.Contains(name));
+        string? misplaced = SplunkNames.Concat(SentinelNames).Concat(SyslogNames)
+            .FirstOrDefault(name => options.Has(name) && !supported.Contains(name));
         if (misplaced != null) {
             throw new ArgumentException(kind == null
                 ? $"--{misplaced} requires --to splunk, sentinel or syslog."
@@ -41,7 +59,7 @@ internal static class ForwardTargetOptions {
                     options.Require("tenant"),
                     options.Require("client-id"),
                     ReadSecret(options),
-                    ReadEnum(options, "cloud", SentinelCloud.Public))),
+                    options.GetEnum("cloud", SentinelCloud.Public))),
             "syslog" => CreateSyslog(options),
             _ => null
         };
@@ -49,8 +67,8 @@ internal static class ForwardTargetOptions {
 
     private static SyslogForwardTarget CreateSyslog(CliArguments options) {
         (string server, int port) = SplitServer(options.Require("server"));
-        var target = new SyslogForwardTarget(server, ReadEnum(options, "protocol", SyslogProtocol.Tls), port) {
-            Framing = ReadEnum(options, "framing", SyslogFraming.OctetCounting),
+        var target = new SyslogForwardTarget(server, options.GetEnum("protocol", SyslogProtocol.Tls), port) {
+            Framing = options.GetEnum("framing", SyslogFraming.OctetCounting),
             Facility = options.GetInt("facility", 13),
             ServerCertificateSha256 = options.Get("certificate-sha256")
         };
@@ -91,15 +109,5 @@ internal static class ForwardTargetOptions {
                 ? $"Environment variable '{variable}' is empty or not set."
                 : $"Secret file '{path}' is empty.")
             : secret.Trim();
-    }
-
-    private static T ReadEnum<T>(CliArguments options, string name, T fallback) where T : struct, Enum {
-        string? value = options.Get(name);
-        if (value == null) {
-            return fallback;
-        }
-        return Enum.GetNames<T>().Contains(value, StringComparer.OrdinalIgnoreCase)
-            ? Enum.Parse<T>(value, ignoreCase: true)
-            : throw new ArgumentException($"--{name} must be {string.Join(", ", Enum.GetNames<T>())}.");
     }
 }
