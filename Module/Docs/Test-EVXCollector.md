@@ -19,7 +19,7 @@ Test-EVXCollector [[-Name] <string[]>] [<CommonParameters>]
 ## DESCRIPTION
 Checks whether computers send their events to this collector, and says what is wrong when they do not.
 
-Returns a row for each computer of the subscription, with the problem and what to do about it. A problem of the collector itself has its own row. Nothing is changed.
+Returns a row for each computer of the subscription, with its last event, its events per hour, the problem and what to do about it. On a busy collector, the newest 50,000 events are projected to an hour, and a computer that is not among them has no numbers. The collector has its own row when it has a problem, or when its log keeps events for less than a day. Get-EVXForwarding shows the same from the side of the computers. Nothing is changed.
 
 ## EXAMPLES
 

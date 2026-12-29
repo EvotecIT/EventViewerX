@@ -156,6 +156,72 @@ public sealed partial class TestSigmaDetection {
         Assert.Equal(alice.Identity, finding.EvidenceIdentities[0]);
     }
 
+    [Theory]
+    [InlineData("User", @"CONTOSO\alex", true)]
+    [InlineData("SourceIp", "10.0.0.5", true)]
+    [InlineData("ProcessId", "4711", true)]
+    [InlineData("ProcessId", "1", false)]
+    public void SigmaFields_ReadTheEventsOwnDataFirst(string field, string value, bool expected) {
+        EventObject source = CreateEvent(3, 1);
+        source.Data["User"] = @"CONTOSO\alex";
+        source.Data["SourceIp"] = "10.0.0.5";
+        source.Data["ProcessId"] = "4711";
+        SigmaCompilationResult compilation = SigmaRuleCompiler.CompileYaml(FieldRule($"{field}: '{value}'"));
+
+        Assert.Equal(expected, EventDetectionEngine.Evaluate(new[] { source }, compilation.CompilePlan()).Findings.Count == 1);
+    }
+
+    [Fact]
+    public void SigmaFields_UseTheAccountOfSecurityEventsWithoutAUserField() {
+        EventObject source = CreateEvent(3, 1);
+        source.Data["SubjectUserName"] = "alex";
+        source.Data["SubjectDomainName"] = "CONTOSO";
+        EventObservation observation = EventObservation.Create(source);
+        SigmaCompilationResult compilation = SigmaRuleCompiler.CompileYaml(FieldRule(@"User: 'CONTOSO\alex'"));
+
+        Assert.Single(EventDetectionEngine.Stream(new[] { observation }, compilation.CompilePlan()));
+        Assert.True(EventPredicateEvaluator.Matches(Assert.Single(compilation.Rules).Definition.Predicate!, observation.Fields));
+    }
+
+    [Theory]
+    [InlineData("1 of them", false)]
+    [InlineData("1 of _*", true)]
+    [InlineData("1 of _*_name", true)]
+    [InlineData("1 of by_*_address", false)]
+    public void SigmaQuantifiers_FollowTheirPatternAndSkipHiddenSelectionsInThem(string condition, bool expected) {
+        EventObject source = CreateEvent(3, 1);
+        source.Data["User"] = "alex";
+        SigmaCompilationResult compilation = SigmaRuleCompiler.CompileYaml($"""
+            title: Selection patterns
+            id: 72727272-7272-4272-8272-727272727272
+            logsource:
+              product: windows
+              service: security
+            detection:
+              _hidden_name:
+                User: alex
+              by_user_address:
+                SourceIp: 10.0.0.5
+              condition: {condition}
+            level: medium
+            """);
+
+        Assert.Equal(expected, EventDetectionEngine.Evaluate(new[] { source }, compilation.CompilePlan()).Findings.Count == 1);
+    }
+
+    private static string FieldRule(string selection) => $"""
+        title: Field selection
+        id: 71717171-7171-4171-8171-717171717171
+        logsource:
+          product: windows
+          service: security
+        detection:
+          selection:
+            {selection}
+          condition: selection
+        level: medium
+        """;
+
     [Fact]
     public void SigmaNullSelectionUsesIsNullAndPromotesGuaranteedEventIds() {
         const string yaml = """
@@ -259,6 +325,39 @@ public sealed partial class TestSigmaDetection {
 
         Assert.Equal("A suspicious phrase was rendered by the provider.", observation.Fields["Message"]);
         Assert.Equal(observation.Identity, finding.EvidenceIdentities[0]);
+    }
+
+    [Theory]
+    [InlineData("- 'susp*phrase'", true)]
+    [InlineData("- 'susp?cious phrase'", true)]
+    [InlineData("- '100\\*'", false)]
+    [InlineData("- 'sekurlsa'", true)]
+    [InlineData("- 'mimikatz*other'", false)]
+    [InlineData("'|all': ['suspicious', 'sekurlsa']", true)]
+    [InlineData("'|all': ['suspicious', 'absent']", false)]
+    public void SigmaKeywordsSearchTheMessageAndTheData(string keywords, bool expected) {
+        string yaml = $"""
+            title: Keywords
+            id: 55555555-5555-4555-8555-555555555556
+            logsource:
+              product: windows
+              service: security
+            detection:
+              keywords:
+                {keywords}
+              condition: keywords
+            level: medium
+            """;
+        EventDetectionPlan plan = SigmaRuleCompiler.CompileYaml(yaml).CompilePlan();
+        EventObject source = CreateEvent(1001, 1, "A suspicious phrase, 100 percent.");
+        source.Data["CommandLine"] = "mimikatz sekurlsa";
+        source.Data["ParentImage"] = "other";
+
+        Assert.Equal(EventReadMode.StructuredDataAndMessage, plan.ReadMode);
+        Assert.Equal(expected ? 1 : 0, EventDetectionEngine.Stream(new[] { EventObservation.Create(source) }, plan).Count());
+        Assert.Equal(expected ? 1 : 0, EventDetectionEngine.Evaluate(new[] { source }, plan).Findings.Count);
+        EventPredicate predicate = SigmaRuleCompiler.CompileYaml(yaml).Rules[0].Definition.Predicate!;
+        Assert.Equal(expected, EventPredicateEvaluator.Matches(predicate, EventObservation.Create(source).Fields));
     }
 
     [Fact]

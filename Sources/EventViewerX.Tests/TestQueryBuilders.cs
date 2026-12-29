@@ -1,3 +1,4 @@
+#pragma warning disable CS0618 // Covers members that stay until the next major version.
 using System.Net;
 using EventViewerX.Storage;
 using Xunit;
@@ -50,16 +51,32 @@ public class TestQueryBuilders {
     }
 
     [Fact]
-    public void CollectorChannelFactoryTargetsForwardedEventsAndPreservesTheOriginalChannel() {
-        EventLogChannelQuery query = EventLogChannelQuery.ForCollector(
-            "Security",
-            "WEC01",
-            "*[System[EventID=4624]]");
+    public void CollectorChannelFactoryReadsForwardedEventsAndSelectsTheOriginalChannelItself() {
+        EventLogChannelQuery query = EventLogChannelQuery.ForCollector(" security ", "WEC01");
 
         Assert.Equal("ForwardedEvents", query.LogName);
         Assert.Equal("WEC01", query.MachineName);
-        Assert.Contains("Channel='Security'", query.XPath, StringComparison.Ordinal);
-        Assert.Contains("EventID=4624", query.XPath, StringComparison.Ordinal);
+        Assert.Equal("*", query.XPath);
+        ArgumentException refused = Assert.Throws<ArgumentException>(() => EventLogChannelQuery.ForCollector("Security", xpath: "*[System[EventID=4624]]"));
+        Assert.Contains("OriginalLogName", refused.Message, StringComparison.Ordinal);
+
+        // The System log stands in for a collector, because most computers have no forwarded events.
+        foreach (string channel in new[] { "system", "Security" }) {
+            var system = new EventLogChannelQuery("System") {
+                ManagedPredicate = EventLogChannelQuery.ForCollector(channel).ManagedPredicate,
+                MaxEvents = 1
+            };
+            system.ManagedMaxEventsScanned = 10;
+            Assert.Equal(channel == "system" ? 1 : 0, EventLogEngine.ReadChannel(system).Count());
+        }
+        EventLogChannelQuery local = EventLogChannelQuery.ForCollector("Security");
+        local.ManagedMaxEventsScanned = 10;
+        try {
+            Assert.All(EventLogEngine.ReadChannel(local),
+                static item => Assert.Equal("Security", item.OriginalLogName, ignoreCase: true));
+        } catch (Exception exception) when (exception is UnauthorizedAccessException or System.ComponentModel.Win32Exception) {
+            // The channel can be missing or closed to this user. The query itself was accepted.
+        }
     }
 
     [Fact]

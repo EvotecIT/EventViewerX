@@ -4,9 +4,9 @@ namespace EventViewerX;
 public sealed class EventDetectionEngineOptions {
     /// <summary>Creates a bounded execution with an explicit live event-time ordering policy.</summary>
     public EventDetectionEngineOptions(EventTimeOrderingOptions eventTimeOrdering,
-        long maximumObservations = 1_000_000, int maximumGroups = 25_000,
-        int maximumStateObservations = 250_000, long maximumStateBytes = 256L * 1024 * 1024,
-        int maximumCandidateRules = 10_000, EventDetectionCoverage? coverage = null)
+        long maximumObservations = EventDetectionLimits.MaximumObservations, int maximumGroups = EventDetectionLimits.MaximumGroups,
+        int maximumStateObservations = EventDetectionLimits.MaximumStateObservations, long maximumStateBytes = EventDetectionLimits.MaximumStateBytes,
+        int maximumCandidateRules = EventDetectionLimits.MaximumCandidateRules, EventDetectionCoverage? coverage = null)
         : this(maximumObservations, maximumGroups, maximumStateObservations,
             maximumStateBytes, maximumCandidateRules, coverage) {
         EventTimeOrdering = eventTimeOrdering ?? throw new ArgumentNullException(nameof(eventTimeOrdering));
@@ -33,11 +33,11 @@ public sealed class EventDetectionEngineOptions {
 
     /// <summary>Creates an immutable validated detection execution contract.</summary>
     public EventDetectionEngineOptions(
-        long maximumObservations = 1_000_000,
-        int maximumGroups = 25_000,
-        int maximumStateObservations = 250_000,
-        long maximumStateBytes = 256L * 1024L * 1024L,
-        int maximumCandidateRules = 10_000,
+        long maximumObservations = EventDetectionLimits.MaximumObservations,
+        int maximumGroups = EventDetectionLimits.MaximumGroups,
+        int maximumStateObservations = EventDetectionLimits.MaximumStateObservations,
+        long maximumStateBytes = EventDetectionLimits.MaximumStateBytes,
+        int maximumCandidateRules = EventDetectionLimits.MaximumCandidateRules,
         EventDetectionCoverage? coverage = null) {
 
         if (maximumObservations < 0) {
@@ -79,11 +79,11 @@ public sealed class EventDetectionEngineOptions {
 
 /// <summary>Fluent builder for immutable <see cref="EventDetectionEngineOptions"/>.</summary>
 public sealed class EventDetectionEngineOptionsBuilder {
-    private long _maximumObservations = 1_000_000;
-    private int _maximumGroups = 25_000;
-    private int _maximumStateObservations = 250_000;
-    private long _maximumStateBytes = 256L * 1024L * 1024L;
-    private int _maximumCandidateRules = 10_000;
+    private long _maximumObservations = EventDetectionLimits.MaximumObservations;
+    private int _maximumGroups = EventDetectionLimits.MaximumGroups;
+    private int _maximumStateObservations = EventDetectionLimits.MaximumStateObservations;
+    private long _maximumStateBytes = EventDetectionLimits.MaximumStateBytes;
+    private int _maximumCandidateRules = EventDetectionLimits.MaximumCandidateRules;
     private EventDetectionCoverage? _coverage;
     private EventTimeOrderingOptions? _eventTimeOrdering;
 

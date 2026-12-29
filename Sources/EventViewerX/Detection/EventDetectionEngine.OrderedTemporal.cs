@@ -35,6 +35,7 @@ public static partial class EventDetectionEngine {
                     ReleaseOrderedPrefixes(state.OrderedPrefixes);
                     state.OrderedPrefixes.Clear();
                     _temporalStates.Remove(key);
+                    _stateExpiry.Remove(state);
                     return;
                 }
                 ReplaceOrderedPrefix(

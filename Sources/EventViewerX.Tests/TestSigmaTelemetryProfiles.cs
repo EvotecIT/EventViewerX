@@ -141,7 +141,8 @@ public sealed class TestSigmaTelemetryProfiles {
         SigmaLogSourceProfile profile = SigmaLogSourceProfile.WindowsSysmonAndPowerShell;
 
         Assert.Equal("windows-sysmon-powershell", profile.ProfileId);
-        Assert.Equal("1.0.0", profile.Version);
+        Assert.Equal("1.0.1", profile.Version);
+        Assert.Equal(new[] { 17, 18 }, profile.Mappings.Single(static mapping => mapping.Category == "pipe_created").EventIds);
         Assert.Equal(
             profile.Mappings.Count,
             profile.Mappings.Select(static mapping => mapping.Category)

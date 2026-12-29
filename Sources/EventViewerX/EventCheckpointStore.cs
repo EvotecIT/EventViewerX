@@ -37,13 +37,13 @@ public sealed class EventCheckpointSnapshot {
         CheckpointPath = checkpointPath;
         StatePath = EventCheckpointStore.GetStateFilePath(checkpointPath);
         LockPath = EventCheckpointStore.GetLockFilePath(checkpointPath);
-        _checkpoints = new Dictionary<string, EventCheckpointValue>(checkpoints, StringComparer.OrdinalIgnoreCase);
+        _checkpoints = new Dictionary<string, EventCheckpointValue>(checkpoints, EventCheckpointKeyComparer.Instance);
         _records = checkpoints
             .Where(static entry => entry.Value.RecordId.HasValue)
             .ToDictionary(
                 static entry => entry.Key,
                 static entry => entry.Value.RecordId!.Value,
-                StringComparer.OrdinalIgnoreCase);
+                EventCheckpointKeyComparer.Instance);
         _checkpointView = new ReadOnlyDictionary<string, EventCheckpointValue>(_checkpoints);
         _recordView = new ReadOnlyDictionary<string, long>(_records);
     }
@@ -74,7 +74,29 @@ public sealed class EventCheckpointSnapshot {
     }
 
     internal Dictionary<string, EventCheckpointValue> CopyValues()
-        => new(_checkpoints, StringComparer.OrdinalIgnoreCase);
+        => new(_checkpoints, EventCheckpointKeyComparer.Instance);
+}
+
+/// <summary>
+/// Treats keys that differ only in case or in spaces around their parts as one, because the key of a source is built from
+/// the key as it was typed: <c>key |computer|log</c>. Files keep the spelling that they already have.
+/// </summary>
+internal sealed class EventCheckpointKeyComparer : IEqualityComparer<string> {
+    internal static readonly EventCheckpointKeyComparer Instance = new();
+
+    public bool Equals(string? x, string? y) => StringComparer.OrdinalIgnoreCase.Equals(Normalize(x), Normalize(y));
+
+    public int GetHashCode(string key) => StringComparer.OrdinalIgnoreCase.GetHashCode(Normalize(key)!);
+
+    internal static bool IsNormalized(string key) => string.Equals(key, Normalize(key), StringComparison.Ordinal);
+
+    private static string? Normalize(string? key) => key == null || key.IndexOf('|') < 0
+        ? key?.Trim()
+        : string.Join("|", key.Split('|').Select(static part => part.Trim()));
+
+    /// <summary>Whether a key belongs to one source of another key, as in <c>key|computer|log</c>.</summary>
+    internal static bool IsDerived(string key, string parent) =>
+        Normalize(key)!.StartsWith(Normalize(parent) + "|", StringComparison.OrdinalIgnoreCase);
 }
 
 /// <summary>Describes a compare-and-advance checkpoint update.</summary>
@@ -233,17 +255,11 @@ public static class EventCheckpointStore {
                     values[existingKey] = CreateResetValue();
                 }
             } else {
-                string normalizedKey = key.Trim();
-                string derivedPrefix =
-                    normalizedKey + "|";
                 string[] derivedKeys = values.Keys
-                    .Where(existingKey =>
-                        existingKey.StartsWith(
-                            derivedPrefix,
-                            StringComparison.OrdinalIgnoreCase))
+                    .Where(existingKey => EventCheckpointKeyComparer.IsDerived(existingKey, key))
                     .ToArray();
 
-                values[normalizedKey] = CreateResetValue();
+                values[key.Trim()] = CreateResetValue();
                 foreach (string derivedKey in derivedKeys) {
                     values[derivedKey] = CreateResetValue();
                 }
@@ -259,23 +275,15 @@ public static class EventCheckpointStore {
         string stateJson;
         try {
             stateJson = File.ReadAllText(statePath);
-        } catch (FileNotFoundException) {
-            Dictionary<string, EventCheckpointValue> legacyValues = ReadNumericFile(checkpointPath)
-                .ToDictionary(
-                    static entry => entry.Key,
-                    static entry => new EventCheckpointValue(entry.Value, Guid.Empty, boundaryIdentity: null),
-                    StringComparer.OrdinalIgnoreCase);
-            return new EventCheckpointSnapshot(checkpointPath, legacyValues);
-        } catch (DirectoryNotFoundException) {
-            Dictionary<string, EventCheckpointValue> legacyValues = ReadNumericFile(checkpointPath)
-                .ToDictionary(
-                    static entry => entry.Key,
-                    static entry => new EventCheckpointValue(entry.Value, Guid.Empty, boundaryIdentity: null),
-                    StringComparer.OrdinalIgnoreCase);
+        } catch (Exception exception) when (exception is FileNotFoundException or DirectoryNotFoundException) {
+            var legacyValues = new Dictionary<string, EventCheckpointValue>(EventCheckpointKeyComparer.Instance);
+            foreach (KeyValuePair<string, long> entry in ReadNumericFile(checkpointPath).OrderBy(static entry => EventCheckpointKeyComparer.IsNormalized(entry.Key))) {
+                legacyValues[entry.Key] = new EventCheckpointValue(entry.Value, Guid.Empty, boundaryIdentity: null);
+            }
             return new EventCheckpointSnapshot(checkpointPath, legacyValues);
         }
 
-        var values = new Dictionary<string, EventCheckpointValue>(StringComparer.OrdinalIgnoreCase);
+        var values = new Dictionary<string, EventCheckpointValue>(EventCheckpointKeyComparer.Instance);
         CheckpointStateDocument? state;
         try {
             state = EventJson.Deserialize<CheckpointStateDocument>(stateJson);
@@ -287,10 +295,16 @@ public static class EventCheckpointStore {
             throw new InvalidDataException($"Checkpoint generation state '{statePath}' has an unsupported format.");
         }
 
-        foreach (KeyValuePair<string, CheckpointStateEntry> entry in state.Checkpoints) {
+        // Earlier versions kept one position for each spelling of a key, and reset only the one without extra spaces.
+        // That one is read last. It counts when it was reset, and otherwise the position that is further on.
+        foreach (KeyValuePair<string, CheckpointStateEntry> entry in state.Checkpoints.OrderBy(static entry => EventCheckpointKeyComparer.IsNormalized(entry.Key))) {
             if (entry.Value == null || entry.Value.RecordId < 0 ||
                 (!entry.Value.RecordId.HasValue && !string.IsNullOrWhiteSpace(entry.Value.BoundaryIdentity))) {
                 throw new InvalidDataException($"Checkpoint generation state '{statePath}' contains an invalid entry for '{entry.Key}'.");
+            }
+            if (entry.Value.GenerationId == Guid.Empty && values.TryGetValue(entry.Key, out EventCheckpointValue? other) &&
+                (other.GenerationId != Guid.Empty || other.RecordId > (entry.Value.RecordId ?? 0))) {
+                continue;
             }
             values[entry.Key] = new EventCheckpointValue(
                 entry.Value.RecordId,

@@ -52,7 +52,7 @@ public class ADUserStatus : EventRuleBase {
     /// <summary>Initialises a user status change wrapper from an event record.</summary>
     public ADUserStatus(EventObject eventObject) : base(eventObject) {
         SourceEvent = eventObject;
-        TypeName = "ADUsersStatus";
+        TypeName = "ADUserStatus";
 
         Computer = SourceEvent.ComputerName;
         Action = SourceEvent.MessageSubject;

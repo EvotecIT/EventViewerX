@@ -236,19 +236,12 @@ public sealed class CmdletMeasureEVXEvent : AsyncPSCmdlet {
             return typed;
         }
         if (value is string text) {
-            string[] parts = text.Split(new[] { ':' }, 4);
-            if (!Enum.TryParse(parts[0], ignoreCase: true, out EventAggregationOperation operation) ||
-                !Enum.IsDefined(typeof(EventAggregationOperation), operation)) {
-                throw new PSArgumentException($"Unknown aggregation operation '{parts[0]}'.", nameof(Measure));
+            if (EventAggregationMeasure.TryParse(text, out EventAggregationMeasure? measure, out string? wrongOperation, out string? wrongUnit)) {
+                return measure!;
             }
-            return new EventAggregationMeasure {
-                Operation = operation,
-                Field = parts.Length > 1 && parts[1].Length > 0 ? parts[1] : null,
-                OutputName = parts.Length > 2 && parts[2].Length > 0 ? parts[2] : null,
-                RateUnit = parts.Length > 3 && parts[3].Length > 0
-                    ? TimeSpan.Parse(parts[3], CultureInfo.InvariantCulture)
-                    : null
-            };
+            throw new PSArgumentException(wrongUnit != null
+                ? $"The rate unit accepts {DurationText.Forms}, not '{wrongUnit}'."
+                : $"Unknown aggregation operation '{wrongOperation}'.", nameof(Measure));
         }
         if (value is IDictionary dictionary) {
             string operationText = Convert.ToString(dictionary["Operation"], CultureInfo.InvariantCulture) ?? string.Empty;
@@ -264,15 +257,13 @@ public sealed class CmdletMeasureEVXEvent : AsyncPSCmdlet {
                     ? parsedNulls
                     : throw new PSArgumentException("A measure hashtable contains an invalid Nulls value.", nameof(Measure));
             string? rateText = Convert.ToString(dictionary["RateUnit"], CultureInfo.InvariantCulture);
-            return new EventAggregationMeasure {
-                Operation = operation,
-                Field = Convert.ToString(dictionary["Field"], CultureInfo.InvariantCulture),
-                OutputName = Convert.ToString(dictionary["OutputName"], CultureInfo.InvariantCulture),
-                Nulls = nulls,
-                RateUnit = string.IsNullOrWhiteSpace(rateText)
-                    ? null
-                    : TimeSpan.Parse(rateText, CultureInfo.InvariantCulture)
-            };
+            if (!EventAggregationMeasure.TryParse($"{operation}:::{rateText}", out EventAggregationMeasure? measure, out _, out string? wrongUnit)) {
+                throw new PSArgumentException($"The rate unit accepts {DurationText.Forms}, not '{wrongUnit}'.", nameof(Measure));
+            }
+            measure!.Field = Convert.ToString(dictionary["Field"], CultureInfo.InvariantCulture);
+            measure.OutputName = Convert.ToString(dictionary["OutputName"], CultureInfo.InvariantCulture);
+            measure.Nulls = nulls;
+            return measure;
         }
         throw new PSArgumentException(
             "Measure values must be EventAggregationMeasure objects, hashtables, or Operation:Field:OutputName:RateUnit strings.",

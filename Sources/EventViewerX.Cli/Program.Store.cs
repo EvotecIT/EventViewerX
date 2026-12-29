@@ -4,22 +4,22 @@ using EventViewerX.Storage;
 namespace EventViewerX.Cli;
 
 internal static partial class Program {
-    private static async Task<int> StoreAsync(CliArguments options) {
+    private static async Task<int> StoreAsync(CliArguments options, CancellationToken token) {
         if (options.Subcommand == "integrity") {
             EventStoreIntegrityResult result = await new EventStore(options.Require("path"))
-                .CheckIntegrityAsync().ConfigureAwait(false);
+                .CheckIntegrityAsync(token).ConfigureAwait(false);
             WriteJson(result);
             return result.IsHealthy ? 0 : 2;
         }
         if (options.Subcommand == "backup") {
             EventStoreBackupResult result = await new EventStore(options.Require("path"))
-                .BackupAsync(options.Require("output"), options.Has("force"))
+                .BackupAsync(options.Require("output"), options.Has("force"), token)
                 .ConfigureAwait(false);
             return WriteJson(result);
         }
         if (options.Subcommand == "restore") {
             EventStoreIntegrityResult result = await new EventStore(options.Require("path"))
-                .RestoreAsync(options.Require("backup"))
+                .RestoreAsync(options.Require("backup"), token)
                 .ConfigureAwait(false);
             return WriteJson(result);
         }
@@ -31,23 +31,58 @@ internal static partial class Program {
                     EventRetention = eventRetention,
                     FindingRetention = findingRetention,
                     VacuumAfterPrune = options.Has("vacuum")
-                }).ConfigureAwait(false);
+                }, cancellationToken: token).ConfigureAwait(false);
             return WriteJson(result);
         }
+        if (options.Subcommand == "checkpoints") {
+            IReadOnlyList<EventStoreCheckpoint> saved = await new EventStore(options.Require("path"))
+                .GetCheckpointsAsync(token).ConfigureAwait(false);
+            return WriteJson(saved.Select(static checkpoint => new {
+                checkpoint.Consumer,
+                checkpoint.Computer,
+                Log = GetCheckpointLog(checkpoint),
+                checkpoint.Container,
+                checkpoint.RecordId,
+                checkpoint.UpdatedAtUtc
+            }));
+        }
         if (options.Subcommand == "reset-checkpoint") {
-            bool removed = await new EventStore(options.Require("path"))
-                .DeleteCheckpointAsync(
-                    options.Require("consumer"),
-                    NormalizeCheckpointComputer(options.Require("computer")),
-                    options.Require("container"))
-                .ConfigureAwait(false);
-            return WriteJson(new { Removed = removed });
+            return await ResetCheckpointsAsync(options, token).ConfigureAwait(false);
         }
         DateTime before = options.GetTime("before")!.Value;
         int deleted = await new EventStore(options.Require("path"))
-            .PruneBeforeAsync(before, NullWhenEmpty(options.GetMany("definition-name")))
+            .PruneBeforeAsync(before, NullWhenEmpty(options.GetMany("definition-name")), token)
             .ConfigureAwait(false);
         return WriteJson(new { Deleted = deleted, Before = before.ToUniversalTime() });
+    }
+
+    private static async Task<int> ResetCheckpointsAsync(CliArguments options, CancellationToken token) {
+        var store = new EventStore(options.Require("path"));
+        string consumer = options.Require("consumer").Trim();
+        string computer = NormalizeCheckpointComputer(options.Require("computer"));
+        string container = options.Require("container").Trim();
+        int removed = 0;
+        foreach (EventStoreCheckpoint saved in await store.GetCheckpointsAsync(token).ConfigureAwait(false)) {
+            if (Same(saved.Consumer, consumer) && Same(NormalizeCheckpointComputer(saved.Computer), computer) &&
+                (Same(saved.Container, container) || Same(GetCheckpointLog(saved), container)) &&
+                await store.DeleteCheckpointAsync(saved.Consumer, saved.Computer, saved.Container, token).ConfigureAwait(false)) {
+                removed++;
+            }
+        }
+        WriteJson(new { Removed = removed > 0, Count = removed });
+        if (removed == 0) {
+            Console.Error.WriteLine("No saved position matches. 'evx store checkpoints' lists them.");
+            return 1;
+        }
+        return 0;
+
+        static bool Same(string first, string second) => string.Equals(first, second, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>watch and forward add a hash of the filter to the name of the log.</summary>
+    private static string GetCheckpointLog(EventStoreCheckpoint checkpoint) {
+        int separator = checkpoint.Container.LastIndexOf('|');
+        return separator < 0 ? checkpoint.Container : checkpoint.Container[..separator];
     }
 
     private static EventStoreQuery CreateStoreQuery(CliArguments options) {

@@ -38,6 +38,17 @@ public class TestEventStructuredQueryFilterService {
         Assert.Contains("event_ids", error, StringComparison.OrdinalIgnoreCase);
     }
 
+    [Theory]
+    [InlineData(-1, false)]
+    [InlineData(0, true)]
+    [InlineData(65535, true)]
+    [InlineData(70000, false)]
+    public void TryNormalize_ShouldAcceptTheEventIdsThatWindowsHas(int eventId, bool valid) {
+        Assert.Equal(valid, EventStructuredQueryFilterService.TryNormalize(
+            new EventStructuredQueryFilterInput { EventIds = new[] { eventId } }, out _, out string? error));
+        Assert.Equal(valid, error == null);
+    }
+
     [Fact]
     public void BuildXPath_ShouldIncludeCoreStructuredFilters() {
         var ok = EventStructuredQueryFilterService.TryNormalize(

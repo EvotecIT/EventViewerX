@@ -64,19 +64,21 @@ public static partial class EventDetectionEngine {
                 switch (group.Kind) {
                     case EventDetectionRuleKind.Threshold:
                         if (group.Observations.Length >= rule.Definition.Threshold) { throw new InvalidDataException("Invalid unconsumed threshold state."); }
-                        var threshold = new ThresholdState { ExpiresUtc = group.ExpiresUtc };
+                        var threshold = new ThresholdState(key) { ExpiresUtc = group.ExpiresUtc };
                         threshold.Observations.AddRange(group.Observations.Select(item => Restore(item)));
                         _thresholdStates.Add(key, threshold);
+                        TrackStateExpiry(threshold);
                         break;
                     case EventDetectionRuleKind.DistinctValue:
                         if (group.Distinct.Length >= rule.Definition.Threshold) { throw new InvalidDataException("Invalid unconsumed distinct state."); }
-                        var distinct = new DistinctState { ExpiresUtc = group.ExpiresUtc, LatestEventUtc = group.LatestUtc, QuietUntilUtc = group.QuietUntilUtc };
+                        var distinct = new DistinctState(key) { ExpiresUtc = group.ExpiresUtc, LatestEventUtc = group.LatestUtc, QuietUntilUtc = group.QuietUntilUtc };
                         foreach (CheckpointDistinct item in group.Distinct) {
                             long overhead = 160L + StringBytes(item.Value);
                             var entry = new DistinctEntry(item.Value, Restore(item.Observation, overhead), overhead);
                             distinct.ByValue.Add(item.Value, distinct.Chronological.AddLast(entry));
                         }
                         _distinctStates.Add(key, distinct);
+                        TrackStateExpiry(distinct);
                         break;
                     case EventDetectionRuleKind.Temporal:
                     case EventDetectionRuleKind.OrderedTemporal:
@@ -84,7 +86,7 @@ public static partial class EventDetectionEngine {
                             group.MatchingWork < 0 || group.MatchingWork > MaximumUnorderedMatchingWork(rule.Steps.Length)) {
                             throw new InvalidDataException("Invalid temporal checkpoint bounds.");
                         }
-                        var temporal = new TemporalState { ExpiresUtc = group.ExpiresUtc, UnorderedMatchingWork = group.MatchingWork };
+                        var temporal = new TemporalState(key) { ExpiresUtc = group.ExpiresUtc, UnorderedMatchingWork = group.MatchingWork };
                         foreach (CheckpointCandidate item in group.Candidates) {
                             if (item.MatchingSteps.Length == 0 || item.MatchingSteps.Any(index => index < 0 || index >= rule.Steps.Length)) {
                                 throw new InvalidDataException("Invalid temporal checkpoint steps.");
@@ -98,6 +100,7 @@ public static partial class EventDetectionEngine {
                             temporal.OrderedPrefixes.Add(prefix == null ? null : new OrderedTemporalPrefix(prefix.Select(item => Restore(item)).ToList()));
                         }
                         _temporalStates.Add(key, temporal);
+                        TrackStateExpiry(temporal);
                         break;
                     case EventDetectionRuleKind.Absence:
                         var absence = new AbsenceState();
@@ -106,7 +109,6 @@ public static partial class EventDetectionEngine {
                         break;
                     default: throw new InvalidDataException("Unsupported checkpoint rule state.");
                 }
-                if (group.Kind != EventDetectionRuleKind.Absence) { TrackStateExpiry(group.ExpiresUtc); }
             }
             _absenceLatestUtc = document.AbsenceLatestUtc;
             _observations = processedObservations;

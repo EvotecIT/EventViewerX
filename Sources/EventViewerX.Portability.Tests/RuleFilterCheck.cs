@@ -12,7 +12,7 @@ internal static class RuleFilterCheck {
     internal static int AssertSameEvents(string path, string xpath = "*") {
         Result complete = Read(path, xpath, filter: null);
         var expected = complete.Events.ToDictionary(
-            static item => item, static item => EventObservation.Create(item).Fields);
+            static item => item, static item => EventObservation.Create(item).RuleFields.All);
         // Lookups are made for every name of the file, so that events without a field are covered as well.
         string[] names = expected.Values.SelectMany(static fields => fields.Keys)
             .Concat(["Who", "ObjectAffected", "IpAddress", "NoSuchField", "Message", "UserData"])

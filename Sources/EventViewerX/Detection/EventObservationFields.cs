@@ -37,15 +37,31 @@ internal sealed class EventObservationFields : IReadOnlyDictionary<string, objec
     // These are used only when the event data has no field with the name.
     private static readonly (string Name, Func<EventObservationFields, string> Read)[] Aliases = {
         ("Who", static fields => fields.ReadAccount("SubjectDomainName", "SubjectUserName")),
-        ("ObjectAffected", static fields => fields.ReadAccount("TargetDomainName", "TargetUserName")),
+        // A lockout holds the calling computer in TargetDomainName, and the account's domain is the one of the domain controller.
+        ("ObjectAffected", static fields => fields.ReadAccount(
+            fields.IsLockout ? "SubjectDomainName" : "TargetDomainName", "TargetUserName")),
         ("IpAddress", static fields => fields.ReadAddress()),
         ("SignInSource", static fields => EventSignInSource.Resolve(
             fields.ReadAddress(), fields.ReadTrimmed("WorkstationName")) ?? string.Empty)
+    };
+    private const string EventDataPrefix = "EventData.";
+    /// <summary>Every value of the event data in one text, for rules that search a word anywhere in an event.</summary>
+    internal const string EventDataText = EventDataPrefix + "*";
+    /// <summary>Stands between the values, so that a pattern can stay within one of them.</summary>
+    internal const char ValueSeparator = '\0';
+    // Sigma rules read these from the event itself. The common field, if there is one, is only for events without it:
+    // Security events hold the account in SubjectUserName, and ProcessId and Type mean something else in every event.
+    private static readonly Dictionary<string, (string Name, string? Common)> EventDataFields = new(StringComparer.OrdinalIgnoreCase) {
+        [EventDataPrefix + "User"] = ("User", "Who"),
+        [EventDataPrefix + "SourceIp"] = ("SourceIp", "IpAddress"),
+        [EventDataPrefix + "ProcessId"] = ("ProcessId", null),
+        [EventDataPrefix + "Type"] = ("Type", null)
     };
 
     private readonly EventObservation _observation;
     private readonly ISavedEventData? _data;
     private IReadOnlyDictionary<string, object?>? _all;
+    private string? _eventDataText;
 
     /// <summary>
     /// Creates the fields. <paramref name="data"/> replaces the data of an event that has none yet. Only single
@@ -60,7 +76,10 @@ internal sealed class EventObservationFields : IReadOnlyDictionary<string, objec
     internal IReadOnlyDictionary<string, object?> All => _all ??= CreateAll();
 
     /// <summary>Drops the dictionary of a deferred observation, which is created again when something reads it.</summary>
-    internal void Release() => _all = null;
+    internal void Release() {
+        _all = null;
+        _eventDataText = null;
+    }
 
     /// <summary>
     /// Completes a dictionary that holds the event data and the fields of a typed projection. Common names are added
@@ -78,7 +97,37 @@ internal sealed class EventObservationFields : IReadOnlyDictionary<string, objec
         _all = new ReadOnlyDictionary<string, object?>(fields);
     }
 
+    /// <summary>Gets the event data field that <paramref name="key"/> stands for and the common field that replaces a missing one.</summary>
+    internal static bool TryGetEventDataName(string key, out string name, out string? commonName) {
+        name = key;
+        commonName = null;
+        if (!key.StartsWith(EventDataPrefix, StringComparison.OrdinalIgnoreCase) ||
+            !EventDataFields.TryGetValue(key, out (string Name, string? Common) field)) {
+            return false;
+        }
+        (name, commonName) = field;
+        return true;
+    }
+
     public bool TryGetValue(string key, out object? value) {
+        if (string.Equals(key, EventDataText, StringComparison.Ordinal)) {
+            value = null;
+            if (_data != null) {
+                // Only single names can be looked up here, so the reader has to complete the event.
+                _data.IsUncertain = true;
+                return false;
+            }
+            value = _eventDataText ??= string.Join(ValueSeparator.ToString(), _observation.SourceEvent.Data.Values);
+            return true;
+        }
+        if (TryGetEventDataName(key, out string dataName, out string? commonName)) {
+            if (TryGetData(dataName, out string recorded)) {
+                value = recorded;
+                return true;
+            }
+            value = null;
+            return commonName != null && TryGetValue(commonName, out value);
+        }
         if (_all != null) {
             return _all.TryGetValue(key, out value);
         }
@@ -100,7 +149,9 @@ internal sealed class EventObservationFields : IReadOnlyDictionary<string, objec
         return false;
     }
 
-    public object? this[string key] => All[key];
+    public object? this[string key] => TryGetValue(key, out object? value)
+        ? value
+        : throw new KeyNotFoundException($"The event has no field '{key}'.");
     public IEnumerable<string> Keys => All.Keys;
     public IEnumerable<object?> Values => All.Values;
     public int Count => All.Count;
@@ -128,6 +179,9 @@ internal sealed class EventObservationFields : IReadOnlyDictionary<string, objec
         value = text ?? string.Empty;
         return exists;
     }
+
+    private bool IsLockout => _observation.EventId == 4740 &&
+        string.Equals(_observation.ProviderName, "Microsoft-Windows-Security-Auditing", StringComparison.OrdinalIgnoreCase);
 
     private string ReadTrimmed(string name) => TryGetData(name, out string value) ? value.Trim() : string.Empty;
 

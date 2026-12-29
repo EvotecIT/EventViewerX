@@ -347,6 +347,26 @@ CREATE TABLE evx_checkpoints (
     }
 
     [Fact]
+    public async Task ARestoreThatCannotPlaceTheStoreDeletesNothingAtTheTarget() {
+        string path = CreateStorePath();
+        string backup = CreateStorePath();
+        try {
+            await new EventStore(backup).WriteAsync(CreateReport((new DateTime(2026, 8, 28, 10, 0, 0, DateTimeKind.Utc), 1, "main")));
+            // Something takes the name after the check for an existing store. A folder does that without a race.
+            Directory.CreateDirectory(path);
+            File.WriteAllText(path + "-wal", "of another process");
+
+            await Assert.ThrowsAnyAsync<IOException>(() => new EventStore(path).RestoreAsync(backup));
+
+            Assert.Equal("of another process", File.ReadAllText(path + "-wal"));
+        } finally {
+            if (Directory.Exists(path)) { Directory.Delete(path); }
+            DeleteStore(path);
+            DeleteStore(backup);
+        }
+    }
+
+    [Fact]
     public async Task RestoreSnapshotsCommittedWalChangesIntoTheReplacementDatabase() {
         string path = CreateStorePath();
         string backup = CreateStorePath();

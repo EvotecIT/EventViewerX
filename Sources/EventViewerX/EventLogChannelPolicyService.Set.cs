@@ -15,6 +15,7 @@ public static partial class EventLogChannelPolicyService {
     /// Applies the provided policy and returns true only when every requested
     /// property was already correct or was saved successfully.
     /// </summary>
+    [Obsolete("Use ApplyDetailed, which also says what could not be saved.")]
     public static bool Apply(
         ChannelPolicy policy,
         CancellationToken cancellationToken = default) {

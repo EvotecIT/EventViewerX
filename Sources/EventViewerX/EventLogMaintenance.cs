@@ -7,7 +7,14 @@ namespace EventViewerX;
 
 /// <summary>Native Windows Event Log maintenance operations.</summary>
 public static class EventLogMaintenance {
+    // Windows can need minutes to back up a large log before it clears it.
+    private const int RemoteClearTimeoutMilliseconds = 30 * 60 * 1000;
+
     /// <summary>Clears a local or remote channel and optionally saves its prior records.</summary>
+    /// <remarks>
+    /// <paramref name="remoteConnectionTimeoutMilliseconds"/> limits only the connection. A clear that has started can't be
+    /// stopped, so after a cancellation or a timeout Windows may still finish it.
+    /// </remarks>
     public static EventLogClearResult ClearChannel(
         string logName,
         string? machineName = null,
@@ -94,7 +101,7 @@ public static class EventLogMaintenance {
                             normalizedBackup,
                             targetMachine);
                     },
-                    remoteConnectionTimeoutMilliseconds,
+                    RemoteClearTimeoutMilliseconds,
                     cancellationToken,
                     sessionLifetime!.Retain());
             } else if (cancellationToken.CanBeCanceled) {
@@ -130,14 +137,7 @@ public static class EventLogMaintenance {
         if (clear == null) {
             throw new ArgumentNullException(nameof(clear));
         }
-        _ = BoundedNativeOperation.Execute(
-            () => {
-                clear();
-                return true;
-            },
-            int.MaxValue,
-            "The local Windows event channel clear did not complete.",
-            cancellationToken);
+        ExecuteClear(clear, int.MaxValue, "local", cancellationToken, operationLease: null);
     }
 
     internal static void ExecuteRemoteClear(
@@ -151,16 +151,38 @@ public static class EventLogMaintenance {
             throw new ArgumentNullException(
                 nameof(clear));
         }
-        _ = EventLogNativeOperation.Execute(
-            () => {
-                clear();
-                return true;
-            },
-            timeoutMilliseconds,
-            $"The remote Windows event channel clear did not complete within {timeoutMilliseconds} ms.",
-            cancellationToken,
-            operationLease:
-                operationLease);
+        ExecuteClear(clear, timeoutMilliseconds, "remote", cancellationToken, operationLease);
+    }
+
+    private static void ExecuteClear(
+        Action clear,
+        int timeoutMilliseconds,
+        string location,
+        CancellationToken cancellationToken,
+        IDisposable? operationLease) {
+
+        bool started = false;
+        try {
+            _ = BoundedNativeOperation.Execute(
+                () => {
+                    Volatile.Write(ref started, true);
+                    clear();
+                    return true;
+                },
+                timeoutMilliseconds,
+                $"The {location} Windows event channel clear did not start within {timeoutMilliseconds} ms.",
+                cancellationToken,
+                operationLease: operationLease);
+        } catch (OperationCanceledException exception) when (Volatile.Read(ref started)) {
+            throw new OperationCanceledException(
+                $"The {location} Windows event channel clear was cancelled after it had started. Windows may still finish it.",
+                exception,
+                cancellationToken);
+        } catch (TimeoutException exception) when (Volatile.Read(ref started)) {
+            throw new TimeoutException(
+                $"The {location} Windows event channel clear did not complete within {timeoutMilliseconds} ms. Windows may still finish it.",
+                exception);
+        }
     }
 
     private static void ClearChannelNative(

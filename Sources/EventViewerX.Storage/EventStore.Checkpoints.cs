@@ -227,6 +227,32 @@ public sealed partial class EventStore {
         }, cancellationToken).ConfigureAwait(false);
     }
 
+    /// <summary>Returns every saved checkpoint, ordered by consumer, computer and container.</summary>
+    public async Task<IReadOnlyList<EventStoreCheckpoint>> GetCheckpointsAsync(CancellationToken cancellationToken = default) {
+        EnsureExisting();
+        using var sqlite = new SQLite { BusyTimeoutMs = 10000 };
+        await using SQLiteAsyncSession session = await sqlite
+            .OpenSessionAsync(Path, cancellationToken)
+            .ConfigureAwait(false);
+        IReadOnlyList<StoredCheckpointRow> rows = await session.QueryAsListAsync(
+            SelectStoredCheckpointsSql,
+            MapStoredCheckpoint,
+            cancellationToken: cancellationToken).ConfigureAwait(false);
+        return rows
+            .OrderBy(static row => row.Consumer, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(static row => row.Computer, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(static row => row.Container, StringComparer.OrdinalIgnoreCase)
+            .Select(static row => new EventStoreCheckpoint {
+                Consumer = row.Consumer,
+                Computer = row.Computer,
+                Container = row.Container,
+                RecordId = row.RecordId,
+                BookmarkXml = row.BookmarkXml,
+                UpdatedAtUtc = ParseUtc(row.UpdatedUtc)
+            })
+            .ToArray();
+    }
+
     private static EventStoreCheckpoint? SnapshotCheckpoint(EventStoreCheckpoint? checkpoint) {
         ValidateCheckpoint(checkpoint);
         return checkpoint == null

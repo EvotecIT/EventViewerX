@@ -25,12 +25,12 @@ Show-EVXEvent [-Type] <EventType[]> [-Path <string[]>] [-Where <Object>] [-Event
 
 ### Store
 ```powershell
-Show-EVXEvent [-FromStore] <string> [-Type <EventType[]>] [-LogName <string>] [-Definition <Object>] [-Where <Object>] [-EventId <int[]>] [-EventRecordId <long[]>] [-SourceComputer <string[]>] [-ProviderName <string[]>] [-StartTime <DateTime>] [-EndTime <DateTime>] [-TimePeriod <TimePeriod>] [-MaxEvents <long>] [-MaxEventsScanned <long>] [-Oldest] [-SummaryPeriod <EventStoreSummaryPeriod>] [-Title <string>] [-HtmlPath <string>] [-ExcelPath <string>] [-CsvPath <string>] [-StorePath <string>] [-EmailPackage] [-Privacy <EventReportPrivacyOptions>] [-PseudonymizationKey <byte[]>] [-Open] [-PassThru] [-DuplicateMode <EventDuplicateMode>] [-OccurrenceWindow <timespan>] [-MaximumOccurrenceObservations <int>] [-MaximumOccurrenceGroups <int>] [<CommonParameters>]
+Show-EVXEvent [-FromStore] <string> [-Type <EventType[]>] [-LogName <string[]>] [-Definition <Object>] [-Where <Object>] [-EventId <int[]>] [-EventRecordId <long[]>] [-SourceComputer <string[]>] [-ProviderName <string[]>] [-StartTime <DateTime>] [-EndTime <DateTime>] [-TimePeriod <TimePeriod>] [-MaxEvents <long>] [-MaxEventsScanned <long>] [-Oldest] [-SummaryPeriod <EventStoreSummaryPeriod>] [-Title <string>] [-HtmlPath <string>] [-ExcelPath <string>] [-CsvPath <string>] [-StorePath <string>] [-EmailPackage] [-Privacy <EventReportPrivacyOptions>] [-PseudonymizationKey <byte[]>] [-Open] [-PassThru] [-DuplicateMode <EventDuplicateMode>] [-OccurrenceWindow <timespan>] [-MaximumOccurrenceObservations <int>] [-MaximumOccurrenceGroups <int>] [<CommonParameters>]
 ```
 
 ### Log
 ```powershell
-Show-EVXEvent [-LogName] <string> [-EventId <int[]>] [-EventRecordId <long[]>] [-MachineName <string[]>] [-StartTime <DateTime>] [-EndTime <DateTime>] [-TimePeriod <TimePeriod>] [-MaxEvents <long>] [-MaxConcurrency <int>] [-Oldest] [-Credential <pscredential>] [-Authentication <EventLogAuthentication>] [-Title <string>] [-HtmlPath <string>] [-ExcelPath <string>] [-CsvPath <string>] [-StorePath <string>] [-EmailPackage] [-Privacy <EventReportPrivacyOptions>] [-PseudonymizationKey <byte[]>] [-Open] [-PassThru] [-DuplicateMode <EventDuplicateMode>] [-OccurrenceWindow <timespan>] [-MaximumOccurrenceObservations <int>] [-MaximumOccurrenceGroups <int>] [<CommonParameters>]
+Show-EVXEvent [-LogName] <string[]> [-EventId <int[]>] [-EventRecordId <long[]>] [-MachineName <string[]>] [-StartTime <DateTime>] [-EndTime <DateTime>] [-TimePeriod <TimePeriod>] [-MaxEvents <long>] [-MaxConcurrency <int>] [-Oldest] [-Credential <pscredential>] [-Authentication <EventLogAuthentication>] [-Title <string>] [-HtmlPath <string>] [-ExcelPath <string>] [-CsvPath <string>] [-StorePath <string>] [-EmailPackage] [-Privacy <EventReportPrivacyOptions>] [-PseudonymizationKey <byte[]>] [-Open] [-PassThru] [-DuplicateMode <EventDuplicateMode>] [-OccurrenceWindow <timespan>] [-MaximumOccurrenceObservations <int>] [-MaximumOccurrenceGroups <int>] [<CommonParameters>]
 ```
 
 ### Path
@@ -317,7 +317,7 @@ Accept wildcard characters: False
 ```
 
 ### -InputObject
-Existing EventObject or EventTypeRecord values, or one EventReport snapshot or EventAggregationResult. No source query is performed.
+Existing EventObject or EventTypeRecord values, or one EventReport snapshot or EventAggregationResult. No source query is performed. Saved event files from Get-ChildItem are read.
 
 ```yaml
 Type: Object
@@ -333,10 +333,10 @@ Accept wildcard characters: False
 ```
 
 ### -LogName
-Generic event channel. Mutually exclusive with Type.
+One or more event logs. A name can have wildcards when live logs are read; -FromStore needs the exact names. Mutually exclusive with Type.
 
 ```yaml
-Type: String
+Type: String[]
 Parameter Sets: Store, Log
 Aliases: None
 Possible values:

@@ -37,7 +37,7 @@ public class TestEventLogCatalogSpeed {
         if (!OperatingSystem.IsWindows()) { return; }
         using var configuration = new EventLogConfiguration("Application");
 
-        EventLogDetails log = Assert.Single(EventLogCatalog.DisplayEventLogs(new[] { "Applicatio?" }));
+        EventLogDetails log = Assert.Single(EventLogCatalog.DisplayEventLogResults(new[] { "Applicatio?" })).Details!;
 
         Assert.Equal(configuration.ProviderNames.OrderBy(static name => name), log.ProviderNames.OrderBy(static name => name));
     }

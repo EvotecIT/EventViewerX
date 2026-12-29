@@ -101,6 +101,7 @@ public sealed class SyslogForwardTarget : EventForwardTarget {
         private bool _isDisposed;
         private TcpClient? _tcp;
         private Stream? _stream;
+        private Task _closedByServer = Task.CompletedTask;
         private UdpClient? _udp;
 
         internal Transport(SyslogForwardTarget target) {
@@ -204,7 +205,7 @@ public sealed class SyslogForwardTarget : EventForwardTarget {
         }
 
         private async Task<Stream> ConnectAsync(CancellationToken cancellationToken) {
-            if (_stream != null && !IsClosedByServer()) {
+            if (_stream != null && !_closedByServer.IsCompleted && !IsClosedByServer()) {
                 return _stream;
             }
             Close();
@@ -225,12 +226,30 @@ public sealed class SyslogForwardTarget : EventForwardTarget {
                 await tls.AuthenticateAsClientAsync(_server, null, protocols, checkCertificateRevocation: false)
                     .ConfigureAwait(false);
             }
+            _closedByServer = ReadUntilClosedAsync(stream);
             _stream = stream;
             return stream;
         }
 
-        /// <summary>A write to a connection that the server closed can succeed once, and that batch would be lost.</summary>
+        /// <summary>
+        /// Completes when the server closes the connection. A write after that can still succeed, and its batch would be lost.
+        /// Only a read finds the end of a TLS connection, because it arrives as data.
+        /// </summary>
+        private static async Task ReadUntilClosedAsync(Stream stream) {
+            var answer = new byte[256];
+            try {
+                while (await stream.ReadAsync(answer, 0, answer.Length).ConfigureAwait(false) > 0) {
+                }
+            } catch (Exception) {
+                // The connection was lost or closed from this side. The next batch opens a new one.
+            }
+        }
+
+        /// <summary>The network can already know that a plain connection was closed before the reader is told.</summary>
         private bool IsClosedByServer() {
+            if (_protocol == SyslogProtocol.Tls) {
+                return false;
+            }
             Socket socket = _tcp!.Client;
             return socket.Poll(0, SelectMode.SelectRead) && socket.Available == 0;
         }

@@ -20,6 +20,17 @@ Describe 'Show-EVXEvent' {
             Should -Contain 'SummaryPeriod'
     }
 
+    It 'finds the files of Path from the current location when the pipeline is empty' {
+        Push-Location (Join-Path $PSScriptRoot '..\..\Tests\Logs')
+        try {
+            $Report = @() | Show-EVXEvent -Path './NamedFilterEx*s.evtx' -MaxEvents 2 -PassThru
+        } finally {
+            Pop-Location
+        }
+
+        $Report.Rows.Count | Should -Be 2
+    }
+
     It 'uses Path alone for a generic offline report' {
         $FixturePath = Join-Path $PSScriptRoot '..\..\Tests\Logs\NamedFilterExamples.evtx'
 
@@ -29,6 +40,32 @@ Describe 'Show-EVXEvent' {
         $Report.Sections.Count | Should -Be 1
         $Report.Sections[0].Kind.ToString() | Should -Be 'Generic'
         $Report.Sections[0].Columns.Name | Should -Contain 'EventId'
+    }
+
+    It 'reads every file that is piped to it' {
+        $Files = Get-ChildItem -Path (Join-Path $PSScriptRoot '..\..\Tests\Logs') -File |
+            Where-Object Name -In 'NamedFilterExamples.evtx', 'ForwardedEvents-Literal-Sanitized.evtx'
+        $Expected = @($Files | Get-EVXEvent -ReadMode Metadata).Count
+
+        ($Files | Show-EVXEvent -PassThru).Rows.Count | Should -Be $Expected
+        ($Files | Show-EVXEvent -MaxEvents 100000 -PassThru).Rows.Count | Should -Be $Expected
+    }
+
+    It 'reads piped files with a type and names the one that is damaged' {
+        $Damaged = Join-Path $TestDrive 'damaged.evtx'
+        Set-Content -Path $Damaged -Value 'This is not an event log.'
+        $Files = Get-Item -Path (Join-Path $PSScriptRoot '..\..\Tests\Logs\NamedFilterExamples.evtx'), $Damaged
+
+        $Report = $Files | Show-EVXEvent -Type ServiceFailure -PassThru -WarningVariable Warnings -WarningAction SilentlyContinue
+        $null = $Files | Get-EVXEvent -Type ServiceFailure -ErrorVariable Failed -ErrorAction SilentlyContinue
+
+        ($Report.Coverage | Sort-Object LogName).Status | Should -Be ($Files.FullName | Sort-Object | ForEach-Object { if ($_ -eq $Damaged) { 'Failed' } else { 'Succeeded' } })
+        "$Warnings" | Should -BeLike '*damaged.evtx could not be read*'
+        "$Failed" | Should -BeLike '*damaged.evtx could not be read*'
+    }
+
+    It 'does not read this computer when the pipeline gives no file' {
+        { Get-ChildItem -Path $TestDrive -Filter *.missing | Show-EVXEvent -Type ServiceFailure -PassThru } | Should -Throw '*gave no saved log*'
     }
 
     It 'rejects context authorization without a persistent context store' {

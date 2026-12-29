@@ -29,6 +29,41 @@ public sealed class TestEventPredicate {
         Assert.False(EventPredicateEvaluator.Matches(restored, record));
     }
 
+    [Theory]
+    [InlineData("::ffff:10.0.0.5", "10.0.0.0/8", true)]
+    [InlineData("::ffff:11.0.0.5", "10.0.0.0/8", false)]
+    [InlineData("::ffff:10.0.0.5", "::ffff:0:0/96", true)]
+    [InlineData("2001:db8::5", "2001:db8::/32", true)]
+    public void SubnetsMatchIPv4AddressesRecordedAsIPv6(string address, string subnet, bool expected) =>
+        Assert.Equal(expected, EventPredicateEvaluator.Matches(
+            EventPredicate.Compare("IpAddress", EventPredicateOperator.InSubnet, subnet),
+            new Dictionary<string, object?> { ["IpAddress"] = address }));
+
+    [Fact]
+    public void AnotherNameOnlyReplacesAMissingField() {
+        EventPredicate missing = EventPredicate.Compare("EventData.User", EventPredicateOperator.IsNull);
+        var fields = new Dictionary<string, object?> { ["Who"] = @"CORP\alex" };
+        Assert.False(EventPredicateEvaluator.Matches(missing, fields));
+
+        fields["User"] = null;
+        Assert.True(EventPredicateEvaluator.Matches(missing, fields));
+
+        fields["User"] = @"CORP\sam";
+        fields["eventdata.user"] = null;
+        Assert.True(EventPredicateEvaluator.Matches(missing, fields));
+    }
+
+    [Theory]
+    [InlineData("0xC0000999")]
+    [InlineData("3221227929")]
+    public void AStatusWithoutANameMatchesInEveryForm(string expected) {
+        EventPredicateBuilder fields = EventPredicateBuilder.ForTypes(new[] { EventType.ADUserLogonFailed });
+        EventPredicate predicate = fields.Normalize(EventPredicate.Compare("Status", EventPredicateOperator.Equal, expected));
+
+        Assert.True(EventPredicateEvaluator.Matches(predicate, new Dictionary<string, object?> { ["Status"] = "0xC0000999" }));
+        Assert.True(EventPredicateEvaluator.Matches(predicate, new Dictionary<string, object?> { ["Status"] = (StatusCode)0xC0000999 }));
+    }
+
     [Fact]
     public void WildcardsFollowPowerShellCharacterClassAndEscapeSemantics() {
         var values = new Dictionary<string, object?> { ["Who"] = "svc7" };
@@ -376,6 +411,24 @@ public sealed class TestEventPredicate {
             EventPredicate.Compare("Missing", EventPredicateOperator.GreaterThan, 1),
             fields));
         Assert.False(EventPredicate.ParseJson(sensitive.ToJson()).IgnoreCase);
+    }
+
+    [Theory]
+    [InlineData(0x1Du, "KdcErrPreauthBadIntegrity", false, true)]
+    [InlineData(0x1Du, "kdcerrpreauthbadintegrity", true, true)]
+    [InlineData(0x1Du, "kdcerrpreauthbadintegrity", false, false)]
+    [InlineData(0xC000005Eu, "StatusNoTrust", false, true)]
+    [InlineData(0xC000018Bu, "StatusNoTrust", false, false)]
+    // A number is the code itself, also where the numbers of old names are.
+    [InlineData(uint.MaxValue, "4294967295", true, true)]
+    [InlineData(0xFFu, "4294967295", true, false)]
+    [InlineData(0xFFFFFF1Bu, "0xFFFFFF1B", true, true)]
+    [InlineData(0xFFFFFF1Bu, "KdcErrSKeyExpired", true, false)]
+    public void OldStatusNamesFollowTheCaseSettingAndNumbersStayAsTheyAre(uint status, string text, bool ignoreCase, bool expected) {
+        EventPredicate predicate = EventPredicate.Compare("Status", EventPredicateOperator.Equal, text);
+        predicate.IgnoreCase = ignoreCase;
+
+        Assert.Equal(expected, EventPredicateEvaluator.Matches(predicate, new Dictionary<string, object?> { ["Status"] = (StatusCode)status }));
     }
 
     [Fact]

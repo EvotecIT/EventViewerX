@@ -7,7 +7,7 @@ namespace EventViewerX.Tests {
         public void PastHourRangeIsLocal() {
             var now = DateTime.Now;
             var expectedStart = new DateTime(now.Year, now.Month, now.Day, now.Hour, 0, 0).AddHours(-1);
-            var expectedEnd = expectedStart.AddHours(1);
+            var expectedEnd = expectedStart.AddHours(1).AddTicks(-1);
 
             var result = TimeHelper.GetTimePeriod(TimePeriod.PastHour);
 
@@ -41,12 +41,28 @@ namespace EventViewerX.Tests {
         public void TodayRangeMatchesLocalDay() {
             var now = DateTime.Now;
             var expectedStart = new DateTime(now.Year, now.Month, now.Day, 0, 0, 0);
-            var expectedEnd = expectedStart.AddDays(1);
+            var expectedEnd = expectedStart.AddDays(1).AddTicks(-1);
 
             var result = TimeHelper.GetTimePeriod(TimePeriod.Today);
 
             Assert.Equal(expectedStart, result.StartTime);
             Assert.Equal(expectedEnd, result.EndTime);
+            // Midnight belongs to one day only.
+            Assert.Equal(expectedStart.AddTicks(-1), TimeHelper.GetTimePeriod(TimePeriod.Yesterday).EndTime);
+        }
+
+        [Theory]
+        [InlineData(3)]
+        [InlineData(10)]
+        public void RollingPeriodsCountElapsedHoursWhenTheClocksChange(int month) {
+            // One of these days has a clock change in most time zones that have summer time.
+            for (int day = 1; day <= 31; day++) {
+                var now = new DateTime(2026, month, day, 12, 0, 0, DateTimeKind.Utc);
+                DateTime start = EventTimeRange.StartOfRollingPeriod(now, TimeSpan.FromHours(24));
+
+                Assert.Equal(DateTimeKind.Local, start.Kind);
+                Assert.Equal(now.AddHours(-24), start.ToUniversalTime());
+            }
         }
 
         [Theory]

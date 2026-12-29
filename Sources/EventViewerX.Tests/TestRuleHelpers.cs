@@ -11,6 +11,25 @@ namespace EventViewerX.Tests;
 
 public class TestRuleHelpers
 {
+    [Theory]
+    [InlineData("KdcErrSKeyExpired", 0x1Bu)]
+    [InlineData("KdcErrAuthExp", 0x1Cu)]
+    [InlineData("KdcErrPreauthBadIntegrity", 0x1Du)]
+    [InlineData("KdcErrAdditionalTickets", 0x1Fu)]
+    [InlineData("StatusNoTrust", 0xC000005Eu)]
+    [InlineData("0xC000018B", 0xC000018Bu)]
+    [InlineData("0xFFFFFF1B", null)]
+    [InlineData("0x18", 0x18u)]
+    public void StatusCode_AnObsoleteNameHasItsOriginalCode(string text, uint? expected)
+        => Assert.Equal(expected, (uint?)EventsHelper.GetStatusCode(text));
+
+    [Theory]
+    [InlineData(@"SCSI\Disk&Ven_Contoso&Prod_Model", "Contoso")]
+    [InlineData(@"SCSI\DiskContoso_Model", "Contoso")]
+    [InlineData(@"SCSI\DiskContoso_Model___1.0", "Contoso")]
+    public void TranslateVendor_ReadsTheVendorOfAScsiDisk(string id, string expected)
+        => Assert.Equal(expected, EventsHelper.TranslateVendor(id));
+
     [Fact]
     public void ParseUnlabeledOsTimestamp_ParsesDateAndTime()
     {

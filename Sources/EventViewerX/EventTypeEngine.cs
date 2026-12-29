@@ -522,10 +522,10 @@ public static partial class EventTypeEngine {
         }
         EventLogBatchQuery batch = EventLogBatchQuery.ForFiles(fileQueries);
         batch.MaxConcurrency = query.MaxConcurrency;
-        batch.ContinueOnError = false;
-        batch.FailureHandler = failure => HandleFailure(
+        batch.ContinueOnError = query.FileFailureHandler != null;
+        batch.FailureHandler = query.FileFailureHandler ?? (failure => HandleFailure(
             failure,
-            executionInfo);
+            executionInfo));
         return EventLogBatchConsolidator.Consolidate(batch);
     }
 

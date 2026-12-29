@@ -249,7 +249,7 @@ public static partial class EventDetectionEngine {
         if (plan == null) {
             throw new ArgumentNullException(nameof(plan));
         }
-        EventObservation[] snapshot = SnapshotBounded(observations, options?.MaximumObservations ?? 1_000_000, cancellationToken);
+        EventObservation[] snapshot = SnapshotBounded(observations, options?.MaximumObservations ?? EventDetectionLimits.MaximumObservations, cancellationToken);
         if (snapshot.Any(static observation => observation == null)) {
             throw new ArgumentException("Observations cannot contain null values.", nameof(observations));
         }
@@ -257,7 +257,7 @@ public static partial class EventDetectionEngine {
         EventDetectionCoverage coverage = options?.Coverage ?? EventDetectionCoverage.Unknown();
         EventDetectionFinding[] findings = StreamCore(snapshot, plan, options, cancellationToken).ToArray();
         return new EventDetectionExecutionResult(
-            GetEvaluatedItems(snapshot, options?.MaximumObservations ?? 1_000_000),
+            GetEvaluatedItems(snapshot, options?.MaximumObservations ?? EventDetectionLimits.MaximumObservations),
             findings,
             coverage);
     }
@@ -289,13 +289,14 @@ public static partial class EventDetectionEngine {
         List<EventObservation> kept,
         long unusedObservations,
         EventDetectionPlan plan,
-        EventDetectionEngineOptions options) {
+        EventDetectionEngineOptions options,
+        CancellationToken cancellationToken = default) {
 
         EventObservation?[] ordered = kept.ToArray();
         kept.Clear();
         kept.Capacity = 0;
         Array.Sort(ordered, CompareObservations);
-        return StreamCore(Take(ordered), plan, options, default, unusedObservations);
+        return StreamCore(Take(ordered), plan, options, cancellationToken, unusedObservations);
 
         static IEnumerable<EventObservation> Take(EventObservation?[] observations) {
             for (int index = 0; index < observations.Length; index++) {
@@ -335,7 +336,7 @@ public static partial class EventDetectionEngine {
         if (plan == null) {
             throw new ArgumentNullException(nameof(plan));
         }
-        EventObject[] snapshot = SnapshotBounded(events, options?.MaximumObservations ?? 1_000_000, cancellationToken);
+        EventObject[] snapshot = SnapshotBounded(events, options?.MaximumObservations ?? EventDetectionLimits.MaximumObservations, cancellationToken);
         if (snapshot.Any(static source => source == null)) {
             throw new ArgumentException("Events cannot contain null values.", nameof(events));
         }
@@ -352,7 +353,7 @@ public static partial class EventDetectionEngine {
         }).ToArray();
         EventDetectionFinding[] findings = StreamCore(observations, plan, options, cancellationToken).ToArray();
         return new EventDetectionExecutionResult(
-            GetEvaluatedItems(observations, options?.MaximumObservations ?? 1_000_000),
+            GetEvaluatedItems(observations, options?.MaximumObservations ?? EventDetectionLimits.MaximumObservations),
             findings,
             options?.Coverage ?? EventDetectionCoverage.Unknown());
     }

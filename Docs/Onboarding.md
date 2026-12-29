@@ -415,7 +415,8 @@ reviewing the resulting backfill boundary.
 
 If retention was exhausted, preserve the diagnostic evidence and decide what
 period can be recovered before resetting only the collection checkpoint. This
-does not delete retained EventViewerX rows:
+does not delete retained EventViewerX rows. `evx store checkpoints --path FILE` lists
+the saved positions with the names that the reset needs:
 
 ```powershell
 & $evx store reset-checkpoint `

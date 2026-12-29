@@ -164,8 +164,9 @@ public sealed partial class CmdletWatchEVXEvent : AsyncPSCmdlet {
     [ValidateRange(0, long.MaxValue)]
     public long MaxEvents { get; set; }
 
-    /// <summary>Ends after this time.</summary>
+    /// <summary>Ends after this time, such as 30s, 15m or 01:30:00.</summary>
     [Parameter]
+    [Duration]
     public TimeSpan? TimeOut { get; set; }
 
     /// <summary>Adds the event data as separate properties to the returned objects.</summary>
@@ -198,6 +199,7 @@ public sealed partial class CmdletWatchEVXEvent : AsyncPSCmdlet {
 
     /// <summary>How long to wait for a computer that doesn't answer, in milliseconds. Zero takes the module's setting.</summary>
     [Parameter]
+    [Alias("TimeoutMs")]
     [ValidateRange(0, int.MaxValue)]
     public int SessionTimeoutMs { get; set; }
 
@@ -229,6 +231,9 @@ public sealed partial class CmdletWatchEVXEvent : AsyncPSCmdlet {
     /// <inheritdoc/>
     protected override async Task ProcessRecordAsync() {
         if (TimeOut <= TimeSpan.Zero) { throw new PSArgumentOutOfRangeException(nameof(TimeOut), TimeOut, "TimeOut must be greater than zero."); }
+        if (TimeOut > TimeSpan.FromDays(DurationText.LongestWaitInDays)) {
+            throw new PSArgumentOutOfRangeException(nameof(TimeOut), TimeOut, $"TimeOut can be up to {DurationText.LongestWaitInDays} days. Without it, the command watches until you stop it.");
+        }
         if (Collector != null && MachineName != null) { throw new PSArgumentException("Use either -Collector for ForwardedEvents or -MachineName, not both."); }
         DateTime? start = EventWatchEngine.ResolveStart(StartTime, null, TimePeriod);
         ResolveTypedSource();

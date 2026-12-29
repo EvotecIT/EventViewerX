@@ -59,6 +59,7 @@ public sealed class TestRemoteConnectionBudget {
                 EventLogSessionManager
                     .TryGetHostNegativeCacheExpiry(
                         host,
+                        135,
                         out _));
 
             Assert.Throws<System.ComponentModel.Win32Exception>(
@@ -72,7 +73,10 @@ public sealed class TestRemoteConnectionBudget {
                 EventLogSessionManager
                     .TryGetHostNegativeCacheExpiry(
                         host,
+                        135,
                         out _));
+            // Another port of the same computer can still answer.
+            Assert.False(EventLogSessionManager.TryGetHostNegativeCacheExpiry(host, 5985, out _));
         } finally {
             EventLogSessionManager.ClearHostCache(host);
         }

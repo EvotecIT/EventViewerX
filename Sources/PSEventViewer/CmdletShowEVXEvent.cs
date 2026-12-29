@@ -28,6 +28,7 @@ namespace PSEventViewer;
 [Cmdlet(VerbsCommon.Show, "EVXEvent", DefaultParameterSetName = "Input")]
 public sealed class CmdletShowEVXEvent : AsyncPSCmdlet {
     private readonly List<object> _input = new();
+    private readonly List<string> _paths = new();
     private bool _warnedAboutFields;
 
     /// <summary>Built-in leaf or composite event definitions. Each definition owns its channels and event IDs.</summary>
@@ -35,17 +36,17 @@ public sealed class CmdletShowEVXEvent : AsyncPSCmdlet {
     [Parameter(ParameterSetName = "Store")]
     public EventType[] Type { get; set; } = Array.Empty<EventType>();
 
-    /// <summary>Generic event channel. Mutually exclusive with Type.</summary>
+    /// <summary>One or more event logs. A name can have wildcards when live logs are read; -FromStore needs the exact names. Mutually exclusive with Type.</summary>
     [Parameter(Mandatory = true, Position = 0, ParameterSetName = "Log")]
     [Parameter(ParameterSetName = "Store")]
     [ArgumentCompleter(typeof(LogNameCompleter))]
-    public string? LogName { get; set; }
+    public string[] LogName { get; set; } = Array.Empty<string>();
 
     /// <summary>One or more offline EVTX files. Type or Definition may be supplied to apply typed semantics; Path alone creates a generic report.</summary>
     [Alias("PSPath")]
     [Parameter(Mandatory = true, Position = 0, ParameterSetName = "Path", ValueFromPipelineByPropertyName = true)]
-    [Parameter(ParameterSetName = "Type")]
-    [Parameter(ParameterSetName = "Definition")]
+    [Parameter(ParameterSetName = "Type", ValueFromPipelineByPropertyName = true)]
+    [Parameter(ParameterSetName = "Definition", ValueFromPipelineByPropertyName = true)]
     [FileSystemPath(AcceptsPatterns = true)]
     public string[] Path { get; set; } = Array.Empty<string>();
 
@@ -92,7 +93,7 @@ public sealed class CmdletShowEVXEvent : AsyncPSCmdlet {
     [ArgumentCompleter(typeof(ProviderNameCompleter))]
     public string[]? ProviderName { get; set; }
 
-    /// <summary>Existing EventObject or EventTypeRecord values, or one EventReport snapshot or EventAggregationResult. No source query is performed.</summary>
+    /// <summary>Existing EventObject or EventTypeRecord values, or one EventReport snapshot or EventAggregationResult. No source query is performed. Saved event files from Get-ChildItem are read.</summary>
     [Parameter(Mandatory = true, ValueFromPipeline = true, ParameterSetName = "Input")]
     public object? InputObject { get; set; }
 
@@ -263,8 +264,13 @@ public sealed class CmdletShowEVXEvent : AsyncPSCmdlet {
 
     /// <inheritdoc />
     protected override Task ProcessRecordAsync() {
+        _paths.AddRange(Path);
         if (ParameterSetName == "Input" && InputObject != null) {
             object value = PowerShellEventInput.Unwrap(InputObject)!;
+            if (value is FileInfo file) {
+                _paths.Add(file.FullName);
+                return Task.CompletedTask;
+            }
             if (value is EventReportRow) {
                 throw new PSArgumentException("Rows of an event store can't be piped here. Use Show-EVXEvent -FromStore, which takes the same filters.", nameof(InputObject));
             }
@@ -280,7 +286,19 @@ public sealed class CmdletShowEVXEvent : AsyncPSCmdlet {
     /// <inheritdoc />
     protected override async Task EndProcessingAsync() {
         ValidateContextAuthorizationSelection();
-        if (Path.Length > 0) { Path = PowerShellEventFiles.Expand(SessionState, Path, nameof(Path)); }
+        if (_paths.Count == 0) {
+            // An empty pipeline never reaches the step that collects them.
+            _paths.AddRange(Path);
+        }
+        if (_paths.Count == 0 && MyInvocation.ExpectingInput && ParameterSetName is "Type" or "Definition") {
+            // Without a file these read the logs of this computer, which is not what was piped.
+            throw new PSArgumentException("The pipeline gave no saved log. Pipe files from Get-ChildItem, or use -Path.", nameof(Path));
+        }
+        if (_paths.Count > 0) { Path = PowerShellEventFiles.Expand(SessionState, _paths.ToArray(), nameof(Path)); }
+        bool readsPipedFiles = ParameterSetName == "Input" && Path.Length > 0;
+        if (readsPipedFiles && _input.Count > 0) {
+            throw new PSArgumentException("Pipe either files or events, not both.", nameof(InputObject));
+        }
         new OutputFileGuard()
             .Input("-Path", Path)
             .Input("-Definition", PowerShellEventPredicateAdapter.GetFile(Definition))
@@ -327,7 +345,7 @@ public sealed class CmdletShowEVXEvent : AsyncPSCmdlet {
         }
         EventReport report;
         EventAggregationResult? aggregation = null;
-        if (ParameterSetName == "Input") {
+        if (ParameterSetName == "Input" && !readsPipedFiles) {
             if (_input.Count == 1 && _input[0] is EventReport snapshot) {
                 report = string.IsNullOrWhiteSpace(Title) ? snapshot : snapshot.WithTitle(Title!);
             } else if (_input.Count == 1 && _input[0] is EventAggregationResult aggregationResult) {
@@ -364,7 +382,7 @@ public sealed class CmdletShowEVXEvent : AsyncPSCmdlet {
                 EventIds = EventId,
                 RecordIds = EventRecordId,
                 SourceComputers = SourceComputer,
-                SourceLogs = string.IsNullOrWhiteSpace(LogName) ? null : new[] { LogName! },
+                SourceLogs = LogName.Length == 0 ? null : LogName,
                 Providers = ProviderName,
                 Predicate = storedPredicate,
                 MaxEvents = MaxEvents,
@@ -410,10 +428,11 @@ public sealed class CmdletShowEVXEvent : AsyncPSCmdlet {
                 };
                 request = EventReportRequest.ForDefinition(definition);
                 request.Paths = Path.Length == 0 ? null : Path;
-            } else if (ParameterSetName == "Path") {
+            } else if (ParameterSetName == "Path" || readsPipedFiles) {
                 request = EventReportRequest.ForFiles(Path);
             } else {
-                request = EventReportRequest.ForLog(LogName!);
+                request = EventReportRequest.ForLog(LogName[0]);
+                if (LogName.Length > 1 || LogName.Any(WildcardPattern.ContainsWildcardCharacters)) { request.LogNames = LogName; }
             }
             request.EventIds = EventId;
             request.RecordIds = EventRecordId;
@@ -441,10 +460,11 @@ public sealed class CmdletShowEVXEvent : AsyncPSCmdlet {
                 requestBuilder);
             report = await EventReportEngine.QueryAsync(request, CancelToken).ConfigureAwait(false);
         }
-        if (ParameterSetName != "Input") {
+        if (ParameterSetName != "Input" || readsPipedFiles) {
             foreach (EventReportCoverage failed in report.Coverage.Where(static source => !source.Succeeded)) {
-                string computer = string.IsNullOrWhiteSpace(failed.MachineName) ? Environment.MachineName : failed.MachineName;
-                WriteWarning($"{failed.LogName} on {computer} could not be read, so its events are missing. {(failed.Detail.Length > 0 ? failed.Detail : failed.Status)}".TrimEnd());
+                string source = Path.Length > 0 ? failed.LogName
+                    : $"{failed.LogName} on {(string.IsNullOrWhiteSpace(failed.MachineName) ? Environment.MachineName : failed.MachineName)}";
+                WriteWarning($"{source} could not be read, so its events are missing. {(failed.Detail.Length > 0 ? failed.Detail : failed.Status)}".TrimEnd());
             }
         }
 

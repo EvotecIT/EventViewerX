@@ -61,6 +61,7 @@ internal static class EventTypeQuerySnapshot {
             BookmarkOffset = source.BookmarkOffset,
             StrictBookmark = source.StrictBookmark,
             CandidateObserver = source.CandidateObserver,
+            FileFailureHandler = source.FileFailureHandler,
             ContinueOnRemoteFailure =
                 source.ContinueOnRemoteFailure
         };

@@ -106,6 +106,20 @@ public sealed partial class EventStore {
             if (version.FindingSchemaVersion != 2) {
                 diagnostics.Add($"Unsupported finding schema version {version.FindingSchemaVersion}.");
             }
+            IReadOnlyList<StoredDefinitionSchema> definitions = await sqlite.QueryReadOnlyAsListAsync(
+                Path,
+                "SELECT definition_name, schema_hash, schema_json FROM evx_definitions;",
+                static record => new StoredDefinitionSchema(record.GetString(0), record.GetString(1), record.GetString(2)),
+                cancellationToken: cancellationToken,
+                busyTimeoutMs: 10000).ConfigureAwait(false);
+            foreach (StoredDefinitionSchema definition in definitions) {
+                try {
+                    _ = DeserializeStoredSchema(definition);
+                } catch (InvalidDataException exception) {
+                    // A read that does not name the types it wants fails on such a definition.
+                    diagnostics.Add($"Stored definition '{definition.Name}' can't be read: {exception.Message}");
+                }
+            }
             long events = (await sqlite.QueryReadOnlyAsListAsync(
                 Path,
                 "SELECT COUNT(*) FROM evx_events;",
@@ -181,7 +195,7 @@ public sealed partial class EventStore {
             if (!overwrite) {
                 File.Move(pending, destination);
             } else {
-                PublishOverwritingBackup(pending, destination);
+                ReplaceDatabaseWithoutSidecars(pending, destination);
             }
             return new EventStoreBackupResult(
                 destination,
@@ -256,7 +270,7 @@ public sealed partial class EventStore {
                 mutationStarted = true;
                 DeleteSidecar(Path + "-wal");
                 DeleteSidecar(Path + "-shm");
-                File.Replace(pending, Path, destinationBackupFileName: null);
+                FilePublication.Promote(pending, Path, overwrite: true);
             } else {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (damaged != null) {
@@ -264,11 +278,13 @@ public sealed partial class EventStore {
                     damagedMoved = true;
                     MoveSidecars(Path, damaged);
                 }
-                mutationStarted = true;
+                // Set after the move: when it fails because another process created a store, that store must stay.
                 File.Move(pending, Path);
+                mutationStarted = true;
             }
             lock (_initializationLock) {
                 _initialized = false;
+                _hasWriterIndexes = false;
             }
             EventStoreIntegrityResult restored = await CheckIntegrityAsync(cancellationToken).ConfigureAwait(false);
             if (!restored.IsHealthy) {
@@ -321,6 +337,7 @@ public sealed partial class EventStore {
                 if (mutationStarted) {
                     lock (_initializationLock) {
                         _initialized = false;
+                        _hasWriterIndexes = false;
                     }
                 }
             }
@@ -341,11 +358,7 @@ public sealed partial class EventStore {
         string candidate = destination + ".restore-rollback-" + Guid.NewGuid().ToString("N");
         try {
             File.Copy(recovery, candidate);
-            if (File.Exists(destination)) {
-                File.Replace(candidate, destination, destinationBackupFileName: null);
-            } else {
-                File.Move(candidate, destination);
-            }
+            FilePublication.Promote(candidate, destination, overwrite: true);
         } finally {
             if (File.Exists(candidate)) {
                 try {
@@ -411,6 +424,7 @@ public sealed partial class EventStore {
 
     private async Task<int> PruneFindingsBeforeAsync(DateTime before, CancellationToken cancellationToken) {
         EnsureExisting();
+        EnsureWritable();
         using var sqlite = new SQLite { BusyTimeoutMs = 10000 };
         await using SQLiteAsyncSession session = await sqlite
             .OpenSessionAsync(Path, cancellationToken)
@@ -469,7 +483,7 @@ public sealed partial class EventStore {
                 File.Move(sidecar, quarantine);
                 quarantined.Add((sidecar, quarantine));
             }
-            File.Replace(source, destination, destinationBackupFileName: null);
+            FilePublication.Promote(source, destination, overwrite: true);
             published = true;
         } finally {
             foreach ((string original, string quarantine) in quarantined) {
@@ -479,18 +493,6 @@ public sealed partial class EventStore {
                     DeleteSidecar(quarantine);
                 }
             }
-        }
-    }
-
-    private static void PublishOverwritingBackup(string source, string destination) {
-        if (File.Exists(destination)) {
-            ReplaceDatabaseWithoutSidecars(source, destination);
-            return;
-        }
-        try {
-            File.Move(source, destination);
-        } catch (IOException) when (File.Exists(destination)) {
-            ReplaceDatabaseWithoutSidecars(source, destination);
         }
     }
 

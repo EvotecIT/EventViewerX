@@ -40,14 +40,16 @@ public sealed partial class CmdletGetEVXEvent {
         ValidateCheckpointFile();
         if (!string.IsNullOrWhiteSpace(RecordIdFile)) {
             EventCheckpointSnapshot checkpointSnapshot = EventCheckpointStore.Load(RecordIdFile!);
+            // The store already combined keys that differ only in case or in spaces around their parts.
             _recordMap = checkpointSnapshot.Records.ToDictionary(
-                static entry => entry.Key,
+                static entry => entry.Key.Trim(),
                 static entry => entry.Value,
-                StringComparer.OrdinalIgnoreCase);
+                EventCheckpointKeyComparer.Instance);
             foreach (KeyValuePair<string, EventCheckpointValue> checkpoint in checkpointSnapshot.Checkpoints) {
-                _checkpointGenerations[checkpoint.Key] = checkpoint.Value.GenerationId;
+                string key = checkpoint.Key.Trim();
+                _checkpointGenerations[key] = checkpoint.Value.GenerationId;
                 if (!string.IsNullOrWhiteSpace(checkpoint.Value.BoundaryIdentity)) {
-                    _checkpointBoundaries[checkpoint.Key] = checkpoint.Value.BoundaryIdentity!;
+                    _checkpointBoundaries[key] = checkpoint.Value.BoundaryIdentity!;
                 }
             }
         }
@@ -76,10 +78,10 @@ public sealed partial class CmdletGetEVXEvent {
             _recordIdKey = string.Empty;
             return;
         }
-        _recordIdKey = !string.IsNullOrEmpty(RecordIdKey)
-            ? RecordIdKey!
+        _recordIdKey = !string.IsNullOrWhiteSpace(RecordIdKey)
+            ? RecordIdKey!.Trim()
             : BuildDefaultCheckpointKey(typedPredicate);
-        if (!string.IsNullOrEmpty(RecordIdKey) || _typedFilter != null ||
+        if (!string.IsNullOrWhiteSpace(RecordIdKey) || _typedFilter != null ||
             typedPredicate != null && (UsesBuiltInTypeQuery || UsesCustomDefinitionQuery)) {
             return;
         }
@@ -683,7 +685,7 @@ public sealed partial class CmdletGetEVXEvent {
             _recordMap = persisted.Records.ToDictionary(
                 static entry => entry.Key,
                 static entry => entry.Value,
-                StringComparer.OrdinalIgnoreCase);
+                EventCheckpointKeyComparer.Instance);
         }
         return Task.CompletedTask;
     }

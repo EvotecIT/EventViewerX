@@ -80,7 +80,7 @@ public sealed class CmdletSendEVXEvent : AsyncPSCmdlet {
     [Parameter(Mandatory = true, ParameterSetName = "SentinelToken")]
     public SecureString AccessToken { get; set; } = null!;
 
-    /// <summary>Syslog server name or address.</summary>
+    /// <summary>Syslog server name or address, also with a port as in SRV01:6514.</summary>
     [Parameter(Mandatory = true, ParameterSetName = "Syslog")]
     public string SyslogServer { get; set; } = null!;
 
@@ -191,7 +191,9 @@ public sealed class CmdletSendEVXEvent : AsyncPSCmdlet {
                     ServerCertificateSha256 = CertificateSha256
                 };
             case "Syslog":
-                return new SyslogForwardTarget(SyslogServer, Protocol, Port) {
+                (string server, int port) = SyslogServerName.Parse(SyslogServer, "-SyslogServer");
+                if (port > 0 && Port > 0 && port != Port) { throw new PSArgumentException("Name the port either in SyslogServer or in Port.", nameof(Port)); }
+                return new SyslogForwardTarget(server, Protocol, port > 0 ? port : Port) {
                     Framing = Framing,
                     Facility = Facility,
                     ServerCertificateSha256 = CertificateSha256

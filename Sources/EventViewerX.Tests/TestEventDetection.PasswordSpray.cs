@@ -68,9 +68,10 @@ public sealed partial class TestEventDetection {
     [InlineData("0xc0000071", false)]
     [InlineData("0xc0000133", false)]
     [InlineData("0xc000015b", false)]
-    [InlineData("0xc0000413", false)] // Not a code with a name.
+    [InlineData("0xc0000413", false)]
     [InlineData("StatusPasswordExpired", false)]
-    [InlineData("3221225581", true)] // The general status, as a typed record holds it.
+    [InlineData("StatusLogonFailure", true)]
+    [InlineData("3221225581", true)] // The general status, as version 5.0.0 saved it.
     [InlineData("0x0", true)]
     [InlineData("0x00000000", true)]
     [InlineData("-", true)]
@@ -125,6 +126,150 @@ public sealed partial class TestEventDetection {
         IReadOnlyList<EventDetectionFinding> Process(int minute, string account) =>
             session.Process(WithField(Observe(1001, Utc(10, minute), minute + 1, account), "SourceAddress", "address" + minute)).ToArray();
     }
+
+    [Theory]
+    [InlineData("S-1-5-21-1000-2000-3000-512", "Domänen-Admins", true)]
+    [InlineData("S-1-5-21-1000-2000-3000-527", "Enterprise Key Admins", true)]
+    [InlineData("S-1-5-32-551", "Sicherungsoperatoren", true)]
+    [InlineData("S-1-5-32-545", "Administrators", false)]
+    [InlineData("S-1-5-21-1000-2000-3000-1512", "Domain Admins", false)]
+    [InlineData("", "Domain Admins", true)]
+    [InlineData("", "Print Operators", true)]
+    [InlineData("-", "Enterprise Key Admins", true)]
+    [InlineData("", "Helpdesk", false)]
+    public void PrivilegedGroups_AreRecognizedBySidInEveryLanguage(string sid, string name, bool expected) {
+        EventObservation observation = SecurityObservation(4728, 0, EventType.ADGroupMembershipChange,
+            ("TargetSid", sid), ("TargetUserName", name), ("TargetDomainName", "CONTOSO"));
+
+        Assert.Equal(expected, EvaluateBuiltIn(observation).Any(static finding => finding.RuleId == "EVX-IDENTITY-0001"));
+        Assert.Equal(expected, EventPrivilegedGroups.Contains(sid, @"CONTOSO\" + name));
+    }
+
+    [Theory]
+    [InlineData("Domain Admins", true)]
+    [InlineData("Helpdesk", false)]
+    public void StoredGroupChangesWithoutASidAreRecognizedByName(string group, bool expected) {
+        EventObservation stored = Stored(EventType.ADGroupMembershipChange, 4728, 0, ("GroupName", @"CONTOSO\" + group));
+
+        Assert.Equal(expected, EvaluateBuiltIn(stored).Any(static finding => finding.RuleId == "EVX-IDENTITY-0001"));
+    }
+
+    [Fact]
+    public void StoredGroupPolicyLinksWithoutAnOperationAreStillReported() {
+        EventDetectionFinding[] findings = EvaluateBuiltIn(
+            Stored(EventType.ADGroupPolicyLinks, 5136, 0, ("LinkedTo", "OU=PCs,DC=contoso,DC=com")),
+            Stored(EventType.ADGroupPolicyLinks, 5136, 1, ("LinkedTo", "OU=PCs,DC=contoso,DC=com"))).ToArray();
+
+        Assert.Equal(2, findings.Length);
+        Assert.All(findings, static finding => Assert.Equal(EventDetectionFindingStatus.Matched, finding.Status));
+    }
+
+    [Fact]
+    public void OnlySnapshotsOfABuiltInTypeGetItsCurrentName() {
+        EventObservation builtIn = SecurityObservation(4738, 0, EventType.ADUserCreateChange, ("TargetUserName", "alex"));
+        EventObservationSnapshot old = EventObservationSnapshot.Capture(builtIn);
+        old.TypeName = "ADUserChange";
+        EventObservation custom = EventObservation.Restore(
+            CreateEvent(1, Utc(10, 0), 1, "Security", "Contoso"), "id", "ADUserChange", new Dictionary<string, object?>(), Utc(10, 0), Utc(10, 0));
+
+        Assert.Equal("ADUserCreateChange", old.Restore().TypeName);
+        Assert.Equal("ADUserChange", custom.TypeName);
+        Assert.Equal("ADUserChange", EventObservationSnapshot.Capture(custom).Restore().TypeName);
+    }
+
+    [Theory]
+    [InlineData("-", "-")]
+    [InlineData("-", "")]
+    [InlineData("CORP", "-")]
+    public void EventsWithoutAnAccountAreNotCountedAsOne(string domain, string account) {
+        IEnumerable<EventObservation> events = Enumerable.Range(0, 12).SelectMany(index => new[] {
+            Event(4625, EventType.ADUserLogonFailed, index * 3), Event(4740, EventType.ADUserLockouts, index * 3 + 1),
+            Event(4624, EventType.ADUserLogon, index * 3 + 2)
+        });
+
+        Assert.DoesNotContain(EvaluateBuiltIn(events.ToArray()), static finding => finding.Entities.ContainsKey("ObjectAffected"));
+
+        EventObservation Event(int id, EventType type, int second) => SecurityObservation(id, second, type,
+            ("TargetUserName", account), ("TargetDomainName", domain), ("SubjectDomainName", domain), ("LogonType", "3"));
+    }
+
+    [Fact]
+    public async Task SeveralFilesAreReadInTheOrderOfTimeAndADamagedOneIsReported() {
+        var failures = new List<string>();
+        var order = new List<string>();
+
+        await foreach (EventTypeRecord record in EventViewerX.Cli.Program.MergeByTimeAsync(
+                           ["late", "damaged", "early"], Read, (path, _) => failures.Add(path), CancellationToken.None)) {
+            order.Add(record.SourceEvent.Data["TargetUserName"]);
+        }
+
+        Assert.Equal(["damaged0", "early1", "late2", "early3", "late4"], order);
+        Assert.Equal(["damaged"], failures);
+
+        static async IAsyncEnumerable<EventTypeRecord> Read(string path) {
+            await Task.Yield();
+            foreach (int second in path switch { "late" => new[] { 2, 4 }, "early" => [1, 3], _ => [0] }) {
+                EventObject source = FailedSignIn(second, Utc(10, 0).AddSeconds(second), path + second, "10.20.4.17");
+                yield return EventTypeCatalog.CreateEventRule(source, new[] { EventType.ADUserLogonFailed })!;
+            }
+            if (path == "damaged") {
+                throw new InvalidDataException("The file is damaged.");
+            }
+        }
+    }
+
+    // What version 5.0.0 kept: the typed fields, without the data of the event.
+    private static EventObservation Stored(EventType type, int eventId, int second, params (string Name, string Value)[] fields) {
+        DateTime time = Utc(10, 0).AddSeconds(second);
+        EventObject source = CreateEvent(eventId, time, second + 1, "Security", "Microsoft-Windows-Security-Auditing");
+        source.Data.Clear();
+        return EventObservation.Restore(source, "stored-" + second, type.ToString(),
+            fields.ToDictionary(static field => field.Name, static field => (object?)field.Value), time, time);
+    }
+
+    [Theory]
+    [InlineData("%{S-1-5-21-1-2-3-1000}", true)]
+    [InlineData("-", false)]
+    [InlineData("%%1793", false)]
+    public void SidHistory_IsReportedOnlyWhenTheChangeHoldsOne(string sidHistory, bool expected) {
+        EventObservation observation = SecurityObservation(4738, 0, EventType.ADUserCreateChange,
+            ("TargetUserName", "alex"), ("TargetDomainName", "CONTOSO"), ("SidHistory", sidHistory));
+
+        Assert.Equal(expected, EvaluateBuiltIn(observation).Any(static finding => finding.RuleId == "EVX-IDENTITY-0002"));
+    }
+
+    [Fact]
+    public void Lockouts_OfOneAccountFromSeveralComputersAreCountedTogether() {
+        EventObservation[] lockouts = Enumerable.Range(0, 5).Select(static index => SecurityObservation(
+            4740, index, EventType.ADUserLockouts,
+            ("TargetUserName", "alex"), ("TargetDomainName", "PC" + index), ("SubjectDomainName", "CONTOSO"))).ToArray();
+
+        EventDetectionFinding finding = Assert.Single(EvaluateBuiltIn(lockouts));
+
+        Assert.Equal(@"CONTOSO\alex", finding.Entities["ObjectAffected"]);
+    }
+
+    [Fact]
+    public void GroupPolicyLink_OldAndNewValueOfOneChangeAreOneFinding() {
+        EventObservation[] events = new[] { ("%%14675", "{A}"), ("%%14674", "{A}"), ("%%14674", "{B}") }.Select(static (change, index) =>
+            SecurityObservation(5136, index, EventType.ADGroupPolicyLinks,
+                ("ObjectClass", "organizationalUnit"), ("ObjectDN", "OU=PCs,DC=contoso,DC=com"), ("AttributeLDAPDisplayName", "gPLink"),
+                ("OperationType", change.Item1), ("OpCorrelationID", change.Item2))).ToArray();
+
+        Assert.Equal(2, EvaluateBuiltIn(events).Count);
+    }
+
+    private static EventObservation SecurityObservation(int eventId, int second, EventType type, params (string Name, string Value)[] data) {
+        DateTime time = Utc(10, 0).AddSeconds(second);
+        EventObject source = CreateEvent(eventId, time, second + 1, "Security", "Microsoft-Windows-Security-Auditing");
+        foreach ((string name, string value) in data) {
+            source.Data[name] = value;
+        }
+        return EventObservation.Create(source, EventTypeCatalog.CreateEventRule(source, new[] { type }), time, time);
+    }
+
+    private static IReadOnlyList<EventDetectionFinding> EvaluateBuiltIn(params EventObservation[] observations) =>
+        EventDetectionEngine.Evaluate(observations, EventDetectionPlan.Compile(EventDetectionCatalog.GetBuiltInRules())).Findings;
 
     private static IReadOnlyList<EventDetectionFinding> EvaluateBuiltIn(EventObject[] events) =>
         EventDetectionEngine.Evaluate(events, EventDetectionPlan.Compile(EventDetectionCatalog.GetBuiltInRules())).Findings;

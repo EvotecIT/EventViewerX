@@ -4,6 +4,9 @@ namespace EventViewerX;
 /// Builds Windows Event Log XPath and QueryList filters from strongly validated values.
 /// </summary>
 public static partial class WindowsEventFilterBuilder {
+    /// <summary>Finds the operators between conditions. Quoted values come first, so the words inside them are not operators.</summary>
+    private static readonly System.Text.RegularExpressions.Regex LiteralOrOperator = new("'[^']*'|\"[^\"]*\"| (?:and|or) ");
+
     internal static string EscapeXmlValue(string value) {
         return System.Security.SecurityElement.Escape(value);
     }

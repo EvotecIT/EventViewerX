@@ -136,7 +136,7 @@ internal static class EventReportTableProjection {
             .Select(static item => $"{SplitWords(item.Key)}: {FormatValue(item.Value.RawValue)}"));
     }
 
-    private static Dictionary<string, object?> ProjectRow(EventReportSection section, EventReportRow row) {
+    internal static Dictionary<string, object?> ProjectRow(EventReportSection section, EventReportRow row) {
         var result = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
         foreach (EventReportColumn column in section.Columns) {
             if (section.Kind != EventReportSectionKind.Generic) {

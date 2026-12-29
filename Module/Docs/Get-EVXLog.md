@@ -185,7 +185,7 @@ Session-open timeout in milliseconds.
 ```yaml
 Type: Int32
 Parameter Sets: Channel
-Aliases: None
+Aliases: SessionTimeoutMs
 Possible values:
 
 Required: False

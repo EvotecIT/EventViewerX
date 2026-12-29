@@ -110,6 +110,34 @@ CREATE TABLE evx_events (future_only TEXT NOT NULL);");
     }
 
     [Fact]
+    public async Task AStoreOfAnEarlierVersionGetsItsNewIndexesFromAWriterAndNotFromAReader() {
+        string path = CreateStorePath();
+        try {
+            await new EventStore(path).WriteAsync(CreateReport((new DateTime(2026, 8, 1, 1, 0, 0, DateTimeKind.Utc), 42, "alice")));
+            using var sqlite = new SQLite { BusyTimeoutMs = 10000 };
+            string[] Plans() {
+                using SQLiteSession session = sqlite.OpenSession(path);
+                return new[] {
+                    "SELECT * FROM evx_events WHERE record_id IN (42) ORDER BY event_time_utc DESC, rowid DESC;",
+                    "DELETE FROM evx_findings WHERE end_time_utc < '2026';"
+                }.SelectMany(sql => session.QueryAsList("EXPLAIN QUERY PLAN " + sql, static record => record.GetString(3))).ToArray();
+            }
+            using (SQLiteSession earlier = sqlite.OpenSession(path)) {
+                earlier.ExecuteNonQuery("DROP INDEX ix_evx_events_record_id; DROP INDEX ix_evx_findings_end;");
+            }
+
+            Assert.Single((await new EventStore(path).ReadReportAsync(new EventStoreQuery { RecordIds = new long[] { 42 } })).Rows);
+            Assert.DoesNotContain(Plans(), static plan => plan.Contains("ix_evx_events_record_id") || plan.Contains("ix_evx_findings_end"));
+
+            await new EventStore(path).WriteAsync(CreateReport((new DateTime(2026, 8, 1, 2, 0, 0, DateTimeKind.Utc), 43, "bob")));
+            Assert.Contains(Plans(), static plan => plan.Contains("ix_evx_events_record_id"));
+            Assert.Contains(Plans(), static plan => plan.Contains("ix_evx_findings_end"));
+        } finally {
+            DeleteStore(path);
+        }
+    }
+
+    [Fact]
     public async Task ExistingStoresAcquireNullableSystemMetadataColumns() {
         string path = CreateStorePath();
         try {

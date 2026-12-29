@@ -29,7 +29,7 @@ Get-EVXProvider -InstalledPackage [<CommonParameters>]
 ## DESCRIPTION
 Returns registered provider metadata or EventViewerX provider packages.
 
-The default set supports local and remote provider discovery. Package sets inspect a portable .evxprovider file or list machine-wide EventViewerX-managed installations.
+The default set supports local and remote provider discovery. Patterns list the providers at once, and what Windows knows about one is read when it is used for the first time. An exact name, -AsResult and -IncludeEvents read a provider before it is returned, except for its help link. Package sets inspect a portable .evxprovider file or list machine-wide EventViewerX-managed installations.
 
 ## EXAMPLES
 
@@ -229,7 +229,7 @@ Maximum time for remote RPC preflight and session establishment.
 ```yaml
 Type: Int32
 Parameter Sets: Registered
-Aliases: None
+Aliases: SessionTimeoutMs
 Possible values:
 
 Required: False

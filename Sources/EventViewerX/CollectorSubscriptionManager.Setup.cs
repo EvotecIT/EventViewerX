@@ -9,7 +9,7 @@ public static partial class CollectorSubscriptionManager {
     private const string CreatedRecordPrefix = "Created:";
 
     /// <summary>Plans what this computer needs to collect events. The plan is empty when it is ready.</summary>
-    public static EventForwardingPlan PlanCollectorSetup(CancellationToken cancellationToken = default) =>
+    internal static EventForwardingPlan PlanCollectorSetup(CancellationToken cancellationToken = default) =>
         EventForwardingPlan.Create(() => BuildCollectorSetup(cancellationToken));
 
     private static EventForwardingPlan BuildCollectorSetup(CancellationToken cancellationToken) {
@@ -45,7 +45,7 @@ public static partial class CollectorSubscriptionManager {
     }
 
     /// <summary>Plans creating a subscription on this computer. An existing one with another definition is replaced only when asked to.</summary>
-    public static EventForwardingPlan PlanInstall(CollectorSubscriptionDefinition definition, bool replace = false, CancellationToken cancellationToken = default) {
+    internal static EventForwardingPlan PlanInstall(CollectorSubscriptionDefinition definition, bool replace = false, CancellationToken cancellationToken = default) {
         // The caller may change the definition before the plan is applied.
         definition.Validate();
         string name = definition.SubscriptionId.Trim(), xml = definition.ToXml(), collector = EventForwardingSetup.CollectorName(definition.CollectorHostName);
@@ -86,7 +86,7 @@ public static partial class CollectorSubscriptionManager {
     /// Returns the name under which the computers of a subscription reach this collector. Windows does not store it with the
     /// subscription, so another name than the full one of this computer is remembered separately.
     /// </summary>
-    public static string GetCollectorHostName(string subscriptionName) =>
+    internal static string GetCollectorHostName(string subscriptionName) =>
         new EventForwardingSourceHost(null).ReadRecord().TryGetValue(HostRecordPrefix + subscriptionName.Trim(), out string? name) ? name : EventLogTarget.LocalMachineName;
 
     /// <summary>Whether <see cref="PlanInstall"/> created or replaced the subscription, so that uninstalling may delete it.</summary>
@@ -115,7 +115,7 @@ public static partial class CollectorSubscriptionManager {
     }
 
     /// <summary>Plans turning a subscription of this computer on or off.</summary>
-    public static EventForwardingPlan PlanState(string name, bool enabled) => EventForwardingPlan.Create(() => {
+    internal static EventForwardingPlan PlanState(string name, bool enabled) => EventForwardingPlan.Create(() => {
         CollectorSubscriptionSnapshot current = Require(name);
         var plan = new EventForwardingPlan(current.SubscriptionName);
         if (current.IsEnabled != enabled) {
@@ -125,7 +125,7 @@ public static partial class CollectorSubscriptionManager {
     });
 
     /// <summary>Plans deleting a subscription of this computer.</summary>
-    public static EventForwardingPlan PlanRemove(string name) => EventForwardingPlan.Create(() => {
+    internal static EventForwardingPlan PlanRemove(string name) => EventForwardingPlan.Create(() => {
         CollectorSubscriptionSnapshot current = Require(name);
         var plan = new EventForwardingPlan(current.SubscriptionName);
         plan.Add("Delete the subscription", token => RemoveCollectorSubscription(current.SubscriptionName, token));
@@ -141,7 +141,7 @@ public static partial class CollectorSubscriptionManager {
     /// </summary>
     /// <param name="removedSubscriptions">Subscriptions that are going to be removed first.</param>
     /// <param name="cancellationToken">Cancels the inspection.</param>
-    public static EventForwardingPlan PlanCollectorRemoval(IEnumerable<string>? removedSubscriptions = null, CancellationToken cancellationToken = default) =>
+    internal static EventForwardingPlan PlanCollectorRemoval(IEnumerable<string>? removedSubscriptions = null, CancellationToken cancellationToken = default) =>
         EventForwardingPlan.Create(() => BuildCollectorRemoval(removedSubscriptions, cancellationToken));
 
     private static EventForwardingPlan BuildCollectorRemoval(IEnumerable<string>? removedSubscriptions, CancellationToken cancellationToken) {

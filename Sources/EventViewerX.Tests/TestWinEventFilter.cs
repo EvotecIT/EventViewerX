@@ -1,3 +1,4 @@
+#pragma warning disable CS0618 // Covers members that stay until the next major version.
 using System;
 using System.Collections;
 using System.Linq;
@@ -174,6 +175,13 @@ namespace EventViewerX.Tests {
             var result = WindowsEventFilterBuilder.BuildWinEventFilter(id: ["1", "2"], logName: "Log");
             Assert.StartsWith("<QueryList>", result);
             Assert.Contains("(EventID=1) or\n(EventID=2)", result);
+        }
+
+        [Fact]
+        public void LineBreaksLeaveQuotedValuesAlone() {
+            var result = WindowsEventFilterBuilder.BuildWinEventFilter(id: ["1", "2"], data: ["read and write or delete"], logName: "Log");
+            Assert.Contains("'read and write or delete'", System.Xml.Linq.XElement.Parse(result).Value, StringComparison.Ordinal);
+            Assert.Contains("(EventID=1) or\n(EventID=2)", result, StringComparison.Ordinal);
         }
 
         [Fact]

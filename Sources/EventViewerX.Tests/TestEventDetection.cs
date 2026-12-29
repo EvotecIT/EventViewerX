@@ -620,7 +620,7 @@ public sealed partial class TestEventDetection {
         Assert.Contains(EventType.ADUserLogonNTLMv1, explanation.RequiredEventTypes);
         Assert.Equal(45, explanation.RuleCount);
         Assert.DoesNotContain(EventType.NetworkPromiscuousMode, explanation.RequiredEventTypes);
-        Assert.Equal(5, explanation.StatefulRuleCount);
+        Assert.Equal(6, explanation.StatefulRuleCount);
     }
 
     [Fact]

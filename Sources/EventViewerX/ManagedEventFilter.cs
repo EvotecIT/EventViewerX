@@ -23,11 +23,11 @@ internal sealed class ManagedEventFilter {
         _recordIds = ToSet(filter.RecordIds);
         _minimumRecordIdExclusive = filter.MinimumRecordIdExclusive;
         _maximumRecordIdExclusive = filter.MaximumRecordIdExclusive;
-        _providerNames = ToSet(EventFilterCompiler.NormalizeStrings(filter.ProviderNames), StringComparer.Ordinal);
+        _providerNames = ToSet(EventFilterCompiler.NormalizeStrings(filter.ProviderNames), StringComparer.OrdinalIgnoreCase);
         _levels = ToSet(filter.Levels);
         _keywordMask = CombineKeywords(filter.Keywords);
         _userIds = ResolveUserIds(filter.UserIds);
-        _data = ToSet(EventFilterCompiler.NormalizeLiterals(filter.Data), StringComparer.Ordinal);
+        _data = ToSet(EventFilterCompiler.NormalizeLiterals(filter.Data), WindowsTextComparer.Instance);
         _namedData = ToNamedData(filter.NamedData);
         _excludedNamedData = ToNamedData(filter.ExcludedNamedData);
         _excludedEventIds = ToSet(filter.ExcludedEventIds);
@@ -118,7 +118,7 @@ internal sealed class ManagedEventFilter {
             : new HashSet<T>(values);
     }
 
-    private static HashSet<string>? ToSet(string[]? values, StringComparer comparer) =>
+    private static HashSet<string>? ToSet(string[]? values, IEqualityComparer<string> comparer) =>
         values == null ? null : new HashSet<string>(values, comparer);
 
     private static long? CombineKeywords(IReadOnlyList<long>? values) {
@@ -142,9 +142,10 @@ internal sealed class ManagedEventFilter {
         foreach (string value in values) {
             if (!EventStructuredQueryFilterService.TryResolveUserId(
                     value,
-                    out string? sid)) {
+                    out string? sid,
+                    out string? problem)) {
                 throw new ArgumentException(
-                    $"User identifier '{value}' is not a valid SID or resolvable account name.",
+                    problem ?? $"User identifier '{value}' is not a valid SID or resolvable account name.",
                     nameof(values));
             }
             result.Add(sid!);
@@ -162,7 +163,7 @@ internal sealed class ManagedEventFilter {
             static item => item.Key,
             static item => item.Value.Count == 0
                 ? null
-                : new HashSet<string>(item.Value, StringComparer.Ordinal),
+                : new HashSet<string>(item.Value, WindowsTextComparer.Instance),
             StringComparer.OrdinalIgnoreCase);
     }
 }

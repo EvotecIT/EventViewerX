@@ -30,6 +30,19 @@ public sealed class TestClassicSourceRaces {
     }
 
     [Fact]
+    public void ASourceOfSeveralLogsIsNotRemovedFromOneOfThem() {
+        string[] logs = { "Application", "Security", "EVXLog" };
+        static bool Only(string log) => log == "Security" ? throw new SecurityException() : log == "EVXLog";
+        ClassicEventLogManager.EnsureOnlyLog("EVXSource", "evxlog", () => logs, Only);
+
+        // Windows can skip a log during one listing.
+        var listings = new Queue<string[]>(new[] { new[] { "EVXLog" }, logs });
+        var refused = Assert.Throws<InvalidOperationException>(() =>
+            ClassicEventLogManager.EnsureOnlyLog("EVXSource", "EVXLog", listings.Dequeue, static log => log != "Security"));
+        Assert.Contains("'Application' as well as 'EVXLog'", refused.Message);
+    }
+
+    [Fact]
     public void ANewSourceIsReturnedOnceItsEventsLeaveTheApplicationLog() {
         var states = new Queue<Mapping.State>(new[] {
             Mapping.State.Fallback, Mapping.State.Undetermined, Mapping.State.Mapped

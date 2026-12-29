@@ -164,7 +164,7 @@
               <Name>TypeName</Name>
               <Name>When</Name>
               <Name>GroupName</Name>
-              <Name>ProcessName</Name>
+              <Name>UserAffected</Name>
               <Name>Who</Name>
               <Name>Action</Name>
               <Name>Computer</Name>
@@ -1914,6 +1914,7 @@
             <ReferencedProperties>
               <Name>TypeName</Name>
               <Name>When</Name>
+              <Name>ProcessName</Name>
               <Name>Path</Name>
               <Name>Who</Name>
               <Name>Computer</Name>
@@ -1957,6 +1958,7 @@
               <Name>TypeName</Name>
               <Name>When</Name>
               <Name>TaskName</Name>
+              <Name>Who</Name>
               <Name>Author</Name>
               <Name>Created</Name>
               <Name>Computer</Name>

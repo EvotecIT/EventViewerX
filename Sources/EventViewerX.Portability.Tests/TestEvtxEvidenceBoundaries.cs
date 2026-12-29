@@ -31,6 +31,25 @@ public sealed class TestEvtxEvidenceBoundaries {
         Assert.Equal(2, framer.ContainerRecordNumber);
     }
 
+    [Theory]
+    [InlineData(false, 1)]
+    [InlineData(true, 2)]
+    public void ABannerWithoutAnEventCountsAsALostRecord(bool interrupted, int expected) {
+        var framer = new EvtxDumpXmlRecordFramer();
+        int lost = 0;
+        string[] lines = interrupted
+            ? ["Record 1", "<Event><EventData><Data>truncated", "Record 2", "Record 3", "<?xml version=\"1.0\"?>"]
+            : ["Record 2", "Record 3", "<?xml version=\"1.0\"?>"];
+        foreach (string line in lines) {
+            Assert.False(framer.TryAdd(line, out _, out string? error));
+            lost += error == null ? 0 : framer.LostRecords;
+        }
+
+        Assert.True(framer.TryAdd("<Event />", out _));
+        Assert.Equal(3, framer.ContainerRecordNumber);
+        Assert.Equal(expected, lost);
+    }
+
     [Fact]
     public void ForwardedSourceIdentityDoesNotReplaceContainerIdentity() {
         string path = Path.Combine(AppContext.BaseDirectory, "Fixtures", "ForwardedEvents-Literal-Sanitized.evtx");

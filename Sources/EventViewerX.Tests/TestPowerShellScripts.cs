@@ -268,7 +268,7 @@ namespace EventViewerX.Tests {
                 PowerShellEventEngine.GetPowerShellScriptExecution(
                     invalid));
             Assert.Throws<ArgumentOutOfRangeException>(() =>
-                PowerShellEventEngine.RestorePowerShellScripts(
+                PowerShellEventEngine.GetPowerShellScripts(
                     invalid));
         }
 
@@ -305,7 +305,7 @@ namespace EventViewerX.Tests {
         }
 
         [Fact]
-        public void RestorePowerShellScriptsSnapshotsTextFiltersAtCallTime() {
+        public void GetPowerShellScriptsSnapshotsTextFiltersAtCallTime() {
             int enumerations = 0;
 
             IEnumerable<string> EnumerateFilters() {
@@ -314,7 +314,7 @@ namespace EventViewerX.Tests {
             }
 
             IEnumerable<RestoredPowerShellScript> scripts =
-                PowerShellEventEngine.RestorePowerShellScripts(
+                PowerShellEventEngine.GetPowerShellScripts(
                     PowerShellEdition.WindowsPowerShell,
                     eventLogPath: "not-opened.evtx",
                     containsText: EnumerateFilters());

@@ -205,7 +205,7 @@ Maximum time for remote RPC preflight and session establishment.
 ```yaml
 Type: Int32
 Parameter Sets: __AllParameterSets
-Aliases: None
+Aliases: SessionTimeoutMs
 Possible values:
 
 Required: False

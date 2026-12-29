@@ -1,3 +1,5 @@
+using System.Runtime.ExceptionServices;
+
 namespace EventViewerX;
 
 /// <summary>
@@ -244,10 +246,21 @@ public static partial class EventLogBatchEngine {
                 }
             }
         } finally {
-            foreach (EventSourceCursor cursor in cursors) {
+            DisposeAll(cursors);
+        }
+    }
+
+    /// <summary>Closes every source, also when one of them fails, and then reports the first failure.</summary>
+    private static void DisposeAll(IEnumerable<EventSourceCursor> cursors) {
+        ExceptionDispatchInfo? failure = null;
+        foreach (EventSourceCursor cursor in cursors) {
+            try {
                 cursor.Dispose();
+            } catch (Exception exception) {
+                failure ??= ExceptionDispatchInfo.Capture(exception);
             }
         }
+        failure?.Throw();
     }
 
     private static EventSourceCursor?[] PrimeSourcesSynchronously(
@@ -336,7 +349,8 @@ public static partial class EventLogBatchEngine {
                     .GetEnumerator(),
                 sourceLifetime,
                 executionInfo);
-        } catch (OperationCanceledException) {
+        } catch (Exception exception) when (exception is OperationCanceledException or ArgumentOutOfRangeException) {
+            // Opening checks the options first. A wrong one is a mistake of the caller, not a failure of the source.
             throw;
         } catch (Exception exception) {
             executionInfo?.RecordFailure();
@@ -391,17 +405,11 @@ public static partial class EventLogBatchEngine {
         };
     }
 
-    private static int CompareEvents(
+    /// <summary>Orders events that were created at the same moment.</summary>
+    private static int CompareSimultaneousEvents(
         EventObject left,
         EventObject right,
         bool oldest) {
-
-        int timeComparison = oldest
-            ? left.TimeCreated.CompareTo(right.TimeCreated)
-            : right.TimeCreated.CompareTo(left.TimeCreated);
-        if (timeComparison != 0) {
-            return timeComparison;
-        }
 
         int machineComparison = string.Compare(
             left.GatheredFrom,
@@ -486,6 +494,7 @@ public static partial class EventLogBatchEngine {
         private readonly IEnumerator<EventObject> _enumerator;
         private readonly CancellationTokenSource? _sourceLifetime;
         private bool _disposed;
+        private long? _currentUtcTicks;
 
         internal EventSourceCursor(
             int index,
@@ -505,10 +514,13 @@ public static partial class EventLogBatchEngine {
         internal EventSourceSnapshot Source { get; }
         internal EventQueryExecutionInfo? ExecutionInfo { get; }
         internal EventObject Current => _enumerator.Current;
+        /// <summary>Sources return local or UTC times, and local times repeat an hour when summer time ends.</summary>
+        internal long CurrentUtcTicks => _currentUtcTicks ??= Current.TimeCreated.ToUniversalTime().Ticks;
 
         internal bool MoveNext() {
             long started = ExecutionInfo == null ? 0 : System.Diagnostics.Stopwatch.GetTimestamp();
             bool moved;
+            _currentUtcTicks = null;
             try {
                 moved = _enumerator.MoveNext();
             } finally {
@@ -556,7 +568,13 @@ public static partial class EventLogBatchEngine {
                 return -1;
             }
 
-            int eventComparison = CompareEvents(
+            int timeComparison = _oldest
+                ? left.CurrentUtcTicks.CompareTo(right.CurrentUtcTicks)
+                : right.CurrentUtcTicks.CompareTo(left.CurrentUtcTicks);
+            if (timeComparison != 0) {
+                return timeComparison;
+            }
+            int eventComparison = CompareSimultaneousEvents(
                 left.Current,
                 right.Current,
                 _oldest);

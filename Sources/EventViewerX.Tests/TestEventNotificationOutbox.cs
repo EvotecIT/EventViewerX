@@ -343,7 +343,13 @@ public sealed class TestEventNotificationOutbox {
     [InlineData("..\\outside")]
     [InlineData(".")]
     [InlineData("..")]
-    public async Task SaveRejectsBatchIdentifiersContainingPathSegments(string batchId) {
+    // Readers skip directories with these names.
+    [InlineData("Dead-Letter")]
+    [InlineData("digest.pending-1")]
+    [InlineData("digest.")]
+    [InlineData(".EventViewerX-outbox.delivered.json")]
+    [InlineData(".eventviewerx-outbox.lock")]
+    public async Task SaveRejectsBatchIdentifiersThatCannotNameABatch(string batchId) {
         string outbox = CreateTemporaryDirectory();
         try {
             EventReport report = CreateReport();
@@ -388,7 +394,7 @@ public sealed class TestEventNotificationOutbox {
     }
 
     [Fact]
-    public async Task SaveFailsClosedAtPendingBatchAndTotalByteCapacity() {
+    public async Task SaveReplacesDeliveredBatchesButFailsWhenUndeliveredOnesFillTheOutbox() {
         string outbox = CreateTemporaryDirectory();
         try {
             EventReport report = CreateReport("Bounded digest");
@@ -428,25 +434,133 @@ public sealed class TestEventNotificationOutbox {
                 maximumOutboxBytes: retainedBytes + 1,
                 maximumPendingBatches: 2);
 
-            InvalidOperationException byteException = Assert.Throws<InvalidOperationException>(() =>
-                EventNotificationOutbox.Save(
-                    outbox,
-                    "bounded-002",
-                    report,
-                    email,
-                    1,
-                    Array.Empty<EventNotificationCheckpointBoundary>(),
-                    requiresExternalTransport: false,
-                    byteBound));
+            string SaveBounded(string batchId) => EventNotificationOutbox.Save(
+                outbox,
+                batchId,
+                report,
+                email,
+                1,
+                Array.Empty<EventNotificationCheckpointBoundary>(),
+                requiresExternalTransport: false,
+                byteBound);
+
+            // An earlier removal that could not finish is tried again.
+            Directory.Move(first.DirectoryPath, Path.Combine(outbox, "bounded-001.pending-removed-1"));
+            string removed = Path.Combine(outbox, "bounded-001.pending-removed-1");
+            Assert.Equal(first.DirectoryPath, SaveBounded("bounded-001"));
+            Assert.Equal(new[] { removed }, Directory.GetDirectories(outbox));
+
+            string second = SaveBounded("bounded-002");
+            Assert.Equal(new[] { second }, Directory.GetDirectories(outbox));
+
+            // The batch that made room was sent, so its identifier must not start another delivery.
+            Assert.Equal(first.DirectoryPath, SaveBounded("BOUNDED-001"), ignoreCase: true);
+            Assert.Equal(new[] { second }, Directory.GetDirectories(outbox));
+
+            InvalidOperationException byteException =
+                Assert.Throws<InvalidOperationException>(() => SaveBounded("bounded-003"));
             Assert.Contains("outbox", byteException.Message, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("byte limit", byteException.Message, StringComparison.OrdinalIgnoreCase);
 
             EventNotificationOutboxHealth health = EventNotificationOutbox.GetHealth(outbox);
-            Assert.Equal(retainedBytes, health.TotalBytes);
-            Assert.Equal(retainedBytes, health.DeliveredBytes);
-            Assert.Equal(0, health.PendingBytes);
+            Assert.Equal(1, health.PendingBatches);
+            Assert.Equal(health.TotalBytes, health.PendingBytes);
+            Assert.Equal(0, health.DeliveredBytes);
             Assert.Equal(0, health.DeadLetterBytes);
             Assert.Equal(0, health.StagingBytes);
+        } finally {
+            Directory.Delete(outbox, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task DeliveredBatchesStayWhenRemovingThemDoesNotMakeEnoughRoom() {
+        string outbox = CreateTemporaryDirectory();
+        try {
+            EventReport report = CreateReport();
+            EventEmailPackage email = await EventReportEmailRenderer.RenderAsync(report);
+            string delivered = EventNotificationOutbox.Save(outbox, "batch-001", report, email, 1);
+            EventNotificationOutbox.MarkDelivered(Assert.Single(EventNotificationOutbox.GetPending(outbox)));
+            string waiting = EventNotificationOutbox.Save(outbox, "batch-002", report, email, 1);
+            long limit = EventNotificationOutbox.GetHealth(outbox).PendingBytes * 3 / 2;
+
+            Assert.Throws<InvalidOperationException>(() => EventNotificationOutbox.Save(
+                outbox,
+                "batch-003",
+                report,
+                email,
+                1,
+                Array.Empty<EventNotificationCheckpointBoundary>(),
+                requiresExternalTransport: false,
+                new EventNotificationOutboxLimits(limit, limit)));
+
+            Assert.Equal(new[] { delivered, waiting }, Directory.GetDirectories(outbox).OrderBy(static path => path, StringComparer.Ordinal));
+        } finally {
+            Directory.Delete(outbox, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task ADeliveredBatchIsNotPendingWhileItsStateFileIsReplaced() {
+        string outbox = CreateTemporaryDirectory();
+        try {
+            EventReport report = CreateReport();
+            string directory = EventNotificationOutbox.Save(outbox, "batch-001", report, await EventReportEmailRenderer.RenderAsync(report), 1);
+            EventNotificationOutbox.MarkDelivered(Assert.Single(EventNotificationOutbox.GetPending(outbox)));
+            string state = Path.Combine(directory, "delivery.json");
+            string aside = Path.Combine(directory, ".0123.tmp.recovery");
+            Task<IReadOnlyList<EventNotificationOutboxBatch>> pending;
+            // The state between the two renames of a replacement, which its writer does under the lock of the outbox.
+            using (new FileStream(Path.Combine(outbox, ".eventviewerx-outbox.lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None)) {
+                File.Move(state, aside);
+                pending = Task.Run(() => EventNotificationOutbox.GetPending(outbox));
+                await Task.WhenAny(pending, Task.Delay(300));
+                File.Move(aside, state);
+            }
+
+            Assert.Empty(await pending);
+        } finally {
+            Directory.Delete(outbox, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task ADeliveryIsRecordedAlthoughAnotherProgramReadsTheState() {
+        string outbox = CreateTemporaryDirectory();
+        try {
+            EventReport report = CreateReport();
+            string directory = EventNotificationOutbox.Save(outbox, "batch-001", report, await EventReportEmailRenderer.RenderAsync(report), 1);
+            EventNotificationOutboxBatch batch = Assert.Single(EventNotificationOutbox.GetPending(outbox));
+            EventNotificationOutbox.MarkTransportAcknowledged(batch);
+            Task delivered;
+            using (new FileStream(Path.Combine(directory, "delivery.json"), FileMode.Open, FileAccess.Read, FileShare.Read)) {
+                delivered = Task.Run(() => EventNotificationOutbox.MarkDelivered(batch));
+                await Task.WhenAny(delivered, Task.Delay(300));
+            }
+            await delivered;
+
+            Assert.Empty(EventNotificationOutbox.GetPending(outbox));
+        } finally {
+            Directory.Delete(outbox, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task ReadyBatchesLoadOnlyTheBodiesThatAreSentNext() {
+        string outbox = CreateTemporaryDirectory();
+        try {
+            EventReport report = CreateReport();
+            EventEmailPackage email = await EventReportEmailRenderer.RenderAsync(report);
+            string directory = EventNotificationOutbox.Save(outbox, "batch-001", report, email, 1);
+            EventNotificationOutbox.RecordFailure(Assert.Single(EventNotificationOutbox.GetPending(outbox)), new IOException("offline"));
+            using (new FileStream(Path.Combine(directory, "email.html"), FileMode.Open, FileAccess.Read, FileShare.None)) {
+                Assert.Empty(EventNotificationOutbox.GetReady(outbox));
+                Assert.Empty(Assert.Single(EventNotificationOutbox.ListPending(outbox)).Html);
+            }
+
+            EventNotificationOutboxBatch ready = Assert.Single(EventNotificationOutbox.GetReady(outbox, nowUtc: DateTime.UtcNow.AddDays(1)));
+            Assert.Equal(email.Html, ready.Html);
+            Assert.Equal(email.PlainText, ready.PlainText);
         } finally {
             Directory.Delete(outbox, recursive: true);
         }

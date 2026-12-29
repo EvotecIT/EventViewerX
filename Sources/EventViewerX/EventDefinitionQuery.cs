@@ -11,6 +11,8 @@ public sealed class EventDefinitionQuery {
     }
     /// <summary>Definition to execute.</summary>
     public EventDefinition Definition { get; }
+    /// <summary>Receives a saved file that could not be read. Without it, such a file ends the query.</summary>
+    internal Action<EventLogQueryFailure>? FileFailureHandler { get; set; }
     /// <summary>
     /// Optional offline event-log files. The definition still owns source channels,
     /// event identifiers, providers, and projected fields.

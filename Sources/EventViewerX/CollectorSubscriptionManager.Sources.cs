@@ -10,7 +10,7 @@ public static partial class CollectorSubscriptionManager {
     /// <summary>Finds the security identifier of a computer account or a group of computers.</summary>
     /// <param name="name">A computer such as DC01 or dc01.contoso.com, a group such as "Domain Controllers", or a security identifier.</param>
     /// <param name="group">Whether the name is a group.</param>
-    public static string ResolveSourceSid(string name, bool group = false) {
+    internal static string ResolveSourceSid(string name, bool group = false) {
         string text = name.Trim();
         if (text.StartsWith("S-1-", StringComparison.OrdinalIgnoreCase)) { return new SecurityIdentifier(text).Value; }
         string account = text;
@@ -24,19 +24,17 @@ public static partial class CollectorSubscriptionManager {
             return ((SecurityIdentifier)new NTAccount(account).Translate(typeof(SecurityIdentifier))).Value;
         } catch (IdentityNotMappedException exception) {
             throw new ArgumentException(group ? $"There is no group named '{text}'." : $"There is no computer account named '{text}' in the domain.", nameof(name), exception);
+        } catch (SystemException exception) {
+            throw new ArgumentException(EventStructuredQueryFilterService.LookupProblem(text, exception), nameof(name), exception);
         }
     }
-
-    /// <summary>Lists the computers and groups that may send events to a local subscription.</summary>
-    public static IReadOnlyList<CollectorSubscriptionSourceAccount> GetSources(string subscriptionName, CancellationToken cancellationToken = default) =>
-        ReadSources(ReadXml(subscriptionName, RunWecUtil, cancellationToken));
 
     /// <summary>Plans adding computers to a local subscription, or removing them from it.</summary>
     /// <param name="subscriptionName">The subscription.</param>
     /// <param name="add">Computers to add.</param>
     /// <param name="remove">Computers to remove.</param>
     /// <param name="cancellationToken">Cancels the inspection.</param>
-    public static EventForwardingPlan PlanSourceChange(
+    internal static EventForwardingPlan PlanSourceChange(
         string subscriptionName,
         IEnumerable<string>? add = null,
         IEnumerable<string>? remove = null,
@@ -129,7 +127,8 @@ public static partial class CollectorSubscriptionManager {
             foreach ((string computer, SecurityIdentifier? sid) in remove) {
                 int index = IndexOf(acl, sid!);
                 if (index < 0) { continue; }
-                acl.RemoveAce(index);
+                // A subscription made elsewhere can list the same computer more than once.
+                for (; index >= 0; index = IndexOf(acl, sid!)) { acl.RemoveAce(index); }
                 removed.Add(computer);
             }
             access.Value = descriptor.GetSddlForm(AccessControlSections.All);
@@ -143,7 +142,7 @@ public static partial class CollectorSubscriptionManager {
             }
             foreach ((string computer, _) in remove) {
                 if (Find(sources, computer) is not { } listed) { continue; }
-                listed.Remove();
+                for (XElement? source = listed; source != null; source = Find(sources, computer)) { source.Remove(); }
                 removed.Add(computer);
             }
         }
@@ -202,7 +201,7 @@ public static partial class CollectorSubscriptionManager {
 }
 
 /// <summary>A computer or group that may send events to a subscription.</summary>
-public sealed class CollectorSubscriptionSourceAccount {
+internal sealed class CollectorSubscriptionSourceAccount {
     internal CollectorSubscriptionSourceAccount(string name, string? sid, bool isGroup) {
         Name = name;
         Sid = sid;

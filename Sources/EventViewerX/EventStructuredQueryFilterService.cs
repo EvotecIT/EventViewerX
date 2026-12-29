@@ -102,11 +102,11 @@ public static class EventStructuredQueryFilterService {
             return true;
         }
 
-        if (!TryNormalizeIds(input.EventIds, "event_ids", MaxEventIds, out var eventIds, out error)) {
+        if (!TryNormalizeIds(input.EventIds, "event_ids", MaxEventIds, EventIdValidation.Minimum, EventIdValidation.Maximum, out var eventIds, out error)) {
             return false;
         }
 
-        if (!TryNormalizeIds(input.RecordIds, "event_record_ids", MaxRecordIds, out var recordIds, out error)) {
+        if (!TryNormalizeIds(input.RecordIds, "event_record_ids", MaxRecordIds, 1L, long.MaxValue, out var recordIds, out error)) {
             return false;
         }
 
@@ -259,8 +259,8 @@ public static class EventStructuredQueryFilterService {
             return true;
         }
 
-        if (!TryResolveUserId(bounded!, out normalized)) {
-            error = "user_id must be a SID or a resolvable account name.";
+        if (!TryResolveUserId(bounded!, out normalized, out string? problem)) {
+            error = "user_id must be a SID or a resolvable account name." + (problem == null ? string.Empty : " " + problem);
             return false;
         }
 
@@ -271,6 +271,8 @@ public static class EventStructuredQueryFilterService {
         IReadOnlyList<T>? values,
         string argumentName,
         int maxItems,
+        T minimum,
+        T maximum,
         out IReadOnlyList<T>? normalized,
         out string? error)
         where T : struct, IComparable<T> {
@@ -289,10 +291,8 @@ public static class EventStructuredQueryFilterService {
         var list = new List<T>(values.Count);
         var dedup = new HashSet<T>();
         foreach (var value in values) {
-            if (value.CompareTo(default) <= 0) {
-                error = argumentName == "event_ids"
-                    ? $"{argumentName} values must be positive 32-bit integers."
-                    : $"{argumentName} values must be positive integers.";
+            if (value.CompareTo(minimum) < 0 || value.CompareTo(maximum) > 0) {
+                error = $"{argumentName} values must be between {minimum} and {maximum}.";
                 return false;
             }
 
@@ -551,8 +551,10 @@ public static class EventStructuredQueryFilterService {
         return !TryParseSignedIntegerLiteral(trimmed, out _);
     }
 
-    internal static bool TryResolveUserId(string value, out string? normalized) {
+    /// <summary>Returns the SID of an account. The problem is set when Windows could not look it up, so that nobody knows whether it exists.</summary>
+    internal static bool TryResolveUserId(string value, out string? normalized, out string? problem) {
         normalized = null;
+        problem = null;
 
         try {
             var sid = new SecurityIdentifier(value);
@@ -568,10 +570,15 @@ public static class EventStructuredQueryFilterService {
             return true;
         } catch (IdentityNotMappedException) {
             return false;
-        } catch (SystemException) {
+        } catch (SystemException exception) {
+            problem = LookupProblem(value, exception);
             return false;
         }
     }
+
+    /// <summary>For example a trust that no longer works, or a domain without a reachable domain controller.</summary>
+    internal static string LookupProblem(string account, Exception exception) =>
+        $"'{account}' could not be looked up: {exception.Message.Trim()} Use its SID, or check the connection to its domain.";
 
     private static bool IsSignChar(char value) {
         return value == '-' || value == '+';

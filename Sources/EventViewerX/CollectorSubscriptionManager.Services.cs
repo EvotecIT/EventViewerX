@@ -2,6 +2,10 @@ namespace EventViewerX;
 
 public static partial class CollectorSubscriptionManager {
     private static readonly TimeSpan ServiceTimeout = TimeSpan.FromSeconds(20);
+    // gpupdate itself waits up to 10 minutes for the policy to apply.
+    private static readonly TimeSpan PolicyRefreshTimeout = TimeSpan.FromMinutes(11);
+    // This starts the service, adds a listener and changes the firewall.
+    private static readonly TimeSpan WinRmSetupTimeout = TimeSpan.FromMinutes(2);
 
     /// <summary>Reads how a service starts (Automatic, Manual or Disabled) and whether it runs. Null means this computer.</summary>
     internal static (string StartMode, bool Running) ReadService(string service, string? machine) {
@@ -43,5 +47,5 @@ public static partial class CollectorSubscriptionManager {
     }
 
     internal static void RefreshPolicy(CancellationToken cancellationToken) =>
-        RunSystemTool("gpupdate.exe", new[] { "/target:computer", "/force" }, cancellationToken);
+        RunSystemTool("gpupdate.exe", new[] { "/target:computer", "/force" }, PolicyRefreshTimeout, cancellationToken);
 }

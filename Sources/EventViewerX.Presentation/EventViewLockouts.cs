@@ -13,7 +13,7 @@ public static partial class EventConsoleViews {
     /// <param name="lockouts">Lockouts from the analysis of a report.</param>
     /// <param name="more">Text after the number of accounts that do not fit, such as how to get all of them.</param>
     /// <returns>The view.</returns>
-    public static IWidget Lockouts(IReadOnlyList<EventReportLockout> lockouts, string? more = null) {
+    internal static IWidget Lockouts(IReadOnlyList<EventReportLockout> lockouts, string? more = null) {
         if (lockouts == null) { throw new ArgumentNullException(nameof(lockouts)); }
         int locked = lockouts.Count(static item => !item.UnlockedAfter);
         DashboardFrame frame = Ui.DashboardFrame("Account lockouts").Fact(Count(lockouts.Count, "account")).Fact(Count(lockouts.Sum(static item => item.Lockouts.Count), "lockout"));

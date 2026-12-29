@@ -5,12 +5,10 @@ using EventViewerX.Storage;
 namespace EventViewerX.Cli;
 
 internal static partial class Program {
-    private static async Task<int> QueryAsync(CliArguments options) {
+    private static async Task<int> QueryAsync(CliArguments options, CancellationToken token) {
         ValidateQuerySource(options);
         ValidateQuerySummary(options);
         ValidateOccurrenceOptions(options);
-        using var cancellation = new ConsoleQueryCancellation();
-        CancellationToken token = cancellation.Token;
         if (options.Get("store") is string storePath) {
             EventStoreQuery storedQuery = CreateStoreQuery(options);
             if (options.Has("explain")) {
@@ -84,28 +82,5 @@ internal static partial class Program {
             await WriteStoreIfRequestedAsync(report, options, token).ConfigureAwait(false);
         }
         return WriteRows(ApplyOccurrenceGrouping(report, options), options, token);
-    }
-
-    private sealed class ConsoleQueryCancellation : IDisposable {
-        private readonly CancellationTokenSource source = new();
-        private readonly object gate = new();
-        private bool disposed;
-        internal ConsoleQueryCancellation() => Console.CancelKeyPress += Cancel;
-        internal CancellationToken Token => source.Token;
-        private void Cancel(object? sender, ConsoleCancelEventArgs args) {
-            lock (gate) {
-                if (!disposed) {
-                    args.Cancel = true;
-                    source.Cancel();
-                }
-            }
-        }
-        public void Dispose() {
-            lock (gate) {
-                disposed = true;
-                Console.CancelKeyPress -= Cancel;
-                source.Dispose();
-            }
-        }
     }
 }

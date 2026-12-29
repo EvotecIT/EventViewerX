@@ -8,14 +8,17 @@ internal static class EventProviderManagedDirectorySecurity {
         ".eventviewerx-provider-root";
     private const string ManagedRootClaimLock =
         ".eventviewerx-provider-root.lock";
+    private const string SystemSid = "S-1-5-18";
+    private const string AdministratorsSid = "S-1-5-32-544";
+    private const string TrustedInstallerSid = "S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464";
     private const int FullControlMask = 0x1F01FF;
     private const int ReadAndExecuteMask = 0x1200A9;
 
     private static readonly IReadOnlyDictionary<string, int>
         ExpectedAccess = new Dictionary<string, int>(
             StringComparer.Ordinal) {
-            ["S-1-5-18"] = FullControlMask,
-            ["S-1-5-32-544"] = FullControlMask,
+            [SystemSid] = FullControlMask,
+            [AdministratorsSid] = FullControlMask,
             ["S-1-5-19"] = ReadAndExecuteMask,
             ["S-1-5-32-545"] = ReadAndExecuteMask
         };
@@ -25,6 +28,8 @@ internal static class EventProviderManagedDirectorySecurity {
         TimeSpan timeout) {
 
         string root = Path.GetFullPath(rootPath);
+        RejectUnsafeParents(root, GetOwner);
+        bool existed = Directory.Exists(root);
         Directory.CreateDirectory(root);
         string marker = Path.Combine(
             root,
@@ -37,7 +42,11 @@ internal static class EventProviderManagedDirectorySecurity {
                 AcquireRootClaim(
                     claimLock,
                     timeout);
-            if (!File.Exists(marker)) {
+            // Windows doesn't rename a directory while a file below it is open, so nothing above the root changes from here on.
+            RejectUnsafeParents(root, GetOwner);
+            RejectReparsePoints(root);
+            bool isClaimed = File.Exists(marker);
+            if (!isClaimed) {
                 string[] unrelated =
                     Directory.EnumerateFileSystemEntries(root)
                         .Where(path =>
@@ -54,6 +63,9 @@ internal static class EventProviderManagedDirectorySecurity {
                             ", ",
                             unrelated.Select(Path.GetFileName)));
                 }
+            }
+            RejectOtherOwner(root, existed);
+            if (!isClaimed) {
                 File.WriteAllText(
                     marker,
                     "EventViewerX managed provider root" +
@@ -106,6 +118,19 @@ internal static class EventProviderManagedDirectorySecurity {
         Directory.CreateDirectory(directory);
         RejectReparsePoints(directory);
 
+        // An owner can always change the access rules, so the owner is replaced before they are set.
+        RunIcacls(
+            new[] {
+                directory,
+                "/setowner",
+                "*" + AdministratorsSid,
+                "/T",
+                "/C",
+                "/Q"
+            },
+            directory,
+            timeout,
+            "Provider resource owner assignment");
         RunIcacls(
             new[] {
                 directory,
@@ -197,6 +222,16 @@ internal static class EventProviderManagedDirectorySecurity {
             foreach (string descriptor in descriptors) {
                 VerifyDescriptor(descriptor);
             }
+            foreach (string path in new[] { directory }.Concat(
+                         Directory.EnumerateFileSystemEntries(
+                             directory,
+                             "*",
+                             SearchOption.AllDirectories))) {
+                if (GetOwner(path) != AdministratorsSid) {
+                    throw new UnauthorizedAccessException(
+                        $"The owner of '{path}' could not be changed to the local Administrators group.");
+                }
+            }
         } finally {
             if (File.Exists(aclPath)) {
                 File.Delete(aclPath);
@@ -240,6 +275,64 @@ internal static class EventProviderManagedDirectorySecurity {
                     $"Managed provider ACL does not grant the exact expected access to {expected.Key}.");
             }
         }
+    }
+
+    /// <summary>
+    /// The owner of a directory or link above the root could replace the root with another one, whatever its own access rules are.
+    /// </summary>
+    internal static void RejectUnsafeParents(string root, Func<string, string?> getOwner) {
+        using WindowsIdentity identity = WindowsIdentity.GetCurrent();
+        for (DirectoryInfo? parent = Directory.GetParent(root); parent?.Parent != null; parent = parent.Parent) {
+            if (!parent.Exists) {
+                continue;
+            }
+            if ((parent.Attributes & FileAttributes.ReparsePoint) != 0) {
+                throw new InvalidDataException(
+                    $"Provider root '{root}' cannot be used because '{parent.FullName}' is a link to another directory.");
+            }
+            string? owner = getOwner(parent.FullName);
+            if (owner != identity.User?.Value && !IsAdministrativeOwner(owner, identity)) {
+                throw new UnauthorizedAccessException(
+                    $"Provider root '{root}' cannot be used because '{parent.FullName}' belongs to '{owner}', who could replace the provider files. " +
+                    "Check its content, then make the local Administrators group its owner and remove that account's own permissions, or use another directory.");
+            }
+        }
+    }
+
+    /// <summary>
+    /// The administrator groups of a domain count only when the installing account belongs to them. Every domain has groups with
+    /// these numbers, also one that is merely trusted, and their members have no rights here.
+    /// </summary>
+    private static bool IsAdministrativeOwner(string? owner, WindowsIdentity identity) {
+        if (owner is null or AdministratorsSid or SystemSid or TrustedInstallerSid) {
+            return owner != null;
+        }
+        var sid = new SecurityIdentifier(owner);
+        return (sid.IsWellKnown(WellKnownSidType.AccountDomainAdminsSid) ||
+                sid.IsWellKnown(WellKnownSidType.AccountEnterpriseAdminsSid)) &&
+               identity.Groups?.Contains(sid) == true;
+    }
+
+    /// <summary>Another account that prepared the directory could have kept a way to change the provider files.</summary>
+    private static void RejectOtherOwner(string root, bool existed) {
+        string? owner = GetOwner(root);
+        if (owner is AdministratorsSid or SystemSid) {
+            return;
+        }
+        using WindowsIdentity identity = WindowsIdentity.GetCurrent();
+        if (!existed && owner == identity.User?.Value) {
+            return;
+        }
+        throw new UnauthorizedAccessException(
+            $"Provider root '{root}' belongs to '{owner}' instead of the local Administrators group. " +
+            "Check its content, then change the owner or use another directory.");
+    }
+
+    private static string? GetOwner(string path) {
+        FileSystemSecurity security = Directory.Exists(path)
+            ? new DirectoryInfo(path).GetAccessControl(AccessControlSections.Owner)
+            : new FileInfo(path).GetAccessControl(AccessControlSections.Owner);
+        return security.GetOwner(typeof(SecurityIdentifier))?.Value;
     }
 
     private static void RejectReparsePoints(

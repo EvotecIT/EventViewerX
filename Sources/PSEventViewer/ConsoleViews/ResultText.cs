@@ -17,4 +17,9 @@ public static class ResultText {
     /// <param name="value">Time of an event.</param>
     /// <returns>The text.</returns>
     public static string Time(DateTime value) => EventResultText.Time(value);
+
+    /// <summary>Shortens the SID of a domain account in the middle, so a narrow column still shows which one it is.</summary>
+    /// <param name="value">Name or SID of an account.</param>
+    /// <returns>The text.</returns>
+    public static string? Account(string? value) => EventResultText.Account(value);
 }

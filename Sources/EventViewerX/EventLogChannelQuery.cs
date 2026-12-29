@@ -18,14 +18,31 @@ public sealed class EventLogChannelQuery {
     /// <summary>Creates a query against a collector's ForwardedEvents channel constrained to the source channel.</summary>
     /// <param name="originalLogName">Original source channel stored in each forwarded event, for example Security.</param>
     /// <param name="machineName">Collector computer. A null or empty value targets the local collector.</param>
-    /// <param name="xpath">Additional native XPath filter applied with the original-channel constraint.</param>
+    /// <param name="xpath">
+    /// Only <c>*</c> is supported, because filtering this channel can stop the Event Log service of Windows Server 2025.
+    /// The original channel is compared while the events are read. For other filters, read ForwardedEvents with
+    /// <see cref="EventLogQueryFactory.ForChannels"/> and an <see cref="EventFilter"/>, and compare <see cref="EventObject.OriginalLogName"/>.
+    /// </param>
+    /// <exception cref="ArgumentException">The channel name is empty, or the XPath is a filter.</exception>
     public static EventLogChannelQuery ForCollector(
         string originalLogName,
         string? machineName = null,
-        string xpath = "*") => new(ForwardedEventsQuerySafety.ChannelName) {
+        string xpath = "*") {
+
+        if (string.IsNullOrWhiteSpace(originalLogName)) {
+            throw new ArgumentException("Original channel cannot be empty.", nameof(originalLogName));
+        }
+        if (xpath?.Trim() != "*") {
+            throw new ArgumentException(
+                "ForwardedEvents can't be read with an XPath filter, because it can stop the Event Log service of Windows Server 2025. Leave out the XPath and filter the returned events, or use EventLogQueryFactory.ForChannels with ForwardedEvents and an EventFilter, and keep the events whose OriginalLogName is the wanted log.",
+                nameof(xpath));
+        }
+        string channel = originalLogName.Trim();
+        return new EventLogChannelQuery(ForwardedEventsQuerySafety.ChannelName) {
             MachineName = machineName,
-            XPath = EventFilterCompiler.AddOriginalChannelPredicate(xpath, originalLogName)
+            ManagedPredicate = item => string.Equals(item.OriginalLogName, channel, StringComparison.OrdinalIgnoreCase)
         };
+    }
 
     /// <summary>Windows event channel name.</summary>
     public string LogName { get; }
@@ -82,6 +99,10 @@ public sealed class EventLogChannelQuery {
     internal long ManagedMaxEventsScanned { get; set; }
 
     internal Action? ManagedScanLimitReached { get; set; }
+
+    /// <summary>Whether part of the query runs here instead of in Windows.</summary>
+    internal bool HasManagedSelection =>
+        ManagedStartTimeUtc.HasValue || ManagedEndTimeUtc.HasValue || ManagedPredicate != null || ManagedMaxEventsScanned > 0;
 
     /// <summary>Materializes a native bookmark for every returned event.</summary>
     public bool IncludeBookmark { get; set; }

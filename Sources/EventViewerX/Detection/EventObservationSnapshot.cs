@@ -45,9 +45,19 @@ internal sealed class EventObservationSnapshot {
         EventObject source = Source.ToEventObject(Container, EventReadMode.Full);
         source.QueriedMachine = Collector;
         source.QuerySourceKind = SourceKind;
-        return EventObservation.Restore(source, Identity, TypeName,
+        return EventObservation.Restore(source, Identity, CurrentTypeName(),
             Fields.ToDictionary(item => item.Key, item => item.Value.Restore(), StringComparer.OrdinalIgnoreCase), ReceivedUtc, ProcessedUtc);
     }
+
+    // Version 5.0.0 saved these built-in types under another name, which a custom definition can have as well. Only a
+    // built-in type also saved its priority. The store always used the current names.
+    private string CurrentTypeName() => !Fields.ContainsKey(nameof(EventRuleBase.MatchPriority)) ? TypeName : TypeName switch {
+        "ADUserChange" => nameof(EventType.ADUserCreateChange),
+        "ADUsersStatus" => nameof(EventType.ADUserStatus),
+        "ADComputerChange" => nameof(EventType.ADComputerCreateChange),
+        "VmCheckpointCreated" => nameof(EventType.HyperVCheckpointCreated),
+        string name => name
+    };
 }
 
 internal sealed class EventAnalysisValue {

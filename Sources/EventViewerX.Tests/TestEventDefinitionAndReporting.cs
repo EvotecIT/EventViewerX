@@ -192,9 +192,40 @@ public sealed class TestEventDefinitionAndReporting {
             EventReportCsvRenderer.Save(report, csv);
             Assert.Empty(File.ReadAllText(csv));
             Assert.Contains("\"EventsScanned\":7", File.ReadAllText(csv + ".metadata.json"), StringComparison.Ordinal);
+
+            // The metadata has the hash of the table, so both files are replaced or none of them.
+            File.WriteAllText(csv, "earlier export");
+            using (new FileStream(csv + ".metadata.json", FileMode.Open, FileAccess.Read, FileShare.Read)) {
+                Assert.ThrowsAny<IOException>(() => EventReportCsvRenderer.Save(report, csv));
+            }
+            Assert.Equal("earlier export", File.ReadAllText(csv));
+            Assert.Empty(Directory.GetFiles(Path.GetDirectoryName(csv)!, "." + Path.GetFileName(csv) + "*"));
         } finally {
             File.Delete(csv);
             File.Delete(csv + ".metadata.json");
+        }
+    }
+
+    [Fact]
+    public async Task AnotherWriterWaitsUntilBothFilesAreReplaced() {
+        string folder = Directory.CreateTempSubdirectory("evx-pair-").FullName;
+        string first = Path.Combine(folder, "report.csv");
+        string second = first + ".metadata.json";
+        try {
+            File.WriteAllText(first + ".new", "new");
+            File.WriteAllText(second + ".new", "new");
+            Task save;
+            using (FilePublication.AcquireOwnership(second)) {
+                save = Task.Run(() => FilePublication.PromotePair(first + ".new", first, second + ".new", second));
+                Assert.True(SpinWait.SpinUntil(() => File.Exists(first), TimeSpan.FromSeconds(20)));
+
+                using var timeout = new CancellationTokenSource(TimeSpan.FromMilliseconds(300));
+                Assert.Throws<OperationCanceledException>(() => FilePublication.AcquireOwnership(first, timeout.Token).Dispose());
+            }
+            await save;
+            Assert.Equal("new", File.ReadAllText(second));
+        } finally {
+            Directory.Delete(folder, recursive: true);
         }
     }
 

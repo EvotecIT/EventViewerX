@@ -63,7 +63,8 @@ public static class EventWatchEngine {
         options ??= new EventWatchOptions();
         IReadOnlyList<Source> sources = CreateSources(query, options.IncludeExisting);
         return ReadAsync(
-            new Func<Action<EventLogSubscriptionFailure>, CancellationToken, IReadOnlyList<Source>>[] { (_, _) => sources },
+            // Sources count what they deliver, so every enumeration starts with its own.
+            new Func<Action<EventLogSubscriptionFailure>, CancellationToken, IReadOnlyList<Source>>[] { (_, _) => sources.Select(static source => source.Restart()).ToArray() },
             query.MaxEvents,
             query.MaxConcurrency,
             options.FailureHandler,
@@ -89,7 +90,7 @@ public static class EventWatchEngine {
 
     /// <summary>A period says when to start here. It can't also say when to stop, because that moment is now.</summary>
     internal static DateTime? ResolveStart(DateTime? startTime, DateTime? endTime, TimePeriod? period) {
-        if (endTime.HasValue) { throw new ArgumentException("A watch has no end time. Cancel it or set a maximum number of events."); }
+        RejectEnd(endTime);
         return EventTimeRange.Resolve(startTime, null, period).StartTime;
     }
 
@@ -127,9 +128,12 @@ public static class EventWatchEngine {
 
     private static List<Source> CreateSources(EventLogBatchQuery batch, bool includeExisting) {
         if (batch.FileQueries.Count > 0) { throw new ArgumentException("Saved event files can't be watched, because nothing is added to them.", nameof(batch)); }
+        if (batch.MaxEvents < 0) { throw new ArgumentOutOfRangeException(nameof(batch), "Maximum events must be greater than or equal to zero."); }
         var sources = new List<Source>();
         foreach (EventLogChannelQuery channel in batch.ChannelQueries) {
             RejectBookmark(channel.BookmarkXml);
+            RejectEnd(channel.ManagedEndTimeUtc);
+            RejectOwnLimit(channel.MaxEvents, batch.MaxEvents);
             ForwardedEventsQuerySafety.EnsureNativeChannelQueryIsSafe(channel.LogName, channel.XPath);
             sources.Add(new Source(
                 new EventLogSubscriptionQuery(channel.LogName) {
@@ -153,6 +157,8 @@ public static class EventWatchEngine {
         }
         foreach (EventLogStructuredQuery structured in batch.StructuredQueries) {
             RejectBookmark(structured.BookmarkXml);
+            RejectEnd(structured.ManagedEndTimeUtc);
+            RejectOwnLimit(structured.MaxEvents, batch.MaxEvents);
             ForwardedEventsQuerySafety.EnsureNativeStructuredQueryIsSafe(EventLogStructuredQueryParser.ParseQueries(structured.QueryXml));
             if (structured.ResolveSourceKinds().Contains(EventLogQuerySourceKind.File)) {
                 throw new ArgumentException("Saved event files can't be watched, because nothing is added to them.", nameof(batch));
@@ -186,6 +192,17 @@ public static class EventWatchEngine {
 
     private static void RejectBookmark(string? bookmarkXml) {
         if (!string.IsNullOrWhiteSpace(bookmarkXml)) { throw new ArgumentException("A watch can't start at a bookmark."); }
+    }
+
+    private static void RejectEnd(DateTime? endTime) {
+        if (endTime.HasValue) { throw new ArgumentException("A watch has no end time. Cancel it or set a maximum number of events."); }
+    }
+
+    /// <summary>A watch counts the events of all logs together. The planner repeats that limit in every query.</summary>
+    private static void RejectOwnLimit(long maxEvents, long batchMaxEvents) {
+        if (maxEvents != 0 && (maxEvents < 0 || batchMaxEvents == 0 || maxEvents < batchMaxEvents)) {
+            throw new ArgumentException("A watch can't limit the events of one query. Set MaxEvents of the batch.");
+        }
     }
 
     /// <summary>
@@ -240,6 +257,9 @@ public static class EventWatchEngine {
         }
 
         internal EventLogSubscriptionQuery Query { get; }
+
+        /// <summary>The same source before its first event.</summary>
+        internal Source Restart() => new(Query, _startUtc, _predicate, _maxScanned, _scanLimitReached);
 
         internal bool Ended => Volatile.Read(ref _ended) != 0;
 

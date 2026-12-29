@@ -57,6 +57,10 @@ public sealed class TestFilePublication {
             }
             FilePublication.Promote(temporary, destination, overwrite: true);
             Assert.Equal("new state", File.ReadAllText(destination));
+            using (new FileStream(destination, FileMode.Open, FileAccess.Read, FileShare.Read)) {
+                Assert.ThrowsAny<IOException>(() => FilePublication.WriteText(destination, "unfinished"));
+            }
+            Assert.Equal("new state", File.ReadAllText(destination));
             Assert.Equal(new[] { "state.json" }, Directory.EnumerateFiles(root).Select(Path.GetFileName));
             if (OperatingSystem.IsWindows()) {
                 Assert.Equal("retained stream", File.ReadAllText(destination + ":evidence"));
@@ -64,6 +68,36 @@ public sealed class TestFilePublication {
         } finally {
             Directory.Delete(root, recursive: true);
         }
+    }
+
+    [Fact]
+    public void WriteTextAcceptsLongNamesAndKeepsWhoCanReadTheFile() {
+        string root = CreateRoot();
+        string destination = Path.Combine(root, new string('n', 240) + ".json");
+        try {
+            FilePublication.WriteText(destination, "old", overwrite: true);
+            if (OperatingSystem.IsWindows()) {
+                var file = new FileInfo(destination);
+                var access = file.GetAccessControl();
+                access.SetAccessRuleProtection(isProtected: true, preserveInheritance: true);
+                file.SetAccessControl(access);
+            } else {
+                File.SetUnixFileMode(destination, UnixFileMode.UserRead);
+            }
+            string before = Access();
+
+            FilePublication.WriteText(destination, "new", overwrite: true);
+
+            Assert.Equal("new", File.ReadAllText(destination));
+            Assert.Equal(before, Access());
+            Assert.Single(Directory.GetFiles(root));
+        } finally {
+            Directory.Delete(root, recursive: true);
+        }
+
+        string Access() => OperatingSystem.IsWindows()
+            ? new FileInfo(destination).GetAccessControl().GetSecurityDescriptorSddlForm(System.Security.AccessControl.AccessControlSections.Access)
+            : File.GetUnixFileMode(destination).ToString();
     }
 
     private static string CreateRoot() {

@@ -52,7 +52,10 @@ public class ADGroupPolicyLinks : EventRuleBase {
 
     /// <summary>Computer where the change occurred.</summary>
     public string Computer;
-    /// <summary>Description of the operation (linked/unlinked).</summary>
+    /// <summary>
+    /// Description of the operation (linked/unlinked). Windows records a change as two events with the same OpCorrelationID:
+    /// the complete old list as unlinked and the complete new list as linked.
+    /// </summary>
     public string Action { get; set; } = string.Empty;
     /// <summary>Type of operation.</summary>
     public string OperationType;
@@ -66,6 +69,8 @@ public class ADGroupPolicyLinks : EventRuleBase {
     public string LinkedToType;
     /// <summary>Distinguished name of the linked object.</summary>
     public string LinkedTo;
+    /// <summary>Identifier that Windows gives to all events of one change.</summary>
+    public string OpCorrelationID;
     // public string AttributeLDAPDisplayName;
     // public string AttributeValue;
     /// <summary>Display names of the GPOs that were linked or unlinked.</summary>
@@ -112,6 +117,7 @@ public class ADGroupPolicyLinks : EventRuleBase {
         When = SourceEvent.TimeCreated;
         DomainName = SourceEvent.GetValueFromDataDictionary("DSName");
         LinkedTo = SourceEvent.GetValueFromDataDictionary("ObjectDN");
+        OpCorrelationID = SourceEvent.GetValueFromDataDictionary("OpCorrelationID");
         // AttributeLDAPDisplayName = SourceEvent.GetValueFromDataDictionary("AttributeLDAPDisplayName");
         var attributeValue = SourceEvent.GetValueFromDataDictionary("AttributeValue");
         var gpoLinks = ExtractGpoLinks(attributeValue);
@@ -134,7 +140,8 @@ public class ADGroupPolicyLinks : EventRuleBase {
         if (!string.IsNullOrEmpty(ldapString)) {
             // e.g. [LDAP://cn={E6422062-F0B5-4760-ABCC-4075DA2D4094},cn=policies,...;0]
             var pattern = @"\[LDAP://(?<dn>[^;]+);(?<flag>\d+)\]";
-            var matches = System.Text.RegularExpressions.Regex.Matches(ldapString, pattern);
+            var matches = System.Text.RegularExpressions.Regex.Matches(
+                ldapString, pattern, System.Text.RegularExpressions.RegexOptions.IgnoreCase);
             foreach (System.Text.RegularExpressions.Match match in matches) {
                 if (match.Success) {
                     int options = int.TryParse(
@@ -152,7 +159,8 @@ public class ADGroupPolicyLinks : EventRuleBase {
                     };
                     // parse out the GUID from the DN
                     var guidPattern = @"cn=\{(?<guid>[0-9A-Fa-f-]+)\}";
-                    var guidMatch = System.Text.RegularExpressions.Regex.Match(gpoLink.DistinguishedName, guidPattern);
+                    var guidMatch = System.Text.RegularExpressions.Regex.Match(
+                        gpoLink.DistinguishedName, guidPattern, System.Text.RegularExpressions.RegexOptions.IgnoreCase);
                     if (guidMatch.Success) {
                         gpoLink.Guid = guidMatch.Groups["guid"].Value;
                     }

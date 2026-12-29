@@ -45,6 +45,9 @@ public class ADGroupMembershipChange : EventRuleBase {
     /// <summary>Name of the group being modified.</summary>
     public string GroupName;
 
+    /// <summary>SID of the group, which is the same for built-in groups in every language.</summary>
+    public string GroupSid;
+
     /// <summary>Member account added or removed.</summary>
     public string MemberName;
 
@@ -63,6 +66,7 @@ public class ADGroupMembershipChange : EventRuleBase {
         Action = SourceEvent.MessageSubject;
 
         GroupName = SourceEvent.GetTargetAccountOrEmpty();
+        GroupSid = SourceEvent.GetDataValueOrEmpty(KnownEventField.TargetSid);
         // Windows records "-" for members without a name in the directory, such as local accounts.
         string member = SourceEvent.GetValueFromDataDictionary("MemberName").Trim();
         MemberName = member.Length > 0 && member != "-" ? member : SourceEvent.GetValueFromDataDictionary("MemberSid");

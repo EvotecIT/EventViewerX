@@ -429,7 +429,7 @@ Describe 'evx portable host' {
             $ErrorActionPreference = 'Continue'
             $Output = @(& $script:CliPath watch --type OSStartup --outbox $Outbox `
                     --mail-profile $Profile --mail-profile-store $script:MailProfilesPath `
-                    --mail-to $Recipient --mail-dry-run --timeout 00:00:01 2>&1)
+                    --mail-to $Recipient --timeout 00:00:01 2>&1)
             $ExitCode = $LASTEXITCODE
         } finally {
             $ErrorActionPreference = $PreviousErrorActionPreference
@@ -533,7 +533,7 @@ level: high
         $PreviousErrorActionPreference = $ErrorActionPreference
         $ErrorActionPreference = 'Continue'
         try {
-            $Output = & $script:CliPath watch --type OSStartup --interval 00:00:00 2>&1
+            $Output = & $script:CliPath watch --type OSStartup --outbox (Join-Path $TestDrive 'interval') --interval 00:00:00 2>&1
         } finally {
             $ErrorActionPreference = $PreviousErrorActionPreference
         }

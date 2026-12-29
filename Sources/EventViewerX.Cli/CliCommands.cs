@@ -173,9 +173,9 @@ internal static partial class CliCommands {
 
     private static CliOption[] MailOptions() => [
         Text("mail-profile", "ID", "Send with this Mailozaurr profile."),
-        List("mail-to", "ADDRESS", "Who gets the mail."),
-        File("mail-profile-store", "The profiles.json of Mailozaurr, when it is not in the usual place."),
-        Switch("mail-dry-run", "Check the profile and build the mail without sending it.")
+        List("mail-to", "ADDRESS", "Who gets the mail.") with { Needs = ["mail-profile"] },
+        File("mail-profile-store", "The profiles.json of Mailozaurr, when it is not in the usual place.") with { Needs = ["mail-profile"] },
+        Switch("mail-dry-run", "Check the profile and build the mail without sending it.") with { Needs = ["mail-profile"] }
     ];
 
     private static CliCommand Measure() => new("measure", string.Empty, "Count and group events.") {
@@ -198,6 +198,7 @@ internal static partial class CliCommands {
                 File("excel", "Write an Excel workbook.") with { Aliases = ["excel-path"] },
                 File("csv", "Write a CSV file.") with { Aliases = ["csv-path"] },
                 Title,
+                Switch("require-complete", "Return exit code 2 when something could not be read."),
                 Switch("explain", "Show how --store is counted, without reading events.")),
             .. In(Advanced,
                 Number("maximum-groups", "Most groups to keep.") with { Default = "25000" },

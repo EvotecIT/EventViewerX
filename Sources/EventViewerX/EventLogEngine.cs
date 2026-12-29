@@ -204,9 +204,13 @@ public static partial class EventLogEngine {
                     new[] { query });
             splitBatch.MaxEvents = query.MaxEvents;
             splitBatch.MaxConcurrency = query.MaxConcurrency;
+            EventLogBatchQuery split = EventLogBatchConsolidator.Consolidate(splitBatch);
+            if (split.StructuredQueries.Count < 2) {
+                // Every part comes back here, so a query that stays whole would be split forever.
+                throw new InvalidOperationException("The structured query could not be split into its separate sources.");
+            }
             return EventLogBatchEngine.Read(
-                EventLogBatchConsolidator.Consolidate(
-                    splitBatch),
+                split,
                 cancellationToken);
         }
         EventLogQuerySourceKind sourceKind = sourceKinds[0];
@@ -609,7 +613,10 @@ public static partial class EventLogEngine {
             managedStartTimeUtc.HasValue || managedEndTimeUtc.HasValue;
         bool hasManagedSelection =
             hasManagedTimeWindow || managedPredicate != null;
-        long nativeMaxEvents = hasManagedSelection ? 0 : maxEvents;
+        // One event behind the scan limit tells whether the limit left anything out. Nothing after it is read ahead.
+        long nativeMaxEvents = !hasManagedSelection
+            ? maxEvents
+            : managedMaxEventsScanned is > 0 and < long.MaxValue ? managedMaxEventsScanned + 1 : 0;
         IEnumerable<EventObject> events;
         if (remote) {
             events = WindowsEventRemoteReader.Read(

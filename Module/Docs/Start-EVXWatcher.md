@@ -406,7 +406,7 @@ Remote native session connection timeout in milliseconds.
 ```yaml
 Type: Int32
 Parameter Sets: EventId, FilterHashtable, Filter, FilterXPath, Type, Definition
-Aliases: None
+Aliases: TimeoutMs
 Possible values:
 
 Required: False
@@ -454,7 +454,7 @@ Stops watching after processing the specified number of events.
 ```yaml
 Type: Int32
 Parameter Sets: EventId, FilterHashtable, Filter, FilterXPath, Type, Definition
-Aliases: None
+Aliases: MaxEvents
 Possible values:
 
 Required: False
@@ -481,7 +481,7 @@ Accept wildcard characters: False
 ```
 
 ### -TimeOut
-Duration after which the watcher stops automatically.
+Duration after which the watcher stops automatically, such as 30s, 15m or 01:30:00.
 
 ```yaml
 Type: TimeSpan

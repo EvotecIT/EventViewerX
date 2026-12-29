@@ -106,9 +106,9 @@ internal sealed class EventDetectionInput {
     /// Evaluates the events and returns the same findings one at a time, without keeping what was evaluated.
     /// It can be used once, because the events are gone afterwards.
     /// </summary>
-    internal IEnumerable<EventDetectionFinding> Stream(EventDetectionCoverage coverage) {
+    internal IEnumerable<EventDetectionFinding> Stream(EventDetectionCoverage coverage, CancellationToken cancellationToken = default) {
         long unused = CompleteInput();
-        return EventDetectionEngine.StreamKept(_kept, unused, _plan, _options.WithCoverage(coverage));
+        return EventDetectionEngine.StreamKept(_kept, unused, _plan, _options.WithCoverage(coverage), cancellationToken);
     }
 
     /// <summary>Adds the event beyond the limit when it is missing and returns the number of events that no rule can use.</summary>

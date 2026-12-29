@@ -122,10 +122,7 @@ internal static partial class Program {
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToArray();
 
-    private static string[] CreateTypedSourceFailures(EventTypeQueryExecutionInfo? execution) {
-        if (execution == null) {
-            return Array.Empty<string>();
-        }
+    private static string[] CreateTypedSourceFailures(EventTypeQueryExecutionInfo execution) {
         var failures = new List<string>();
         if (execution.ResultLimitReached) {
             failures.Add(

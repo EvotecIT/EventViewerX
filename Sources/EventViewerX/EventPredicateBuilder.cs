@@ -217,11 +217,26 @@ public sealed class EventPredicateBuilder {
                     nameof(predicate));
             }
             ValidateLiterals(field, predicate);
+            NormalizeStatusCodes(field, predicate);
             predicate.Field = field.Name;
         }
         foreach (EventPredicate child in predicate.Children) {
             NormalizeNode(child);
         }
+    }
+
+    // Reports and stores hold a status without a name as 0x... text, which a decimal number would not match.
+    private static void NormalizeStatusCodes(EventPredicateField field, EventPredicate predicate) {
+        Type type = Nullable.GetUnderlyingType(field.ValueType) ?? field.ValueType;
+        if (type != typeof(StatusCode) && type != typeof(SubStatusCode) ||
+            predicate.Operator is not (EventPredicateOperator.Equal or EventPredicateOperator.NotEqual or
+                EventPredicateOperator.In or EventPredicateOperator.NotIn)) {
+            return;
+        }
+        predicate.Values = predicate.Values.Select(value =>
+            EventPredicateEvaluator.TryConvertExpected(value, type, predicate.IgnoreCase, out object? code)
+                ? EventsHelper.NameOrCode(code)?.ToString()
+                : value).ToArray();
     }
 
     private static void ValidateLiterals(

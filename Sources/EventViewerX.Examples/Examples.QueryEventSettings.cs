@@ -7,8 +7,8 @@ namespace EventViewerX.Examples {
             Settings.Logger.IsWarning = true;
             Settings.Logger.IsError = true;
 
-            foreach (var test in EventLogCatalog.DisplayEventLogs()) {
-                Console.WriteLine(test);
+            foreach (EventLogDetailsResult log in EventLogCatalog.DisplayEventLogResults()) {
+                Console.WriteLine($"{log.LogName}: {log.Status}");
             }
         }
 
@@ -25,13 +25,13 @@ namespace EventViewerX.Examples {
 
         public static void SetChannelPolicyExample(string logName = "Application", string? machineName = null) {
             // Example: increase size for Application log (classic) to 64 MB and set circular
-            var ok = EventLogChannelPolicyService.Apply(new ChannelPolicy {
+            ChannelPolicyApplyResult result = EventLogChannelPolicyService.ApplyDetailed(new ChannelPolicy {
                 LogName = logName,
                 MachineName = machineName,
                 MaximumSizeInBytes = 64L * 1024 * 1024,
                 Mode = System.Diagnostics.Eventing.Reader.EventLogMode.Circular
             });
-            Console.WriteLine($"Set policy result for '{logName}': {ok}");
+            Console.WriteLine($"Set policy result for '{logName}': {result.Success}");
         }
     }
 }

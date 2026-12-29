@@ -68,7 +68,8 @@ public sealed class EventObservation {
             throw new ArgumentException("Processed time cannot be earlier than received time.", nameof(processedTimeUtc));
         }
 
-        string? candidateTypeName = typedRecord?.TypeName;
+        // Rules select events by the name of the type.
+        string? candidateTypeName = typedRecord is IEventRule rule ? rule.Type.ToString() : typedRecord?.TypeName;
         string typeName = string.IsNullOrWhiteSpace(candidateTypeName)
             ? typedRecord?.GetType().Name ?? GenericTypeName
             : candidateTypeName!;
@@ -103,16 +104,22 @@ public sealed class EventObservation {
         if (string.IsNullOrWhiteSpace(typeName)) {
             throw new ArgumentException("A restored observation requires its stable type name.", nameof(typeName));
         }
+        string restoredTypeName = typeName.Trim();
+        EventStoredData.Complete(restoredTypeName, storedFields, source.Data);
         EventObservation baseline = Create(source, receivedTimeUtc: receivedTimeUtc, processedTimeUtc: processedTimeUtc);
         var fields = baseline.Fields.ToDictionary(
             static item => item.Key,
             static item => item.Value,
             StringComparer.OrdinalIgnoreCase);
         foreach (KeyValuePair<string, object?> field in storedFields) {
-            fields[field.Key] = field.Value;
+            fields[field.Key] = EventsHelper.NameOrCode(field.Value);
         }
         string restoredIdentity = identity.Trim();
-        string restoredTypeName = typeName.Trim();
+        if (restoredTypeName == nameof(EventType.ADGroupPolicyLinks) &&
+            (!fields.TryGetValue("OpCorrelationID", out object? operation) || operation == null)) {
+            // Version 5.0.0 didn't store which events belong to one change, so each of them counts.
+            fields["OpCorrelationID"] = restoredIdentity;
+        }
         return new EventObservation(
             source,
             restoredIdentity,
@@ -154,8 +161,8 @@ public sealed class EventObservation {
     /// <summary>UTC time at which detection processing began.</summary>
     public DateTime ProcessedTimeUtc { get; }
     /// <summary>Case-insensitive canonical and typed fields.</summary>
-    public IReadOnlyDictionary<string, object?> Fields => RuleFields.All;
-    /// <summary>The same fields for rules, which read only a few of them.</summary>
+    public IReadOnlyDictionary<string, object?> Fields => RuleFields;
+    /// <summary>The same fields for rules. Reading one of them does not create all of them.</summary>
     internal EventObservationFields RuleFields { get; }
     /// <summary>The size that rule state counts for this observation, once something asked for it.</summary>
     internal long? EstimatedBytes { get; set; }
@@ -196,7 +203,7 @@ public sealed class EventObservation {
             typedRecord.GetType(),
             _ => CreateTypedMemberAccessors(typedRecord.GetType()));
         foreach (TypedMemberAccessor accessor in accessors) {
-            fields[accessor.Name] = accessor.GetValue(typedRecord);
+            fields[accessor.Name] = EventsHelper.NameOrCode(accessor.GetValue(typedRecord));
         }
     }
 

@@ -48,13 +48,14 @@ public static class EventFilterCompiler {
         }
         if (filter.StartTime.HasValue &&
             filter.EndTime.HasValue &&
-            filter.StartTime.Value > filter.EndTime.Value) {
+            filter.StartTime.Value.ToUniversalTime() > filter.EndTime.Value.ToUniversalTime()) {
             throw new ArgumentException(
                 "StartTime must be less than or equal to EndTime.",
                 nameof(filter));
         }
 
         string[]? levels = ToInvariantStrings(filter.Levels);
+#pragma warning disable CS0618 // Only the direct use is discouraged.
         return WindowsEventFilterBuilder.BuildWinEventFilter(
             id: ToInvariantStrings(filter.EventIds),
             eventRecordId: ToInvariantStrings(filter.RecordIds),
@@ -71,6 +72,7 @@ public static class EventFilterCompiler {
             xpathOnly: true,
             minimumEventRecordIdExclusive: filter.MinimumRecordIdExclusive,
             maximumEventRecordIdExclusive: filter.MaximumRecordIdExclusive);
+#pragma warning restore CS0618
     }
 
     /// <summary>Adds an original-channel predicate for records read from a collector log such as ForwardedEvents.</summary>
@@ -175,39 +177,48 @@ public static class EventFilterCompiler {
                 "At least one selection filter is required.",
                 nameof(selects));
         }
-        var combinedSuppressions =
-            new List<EventFilter>(
-                suppressions ??
-                Array.Empty<EventFilter>());
-        var normalizedSelects =
-            new List<EventFilter?>();
+        string[] shared = BuildSuppressXPaths(suppressions ?? Array.Empty<EventFilter>());
+        // A Suppress applies to its whole Query element, so only filters that leave out the same events share one.
+        // Windows returns an event once, also when several Query elements select it.
+        var clauses = new List<QueryClauses>();
         foreach (EventFilter select in selectFilters) {
-            EventFilter? namedDataSuppression =
-                CreateScopedExcludedNamedDataSuppression(
-                    select);
-            if (namedDataSuppression != null) {
-                combinedSuppressions.AddRange(
-                    EventFilterPartitioner.Partition(
-                        namedDataSuppression));
+            string[] suppressXPaths = shared
+                .Concat(BuildSuppressXPaths(EventFilterPartitioner.PartitionNamedDataSuppression(
+                    CreateExcludedNamedDataSuppression(select))))
+                .Distinct(StringComparer.Ordinal)
+                .ToArray();
+            QueryClauses? group = clauses.Find(item => item.Suppressions.SequenceEqual(suppressXPaths, StringComparer.Ordinal));
+            if (group == null) {
+                group = new QueryClauses(suppressXPaths);
+                clauses.Add(group);
             }
-            normalizedSelects.Add(
-                WithoutExcludedNamedData(
-                    select));
+            string selectXPath = BuildXPath(WithoutExcludedNamedData(select));
+            if (!group.Selects.Contains(selectXPath)) {
+                group.Selects.Add(selectXPath);
+            }
         }
         return BuildQueryXmlCore(
-            NormalizeSources(
-                sources),
+            NormalizeSources(sources, filePaths),
             filePaths,
-            normalizedSelects
-                .Select(BuildXPath)
-                .Distinct(StringComparer.Ordinal)
-                .ToArray(),
-            NormalizeSuppressions(
-                    combinedSuppressions)
-                .Select(BuildXPath)
-                .Where(static xpath => xpath != "*")
-                .Distinct(StringComparer.Ordinal)
-                .ToArray());
+            clauses);
+    }
+
+    private static string[] BuildSuppressXPaths(IEnumerable<EventFilter> suppressions) =>
+        NormalizeSuppressions(suppressions)
+            .Select(BuildXPath)
+            .Where(static xpath => xpath != "*")
+            .Distinct(StringComparer.Ordinal)
+            .ToArray();
+
+    /// <summary>Content of one Query element: the events it selects and the ones it leaves out of them.</summary>
+    private sealed class QueryClauses {
+        internal QueryClauses(IReadOnlyList<string> suppressions, params string[] selects) {
+            Suppressions = suppressions;
+            Selects = new List<string>(selects);
+        }
+
+        internal List<string> Selects { get; }
+        internal IReadOnlyList<string> Suppressions { get; }
     }
 
     /// <summary>
@@ -254,7 +265,8 @@ public static class EventFilterCompiler {
         }
         string[] normalizedSources =
             NormalizeSources(
-                sources);
+                sources,
+                filePaths);
 
         EventFilter? namedDataSuppression =
             CreateExcludedNamedDataSuppression(select);
@@ -266,26 +278,20 @@ public static class EventFilterCompiler {
             combinedSuppressions.Add(
                 namedDataSuppression);
         }
-        IReadOnlyList<EventFilter> normalizedSuppressions =
-            NormalizeSuppressions(combinedSuppressions);
-        string selectXPath = BuildXPath(normalizedSelect);
-        string[] suppressXPaths = normalizedSuppressions
-            .Select(BuildXPath)
-            .Where(static xpath => xpath != "*")
-            .Distinct(StringComparer.Ordinal)
-            .ToArray();
         return BuildQueryXmlCore(
             normalizedSources,
             filePaths,
-            new[] { selectXPath },
-            suppressXPaths);
+            new[] {
+                new QueryClauses(
+                    BuildSuppressXPaths(combinedSuppressions),
+                    BuildXPath(normalizedSelect))
+            });
     }
 
     private static string BuildQueryXmlCore(
         IReadOnlyList<string> normalizedSources,
         bool filePaths,
-        IReadOnlyList<string> selectXPaths,
-        IReadOnlyList<string> suppressXPaths) {
+        IReadOnlyList<QueryClauses> clauses) {
 
         var builder = new StringBuilder();
         var settings = new XmlWriterSettings {
@@ -294,30 +300,33 @@ public static class EventFilterCompiler {
         };
         using (XmlWriter writer = XmlWriter.Create(builder, settings)) {
             writer.WriteStartElement("QueryList");
-            for (int index = 0; index < normalizedSources.Count; index++) {
+            int id = 0;
+            foreach (string normalizedSource in normalizedSources) {
                 string source = filePaths
                     ? EventLogStructuredQueryParser
                         .CreateFileSourceIdentity(
-                            normalizedSources[index])
-                    : normalizedSources[index];
-                writer.WriteStartElement("Query");
-                writer.WriteAttributeString(
-                    "Id",
-                    index.ToString(CultureInfo.InvariantCulture));
-                writer.WriteAttributeString("Path", source);
-                foreach (string selectXPath in selectXPaths) {
-                    writer.WriteStartElement("Select");
+                            normalizedSource)
+                    : normalizedSource;
+                foreach (QueryClauses query in clauses) {
+                    writer.WriteStartElement("Query");
+                    writer.WriteAttributeString(
+                        "Id",
+                        id++.ToString(CultureInfo.InvariantCulture));
                     writer.WriteAttributeString("Path", source);
-                    writer.WriteString(selectXPath);
+                    foreach (string selectXPath in query.Selects) {
+                        writer.WriteStartElement("Select");
+                        writer.WriteAttributeString("Path", source);
+                        writer.WriteString(selectXPath);
+                        writer.WriteEndElement();
+                    }
+                    foreach (string suppressXPath in query.Suppressions) {
+                        writer.WriteStartElement("Suppress");
+                        writer.WriteAttributeString("Path", source);
+                        writer.WriteString(suppressXPath);
+                        writer.WriteEndElement();
+                    }
                     writer.WriteEndElement();
                 }
-                foreach (string suppressXPath in suppressXPaths) {
-                    writer.WriteStartElement("Suppress");
-                    writer.WriteAttributeString("Path", source);
-                    writer.WriteString(suppressXPath);
-                    writer.WriteEndElement();
-                }
-                writer.WriteEndElement();
             }
             writer.WriteEndElement();
         }
@@ -325,7 +334,8 @@ public static class EventFilterCompiler {
     }
 
     private static string[] NormalizeSources(
-        IEnumerable<string> sources) {
+        IEnumerable<string> sources,
+        bool filePaths) {
 
         if (sources == null) {
             throw new ArgumentNullException(
@@ -337,7 +347,7 @@ public static class EventFilterCompiler {
             .Where(static source =>
                 source.Length > 0)
             .Distinct(
-                StringComparer.OrdinalIgnoreCase)
+                filePaths ? FileSystemPathIdentity.Comparer : StringComparer.OrdinalIgnoreCase)
             .ToArray();
         if (normalizedSources.Length == 0) {
             throw new ArgumentException(
@@ -405,86 +415,6 @@ public static class EventFilterCompiler {
                 NamedData = filter!.ExcludedNamedData
             }
             : null;
-    }
-
-    private static EventFilter?
-        CreateScopedExcludedNamedDataSuppression(
-            EventFilter filter) {
-
-        if (!HasExcludedNamedData(filter)) {
-            return null;
-        }
-        IReadOnlyDictionary<string, IReadOnlyList<string>>?
-            namedData = MergeNamedDataForSuppression(
-                filter.NamedData,
-                filter.ExcludedNamedData!);
-        if (namedData == null) {
-            return null;
-        }
-        return new EventFilter {
-            EventIds = filter.EventIds,
-            RecordIds = filter.RecordIds,
-            MinimumRecordIdExclusive =
-                filter.MinimumRecordIdExclusive,
-            MaximumRecordIdExclusive =
-                filter.MaximumRecordIdExclusive,
-            ProviderNames = filter.ProviderNames,
-            Levels = filter.Levels,
-            Keywords = filter.Keywords,
-            StartTime = filter.StartTime,
-            EndTime = filter.EndTime,
-            UserIds = filter.UserIds,
-            Data = filter.Data,
-            NamedData = namedData,
-            ExcludedEventIds =
-                filter.ExcludedEventIds
-        };
-    }
-
-    private static IReadOnlyDictionary<string, IReadOnlyList<string>>?
-        MergeNamedDataForSuppression(
-            IReadOnlyDictionary<string, IReadOnlyList<string>>?
-                selected,
-            IReadOnlyDictionary<string, IReadOnlyList<string>>
-                excluded) {
-
-        var merged =
-            new Dictionary<string, IReadOnlyList<string>>(
-                StringComparer.OrdinalIgnoreCase);
-        if (selected != null) {
-            foreach (KeyValuePair<string, IReadOnlyList<string>>
-                     entry in selected) {
-                merged[entry.Key] =
-                    entry.Value;
-            }
-        }
-        foreach (KeyValuePair<string, IReadOnlyList<string>>
-                 entry in excluded) {
-            if (!merged.TryGetValue(
-                    entry.Key,
-                    out IReadOnlyList<string>? selectedValues)) {
-                merged[entry.Key] =
-                    entry.Value;
-                continue;
-            }
-            if (selectedValues.Count == 0) {
-                merged[entry.Key] =
-                    entry.Value;
-                continue;
-            }
-            string[] intersection =
-                selectedValues
-                    .Intersect(
-                        entry.Value,
-                        StringComparer.Ordinal)
-                    .ToArray();
-            if (intersection.Length == 0) {
-                return null;
-            }
-            merged[entry.Key] =
-                intersection;
-        }
-        return merged;
     }
 
     internal static EventFilter? WithoutExcludedNamedData(

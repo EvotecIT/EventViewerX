@@ -24,7 +24,7 @@ public static class EventForwardingSourceManager {
     };
 
     /// <summary>Reads the current setup of a computer. Null means this one.</summary>
-    public static EventForwardingSourceStatus GetStatus(
+    internal static EventForwardingSourceStatus GetStatus(
         string? machineName = null,
         IEnumerable<string>? logNames = null,
         CancellationToken cancellationToken = default) =>
@@ -35,7 +35,7 @@ public static class EventForwardingSourceManager {
     /// <param name="subscriptionManager">Policy value of the collector, from <see cref="CollectorSourcePolicy.BuildSubscriptionManagerValue"/>. An entry that is already there keeps its other options. It also keeps its refresh time when this value has the default of 60 seconds.</param>
     /// <param name="logNames">Logs that the forwarding service must be able to read.</param>
     /// <param name="cancellationToken">Cancels the inspection.</param>
-    public static EventForwardingPlan PlanEnable(
+    internal static EventForwardingPlan PlanEnable(
         string? machineName,
         string subscriptionManager,
         IEnumerable<string> logNames,
@@ -47,7 +47,7 @@ public static class EventForwardingSourceManager {
         PlanEnable(new EventForwardingSourceHost(machineName), Name(machineName), subscriptionManager, Logs(logNames), standalone: false, cancellationToken);
 
     /// <summary>Plans how a computer stops sending events to a collector. Without a collector, it stops for all of them.</summary>
-    public static EventForwardingPlan PlanDisable(
+    internal static EventForwardingPlan PlanDisable(
         string? machineName,
         string? collectorHostName,
         CancellationToken cancellationToken = default) =>
@@ -60,7 +60,7 @@ public static class EventForwardingSourceManager {
     /// Plans how a computer leaves the collector of a subscription. An entry that was there before stays, and one that was
     /// replaced comes back.
     /// </summary>
-    public static EventForwardingPlan PlanUndo(
+    internal static EventForwardingPlan PlanUndo(
         string? machineName,
         IReadOnlyList<string> collectorHostNames,
         CancellationToken cancellationToken = default) =>

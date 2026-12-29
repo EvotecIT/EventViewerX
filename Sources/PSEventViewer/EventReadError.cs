@@ -39,6 +39,10 @@ internal static class EventReadError {
         ErrorCategory category = Category(exception);
         if (category == ErrorCategory.NotSpecified || exception is IContainsErrorRecord) { return null; }
         string reason = Reason(exception);
+        if (WindowsCode(exception) is int code && new Win32Exception(code).Message is { } plain && exception.Message.EndsWith(plain, StringComparison.Ordinal)) {
+            // The part before the reason names the log or file.
+            reason = exception.Message.Substring(0, exception.Message.Length - plain.Length) + reason;
+        }
         return new ErrorRecord(exception, "EVX" + category, category, target) {
             ErrorDetails = new ErrorDetails(char.ToUpperInvariant(reason[0]) + reason.Substring(1))
         };

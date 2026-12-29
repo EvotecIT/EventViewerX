@@ -203,6 +203,9 @@ public sealed class EventTypeQuery {
         set;
     }
 
+    /// <summary>Receives a saved file that could not be read. Without it, such a file ends the query.</summary>
+    internal Action<EventLogQueryFailure>? FileFailureHandler { get; set; }
+
     /// <summary>
     /// Continues healthy remote targets after an expected remote-target failure.
     /// Local and programming failures always terminate.

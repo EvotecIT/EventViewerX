@@ -97,11 +97,11 @@ internal static partial class EventActivityBuilder {
     /// <summary>Who listed the members of which group, or the groups of which user.</summary>
     internal static EventReportGroupLookup[] BuildGroupLookups(IReadOnlyList<EventReportRow> rows) => rows
         .Where(static row => row.EventId is 4798 or 4799 && row.Provider.Equals(EventIssueCatalog.Security, StringComparison.OrdinalIgnoreCase))
-        .Select(static row => (Actor: EventIssueCatalog.Actor(row) ?? "Not recorded", Target: Name(Field(row, "GroupName", "TargetUserName")) ?? "Not recorded",
+        .Select(static row => (Actor: EventIssueCatalog.Actor(row) ?? "Not recorded", Target: Name(Field(row, "GroupName", "UserAffected", "TargetUserName")) ?? "Not recorded",
             IsGroup: row.EventId == 4799, Row: row))
         .GroupBy(static item => string.Join("\0", item.Actor, item.Target, item.IsGroup), StringComparer.OrdinalIgnoreCase)
         .Select(static group => new EventReportGroupLookup(group.First().Actor, group.First().Target, group.First().IsGroup,
-            group.First().IsGroup && group.Any(static item => EventIssueCatalog.IsPrivilegedGroup(Field(item.Row, "TargetSid"), item.Target)),
+            group.First().IsGroup && group.Any(static item => EventIssueCatalog.IsPrivilegedGroup(Field(item.Row, EventIssueCatalog.GroupSid), item.Target)),
             group.Select(static item => item.Row).ToArray()))
         .OrderByDescending(static item => item.Count).ThenBy(static item => item.Actor, StringComparer.OrdinalIgnoreCase)
         .ThenBy(static item => item.Target, StringComparer.OrdinalIgnoreCase).ToArray();
@@ -109,12 +109,10 @@ internal static partial class EventActivityBuilder {
     private static string Address(string? address) => address == null ? "Not recorded"
         : CanonicalAddress(address);
 
-    /// <summary>One spelling for each address: IPv6 can write the same one in several ways, and also holds IPv4 addresses.</summary>
-    internal static string CanonicalAddress(string address) =>
-        address.IndexOf(':') < 0 || !System.Net.IPAddress.TryParse(address, out System.Net.IPAddress? parsed) ? address
-        : (parsed.IsIPv4MappedToIPv6 ? parsed.MapToIPv4() : parsed).ToString();
+    internal static string CanonicalAddress(string address) => EventAddress.Normalize(address);
 
     private static string SignInMethod(EventReportRow row) => Field(row, "LogonType")?.ToLowerInvariant() switch {
+        "0" or "system" => "System start",
         "2" or "interactive" => "At the computer",
         "3" or "network" => "Over the network",
         "4" or "batch" => "Scheduled task",
@@ -124,6 +122,8 @@ internal static partial class EventActivityBuilder {
         "9" or "newcredentials" => "Other credentials",
         "10" or "remoteinteractive" => "Remote Desktop",
         "11" or "cachedinteractive" => "Cached password",
+        "12" or "cachedremoteinteractive" => "Remote Desktop, cached password",
+        "13" or "cachedunlock" => "Unlock, cached password",
         _ => "Sign-in"
     };
 

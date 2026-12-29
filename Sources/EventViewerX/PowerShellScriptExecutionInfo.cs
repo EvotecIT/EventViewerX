@@ -14,6 +14,7 @@ public class PowerShellScriptExecutionInfo {
     /// <summary>
     /// Resets internal state used to track executions.
     /// </summary>
+    [Obsolete("The counter is shared by all queries, so resetting it changes the numbers of others.")]
     public static void ResetState() {
         Interlocked.Exchange(ref _executionCount, 0);
     }

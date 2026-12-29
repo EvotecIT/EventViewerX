@@ -151,10 +151,15 @@ public sealed class SavedEventRecord {
 #if NET8_0_OR_GREATER
     [System.Runtime.Versioning.SupportedOSPlatform("windows")]
 #endif
-    private static SecurityIdentifier GetSecurityIdentifier(string text) {
+    private static SecurityIdentifier? GetSecurityIdentifier(string text) {
         SecurityIdentifier? last = _lastUserId;
         if (last == null || last.Value != text) {
-            _lastUserId = last = new SecurityIdentifier(text);
+            try {
+                _lastUserId = last = new SecurityIdentifier(text);
+            } catch (ArgumentException) {
+                // A damaged record can hold an impossible SID. The event keeps its text, and the file is read on.
+                return null;
+            }
         }
         return last;
     }

@@ -131,6 +131,7 @@ namespace EventViewerX {
         /// With a positive <paramref name="maxScripts"/>, the newest matching script blocks in native encounter order.
         /// Unlimited queries stream complete blocks as they are reconstructed and emit bounded incomplete groups at the end.
         /// </returns>
+        [Obsolete("Use GetPowerShellScripts, which does the same.")]
         public static IEnumerable<RestoredPowerShellScript> RestorePowerShellScripts(
             PowerShellEdition type,
             string? machineName = null,

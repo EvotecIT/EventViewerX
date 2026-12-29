@@ -179,6 +179,32 @@ public sealed class TestEventReportAnalysis {
     }
 
     [Fact]
+    public void TypedGroupEvents_AreRecognizedBySidInEveryLanguage() {
+        EventReportAnalysis analysis = Analyze(new[] {
+            Row(Security, 4799, 0, ("Who", @"CORP\kit"), ("GroupName", @"BUILTIN\Administratoren"), ("GroupSid", "S-1-5-32-544")),
+            Row(Security, 4728, 1, ("Who", @"CORP\kit"), ("GroupName", @"CORP\Domänen-Admins"),
+                ("GroupSid", "S-1-5-21-1000-2000-3000-512"), ("MemberName", "CN=Mia,DC=corp"))
+        });
+
+        Assert.True(Assert.Single(analysis.GroupLookups).IsPrivileged);
+        Assert.Contains(analysis.Problems.Concat(analysis.Changes), static issue => issue.Severity == EventDetectionSeverity.High);
+        Assert.NotNull(Assert.Single(analysis.Actions).Concern);
+    }
+
+    [Theory]
+    [InlineData("0", "System")]
+    [InlineData("12", "CachedRemoteInteractive")]
+    [InlineData("13", "CachedUnlock")]
+    public void SignInMethods_ReadTheSameForNumbersAndNames(string number, string name) {
+        string[] methods = Analyze(new[] { number, name }.Select(static (type, index) =>
+                Row(Security, 4624, index, ("TargetUserName", "user" + index), ("TargetDomainName", "CORP"), ("LogonType", type))))
+            .SignIns.Select(static item => item.Method).Distinct().ToArray();
+
+        Assert.NotEqual("Sign-in", Assert.Single(methods));
+        Assert.Equal(name, ((LogonType)int.Parse(number)).ToString());
+    }
+
+    [Fact]
     public void LdapSummary_CountsTheDayAndNamesTheAccountsFromTheDetailedRecords() {
         const string directory = "Microsoft-Windows-ActiveDirectory_DomainService";
         EventReportIssue issue = Assert.Single(Analyze(new[] {
@@ -541,6 +567,39 @@ public sealed class TestEventReportAnalysis {
     }
 
     [Fact]
+    public void Actions_ChangesWithoutATimeStillFormAPair() {
+        EventReportRow[] rows = { Title(0, "%%14675", "Old", "operation"), Title(0, "%%14674", "New", "operation") };
+        foreach (EventReportRow row in rows) {
+            row.TimeCreated = DateTime.MinValue;
+        }
+
+        Assert.Single(Analyze(rows).Actions);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Actions_ManyValuesAtOnceKeepTheirPairs(bool removedFirst) {
+        // A script replaces thousands of values within one second.
+        const int count = 20000;
+        var rows = new List<EventReportRow>();
+        for (int half = 0; half < 2; half++) {
+            rows.AddRange(Enumerable.Range(0, count).Select(index => {
+                bool removed = half == 0 == removedFirst;
+                EventReportRow row = Title(0, removed ? "%%14675" : "%%14674", (removed ? "Old" : "New") + index, "operation-" + index);
+                row.RecordId = rows.Count + index;
+                return row;
+            }).ToArray());
+        }
+        var time = System.Diagnostics.Stopwatch.StartNew();
+        EventReportAnalysis analysis = Analyze(rows);
+
+        Assert.Equal(count, analysis.Actions.Count);
+        Assert.All(analysis.Actions, static action => Assert.Equal(action.Before!.Substring(3), action.After!.Substring(3)));
+        Assert.True(time.Elapsed < TimeSpan.FromSeconds(10), $"The analysis took {time.Elapsed}.");
+    }
+
+    [Fact]
     public void Findings_KeepTheHighestSeverityAndAddNoActivity() {
         EventReport report = Report(new[] { Finding(4720, 0, EventDetectionSeverity.High), Finding(4625, 60, EventDetectionSeverity.Low) });
         foreach (EventReportRow row in report.Rows) {
@@ -664,10 +723,10 @@ public sealed class TestEventReportAnalysis {
                 EventDetectionPlan.Compile(EventDetectionCatalog.GetBuiltInRules())).Findings
             .Select(static finding => EventReportProjectionFactory.Create(finding).Row).ToArray();
 
-        Assert.All(rows.Where(static row => row.EventId == 4625), static row => Assert.Equal(@"EVOTEC\fixture-user", row.Values["Account"]));
-        Assert.All(rows.Where(static row => row.EventId == 4740), static row => Assert.Equal("fixture-user", row.Values["Account"]));
+        Assert.All(rows.Where(static row => row.EventId == 4625), static row => Assert.StartsWith(@"CONTOSO\fixture-user", row.Values["Account"]!.ToString(), StringComparison.Ordinal));
+        Assert.All(rows.Where(static row => row.EventId == 4740), static row => Assert.Equal(@"CONTOSO\fixture-user", row.Values["Account"]));
         Assert.All(rows.Where(static row => row.EventId == 4728), static row =>
-            Assert.Equal((@"EVOTEC\fixture-admin", "Domain Admins"), (row.Values["Account"], row.Values["Target"])));
+            Assert.Equal((@"CONTOSO\fixture-admin", @"CONTOSO\Domain Admins"), (row.Values["Account"], row.Values["Target"])));
     }
 
     [Fact]

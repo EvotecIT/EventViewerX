@@ -76,6 +76,7 @@ public sealed class CmdletGetEVXLog : AsyncPSCmdlet {
     /// Session-open timeout in milliseconds.
     /// </summary>
     [Parameter(ParameterSetName = "Channel")]
+    [Alias("SessionTimeoutMs")]
     [ValidateRange(1, int.MaxValue)]
     public int TimeoutMs { get; set; } = 3000;
 

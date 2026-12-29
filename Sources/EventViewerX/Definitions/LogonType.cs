@@ -4,6 +4,8 @@ namespace EventViewerX;
 /// Enumerates possible Windows logon types.
 /// </summary>
 public enum LogonType {
+    /// <summary>Sign-in of the System account while Windows starts.</summary>
+    System = 0,
     /// <summary>Local console logon.</summary>
     Interactive = 2,
     /// <summary>Network logon (e.g., SMB).</summary>
@@ -21,5 +23,9 @@ public enum LogonType {
     /// <summary>Remote interactive (RDP / TS).</summary>
     RemoteInteractive = 10,
     /// <summary>Cached interactive logon.</summary>
-    CachedInteractive = 11
+    CachedInteractive = 11,
+    /// <summary>Remote interactive logon with cached credentials.</summary>
+    CachedRemoteInteractive = 12,
+    /// <summary>Unlock with cached credentials.</summary>
+    CachedUnlock = 13
 }

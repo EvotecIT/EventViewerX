@@ -53,9 +53,13 @@ public static partial class EventReportEngine {
             request.SavedEventDiagnosticHandler?.Invoke(diagnostic);
         };
 
+        // One damaged file must not cost the others. The coverage of the result says which one is missing.
+        var fileFailures = new List<EventLogQueryFailure>();
+        Action<EventLogQueryFailure>? fileFailureHandler = request.Paths is { Count: > 1 } ? fileFailures.Add : null;
+
         if (request.Types != null && request.Types.Count > 0) {
             var info = new EventTypeQueryExecutionInfo();
-            EventTypeQuery query = CreateTypedQuery(request, savedEventDiagnosticHandler);
+            EventTypeQuery query = CreateTypedQuery(request, savedEventDiagnosticHandler, fileFailureHandler);
             await foreach (EventTypeRecord record in EventTypeEngine.ReadAsync(query, info, cancellationToken)) {
                 cancellationToken.ThrowIfCancellationRequested();
                 await onProjection(EventReportProjectionFactory.Create(record), cancellationToken).ConfigureAwait(false);
@@ -64,13 +68,14 @@ public static partial class EventReportEngine {
             scanned = info.EventsScanned;
             scanLimitReached = info.ScanLimitReached;
             resultLimitReached = info.ResultLimitReached;
-            coverage = BuildTypedCoverage(request, info);
+            coverage = BuildTypedCoverage(request, info, fileFailures);
         } else if (request.Definition != null) {
             var info = new EventDefinitionQueryExecutionInfo();
             var query = new EventDefinitionQuery(request.Definition) {
                 Paths = request.Paths,
                 SavedEventReader = request.SavedEventReader,
                 SavedEventDiagnosticHandler = savedEventDiagnosticHandler,
+                FileFailureHandler = fileFailureHandler,
                 MachineNames = request.Collectors != null && request.Collectors.Count > 0 ? request.Collectors : request.MachineNames,
                 CollectorLogName = request.Collectors != null && request.Collectors.Count > 0 ? request.CollectorLogName : null,
                 StartTime = request.StartTime,
@@ -99,11 +104,13 @@ public static partial class EventReportEngine {
             scanned = info.EventsScanned;
             scanLimitReached = info.ScanLimitReached;
             resultLimitReached = info.ResultLimitReached;
-            coverage = BuildCustomCoverage(request, info);
+            coverage = BuildCustomCoverage(request, info, fileFailures);
         } else {
             (scanned, coverage, resultLimitReached) = await QueryGenericAsync(
                 request,
                 savedEventDiagnosticHandler,
+                fileFailures,
+                fileFailureHandler,
                 async (projection, token) => {
                     await onProjection(projection, token).ConfigureAwait(false);
                     emitted++;
@@ -111,6 +118,9 @@ public static partial class EventReportEngine {
                 cancellationToken).ConfigureAwait(false);
         }
         cancellationToken.ThrowIfCancellationRequested();
+        if (fileFailures.Count > 0 && emitted == 0 && coverage.TrueForAll(static source => !source.Succeeded)) {
+            throw fileFailures[0].Exception;
+        }
         string? savedEventDiagnostic = savedEventDiagnostics.Describe();
         ApplySavedEventCoverage(coverage, savedEventDiagnostic);
         return new EventReportSummary(emitted, scanned,
@@ -121,13 +131,15 @@ public static partial class EventReportEngine {
 
     private static EventTypeQuery CreateTypedQuery(
         EventReportRequest request,
-        Action<SavedEventReadDiagnostic> savedEventDiagnosticHandler) {
+        Action<SavedEventReadDiagnostic> savedEventDiagnosticHandler,
+        Action<EventLogQueryFailure>? fileFailureHandler) {
 
         bool collectors = request.Collectors != null && request.Collectors.Count > 0;
         return new EventTypeQuery(request.Types!) {
             Paths = request.Paths,
             SavedEventReader = request.SavedEventReader,
             SavedEventDiagnosticHandler = savedEventDiagnosticHandler,
+            FileFailureHandler = fileFailureHandler,
             MachineNames = collectors ? request.Collectors : request.MachineNames,
             CollectorLogName = collectors ? request.CollectorLogName : null,
             StartTime = request.StartTime,
@@ -154,6 +166,8 @@ public static partial class EventReportEngine {
     private static async Task<(long Scanned, List<EventReportCoverage> Coverage, bool ResultLimitReached)> QueryGenericAsync(
         EventReportRequest request,
         Action<SavedEventReadDiagnostic> savedEventDiagnosticHandler,
+        IReadOnlyList<EventLogQueryFailure> fileFailures,
+        Action<EventLogQueryFailure>? fileFailureHandler,
         Func<EventReportProjection, CancellationToken, Task> onProjection,
         CancellationToken cancellationToken) {
         (DateTime? startTime, DateTime? endTime) = EventTimeRange.Resolve(request.StartTime, request.EndTime, request.TimePeriod);
@@ -191,6 +205,8 @@ public static partial class EventReportEngine {
             }
             fileBatch.MaxEvents = GetProbeLimit(request.MaxEvents);
             fileBatch.MaxConcurrency = request.MaxConcurrency;
+            fileBatch.ContinueOnError = fileFailureHandler != null;
+            fileBatch.FailureHandler = fileFailureHandler;
             long fileScanned = 0;
             await foreach (EventObject record in EventLogEngine.ReadBatchAsync(fileBatch, cancellationToken)) {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -199,13 +215,7 @@ public static partial class EventReportEngine {
                     await onProjection(EventReportProjectionFactory.Create(record), cancellationToken).ConfigureAwait(false);
                 }
             }
-            List<EventReportCoverage> fileCoverage = request.Paths.Select(static path => new EventReportCoverage {
-                MachineName = "Offline",
-                LogName = Path.GetFullPath(path),
-                Succeeded = true,
-                Status = "Succeeded",
-                Detail = string.Empty
-            }).ToList();
+            List<EventReportCoverage> fileCoverage = BuildFileCoverage(request.Paths, fileFailures);
             bool fileResultLimitReached = request.MaxEvents > 0 && fileScanned > request.MaxEvents;
             return (fileScanned, fileCoverage, fileResultLimitReached);
         }
@@ -329,22 +339,33 @@ public static partial class EventReportEngine {
         foreach (EventReportCoverage source in coverage.Where(static source =>
                      string.Equals(source.MachineName, "Offline", StringComparison.OrdinalIgnoreCase))) {
             source.Succeeded = false;
-            source.Status = "Incomplete";
+            if (source.Status != "Failed") { source.Status = "Incomplete"; }
             source.Detail = EventCompletenessDiagnostic.Compose(source.Detail, savedEventDiagnostic) ?? string.Empty;
         }
     }
 
+    private static List<EventReportCoverage> BuildFileCoverage(IReadOnlyList<string> paths, IReadOnlyList<EventLogQueryFailure> failures) =>
+        paths.Select(path => {
+            string fullPath = Path.GetFullPath(path);
+            EventLogQueryFailure? failure = failures.FirstOrDefault(item => FileSystemPathIdentity.Comparer.Equals(item.Source, fullPath));
+            return new EventReportCoverage {
+                MachineName = "Offline",
+                LogName = fullPath,
+                Succeeded = failure == null,
+                Status = failure == null ? "Succeeded" : "Failed",
+                // The message of Windows errors starts with the file name, which LogName already has.
+                Detail = failure?.Exception is System.ComponentModel.Win32Exception windows
+                    ? new System.ComponentModel.Win32Exception(windows.NativeErrorCode).Message
+                    : failure?.Exception.Message ?? string.Empty
+            };
+        }).ToList();
+
     private static List<EventReportCoverage> BuildCustomCoverage(
         EventReportRequest request,
-        EventDefinitionQueryExecutionInfo info) {
+        EventDefinitionQueryExecutionInfo info,
+        IReadOnlyList<EventLogQueryFailure> fileFailures) {
         if (request.Paths != null && request.Paths.Count > 0) {
-            return request.Paths.Select(static path => new EventReportCoverage {
-                MachineName = "Offline",
-                LogName = Path.GetFullPath(path),
-                Succeeded = true,
-                Status = "Succeeded",
-                Detail = string.Empty
-            }).ToList();
+            return BuildFileCoverage(request.Paths, fileFailures);
         }
         IReadOnlyList<string?> targets = request.Collectors ?? request.MachineNames ?? new string?[] { null };
         return (from target in targets
@@ -363,15 +384,10 @@ public static partial class EventReportEngine {
                 }).ToList();
     }
 
-    private static List<EventReportCoverage> BuildTypedCoverage(EventReportRequest request, EventTypeQueryExecutionInfo info) {
+    private static List<EventReportCoverage> BuildTypedCoverage(
+        EventReportRequest request, EventTypeQueryExecutionInfo info, IReadOnlyList<EventLogQueryFailure> fileFailures) {
         if (request.Paths != null && request.Paths.Count > 0) {
-            return request.Paths.Select(static path => new EventReportCoverage {
-                MachineName = "Offline",
-                LogName = Path.GetFullPath(path),
-                Succeeded = true,
-                Status = "Succeeded",
-                Detail = string.Empty
-            }).ToList();
+            return BuildFileCoverage(request.Paths, fileFailures);
         }
         IReadOnlyList<string?> targets = request.Collectors ?? request.MachineNames ?? new string?[] { null };
         IReadOnlyList<EventSourceDefinition> sources = EventTypeCatalog.GetSources(request.Types!);

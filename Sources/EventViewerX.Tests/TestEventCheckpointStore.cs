@@ -298,6 +298,71 @@ public class TestEventCheckpointStore {
     }
 
     [Fact]
+    public void SpacesAroundAKeyDoNotMakeAnotherCheckpoint() {
+        string root = CreateTemporaryDirectory();
+        try {
+            string path = Path.Combine(root, "checkpoint.json");
+            File.WriteAllText(path, "{\"Daily\":5,\" Daily \":100,\"Weekly \":7,\"Weekly |DC01|System\":9}");
+
+            EventCheckpointSnapshot loaded = EventCheckpointStore.Load(path);
+            Assert.True(loaded.TryGetValue(" daily ", out EventCheckpointValue? daily));
+            Assert.Equal(5, daily!.RecordId);
+            Assert.Equal(7, loaded.Records["Weekly"]);
+
+            EventCheckpointStore.Update(path, new[] { new EventCheckpointUpdate("Weekly", 8, loaded.Checkpoints["Weekly"].GenerationId) });
+            Assert.Equal(8, EventCheckpointStore.Load(path).Records["Weekly "]);
+
+            EventCheckpointSnapshot reset = EventCheckpointStore.Reset(path, " Weekly ");
+            Assert.Equal(new[] { "Daily" }, reset.Records.Keys.Select(static key => key.Trim()));
+        } finally {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Theory]
+    [InlineData("Daily |DC01|System", "daily|DC01|System")]
+    [InlineData("Daily|DC01|System", " Daily |DC01|System")]
+    public void SpacesAroundTheKeyOfASourceDoNotMakeAnotherCheckpoint(string stored, string asked) {
+        string root = CreateTemporaryDirectory();
+        try {
+            string path = Path.Combine(root, "checkpoint.json");
+            EventCheckpointStore.Update(path, new[] { new EventCheckpointUpdate(stored, 100, Guid.Empty) });
+            Assert.True(EventCheckpointStore.Load(path).TryGetValue(asked, out EventCheckpointValue? found));
+            Assert.Equal(100, found!.RecordId);
+
+            EventCheckpointStore.Update(path, new[] { new EventCheckpointUpdate(asked, 50, Guid.Empty) });
+            EventCheckpointStore.Update(path, new[] { new EventCheckpointUpdate(asked, 120, Guid.Empty) });
+            Assert.Equal(120, Assert.Single(EventCheckpointStore.Load(path).Records).Value);
+
+            EventCheckpointSnapshot reset = EventCheckpointStore.Reset(path, "Daily");
+            Assert.Null(reset.Checkpoints[asked].RecordId);
+            Assert.Null(reset.Checkpoints[stored].RecordId);
+        } finally {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Theory]
+    [InlineData(false, 500)]
+    [InlineData(true, 20)]
+    public void AFileWithBothSpellingsOfASourceKeepsTheRightPosition(bool wasReset, long expected) {
+        string root = CreateTemporaryDirectory();
+        try {
+            string path = Path.Combine(root, "checkpoint.json");
+            Guid generation = wasReset ? Guid.NewGuid() : Guid.Empty;
+            // Version 5.0.0 kept both, and reset only the key without spaces.
+            File.WriteAllText(EventCheckpointStore.GetStateFilePath(path),
+                "{\"Version\":1,\"Checkpoints\":{" +
+                $"\"Daily|DC01|System\":{{\"RecordId\":20,\"GenerationId\":\"{generation}\"}}," +
+                $"\"Daily |DC01|System\":{{\"RecordId\":500,\"GenerationId\":\"{Guid.Empty}\"}}}}}}");
+
+            Assert.Equal(expected, EventCheckpointStore.Load(path).Records["Daily|DC01|System"]);
+        } finally {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
     public void ResetAllPreservesOtherKeysAsGenerationTombstones() {
         string root = CreateTemporaryDirectory();
         try {

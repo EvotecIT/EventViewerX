@@ -12,6 +12,49 @@ Describe 'Get-EVXEvent checkpoint compatibility' {
         $Machines | Should -Be @('WEC01')
     }
 
+    It 'continues from a saved key with outer spaces' {
+        $Fixture = Join-Path $PSScriptRoot '..\..\Tests\Logs\NamedFilterExamples.evtx'
+        $CheckpointPath = Join-Path $TestDrive 'padded-key.json'
+        $First = Get-EVXEvent -Path $Fixture -Oldest -MaxEvents 1 -ReadMode Metadata
+        @{ ' Daily ' = [long] $First.RecordId; 'Daily' = [long] $First.RecordId } |
+            ConvertTo-Json -Compress |
+            Set-Content -LiteralPath $CheckpointPath -Encoding UTF8
+        $Splat = @{ Path = $Fixture; Oldest = $true; RecordIdFile = $CheckpointPath; RecordIdKey = 'Daily'; ReadMode = 'Metadata'; WarningAction = 'SilentlyContinue' }
+
+        $Next = @(Get-EVXEvent @Splat -MaxEvents 1)
+        $AfterNext = @(Get-EVXEvent @Splat -MaxEvents 1)
+
+        $Next[0].RecordId | Should -BeGreaterThan $First.RecordId
+        $AfterNext[0].RecordId | Should -BeGreaterThan $Next[0].RecordId
+    }
+
+    It 'continues a source that a reset left with spaces in its other saved key' {
+        $Fixture = (Resolve-Path (Join-Path $PSScriptRoot '..\..\Tests\Logs\NamedFilterExamples.evtx')).ProviderPath
+        $Second = Join-Path $TestDrive 'second.evtx'
+        Copy-Item -LiteralPath $Fixture -Destination $Second
+        $CheckpointPath = Join-Path $TestDrive 'both-spellings.json'
+        $Splat = @{ Path = $Fixture, $Second; Oldest = $true; RecordIdFile = $CheckpointPath; RecordIdKey = 'Daily'; ReadMode = 'Metadata'; WarningAction = 'SilentlyContinue' }
+        $null = Get-EVXEvent @Splat -MaxEvents 4
+        # Version 5.0.0 kept each spelling, and reset only the one without spaces.
+        $StatePath = [EventViewerX.EventCheckpointStore]::GetStateFilePath($CheckpointPath)
+        $State = Get-Content -LiteralPath $StatePath -Raw | ConvertFrom-Json
+        $Both = [ordered] @{}
+        foreach ($Entry in $State.Checkpoints.PSObject.Properties) {
+            $Entry.Value.GenerationId = [string] [guid]::NewGuid()
+            $Both[($Entry.Name -replace '^Daily\|', 'Daily |')] = @{ RecordId = 1; GenerationId = [string] [guid]::Empty }
+            $Both[$Entry.Name] = $Entry.Value
+        }
+        @{ Version = 1; Checkpoints = $Both } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $StatePath -Encoding UTF8
+        $Before = [EventViewerX.EventCheckpointStore]::Load($CheckpointPath).Records
+
+        $Next = @(Get-EVXEvent @Splat -MaxEvents 4)
+        $After = [EventViewerX.EventCheckpointStore]::Load($CheckpointPath).Records
+
+        $Before.Count | Should -BeGreaterThan 0
+        ($Next.RecordId | Measure-Object -Minimum).Minimum | Should -BeGreaterThan ($Before.Values | Measure-Object -Minimum).Minimum
+        ($After.Values | Measure-Object -Sum).Sum | Should -BeGreaterThan ($Before.Values | Measure-Object -Sum).Sum
+    }
+
     It 'keeps a stricter typed record boundary when the checkpoint is empty or lower' {
         $Fixture = Join-Path $PSScriptRoot '..\..\Tests\Logs\NamedFilterExamples.evtx'
         $CheckpointPath = Join-Path $TestDrive 'typed-filter-boundary.json'

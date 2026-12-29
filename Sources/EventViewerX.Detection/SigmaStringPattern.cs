@@ -5,10 +5,12 @@ namespace EventViewerX.Sigma;
 
 /// <summary>Preserves Sigma escaping independently of PowerShell wildcard syntax.</summary>
 internal static class SigmaStringPattern {
-    internal static EventPredicate Compile(string field, string value, string? modifier, bool ignoreCase, bool anyDash = false) {
+    internal static EventPredicate Compile(string field, string value, string? modifier, bool ignoreCase, bool anyDash = false, char? separator = null) {
         var literal = new StringBuilder();
         var pattern = new StringBuilder("(?s)");
         if (modifier is null or "startswith") { pattern.Append("\\A"); }
+        // A wildcard stays within one of several values.
+        string any = separator is char end ? "[^\\x" + ((int)end).ToString("X2") + "]" : ".";
         bool wildcard = false;
         char previous = '\0';
         for (int index = 0; index < value.Length; index++) {
@@ -17,7 +19,7 @@ internal static class SigmaStringPattern {
                 current = value[++index];
             } else if (current is '*' or '?') {
                 wildcard = true;
-                pattern.Append(current == '*' ? ".*" : ".");
+                pattern.Append(current == '*' ? any + "*" : any);
                 previous = '\0';
                 continue;
             }

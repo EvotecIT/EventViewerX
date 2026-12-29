@@ -6,6 +6,29 @@ using Xunit;
 namespace EventViewerX.Portability.Tests;
 
 public sealed class TestManagedEvtxProjection {
+    [Theory]
+    // The numbers are those of the Windows reader.
+    [InlineData("*[System[Provider[@Name='SERVICE CONTROL MANAGER']]]", 184)]
+    [InlineData("*[EventData[Data[@Name='PARAM1']='windows modules INSTALLER']]", 76)]
+    [InlineData("*[EventData[Data[@Name='param1']!='windows modules INSTALLER']]", 108)]
+    // Only the XPath engine can answer these.
+    [InlineData("*[boolean(EventData[Data[@Name='PARAM1']='windows modules INSTALLER'])]", 76)]
+    [InlineData("*[boolean(System[TimeCreated[@SystemTime!='2000-01-01T00:00:00Z']])]", 184)]
+    [InlineData("*[boolean(System[TimeCreated['2000-01-01T00:00:00Z'<@SystemTime]])]", 184)]
+    [InlineData("*[boolean(System[TimeCreated['2000-01-01T00:00:00Z'>=@SystemTime]])]", 0)]
+    [InlineData("*[boolean(System[TimeCreated[contains(@SystemTime, 'T') and contains(@SystemTime, 'Z')]])]", 184)]
+    // Windows has no functions for names, so these numbers are those of the file.
+    [InlineData("*[name()='Event']", 184)]
+    [InlineData("*[EventData/*[local-name()='Data' and @Name='PARAM1']='windows modules INSTALLER']", 76)]
+    [InlineData("*[EventData[Data[@Name='param1']=\"name()\"]]", 0)]
+    public void AFilterIgnoresTheCaseOfLettersAsWindowsDoes(string xpath, int expected) {
+        string path = Path.Combine(AppContext.BaseDirectory, "Fixtures", "NamedFilterExamples.evtx");
+
+        Assert.Equal(expected, EventLogEngine.ReadFile(new EventLogFileQuery(path) {
+            SavedEventReader = new EvtxSavedEventReader(), XPath = xpath, ReadMode = EventReadMode.Metadata
+        }).Count());
+    }
+
     [Fact]
     public void TemplateTextAndAttributesAreEscapedExactlyOnce() {
         const string expected = "A&B<C>\"'\t\r\n";

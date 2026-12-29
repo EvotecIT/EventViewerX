@@ -354,7 +354,7 @@ Accept wildcard characters: False
 ```
 
 ### -SyslogServer
-Syslog server name or address.
+Syslog server name or address, also with a port as in SRV01:6514.
 
 ```yaml
 Type: String

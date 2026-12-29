@@ -64,6 +64,7 @@ public sealed class CmdletGetEVXProvider : AsyncPSCmdlet {
 
     /// <summary>Maximum time for remote RPC preflight and session establishment.</summary>
     [Parameter(ParameterSetName = "Registered")]
+    [Alias("SessionTimeoutMs")]
     [ValidateRange(1, int.MaxValue)]
     public int TimeoutMs { get; set; } = 5000;
 

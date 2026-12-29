@@ -30,6 +30,7 @@ public static class EventQueryPlanner {
         EventLogQueryOptions options = definition.Options ??
             throw new ArgumentException("Options cannot be null.", nameof(definition));
         bool structuredQueryUsesFiles = ValidateSource(definition);
+        options = EventLogQueryFactory.SnapshotAndValidate(options);
         ValidateCredentialTargets(
             definition,
             options,
@@ -63,14 +64,13 @@ public static class EventQueryPlanner {
         EventLogQueryOptions options,
         CancellationToken cancellationToken) {
 
-        return ForEachMachine(definition, options, cancellationToken, (machine, batches) => AddChannels(definition, options, machine, batches, cancellationToken));
+        return ForEachMachine(definition, options, cancellationToken, machine => ResolveChannels(definition, options, machine, cancellationToken));
     }
 
-    private static void AddChannels(
+    private static Func<IEnumerable<EventLogBatchQuery>> ResolveChannels(
         EventQueryDefinition definition,
         EventLogQueryOptions options,
         string? machine,
-        List<EventLogBatchQuery> batches,
         CancellationToken cancellationToken) {
 
         var catalog = CreateCatalogQuery(machine, options);
@@ -88,12 +88,26 @@ public static class EventQueryPlanner {
             definition.Filter,
             catalog,
             cancellationToken);
-        if (definition.Suppress?.HasAny == true) {
-            EventFilter suppress = ResolveProviderPatterns(definition.Suppress, catalog, cancellationToken, optional: true);
+        EventFilter? suppress = definition.Suppress?.HasAny == true
+            ? ResolveProviderPatterns(definition.Suppress, catalog, cancellationToken, optional: true)
+            : null;
+        return () => BuildChannels(definition, options, machine, channels, filter, suppress);
+    }
+
+    private static IEnumerable<EventLogBatchQuery> BuildChannels(
+        EventQueryDefinition definition,
+        EventLogQueryOptions options,
+        string? machine,
+        string[] channels,
+        EventFilter filter,
+        EventFilter? suppress) {
+
+        var batches = new List<EventLogBatchQuery>();
+        if (suppress != null) {
             if (channels.Contains(ForwardedEventsQuerySafety.ChannelName, StringComparer.OrdinalIgnoreCase)) {
                 batches.Add(EventLogQueryFactory.ForForwardedEvents(machine, filter, suppress, CopyOptions(options, machine)));
                 channels = channels.Where(static name => !string.Equals(name, ForwardedEventsQuerySafety.ChannelName, StringComparison.OrdinalIgnoreCase)).ToArray();
-                if (channels.Length == 0) { return; }
+                if (channels.Length == 0) { return batches; }
             }
             IReadOnlyList<EventFilter> suppressions = EventFilterPartitioner.Partition(suppress);
             foreach (EventFilter part in EventFilterPartitioner.Partition(filter)) {
@@ -103,12 +117,13 @@ public static class EventQueryPlanner {
                     TolerateQueryErrors = definition.TolerateQueryErrors
                 }, options));
             }
-            return;
+            return batches;
         }
         EventLogQueryOptions targetOptions = CopyOptions(options, machine);
         batches.Add(string.IsNullOrWhiteSpace(definition.FilterXPath)
             ? EventLogQueryFactory.ForChannels(channels, new[] { machine }, filter, targetOptions)
             : CreateRawChannelBatch(channels, machine, definition.FilterXPath!, targetOptions));
+        return batches;
     }
 
     private static EventLogBatchQuery CreateProviderBatch(
@@ -116,14 +131,13 @@ public static class EventQueryPlanner {
         EventLogQueryOptions options,
         CancellationToken cancellationToken) {
 
-        return ForEachMachine(definition, options, cancellationToken, (machine, batches) => AddProviders(definition, options, machine, batches, cancellationToken));
+        return ForEachMachine(definition, options, cancellationToken, machine => ResolveProviders(definition, options, machine, cancellationToken));
     }
 
-    private static void AddProviders(
+    private static Func<IEnumerable<EventLogBatchQuery>> ResolveProviders(
         EventQueryDefinition definition,
         EventLogQueryOptions options,
         string? machine,
-        List<EventLogBatchQuery> batches,
         CancellationToken cancellationToken) {
 
         var catalog = CreateCatalogQuery(machine, options);
@@ -146,34 +160,36 @@ public static class EventQueryPlanner {
         EventFilter filter = definition.Filter?.Clone() ?? new EventFilter();
         filter.ProviderNames = providers;
         EventLogQueryOptions targetOptions = CopyOptions(options, machine);
-        batches.Add(EventLogQueryFactory.ForChannels(
+        return () => new[] { EventLogQueryFactory.ForChannels(
             channels,
             new[] { machine },
             filter,
-            targetOptions));
+            targetOptions) };
     }
 
     /// <summary>
     /// Names are looked up on each computer before its events are read. With ContinueOnError, a computer that can't be
-    /// asked is reported like one that can't be read, and the others go on.
+    /// asked is reported like one that can't be read, and the others go on. A wrong option or filter is always an error.
     /// </summary>
     private static EventLogBatchQuery ForEachMachine(
         EventQueryDefinition definition,
         EventLogQueryOptions options,
         CancellationToken cancellationToken,
-        Action<string?, List<EventLogBatchQuery>> add) {
+        Func<string?, Func<IEnumerable<EventLogBatchQuery>>> resolve) {
 
         var batches = new List<EventLogBatchQuery>();
         foreach (string? machine in NormalizeMachines(definition.MachineNames)) {
             cancellationToken.ThrowIfCancellationRequested();
-            var added = new List<EventLogBatchQuery>();
+            _ = EventLogCatalog.SnapshotAndValidate(CreateCatalogQuery(machine, options));
+            Func<IEnumerable<EventLogBatchQuery>> build;
             try {
-                add(machine, added);
-                batches.AddRange(added);
+                build = resolve(machine);
             } catch (Exception exception) when (options.ContinueOnError && exception is not OperationCanceledException) {
                 options.FailureHandler?.Invoke(new EventLogQueryFailure(
                     string.Join(", ", definition.LogNames ?? definition.ProviderNames!), machine, exception));
+                continue;
             }
+            batches.AddRange(build());
         }
         return batches.Count == 0 ? EventLogBatchQuery.CreateEmpty(options) : Combine(batches);
     }

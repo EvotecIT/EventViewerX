@@ -66,7 +66,7 @@ internal static class ForwardTargetOptions {
     }
 
     private static SyslogForwardTarget CreateSyslog(CliArguments options) {
-        (string server, int port) = SplitServer(options.Require("server"));
+        (string server, int port) = SyslogServerName.Parse(options.Require("server"), "--server");
         var target = new SyslogForwardTarget(server, options.GetEnum("protocol", SyslogProtocol.Tls), port) {
             Framing = options.GetEnum("framing", SyslogFraming.OctetCounting),
             Facility = options.GetInt("facility", 13),
@@ -76,19 +76,6 @@ internal static class ForwardTargetOptions {
             target.MaximumMessageBytes = options.GetInt("maximum-message-bytes");
         }
         return target;
-    }
-
-    /// <summary>Accepts HOST, HOST:PORT, [IPV6]:PORT and a bare IPv6 address.</summary>
-    private static (string Server, int Port) SplitServer(string value) {
-        int separator = value.LastIndexOf(':');
-        bool hasPort = separator > 0 && (value.IndexOf(':') == separator || value[separator - 1] == ']');
-        if (!hasPort) {
-            return (value.Trim('[', ']'), 0);
-        }
-        return int.TryParse(value.AsSpan(separator + 1), NumberStyles.None, CultureInfo.InvariantCulture, out int port) &&
-               port is > 0 and <= 65535
-            ? (value[..separator].Trim('[', ']'), port)
-            : throw new ArgumentException("--server must be HOST or HOST:PORT.");
     }
 
     private static Uri ReadAddress(CliArguments options) =>

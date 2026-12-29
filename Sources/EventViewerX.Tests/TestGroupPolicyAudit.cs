@@ -31,7 +31,9 @@ public sealed class TestGroupPolicyAudit {
         EventObject source = CreateMovedSource(oldDn, newDn);
 
         GroupPolicyAuditRecord record = GroupPolicyAuditEngine.CreateRecord(source);
+        var detailed = new Rules.ActiveDirectory.ADGroupPolicyChangesDetailed(source);
 
+        Assert.Equal((oldDn, newDn), (detailed.GpoName, detailed.AttributeValue));
         Assert.Equal(GroupPolicyAuditEventKind.Moved, record.Kind);
         Assert.Equal(GroupPolicyAuditTargetKind.GroupPolicyObject, record.TargetKind);
         Assert.Equal(oldDn, record.OldObjectDistinguishedName);

@@ -739,13 +739,8 @@ public static class SigmaRuleCompiler {
         if (string.IsNullOrWhiteSpace(field)) {
             return null;
         }
-        return field!.ToLowerInvariant() switch {
-            "targetusername" => "TargetUserName",
-            "username" or "user" => "Who",
-            "computer" or "computername" => "SourceComputer",
-            "sourceip" or "ipaddress" => "IpAddress",
-            _ => field.Trim()
-        };
+        return SigmaSelectionCompiler.MapField(
+            string.Equals(field!.Trim(), "UserName", StringComparison.OrdinalIgnoreCase) ? "User" : field);
     }
 
     private static YamlMapping Mapping(YamlMapping parent, string key) {

@@ -1,3 +1,4 @@
+#pragma warning disable CS0618 // Covers members that stay until the next major version.
 using System.Security;
 using EventViewerX.Native;
 using EventViewerX.Rules.ActiveDirectory;

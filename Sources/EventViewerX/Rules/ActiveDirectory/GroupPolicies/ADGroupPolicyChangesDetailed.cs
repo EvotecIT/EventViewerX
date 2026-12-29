@@ -31,7 +31,7 @@ public class ADGroupPolicyChangesDetailed : EventRuleBase {
     /// <summary>LDAP display name of the changed attribute.</summary>
     public string AttributeLDAPDisplayName;
 
-    /// <summary>New value written to the attribute.</summary>
+    /// <summary>New value written to the attribute, or the new distinguished name of a policy that was moved.</summary>
     public string AttributeValue;
 
     /// <inheritdoc />
@@ -61,9 +61,9 @@ public class ADGroupPolicyChangesDetailed : EventRuleBase {
         OperationType = ConvertFromOperationType(SourceEvent.GetDataValueOrEmpty("OperationType"));
         Who = SourceEvent.GetSubjectAccountOrEmpty();
         When = SourceEvent.TimeCreated;
-        GpoName = SourceEvent.GetValueFromDataDictionary("ObjectDN");
+        GpoName = ValueWhenMoved(SourceEvent.GetValueFromDataDictionary("ObjectDN"), "OldObjectDN");
         AttributeLDAPDisplayName = SourceEvent.GetValueFromDataDictionary("AttributeLDAPDisplayName");
-        AttributeValue = SourceEvent.GetValueFromDataDictionary("AttributeValue");
+        AttributeValue = ValueWhenMoved(SourceEvent.GetValueFromDataDictionary("AttributeValue"), "NewObjectDN");
     }
 }
 

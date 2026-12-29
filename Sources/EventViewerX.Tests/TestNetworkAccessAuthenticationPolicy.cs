@@ -13,12 +13,16 @@ namespace EventViewerX.Tests {
             return (Dictionary<string, string>)method.Invoke(obj, new object[] { xml })!;
         }
 
-        [Fact]
-        public void ParsesKnownAuthenticationType() {
-            const string xml = "<Event><EventData><Data Name='AuthenticationType'>PAP</Data></EventData></Event>";
+        [Theory]
+        [InlineData("PAP", AuthenticationType.PAP)]
+        [InlineData("PEAP", AuthenticationType.PEAP)]
+        [InlineData("MS-CHAPv1", AuthenticationType.MSCHAP)]
+        [InlineData("MS-CHAPv2", AuthenticationType.MSCHAPv2)]
+        public void ParsesKnownAuthenticationType(string name, AuthenticationType expected) {
+            string xml = $"<Event><EventData><Data Name='AuthenticationType'>{name}</Data></EventData></Event>";
             var data = Parse(xml);
             var result = Rules.NPS.NetworkAccessAuthenticationPolicy.ParseAuthenticationType(data["AuthenticationType"]);
-            Assert.Equal(AuthenticationType.PAP, result);
+            Assert.Equal(expected, result);
         }
 
         [Fact]

@@ -13,14 +13,7 @@ public sealed partial class EventStore {
     public Task<EventStoreRowReadResult> StreamRowsAsync(
         EventStoreQuery query,
         Func<EventReportRow, CancellationToken, Task> onRow,
-        CancellationToken cancellationToken = default) =>
-        StreamRowsCoreAsync(query, onRow, onSchemas: null, cancellationToken);
-
-    private async Task<EventStoreRowReadResult> StreamRowsCoreAsync(
-        EventStoreQuery query,
-        Func<EventReportRow, CancellationToken, Task> onRow,
-        Action<IReadOnlyList<EventReportSectionSchema>>? onSchemas,
-        CancellationToken cancellationToken) {
+        CancellationToken cancellationToken = default) {
 
         if (query == null) {
             throw new ArgumentNullException(nameof(query));
@@ -28,19 +21,54 @@ public sealed partial class EventStore {
         if (onRow == null) {
             throw new ArgumentNullException(nameof(onRow));
         }
-        EnsureExisting();
-        EventStoreQuery snapshot = query.Snapshot();
-        using var sqlite = new SQLite { BusyTimeoutMs = 10000 };
-        await using SQLiteAsyncSession session = await sqlite
-            .OpenSessionAsync(Path, cancellationToken)
-            .ConfigureAwait(false);
-        // SQLite's deferred BEGIN stays read-only and permits WAL writers while retaining
-        // one schema/data snapshot. DbaClientX's regular transaction helper starts a write
-        // transaction, which would block ingestion for the duration of a slow pipeline.
+        return StreamRowsCoreAsync(
+            query.Snapshot(),
+            async (row, context) => {
+                EventReportEngine.NormalizeStoredRowCore(row, GetSchema(row, context), _serialization.ResolveType);
+                await onRow(row, cancellationToken).ConfigureAwait(false);
+                return true;
+            },
+            onSchemas: null,
+            cancellationToken);
+    }
+
+    private static EventReportSectionSchema GetSchema(EventReportRow row, StoredSchemaContext context) =>
+        context.ByName.TryGetValue(row.Type, out EventReportSectionSchema? schema)
+            ? schema
+            : throw new InvalidDataException($"Stored row type '{row.Type}' has no persisted schema.");
+
+    /// <summary>
+    /// Runs reads that see the same data. SQLite's deferred BEGIN stays read-only and lets others write meanwhile.
+    /// The regular transaction helper of DbaClientX starts a write transaction and would hold them back.
+    /// </summary>
+    private static async Task<T> ReadSnapshotAsync<T>(
+        SQLiteAsyncSession session,
+        Func<Task<T>> read,
+        CancellationToken cancellationToken) {
+
         await session.ExecuteNonQueryAsync(
             "BEGIN DEFERRED TRANSACTION;",
             cancellationToken: cancellationToken).ConfigureAwait(false);
         try {
+            return await read().ConfigureAwait(false);
+        } finally {
+            await session.ExecuteNonQueryAsync("ROLLBACK;").ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>Reads the selected rows until <paramref name="onRow"/> returns false.</summary>
+    private async Task<EventStoreRowReadResult> StreamRowsCoreAsync(
+        EventStoreQuery snapshot,
+        Func<EventReportRow, StoredSchemaContext, Task<bool>> onRow,
+        Action<IReadOnlyList<EventReportSectionSchema>>? onSchemas,
+        CancellationToken cancellationToken) {
+
+        EnsureExisting();
+        using var sqlite = new SQLite { BusyTimeoutMs = 10000 };
+        await using SQLiteAsyncSession session = await sqlite
+            .OpenSessionAsync(Path, cancellationToken)
+            .ConfigureAwait(false);
+        return await ReadSnapshotAsync(session, async () => {
             StoredSchemaContext schemaContext = await ReadSchemaContextAsync(
                 session,
                 snapshot.ResolveDefinitionNames(),
@@ -52,6 +80,8 @@ public sealed partial class EventStore {
                 : EventPredicateEvaluator.CompileFields(snapshot.Predicate);
             onSchemas?.Invoke(schemaContext.Schemas);
             int candidateLimit = BuildReadCommand(snapshot, schemaContext.Pushdown).CandidateLimit;
+            string[] definitionNames = snapshot.ResolveDefinitionNames();
+            bool filtersRows = matches != null || RequiresManagedTextMatching(snapshot);
             long scanned = 0;
             long delivered = 0;
             bool scanLimitReached = false;
@@ -60,10 +90,14 @@ public sealed partial class EventStore {
             long? cursorRowId = null;
             bool continueReading = true;
             while (continueReading) {
+                // Without a managed filter, the rows still wanted and one more, which tells whether others follow, are enough.
+                int pageLimit = snapshot.MaxEvents > 0 && !filtersRows
+                    ? (int)Math.Min(snapshot.MaxEvents - delivered, StoredReadPageSize - 1) + 1
+                    : StoredReadPageSize;
                 QueryCommand command = BuildReadCommand(
                     snapshot, schemaContext.Pushdown, cursorTime, cursorRowId, includeRowId: true);
                 var parameters = new Dictionary<string, object?>(command.Parameters) {
-                    ["$pageLimit"] = StoredReadPageSize
+                    ["$pageLimit"] = pageLimit
                 };
                 IReadOnlyList<(EventReportRow Row, string CursorTime, long CursorRowId)> page =
                     await session.QueryAsListAsync(
@@ -80,7 +114,7 @@ public sealed partial class EventStore {
                         break;
                     }
                 }
-                if (page.Count < StoredReadPageSize) {
+                if (page.Count < pageLimit) {
                     break;
                 }
             }
@@ -97,7 +131,7 @@ public sealed partial class EventStore {
                     return false;
                 }
                 scanned++;
-                if (!MatchesDirectTextSelection(snapshot, row) ||
+                if (!MatchesDirectTextSelection(snapshot, definitionNames, row) ||
                     matches != null && !matches(row.ToPredicateDictionary())) {
                     return true;
                 }
@@ -105,16 +139,9 @@ public sealed partial class EventStore {
                     resultLimitReached = true;
                     return false;
                 }
-                if (!schemaContext.ByName.TryGetValue(row.Type, out EventReportSectionSchema? schema)) {
-                    throw new InvalidDataException($"Stored row type '{row.Type}' has no persisted schema.");
-                }
-                EventReportEngine.NormalizeStoredRowCore(row, schema, _serialization.ResolveType);
-                await onRow(row, cancellationToken).ConfigureAwait(false);
                 delivered++;
-                return true;
+                return await onRow(row, schemaContext).ConfigureAwait(false);
             }
-        } finally {
-            await session.ExecuteNonQueryAsync("ROLLBACK;").ConfigureAwait(false);
-        }
+        }, cancellationToken).ConfigureAwait(false);
     }
 }

@@ -21,6 +21,43 @@ public sealed class TestQueryCompletion {
         Assert.False(new EventReportSummary(0, 0, false, null).HasDeclaredCoverage);
     }
 
+    [Theory]
+    [InlineData("files")]
+    [InlineData("types")]
+    [InlineData("definition")]
+    public async Task ADamagedFileIsNamedAndTheOthersAreRead(string kind) {
+        string intact = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,
+            "..", "..", "..", "..", "..", "Tests", "Logs", "NamedFilterExamples.evtx"));
+        string damaged = Path.Combine(Path.GetTempPath(), "evx-damaged-" + Guid.NewGuid().ToString("N") + ".evtx");
+        File.WriteAllText(damaged, "This is not an event log.");
+        try {
+            EventReportRequest Create(params string[] paths) {
+                EventReportRequest request = kind switch {
+                    "types" => EventReportRequest.ForTypes(EventType.ServiceFailure),
+                    "definition" => EventReportRequest.ForDefinition(new EventDefinition {
+                        Name = "Sample",
+                        Sources = new[] { new EventDefinitionSource { LogName = "System", EventIds = new[] { 1 } } },
+                        Fields = new[] { new EventDefinitionField { Name = "Computer", Source = EventFieldSource.Metadata, SourceName = "MachineName" } }
+                    }),
+                    _ => EventReportRequest.ForFiles(paths)
+                };
+                request.Paths = paths;
+                return request;
+            }
+            EventReport expected = await EventReportEngine.QueryAsync(Create(intact));
+
+            EventReport report = await EventReportEngine.QueryAsync(Create(damaged, intact));
+
+            Assert.Equal(expected.Rows.Count, report.Rows.Count);
+            Assert.False(report.Coverage.Single(source => source.LogName == damaged).Succeeded);
+            Assert.True(report.Coverage.Single(source => source.LogName == intact).Succeeded);
+            // Alone it is an error, as an empty result would look like a file without matches.
+            await Assert.ThrowsAnyAsync<System.ComponentModel.Win32Exception>(() => EventReportEngine.QueryAsync(Create(damaged)));
+        } finally {
+            File.Delete(damaged);
+        }
+    }
+
     [Fact]
     public async Task SingleCsvMetadataPreservesCompletenessAndBindsItToTheExportedBytes() {
         string fixture = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,

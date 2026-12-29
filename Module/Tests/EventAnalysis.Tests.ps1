@@ -82,6 +82,17 @@ Describe 'Event analysis PowerShell surface' {
         $Result.Rows[0].Measures['Sources'] | Should -Be 2
     }
 
+    It 'reads the unit of a rate as evx does' {
+        $Events = Get-EVXEvent -Path (Join-Path $PSScriptRoot '..\..\Tests\Logs\NamedFilterExamples.evtx') -ReadMode Metadata
+
+        $Row = ($Events | Measure-EVXEvent -Bucket Month -Measure 'Rate::Day:24:00:00', 'Rate::Text:1d', 'Rate::Hour:1h', 'Rate::Default').Rows[0]
+
+        $Row.Measures['Day'] | Should -Be $Row.Measures['Text']
+        $Row.Measures['Default'] | Should -Be $Row.Measures['Hour']
+        [math]::Round($Row.Measures['Day'] / $Row.Measures['Hour'], 6) | Should -Be 24
+        { $Events | Measure-EVXEvent -Measure 'Rate::R:soon' -ErrorAction Stop } | Should -Throw '*accepts a time such as*'
+    }
+
     It 'keeps occurrence grouping non-destructive for supplied events' {
         $Event = Get-EVXEvent `
             -Path (Join-Path $PSScriptRoot '..\..\Tests\Logs\NamedFilterExamples.evtx') `

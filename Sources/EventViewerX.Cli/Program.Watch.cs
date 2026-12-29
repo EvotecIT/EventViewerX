@@ -37,10 +37,15 @@ internal static partial class Program {
         if (timeout.HasValue && timeout.Value <= TimeSpan.Zero) {
             throw new ArgumentOutOfRangeException("timeout", "Timeout must be greater than zero.");
         }
+        if (timeout > TimeSpan.FromDays(DurationText.LongestWaitInDays)) {
+            throw new CliUsageException($"--timeout can be up to {DurationText.LongestWaitInDays} days. Without it, the command watches until you stop it.", "watch");
+        }
         if (interval.HasValue && interval.Value <= TimeSpan.Zero) {
             throw new ArgumentOutOfRangeException("interval", "Flush interval must be greater than zero.");
         }
-        string? outbox = options.Get("outbox");
+        bool mailDryRun = options.Has("mail-dry-run");
+        // A dry run leaves nothing behind that a later run would send.
+        string? outbox = mailDryRun ? null : options.Get("outbox");
         string? readyFile = options.Get("ready-file");
         string? summaryFile = options.Get("summary-file");
         string? checkpointStorePath = options.Get("checkpoint-store");
@@ -67,15 +72,10 @@ internal static partial class Program {
         };
         retryPolicy.Validate();
         string? mailProfile = options.Get("mail-profile");
-        if (mailProfile == null &&
-            (options.Has("mail-profile-store") || options.Has("mail-to") || options.Has("mail-dry-run"))) {
-            throw new ArgumentException("--mail-profile is required for mail delivery options.");
-        }
         EventNotificationMailDelivery? mailDelivery = mailProfile == null
             ? null
             : EventNotificationMailDelivery.Create(options.Get("mail-profile-store"));
         string[] mailRecipients = options.GetMany("mail-to");
-        bool mailDryRun = options.Has("mail-dry-run");
         if (mailDelivery != null) {
             await mailDelivery.ValidateAsync(mailProfile!, mailRecipients).ConfigureAwait(false);
         }
@@ -108,6 +108,16 @@ internal static partial class Program {
 
         var sections = new Dictionary<string, EventReportSection>(StringComparer.Ordinal);
 
+        // The live view fills the screen, so notes wait until it is closed.
+        var notes = new System.Collections.Concurrent.ConcurrentQueue<string>();
+        void WriteNote(string note) {
+            if (screen == null) {
+                Console.Error.WriteLine(note);
+            } else {
+                notes.Enqueue(note);
+            }
+        }
+
         bool CompleteActiveBatch(string batchId) {
             lock (bufferLock) {
                 if (activeBatch == null ||
@@ -125,7 +135,7 @@ internal static partial class Program {
             await flushGate.WaitAsync().ConfigureAwait(false);
             try {
                 if (!string.IsNullOrWhiteSpace(outbox) &&
-                    EventNotificationOutbox.GetPending(outbox!).Count > 0) {
+                    EventNotificationOutbox.ListPending(outbox!).Count > 0) {
                     return;
                 }
                 List<WatchBufferedNotification> batch;
@@ -164,6 +174,14 @@ internal static partial class Program {
                     projected,
                     options.Get("title") ?? "EventViewerX notification");
                 EventEmailPackage email = await EventReportEmailRenderer.RenderAsync(report).ConfigureAwait(false);
+                if (mailDryRun) {
+                    await mailDelivery!.SendAsync(mailProfile!, email, mailRecipients, dryRun: true).ConfigureAwait(false);
+                    WriteNote($"Dry run: would send '{email.Subject}' with {projected.Length} event(s) to {string.Join(", ", mailRecipients)}.");
+                    if (CompleteActiveBatch(batchStem)) {
+                        QueueFlush();
+                    }
+                    return;
+                }
                 EventNotificationCheckpointBoundary[] checkpointBoundaries = CreateCheckpointBoundaries(
                     batch.Select(static item => item.Delivery));
                 EventNotificationOutboxBatch? durableBatch = null;
@@ -179,11 +197,19 @@ internal static partial class Program {
                         limits: outboxLimits,
                         transportProfileId: mailProfile,
                         recipients: mailRecipients);
-                    durableBatch = EventNotificationOutbox.GetPending(outbox!)
-                        .Single(candidate => string.Equals(
+                    durableBatch = EventNotificationOutbox.ListPending(outbox!)
+                        .SingleOrDefault(candidate => string.Equals(
                             candidate.Manifest.BatchId,
                             batchStem,
                             StringComparison.Ordinal));
+                    if (durableBatch == null) {
+                        // Saving a batch again that was already delivered does nothing. It must not be sent twice.
+                        await RefreshBufferedCheckpointsAsync().ConfigureAwait(false);
+                        if (CompleteActiveBatch(batchStem)) {
+                            QueueFlush();
+                        }
+                        return;
+                    }
                 }
                 try {
                     if (durableBatch != null) {
@@ -195,8 +221,8 @@ internal static partial class Program {
                     if (mailProfile != null &&
                         (durableBatch == null || !durableBatch.Delivery.TransportAcknowledgedUtc.HasValue)) {
                         Mailozaurr.SendResult result = await mailDelivery!.SendAsync(
-                            mailProfile, email, mailRecipients, mailDryRun).ConfigureAwait(false);
-                        if (mailDryRun || !result.Succeeded || result.Queued) {
+                            mailProfile, email, mailRecipients, dryRun: false).ConfigureAwait(false);
+                        if (!result.Succeeded || result.Queued) {
                             return;
                         }
                         if (durableBatch != null) {
@@ -228,7 +254,7 @@ internal static partial class Program {
         }
 
         async Task AdvanceCheckpointsAsync(IEnumerable<WatchDelivery> deliveries) {
-            if (checkpointStore == null) {
+            if (checkpointStore == null || mailDryRun) {
                 return;
             }
             foreach (IGrouping<WatchCheckpointContext, WatchDelivery> group in deliveries
@@ -348,7 +374,7 @@ internal static partial class Program {
             }
             await flushGate.WaitAsync().ConfigureAwait(false);
             try {
-                foreach (EventNotificationOutboxBatch batch in EventNotificationOutbox.GetPending(outbox!)) {
+                foreach (EventNotificationOutboxBatch batch in EventNotificationOutbox.ListPending(outbox!)) {
                     if (batch.Delivery.FailedAttempts >= deadLetterAfter) {
                         EventNotificationOutbox.MoveToDeadLetter(batch);
                         Interlocked.Increment(ref deadLetterBatches);
@@ -396,10 +422,11 @@ internal static partial class Program {
                             : batch.Manifest.Title;
                         if (!batch.Delivery.TransportAcknowledgedUtc.HasValue) {
                             if (batch.Manifest.RequiresExternalTransport) {
+                                EventNotificationOutboxBatch message = EventNotificationOutbox.LoadBodies(batch);
                                 Mailozaurr.SendResult result = await mailDelivery!.SendAsync(
-                                    mailProfile!, batch.Html, batch.PlainText, title,
-                                    mailRecipients, mailDryRun).ConfigureAwait(false);
-                                if (mailDryRun || !result.Succeeded || result.Queued) {
+                                    mailProfile!, message.Html, message.PlainText, title,
+                                    mailRecipients, dryRun: false).ConfigureAwait(false);
+                                if (!result.Succeeded || result.Queued) {
                                     return idleDelay;
                                 }
                             }
@@ -418,7 +445,7 @@ internal static partial class Program {
                         }
                     } catch (Exception exception) {
                         EventNotificationOutbox.RecordFailure(batch, exception);
-                        EventNotificationOutboxBatch failed = EventNotificationOutbox.GetPending(outbox!)
+                        EventNotificationOutboxBatch failed = EventNotificationOutbox.ListPending(outbox!)
                             .Single(candidate => string.Equals(
                                 candidate.Manifest.BatchId,
                                 batch.Manifest.BatchId,
@@ -687,6 +714,9 @@ internal static partial class Program {
             }
             await queued.ConfigureAwait(false);
             await FlushAsync().ConfigureAwait(false);
+            foreach (string note in notes) {
+                Console.Error.WriteLine(note);
+            }
             jsonLines?.Flush();
             if (!string.IsNullOrWhiteSpace(summaryFile)) {
                 EventDeliveryQueueSnapshot queueHealth = deliveryQueue.GetSnapshot();

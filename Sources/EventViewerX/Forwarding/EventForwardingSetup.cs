@@ -5,7 +5,7 @@ namespace EventViewerX;
 /// <summary>What a command changed for event forwarding on one computer or subscription.</summary>
 public sealed class EventForwardingChange {
     /// <summary>Describes a plan that was applied.</summary>
-    public EventForwardingChange(EventForwardingPlan plan) {
+    internal EventForwardingChange(EventForwardingPlan plan) {
         Target = plan.Target;
         Changes = plan.Changes.ToArray();
     }
@@ -19,7 +19,7 @@ public sealed class EventForwardingChange {
 }
 
 /// <summary>The steps that PowerShell and evx share when they set a collector up. They run on the collector.</summary>
-public static class EventForwardingSetup {
+internal static class EventForwardingSetup {
     private static readonly TimeSpan Interval = TimeSpan.FromSeconds(3);
 
     /// <summary>Creates a subscription to which the computers send their events themselves.</summary>

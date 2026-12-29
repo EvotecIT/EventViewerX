@@ -19,9 +19,9 @@
 - `Start-EVXWatcher -Collector`, `evx watch --collector` and .NET subscriptions no longer let Windows filter `ForwardedEvents`, which can stop the Event Log service of some Windows Server 2025 builds. The events are filtered after they arrive. A subscription with its own XPath for that log is refused; use an `EventSubscriptionDefinition` with a `Filter` instead.
 - `evx detect --report-csv` and `EventReportCsvRenderer` no longer fail when nothing was found. The CSV file is empty, and the file beside it says what was checked.
 - The new preset `AccountLockouts` collects lockouts, unlocks and the failed sign-ins around them. `evx query` then also lists each locked account with the computers that the wrong passwords came from.
-- **Breaking:** `FailureReason` in `ADUserLogonFailed` now matches the reasons that Windows records. Before, only "account locked out" was right: an expired password was reported as a logon type that is not granted, and a wrong password as the number 2313. `AccountRestrictions` is gone because Windows has no such reason.
+- **Breaking:** `FailureReason` in `ADUserLogonFailed` now matches the reasons that Windows records. Before, only "account locked out" was right: an expired password was reported as a logon type that is not granted, and a wrong password as the number 2313. `AccountRestrictions` is gone because Windows has no such reason. Stored events with it can be read and show `AccountExpired`.
 - `ADUserLockouts` now has the computer that caused the lockout in `CallerComputerName`, and `UserAffected` has the domain of the account. Before, the computer was missing and its name appeared as the domain. The account lockout report also counts these computers now.
-- **Breaking:** `ADUserUnlocked` no longer has `ComputerLockoutOn`. It contained the domain of the account.
+- `ComputerLockoutOn` of `ADUserUnlocked` is obsolete and always empty. It contained the domain of the account.
 - `evx detect` says in a terminal what it could not read when the result is incomplete and the exit code is 2.
 - `Write-EVXEvent` stores the values that cmdlets return. Before, a date from `Get-Date` in `-Data` was stored off by the time zone offset and without fractions of a second, and results of commands such as `Test-Path` or `Get-Random` failed. Switches and arrays of bytes work too. Events already written with such a date keep the wrong time.
 - Provider packages now contain the names of standard levels, opcodes and keywords, the right channel for every event, and value maps that Windows can find. Before, trace tools could not read a provider built with `New-EVXProviderPackage`. Installed packages keep working and can be removed as before. To correct one, raise its version, then build and install it again.
@@ -87,13 +87,85 @@
 - `evx --help` is a short list of commands with examples and exit codes. `evx COMMAND --help`, `-h` and `evx help COMMAND` explain every option of a command.
 - **Breaking:** `evx` refuses mistakes instead of guessing, and suggests the closest command, option or value. Before, `--html` without a file wrote `true.html`, and `--json System` ignored the word `System`. An empty value such as `--title ""` is an error too.
 - **Breaking:** switches of `evx` accept `true` and `false`. Before, `--oldest false` turned it on, and `--apply false` applied the change.
-- **Breaking:** `24:00:00` means one day in `evx`; before, it meant 24 days. Times can also be written as `30m`, `24h` or `7d`. `--start` and `--since` together are refused.
+- **Breaking:** `24:00:00` means one day in `evx`; before, it meant 24 days. Times can also be written as `30m`, `24h` or `7d`. `--start` and `--since` together are refused. A number without a unit is refused; before, `--timeout 30` meant 30 days. `Watch-EVXEvent -TimeOut` and `Start-EVXWatcher -TimeOut` read `30s` and `15m` too, and refuse `30`, which was 3 microseconds.
 - `evx query`, `report`, `measure` and `detect` read several logs (`--log System,Application`) and accept `*` and `?` in `--log`. `--path` accepts patterns and folders, also in `evx forward`. When one of several logs can't be read, the others still are, and standard error names the missing one.
 - `evx query`, `report` and `measure` filter logs and saved files with `--provider` and `--level`. `evx forward` also has `--level`.
 - `evx watch` takes `--log` with `--event-id`, `--provider` and `--level`, or a `--preset`. Its JSON has the same fields as `evx query`; `Values` and `NormalizedValues` are still there.
 - `evx` accepts the parameter names of the module, such as `--max-events`, `--log-name` and `--start-time`.
 - `evx detect` shows its progress in a terminal during a long scan, and checks `--report-kind` before it reads events. `evx measure` warns when no event has a `--group-by` field.
 - `evx query --event-id` and `evx report --event-id` accept more than 22 event IDs.
+- `Show-EVXEvent` reads every file that is piped to it, also with `-Type` and `-Definition`. Before, it read only the last one, or the logs of this computer. `Get-EVXEvent` takes piped files with `-Type`, `-Preset` and `-Definition`, and patterns in `-Path` with them.
+- `Show-EVXEvent -LogName` accepts several logs and wildcards.
+- One damaged file no longer keeps the others from being read by `evx query`, `report`, `measure` and `forward`, `Show-EVXEvent` and `Get-EVXEvent`. It is named, and `--require-complete` returns 2. Errors about a log or file say which one it is.
+- The same file given twice to `evx`, once with its full path, is read once.
+- `Get-EVXEvent -FilterHashtable` works for `ForwardedEvents` together with `ProviderName`, `SuppressHashFilter` or a second log. Provider names need no wildcards there.
+- `Get-EVXEvent` with several computers returns the events of the others when one can't be read, and reports an error for that one.
+- `Measure-EVXEvent` reads the unit of a rate as `evx measure` does: `24:00:00` is one day and not 24 days, `1h` and `1d` work, and a rate without a unit is per hour.
+- `Invoke-EVXDetection` has the default limits of `evx detect`: 25,000 observations, 250,000 events read and 256 MB.
+- `New-EVXCollectorSubscription -OutputPath` and `Invoke-EVXInvestigation -HtmlPath` support `-WhatIf`. `Send-EVXEvent -SyslogServer` accepts `HOST:PORT`.
+- In Windows PowerShell 5.1, the module no longer hands its own assemblies to other modules that look for another version.
+- **Breaking:** exports of `ForwardedEvents` for one original log to XML, JSON Lines and CSV keep the filter, the time range and the scan limit. Before, they contained all events of that log. An EVTX export refuses a filter that Windows can't apply there.
+- `EventLogChannelQuery.ForCollector` reads the events of one original log again. It accepts only `*` as XPath.
+- Watches refuse an end time or a limit that they can't keep, instead of ignoring it.
+- The portable reader returns the events of a full, wrapped log in the order in which they were written. Before, the newest events could come first in the file and were taken for the oldest. An invalid user SID no longer ends the read, and records for which `evtx_dump` writes no event are counted as lost.
+- Results of several logs and files are ordered by UTC time, also in the hour that repeats when daylight saving time ends and when saved and live events are combined.
+- Periods such as Yesterday, `PastHour` and `PastMonth` no longer include the first moment of the next period. "Last 24 hours", `--since` and similar periods count elapsed hours when the clocks change.
+- Two filters that differ only in the case of a value are no longer combined into one. Values that contain "and" or "or" stay intact.
+- Several filters in one query each return what they select. Before, an exclusion in one could remove events that another one selects, and a filter that only checks whether a field exists could miss events beside others.
+- Filters on `ForwardedEvents` and of the portable reader ignore the case of the letters A to Z, as Windows does. Before, the same filter could return fewer events there.
+- Saved files whose names differ only in case are read separately in case-sensitive folders.
+- An unreachable port of a computer no longer blocks its other ports, and failed remote queries are reported even when the result limit is reached.
+- Checkpoint keys that differ only in spaces are one key. Files that hold both spellings keep working.
+- A wrong query option is an error, also with `-ContinueOnError`.
+- Built-in rules for SID history and for user, account and computer changes match again. Records have the name of their event type: `ADUserCreateChange`, `ADUserStatus`, `ADComputerCreateChange` and `HyperVCheckpointCreated`.
+- Changes of privileged groups are found by the SID of the group, so they are found in every language. Account, Server, Print and Backup Operators, Key Admins and Enterprise Key Admins count too.
+- Lockouts of one account by several computers count together, and one change of Group Policy links gives one finding instead of two.
+- Built-in detection rules give the same findings for stored events as for live ones, such as password spraying by workstation, repeated Kerberos failures and lockouts.
+- Failed sign-ins and lockouts without an account name no longer count as one account.
+- Privileged groups are found by name when an event has no SID of the group.
+- Sigma rules read `User`, `SourceIp`, `ProcessId` and `Type` from the event itself. `1 of them` leaves out selections that start with `_`, and `*` can stand anywhere in a pattern.
+- Sigma keywords support wildcards, escapes and `'|all'`, and also search the event data. The category `pipe_created` covers connections to pipes too (Sysmon event 18).
+- Address filters match IPv4 addresses that Windows wrote as `::ffff:10.0.0.5`.
+- A user or computer of a domain that can't be reached, for example because a trust no longer works, gives an error that says so. Before, the name was called invalid. A SID always works.
+- Tables shorten a long SID in the middle, so the members of a group can be told apart.
+- The time of an unexpected shutdown is right on computers that write the day before the month.
+- **Breaking:** `VirtualAccount` said Yes when Windows recorded No. Wrong names of Kerberos and sign-in status codes are corrected, and names that stood for another code are obsolete. Compile programs again that use these values. In events stored before 5.1.0, `VirtualAccount`, `FailureReason` and the corrected status names can be wrong.
+- Event 4798 has the user in `UserAffected`, 4769 no longer repeats the domain of the account, and common ticket options are no longer called unusual.
+- `ADGroupMembershipChange` and `ADGroupEnumeration` have `GroupSid`, and `ADGroupPolicyLinks` has `OpCorrelationID`, which is the same for all events of one change. `ScheduledTaskCreated` has `Who`.
+- Moved Group Policy objects show their old and new location, and links written with `CN=` keep the GUID of the policy.
+- Logon types 0, 12 and 13 and Kerberos pre-authentication type 16 have names, and the vendor of SCSI disks is recognized.
+- A status code without a name is shown as `0x…` in reports, stores and detections. Filters accept the hexadecimal or decimal number.
+- A filter no longer uses another field when the requested field exists without a value.
+- `ObjectDeletion` has `HandleId` and `ProcessName`, because Windows writes no path in event 4660.
+- Detection over long periods is much faster: 40,000 events over several minutes took 0.25 seconds instead of 6.9. Reading typed events needs about 40 percent less memory allocation.
+- Reports with thousands of directory changes on one object are created much faster.
+- Syslog forwarding over TLS reconnects when the server has closed the connection. Before, the next batch could be lost.
+- `evx forward` keeps a separate position for each `--level` selection, so a second forwarder with another level no longer skips events.
+- `evx forward` finds its position however the name of the log is typed. Before, `system` instead of `System` started a new one, which could skip events. Positions of 5.0.0 are used.
+- `evx watch --mail-dry-run` only says what it would send. It leaves the outbox and the saved position alone.
+- When the outbox for mail is full, the oldest delivered mails make room. Pending and failed ones stay.
+- A delivered batch that was removed to make room is not sent again, and batches are removed only when that makes enough room.
+- A program that reads the state of a batch no longer keeps a delivery from being recorded. Names that the outbox could never send, such as `dead-letter`, are refused.
+- Counting stored events no longer blocks programs that write to the store, and is faster in large stores: 300,000 events counted by a custom field took 7 to 12 seconds instead of 23 to 32 on a busy computer.
+- Counting by a field of an event type uses that field, also when the store has a column with the same name.
+- Stores find record numbers and old findings with an index. The first write after the update adds it, which takes a moment and a little space.
+- Stores written by 5.0.0 stay readable and writable when an event type has gained or lost columns. 5.0.0 can't read these types after a newer version has written to the store, so make a backup before you update.
+- Reading a store no longer waits for another program that writes to it. Reading a few events or many event types, and storing events, needs less memory.
+- `Test-EVXStore` and `evx store integrity` name stored definitions that can't be read.
+- `evx measure` names the logs that it could not read and accepts `--require-complete`. `evx detect --path` goes on after a damaged file and returns 2.
+- `evx store checkpoints` lists the saved positions, and `evx store reset-checkpoint` accepts the name of a log. It returns 1 when nothing matched.
+- Ctrl+C stops the long `evx` commands with exit code 130. `evx watch` and `evx forward --follow` end normally that way and return 0. `evx forward` returns 2 when events were missing or rejected.
+- **Breaking:** `evx watch` and `evx forward` refuse options that have no effect without another option, such as `--interval` without mail.
+- `Clear-EVXLog` no longer gives up on a large remote log after the connection timeout, while Windows is still clearing it.
+- The directory of installed provider packages belongs to Administrators. An existing one that belongs to another account, or lies behind a link, is refused.
+- Provider packages are not installed below a folder that belongs to another user. The administrator groups of another domain count as another user.
+- Two programs can install or remove different provider packages at the same time. Before, one of them could fail.
+- Removing a computer from a collector subscription removes all of its entries.
+- A failed save, or a failed replacement of a store, keeps the old file.
+- A restore that fails no longer deletes files that another program created at the target.
+- A CSV export and its metadata file are replaced together or not at all, and large exports hold less memory.
+- `Remove-EVXSource -LogName` refuses a source that other logs have too. Before, it could remove the source of another log.
+- Members of the libraries that only repeat others are marked obsolete, with the name of the one to use. They keep working until the next major version.
 
 ## 5.0.0
 

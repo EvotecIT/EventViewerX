@@ -21,7 +21,7 @@ namespace PSEventViewer;
 ///   <code>New-EVXCollectorSubscription -Name SystemErrors -SourceComputer SRV01 -LogName System -Level Error -Enabled $false -OutputPath .\SystemErrors.xml</code>
 ///   <para>Writes inbox-compatible XML without changing the collector.</para>
 /// </example>
-[Cmdlet(VerbsCommon.New, "EVXCollectorSubscription", DefaultParameterSetName = "Filter")]
+[Cmdlet(VerbsCommon.New, "EVXCollectorSubscription", DefaultParameterSetName = "Filter", SupportsShouldProcess = true)]
 [OutputType(typeof(CollectorSubscriptionDefinition), typeof(FileInfo))]
 public sealed class CmdletNewEVXCollectorSubscription : PSCmdlet {
     /// <summary>Unique WEC subscription name.</summary>
@@ -264,11 +264,10 @@ public sealed class CmdletNewEVXCollectorSubscription : PSCmdlet {
             WriteObject(definition);
             return;
         }
-        FileInfo file = CollectorSubscriptionManager.WriteCollectorSubscriptionDefinition(
-            definition,
-            FileSystemPathAttribute.Resolve(SessionState, OutputPath!),
-            Force.IsPresent);
-        WriteObject(file);
+        string destination = FileSystemPathAttribute.Resolve(SessionState, OutputPath!);
+        if (ShouldProcess(destination, "Write the subscription")) {
+            WriteObject(CollectorSubscriptionManager.WriteCollectorSubscriptionDefinition(definition, destination, Force.IsPresent));
+        }
         if (PassThru.IsPresent) {
             WriteObject(definition);
         }

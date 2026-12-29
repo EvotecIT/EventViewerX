@@ -1,8 +1,11 @@
 using EventViewerX.Providers;
+using System.Diagnostics;
 using System.Diagnostics.Eventing.Reader;
 using System.IO.Compression;
+using System.Security.AccessControl;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
+using System.Security.Principal;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -1230,6 +1233,94 @@ public sealed class TestEventProviderPackages {
         } finally {
             Directory.Delete(root, recursive: true);
         }
+    }
+
+    [Fact]
+    public void RefusesAProviderRootOfAnotherOwnerOrBehindALink() {
+        string folder = Directory.CreateTempSubdirectory("evx-provider-root-").FullName;
+        string link = Path.Combine(folder, "link");
+        try {
+            var prepared = new DirectoryInfo(Path.Combine(folder, "prepared"));
+            prepared.Create();
+            DirectorySecurity security = prepared.GetAccessControl(AccessControlSections.Owner);
+            SecurityIdentifier user = WindowsIdentity.GetCurrent().User!;
+            if (!user.Equals(security.GetOwner(typeof(SecurityIdentifier)))) {
+                // An elevated process creates directories for the Administrators group.
+                security.SetOwner(user);
+                prepared.SetAccessControl(security);
+            }
+
+            var owned = Assert.Throws<UnauthorizedAccessException>(() =>
+                EventProviderManagedDirectorySecurity.EnsureManagedRoot(prepared.FullName, TimeSpan.FromSeconds(10)));
+
+            Assert.Contains("belongs to", owned.Message);
+            Assert.Empty(prepared.EnumerateFileSystemInfos());
+
+            using (Process command = Process.Start(new ProcessStartInfo("cmd.exe", $"/d /c mklink /J \"{link}\" \"{prepared.FullName}\"") {
+                CreateNoWindow = true
+            })!) {
+                command.WaitForExit();
+                Assert.Equal(0, command.ExitCode);
+            }
+            var linked = Assert.Throws<InvalidDataException>(() =>
+                EventProviderManagedDirectorySecurity.EnsureManagedRoot(Path.Combine(link, "Providers"), TimeSpan.FromSeconds(10)));
+
+            Assert.Contains("link to another directory", linked.Message);
+            Assert.Empty(prepared.EnumerateFileSystemInfos());
+        } finally {
+            if (Directory.Exists(link)) {
+                Directory.Delete(link);
+            }
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [Theory]
+    [InlineData("S-1-5-21-1111111111-2222222222-3333333333-1105", false)]
+    [InlineData("S-1-5-32-545", false)]
+    [InlineData("S-1-5-32-544", true)]
+    [InlineData("S-1-5-18", true)]
+    // The domain administrators of some other domain, and its built-in administrator.
+    [InlineData("S-1-5-21-1111111111-2222222222-3333333333-512", false)]
+    [InlineData("S-1-5-21-1111111111-2222222222-3333333333-500", false)]
+    public void RefusesAProviderRootBelowTheDirectoryOfAnotherUser(string owner, bool accepted) {
+        string folder = Directory.CreateTempSubdirectory("evx-provider-parent-").FullName;
+        try {
+            // "Providers" does not exist yet, so only the directories above it are asked for their owner.
+            string root = Path.Combine(folder, "Providers");
+            void Check() => EventProviderManagedDirectorySecurity.RejectUnsafeParents(
+                root, path => path == folder ? owner : "S-1-5-18");
+
+            if (accepted) {
+                Check();
+                return;
+            }
+            Assert.Contains($"'{folder}' belongs to '{owner}'", Assert.Throws<UnauthorizedAccessException>(Check).Message);
+        } finally {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [WindowsAdministratorTheory]
+    [InlineData(4)]
+    public async Task ProvidersCanBeInstalledAndRemovedAtTheSameTime(int count) {
+        await Task.WhenAll(Enumerable.Range(0, count).Select(_ => Task.Run(() => {
+            string name = "EVX" + Guid.NewGuid().ToString("N");
+            string package = Path.Combine(Path.GetTempPath(), name + ".evxprovider");
+            var recorded = new EventProviderEventDefinition { Name = "Recorded", Id = 1, Channel = "Operational" };
+            recorded.Messages["en-US"] = "Recorded";
+            try {
+                EventProviderPackageBuilder.Build(EventProviderDefinition.Create(name, Guid.NewGuid(), "1.0.0")
+                    .AddChannel(EventProviderChannelDefinition.Operational("Operational", name + "/Operational"))
+                    .AddEvent(recorded), package);
+                Assert.Equal(EventProviderPackageInstallStatus.Installed, EventProviderPackageManager.Install(package).Status);
+            } finally {
+                if (EventProviderPackageManager.GetInstalled().Any(item => item.ProviderName == name)) {
+                    EventProviderPackageManager.Uninstall(name, removeFiles: true);
+                }
+                File.Delete(package);
+            }
+        })));
     }
 
     [Fact]

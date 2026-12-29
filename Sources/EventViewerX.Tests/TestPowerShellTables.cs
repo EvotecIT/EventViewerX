@@ -21,6 +21,16 @@ public class TestPowerShellTables {
         Assert.Equal(Lines(expected), Lines(File.ReadAllText(path)));
     }
 
+    [Theory]
+    [InlineData("S-1-5-21-1111111111-2222222222-3333333333-512", "S-1-5-21-…3333-512")]
+    [InlineData("S-1-5-21-1111111111-2222222222-3333334444-512", "S-1-5-21-…4444-512")]
+    [InlineData("S-1-5-32-544", "S-1-5-32-544")]
+    [InlineData(@"CONTOSO\alice", @"CONTOSO\alice")]
+    [InlineData("S-1-5-21-", "S-1-5-21-")]
+    [InlineData(null, null)]
+    public void ADomainSidKeepsThePartThatTellsAccountsApart(string? account, string? expected) =>
+        Assert.Equal(expected, EventResultText.Account(account));
+
     private static string Generate(string name) {
         var records = EventTypeCatalog.GetDefinitions()
             .Where(static definition => !definition.IsComposite && definition.RecordType != null)
@@ -81,7 +91,10 @@ public class TestPowerShellTables {
                 new XElement("TableRowEntries", new XElement("TableRowEntry",
                     new XElement("TableColumnItems", names.Select(static (name, index) => new XElement("TableColumnItem",
                         // The same time for every culture: some are longer than the column, and would lose AM or PM.
-                        index == 0 ? new XElement("ScriptBlock", $"[PSEventViewer.ResultText]::Time($_.{name})") : new XElement("PropertyName", name))))))));
+                        index == 0 ? new XElement("ScriptBlock", $"[PSEventViewer.ResultText]::Time($_.{name})")
+                            // Windows records only the SID of some accounts.
+                            : name is "MemberName" or "UserAffected" or "AccountName" ? new XElement("ScriptBlock", $"[PSEventViewer.ResultText]::Account($_.{name})")
+                            : new XElement("PropertyName", name))))))));
     }
 
     /// <summary>

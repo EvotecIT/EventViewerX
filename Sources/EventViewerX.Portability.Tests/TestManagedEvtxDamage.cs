@@ -242,6 +242,62 @@ public sealed class TestManagedEvtxDamage {
         Assert.Contains("first record number 2:", Assert.Single(diagnostics, static item => item.Code == "EVXEVTX202").Message, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData(EventReadMode.Metadata)]
+    [InlineData(EventReadMode.StructuredData)]
+    public void AnImpossibleSidDoesNotEndTheRead(EventReadMode readMode) {
+        var file = new SyntheticEvtx();
+        AddPlainEvent(file);
+        // Revision 9 does not exist.
+        byte[] sid = [9, 1, 0, 0, 0, 0, 0, 5, 18, 0, 0, 0];
+        file.AddRecord(record => record.Fragment().TemplateInstance(definition => definition.Element("Event", root => root
+            .Element("System", system => system
+                .Element("Provider", null, [("Name", name => name.Text("Synthetic"))])
+                .Element("EventID", id => id.Text("7"))
+                .Element("TimeCreated", null, [("SystemTime", time => time.Text("2026-01-02T03:04:05Z"))])
+                .Element("Security", null, [("UserID", user => user.Substitution(0, 0x13))]))), (0x13, sid)));
+        AddPlainEvent(file);
+        string path = Path.Combine(Path.GetTempPath(), $"eventviewerx-{Guid.NewGuid():N}.evtx");
+        File.WriteAllBytes(path, file.ToArray());
+        try {
+            EventObject[] events = EventLogEngine.ReadFile(new EventLogFileQuery(path) {
+                Oldest = true, ReadMode = readMode, SavedEventReader = new EvtxSavedEventReader()
+            }).ToArray();
+
+            Assert.Equal(3, events.Length);
+            Assert.Null(events[1].UserId);
+        } finally {
+            File.Delete(path);
+        }
+    }
+
+    [Theory]
+    [InlineData("Ignored", 1)]
+    [InlineData("Other", 2)]
+    public void WindowsAndTheManagedFilterExcludeARepeatedField(string excluded, int expected) {
+        if (!OperatingSystem.IsWindows()) return;
+        var file = new SyntheticEvtx();
+        foreach (string second in new[] { "Ready", "Ignored" }) {
+            file.AddTemplateEvent(data => data
+                .Element("Data", text => text.Text("Ready"), [("Name", name => name.Text("State"))])
+                .Element("Data", text => text.Text(second), [("Name", name => name.Text("State"))]));
+        }
+        var filter = new EventFilter {
+            NamedData = new Dictionary<string, IReadOnlyList<string>> { ["State"] = ["Ready"] },
+            ExcludedNamedData = new Dictionary<string, IReadOnlyList<string>> { ["State"] = [excluded] }
+        };
+        Func<EventObject, bool> matches = ManagedEventFilter.CreatePredicate(filter)!;
+        string path = Path.Combine(Path.GetTempPath(), $"eventviewerx-{Guid.NewGuid():N}.evtx");
+        File.WriteAllBytes(path, file.ToArray());
+        try {
+            Assert.Equal(expected, EventLogEngine.ReadFile(new EventLogFileQuery(path) { ReadMode = EventReadMode.StructuredData }).Count(matches));
+            Assert.Equal(expected, EventLogEngine.ReadStructured(
+                new EventLogStructuredQuery(EventFilterCompiler.BuildFileUnionQueryXml([path], [filter])) { ReadMode = EventReadMode.Metadata }).Count());
+        } finally {
+            File.Delete(path);
+        }
+    }
+
     [Fact]
     public void FiltersAcceptRepeatedNamesInUnusualRecords() {
         var file = new SyntheticEvtx();

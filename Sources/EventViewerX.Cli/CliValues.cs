@@ -1,11 +1,10 @@
 using System.Globalization;
-using System.Text.RegularExpressions;
 
 namespace EventViewerX.Cli;
 
 /// <summary>Reads option values and says what is accepted when one is wrong.</summary>
-internal static partial class CliValues {
-    private const string DurationForms = "a time such as 30m, 24h, 7d, 1.12:00:00 (days.hours:minutes:seconds) or 01:30:00";
+internal static class CliValues {
+    private const string DurationForms = DurationText.Forms;
 
     /// <summary>Returns the value in its documented spelling, or throws an exception that says what is accepted.</summary>
     internal static string Check(CliOption option, string value, string command) {
@@ -44,31 +43,7 @@ internal static partial class CliValues {
         ? duration
         : throw new CliUsageException($"{description} accepts {DurationForms}, not '{value}'.");
 
-    /// <summary>
-    /// Reads 30m, 1d12h, 01:30:00 and 1.12:00:00. The .NET parser reads 24:00:00 as 24 days, so hours above 23 are read here.
-    /// </summary>
-    internal static bool TryParseDuration(string value, out TimeSpan duration) {
-        duration = default;
-        string text = value.Trim();
-        try {
-            if (UnitDuration().Match(text) is { Success: true } units) {
-                double seconds = 0;
-                foreach ((string unit, int length) in new[] { ("w", 604800), ("d", 86400), ("h", 3600), ("m", 60), ("s", 1) }) {
-                    if (units.Groups[unit] is { Success: true } part) { seconds += double.Parse(part.Value, CultureInfo.InvariantCulture) * length; }
-                }
-                duration = TimeSpan.FromSeconds(seconds);
-                return true;
-            }
-            if (HourDuration().Match(text) is { Success: true } clock) {
-                duration = TimeSpan.FromHours(int.Parse(clock.Groups["h"].Value, CultureInfo.InvariantCulture)) +
-                    TimeSpan.Parse("00:" + clock.Groups["rest"].Value + (clock.Groups["seconds"].Success ? string.Empty : ":00"), CultureInfo.InvariantCulture);
-                return true;
-            }
-            return TimeSpan.TryParse(text, CultureInfo.InvariantCulture, out duration) && duration >= TimeSpan.Zero;
-        } catch (OverflowException) {
-            return false;
-        }
-    }
+    internal static bool TryParseDuration(string value, out TimeSpan duration) => DurationText.TryParse(value, out duration);
 
     internal static bool TryParseTime(string value, out DateTime time) =>
         DateTime.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out time);
@@ -112,10 +87,4 @@ internal static partial class CliValues {
     internal static string Join(IReadOnlyList<string> names) => names.Count < 2
         ? string.Concat(names)
         : string.Join(", ", names.Take(names.Count - 1)) + " or " + names[^1];
-
-    [GeneratedRegex(@"^(?=\d)((?<w>\d+(\.\d+)?)w)?((?<d>\d+(\.\d+)?)d)?((?<h>\d+(\.\d+)?)h)?((?<m>\d+(\.\d+)?)m)?((?<s>\d+(\.\d+)?)s)?$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
-    private static partial Regex UnitDuration();
-
-    [GeneratedRegex(@"^(?<h>\d{1,6}):(?<rest>[0-5]?\d(?<seconds>:[0-5]?\d(\.\d{1,7})?)?)$", RegexOptions.CultureInvariant)]
-    private static partial Regex HourDuration();
 }

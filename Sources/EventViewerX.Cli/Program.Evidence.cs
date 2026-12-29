@@ -83,10 +83,9 @@ internal static partial class Program {
         }
     }
 
-    private static int VerifyEvidenceBundle(CliArguments options) {
+    private static int VerifyEvidenceBundle(CliArguments options, CancellationToken token) {
         if (options.Subcommand != "verify") { throw new ArgumentException("Use bundle verify --path FILE.zip."); }
-        using var cancellation = new ConsoleQueryCancellation();
         using FileStream source = File.OpenRead(options.Require("path"));
-        return WriteJson(EventEvidenceBundle.Verify(source, options.GetLong("max-bytes", 256L * 1024 * 1024), cancellation.Token));
+        return WriteJson(EventEvidenceBundle.Verify(source, options.GetLong("max-bytes", 256L * 1024 * 1024), token));
     }
 }

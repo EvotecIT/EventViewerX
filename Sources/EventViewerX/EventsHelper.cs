@@ -95,15 +95,56 @@ internal static class EventsHelper {
         }
 
         if (uint.TryParse(trimmed, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var code)) {
-            return Enum.IsDefined(typeof(StatusCode), code) ? (StatusCode)code : null;
+            return Enum.IsDefined(typeof(StatusCode), code) && !IsObsoleteStatus(code) ? (StatusCode)code : null;
         }
 
         // Fall back to name-based parsing (rare)
-        if (Enum.TryParse(trimmed, ignoreCase: true, out StatusCode parsed)) {
-            return parsed;
+        if (TryReadObsoleteStatus(trimmed, ignoreCase: true, out StatusCode obsolete)) {
+            return obsolete;
         }
+        return Enum.TryParse(trimmed, ignoreCase: true, out StatusCode parsed) ? parsed : null;
+    }
 
-        return null;
+    // The obsolete names have the code that version 5.0.0 gave them in the last byte.
+    private static bool IsObsoleteStatus(uint code) => code >= 0xFFFFFF00;
+
+    // A number is a code and never a name, whatever its value is.
+    private static bool TryReadObsoleteStatus(string text, bool ignoreCase, out StatusCode status) {
+        status = default;
+        if (text.Length == 0 || !char.IsLetter(text[0]) || !Enum.TryParse(text, ignoreCase, out StatusCode named) || !IsObsoleteStatus((uint)named)) {
+            return false;
+        }
+        uint code = (uint)named & 0xFF;
+        // The only one of these names that is not a Kerberos status.
+        status = code == ((uint)StatusCode.StatusNoLogonServers & 0xFF) ? StatusCode.StatusNoLogonServers : (StatusCode)code;
+        return true;
+    }
+
+    /// <summary>
+    /// Reads a code that the enumeration alone can't: a status written as 0x..., or a name that version 5.0.0 used.
+    /// Returns false for everything else.
+    /// </summary>
+    internal static bool TryReadCode(Type type, string? text, bool ignoreCase, out object? value) {
+        value = null;
+        string trimmed = text?.Trim() ?? string.Empty;
+        if (type == typeof(FailureReason)) {
+            if (trimmed.Equals("AccountRestrictions", ignoreCase ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal)) {
+                // The name for %%2305, which means that the account has expired.
+                value = FailureReason.AccountExpired;
+            }
+            return value != null;
+        }
+        if (type != typeof(StatusCode) && type != typeof(SubStatusCode)) {
+            return false;
+        }
+        if (trimmed.StartsWith("0x", StringComparison.OrdinalIgnoreCase)) {
+            if (uint.TryParse(trimmed.Substring(2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out uint code)) {
+                value = Enum.ToObject(type, code);
+            }
+        } else if (type == typeof(StatusCode) && TryReadObsoleteStatus(trimmed, ignoreCase, out StatusCode status)) {
+            value = status;
+        }
+        return value != null;
     }
 
     /// <summary>
@@ -180,10 +221,10 @@ internal static class EventsHelper {
             return null;
         }
 
+        // The session-key flag is not listed: with it alone, the ticket itself still uses an older cipher.
         const KerberosSupportedEncryptionTypes aes =
             KerberosSupportedEncryptionTypes.Aes128CtsHmacSha1 |
             KerberosSupportedEncryptionTypes.Aes256CtsHmacSha1 |
-            KerberosSupportedEncryptionTypes.Aes256CtsHmacSha1SessionKey |
             KerberosSupportedEncryptionTypes.Aes128CtsHmacSha256 |
             KerberosSupportedEncryptionTypes.Aes256CtsHmacSha384;
         return (value.Value & aes) != 0;
@@ -245,6 +286,13 @@ internal static class EventsHelper {
         return rawValue ?? string.Empty;
     }
 
+    /// <summary>Returns a status without a valid name the way Windows writes it, instead of as a decimal number.</summary>
+    internal static object? NameOrCode(object? value) => value switch {
+        StatusCode status when !Enum.IsDefined(typeof(StatusCode), status) || IsObsoleteStatus((uint)status) => $"0x{(uint)status:X8}",
+        SubStatusCode status when !Enum.IsDefined(typeof(SubStatusCode), status) => $"0x{(uint)status:X8}",
+        _ => value
+    };
+
     public static string DescribeStatus(StatusCode? status, string rawValue)
     {
         if (status.HasValue) {
@@ -261,7 +309,7 @@ internal static class EventsHelper {
             {
                 PreAuthType.None => "None",
                 PreAuthType.EncTimestamp => "Password / ENC-TIMESTAMP",
-                PreAuthType.PublicKeyInitial => "Smartcard / PKINIT",
+                PreAuthType.PublicKeyInitial or PreAuthType.PublicKeyRequest => "Smartcard / PKINIT",
                 PreAuthType.PublicKeyResponse => "PKINIT Response",
                 PreAuthType.Fast => "FAST / Armoring",
                 PreAuthType.EncryptedChallenge => "Encrypted Challenge",
@@ -472,7 +520,7 @@ internal static class EventsHelper {
 
         var scsiMatch = System.Text.RegularExpressions.Regex.Match(
             vendorIds,
-            @"SCSI\\\\Disk(?<vendor>[^\\_]+)",
+            @"SCSI\\Disk(?:&Ven_)?(?<vendor>[^\\_&]+)",
             System.Text.RegularExpressions.RegexOptions.IgnoreCase);
         if (scsiMatch.Success) {
             return scsiMatch.Groups["vendor"].Value;

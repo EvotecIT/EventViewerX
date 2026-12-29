@@ -121,7 +121,7 @@ public sealed partial class EventStore {
         return new EventStoreQueryPlanStep(
             step.Expression,
             EventStoreQueryPlanStage.Sql,
-            "The selected stored schemas preserve this common field, so the predicate uses indexed SQLite pushdown before exact verification.");
+            "The selected stored schemas preserve this common field, so SQLite selects on the stored column before exact verification.");
     }
 
     private static bool TryResolveNativeAliases(
@@ -167,11 +167,16 @@ public sealed partial class EventStore {
 
         var rows = new List<EventReportRow>();
         IReadOnlyList<EventReportSectionSchema> selectedSchemas = Array.Empty<EventReportSectionSchema>();
+        if (query == null) {
+            throw new ArgumentNullException(nameof(query));
+        }
         EventStoreRowReadResult result = await StreamRowsCoreAsync(
-            query,
-            (row, _) => {
+            query.Snapshot(),
+            (row, context) => {
+                // The report below normalizes the values.
+                _ = GetSchema(row, context);
                 rows.Add(row);
-                return Task.CompletedTask;
+                return ContinueReading;
             },
             schemas => selectedSchemas = schemas,
             cancellationToken).ConfigureAwait(false);
@@ -213,11 +218,6 @@ public sealed partial class EventStore {
         return reasons.Count == 0 ? null : string.Join(". ", reasons) + ".";
     }
 
-    private static long GetResultProbeLimit(long maximum, long selectedCount) {
-        long remaining = maximum - selectedCount;
-        return remaining == long.MaxValue ? long.MaxValue : remaining + 1L;
-    }
-
     private QueryCommand BuildReadCommand(
         EventStoreQuery query,
         PredicatePushdownPolicy pushdown,
@@ -228,8 +228,9 @@ public sealed partial class EventStore {
         WhereCommand filter = BuildWhere(query, includePredicateNative: true, pushdown: pushdown);
         if (cursorTime != null && cursorRowId.HasValue) {
             string direction = query.Oldest ? ">" : "<";
-            filter.Clauses.Add($"(event_time_utc {direction} $streamCursorTime OR " +
-                $"(event_time_utc = $streamCursorTime AND rowid {direction} $streamCursorRowId))");
+            // The first condition lets SQLite find the page in the time index instead of passing over all earlier ones.
+            filter.Clauses.Add($"event_time_utc {direction}= $streamCursorTime AND " +
+                $"(event_time_utc {direction} $streamCursorTime OR rowid {direction} $streamCursorRowId)");
             filter.Parameters["$streamCursorTime"] = cursorTime;
             filter.Parameters["$streamCursorRowId"] = cursorRowId.Value;
         }
@@ -328,6 +329,10 @@ observation_identity, received_time_utc, processed_time_utc, inserted_utc, audit
                 StringComparison.OrdinalIgnoreCase));
             if (stored == null) {
                 schemas.Add(supplied);
+                continue;
+            }
+            if (stored.Kind == supplied.Kind && ExtendsStoredSchema(supplied, stored)) {
+                schemas[schemas.IndexOf(stored)] = MergeBuiltInSchemas(supplied, stored);
                 continue;
             }
             if (stored.Kind != supplied.Kind ||
@@ -498,7 +503,12 @@ observation_identity, received_time_utc, processed_time_utc, inserted_utc, audit
             return null;
         }
         try {
-            return _serialization.DeserializeValue(value.GetRawText(), declaredType);
+            if (value.ValueKind == JsonValueKind.String && EventsHelper.TryReadCode(
+                    Nullable.GetUnderlyingType(declaredType) ?? declaredType, value.GetString(), ignoreCase: false, out object? code)) {
+                return EventsHelper.NameOrCode(code);
+            }
+            // Version 5.0.0 stored a status without a name as a decimal number.
+            return EventsHelper.NameOrCode(_serialization.DeserializeValue(value.GetRawText(), declaredType));
         } catch (JsonException exception) {
             throw new InvalidDataException(
                 $"Stored field '{definitionName}.{fieldName}' cannot be restored as '{declaredType.FullName}'.",
@@ -606,8 +616,11 @@ observation_identity, received_time_utc, processed_time_utc, inserted_utc, audit
         !CanUseSqliteNoCase(query.SourceLogs) ||
         !CanUseSqliteNoCase(query.Providers);
 
-    private static bool MatchesDirectTextSelection(EventStoreQuery query, EventReportRow row) =>
-        MatchesText(query.ResolveDefinitionNames(), row.Type) &&
+    private static bool MatchesDirectTextSelection(
+        EventStoreQuery query,
+        IReadOnlyList<string> definitionNames,
+        EventReportRow row) =>
+        MatchesText(definitionNames, row.Type) &&
         MatchesText(query.SourceComputers, row.SourceComputer) &&
         MatchesText(query.SourceLogs, row.SourceLog) &&
         MatchesText(query.Providers, row.Provider);
@@ -630,7 +643,7 @@ observation_identity, received_time_utc, processed_time_utc, inserted_utc, audit
             $"{name} ({values.Count})",
             sql ? EventStoreQueryPlanStage.Sql : EventStoreQueryPlanStage.Managed,
             sql
-                ? $"{name} selection uses an indexed normalized SQLite column."
+                ? $"{name} selection runs in SQLite on a stored column."
                 : $"{name} uses managed ordinal-ignore-case verification because SQLite NOCASE folds ASCII only."));
     }
 

@@ -199,6 +199,21 @@ public static class EventPredicateEvaluator {
         }
     }
 
+    private static bool TryFindField(IReadOnlyDictionary<string, object?> fields, string name, out object? value) {
+        if (fields.TryGetValue(name, out value)) {
+            return true;
+        }
+        // The dictionary of a caller can be case-sensitive.
+        foreach (KeyValuePair<string, object?> item in fields) {
+            if (string.Equals(item.Key, name, StringComparison.OrdinalIgnoreCase)) {
+                value = item.Value;
+                return true;
+            }
+        }
+        value = null;
+        return false;
+    }
+
     private static object? ResolveValue(object record, string field) {
         if (record is EventObservationFields observationFields) {
             // The names are compared without case already, so there is nothing else to search.
@@ -206,12 +221,16 @@ public static class EventPredicateEvaluator {
             return observationValue;
         }
         if (record is IReadOnlyDictionary<string, object?> fields) {
-            return fields.TryGetValue(field, out object? dictionaryValue)
-                ? dictionaryValue
-                : fields.FirstOrDefault(item => string.Equals(
-                    item.Key,
-                    field,
-                    StringComparison.OrdinalIgnoreCase)).Value;
+            // A field that exists without a value is an answer. Another name only stands in for a missing field.
+            if (TryFindField(fields, field, out object? fieldValue)) {
+                return fieldValue;
+            }
+            // Without a common name, the plain name can hold something else, such as the process that wrote the event.
+            if (EventObservationFields.TryGetEventDataName(field, out string dataName, out string? commonName) &&
+                commonName != null && !TryFindField(fields, dataName, out fieldValue)) {
+                TryFindField(fields, commonName, out fieldValue);
+            }
+            return fieldValue;
         }
         if (record is CustomEventRecord custom) {
             if (custom.Values.TryGetValue(field, out object? customValue)) {
@@ -539,7 +558,9 @@ public static class EventPredicateEvaluator {
             return value;
         }
         if (effectiveType.IsEnum) {
-            return Enum.Parse(effectiveType, value, ignoreCase);
+            return EventsHelper.TryReadCode(effectiveType, value, ignoreCase, out object? code)
+                ? code
+                : Enum.Parse(effectiveType, value, ignoreCase);
         }
         if (effectiveType == typeof(Guid)) {
             return Guid.Parse(value);
@@ -567,6 +588,9 @@ public static class EventPredicateEvaluator {
             !IPAddress.TryParse(ToText(actual), out IPAddress? address)) {
             return false;
         }
+        if (network.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork) {
+            address = EventAddress.Unmap(address);
+        }
         byte[] networkBytes = network.GetAddressBytes();
         byte[] addressBytes = address.GetAddressBytes();
         if (networkBytes.Length != addressBytes.Length || prefix < 0 || prefix > networkBytes.Length * 8) {
@@ -587,7 +611,7 @@ public static class EventPredicateEvaluator {
     }
 
     private static string ToText(object? value) =>
-        Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty;
+        Convert.ToString(EventsHelper.NameOrCode(value), CultureInfo.InvariantCulture) ?? string.Empty;
 
     private static StringComparison TextComparison(bool ignoreCase) =>
         ignoreCase ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;

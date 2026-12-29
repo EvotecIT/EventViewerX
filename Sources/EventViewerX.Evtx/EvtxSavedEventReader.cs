@@ -94,7 +94,7 @@ public sealed class EvtxSavedEventReader : ISavedEventReader, ISavedEventXmlRead
             diagnosticHandler?.Invoke(new SavedEventReadDiagnostic {
                 Code = "EVXEVTX101",
                 Severity = SavedEventReadDiagnosticSeverity.Information,
-                Message = $"Newest-first EVTX enumeration starts at the end of the file and stops after {query.MaxEvents} matching record(s). Damaged records in the chunks before that point are not reported."
+                Message = $"Newest-first EVTX enumeration starts with the newest chunk and stops after {query.MaxEvents} matching record(s). Damaged records in older chunks are not reported."
             });
         }
 
@@ -166,6 +166,7 @@ public sealed class EvtxSavedEventReader : ISavedEventReader, ISavedEventXmlRead
         CancellationToken cancellationToken) {
 
         long chunks = EvtxContainer.CountChunks(stream);
+        long[]? order = EvtxContainer.GetWrappedOrder(stream, chunks, cancellationToken);
         long opened = 0;
         // The first chunk is read alone, then twice as many each time. A caller that stops after
         // a few records, or a small file, therefore starts little or no work on other threads.
@@ -207,6 +208,7 @@ public sealed class EvtxSavedEventReader : ISavedEventReader, ISavedEventXmlRead
             while (pending.Count < count && opened < chunks) {
                 cancellationToken.ThrowIfCancellationRequested();
                 long chunkIndex = context.NewestFirst ? chunks - 1 - opened : opened;
+                chunkIndex = order?[chunkIndex] ?? chunkIndex;
                 opened++;
                 EvtxChunkReader reader = idle.Count > 0 ? idle.Pop() : new EvtxChunkReader(context);
                 int length;

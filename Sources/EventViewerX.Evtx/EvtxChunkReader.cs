@@ -33,7 +33,7 @@ internal sealed class EvtxReadContext {
     internal SavedEventRuleFilter? RuleFilter { get; }
     internal string Path { get; }
     internal EventReadMode ReadMode { get; }
-    /// <summary>Gets whether chunks, and the events in each chunk, are returned in the reverse of their stored order.</summary>
+    /// <summary>Gets whether chunks, and the events in each chunk, are returned newest first.</summary>
     internal bool NewestFirst { get; }
 }
 

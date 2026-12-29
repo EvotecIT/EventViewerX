@@ -107,26 +107,31 @@ public sealed class EventForwarder : IDisposable {
     }
 
     private Task AddRecordAsync(bool reduced, CancellationToken cancellationToken) {
-        _accepted++;
         if (_record.Length > _maximumRecordBytes) {
+            _accepted++;
             _rejected++;
             return Task.CompletedTask;
-        }
-        if (reduced) {
-            _reduced++;
         }
         bool full = _filling.Count >= _options.MaximumBatchRecords ||
                     _filling.Count > 0 && _filling.Content.Length + _record.Length + SeparatorBytes > _maximumBatchBytes;
         if (full) {
-            return AddAfterDeliveryStartsAsync(cancellationToken);
+            return AddAfterDeliveryStartsAsync(reduced, cancellationToken);
         }
-        _transport.Append(_filling, _record);
+        Append(reduced);
         return Task.CompletedTask;
     }
 
-    private async Task AddAfterDeliveryStartsAsync(CancellationToken cancellationToken) {
+    private async Task AddAfterDeliveryStartsAsync(bool reduced, CancellationToken cancellationToken) {
         await StartDeliveryAsync(cancellationToken).ConfigureAwait(false);
+        Append(reduced);
+    }
+
+    private void Append(bool reduced) {
         _transport.Append(_filling, _record);
+        _accepted++;
+        if (reduced) {
+            _reduced++;
+        }
     }
 
     /// <summary>Waits for the current delivery. The delivery can belong to an earlier call with another token.</summary>

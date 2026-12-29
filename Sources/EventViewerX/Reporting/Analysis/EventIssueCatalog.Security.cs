@@ -220,7 +220,7 @@ internal static partial class EventIssueCatalog {
         string group = events.Subject ?? "a group";
         EventIssueContext additions = events.Only(4728, 4732, 4756);
         EventIssueContext removals = events.Only(4729, 4733, 4757);
-        bool privileged = events.Rows.Any(row => IsPrivilegedGroup(Field(row, "TargetSid"), group));
+        bool privileged = events.Rows.Any(row => IsPrivilegedGroup(Field(row, GroupSid), group));
         text.Title = removals.Count == 0 ? $"{Plural(additions.Count, "member")} added to {group}"
             : additions.Count == 0 ? $"{Plural(removals.Count, "member")} removed from {group}"
             : $"{group}: {Plural(additions.Count, "member")} added, {Number(removals.Count)} removed";
@@ -240,17 +240,11 @@ internal static partial class EventIssueCatalog {
         return members.Length == 0 ? null : List(members, 8);
     }
 
-    // The well-known SID is exact in every language; the name is all a projected record keeps.
-    internal static bool IsPrivilegedGroup(string? sid, string name) {
-        if (sid != null && sid.StartsWith("S-1-5-", StringComparison.OrdinalIgnoreCase)) {
-            string relative = sid.Substring(sid.LastIndexOf('-') + 1);
-            return sid.StartsWith("S-1-5-32-", StringComparison.OrdinalIgnoreCase)
-                ? relative is "544" or "548" or "549" or "550" or "551"
-                : sid.StartsWith("S-1-5-21-", StringComparison.OrdinalIgnoreCase) && relative is "512" or "518" or "519" or "526" or "527";
-        }
-        return FileName(name).ToLowerInvariant() is "domain admins" or "enterprise admins" or "schema admins" or "administrators"
-            or "account operators" or "server operators" or "backup operators" or "print operators" or "key admins" or "enterprise key admins";
-    }
+    /// <summary>Raw events have the SID of a group as the target, typed ones in a column of its own.</summary>
+    internal static readonly string[] GroupSid = { "TargetSid", "GroupSid" };
+
+    // The well-known SID is exact in every language; the name is all that events stored by version 5.0.0 keep.
+    internal static bool IsPrivilegedGroup(string? sid, string name) => EventPrivilegedGroups.Contains(sid, FileName(name));
 
     /// <summary>Why a sign-in was refused, from the most specific code the event carries.</summary>
     internal static string? SignInFailure(EventReportRow row) => SignInReason
