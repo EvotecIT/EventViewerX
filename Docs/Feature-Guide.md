@@ -51,10 +51,9 @@ Get-EVXEvent -Path C:\Logs\Security.evtx -Oldest `
     -NamedDataFilter @{ TargetUserName = 'alice' }
 
 # Explicit portable parser for Linux/macOS or parser-independent validation.
-# Provider-formatted Message is unavailable. Events come from the end of the file
-# backwards, and -MaxEvents stops there. Only the header of the earlier 64 KB chunks
-# is checked. In a log that has wrapped, the end of the file does not hold the newest
-# events.
+# Provider-formatted Message is unavailable. The newest events come first, also in a
+# log that has wrapped, and -MaxEvents stops there. Only the header of the older 64 KB
+# chunks is checked.
 Get-EVXEvent -Path ./Security.evtx -PortableEvtx -MaxEvents 100 `
     -ReadMode StructuredData
 

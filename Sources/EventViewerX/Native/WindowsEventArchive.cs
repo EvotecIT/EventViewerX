@@ -174,6 +174,7 @@ internal static class WindowsEventArchive {
             query.MaxEvents,
             query.BookmarkXml,
             query.BookmarkOffset);
+        ForwardedEventsQuerySafety.EnsureNativeChannelQueryIsSafe(query.LogName, query.XPath);
         string machineName = query.MachineName?.Trim() ?? string.Empty;
         bool remote = !EventLogTarget.IsLocalMachine(machineName);
         if (!remote && query.Credential != null) {
@@ -223,6 +224,8 @@ internal static class WindowsEventArchive {
             query.MaxEvents,
             query.BookmarkXml,
             query.BookmarkOffset);
+        ForwardedEventsQuerySafety.EnsureNativeStructuredQueryIsSafe(
+            EventLogStructuredQueryParser.ParseQueries(query.QueryXml));
         string machineName = query.MachineName?.Trim() ??
                              string.Empty;
         bool remote = !EventLogTarget.IsLocalMachine(machineName);

@@ -625,9 +625,7 @@ public sealed class TestEventLogExporter {
         batch.MaxConcurrency = 1;
 
         EventLogBatchQuery copy =
-            EventLogExporter.CopyBatchQuery(
-                batch,
-                EventReadMode.RawXml);
+            EventLogExporter.CopyAsXml(batch);
 
         Assert.Equal(1, copy.MaxConcurrency);
         Assert.Equal(
@@ -648,6 +646,48 @@ public sealed class TestEventLogExporter {
                 batch,
                 fixture.GetPath("batch.evtx"),
                 EventExportFormat.Evtx));
+    }
+
+    [Theory]
+    [InlineData(EventExportFormat.Xml)]
+    [InlineData(EventExportFormat.JsonLines)]
+    public void ChannelExportWritesOnlyTheEventsThatAManagedFilterSelects(EventExportFormat format) {
+        using var fixture = new ExportFixture();
+        EventLogChannelQuery query = ManagedQuery(out long expected);
+        string output = fixture.GetPath("filtered");
+
+        EventExportResult result = EventLogExporter.ExportChannel(query, output, format);
+
+        Assert.Equal(1, result.EventCount);
+        Assert.Contains(expected.ToString(System.Globalization.CultureInfo.InvariantCulture), File.ReadAllText(output), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void EvtxExportRefusesAFilterThatWindowsCannotApply() {
+        using var fixture = new ExportFixture();
+        string output = fixture.GetPath("filtered.evtx");
+        var structured = EventLogStructuredQuery.ForChannels(new[] { "System" }, "*");
+        structured.ManagedEndTimeUtc = DateTime.UtcNow;
+
+        foreach (Action export in new Action[] {
+                     () => EventLogExporter.ExportChannel(ManagedQuery(out _), output, EventExportFormat.Evtx),
+                     () => EventLogExporter.ExportStructured(structured, output, EventExportFormat.Evtx)
+                 }) {
+            Assert.Contains("JSON Lines", Assert.Throws<NotSupportedException>(export).Message, StringComparison.Ordinal);
+        }
+        Assert.Throws<ArgumentException>(() => EventLogExporter.ExportChannel(
+            new EventLogChannelQuery("ForwardedEvents") { XPath = "*[System[EventID=1]]" }, output, EventExportFormat.Evtx));
+        Assert.False(File.Exists(output));
+    }
+
+    /// <summary>Selects the second newest event of three, the way a filter on ForwardedEvents does.</summary>
+    private static EventLogChannelQuery ManagedQuery(out long recordId) {
+        long selected = EventLogEngine.ReadChannel(new EventLogChannelQuery("System") { MaxEvents = 2 }).Last().RecordId!.Value;
+        recordId = selected;
+        return new EventLogChannelQuery("System") {
+            ManagedPredicate = item => item.RecordId == selected,
+            ManagedMaxEventsScanned = 1000
+        };
     }
 
     [Fact]

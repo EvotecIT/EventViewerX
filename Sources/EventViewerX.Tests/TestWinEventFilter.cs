@@ -177,6 +177,13 @@ namespace EventViewerX.Tests {
         }
 
         [Fact]
+        public void LineBreaksLeaveQuotedValuesAlone() {
+            var result = WindowsEventFilterBuilder.BuildWinEventFilter(id: ["1", "2"], data: ["read and write or delete"], logName: "Log");
+            Assert.Contains("'read and write or delete'", System.Xml.Linq.XElement.Parse(result).Value, StringComparison.Ordinal);
+            Assert.Contains("(EventID=1) or\n(EventID=2)", result, StringComparison.Ordinal);
+        }
+
+        [Fact]
         public void MultipleExcludedIdsAreJoinedWithAnd() {
             var result = WindowsEventFilterBuilder.BuildWinEventFilter(excludeId: ["1", "2"], xpathOnly: true);
 

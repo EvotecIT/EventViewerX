@@ -96,6 +96,7 @@ internal static class WindowsEventRemoteReader {
         if (EventLogSessionManager
             .TryGetHostNegativeCacheExpiry(
                 machineName,
+                rpcEndpointPort,
                 out DateTime cachedUntilUtc)) {
             throw new System.ComponentModel.Win32Exception(
                 1722,
@@ -172,6 +173,7 @@ internal static class WindowsEventRemoteReader {
                         failures,
                         sessionOpened,
                         operationSlot,
+                        rpcEndpointPort,
                         credential,
                         authentication,
                         sessionConnectionTimeout,
@@ -205,14 +207,16 @@ internal static class WindowsEventRemoteReader {
         try {
             while (true) {
                 cancellationToken.ThrowIfCancellationRequested();
+                bool received = results.TryTake(
+                    out EventObject? eventObject,
+                    100,
+                    cancellationToken);
+                // Before the event, because a caller that has enough events doesn't come back.
                 DrainQueryFailures(queryFailures, failureHandler);
-                if (results.TryTake(
-                        out EventObject? eventObject,
-                        100,
-                        cancellationToken)) {
+                if (received) {
                     inactivity.Restart();
                     observedOpenSession = true;
-                    yield return eventObject;
+                    yield return eventObject!;
                     continue;
                 }
                 if (results.IsCompleted) {
@@ -282,6 +286,7 @@ internal static class WindowsEventRemoteReader {
         ConcurrentQueue<Exception> failures,
         TaskCompletionSource<object?> sessionOpened,
         IDisposable operationSlot,
+        int rpcEndpointPort,
         NetworkCredential? credential,
         EventLogAuthentication authentication,
         int connectionTimeoutMilliseconds,
@@ -302,7 +307,8 @@ internal static class WindowsEventRemoteReader {
                         authentication,
                         connectionTimeoutMilliseconds);
                 EventLogSessionManager.ClearNegativeCache(
-                    machineName);
+                    machineName,
+                    rpcEndpointPort);
                 var nativeQuery = new NativeEventQuery(
                     session.DangerousGetHandle(),
                     path,
@@ -422,7 +428,8 @@ internal static class WindowsEventRemoteReader {
                 $"Timed out probing RPC on '{machineName}' after {connectionTimeoutMilliseconds} ms.");
         }
         EventLogSessionManager.MarkHostUnreachable(
-            machineName);
+            machineName,
+            rpcEndpointPort);
         throw new System.ComponentModel.Win32Exception(
             1722,
             $"RPC preflight to '{machineName}' on port {rpcEndpointPort} failed within {connectionTimeoutMilliseconds} ms.");

@@ -77,14 +77,18 @@ internal sealed class EvtxXPathMatcher {
 
     /// <summary>Holds everything that only the XPath engine needs.</summary>
     private static class XPathEngine {
-        private static readonly Regex SystemTimeComparison = new(
-            "@SystemTime\\s*(?<operator>>=|<=|>|<|=)\\s*(?<quote>['\"])(?<value>[^'\"]+)\\k<quote>",
+        // Quoted values come first, so text that looks like a comparison stays text.
+        private static readonly Regex LiteralOrTimeComparison = new(
+            "'[^']*'|\"[^\"]*\"|@SystemTime\\s*(?<operator>>=|<=|>|<|=)\\s*(?<quote>['\"])(?<value>[^'\"]+)\\k<quote>",
             RegexOptions.CultureInvariant);
         private static readonly EventXPathContext Context = new();
 
         internal static XPathExpression Compile(string xpath) {
             try {
-                string portableXPath = SystemTimeComparison.Replace(xpath, static match => {
+                string portableXPath = LiteralOrTimeComparison.Replace(xpath, static match => {
+                    if (match.Value[0] != '@') {
+                        return match.Value;
+                    }
                     string comparison = match.Groups["operator"].Value;
                     string quote = match.Groups["quote"].Value;
                     string value = match.Groups["value"].Value;

@@ -122,8 +122,7 @@ public static class EventLogBatchConsolidator {
                     input.SourceKind,
                     SourceIdentity =
                         input.SourceIdentity.ToUpperInvariant(),
-                    ConsolidationScope =
-                        input.ConsolidationScope.ToUpperInvariant(),
+                    input.ConsolidationScope,
                     input.Profile.ManagedStartTimeUtc,
                     input.Profile.ManagedEndTimeUtc,
                     input.TolerateQueryErrors,
@@ -333,7 +332,7 @@ public static class EventLogBatchConsolidator {
         if (!string.IsNullOrWhiteSpace(
                 profile.BatchSourceIdentity)) {
             return "logical:" +
-                   profile.BatchSourceIdentity;
+                   profile.BatchSourceIdentity!.ToUpperInvariant();
         }
         return string.Join(
             "\n",
@@ -342,6 +341,10 @@ public static class EventLogBatchConsolidator {
                     var query =
                         new XElement(sourceQuery);
                     query.SetAttributeValue("Id", null);
+                    // Windows ignores case in log names and paths, but not in the values of an XPath filter.
+                    foreach (XAttribute path in query.DescendantsAndSelf().Attributes("Path")) {
+                        path.Value = path.Value.ToUpperInvariant();
+                    }
                     return query.ToString(
                         SaveOptions.DisableFormatting);
                 })

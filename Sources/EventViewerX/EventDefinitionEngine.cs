@@ -242,7 +242,7 @@ public static partial class EventDefinitionEngine {
                         (source.ProviderNames.Count == 0 ||
                          source.ProviderNames.Contains(
                              eventObject.ProviderName,
-                             StringComparer.Ordinal)))
+                             StringComparer.OrdinalIgnoreCase)))
             };
             ForwardedEventsQuerySafety.Apply(
                 channelQuery,

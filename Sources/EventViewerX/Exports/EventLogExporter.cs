@@ -92,6 +92,7 @@ public static class EventLogExporter {
         string destination = ResolveDestination(outputPath);
         if (format == EventExportFormat.Evtx) {
             ValidateLocalNativeExportTarget(query.MachineName);
+            if (query.HasManagedSelection) { throw CreateManagedFilterException(query.LogName); }
             return ExportEvtxCore(
                 destination,
                 overwrite,
@@ -134,11 +135,12 @@ public static class EventLogExporter {
             query.ResolveSources());
         if (format == EventExportFormat.Evtx) {
             ValidateLocalNativeExportTarget(query.MachineName);
+            if (query.HasManagedSelection) {
+                throw CreateManagedFilterException(EventLogStructuredQuerySource.Describe(query.ResolveSources()));
+            }
             if (query.TolerateQueryErrors) {
-                EventLogStructuredQuery preflight =
-                    CopyStructuredQuery(
-                        query,
-                        EventReadMode.Metadata);
+                EventLogStructuredQuery preflight = EventLogQuerySnapshot.Copy(query);
+                preflight.ReadMode = EventReadMode.Metadata;
                 preflight.MaxEvents = 1;
                 using IEnumerator<EventObject> events =
                     EventLogEngine.ReadStructured(
@@ -380,7 +382,7 @@ public static class EventLogExporter {
                 ? EventLogEngine.CopyFileXml(query, writer.EventStream, cancellationToken)
                 : EventLogEngine.CopySavedFileXml(query, writer.EventStream, cancellationToken) ??
                   WriteXmlEvents(
-                      EventLogEngine.ReadFile(CopyFileQuery(query, EventReadMode.RawXml), cancellationToken),
+                      EventLogEngine.ReadFile(AsXml(EventLogQuerySnapshot.Copy(query)), cancellationToken),
                       writer,
                       cancellationToken);
             writer.Complete();
@@ -408,9 +410,7 @@ public static class EventLogExporter {
                 cancellationToken);
         }
 
-        EventLogChannelQuery xmlQuery = CopyChannelQuery(
-            query,
-            EventReadMode.RawXml);
+        EventLogChannelQuery xmlQuery = AsXml(EventLogQuerySnapshot.Copy(query));
         using var writer = new EventXmlWriter(stream);
         long count = WriteXmlEvents(
             EventLogEngine.ReadChannel(xmlQuery, cancellationToken), writer, cancellationToken);
@@ -434,10 +434,7 @@ public static class EventLogExporter {
                 cancellationToken);
         }
 
-        EventLogStructuredQuery xmlQuery =
-            CopyStructuredQuery(
-                query,
-                EventReadMode.RawXml);
+        EventLogStructuredQuery xmlQuery = AsXml(EventLogQuerySnapshot.Copy(query));
         using var writer = new EventXmlWriter(stream);
         long count = WriteXmlEvents(
             EventLogEngine.ReadStructured(xmlQuery, cancellationToken), writer, cancellationToken);
@@ -452,7 +449,7 @@ public static class EventLogExporter {
         CancellationToken cancellationToken) {
 
         EventLogBatchQuery effectiveQuery = format == EventExportFormat.Xml
-            ? CopyBatchQuery(query, EventReadMode.RawXml)
+            ? CopyAsXml(query)
             : query;
         IEnumerable<EventObject> events =
             EventLogBatchEngine.Read(effectiveQuery, cancellationToken);
@@ -501,112 +498,34 @@ public static class EventLogExporter {
         return count;
     }
 
-    private static EventLogChannelQuery CopyChannelQuery(
-        EventLogChannelQuery source,
-        EventReadMode readMode) {
-
-        return new EventLogChannelQuery(source.LogName) {
-            MachineName = source.MachineName,
-            Credential = source.Credential,
-            Authentication = source.Authentication,
-            XPath = source.XPath,
-            Oldest = source.Oldest,
-            ReadMode = readMode,
-            MessageCulture = source.MessageCulture,
-            RemoteMessageText = source.RemoteMessageText,
-            FallbackMessageCulture = source.FallbackMessageCulture,
-            MaxEvents = source.MaxEvents,
-            BatchSourceIdentity =
-                source.BatchSourceIdentity,
-            IncludeBookmark = source.IncludeBookmark,
-            RemoteConnectionTimeoutMilliseconds =
-                source.RemoteConnectionTimeoutMilliseconds,
-            RemoteReadTimeoutMilliseconds = source.RemoteReadTimeoutMilliseconds,
-            BufferCapacity = source.BufferCapacity,
-            MaxConcurrency = source.MaxConcurrency,
-            RpcEndpointPort = source.RpcEndpointPort,
-            BookmarkXml = source.BookmarkXml,
-            BookmarkOffset = source.BookmarkOffset,
-            StrictBookmark = source.StrictBookmark
-        };
+    private static EventLogChannelQuery AsXml(EventLogChannelQuery copy) {
+        copy.ReadMode = EventReadMode.RawXml;
+        return copy;
     }
 
-    private static EventLogStructuredQuery CopyStructuredQuery(
-        EventLogStructuredQuery source,
-        EventReadMode readMode) {
-
-        return new EventLogStructuredQuery(source.QueryXml) {
-            SourceKind = source.SourceKind,
-            MachineName = source.MachineName,
-            Credential = source.Credential,
-            Authentication = source.Authentication,
-            Oldest = source.Oldest,
-            ReadMode = readMode,
-            MessageCulture = source.MessageCulture,
-            RemoteMessageText = source.RemoteMessageText,
-            FallbackMessageCulture =
-                source.FallbackMessageCulture,
-            MaxEvents = source.MaxEvents,
-            BatchSourceIdentity =
-                source.BatchSourceIdentity,
-            IncludeBookmark = source.IncludeBookmark,
-            RemoteConnectionTimeoutMilliseconds =
-                source.RemoteConnectionTimeoutMilliseconds,
-            RemoteReadTimeoutMilliseconds =
-                source.RemoteReadTimeoutMilliseconds,
-            BufferCapacity = source.BufferCapacity,
-            MaxConcurrency = source.MaxConcurrency,
-            RpcEndpointPort = source.RpcEndpointPort,
-            BookmarkXml = source.BookmarkXml,
-            BookmarkOffset = source.BookmarkOffset,
-            StrictBookmark = source.StrictBookmark,
-            TolerateQueryErrors = source.TolerateQueryErrors,
-            FailureHandler = source.FailureHandler
-        };
+    private static EventLogFileQuery AsXml(EventLogFileQuery copy) {
+        copy.ReadMode = EventReadMode.RawXml;
+        return copy;
     }
 
-    private static EventLogFileQuery CopyFileQuery(
-        EventLogFileQuery source,
-        EventReadMode readMode) {
-
-        return new EventLogFileQuery(source.Path) {
-            SavedEventReader = source.SavedEventReader,
-            SavedEventDiagnosticHandler = source.SavedEventDiagnosticHandler,
-            XPath = source.XPath,
-            Oldest = source.Oldest,
-            ReadMode = readMode,
-            MessageCulture = source.MessageCulture,
-            FallbackMessageCulture = source.FallbackMessageCulture,
-            MaxEvents = source.MaxEvents,
-            MaxConcurrency = source.MaxConcurrency,
-            BatchSourceIdentity =
-                source.BatchSourceIdentity,
-            IncludeBookmark = source.IncludeBookmark,
-            BookmarkXml = source.BookmarkXml,
-            BookmarkOffset = source.BookmarkOffset,
-            StrictBookmark = source.StrictBookmark
-        };
+    private static EventLogStructuredQuery AsXml(EventLogStructuredQuery copy) {
+        copy.ReadMode = EventReadMode.RawXml;
+        return copy;
     }
 
-    internal static EventLogBatchQuery CopyBatchQuery(
-        EventLogBatchQuery source,
-        EventReadMode readMode) {
-
+    internal static EventLogBatchQuery CopyAsXml(EventLogBatchQuery source) {
         var batches = new List<EventLogBatchQuery>(3);
         if (source.ChannelQueries.Count > 0) {
             batches.Add(EventLogBatchQuery.ForChannels(
-                source.ChannelQueries.Select(query =>
-                    CopyChannelQuery(query, readMode))));
+                source.ChannelQueries.Select(static query => AsXml(EventLogQuerySnapshot.Copy(query)))));
         }
         if (source.FileQueries.Count > 0) {
             batches.Add(EventLogBatchQuery.ForFiles(
-                source.FileQueries.Select(query =>
-                    CopyFileQuery(query, readMode))));
+                source.FileQueries.Select(static query => AsXml(EventLogQuerySnapshot.Copy(query)))));
         }
         if (source.StructuredQueries.Count > 0) {
             batches.Add(EventLogBatchQuery.ForStructured(
-                source.StructuredQueries.Select(query =>
-                    CopyStructuredQuery(query, readMode))));
+                source.StructuredQueries.Select(static query => AsXml(EventLogQuerySnapshot.Copy(query)))));
         }
         if (batches.Count == 0) {
             throw new InvalidOperationException("No computer could be reached, so nothing was exported.");
@@ -653,6 +572,10 @@ public static class EventLogExporter {
         throw new NotSupportedException(
             "Windows creates native EVTX exports on the computer that owns the remote event-log session, so a local atomic destination cannot be guaranteed. Run the EVTX export on the source computer, or export the remote query to XML, JSON Lines, or CSV.");
     }
+
+    private static NotSupportedException CreateManagedFilterException(string source) => new(
+        $"Windows writes EVTX files itself and can't apply the filter of this query to '{source}'. " +
+        "Export to XML, JSON Lines, or CSV instead, or export the whole log and filter the saved file.");
 
     private static void ValidateDestinationDoesNotOverwriteSources(
         string destination,

@@ -3,7 +3,7 @@ using Xunit;
 
 namespace EventViewerX.Portability.Tests;
 
-/// <summary>Newest-first reads start at the end of the file but return what a complete read returns, reversed.</summary>
+/// <summary>Newest-first reads start with the newest chunk but return what a complete read returns, reversed.</summary>
 public sealed class TestManagedEvtxNewestFirst {
     private const int FirstChunk = 4096;
     private const int ChunkSize = 65536;
@@ -36,6 +36,30 @@ public sealed class TestManagedEvtxNewestFirst {
         } finally {
             File.Delete(path);
         }
+    }
+
+    [Fact]
+    public void AWrappedLogIsReadInTheOrderItWasWritten() {
+        byte[] bytes = Create("wrapped");
+        string path = Write(bytes);
+        try {
+            Assert.Equal(Enumerable.Range(1, 30), RecordIds(oldest: true));
+            Assert.Equal(Enumerable.Range(1, 30).Reverse(), RecordIds(oldest: false));
+            Assert.Equal(new[] { 30 }, RecordIds(oldest: false, limit: 1));
+
+            // The numbers in these chunk headers are gone, but the records still tell their own.
+            foreach (int chunk in new[] { 0, 5, 9 }) {
+                Array.Clear(bytes, FirstChunk + chunk * ChunkSize + 8, 32);
+            }
+            File.WriteAllBytes(path, bytes);
+            Assert.Equal(Enumerable.Range(1, 30), RecordIds(oldest: true));
+        } finally {
+            File.Delete(path);
+        }
+
+        IEnumerable<int> RecordIds(bool oldest, int limit = 0) =>
+            new EvtxSavedEventReader().Read(new EventLogFileQuery(path) { Oldest = oldest, MaxEvents = limit })
+                .Select(static record => (int)record.RecordId!.Value).ToArray();
     }
 
     [Fact]

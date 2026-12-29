@@ -213,7 +213,8 @@ public static partial class WindowsEventFilterBuilder {
         }
 
         if (!xpathOnly && !string.IsNullOrEmpty(filter)) {
-            filter = filter.Replace(" and ", " and\n").Replace(" or ", " or\n");
+            filter = LiteralOrOperator.Replace(filter, static match =>
+                match.Value[0] == ' ' ? match.Value.TrimEnd() + "\n" : match.Value);
         }
 
         if (xpathOnly) {
