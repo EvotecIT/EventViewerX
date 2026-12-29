@@ -349,7 +349,8 @@ public static partial class EventLogBatchEngine {
                     .GetEnumerator(),
                 sourceLifetime,
                 executionInfo);
-        } catch (OperationCanceledException) {
+        } catch (Exception exception) when (exception is OperationCanceledException or ArgumentOutOfRangeException) {
+            // Opening checks the options first. A wrong one is a mistake of the caller, not a failure of the source.
             throw;
         } catch (Exception exception) {
             executionInfo?.RecordFailure();

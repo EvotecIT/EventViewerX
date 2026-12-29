@@ -421,7 +421,7 @@ public static class EventLogQueryFactory {
             : normalized;
     }
 
-    private static EventLogQueryOptions SnapshotAndValidate(
+    internal static EventLogQueryOptions SnapshotAndValidate(
         EventLogQueryOptions? options) {
 
         options ??=
