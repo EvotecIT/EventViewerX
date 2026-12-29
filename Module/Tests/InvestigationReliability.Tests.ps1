@@ -1,6 +1,6 @@
 Describe 'Investigation and incremental detection workflows' {
     BeforeAll {
-        $Raw = @(Get-EVXEvent -Path (Join-Path $PSScriptRoot 'Logs\NamedFilterExamples.evtx') -Oldest -MaxEvents 3)
+        $Raw = @(Get-EVXEvent -Path (Join-Path $PSScriptRoot '..\..\Tests\Logs\NamedFilterExamples.evtx') -Oldest -MaxEvents 3)
         $Definition = [EventViewerX.EventDetectionRuleDefinition]::new()
         $Definition.RuleId = 'test:restart'
         $Definition.Title = 'Two events'
@@ -27,7 +27,7 @@ Describe 'Investigation and incremental detection workflows' {
         $Manifest.EndUtc = $Raw[-1].TimeCreated.ToUniversalTime().AddMinutes(1)
         $Manifest.QueryIdentity = 'fixture/oldest-three'
         $Manifest.ParserVersions.Add('EventViewerX', [EventViewerX.EventObject].Assembly.GetName().Version.ToString())
-        $InputPath = Join-Path $PSScriptRoot 'Logs\NamedFilterExamples.evtx'
+        $InputPath = Join-Path $PSScriptRoot '..\..\Tests\Logs\NamedFilterExamples.evtx'
         $Before = (Get-FileHash -LiteralPath $InputPath).Hash
         $SessionPath = Join-Path $TestDrive 'investigation'
         $Session = $Raw | Export-EVXInvestigation -Path $SessionPath -Manifest $Manifest -Plan $Plan -InputPath $InputPath

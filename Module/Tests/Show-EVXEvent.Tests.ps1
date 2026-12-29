@@ -21,7 +21,7 @@ Describe 'Show-EVXEvent' {
     }
 
     It 'uses Path alone for a generic offline report' {
-        $FixturePath = Join-Path $PSScriptRoot 'Logs\NamedFilterExamples.evtx'
+        $FixturePath = Join-Path $PSScriptRoot '..\..\Tests\Logs\NamedFilterExamples.evtx'
 
         $Report = Show-EVXEvent -Path $FixturePath -MaxEvents 2 -PassThru
 
@@ -32,7 +32,7 @@ Describe 'Show-EVXEvent' {
     }
 
     It 'rejects context authorization without a persistent context store' {
-        $FixturePath = Join-Path $PSScriptRoot 'Logs\NamedFilterExamples.evtx'
+        $FixturePath = Join-Path $PSScriptRoot '..\..\Tests\Logs\NamedFilterExamples.evtx'
 
         {
             Show-EVXEvent `
@@ -60,7 +60,7 @@ Describe 'Show-EVXEvent' {
     }
 
     It 'validates occurrence options before opening persistent context' {
-        $FixturePath = Join-Path $PSScriptRoot 'Logs\NamedFilterExamples.evtx'
+        $FixturePath = Join-Path $PSScriptRoot '..\..\Tests\Logs\NamedFilterExamples.evtx'
         $ContextPath = Join-Path $TestDrive 'invalid-occurrence-context.db'
 
         {
@@ -77,7 +77,7 @@ Describe 'Show-EVXEvent' {
     }
 
     It 'rejects derived aggregation storage before writing another destination' {
-        $FixturePath = Join-Path $PSScriptRoot 'Logs\NamedFilterExamples.evtx'
+        $FixturePath = Join-Path $PSScriptRoot '..\..\Tests\Logs\NamedFilterExamples.evtx'
         $StorePath = Join-Path $TestDrive 'derived-aggregation.db'
         $HtmlPath = Join-Path $TestDrive 'derived-aggregation.html'
         $Aggregation = Get-EVXEvent -Path $FixturePath -MaxEvents 2 |
@@ -95,7 +95,7 @@ Describe 'Show-EVXEvent' {
     }
 
     It 'rejects derived occurrence storage before writing another destination' {
-        $FixturePath = Join-Path $PSScriptRoot 'Logs\NamedFilterExamples.evtx'
+        $FixturePath = Join-Path $PSScriptRoot '..\..\Tests\Logs\NamedFilterExamples.evtx'
         $StorePath = Join-Path $TestDrive 'derived-occurrence.db'
         $CsvPath = Join-Path $TestDrive 'derived-occurrence.csv'
 
@@ -158,7 +158,7 @@ Describe 'Show-EVXEvent' {
                     SourceName = 'param4'
                 })
         } | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $DefinitionPath -Encoding UTF8
-        $FixturePath = Join-Path $PSScriptRoot 'Logs\NamedFilterExamples.evtx'
+        $FixturePath = Join-Path $PSScriptRoot '..\..\Tests\Logs\NamedFilterExamples.evtx'
 
         $Report = Show-EVXEvent -Definition $DefinitionPath -Path $FixturePath -MaxEvents 2 -PassThru
 
@@ -183,7 +183,7 @@ Describe 'Show-EVXEvent' {
                     SourceName = 'param4'
                 })
         } | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $DefinitionPath -Encoding UTF8
-        $FixturePath = Join-Path $PSScriptRoot 'Logs\NamedFilterExamples.evtx'
+        $FixturePath = Join-Path $PSScriptRoot '..\..\Tests\Logs\NamedFilterExamples.evtx'
 
         $Report = Show-EVXEvent `
             -Definition $DefinitionPath `
@@ -214,7 +214,7 @@ Describe 'Show-EVXEvent' {
                     SourceName = 'param4'
                 })
         } | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $DefinitionPath -Encoding UTF8
-        $FixturePath = Join-Path $PSScriptRoot 'Logs\NamedFilterExamples.evtx'
+        $FixturePath = Join-Path $PSScriptRoot '..\..\Tests\Logs\NamedFilterExamples.evtx'
 
         $StoredOutput = @(Show-EVXEvent `
                 -Definition $DefinitionPath `

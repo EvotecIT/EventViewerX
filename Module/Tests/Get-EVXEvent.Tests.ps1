@@ -1,5 +1,5 @@
 ﻿Describe 'Get-EVXEvent - Basic Test (EVTX sample)' {
-    $FilePath = [System.IO.Path]::Combine($PSScriptRoot, 'Logs', 'Active Directory Web Services.evtx')
+    $FilePath = [System.IO.Path]::Combine((Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..\..\Tests')).Path, 'Logs', 'Active Directory Web Services.evtx')
 
     $Events = Get-EVXEvent -Path $FilePath -MaxEvents 3
 
@@ -27,8 +27,7 @@
 Describe 'Get-EVXEvent - RawXml bookmark projection' {
     It 'materializes a bookmark only when explicitly requested' {
         $FilePath = [System.IO.Path]::Combine(
-            $PSScriptRoot,
-            'Logs',
+            (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..\..\Tests')).Path, 'Logs',
             'Active Directory Web Services.evtx')
 
         $WithoutBookmark = Get-EVXEvent `
@@ -89,7 +88,7 @@ Describe 'Get-EVXEvent provider-only binding' {
 }
 
 Describe 'Get-EVXEvent - MaxEvents Test (EVTX sample)' {
-    $FilePath = [System.IO.Path]::Combine($PSScriptRoot, 'Logs', 'Active Directory Web Services.evtx')
+    $FilePath = [System.IO.Path]::Combine((Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..\..\Tests')).Path, 'Logs', 'Active Directory Web Services.evtx')
 
     $Events = Get-EVXEvent -Path $FilePath -MaxEvents 1
 
@@ -111,20 +110,20 @@ Describe 'Get-EVXEvent - MaxEvents Test (EVTX sample)' {
 
 Describe 'Get-EVXEvent - MaxEvents on sample file' {
     It 'Should return up to requested events' {
-        $FilePath = [System.IO.Path]::Combine($PSScriptRoot, 'Logs', 'Active Directory Web Services.evtx')
+        $FilePath = [System.IO.Path]::Combine((Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..\..\Tests')).Path, 'Logs', 'Active Directory Web Services.evtx')
         $Events = Get-EVXEvent -Path $FilePath -MaxEvents 3
         $Events.Count | Should -BeGreaterThan 0
         $Events.Count | Should -BeLessOrEqual 3
     }
     It 'Should have GatheredFrom set to file path' {
-        $FilePath = [System.IO.Path]::Combine($PSScriptRoot, 'Logs', 'Active Directory Web Services.evtx')
+        $FilePath = [System.IO.Path]::Combine((Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..\..\Tests')).Path, 'Logs', 'Active Directory Web Services.evtx')
         $Events = Get-EVXEvent -Path $FilePath -MaxEvents 3
         ($Events | Select-Object -First 1).GatheredFrom | Should -Not -BeNullOrEmpty
     }
 }
 
 Describe 'Get-EVXEvent - Read events from path (oldest / newest)' {
-    $FilePath = [System.IO.Path]::Combine($PSScriptRoot, 'Logs', 'Active Directory Web Services.evtx')
+    $FilePath = [System.IO.Path]::Combine((Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..\..\Tests')).Path, 'Logs', 'Active Directory Web Services.evtx')
 
     $PSDefaultParameterValues = @{
         "It:TestCases" = @{ FilePath = $FilePath; }
@@ -152,7 +151,7 @@ Describe 'Get-EVXEvent - Read events from path (oldest / newest)' {
 }
 
 Describe 'Get-EVXEvent - Read events with NamedDataFilter' {
-    $FilePath = [System.IO.Path]::Combine($PSScriptRoot, 'Logs', 'NamedFilterExamples.evtx')
+    $FilePath = [System.IO.Path]::Combine((Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..\..\Tests')).Path, 'Logs', 'NamedFilterExamples.evtx')
 
     $PSDefaultParameterValues = @{
         "It:TestCases" = @{ FilePath = $FilePath; }
@@ -190,13 +189,13 @@ Describe 'Get-EVXEvent - Read events with NamedDataFilter' {
 
 Describe 'Get-EVXEvent - MessageRegex' {
     It 'Supports filtering by message regex' {
-        $FilePath = [System.IO.Path]::Combine($PSScriptRoot, 'Logs', 'Active Directory Web Services.evtx')
+        $FilePath = [System.IO.Path]::Combine((Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..\..\Tests')).Path, 'Logs', 'Active Directory Web Services.evtx')
         $events   = Get-EVXEvent -Path $FilePath -MaxEvents 1 -MessageRegex '.*'
         $events.Count | Should -Be 1
     }
 
     It 'applies the regex before the global cap across EVTX query chunks' {
-        $FilePath = [System.IO.Path]::Combine($PSScriptRoot, 'Logs', 'Active Directory Web Services.evtx')
+        $FilePath = [System.IO.Path]::Combine((Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..\..\Tests')).Path, 'Logs', 'Active Directory Web Services.evtx')
         $RealIds = @(1200, 1202, 1004, 1006, 1008, 1400, 1000, 1100)
         $ChunkedIds = [Collections.Generic.List[int]]::new()
         $SyntheticId = 30000
@@ -244,7 +243,7 @@ Describe 'Get-EVXEvent - Parameter validation' {
     }
 
     It 'applies DisableParallel to offline native queries' {
-        $FilePath = [System.IO.Path]::Combine($PSScriptRoot, 'Logs', 'Active Directory Web Services.evtx')
+        $FilePath = [System.IO.Path]::Combine((Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..\..\Tests')).Path, 'Logs', 'Active Directory Web Services.evtx')
 
         $Event = Get-EVXEvent -Path $FilePath -MaxEvents 1 -MaxConcurrency 4 -DisableParallel
 
@@ -267,7 +266,7 @@ Describe 'Get-EVXEvent - Parameter validation' {
 
 Describe 'Get-EVXEvent - Positional EventId' {
     It 'Allows positional EventId without ambiguity' {
-        $FilePath = [System.IO.Path]::Combine($PSScriptRoot, 'Logs', 'Active Directory Web Services.evtx')
+        $FilePath = [System.IO.Path]::Combine((Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..\..\Tests')).Path, 'Logs', 'Active Directory Web Services.evtx')
         $events = Get-EVXEvent -Path $FilePath -Id 1200 -MaxEvents 1
         $events | Should -Not -BeNullOrEmpty
         $events[0].ID | Should -Be 1200
@@ -276,7 +275,7 @@ Describe 'Get-EVXEvent - Positional EventId' {
 
 Describe 'Get-EVXEvent - EVTX record filtering' {
     It 'forwards EventRecordId to the file query engine' {
-        $FilePath = [System.IO.Path]::Combine($PSScriptRoot, 'Logs', 'Active Directory Web Services.evtx')
+        $FilePath = [System.IO.Path]::Combine((Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..\..\Tests')).Path, 'Logs', 'Active Directory Web Services.evtx')
         $Latest = @(Get-EVXEvent -Path $FilePath -MaxEvents 1 -ReadMode Metadata)[0]
 
         $Matching = @(Get-EVXEvent -Path $FilePath -EventRecordId $Latest.RecordId -ReadMode Metadata)
@@ -351,8 +350,7 @@ Describe 'Get-EVXEvent - Get-WinEvent compatible native filters' {
 
     It 'resolves offline SuppressHashFilter provider wildcards from the file' {
         $FilePath = [System.IO.Path]::Combine(
-            $PSScriptRoot,
-            'Logs',
+            (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..\..\Tests')).Path, 'Logs',
             'NamedFilterExamples.evtx')
 
         $control = @(
@@ -381,8 +379,7 @@ Describe 'Get-EVXEvent - Get-WinEvent compatible native filters' {
 
     It 'bounds offline provider wildcard discovery before the main query' {
         $FilePath = [System.IO.Path]::Combine(
-            $PSScriptRoot,
-            'Logs',
+            (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..\..\Tests')).Path, 'Logs',
             'NamedFilterExamples.evtx')
 
         {
@@ -400,8 +397,7 @@ Describe 'Get-EVXEvent - Get-WinEvent compatible native filters' {
 
     It 'accepts several FilterHashtable queries as one ordered union' {
         $FilePath = [System.IO.Path]::Combine(
-            $PSScriptRoot,
-            'Logs',
+            (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..\..\Tests')).Path, 'Logs',
             'NamedFilterExamples.evtx')
         $SystemEvent = Get-EVXEvent `
             -LogName System `
@@ -439,8 +435,7 @@ Describe 'Get-EVXEvent - Get-WinEvent compatible native filters' {
 
     It 'scopes offline provider wildcards to their own FilterHashtable source' {
         $FilePath = [System.IO.Path]::Combine(
-            $PSScriptRoot,
-            'Logs',
+            (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..\..\Tests')).Path, 'Logs',
             'NamedFilterExamples.evtx')
         $SystemEvent = Get-EVXEvent `
             -LogName System `
@@ -474,8 +469,7 @@ Describe 'Get-EVXEvent - Get-WinEvent compatible native filters' {
 
     It 'accepts LogName and Path together in one FilterHashtable' {
         $FilePath = [System.IO.Path]::Combine(
-            $PSScriptRoot,
-            'Logs',
+            (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..\..\Tests')).Path, 'Logs',
             'NamedFilterExamples.evtx')
 
         $events = @(
@@ -494,8 +488,7 @@ Describe 'Get-EVXEvent - Get-WinEvent compatible native filters' {
 
     It 'keeps file sources local in a mixed machine-targeted hashtable batch' {
         $FilePath = [System.IO.Path]::Combine(
-            $PSScriptRoot,
-            'Logs',
+            (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..\..\Tests')).Path, 'Logs',
             'NamedFilterExamples.evtx')
         $SystemEvent = Get-EVXEvent `
             -LogName System `
@@ -572,8 +565,7 @@ Describe 'Get-EVXEvent - wildcard source parity' {
 
     It 'expands offline file path wildcards' {
         $pattern = [System.IO.Path]::Combine(
-            $PSScriptRoot,
-            'Logs',
+            (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..\..\Tests')).Path, 'Logs',
             'NamedFilterEx?mples.evtx')
 
         $events = @(
@@ -594,7 +586,7 @@ Describe 'Get-EVXEvent - wildcard source parity' {
         $secondDirectory = New-Item `
             -ItemType Directory `
             -Path (Join-Path $TestDrive 'Archive-Two')
-        $fixture = Join-Path $PSScriptRoot 'Logs\NamedFilterExamples.evtx'
+        $fixture = Join-Path $PSScriptRoot '..\..\Tests\Logs\NamedFilterExamples.evtx'
         Copy-Item `
             -LiteralPath $fixture `
             -Destination (Join-Path $firstDirectory.FullName 'first.evtx')
@@ -614,7 +606,7 @@ Describe 'Get-EVXEvent - wildcard source parity' {
     }
 
     It 'expands a wildcard after an extended-length path prefix' {
-        $fixture = Join-Path $PSScriptRoot 'Logs\NamedFilterExamples.evtx'
+        $fixture = Join-Path $PSScriptRoot '..\..\Tests\Logs\NamedFilterExamples.evtx'
         Copy-Item `
             -LiteralPath $fixture `
             -Destination (Join-Path $TestDrive 'extended-one.evtx')
@@ -637,7 +629,7 @@ Describe 'Get-EVXEvent - wildcard source parity' {
     }
 
     It 'expands PowerShell character classes after an extended-length path prefix' {
-        $fixture = Join-Path $PSScriptRoot 'Logs\NamedFilterExamples.evtx'
+        $fixture = Join-Path $PSScriptRoot '..\..\Tests\Logs\NamedFilterExamples.evtx'
         Copy-Item `
             -LiteralPath $fixture `
             -Destination (Join-Path $TestDrive 'extended-1.evtx')
@@ -664,8 +656,7 @@ Describe 'Get-EVXEvent - wildcard source parity' {
 
     It 'matches offline provider wildcards from event metadata' {
         $filePath = [System.IO.Path]::Combine(
-            $PSScriptRoot,
-            'Logs',
+            (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..\..\Tests')).Path, 'Logs',
             'NamedFilterExamples.evtx')
 
         $events = @(
@@ -699,8 +690,7 @@ Describe 'Get-EVXEvent - pipeline parity' {
 
     It 'accepts PSPath by property name from the pipeline' {
         $FilePath = [System.IO.Path]::Combine(
-            $PSScriptRoot,
-            'Logs',
+            (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..\..\Tests')).Path, 'Logs',
             'NamedFilterExamples.evtx')
 
         $events = @(
@@ -716,8 +706,7 @@ Describe 'Get-EVXEvent - pipeline parity' {
 
     It 'accepts an extended-length file path without treating its prefix as a wildcard' {
         $FilePath = [System.IO.Path]::Combine(
-            $PSScriptRoot,
-            'Logs',
+            (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..\..\Tests')).Path, 'Logs',
             'NamedFilterExamples.evtx')
         $ExtendedPath = '\\?\' + [System.IO.Path]::GetFullPath($FilePath)
 
@@ -734,8 +723,7 @@ Describe 'Get-EVXEvent - pipeline parity' {
 
     It 'reads an EVTX file beyond MAX_PATH through its extended-length path' {
         $Fixture = [System.IO.Path]::Combine(
-            $PSScriptRoot,
-            'Logs',
+            (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..\..\Tests')).Path, 'Logs',
             'NamedFilterExamples.evtx')
         $OrdinaryRoot = [System.IO.Path]::Combine(
             $TestDrive,
@@ -830,7 +818,7 @@ Describe 'Get-EVXEvent - pipeline parity' {
     }
 
     It 'rejects one bookmark across multiple FilterXml file sources' {
-        $Fixture = Join-Path $PSScriptRoot 'Logs\NamedFilterExamples.evtx'
+        $Fixture = Join-Path $PSScriptRoot '..\..\Tests\Logs\NamedFilterExamples.evtx'
         $FirstPath = Join-Path $TestDrive 'bookmark-first.evtx'
         $SecondPath = Join-Path $TestDrive 'bookmark-second.evtx'
         Copy-Item -LiteralPath $Fixture -Destination $FirstPath
@@ -945,8 +933,7 @@ Describe 'Get-EVXEvent - raw XPath wildcard expansion' {
 
     It 'rejects raw XPath before partitioning a large offline typed filter' {
         $FilePath = [System.IO.Path]::Combine(
-            $PSScriptRoot,
-            'Logs',
+            (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..\..\Tests')).Path, 'Logs',
             'NamedFilterExamples.evtx')
 
         {
@@ -960,8 +947,7 @@ Describe 'Get-EVXEvent - raw XPath wildcard expansion' {
 
     It 'rejects raw XPath before expanding an offline provider wildcard' {
         $FilePath = [System.IO.Path]::Combine(
-            $PSScriptRoot,
-            'Logs',
+            (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..\..\Tests')).Path, 'Logs',
             'NamedFilterExamples.evtx')
 
         {
@@ -977,8 +963,7 @@ Describe 'Get-EVXEvent - raw XPath wildcard expansion' {
 Describe 'Get-EVXEvent - bookmark projection' {
     It 'materializes bookmarks only when requested' {
         $FilePath = [System.IO.Path]::Combine(
-            $PSScriptRoot,
-            'Logs',
+            (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..\..\Tests')).Path, 'Logs',
             'NamedFilterExamples.evtx')
 
         $without = Get-EVXEvent `

@@ -13,7 +13,7 @@ Describe 'Get-EVXEvent checkpoint compatibility' {
     }
 
     It 'keeps a stricter typed record boundary when the checkpoint is empty or lower' {
-        $Fixture = Join-Path $PSScriptRoot 'Logs\NamedFilterExamples.evtx'
+        $Fixture = Join-Path $PSScriptRoot '..\..\Tests\Logs\NamedFilterExamples.evtx'
         $CheckpointPath = Join-Path $TestDrive 'typed-filter-boundary.json'
         $First = Get-EVXEvent `
             -Path $Fixture `
@@ -82,7 +82,7 @@ Describe 'Get-EVXEvent checkpoint compatibility' {
     }
 
     It 'uses each offline file path as its multi-source checkpoint identity' {
-        $Fixture = Join-Path $PSScriptRoot 'Logs\NamedFilterExamples.evtx'
+        $Fixture = Join-Path $PSScriptRoot '..\..\Tests\Logs\NamedFilterExamples.evtx'
         $FirstPath = Join-Path $TestDrive 'first.evtx'
         $SecondPath = Join-Path $TestDrive 'second.evtx'
         Copy-Item -LiteralPath $Fixture -Destination $FirstPath

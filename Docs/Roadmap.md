@@ -21,8 +21,8 @@ belong in the repository's releases, pull requests and capability guides.
 | Portable saved-EVTX parsing | EventViewerX.Evtx | Explicit portable file mode; live Windows channels retain native APIs |
 | Captured supplemental logs and device facts, evidence-backed findings and offline replay | EventViewerX core investigation contracts | `Get-EVXDiagnostic`, endpoint investigations and captured-evidence reports |
 
-Use [the investigation workflows](Docs/Investigation-Workflows.md) for complete
-jobs and [the migration guide](Docs/Migration-4.0.md) when replacing a legacy
+Use [the investigation workflows](Investigation-Workflows.md) for complete
+jobs and [the migration guide](Migration-4.0.md) when replacing a legacy
 schedule. Domain, forest, trusted-forest and collector expansion are explicit.
 Readiness checks do not configure Windows. Original events remain evidence;
 grouping and normalization add views without silently deleting observations.
@@ -41,7 +41,7 @@ conversations.
   bounded email digests.
 - [ ] Publish approved artifacts only after signing, package identity,
   installation and runtime checks pass and publication is authorized.
-- [ ] Reconcile [legacy issue dispositions](Docs/Legacy-Issue-Triage.md) with
+- [ ] Reconcile [legacy issue dispositions](Legacy-Issue-Triage.md) with
   current reports before closing or transferring conversations.
 
 ## Captured-evidence investigation scope
@@ -86,7 +86,7 @@ boundaries. Portable EVTX reads do not imply portable live-channel access.
 Measure before changing hot paths. Compare the same fixture, counts,
 identities, ordering, field values, completion evidence and runtime settings.
 Keep allocation and scale evidence separate from noisy workstation timing.
-[Performance gates](Docs/Performance-Gates.md) describe the controlled suites;
+[Performance gates](Performance-Gates.md) describe the controlled suites;
 timing-sensitive gates do not belong in an uncontrolled CI smoke test.
 
 Qualify each standalone CLI archive on its declared operating system and

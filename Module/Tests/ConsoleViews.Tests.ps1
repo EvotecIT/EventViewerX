@@ -2,8 +2,8 @@
     BeforeAll {
         $script:Shell = (Get-Process -Id $PID).Path
         $script:Manifest = (Resolve-Path (Join-Path $PSScriptRoot '..\PSEventViewer.psd1')).Path
-        $script:LogPath = (Resolve-Path (Join-Path $PSScriptRoot 'Logs\NamedFilterExamples.evtx')).Path
-        $script:SignInPath = (Get-ChildItem -LiteralPath $PSScriptRoot -Recurse -Filter 'ForwardedEvents-Literal-Sanitized.evtx').FullName
+        $script:LogPath = (Resolve-Path (Join-Path $PSScriptRoot '..\..\Tests\Logs\NamedFilterExamples.evtx')).Path
+        $script:SignInPath = (Resolve-Path (Join-Path $PSScriptRoot '..\..\Tests\Logs\ForwardedEvents-Literal-Sanitized.evtx')).Path
         $script:Library = Split-Path (Get-Command Get-EVXEvent).ImplementingType.Assembly.Location
     }
 

@@ -92,7 +92,7 @@ The `master` branch is the active home of PSEventViewer and EventViewerX.
 
 For portable evidence sessions, bounded detection checkpoints, coverage-aware absence,
 watcher draining, rule-change previews, and clock uncertainty, see
-[Reproducible investigations and bounded replay](INVESTIGATIONS.md).
+[Reproducible investigations and bounded replay](Docs/Investigations.md).
 
 [Captured endpoint investigations](Docs/Endpoint-Investigations.md) combine bounded
 CMTrace/IME log reading, contextual error-code interpretation, application-attempt
@@ -199,9 +199,9 @@ The existing general-purpose APIs remain available with trim/AOT annotations whe
 - [Migrating to 4.0](Docs/Migration-4.0.md): replace legacy schedules safely,
   use presets, aggregation, persistent Group Policy context, and interpret
   completeness evidence.
-- [Roadmap](ROADMAP.md): current capability ownership, the active backlog, and
+- [Roadmap](Docs/Roadmap.md): current capability ownership, the active backlog, and
   product decisions that need a separate operating model.
-- [Documentation index](Docs/README.md),
+- [Documentation index](Module/Docs/README.md),
   [event query benchmark contract](Benchmarks/EventLogParsing/README.md), and
   [local history benchmark contract](Benchmarks/EventStore/README.md).
 
@@ -292,7 +292,7 @@ $failedLogon = New-EVXFilter -EventId 4625 -TimePeriod Last24Hours `
 Get-EVXEvent -LogName Security -Filter $failedLogon -ReadMode StructuredData
 ```
 
-See the focused scripts in [Examples](Examples/) for live, remote, offline,
+See the focused scripts in [Examples](Module/Examples/) for live, remote, offline,
 export, watcher, catalog, administration, collector, event-writing, and
 PowerShell-script-recovery workflows.
 
@@ -765,8 +765,8 @@ The [custom provider guide](Docs/Custom-Providers.md) covers PowerShell, JSON,
 typed C#, advanced schemas, signing/trust, remote deployment, named writes,
 version compatibility, transactional upgrades, repair, rollback, inventory,
 uninstall, security boundaries, and CI/CD. Runnable starting points are
-[`Build-CustomProvider.ps1`](Examples/Build-CustomProvider.ps1) and
-[`CustomProvider.definition.json`](Examples/CustomProvider.definition.json).
+[`Build-CustomProvider.ps1`](Module/Examples/Build-CustomProvider.ps1) and
+[`CustomProvider.definition.json`](Module/Examples/CustomProvider.definition.json).
 
 ## C# quick start
 
@@ -1531,5 +1531,5 @@ signing and publication use the release configuration separately.
 Browse [the event query benchmark contract](Benchmarks/EventLogParsing/README.md),
 [the local history benchmark contract](Benchmarks/EventStore/README.md),
 [the event-type architecture](Sources/EventViewerX/Rules/README-Rules-System.md),
-the PowerShell [examples](Examples/), and the C#
+the PowerShell [examples](Module/Examples/), and the C#
 [examples](Sources/EventViewerX.Examples/) for deeper integrations.

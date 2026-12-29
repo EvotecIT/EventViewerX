@@ -23,7 +23,7 @@ Describe 'Show-EVXEvent privacy exports' {
     }
 
     It 'returns a minimized snapshot while preserving original stored evidence' {
-        $Fixture = Join-Path $PSScriptRoot 'Logs\NamedFilterExamples.evtx'
+        $Fixture = Join-Path $PSScriptRoot '..\..\Tests\Logs\NamedFilterExamples.evtx'
         $Store = Join-Path $TestDrive 'originals.db'
         $Policy = [EventViewerX.Reporting.EventReportPrivacyOptions]::new()
         $Output = @(Show-EVXEvent -Path $Fixture -Oldest -MaxEvents 1 -Privacy $Policy -StorePath $Store -PassThru)
@@ -37,7 +37,7 @@ Describe 'Show-EVXEvent privacy exports' {
     }
 
     It 'renders a detached snapshot through the input pipeline without querying again' {
-        $Fixture = Join-Path $PSScriptRoot 'Logs\NamedFilterExamples.evtx'
+        $Fixture = Join-Path $PSScriptRoot '..\..\Tests\Logs\NamedFilterExamples.evtx'
         $Original = Show-EVXEvent -Path $Fixture -Oldest -MaxEvents 1 -PassThru
         $Relabeled = $Original | Show-EVXEvent -Title 'Snapshot title' -PassThru
         $Relabeled.Title | Should -Be 'Snapshot title'

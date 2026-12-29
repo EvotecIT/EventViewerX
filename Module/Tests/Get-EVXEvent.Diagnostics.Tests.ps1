@@ -46,7 +46,7 @@ Describe 'Resolved event query plans and execution diagnostics' {
 
     It 'reports native reads rejected by a managed message filter' {
         $info = $null
-        $path = Join-Path $PSScriptRoot 'Logs/NamedFilterExamples.evtx'
+        $path = Join-Path $PSScriptRoot '..\..\Tests\Logs/NamedFilterExamples.evtx'
         $events = @(Get-EVXEvent -Path $path -ReadMode Message -MaxEventsScanned 3 `
             -MessageRegex 'EVX-Test-No-Matching-Message-854291' -ExecutionInfo ([ref] $info))
         $events | Should -HaveCount 0
@@ -58,7 +58,7 @@ Describe 'Resolved event query plans and execution diagnostics' {
 
     It 'reports the accepted event when a downstream command stops early' {
         $info = $null
-        $path = Join-Path $PSScriptRoot 'Logs/NamedFilterExamples.evtx'
+        $path = Join-Path $PSScriptRoot '..\..\Tests\Logs/NamedFilterExamples.evtx'
         $events = @(Get-EVXEvent -Path $path -ReadMode Metadata -ExecutionInfo ([ref] $info) | Select-Object -First 1)
         $events | Should -HaveCount 1
         $info.EventsEmitted | Should -Be 1

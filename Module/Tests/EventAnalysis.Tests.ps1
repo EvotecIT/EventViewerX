@@ -1,6 +1,6 @@
 Describe 'Event analysis PowerShell surface' {
     It 'warns when events were read without the fields that rules need' {
-        $file = Join-Path $PSScriptRoot 'Logs\NamedFilterExamples.evtx'
+        $file = Join-Path $PSScriptRoot '..\..\Tests\Logs\NamedFilterExamples.evtx'
 
         $null = Get-EVXEvent -Path $file -MaxEvents 2 | Invoke-EVXDetection -WarningVariable without -WarningAction SilentlyContinue
         $null = [EventViewerX.EventTypeRecord]::new((Get-EVXEvent -Path $file -MaxEvents 1)) | Invoke-EVXDetection -WarningVariable typed -WarningAction SilentlyContinue
@@ -18,7 +18,7 @@ Describe 'Event analysis PowerShell surface' {
     }
 
     It 'accepts typed and custom Get-EVXEvent records through the detection pipeline' {
-        $Fixture = Join-Path $PSScriptRoot 'Logs\NamedFilterExamples.evtx'
+        $Fixture = Join-Path $PSScriptRoot '..\..\Tests\Logs\NamedFilterExamples.evtx'
         $Raw = Get-EVXEvent -Path $Fixture -Oldest -MaxEvents 1
         $Typed = [EventViewerX.EventTypeRecord]::new($Raw)
         $DefinitionPath = Join-Path $TestDrive 'pipeline-definition.json'
@@ -84,7 +84,7 @@ Describe 'Event analysis PowerShell surface' {
 
     It 'keeps occurrence grouping non-destructive for supplied events' {
         $Event = Get-EVXEvent `
-            -Path (Join-Path $PSScriptRoot 'Logs\NamedFilterExamples.evtx') `
+            -Path (Join-Path $PSScriptRoot '..\..\Tests\Logs\NamedFilterExamples.evtx') `
             -Oldest `
             -MaxEvents 1
 
@@ -100,7 +100,7 @@ Describe 'Event analysis PowerShell surface' {
 
     It 'retains direct source incompleteness in occurrence pass-through results' {
         $Result = Show-EVXEvent `
-            -Path (Join-Path $PSScriptRoot 'Logs\NamedFilterExamples.evtx') `
+            -Path (Join-Path $PSScriptRoot '..\..\Tests\Logs\NamedFilterExamples.evtx') `
             -Oldest `
             -MaxEvents 1 `
             -DuplicateMode Transport `

@@ -39,7 +39,7 @@ development imports. History, streaming and evidence exports preserve completion
 and occurrence guarantees. Assess the installed package separately from current
 source when reproducing a legacy report.
 
-Use [the roadmap](../ROADMAP.md) for central storage, branding and extension
+Use [the roadmap](Roadmap.md) for central storage, branding and extension
 decisions. Use a current retained fixture and focused regression proof for a
 reported defect that remains reachable. Closing an old issue requires a
 maintainer decision or a confirmed current resolution, not its age.

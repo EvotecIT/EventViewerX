@@ -1,6 +1,6 @@
 Describe 'Stored history streaming and Kerberos impact' {
     It 'streams stored rows with the same order and exposes bounded completion' {
-        $Fixture = Join-Path $PSScriptRoot 'Logs\NamedFilterExamples.evtx'
+        $Fixture = Join-Path $PSScriptRoot '..\..\Tests\Logs\NamedFilterExamples.evtx'
         $StorePath = Join-Path $TestDrive 'streamed-history.db'
         $null = Show-EVXEvent -Path $Fixture -MaxEvents 3 -StorePath $StorePath -PassThru
 
@@ -23,7 +23,7 @@ Describe 'Stored history streaming and Kerberos impact' {
     }
 
     It 'keeps an empty KDC window distinct from domain-wide readiness' {
-        $Fixture = Join-Path $PSScriptRoot 'Logs\NamedFilterExamples.evtx'
+        $Fixture = Join-Path $PSScriptRoot '..\..\Tests\Logs\NamedFilterExamples.evtx'
         $StorePath = Join-Path $TestDrive 'non-kdc-history.db'
         $null = Show-EVXEvent -Path $Fixture -MaxEvents 2 -StorePath $StorePath -PassThru
 

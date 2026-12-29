@@ -35,7 +35,7 @@ jobs:
         shell: pwsh
         run: |
           $packageRoot = Join-Path $env:RUNNER_TEMP 'evx-library-packages'
-          $version = (Import-PowerShellDataFile ./PSEventViewer.psd1).ModuleVersion
+          $version = (Import-PowerShellDataFile ./Module/PSEventViewer.psd1).ModuleVersion
           foreach ($name in @('EventViewerX', 'EventViewerX.Detection', 'EventViewerX.Evtx', 'EventViewerX.Reporting', 'EventViewerX.Storage')) {
             dotnet pack "Sources/$name/$name.csproj" --configuration Release --output $packageRoot -p:NuGetAudit=true
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -93,7 +93,7 @@ jobs:
         shell: pwsh
         run: |
           Import-Module PSPublishModule -ErrorAction Stop
-          $version = (Import-PowerShellDataFile ./PSEventViewer.psd1).ModuleVersion
+          $version = (Import-PowerShellDataFile ./Module/PSEventViewer.psd1).ModuleVersion
           Invoke-ModuleBuild -ConfigPath ./Build/module.json -RunMode Build -ModuleVersion $version -NoSign -IncludeProjectPackages:$false -NoInteractive -StagingPath (Join-Path $env:RUNNER_TEMP 'evx-module-stage')
           ./Build/Test-ModulePackage.ps1 -ModuleArchive (Join-Path $PWD "Artefacts/Packed/PSEventViewer.v$version.zip") -Version $version
 

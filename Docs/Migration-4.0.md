@@ -185,4 +185,4 @@ The context database is populated only from selected Group Policy audit events. 
 
 ## Intentionally deferred
 
-EventViewerX 4.0 does not reserve incomplete public contracts for incidents, built-in notification transports, custom branding/licensing, SQL Server central storage, a Windows service agent, or arbitrary user code inside normalization/grouping. See the [roadmap](../ROADMAP.md) for the current decision boundary.
+EventViewerX 4.0 does not reserve incomplete public contracts for incidents, built-in notification transports, custom branding/licensing, SQL Server central storage, a Windows service agent, or arbitrary user code inside normalization/grouping. See the [roadmap](Roadmap.md) for the current decision boundary.
