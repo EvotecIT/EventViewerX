@@ -34,17 +34,27 @@ internal static class SigmaSelectionCompiler {
             return Combine(values, requireAll: false);
         }
         if (selection is YamlScalar scalar) {
-            return EventPredicate.Compare(
-                "Message",
-                EventPredicateOperator.Contains,
-                scalar.AsString());
+            return CompileKeyword(scalar.AsString());
         }
         throw new SigmaConditionException("EVXSIGMA120", "Unsupported Sigma selection node.");
     }
 
+    // A keyword can stand anywhere in the event: in the message, or in the data when the message can't be rendered.
+    // EventObservationFields puts a null character between the values of that field.
+    private static EventPredicate CompileKeyword(string value) => EventPredicate.AnyOf(
+        SigmaStringPattern.Compile("Message", value, "contains", ignoreCase: true),
+        SigmaStringPattern.Compile(
+            "EventData.*", value, "contains", ignoreCase: true, separator: '\0'));
+
     private static EventPredicate CompileField(YamlMappingEntry item, SigmaFieldContract? contract) {
         string expression = Scalar(item.Key, "Sigma selection field");
         string[] parts = expression.Split('|');
+        if (parts.Length == 2 && string.IsNullOrWhiteSpace(parts[0]) &&
+            string.Equals(parts[1].Trim(), "all", StringComparison.OrdinalIgnoreCase)) {
+            // '|all' without a field is a list of keywords that must all occur.
+            YamlNode[] keywords = SigmaYaml.Resolve(item.Value) is YamlSequence list ? list.ToArray() : new[] { item.Value };
+            return Combine(keywords.Select(static keyword => CompileKeyword(Scalar(keyword, "Sigma keyword"))).ToArray(), requireAll: true);
+        }
         string field = contract == null ? MapField(parts[0]) : contract.MapField(parts[0]);
         string[] modifiers = parts.Skip(1)
             .Where(static value => !string.IsNullOrWhiteSpace(value))

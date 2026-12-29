@@ -133,11 +133,16 @@ public sealed partial class TestEventDetection {
     [InlineData("S-1-5-32-551", "Sicherungsoperatoren", true)]
     [InlineData("S-1-5-32-545", "Administrators", false)]
     [InlineData("S-1-5-21-1000-2000-3000-1512", "Domain Admins", false)]
+    [InlineData("", "Domain Admins", true)]
+    [InlineData("", "Print Operators", true)]
+    [InlineData("-", "Enterprise Key Admins", true)]
+    [InlineData("", "Helpdesk", false)]
     public void PrivilegedGroups_AreRecognizedBySidInEveryLanguage(string sid, string name, bool expected) {
         EventObservation observation = SecurityObservation(4728, 0, EventType.ADGroupMembershipChange,
             ("TargetSid", sid), ("TargetUserName", name), ("TargetDomainName", "CONTOSO"));
 
         Assert.Equal(expected, EvaluateBuiltIn(observation).Any(static finding => finding.RuleId == "EVX-IDENTITY-0001"));
+        Assert.Equal(expected, EventPrivilegedGroups.Contains(sid, @"CONTOSO\" + name));
     }
 
     [Theory]
@@ -160,13 +165,32 @@ public sealed partial class TestEventDetection {
     }
 
     [Fact]
-    public void CustomDefinitionsKeepANameThatABuiltInTypeOnceHad() {
-        EventObject source = CreateEvent(1, Utc(10, 0), 1, "Security", "Contoso");
-        DateTime time = Utc(10, 0);
-        var none = new Dictionary<string, object?>();
+    public void OnlySnapshotsOfABuiltInTypeGetItsCurrentName() {
+        EventObservation builtIn = SecurityObservation(4738, 0, EventType.ADUserCreateChange, ("TargetUserName", "alex"));
+        EventObservationSnapshot old = EventObservationSnapshot.Capture(builtIn);
+        old.TypeName = "ADUserChange";
+        EventObservation custom = EventObservation.Restore(
+            CreateEvent(1, Utc(10, 0), 1, "Security", "Contoso"), "id", "ADUserChange", new Dictionary<string, object?>(), Utc(10, 0), Utc(10, 0));
 
-        Assert.Equal("ADUserChange", EventObservation.Restore(source, "id", "ADUserChange", none, time, time, isCustom: true).TypeName);
-        Assert.Equal("ADUserCreateChange", EventObservation.Restore(source, "id", "ADUserChange", none, time, time).TypeName);
+        Assert.Equal("ADUserCreateChange", old.Restore().TypeName);
+        Assert.Equal("ADUserChange", custom.TypeName);
+        Assert.Equal("ADUserChange", EventObservationSnapshot.Capture(custom).Restore().TypeName);
+    }
+
+    [Theory]
+    [InlineData("-", "-")]
+    [InlineData("-", "")]
+    [InlineData("CORP", "-")]
+    public void EventsWithoutAnAccountAreNotCountedAsOne(string domain, string account) {
+        IEnumerable<EventObservation> events = Enumerable.Range(0, 12).SelectMany(index => new[] {
+            Event(4625, EventType.ADUserLogonFailed, index * 3), Event(4740, EventType.ADUserLockouts, index * 3 + 1),
+            Event(4624, EventType.ADUserLogon, index * 3 + 2)
+        });
+
+        Assert.DoesNotContain(EvaluateBuiltIn(events.ToArray()), static finding => finding.Entities.ContainsKey("ObjectAffected"));
+
+        EventObservation Event(int id, EventType type, int second) => SecurityObservation(id, second, type,
+            ("TargetUserName", account), ("TargetDomainName", domain), ("SubjectDomainName", domain), ("LogonType", "3"));
     }
 
     [Fact]

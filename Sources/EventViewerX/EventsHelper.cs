@@ -95,15 +95,49 @@ internal static class EventsHelper {
         }
 
         if (uint.TryParse(trimmed, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var code)) {
-            return Enum.IsDefined(typeof(StatusCode), code) ? (StatusCode)code : null;
+            return Enum.IsDefined(typeof(StatusCode), code) && !IsObsoleteStatus(code) ? (StatusCode)code : null;
         }
 
         // Fall back to name-based parsing (rare)
         if (Enum.TryParse(trimmed, ignoreCase: true, out StatusCode parsed)) {
-            return parsed;
+            return WithoutObsoleteName(parsed);
         }
 
         return null;
+    }
+
+    // The obsolete names have the code that version 5.0.0 gave them in the last byte.
+    private static bool IsObsoleteStatus(uint code) => code >= 0xFFFFFF00;
+
+    private static StatusCode WithoutObsoleteName(StatusCode status) =>
+        IsObsoleteStatus((uint)status) ? (StatusCode)((uint)status & 0xFF) : status;
+
+    /// <summary>
+    /// Reads a code that the enumeration alone can't: a status written as 0x..., or a name that version 5.0.0 used.
+    /// Returns false for everything else.
+    /// </summary>
+    internal static bool TryReadCode(Type type, string? text, out object? value) {
+        value = null;
+        string trimmed = text?.Trim() ?? string.Empty;
+        if (type == typeof(FailureReason)) {
+            if (trimmed.Equals("AccountRestrictions", StringComparison.OrdinalIgnoreCase)) {
+                // The name for %%2305, which means that the account has expired.
+                value = FailureReason.AccountExpired;
+            }
+            return value != null;
+        }
+        if (type != typeof(StatusCode) && type != typeof(SubStatusCode)) {
+            return false;
+        }
+        if (trimmed.StartsWith("0x", StringComparison.OrdinalIgnoreCase)) {
+            if (uint.TryParse(trimmed.Substring(2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out uint code)) {
+                value = Enum.ToObject(type, code);
+            }
+        } else if (type == typeof(StatusCode) && Enum.TryParse(trimmed, ignoreCase: true, out StatusCode status) &&
+            IsObsoleteStatus((uint)status)) {
+            value = WithoutObsoleteName(status);
+        }
+        return value != null;
     }
 
     /// <summary>
@@ -180,10 +214,10 @@ internal static class EventsHelper {
             return null;
         }
 
+        // The session-key flag is not listed: with it alone, the ticket itself still uses an older cipher.
         const KerberosSupportedEncryptionTypes aes =
             KerberosSupportedEncryptionTypes.Aes128CtsHmacSha1 |
             KerberosSupportedEncryptionTypes.Aes256CtsHmacSha1 |
-            KerberosSupportedEncryptionTypes.Aes256CtsHmacSha1SessionKey |
             KerberosSupportedEncryptionTypes.Aes128CtsHmacSha256 |
             KerberosSupportedEncryptionTypes.Aes256CtsHmacSha384;
         return (value.Value & aes) != 0;
@@ -268,7 +302,7 @@ internal static class EventsHelper {
             {
                 PreAuthType.None => "None",
                 PreAuthType.EncTimestamp => "Password / ENC-TIMESTAMP",
-                PreAuthType.PublicKeyInitial => "Smartcard / PKINIT",
+                PreAuthType.PublicKeyInitial or PreAuthType.PublicKeyRequest => "Smartcard / PKINIT",
                 PreAuthType.PublicKeyResponse => "PKINIT Response",
                 PreAuthType.Fast => "FAST / Armoring",
                 PreAuthType.EncryptedChallenge => "Encrypted Challenge",
@@ -479,7 +513,7 @@ internal static class EventsHelper {
 
         var scsiMatch = System.Text.RegularExpressions.Regex.Match(
             vendorIds,
-            @"SCSI\\\\Disk(?<vendor>[^\\_]+)",
+            @"SCSI\\Disk(?:&Ven_)?(?<vendor>[^\\_&]+)",
             System.Text.RegularExpressions.RegexOptions.IgnoreCase);
         if (scsiMatch.Success) {
             return scsiMatch.Groups["vendor"].Value;

@@ -40,6 +40,31 @@ public sealed class TestEventPredicate {
             new Dictionary<string, object?> { ["IpAddress"] = address }));
 
     [Fact]
+    public void AnotherNameOnlyReplacesAMissingField() {
+        EventPredicate missing = EventPredicate.Compare("EventData.User", EventPredicateOperator.IsNull);
+        var fields = new Dictionary<string, object?> { ["Who"] = @"CORP\alex" };
+        Assert.False(EventPredicateEvaluator.Matches(missing, fields));
+
+        fields["User"] = null;
+        Assert.True(EventPredicateEvaluator.Matches(missing, fields));
+
+        fields["User"] = @"CORP\sam";
+        fields["eventdata.user"] = null;
+        Assert.True(EventPredicateEvaluator.Matches(missing, fields));
+    }
+
+    [Theory]
+    [InlineData("0xC0000999")]
+    [InlineData("3221227929")]
+    public void AStatusWithoutANameMatchesInEveryForm(string expected) {
+        EventPredicateBuilder fields = EventPredicateBuilder.ForTypes(new[] { EventType.ADUserLogonFailed });
+        EventPredicate predicate = fields.Normalize(EventPredicate.Compare("Status", EventPredicateOperator.Equal, expected));
+
+        Assert.True(EventPredicateEvaluator.Matches(predicate, new Dictionary<string, object?> { ["Status"] = "0xC0000999" }));
+        Assert.True(EventPredicateEvaluator.Matches(predicate, new Dictionary<string, object?> { ["Status"] = (StatusCode)0xC0000999 }));
+    }
+
+    [Fact]
     public void WildcardsFollowPowerShellCharacterClassAndEscapeSemantics() {
         var values = new Dictionary<string, object?> { ["Who"] = "svc7" };
         EventPredicate digit = EventPredicate.Compare(

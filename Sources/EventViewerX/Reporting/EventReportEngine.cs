@@ -343,7 +343,7 @@ public static partial class EventReportEngine {
         }
         Type effectiveType = Nullable.GetUnderlyingType(targetType) ?? targetType;
         if (effectiveType.IsInstanceOfType(value)) {
-            return value;
+            return EventsHelper.NameOrCode(value);
         }
         string text = Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty;
         try {
@@ -363,7 +363,9 @@ public static partial class EventReportEngine {
                 return DateTimeOffset.Parse(text, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind);
             }
             if (effectiveType.IsEnum) {
-                return Enum.Parse(effectiveType, text, ignoreCase: false);
+                return EventsHelper.NameOrCode(EventsHelper.TryReadCode(effectiveType, text, out object? code)
+                    ? code
+                    : Enum.Parse(effectiveType, text, ignoreCase: false));
             }
             return Convert.ChangeType(value, effectiveType, CultureInfo.InvariantCulture);
         } catch (Exception exception) when (exception is FormatException or InvalidCastException or OverflowException or ArgumentException) {

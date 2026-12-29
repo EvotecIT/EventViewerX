@@ -96,8 +96,7 @@ public sealed class EventObservation {
         string typeName,
         IReadOnlyDictionary<string, object?> storedFields,
         DateTime receivedTimeUtc,
-        DateTime processedTimeUtc,
-        bool isCustom = false) {
+        DateTime processedTimeUtc) {
 
         if (string.IsNullOrWhiteSpace(identity)) {
             throw new ArgumentException("A restored observation requires its stable identity.", nameof(identity));
@@ -105,28 +104,22 @@ public sealed class EventObservation {
         if (string.IsNullOrWhiteSpace(typeName)) {
             throw new ArgumentException("A restored observation requires its stable type name.", nameof(typeName));
         }
+        string restoredTypeName = typeName.Trim();
+        EventStoredData.Complete(restoredTypeName, storedFields, source.Data);
         EventObservation baseline = Create(source, receivedTimeUtc: receivedTimeUtc, processedTimeUtc: processedTimeUtc);
         var fields = baseline.Fields.ToDictionary(
             static item => item.Key,
             static item => item.Value,
             StringComparer.OrdinalIgnoreCase);
         foreach (KeyValuePair<string, object?> field in storedFields) {
-            fields[field.Key] = field.Value;
+            fields[field.Key] = EventsHelper.NameOrCode(field.Value);
         }
         string restoredIdentity = identity.Trim();
-        if (typeName.Trim() == nameof(EventType.ADGroupPolicyLinks) &&
+        if (restoredTypeName == nameof(EventType.ADGroupPolicyLinks) &&
             (!fields.TryGetValue("OpCorrelationID", out object? operation) || operation == null)) {
             // Version 5.0.0 didn't store which events belong to one change, so each of them counts.
             fields["OpCorrelationID"] = restoredIdentity;
         }
-        // Version 5.0.0 saved these types under another name.
-        string restoredTypeName = isCustom ? typeName.Trim() : typeName.Trim() switch {
-            "ADUserChange" => nameof(EventType.ADUserCreateChange),
-            "ADUsersStatus" => nameof(EventType.ADUserStatus),
-            "ADComputerChange" => nameof(EventType.ADComputerCreateChange),
-            "VmCheckpointCreated" => nameof(EventType.HyperVCheckpointCreated),
-            string name => name
-        };
         return new EventObservation(
             source,
             restoredIdentity,
@@ -140,7 +133,7 @@ public sealed class EventObservation {
     public static EventObservation FromCustomRecord(CustomEventRecord record, DateTime? receivedTimeUtc = null, DateTime? processedTimeUtc = null) {
         if (record == null) { throw new ArgumentNullException(nameof(record)); }
         EventObservation baseline = Create(record.SourceEvent, receivedTimeUtc: receivedTimeUtc, processedTimeUtc: processedTimeUtc);
-        return Restore(record.SourceEvent, baseline.Identity, record.TypeName, record.Values, baseline.ReceivedTimeUtc, baseline.ProcessedTimeUtc, isCustom: true);
+        return Restore(record.SourceEvent, baseline.Identity, record.TypeName, record.Values, baseline.ReceivedTimeUtc, baseline.ProcessedTimeUtc);
     }
 
     /// <summary>Stable SHA-256 evidence identity.</summary>

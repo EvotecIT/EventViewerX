@@ -118,12 +118,14 @@ public static partial class EventDetectionCatalog {
                 Threshold = 5,
                 Window = TimeSpan.FromMinutes(5),
                 GroupBy = "ObjectAffected",
+                Predicate = NamesAccount(),
                 Version = "1.0.1",
                 Tags = new[] { "authentication", "password-guessing", "attack.t1110" },
                 FalsePositives = new[] { "Stale service credentials or a user repeatedly entering an old password." }
             },
             new EventDetectionRuleDefinition {
                 RuleId = "EVX-AUTH-0003",
+                Version = "1.0.1",
                 Title = "Failed logon followed by successful logon",
                 Description = "Detects a successful logon after a failed logon for the same account.",
                 Severity = EventDetectionSeverity.Medium,
@@ -131,6 +133,7 @@ public static partial class EventDetectionCatalog {
                 Kind = EventDetectionRuleKind.OrderedTemporal,
                 Window = TimeSpan.FromMinutes(10),
                 GroupBy = "ObjectAffected",
+                Predicate = NamesAccount(),
                 Steps = new[] {
                     new EventDetectionStepDefinition {
                         Name = "failed-logon",
@@ -305,6 +308,10 @@ public static partial class EventDetectionCatalog {
         };
     }
 
+    // Windows writes a dash for an account it doesn't know. Such events are not about one account.
+    private static EventPredicate NamesAccount() => EventPredicate.Not(
+        EventPredicate.Compare("ObjectAffected", EventPredicateOperator.MatchesRegex, @"^(?:[^\\]*\\)?[\s-]*$"));
+
     private static EventDetectionRuleDefinition ThresholdDefinition(
         string id,
         string title,
@@ -315,13 +322,14 @@ public static partial class EventDetectionCatalog {
         string groupBy,
         params string[] tags) => new() {
             RuleId = id,
-            Version = "1.0.0",
+            Version = "1.0.1",
             Title = title,
             Description = title + ".",
             Severity = severity,
             Confidence = 75,
             Kind = EventDetectionRuleKind.Threshold,
             EventTypes = new[] { eventType },
+            Predicate = NamesAccount(),
             Threshold = threshold,
             Window = window,
             GroupBy = groupBy,

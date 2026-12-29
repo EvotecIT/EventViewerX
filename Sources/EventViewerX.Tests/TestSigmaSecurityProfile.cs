@@ -199,11 +199,13 @@ public sealed class TestSigmaSecurityProfile {
         Assert.Contains("4688", diagnostic.Message);
     }
 
-    [Fact]
-    public void KeywordSearchIsRejected() {
-        SigmaCompilationResult result = Compile("""
+    [Theory]
+    [InlineData("- 'mimikatz'")]
+    [InlineData("'|all': ['mimikatz', 'sekurlsa']")]
+    public void KeywordSearchIsRejected(string keywords) {
+        SigmaCompilationResult result = Compile($"""
               keywords:
-                - 'mimikatz'
+                {keywords}
               condition: keywords
             """);
 

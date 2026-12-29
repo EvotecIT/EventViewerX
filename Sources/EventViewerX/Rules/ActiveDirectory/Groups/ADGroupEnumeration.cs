@@ -31,6 +31,9 @@ public class ADGroupEnumeration : EventRuleBase {
     /// <summary>Group whose members were listed (4799).</summary>
     public string GroupName;
 
+    /// <summary>SID of that group, which is the same for built-in groups in every language.</summary>
+    public string GroupSid;
+
     /// <summary>User whose groups were listed (4798).</summary>
     public string UserAffected;
 
@@ -53,6 +56,7 @@ public class ADGroupEnumeration : EventRuleBase {
 
         string target = SourceEvent.GetTargetAccountOrEmpty();
         GroupName = SourceEvent.Id == 4799 ? target : string.Empty;
+        GroupSid = SourceEvent.Id == 4799 ? SourceEvent.GetDataValueOrEmpty(KnownEventField.TargetSid) : string.Empty;
         UserAffected = SourceEvent.Id == 4799 ? string.Empty : target;
 
         ProcessName = SourceEvent.GetDataValueOrEmpty("CallerProcessName");

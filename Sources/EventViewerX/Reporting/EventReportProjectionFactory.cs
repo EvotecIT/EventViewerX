@@ -128,7 +128,7 @@ internal static class EventReportProjectionFactory {
         TypedProjectionPlan plan = GetTypedPlan(record.GetType(), definition);
         var values = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
         foreach (ReportMember member in plan.Members) {
-            values[member.Name] = member.GetValue(record);
+            values[member.Name] = EventsHelper.NameOrCode(member.GetValue(record));
         }
         EventReportRow row = CreateRow(record.SourceEvent, definition.Name, values);
         return new EventReportProjection(row, plan.Section);

@@ -327,6 +327,37 @@ public sealed partial class TestSigmaDetection {
         Assert.Equal(observation.Identity, finding.EvidenceIdentities[0]);
     }
 
+    [Theory]
+    [InlineData("- 'susp*phrase'", true)]
+    [InlineData("- 'susp?cious phrase'", true)]
+    [InlineData("- '100\\*'", false)]
+    [InlineData("- 'sekurlsa'", true)]
+    [InlineData("- 'mimikatz*other'", false)]
+    [InlineData("'|all': ['suspicious', 'sekurlsa']", true)]
+    [InlineData("'|all': ['suspicious', 'absent']", false)]
+    public void SigmaKeywordsSearchTheMessageAndTheData(string keywords, bool expected) {
+        string yaml = $"""
+            title: Keywords
+            id: 55555555-5555-4555-8555-555555555556
+            logsource:
+              product: windows
+              service: security
+            detection:
+              keywords:
+                {keywords}
+              condition: keywords
+            level: medium
+            """;
+        EventDetectionPlan plan = SigmaRuleCompiler.CompileYaml(yaml).CompilePlan();
+        EventObject source = CreateEvent(1001, 1, "A suspicious phrase, 100 percent.");
+        source.Data["CommandLine"] = "mimikatz sekurlsa";
+        source.Data["ParentImage"] = "other";
+
+        Assert.Equal(EventReadMode.StructuredDataAndMessage, plan.ReadMode);
+        Assert.Equal(expected ? 1 : 0, EventDetectionEngine.Stream(new[] { EventObservation.Create(source) }, plan).Count());
+        Assert.Equal(expected ? 1 : 0, EventDetectionEngine.Evaluate(new[] { source }, plan).Findings.Count);
+    }
+
     [Fact]
     public void SigmaOrderedTemporalCorrelationUsesTheSharedBoundedEngine() {
         const string yaml = """

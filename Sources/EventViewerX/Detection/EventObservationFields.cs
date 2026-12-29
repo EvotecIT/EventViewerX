@@ -45,6 +45,10 @@ internal sealed class EventObservationFields : IReadOnlyDictionary<string, objec
             fields.ReadAddress(), fields.ReadTrimmed("WorkstationName")) ?? string.Empty)
     };
     private const string EventDataPrefix = "EventData.";
+    /// <summary>Every value of the event data in one text, for rules that search a word anywhere in an event.</summary>
+    internal const string EventDataText = EventDataPrefix + "*";
+    /// <summary>Stands between the values, so that a pattern can stay within one of them.</summary>
+    internal const char ValueSeparator = '\0';
     // Sigma rules read these from the event itself. The common field, if there is one, is only for events without it:
     // Security events hold the account in SubjectUserName, and ProcessId and Type mean something else in every event.
     private static readonly Dictionary<string, (string Name, string? Common)> EventDataFields = new(StringComparer.OrdinalIgnoreCase) {
@@ -57,6 +61,7 @@ internal sealed class EventObservationFields : IReadOnlyDictionary<string, objec
     private readonly EventObservation _observation;
     private readonly ISavedEventData? _data;
     private IReadOnlyDictionary<string, object?>? _all;
+    private string? _eventDataText;
 
     /// <summary>
     /// Creates the fields. <paramref name="data"/> replaces the data of an event that has none yet. Only single
@@ -71,7 +76,10 @@ internal sealed class EventObservationFields : IReadOnlyDictionary<string, objec
     internal IReadOnlyDictionary<string, object?> All => _all ??= CreateAll();
 
     /// <summary>Drops the dictionary of a deferred observation, which is created again when something reads it.</summary>
-    internal void Release() => _all = null;
+    internal void Release() {
+        _all = null;
+        _eventDataText = null;
+    }
 
     /// <summary>
     /// Completes a dictionary that holds the event data and the fields of a typed projection. Common names are added
@@ -102,6 +110,16 @@ internal sealed class EventObservationFields : IReadOnlyDictionary<string, objec
     }
 
     public bool TryGetValue(string key, out object? value) {
+        if (string.Equals(key, EventDataText, StringComparison.Ordinal)) {
+            value = null;
+            if (_data != null) {
+                // Only single names can be looked up here, so the reader has to complete the event.
+                _data.IsUncertain = true;
+                return false;
+            }
+            value = _eventDataText ??= string.Join(ValueSeparator.ToString(), _observation.SourceEvent.Data.Values);
+            return true;
+        }
         if (TryGetEventDataName(key, out string dataName, out string? commonName)) {
             if (TryGetData(dataName, out string recorded)) {
                 value = recorded;
