@@ -24117,14 +24117,14 @@ This is available only with -Type GroupPolicyDirectoryAudit and never performs d
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>LogName</maml:name>
           <maml:description>
-            <maml:para>Generic event channel. Mutually exclusive with Type.</maml:para>
+            <maml:para>One or more event logs. A name can have wildcards. Mutually exclusive with Type.</maml:para>
           </maml:description>
-          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
           <dev:type>
-            <maml:name>String</maml:name>
+            <maml:name>String[]</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -24648,14 +24648,14 @@ This is available only with -Type GroupPolicyDirectoryAudit and never performs d
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
+        <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="0" aliases="none">
           <maml:name>LogName</maml:name>
           <maml:description>
-            <maml:para>Generic event channel. Mutually exclusive with Type.</maml:para>
+            <maml:para>One or more event logs. A name can have wildcards. Mutually exclusive with Type.</maml:para>
           </maml:description>
-          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <command:parameterValue required="true" variableLength="false">String[]</command:parameterValue>
           <dev:type>
-            <maml:name>String</maml:name>
+            <maml:name>String[]</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -25789,14 +25789,14 @@ This is available only with -Type GroupPolicyDirectoryAudit and never performs d
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="0" aliases="none">
         <maml:name>LogName</maml:name>
         <maml:description>
-          <maml:para>Generic event channel. Mutually exclusive with Type.</maml:para>
+          <maml:para>One or more event logs. A name can have wildcards. Mutually exclusive with Type.</maml:para>
         </maml:description>
-        <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+        <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
         <dev:type>
-          <maml:name>String</maml:name>
+          <maml:name>String[]</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -26579,7 +26579,7 @@ Omit this parameter to reject reuse when the action delegate is not the same ins
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>TimeOut</maml:name>
           <maml:description>
-            <maml:para>Duration after which the watcher stops automatically.</maml:para>
+            <maml:para>Duration after which the watcher stops automatically, such as 30s, 15m or 01:30:00.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">TimeSpan</command:parameterValue>
           <dev:type>
@@ -26855,7 +26855,7 @@ LogName and Path are not included because this watcher targets one LogName.</mam
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>TimeOut</maml:name>
           <maml:description>
-            <maml:para>Duration after which the watcher stops automatically.</maml:para>
+            <maml:para>Duration after which the watcher stops automatically, such as 30s, 15m or 01:30:00.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">TimeSpan</command:parameterValue>
           <dev:type>
@@ -27130,7 +27130,7 @@ Omit this parameter to reject reuse when the action delegate is not the same ins
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>TimeOut</maml:name>
           <maml:description>
-            <maml:para>Duration after which the watcher stops automatically.</maml:para>
+            <maml:para>Duration after which the watcher stops automatically, such as 30s, 15m or 01:30:00.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">TimeSpan</command:parameterValue>
           <dev:type>
@@ -27405,7 +27405,7 @@ Omit this parameter to reject reuse when the action delegate is not the same ins
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>TimeOut</maml:name>
           <maml:description>
-            <maml:para>Duration after which the watcher stops automatically.</maml:para>
+            <maml:para>Duration after which the watcher stops automatically, such as 30s, 15m or 01:30:00.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">TimeSpan</command:parameterValue>
           <dev:type>
@@ -27668,7 +27668,7 @@ Omit this parameter to reject reuse when the action delegate is not the same ins
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>TimeOut</maml:name>
           <maml:description>
-            <maml:para>Duration after which the watcher stops automatically.</maml:para>
+            <maml:para>Duration after which the watcher stops automatically, such as 30s, 15m or 01:30:00.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">TimeSpan</command:parameterValue>
           <dev:type>
@@ -28074,7 +28074,7 @@ Omit this parameter to reject reuse when the action delegate is not the same ins
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>TimeOut</maml:name>
           <maml:description>
-            <maml:para>Duration after which the watcher stops automatically.</maml:para>
+            <maml:para>Duration after which the watcher stops automatically, such as 30s, 15m or 01:30:00.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">TimeSpan</command:parameterValue>
           <dev:type>
@@ -28422,7 +28422,7 @@ LogName and Path are not included because this watcher targets one LogName.</mam
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>TimeOut</maml:name>
         <maml:description>
-          <maml:para>Duration after which the watcher stops automatically.</maml:para>
+          <maml:para>Duration after which the watcher stops automatically, such as 30s, 15m or 01:30:00.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">TimeSpan</command:parameterValue>
         <dev:type>
@@ -31123,7 +31123,7 @@ has shown that both write the same text for that kind of event.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>TimeOut</maml:name>
           <maml:description>
-            <maml:para>Ends after this time.</maml:para>
+            <maml:para>Ends after this time, such as 30s, 15m or 01:30:00.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">TimeSpan</command:parameterValue>
           <dev:type>
@@ -31457,7 +31457,7 @@ has shown that both write the same text for that kind of event.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>TimeOut</maml:name>
           <maml:description>
-            <maml:para>Ends after this time.</maml:para>
+            <maml:para>Ends after this time, such as 30s, 15m or 01:30:00.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">TimeSpan</command:parameterValue>
           <dev:type>
@@ -31791,7 +31791,7 @@ has shown that both write the same text for that kind of event.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>TimeOut</maml:name>
           <maml:description>
-            <maml:para>Ends after this time.</maml:para>
+            <maml:para>Ends after this time, such as 30s, 15m or 01:30:00.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">TimeSpan</command:parameterValue>
           <dev:type>
@@ -32033,7 +32033,7 @@ has shown that both write the same text for that kind of event.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>TimeOut</maml:name>
           <maml:description>
-            <maml:para>Ends after this time.</maml:para>
+            <maml:para>Ends after this time, such as 30s, 15m or 01:30:00.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">TimeSpan</command:parameterValue>
           <dev:type>
@@ -32219,7 +32219,7 @@ has shown that both write the same text for that kind of event.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>TimeOut</maml:name>
           <maml:description>
-            <maml:para>Ends after this time.</maml:para>
+            <maml:para>Ends after this time, such as 30s, 15m or 01:30:00.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">TimeSpan</command:parameterValue>
           <dev:type>
@@ -32417,7 +32417,7 @@ has shown that both write the same text for that kind of event.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>TimeOut</maml:name>
           <maml:description>
-            <maml:para>Ends after this time.</maml:para>
+            <maml:para>Ends after this time, such as 30s, 15m or 01:30:00.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">TimeSpan</command:parameterValue>
           <dev:type>
@@ -32821,7 +32821,7 @@ has shown that both write the same text for that kind of event.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>TimeOut</maml:name>
           <maml:description>
-            <maml:para>Ends after this time.</maml:para>
+            <maml:para>Ends after this time, such as 30s, 15m or 01:30:00.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">TimeSpan</command:parameterValue>
           <dev:type>
@@ -33087,7 +33087,7 @@ has shown that both write the same text for that kind of event.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>TimeOut</maml:name>
           <maml:description>
-            <maml:para>Ends after this time.</maml:para>
+            <maml:para>Ends after this time, such as 30s, 15m or 01:30:00.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">TimeSpan</command:parameterValue>
           <dev:type>
@@ -33512,7 +33512,7 @@ has shown that both write the same text for that kind of event.</maml:para>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>TimeOut</maml:name>
         <maml:description>
-          <maml:para>Ends after this time.</maml:para>
+          <maml:para>Ends after this time, such as 30s, 15m or 01:30:00.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">TimeSpan</command:parameterValue>
         <dev:type>

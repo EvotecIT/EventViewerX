@@ -481,7 +481,7 @@ Accept wildcard characters: False
 ```
 
 ### -TimeOut
-Duration after which the watcher stops automatically.
+Duration after which the watcher stops automatically, such as 30s, 15m or 01:30:00.
 
 ```yaml
 Type: TimeSpan

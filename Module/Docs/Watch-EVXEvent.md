@@ -537,7 +537,7 @@ Accept wildcard characters: False
 ```
 
 ### -TimeOut
-Ends after this time.
+Ends after this time, such as 30s, 15m or 01:30:00.
 
 ```yaml
 Type: TimeSpan

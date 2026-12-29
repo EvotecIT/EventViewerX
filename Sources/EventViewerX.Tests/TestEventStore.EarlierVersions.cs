@@ -88,7 +88,7 @@ public sealed partial class TestEventStore {
             EventReport all = await new EventStore(path).ReadReportAsync(new EventStoreQuery { Oldest = true });
             Assert.Equal(earlier.Length + 5, all.Rows.Count);
             EventReportSection unlocked = all.Sections.Single(static section => section.Name == nameof(EventType.ADUserUnlocked));
-            Assert.Equal(new object?[] { "WS042", null }, unlocked.Rows.Select(row => row.ToDictionary(unlocked)["ComputerLockoutOn"]));
+            Assert.Equal(new object?[] { "WS042", "" }, unlocked.Rows.Select(row => row.ToDictionary(unlocked)["ComputerLockoutOn"]));
             EventReportSection groups = all.Sections.Single(static section => section.Name == nameof(EventType.ADGroupMembershipChange));
             Assert.Equal(new object?[] { null, null, "new GroupSid" }, groups.Rows.Select(row => row.ToDictionary(groups)["GroupSid"]));
 
@@ -122,7 +122,9 @@ public sealed partial class TestEventStore {
             Message = row.Message,
             Values = schema.Columns.ToDictionary(
                 static column => column.Name,
-                column => row.Values.TryGetValue(column.Name, out object? value) ? value : (object?)$"new {column.Name}")
+                // The field is always empty in this version.
+                column => column.Name == "ComputerLockoutOn" ? string.Empty
+                    : row.Values.TryGetValue(column.Name, out object? value) ? value : (object?)$"new {column.Name}")
         };
     }
 
