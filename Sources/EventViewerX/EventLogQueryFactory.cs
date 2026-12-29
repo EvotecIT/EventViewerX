@@ -141,6 +141,7 @@ public static class EventLogQueryFactory {
 
     /// <summary>Selects and leaves out forwarded events here, because Windows must not filter this log.</summary>
     internal static EventLogBatchQuery ForForwardedEvents(string? machine, EventFilter? filter, EventFilter suppress, EventLogQueryOptions options) {
+        ForwardedEventsQuerySafety.ValidateTimeWindow(suppress.StartTime, suppress.EndTime);
         EventLogBatchQuery batch = CreateManagedForwardedBatch(new[] { machine }, filter, options);
         Func<EventObject, bool>? leaveOut = ManagedEventFilter.CreatePredicate(suppress);
         DateTime? start = suppress.StartTime?.ToUniversalTime();
