@@ -79,7 +79,7 @@ public sealed partial class CmdletGetEVXEvent {
                         : 64,
                 ContinueOnRemoteFailure =
                     ContinueOnError.IsPresent ||
-                    (MachineName?.Count ?? 0) > 1,
+                    ((Collector ?? MachineName)?.Count ?? 0) > 1,
                 IncludeBookmark =
                     IncludeBookmark.IsPresent
             };
@@ -143,7 +143,7 @@ public sealed partial class CmdletGetEVXEvent {
             ResultPredicate = MessageRegex == null ? null : record => MessageMatches(record.SourceEvent),
             MinimumRecordIdExclusiveResolver = GetCheckpointLowerBound,
             CandidateObserver = candidate => TrackCheckpointProgress(candidate),
-            ContinueOnRemoteFailure = ContinueOnError.IsPresent || (MachineName?.Count ?? 0) > 1
+            ContinueOnRemoteFailure = ContinueOnError.IsPresent || ((Collector ?? MachineName)?.Count ?? 0) > 1
         };
         var info = new EventDefinitionQueryExecutionInfo();
         if (Explain.IsPresent) {

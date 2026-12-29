@@ -394,6 +394,7 @@ public sealed partial class CmdletGetEVXEvent {
                 filter,
                 out EventFilter? selectFilter,
                 out EventFilter? namedDataSuppression);
+        EventFilter wholeFilter = filter;
         filter = selectFilter!;
         IReadOnlyList<EventFilter>
             namedDataSuppressions =
@@ -411,6 +412,13 @@ public sealed partial class CmdletGetEVXEvent {
         foreach (string? machine in machines) {
             IReadOnlyList<string> machineLogNames =
                 ExpandChannelPatterns(logNames, machine);
+            string? forwarded = machineLogNames.FirstOrDefault(static log =>
+                string.Equals(log, ForwardedEventsQuerySafety.ChannelName, StringComparison.OrdinalIgnoreCase));
+            if (forwarded != null && string.IsNullOrWhiteSpace(rawXPath)) {
+                channels.AddRange(CreateForwardedQueries(forwarded, wholeFilter, suppress, machine));
+                machineLogNames = machineLogNames.Where(log => log != forwarded).ToArray();
+                if (machineLogNames.Count == 0) { continue; }
+            }
             EventFilter machineFilter = ContainsWildcard(
                     filter.ProviderNames)
                 ? ExpandProviderPatterns(
@@ -478,20 +486,6 @@ public sealed partial class CmdletGetEVXEvent {
                     machineFilter,
                     machine,
                     logName);
-                if (string.Equals(
-                        logName,
-                        "ForwardedEvents",
-                        StringComparison.OrdinalIgnoreCase) &&
-                    suppressions.Count == 0) {
-                    EventLogBatchQuery managed =
-                        EventLogQueryFactory.ForChannels(
-                            new[] { logName },
-                            new[] { machine },
-                            sourceFilter,
-                            CreateChannelFactoryOptions(machine));
-                    channels.AddRange(managed.ChannelQueries);
-                    continue;
-                }
                 IReadOnlyList<EventFilter> chunks =
                     EventFilterPartitioner.Partition(
                         sourceFilter);
@@ -533,12 +527,26 @@ public sealed partial class CmdletGetEVXEvent {
                 }
             }
         }
-        EventLogBatchQuery batch = structured.Count > 0
-            ? EventLogBatchQuery.ForStructured(structured)
-            : EventLogBatchQuery.ForChannels(channels);
+        EventLogBatchQuery batch = structured.Count == 0
+            ? EventLogBatchQuery.ForChannels(channels)
+            : channels.Count == 0
+                ? EventLogBatchQuery.ForStructured(structured)
+                : EventLogBatchQuery.Combine(new[] { EventLogBatchQuery.ForStructured(structured), EventLogBatchQuery.ForChannels(channels) });
         batch = ConsolidateAndValidateBookmarkFanOut(batch);
         ConfigureBatch(batch);
         return batch;
+    }
+
+    /// <summary>Windows must not filter this log, so its filter is applied here.</summary>
+    private IReadOnlyList<EventLogChannelQuery> CreateForwardedQueries(string logName, EventFilter filter, EventFilter? suppress, string? machine) {
+        if (ContainsWildcard(filter.ProviderNames) || ContainsWildcard(suppress?.ProviderNames)) {
+            throw new PSArgumentException("ForwardedEvents needs full provider names, because its events come from other computers.", nameof(ProviderName));
+        }
+        EventFilter source = CopyFilterWithCheckpoint(filter, machine, logName);
+        EventLogQueryOptions options = CreateChannelFactoryOptions(machine);
+        return (suppress == null
+            ? EventLogQueryFactory.ForChannels(new[] { logName }, new[] { machine }, source, options)
+            : EventLogQueryFactory.ForForwardedEvents(machine, source, suppress, options)).ChannelQueries;
     }
 
     private EventLogQueryOptions CreateChannelFactoryOptions(

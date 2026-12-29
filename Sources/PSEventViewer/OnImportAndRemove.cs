@@ -55,39 +55,26 @@ public class OnModuleImportAndRemove : IModuleAssemblyInitializer, IModuleAssemb
         return failure;
     }
 
+    // Windows PowerShell shares one application domain, so only this module's own assemblies get these files.
+    private static readonly string LibDirectory = Path.GetDirectoryName(typeof(OnModuleImportAndRemove).Assembly.Location) ?? string.Empty;
+
     /// <summary>
-    /// MyResolveEventHandler is a method that handles the AssemblyResolve event.
+    /// Finds an assembly beside the module when Windows PowerShell looks for another version than the one that is there.
     /// </summary>
-    /// <param name="sender"></param>
-    /// <param name="args"></param>
-    /// <returns></returns>
     private static Assembly? MyResolveEventHandler(object? sender, ResolveEventArgs args) {
-        var libDirectory = Path.GetDirectoryName(typeof(OnModuleImportAndRemove).Assembly.Location);
-        var directoriesToSearch = new List<string>();
-
-        if (!string.IsNullOrEmpty(libDirectory)) {
-            directoriesToSearch.Add(libDirectory);
-
-            if (Directory.Exists(libDirectory)) {
-                directoriesToSearch.AddRange(Directory.GetDirectories(libDirectory, "*", SearchOption.AllDirectories));
-            }
+        if (args.RequestingAssembly is { IsDynamic: false } requester &&
+            !requester.Location.StartsWith(LibDirectory, StringComparison.OrdinalIgnoreCase)) {
+            return null;
         }
-
-        var requestedAssemblyName = new AssemblyName(args.Name).Name + ".dll";
-
-        foreach (var directory in directoriesToSearch) {
-            var assemblyPath = Path.Combine(directory, requestedAssemblyName);
-
-            if (File.Exists(assemblyPath)) {
-                try {
-                    return Assembly.LoadFrom(assemblyPath);
-                } catch (BadImageFormatException ex) {
-                    Console.WriteLine($"Failed to load assembly from {assemblyPath}: {ex.Message}");
-                }
-            }
+        var wanted = new AssemblyName(args.Name);
+        string path = Path.Combine(LibDirectory, wanted.Name + ".dll");
+        try {
+            return File.Exists(path) && (wanted.Version == null || AssemblyName.GetAssemblyName(path).Version >= wanted.Version)
+                ? Assembly.LoadFrom(path)
+                : null;
+        } catch (BadImageFormatException) {
+            return null;
         }
-
-        return null;
     }
 
     /// <summary>

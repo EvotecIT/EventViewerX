@@ -27,6 +27,14 @@ Describe 'New-EVXCollectorSubscription' {
         $Definition.QueryXml | Should -BeLike '*Microsoft-Windows-Security-Auditing*'
     }
 
+    It 'writes nothing with -WhatIf' {
+        $OutputPath = Join-Path $TestDrive 'preview.xml'
+
+        New-EVXCollectorSubscription -Name Preview -SourceComputer SRV01 -LogName System -OutputPath $OutputPath -WhatIf | Should -BeNullOrEmpty
+
+        $OutputPath | Should -Not -Exist
+    }
+
     It 'writes Windows-compatible XML without changing the collector' {
         $OutputPath = Join-Path $TestDrive 'subscription.xml'
 

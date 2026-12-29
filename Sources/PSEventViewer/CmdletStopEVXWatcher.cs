@@ -66,12 +66,9 @@ public sealed class CmdletStopEVXWatcher : PSCmdlet {
                     $"Unsupported parameter set '{ParameterSetName}'.")
             };
 
-        if (candidates.Count == 0) {
-            object target = ParameterSetName == ByNameParameterSet
-                ? Name
-                : ParameterSetName == AllParameterSet
-                    ? "all watchers"
-                    : string.Join(", ", Id);
+        // Every unknown ID has its own error.
+        if (candidates.Count == 0 && ParameterSetName != ByIdParameterSet) {
+            object target = ParameterSetName == ByNameParameterSet ? Name : "all watchers";
             WriteError(new ErrorRecord(
                 new KeyNotFoundException(
                     $"No running watcher matched '{target}'."),

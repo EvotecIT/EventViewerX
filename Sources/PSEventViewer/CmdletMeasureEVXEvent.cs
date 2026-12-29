@@ -228,6 +228,13 @@ public sealed class CmdletMeasureEVXEvent : AsyncPSCmdlet {
     private static DateTime? Local(DateTime? value) =>
         value is { Kind: DateTimeKind.Unspecified } time ? DateTime.SpecifyKind(time, DateTimeKind.Local) : value;
 
+    private static TimeSpan? ParseRateUnit(EventAggregationOperation operation, string? text) {
+        if (string.IsNullOrWhiteSpace(text)) { return operation == EventAggregationOperation.Rate ? TimeSpan.FromHours(1) : null; }
+        return DurationText.TryParse(text!, out TimeSpan unit)
+            ? unit
+            : throw new PSArgumentException($"The rate unit accepts {DurationText.Forms}, not '{text}'.", nameof(Measure));
+    }
+
     private static EventAggregationMeasure ParseMeasure(object value) {
         while (value is PSObject wrapper && wrapper.BaseObject != value) {
             value = wrapper.BaseObject;
@@ -245,9 +252,7 @@ public sealed class CmdletMeasureEVXEvent : AsyncPSCmdlet {
                 Operation = operation,
                 Field = parts.Length > 1 && parts[1].Length > 0 ? parts[1] : null,
                 OutputName = parts.Length > 2 && parts[2].Length > 0 ? parts[2] : null,
-                RateUnit = parts.Length > 3 && parts[3].Length > 0
-                    ? TimeSpan.Parse(parts[3], CultureInfo.InvariantCulture)
-                    : null
+                RateUnit = ParseRateUnit(operation, parts.Length > 3 ? parts[3] : null)
             };
         }
         if (value is IDictionary dictionary) {
@@ -269,9 +274,7 @@ public sealed class CmdletMeasureEVXEvent : AsyncPSCmdlet {
                 Field = Convert.ToString(dictionary["Field"], CultureInfo.InvariantCulture),
                 OutputName = Convert.ToString(dictionary["OutputName"], CultureInfo.InvariantCulture),
                 Nulls = nulls,
-                RateUnit = string.IsNullOrWhiteSpace(rateText)
-                    ? null
-                    : TimeSpan.Parse(rateText, CultureInfo.InvariantCulture)
+                RateUnit = ParseRateUnit(operation, rateText)
             };
         }
         throw new PSArgumentException(

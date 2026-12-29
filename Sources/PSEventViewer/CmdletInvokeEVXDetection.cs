@@ -95,23 +95,24 @@ public sealed partial class CmdletInvokeEVXDetection : AsyncPSCmdlet {
 
     /// <summary>Maximum stored candidate rows inspected before exact evaluation.</summary>
     [Parameter]
+    [Alias("MaxEventsScanned")]
     [ValidateRange(0, long.MaxValue)]
     public long MaximumCandidates { get; set; } = 1000000;
 
     /// <summary>Maximum active correlation groups.</summary>
     [Parameter]
     [ValidateRange(1, int.MaxValue)]
-    public int MaximumGroups { get; set; } = 10000;
+    public int MaximumGroups { get; set; } = 25000;
 
     /// <summary>Maximum observations retained across correlation state.</summary>
     [Parameter]
     [ValidateRange(1, int.MaxValue)]
-    public int MaximumStateObservations { get; set; } = 100000;
+    public int MaximumStateObservations { get; set; } = 250000;
 
     /// <summary>Maximum estimated correlation-state bytes.</summary>
     [Parameter]
     [ValidateRange(1, long.MaxValue)]
-    public long MaximumStateBytes { get; set; } = 64L * 1024L * 1024L;
+    public long MaximumStateBytes { get; set; } = 256L * 1024L * 1024L;
 
     /// <inheritdoc />
     protected override Task ProcessRecordAsync() {

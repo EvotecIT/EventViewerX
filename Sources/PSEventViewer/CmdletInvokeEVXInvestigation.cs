@@ -6,7 +6,7 @@ namespace PSEventViewer;
 ///   <code>Open-EVXInvestigation -Path .\Case-001 | Invoke-EVXInvestigation</code>
 ///   <para>Uses the saved events and rules, so the result does not depend on this computer.</para>
 /// </example>
-[Cmdlet(VerbsLifecycle.Invoke, "EVXInvestigation", DefaultParameterSetName = "Events")]
+[Cmdlet(VerbsLifecycle.Invoke, "EVXInvestigation", DefaultParameterSetName = "Events", SupportsShouldProcess = true)]
 [OutputType(typeof(EventDetectionExecutionResult), typeof(EventEndpointAnalysis))]
 public sealed class CmdletInvokeEVXInvestigation : AsyncPSCmdlet {
     /// <para>Session returned by Open-EVXInvestigation or Export-EVXInvestigation.</para>
@@ -33,9 +33,11 @@ public sealed class CmdletInvokeEVXInvestigation : AsyncPSCmdlet {
                 if (destination.StartsWith(Session.DirectoryPath.TrimEnd(System.IO.Path.DirectorySeparatorChar) + System.IO.Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) {
                     throw new PSArgumentException("Write presentation exports outside the immutable investigation directory.");
                 }
-                using var output = new FileStream(destination, FileMode.CreateNew, FileAccess.Write, FileShare.None);
-                using var writer = new StreamWriter(output, new UTF8Encoding(false));
-                writer.Write(EventEndpointHtmlRenderer.Render(analysis, IncludeSensitiveEvidence));
+                if (ShouldProcess(destination, "Write the report")) {
+                    using var output = new FileStream(destination, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+                    using var writer = new StreamWriter(output, new UTF8Encoding(false));
+                    writer.Write(EventEndpointHtmlRenderer.Render(analysis, IncludeSensitiveEvidence));
+                }
             }
             WriteObject(analysis, false);
         } else { WriteObject(Session.Replay(AllowDifferentEngine, CancelToken), false); }

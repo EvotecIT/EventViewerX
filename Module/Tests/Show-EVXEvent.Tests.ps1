@@ -31,6 +31,15 @@ Describe 'Show-EVXEvent' {
         $Report.Sections[0].Columns.Name | Should -Contain 'EventId'
     }
 
+    It 'reads every file that is piped to it' {
+        $Files = Get-ChildItem -Path (Join-Path $PSScriptRoot '..\..\Tests\Logs') -File |
+            Where-Object Name -In 'NamedFilterExamples.evtx', 'ForwardedEvents-Literal-Sanitized.evtx'
+        $Expected = @($Files | Get-EVXEvent -ReadMode Metadata).Count
+
+        ($Files | Show-EVXEvent -PassThru).Rows.Count | Should -Be $Expected
+        ($Files | Show-EVXEvent -MaxEvents 100000 -PassThru).Rows.Count | Should -Be $Expected
+    }
+
     It 'rejects context authorization without a persistent context store' {
         $FixturePath = Join-Path $PSScriptRoot '..\..\Tests\Logs\NamedFilterExamples.evtx'
 

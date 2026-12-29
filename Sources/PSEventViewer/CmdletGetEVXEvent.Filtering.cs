@@ -15,8 +15,9 @@ public sealed partial class CmdletGetEVXEvent {
 
     /// <summary>
     /// A log that nobody named, but that a pattern or a provider brought in, must not keep the others from being read.
+    /// Neither must one of several computers.
     /// </summary>
-    private bool ReportsUnreadableLogs => ContinueOnError.IsPresent || _findsLogs ||
+    private bool ReportsUnreadableLogs => ContinueOnError.IsPresent || _findsLogs || (MachineName?.Count ?? 0) > 1 ||
         ParameterSetName == "Provider" || (ParameterSetName == "Channel" && ContainsWildcard(LogName));
 
     private bool _findsLogs;

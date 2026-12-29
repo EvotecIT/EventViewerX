@@ -198,6 +198,7 @@ public sealed partial class CmdletWatchEVXEvent : AsyncPSCmdlet {
 
     /// <summary>How long to wait for a computer that doesn't answer, in milliseconds. Zero takes the module's setting.</summary>
     [Parameter]
+    [Alias("TimeoutMs")]
     [ValidateRange(0, int.MaxValue)]
     public int SessionTimeoutMs { get; set; }
 

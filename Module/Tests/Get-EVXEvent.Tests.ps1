@@ -334,6 +334,29 @@ Describe 'Get-EVXEvent - Get-WinEvent compatible native filters' {
         $plans.ContinueOnError | Should -Be $true, $false, $true
     }
 
+    It 'keeps reading the other computers when one of several fails' {
+        $Events = Get-EVXEvent -LogName System -MachineName 'srv01.invalid', $env:COMPUTERNAME -MaxEvents 1 -SessionTimeoutMs 1000 -ErrorVariable Failures -ErrorAction SilentlyContinue
+
+        @($Events).Count | Should -Be 1
+        @($Failures).Count | Should -Be 1
+        $Failures[0].Exception.Message | Should -BeLike '*srv01.invalid*'
+    }
+
+    It 'never lets Windows filter ForwardedEvents in a FilterHashtable query' {
+        $Plan = Get-EVXEvent -FilterHashtable @{
+            LogName            = 'ForwardedEvents', 'System'
+            ProviderName       = 'Contoso-Provider'
+            SuppressHashFilter = @{ Id = 2 }
+        } -MaxEvents 1 -Explain
+
+        $Forwarded = $Plan.Sources | Where-Object Source -EQ 'ForwardedEvents'
+        $Forwarded.NativeFilter | Should -Be '*'
+        ($Plan.Sources | Where-Object Source -EQ 'System').NativeFilter | Should -BeLike '*Contoso-Provider*'
+
+        { Get-EVXEvent -FilterHashtable @{ LogName = 'ForwardedEvents'; ProviderName = 'Contoso*' } -MaxEvents 1 -Explain -ErrorAction Stop } |
+            Should -Throw '*full provider names*'
+    }
+
     It 'accepts Oldest with a FilterHashtable query' {
         $events = @(Get-EVXEvent -FilterHashtable @{ LogName = 'System' } -Oldest -MaxEvents 2 -ReadMode Metadata)
         $events | Should -HaveCount 2

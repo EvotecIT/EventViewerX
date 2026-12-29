@@ -419,6 +419,7 @@ public sealed partial class CmdletGetEVXEvent : AsyncPSCmdlet {
     [Parameter(Mandatory = false, ParameterSetName = "Hashtable")]
     [Parameter(Mandatory = false, ParameterSetName = "Xml")]
     [Parameter(Mandatory = false, ParameterSetName = "Provider")]
+    [Alias("TimeoutMs")]
     [ValidateRange(0, int.MaxValue)]
     public int SessionTimeoutMs { get; set; }
 

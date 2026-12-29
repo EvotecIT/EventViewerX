@@ -160,6 +160,7 @@ namespace PSEventViewer {
 
         /// <summary>Remote native session connection timeout in milliseconds.</summary>
         [Parameter]
+        [Alias("TimeoutMs")]
         [ValidateRange(1, int.MaxValue)]
         public int SessionTimeoutMs { get; set; } = 5000;
 
@@ -198,6 +199,7 @@ namespace PSEventViewer {
         /// Stops watching after processing the specified number of events.
         /// </summary>
         [Parameter]
+        [Alias("MaxEvents")]
         [ValidateRange(0, int.MaxValue)]
         public int StopAfter { get; set; }
 

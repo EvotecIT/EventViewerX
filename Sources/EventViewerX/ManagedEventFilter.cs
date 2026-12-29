@@ -23,7 +23,7 @@ internal sealed class ManagedEventFilter {
         _recordIds = ToSet(filter.RecordIds);
         _minimumRecordIdExclusive = filter.MinimumRecordIdExclusive;
         _maximumRecordIdExclusive = filter.MaximumRecordIdExclusive;
-        _providerNames = ToSet(EventFilterCompiler.NormalizeStrings(filter.ProviderNames), StringComparer.Ordinal);
+        _providerNames = ToSet(EventFilterCompiler.NormalizeStrings(filter.ProviderNames), StringComparer.OrdinalIgnoreCase);
         _levels = ToSet(filter.Levels);
         _keywordMask = CombineKeywords(filter.Keywords);
         _userIds = ResolveUserIds(filter.UserIds);
