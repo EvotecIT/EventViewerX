@@ -99,7 +99,7 @@ bounded remote reads, and isolated remote-target failures.
 ## Portable host
 
 ```powershell
-evx query --definition .\ServiceChanges.json --machine SRV01 --since 1.00:00:00
+evx query --definition .\ServiceChanges.json --machine SRV01 --since 24h
 evx report --definition .\ServiceChanges.json --collector WEC01 `
     --html .\ServiceChanges.html --excel .\ServiceChanges.xlsx
 evx watch --definition .\ServiceChanges.json --collector WEC01 `

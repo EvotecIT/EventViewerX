@@ -202,7 +202,7 @@ Set-MailProfileSecret -ProfileId evx-graph -Name certificatePassword `
     -Value (Read-Host 'Certificate password' -AsSecureString)
 Test-MailProfile -ProfileId evx-graph
 
-evx report --log System --event-id 7040 --since 7.00:00:00 `
+evx report --log System --event-id 7040 --since 7d `
     --email-html .\System-Email.html --mail-profile evx-graph `
     --mail-to operations@contoso.com --mail-dry-run
 ```
@@ -225,7 +225,7 @@ New-MailProfile -ProfileId evx-relay -DisplayName 'Event reports via relay' `
     -Kind Smtp -DefaultSender 'events@contoso.com' -Settings $smtpSettings
 Test-MailProfile -ProfileId evx-relay
 
-evx report --log System --event-id 7040 --since 7.00:00:00 `
+evx report --log System --event-id 7040 --since 7d `
     --email-html .\System-Email.html --mail-profile evx-relay `
     --mail-to operations@contoso.com --mail-dry-run
 ```

@@ -160,18 +160,21 @@ public static partial class EventReportEngine {
         EventFilter filter = new() {
             EventIds = request.EventIds?.ToArray(),
             RecordIds = request.RecordIds?.ToArray(),
+            ProviderNames = request.ProviderNames?.ToArray(),
+            Levels = request.Levels?.ToArray(),
             StartTime = startTime,
             EndTime = endTime
         };
         if (request.Paths != null && request.Paths.Count > 0) {
-            EventLogFileQuery[] files = request.Paths.Select(path => {
+            EventLogFileQuery[] files = request.Paths.SelectMany(path => {
                 string fullPath = Path.GetFullPath(path);
                 EventFilter pathFilter = filter.WithMinimumRecordIdExclusive(
                     request.MinimumRecordIdExclusiveResolver?.Invoke(
                         fullPath,
                         fullPath));
-                return new EventLogFileQuery(fullPath) {
-                    XPath = EventFilterCompiler.BuildXPath(pathFilter),
+                // One Windows filter holds 22 conditions, so a large one becomes several.
+                return EventFilterPartitioner.Partition(pathFilter).Select(part => new EventLogFileQuery(fullPath) {
+                    XPath = EventFilterCompiler.BuildXPath(part),
                     SavedEventReader = request.SavedEventReader,
                     SavedEventDiagnosticHandler = savedEventDiagnosticHandler,
                     Oldest = request.Oldest,
@@ -179,9 +182,13 @@ public static partial class EventReportEngine {
                     BookmarkXml = request.BookmarkXmlResolver?.Invoke(
                         fullPath,
                         fullPath)
-                };
+                });
             }).ToArray();
             EventLogBatchQuery fileBatch = EventLogBatchQuery.ForFiles(files);
+            if (files.Length > request.Paths.Count) {
+                // Merging keeps an event that two filters select from being returned twice.
+                fileBatch = EventLogBatchConsolidator.Consolidate(fileBatch);
+            }
             fileBatch.MaxEvents = GetProbeLimit(request.MaxEvents);
             fileBatch.MaxConcurrency = request.MaxConcurrency;
             long fileScanned = 0;
@@ -192,9 +199,9 @@ public static partial class EventReportEngine {
                     await onProjection(EventReportProjectionFactory.Create(record), cancellationToken).ConfigureAwait(false);
                 }
             }
-            List<EventReportCoverage> fileCoverage = files.Select(static file => new EventReportCoverage {
+            List<EventReportCoverage> fileCoverage = request.Paths.Select(static path => new EventReportCoverage {
                 MachineName = "Offline",
-                LogName = file.Path,
+                LogName = Path.GetFullPath(path),
                 Succeeded = true,
                 Status = "Succeeded",
                 Detail = string.Empty
@@ -206,49 +213,70 @@ public static partial class EventReportEngine {
             ? new string?[] { null }
             : request.MachineNames.ToArray();
         var failures = new List<EventLogQueryFailure>();
-        EventLogChannelQuery[] channels = targets.Select(target => {
-            EventFilter targetFilter = filter.WithMinimumRecordIdExclusive(
-                request.MinimumRecordIdExclusiveResolver?.Invoke(
-                    target,
-                    request.LogName!));
-            return new EventLogChannelQuery(request.LogName!) {
-                MachineName = target,
-                Credential = string.IsNullOrWhiteSpace(target) ? null : request.Credential,
-                Authentication = request.Authentication,
-                XPath = EventFilterCompiler.BuildXPath(targetFilter),
-                Oldest = request.Oldest,
-                ReadMode = request.ReadMode,
-                RemoteMessageText = request.RemoteMessageText,
-                BookmarkXml = request.BookmarkXmlResolver?.Invoke(
-                    target,
-                    request.LogName!)
-            };
-        }).ToArray();
-        EventLogBatchQuery batch = EventLogBatchQuery.ForChannels(channels);
-        batch.MaxEvents = GetProbeLimit(request.MaxEvents);
-        batch.MaxConcurrency = request.MaxConcurrency;
-        batch.ContinueOnError = request.ContinueOnRemoteFailure;
-        batch.FailureHandler = failure => {
-            if (EventLogRemoteQueryFailureClassifier.TryClassify(failure.MachineName, failure.Exception,
-                    out EventLogRemoteQueryFailureKind kind)) {
-                failures.Add(failure);
-                return;
+        var sources = new List<(string? Target, string LogName)>();
+        var batches = new List<EventLogBatchQuery>();
+        foreach (string? target in targets) {
+            string[] logs;
+            EventFilter targetFilter = filter.Clone();
+            try {
+                (logs, targetFilter.ProviderNames) = EventLogCatalog.ResolveNames(
+                    request.LogNames ?? new[] { request.LogName! }, request.ProviderNames, target,
+                    request.Credential, request.Authentication, cancellationToken);
+            } catch (Exception exception) when (request.ContinueOnRemoteFailure &&
+                EventLogRemoteQueryFailureClassifier.TryClassify(target, exception, out _)) {
+                string requested = string.Join(", ", request.LogNames ?? new[] { request.LogName! });
+                failures.Add(new EventLogQueryFailure(requested, target, exception));
+                sources.Add((target, requested));
+                continue;
             }
-            throw failure.Exception;
-        };
-        long scanned = 0;
-        await foreach (EventObject record in EventLogEngine.ReadBatchAsync(batch, cancellationToken)) {
-            cancellationToken.ThrowIfCancellationRequested();
-            scanned++;
-            if (request.MaxEvents == 0 || scanned <= request.MaxEvents) {
-                await onProjection(EventReportProjectionFactory.Create(record), cancellationToken).ConfigureAwait(false);
+            sources.AddRange(logs.Select(log => (target, log)));
+            // Every log can have its own position. Without one, Windows reads all logs of a computer with one query.
+            bool hasPositions = request.MinimumRecordIdExclusiveResolver != null || request.BookmarkXmlResolver != null;
+            foreach (string[] group in hasPositions ? logs.Select(static log => new[] { log }) : new[] { logs }) {
+                batches.Add(EventLogQueryFactory.ForChannels(
+                    group,
+                    new[] { target },
+                    targetFilter.WithMinimumRecordIdExclusive(request.MinimumRecordIdExclusiveResolver?.Invoke(target, group[0])),
+                    new EventLogQueryOptions {
+                        Credential = string.IsNullOrWhiteSpace(target) ? null : request.Credential,
+                        Authentication = request.Authentication,
+                        Oldest = request.Oldest,
+                        ReadMode = request.ReadMode,
+                        RemoteMessageText = request.RemoteMessageText,
+                        BookmarkXml = request.BookmarkXmlResolver?.Invoke(target, group[0])
+                    }));
             }
         }
-        var coverage = targets.Select(target => {
-            string machine = string.IsNullOrWhiteSpace(target) ? Environment.MachineName : target!;
+        long scanned = 0;
+        if (batches.Count > 0) {
+            EventLogBatchQuery batch = EventLogBatchQuery.Combine(batches);
+            batch.MaxEvents = GetProbeLimit(request.MaxEvents);
+            batch.MaxConcurrency = request.MaxConcurrency;
+            batch.ContinueOnError = request.ContinueOnRemoteFailure;
+            batch.FailureHandler = failure => {
+                if (EventLogRemoteQueryFailureClassifier.TryClassify(failure.MachineName, failure.Exception,
+                        out EventLogRemoteQueryFailureKind kind) || request.LogNames != null) {
+                    // One of several logs can be missing or need more rights. The result says so and has the others.
+                    failures.Add(failure);
+                    return;
+                }
+                throw failure.Exception;
+            };
+            await foreach (EventObject record in EventLogEngine.ReadBatchAsync(batch, cancellationToken)) {
+                cancellationToken.ThrowIfCancellationRequested();
+                scanned++;
+                if (request.MaxEvents == 0 || scanned <= request.MaxEvents) {
+                    await onProjection(EventReportProjectionFactory.Create(record), cancellationToken).ConfigureAwait(false);
+                }
+            }
+        }
+        var coverage = sources.Select(source => {
+            string machine = string.IsNullOrWhiteSpace(source.Target) ? Environment.MachineName : source.Target!;
+            // A failure that names no single log concerns every log of the computer.
             EventLogQueryFailure? failure = failures.FirstOrDefault(item =>
-                string.Equals(item.MachineName, machine, StringComparison.OrdinalIgnoreCase) &&
-                string.Equals(item.Source, request.LogName, StringComparison.OrdinalIgnoreCase));
+                string.Equals(string.IsNullOrWhiteSpace(item.MachineName) ? Environment.MachineName : item.MachineName, machine, StringComparison.OrdinalIgnoreCase) &&
+                (string.Equals(item.Source, source.LogName, StringComparison.OrdinalIgnoreCase) ||
+                 !sources.Any(other => string.Equals(item.Source, other.LogName, StringComparison.OrdinalIgnoreCase))));
             EventLogRemoteQueryFailureKind failureKind = EventLogRemoteQueryFailureKind.None;
             if (failure != null) {
                 EventLogRemoteQueryFailureClassifier.TryClassify(
@@ -256,12 +284,15 @@ public static partial class EventReportEngine {
             }
             return new EventReportCoverage {
                 MachineName = machine,
-                LogName = request.LogName!,
+                LogName = source.LogName,
                 Succeeded = failure == null,
-                Status = failure == null ? "Succeeded" : failureKind.ToString(),
+                Status = failure == null ? "Succeeded" : failureKind == EventLogRemoteQueryFailureKind.None ? "Failed" : failureKind.ToString(),
                 Detail = failure?.Exception.Message ?? string.Empty
             };
         }).ToList();
+        if (coverage.TrueForAll(static item => item.Status == "Failed")) {
+            throw failures[0].Exception;
+        }
         bool channelResultLimitReached = request.MaxEvents > 0 && scanned > request.MaxEvents;
         return (scanned, coverage, channelResultLimitReached);
     }

@@ -1,0 +1,185 @@
+using static EventViewerX.Cli.CliOption;
+
+namespace EventViewerX.Cli;
+
+internal static partial class CliCommands {
+    private static readonly CliOption StorePath = File("path", "The event store.") with { IsRequired = true };
+
+    private static CliCommand[] Store() => [
+        new("store", "integrity", "Check an event store for damage.") {
+            Usage = ["--path FILE"],
+            Options = [StorePath],
+            Examples = [("Check a store", "evx store integrity --path events.db")]
+        },
+        new("store", "backup", "Copy an event store while it is in use.") {
+            Usage = ["--path FILE --output FILE [--force]"],
+            Options = [StorePath, File("output", "The copy to write.") with { IsRequired = true }, Switch("force", "Replace an existing copy.")],
+            Examples = [("Back up a store", "evx store backup --path events.db --output events-backup.db")]
+        },
+        new("store", "restore", "Replace an event store with a backup.") {
+            Usage = ["--path FILE --backup FILE"],
+            Options = [StorePath, File("backup", "The copy to restore.") with { IsRequired = true }],
+            Examples = [("Restore a store", "evx store restore --path events.db --backup events-backup.db")]
+        },
+        new("store", "retention", "Delete events and findings that are too old.") {
+            Usage = ["--path FILE [--events-for TIME] [--findings-for TIME] [--vacuum]"],
+            Options = [
+                StorePath, Duration("events-for", "Keep events for this time, such as 30d."), Duration("findings-for", "Keep findings for this time, such as 90d."),
+                Switch("vacuum", "Give the freed space back to the disk.")
+            ],
+            Examples = [("Keep events for 30 days and findings for 90", "evx store retention --path events.db --events-for 30d --findings-for 90d --vacuum")]
+        },
+        new("store", "prune", "Delete events before a date.") {
+            Usage = ["--path FILE --before DATE [--definition-name NAME[,NAME]]"],
+            Options = [
+                StorePath, Time("before", "Delete events before this date.") with { IsRequired = true },
+                List("definition-name", "NAME", "Only events of these definitions.")
+            ],
+            Examples = [("Delete everything before 2026", "evx store prune --path events.db --before 2026-01-01T00:00:00Z")]
+        },
+        new("store", "reset-checkpoint", "Forget where a collection run stopped.") {
+            Usage = ["--path FILE --consumer NAME --computer HOST --container LOG"],
+            Notes = ["The events in the store stay. The next run starts at its --since or --start again."],
+            Options = [
+                StorePath, Text("consumer", "NAME", "Name given with --checkpoint.") with { IsRequired = true },
+                Text("computer", "HOST", "Collector that was read.") with { IsRequired = true },
+                Text("container", "LOG", "Log that was read.") with { IsRequired = true }
+            ],
+            Examples = [("Start a collection again", "evx store reset-checkpoint --path events.db --consumer ADChanges --computer WEC01 --container ForwardedEvents")]
+        }
+    ];
+
+    private static CliCommand[] Collector() => [
+        new("collector", "create", "Write or apply a subscription.") {
+            Usage = ["--name NAME --type TYPE[,TYPE] --source HOST[,HOST] [options]", "--name NAME --type TYPE[,TYPE] --source-initiated --collector-host HOST [options]"],
+            Notes = ["Without --output and --apply, the subscription is only shown as XML."],
+            Options = [
+                Text("name", "NAME", "Name of the subscription.") with { IsRequired = true },
+                EventTypes("Event types to collect. 'evx types' lists them.") with { IsRequired = true },
+                List("source", "HOST", "Computers that the collector reads."),
+                Switch("source-initiated", "Computers send their events themselves."),
+                Text("collector-host", "HOST", "Collector that the computers send to."),
+                Text("allowed-source-sddl", "SDDL", "Who may send events with --source-initiated. Without it, domain computers."),
+                Choice<CollectorSubscriptionDeliveryMode>("delivery", "MODE", "Who opens the connection. Without it, Push with --source-initiated and Pull otherwise."),
+                Number("source-refresh", "Seconds between two connections of a computer.") with { Default = "60" },
+                Text("description", "TEXT", "Description of the subscription."),
+                Switch("read-existing", "Collect events that are already in the logs too."),
+                Switch("disabled", "Create the subscription without starting it."),
+                File("output", "Write the subscription to this XML file."),
+                Switch("force", "Replace an existing --output file."),
+                Switch("apply", "Create the subscription on this computer.")
+            ],
+            Examples = [("Look at a subscription before you apply it", "evx collector create --name FailedLogons --type ADUserLogonFailed --source DC01,DC02")]
+        },
+        new("collector", "readiness", "Check whether this computer can collect events.") { Usage = [""], Examples = [("Check this computer", "evx collector readiness")] },
+        new("collector", "runtime", "Show the state of a subscription and its computers.") {
+            Usage = ["--name NAME"],
+            Options = [Text("name", "NAME", "Name of the subscription.") with { IsRequired = true }],
+            Examples = [("Show a subscription", "evx collector runtime --name FailedLogons")]
+        },
+        new("collector", "initialize", "Set this computer up as a collector.") {
+            Usage = ["[--skip-winrm]"],
+            Options = [Switch("skip-winrm", "Leave the Windows Remote Management service as it is.")],
+            Examples = [("Set up the collector", "evx collector initialize")]
+        },
+        new("collector", "remove", "Delete a subscription from this computer.") {
+            Usage = ["--name NAME"],
+            Options = [Text("name", "NAME", "Name of the subscription.") with { IsRequired = true }],
+            Examples = [("Delete a subscription", "evx collector remove --name FailedLogons")]
+        }
+    ];
+
+    private static CliCommand[] Provider() => [
+        new("provider", "build", "Build a provider package from a definition.") {
+            Usage = ["--definition FILE --output FILE [--baseline FILE] [--force]"],
+            Options = [
+                File("definition", "The provider definition, a JSON file.") with { IsRequired = true },
+                File("output", "The .evxprovider package to write.") with { IsRequired = true },
+                File("baseline", "An earlier package that the new one has to stay compatible with."),
+                Switch("force", "Replace an existing package.")
+            ],
+            Examples = [("Build a package", "evx provider build --definition Contoso.json --output Contoso.evxprovider")]
+        },
+        new("provider", "install", "Install a provider package.") {
+            Usage = ["--package FILE"],
+            Options = [File("package", "The .evxprovider package.") with { IsRequired = true }],
+            Examples = [("Install a package", "evx provider install --package Contoso.evxprovider")]
+        },
+        new("provider", "uninstall", "Remove an installed provider.") {
+            Usage = ["--name NAME [--remove-files]"],
+            Options = [
+                Text("name", "NAME", "Name of the provider.") with { IsRequired = true },
+                Switch("remove-files", "Delete its files too. Its old events then lose their text.")
+            ],
+            Examples = [("Remove a provider", "evx provider uninstall --name Contoso-App")]
+        }
+    ];
+
+    private static CliCommand[] Evidence() {
+        CliOption directory = Text("directory", "FOLDER", "Folder of the investigation.") with { IsRequired = true };
+        CliOption html = File("html", "Write an HTML report. The file must not exist yet.");
+        CliOption sensitive = Switch("include-sensitive", "Show sensitive values in the HTML report.");
+        CliOption offset = Number("utc-offset-minutes", "Time zone of times without one, such as 60 or -300.", -1440, 1440);
+        return [
+            new("bundle", "verify", "Check the files and checksums of an evidence bundle.") {
+                Usage = ["--path FILE [--max-bytes N]"],
+                Options = [
+                    File("path", "The bundle that 'evx report --bundle' wrote.") with { IsRequired = true },
+                    Number("max-bytes", "Largest size of the content.", maximum: long.MaxValue) with { Default = "268435456" }
+                ],
+                Examples = [("Check a bundle", "evx bundle verify --path Evidence.zip")]
+            },
+            new("investigation", "create", "Copy endpoint logs to a folder and analyze them.") {
+                Usage = ["--directory FOLDER [--log FILE] [--dsreg FILE] [--facts FILE] [--registry FILE] [--attachment FILE] [options]"],
+                Options = [
+                    directory with { Description = "New folder for the investigation." },
+                    List("log", "FILE", "Diagnostic logs, such as those of Intune."),
+                    List("dsreg", "FILE", "Output of dsregcmd /status."),
+                    List("facts", "FILE", "Files with facts about the device."),
+                    List("registry", "FILE", "Registry exports."),
+                    List("attachment", "FILE", "Other files to keep."),
+                    Text("device", "NAME", "Name of the device."),
+                    Choice("context", "WHO", "Who ran the capture.", "User", "SYSTEM", "Unknown") with { Default = "Unknown" },
+                    Text("captured-at", "DATE", "When the files were captured, with a time zone: 2026-10-09T10:00:00Z."),
+                    Choice("expected-join", "STATE", "How the device should be joined.", "Entra", "Hybrid", "Domain", "Unjoined"),
+                    offset, html, sensitive,
+                    Number("max-records", "Most records to read.") with { Default = "25000" },
+                    Number("max-input-bytes", "Largest size of all files.", maximum: long.MaxValue) with { Default = "268435456" },
+                    Number("max-record-bytes", "Largest size of one record.", maximum: long.MaxValue) with { Default = "67108864" }
+                ],
+                Examples = [("Analyze two logs", "evx investigation create --directory Case-001 --log AppWorkload.log,AppActionProcessor.log --expected-join Hybrid --html Case-001.html")]
+            },
+            new("investigation", "inspect", "Show the saved result of an investigation.") {
+                Usage = ["--directory FOLDER [--html FILE [--include-sensitive]]"],
+                Options = [directory, html, sensitive],
+                Examples = [("Show an investigation", "evx investigation inspect --directory Case-001")]
+            },
+            new("investigation", "replay", "Analyze the saved files of an investigation again.") {
+                Usage = ["--directory FOLDER [--allow-different-engine] [--html FILE [--include-sensitive]]"],
+                Options = [directory, Switch("allow-different-engine", "Analyze with this version although another one created the investigation."), html, sensitive],
+                Examples = [("Analyze again", "evx investigation replay --directory Case-001 --html Case-001-replay.html")]
+            },
+            new("diagnostics", "read", "Read a diagnostic log as JSON.") {
+                Usage = ["--path FILE [options]"],
+                Options = [
+                    File("path", "The log file.") with { IsRequired = true },
+                    File("checkpoint", "Continue after the last run, and remember where this one ends."),
+                    Switch("live", "The file is still being written, so keep an unfinished last record for the next run."),
+                    offset,
+                    Number("max-records", "Most records to read.") with { Default = "10000" },
+                    Number("max-batch-bytes", "Most bytes to read.") with { Default = "8388608" },
+                    Number("max-record-bytes", "Largest size of one record.") with { Default = "262144" }
+                ],
+                Examples = [("Read a log that is still growing", "evx diagnostics read --path AppWorkload.log --live --checkpoint AppWorkload.json")]
+            },
+            new("diagnostics", "code", "Explain an error code.") {
+                Usage = ["--value NUMBER [--kind KIND]"],
+                Options = [
+                    Text("value", "NUMBER", "The code, decimal or hexadecimal.") with { IsRequired = true },
+                    Choice<EventDiagnosticCodeKind>("kind", "KIND", "Where the code comes from.") with { Default = nameof(EventDiagnosticCodeKind.Unknown) }
+                ],
+                Examples = [("Explain a code", "evx diagnostics code --value 0x80070005 --kind HResult")]
+            }
+        ];
+    }
+}

@@ -54,8 +54,8 @@ keys produce different tokens. Pseudonymization does not remove retained event
 metadata or make free-text fields safe to disclose.
 
 ```text
-evx report --type ADUserLogonFailed --collector WEC01 --since 01:00:00 --max 10000 --privacy omit --html FailedLogons.html --bundle FailedLogons.zip --require-complete
-evx report --type ADUserLogonFailed --collector WEC01 --since 01:00:00 --max 10000 --privacy pseudonymize --privacy-key-file report-key.bin --pseudonymize-fields Who --bundle FailedLogons-Keyed.zip
+evx report --type ADUserLogonFailed --collector WEC01 --since 1h --max 10000 --privacy omit --html FailedLogons.html --bundle FailedLogons.zip --require-complete
+evx report --type ADUserLogonFailed --collector WEC01 --since 1h --max 10000 --privacy pseudonymize --privacy-key-file report-key.bin --pseudonymize-fields Who --bundle FailedLogons-Keyed.zip
 ```
 
 Add `--retain-fields FIELD[,FIELD]` only for payload values that may remain

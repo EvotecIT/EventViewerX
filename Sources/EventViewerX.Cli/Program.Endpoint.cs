@@ -9,7 +9,7 @@ internal static partial class Program {
     private static int Diagnostic(CliArguments options) {
         using var cancellation = new ConsoleQueryCancellation();
         if (options.Subcommand == "code") {
-            return WriteJson(EventDiagnosticCode.Resolve(options.Require("value"), ParseEnum(options.Get("kind"), EventDiagnosticCodeKind.Unknown, "--kind")));
+            return WriteJson(EventDiagnosticCode.Resolve(options.Require("value"), options.GetEnum("kind", EventDiagnosticCodeKind.Unknown)));
         }
         if (options.Subcommand != "read") { throw new ArgumentException("Use diagnostics read or diagnostics code."); }
         string inputPath = System.IO.Path.GetFullPath(options.Require("path"));

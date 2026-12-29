@@ -225,6 +225,40 @@ public static partial class EventLogCatalog {
         .Distinct(StringComparer.OrdinalIgnoreCase)
         .ToArray();
 
+    /// <summary>Replaces the patterns among log and provider names with the names they match on one computer.</summary>
+    internal static (string[] Logs, string[]? Providers) ResolveNames(
+        IEnumerable<string> logs,
+        IEnumerable<string>? providers,
+        string? machineName,
+        NetworkCredential? credential,
+        EventLogAuthentication authentication,
+        CancellationToken cancellationToken) {
+
+        string[] logNames = logs.ToArray();
+        string[]? providerNames = providers?.ToArray();
+        bool isLocal = EventLogTarget.IsLocalMachine(machineName);
+        var query = new EventLogCatalogQuery {
+            MachineName = isLocal ? null : machineName,
+            Credential = isLocal ? null : credential,
+            Authentication = authentication
+        };
+        if (logNames.Any(ContainsWildcard)) {
+            IReadOnlyList<string> found = GetChannelNames(query, logNames, includeAnalyticDebug: false, cancellationToken);
+            if (found.Count == 0) {
+                throw new ArgumentException($"No event log matches '{string.Join("', '", logNames)}'.");
+            }
+            logNames = WithMissingNames(found, logNames);
+        }
+        if (providerNames?.Any(ContainsWildcard) == true) {
+            IReadOnlyList<string> found = GetProviderNames(query, providerNames, cancellationToken);
+            if (found.Count == 0) {
+                throw new ArgumentException($"No event provider matches '{string.Join("', '", providerNames)}'.");
+            }
+            providerNames = found.ToArray();
+        }
+        return (logNames, providerNames);
+    }
+
     private static bool IsAnalyticOrDebug(
         EventLogSession session,
         string logName,

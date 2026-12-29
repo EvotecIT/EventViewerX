@@ -1,7 +1,4 @@
-using System.Text;
 using System.Text.Json;
-using System.Globalization;
-using System.Security.Cryptography;
 using EventViewerX.Reporting;
 using EventViewerX.Storage;
 using EventViewerX.Presentation;
@@ -12,21 +9,31 @@ internal static partial class Program {
     private static async Task<int> WatchAsync(CliArguments options) {
         EventType[] types = ParseTypes(options.GetMany("type"));
         EventDefinition? definition = options.Get("definition") is string path ? EventDefinition.Load(path) : null;
-        if (types.Length == 0 && definition == null || types.Length > 0 && definition != null) {
-            throw new ArgumentException("watch requires exactly one of --type or --definition.");
+        EventMonitoringPresetDefinition? preset = ParsePreset(options.Get("preset"));
+        string[] logs = options.GetMany("log");
+        if (new[] { types.Length > 0, definition != null, preset != null, logs.Length > 0 }.Count(static isGiven => isGiven) != 1) {
+            throw new CliUsageException("evx watch needs one of --log, --type, --preset or --definition.", "watch");
         }
+        if (options.Has("collector") && options.Has("machine")) {
+            throw new ArgumentException("--machine and --collector are mutually exclusive.");
+        }
+        if (logs.Length == 0 && new[] { "event-id", "provider", "level" }.FirstOrDefault(options.Has) is string misplaced) {
+            throw new ArgumentException($"--{misplaced} requires --log. Event types choose their own events.");
+        }
+        var filter = new EventFilter {
+            EventIds = ParseInts(options.GetMany("event-id")),
+            ProviderNames = NullWhenEmpty(options.GetMany("provider")),
+            Levels = ParseLevels(options)
+        };
+        types = preset?.Types.ToArray() ?? types;
+        Func<EventTypeRecord, bool>? matchesPreset = preset?.Predicate == null
+            ? null
+            : EventPredicateEvaluator.Compile(EventPredicateBuilder.ForTypes(types).Normalize(preset.Predicate));
         string? machine = options.Get("collector") ?? options.Get("machine");
         bool collector = options.Get("collector") != null;
         int stopAfter = options.GetInt("stop-after");
-        TimeSpan? timeout = options.Get("timeout") is string timeoutText
-            ? TimeSpan.Parse(timeoutText, CultureInfo.InvariantCulture)
-            : null;
-        TimeSpan? interval = options.Get("interval") is string intervalText
-            ? TimeSpan.Parse(intervalText, CultureInfo.InvariantCulture)
-            : null;
-        if (stopAfter < 0) {
-            throw new ArgumentOutOfRangeException("stop-after", "Stop-after must be zero or greater.");
-        }
+        TimeSpan? timeout = options.GetDuration("timeout");
+        TimeSpan? interval = options.GetDuration("interval");
         if (timeout.HasValue && timeout.Value <= TimeSpan.Zero) {
             throw new ArgumentOutOfRangeException("timeout", "Timeout must be greater than zero.");
         }
@@ -42,30 +49,14 @@ internal static partial class Program {
         if (string.IsNullOrWhiteSpace(checkpointConsumer)) {
             throw new ArgumentException("Checkpoint consumer cannot be empty.", "checkpoint-consumer");
         }
-        int notificationBufferCapacity = options.Get("notification-buffer-capacity") is string capacityText
-            ? int.Parse(capacityText, CultureInfo.InvariantCulture)
-            : 4096;
-        int deliveryQueueCapacity = options.Get("delivery-queue-capacity") is string queueCapacityText
-            ? int.Parse(queueCapacityText, CultureInfo.InvariantCulture)
-            : 4096;
-        int deadLetterAfter = options.Get("dead-letter-after") is string deadLetterText
-            ? int.Parse(deadLetterText, CultureInfo.InvariantCulture)
-            : 5;
-        TimeSpan retryDelay = options.Get("retry-delay") is string retryDelayText
-            ? TimeSpan.Parse(retryDelayText, CultureInfo.InvariantCulture)
-            : TimeSpan.FromMinutes(1);
-        TimeSpan maximumRetryDelay = options.Get("maximum-retry-delay") is string maximumRetryDelayText
-            ? TimeSpan.Parse(maximumRetryDelayText, CultureInfo.InvariantCulture)
-            : TimeSpan.FromHours(1);
-        long outboxMaximumBatchBytes = options.Get("outbox-maximum-batch-bytes") is string maximumBatchBytesText
-            ? long.Parse(maximumBatchBytesText, CultureInfo.InvariantCulture)
-            : 64L * 1024 * 1024;
-        long outboxMaximumBytes = options.Get("outbox-maximum-bytes") is string maximumOutboxBytesText
-            ? long.Parse(maximumOutboxBytesText, CultureInfo.InvariantCulture)
-            : 1024L * 1024 * 1024;
-        int outboxMaximumPendingBatches = options.Get("outbox-maximum-pending-batches") is string maximumPendingBatchesText
-            ? int.Parse(maximumPendingBatchesText, CultureInfo.InvariantCulture)
-            : 10000;
+        int notificationBufferCapacity = options.GetInt("notification-buffer-capacity", 4096);
+        int deliveryQueueCapacity = options.GetInt("delivery-queue-capacity", 4096);
+        int deadLetterAfter = options.GetInt("dead-letter-after", 5);
+        TimeSpan retryDelay = options.GetDuration("retry-delay") ?? TimeSpan.FromMinutes(1);
+        TimeSpan maximumRetryDelay = options.GetDuration("maximum-retry-delay") ?? TimeSpan.FromHours(1);
+        long outboxMaximumBatchBytes = options.GetLong("outbox-maximum-batch-bytes", 64L * 1024 * 1024);
+        long outboxMaximumBytes = options.GetLong("outbox-maximum-bytes", 1024L * 1024 * 1024);
+        int outboxMaximumPendingBatches = options.GetInt("outbox-maximum-pending-batches", 10000);
         var outboxLimits = new EventNotificationOutboxLimits(
             outboxMaximumBatchBytes,
             outboxMaximumBytes,
@@ -75,21 +66,6 @@ internal static partial class Program {
             MaximumDelay = maximumRetryDelay
         };
         retryPolicy.Validate();
-        if (notificationBufferCapacity <= 0) {
-            throw new ArgumentOutOfRangeException(
-                "notification-buffer-capacity",
-                "Notification buffer capacity must be greater than zero.");
-        }
-        if (deliveryQueueCapacity <= 0) {
-            throw new ArgumentOutOfRangeException(
-                "delivery-queue-capacity",
-                "Delivery queue capacity must be greater than zero.");
-        }
-        if (deadLetterAfter <= 0) {
-            throw new ArgumentOutOfRangeException(
-                "dead-letter-after",
-                "Dead-letter attempt count must be greater than zero.");
-        }
         string? mailProfile = options.Get("mail-profile");
         if (mailProfile == null &&
             (options.Has("mail-profile-store") || options.Has("mail-to") || options.Has("mail-dry-run"))) {
@@ -105,7 +81,7 @@ internal static partial class Program {
         }
         using StreamWriter? jsonLines = CreateJsonLinesWriter(options.Get("jsonl"));
         EventWatchScreen? screen = ShowsViews(options) && EventWatchScreen.IsSupported
-            ? new EventWatchScreen(new EventLiveView(definition?.Name ?? string.Join(", ", types), string.IsNullOrWhiteSpace(machine) ? Environment.MachineName : machine!))
+            ? new EventWatchScreen(new EventLiveView(definition?.Name ?? preset?.Preset.ToString() ?? string.Join(", ", logs.Length > 0 ? logs : types.Select(static type => type.ToString())), string.IsNullOrWhiteSpace(machine) ? Environment.MachineName : machine!))
             : null;
         bool bufferNotifications = !string.IsNullOrWhiteSpace(outbox) || mailProfile != null;
         EventStore? checkpointStore = string.IsNullOrWhiteSpace(checkpointStorePath)
@@ -129,6 +105,8 @@ internal static partial class Program {
             ? null
             : EventTypeCatalog.CompileProjectionPlan(types);
         IReadOnlyList<EventType> leaves = projectionPlan?.ExpandedTypes ?? Array.Empty<EventType>();
+
+        var sections = new Dictionary<string, EventReportSection>(StringComparer.Ordinal);
 
         bool CompleteActiveBatch(string batchId) {
             lock (bufferLock) {
@@ -533,7 +511,12 @@ internal static partial class Program {
             EventObject source = delivery.Source;
             object? projected = definition != null
                 ? EventDefinitionEngine.CreateRecord(definition, source)
-                : EventTypeCatalog.CreateEventRule(source, projectionPlan!);
+                : projectionPlan == null
+                    ? source
+                    : EventTypeCatalog.CreateEventRule(source, projectionPlan);
+            if (projected is EventTypeRecord record && matchesPreset?.Invoke(record) == false) {
+                projected = null;
+            }
             if (projected == null) {
                 if (bufferNotifications) {
                     BufferNotification(null, delivery);
@@ -545,7 +528,7 @@ internal static partial class Program {
             screen?.View.Add(projected);
             string serialized = screen != null && jsonLines == null
                 ? string.Empty
-                : JsonSerializer.Serialize(EventReportEngine.CreateRow(projected), JsonOptions);
+                : JsonSerializer.Serialize(ProjectWatched(projected, sections), JsonOptions);
             if (jsonLines != null) {
                 lock (jsonLines) {
                     jsonLines.WriteLine(serialized);
@@ -581,44 +564,9 @@ internal static partial class Program {
             }
         }
 
-        IReadOnlyList<(string LogName, IReadOnlyList<int> EventIds, IReadOnlyList<string> Providers)> sources = definition != null
-            ? definition.Sources.Select(static source => (source.LogName, source.EventIds, source.ProviderNames)).ToArray()
-            : EventTypeCatalog.GetSources(types).Select(static source =>
-                (source.LogName, source.EventIds, source.ProviderNames)).ToArray();
-        IReadOnlyDictionary<string, HashSet<int>> legacyTypedEventIdsByLog = definition == null
-            ? EventTypeCatalog.GetSourceMap(types)
-            : new Dictionary<string, HashSet<int>>(StringComparer.OrdinalIgnoreCase);
-        var sourcePlans = sources.Select(source => {
-            string targetLog = collector ? "ForwardedEvents" : source.LogName;
-            string xpath = EventDefinitionCompiler.BuildSourceXPath(
-                source.LogName,
-                source.EventIds,
-                source.Providers,
-                collector);
-            string checkpointContainer = CreateWatchCheckpointContainer(targetLog, xpath);
-            string? legacyLogName = legacyTypedEventIdsByLog.Keys.FirstOrDefault(logName =>
-                string.Equals(logName, source.LogName, StringComparison.OrdinalIgnoreCase));
-            string[] legacyCheckpointContainers = legacyLogName != null
-                ? new[] {
-                    CreateWatchCheckpointContainer(
-                        collector ? "ForwardedEvents" : legacyLogName,
-                        EventDefinitionCompiler.BuildSourceXPath(
-                            legacyLogName,
-                            legacyTypedEventIdsByLog[legacyLogName]
-                                .OrderBy(static eventId => eventId)
-                                .ToArray(),
-                            Array.Empty<string>(),
-                            collector))
-                }
-                : Array.Empty<string>();
-            return (
-                TargetLog: targetLog,
-                source.LogName,
-                source.EventIds,
-                source.Providers,
-                CheckpointContainer: checkpointContainer,
-                LegacyCheckpointContainers: legacyCheckpointContainers);
-        }).ToArray();
+        WatchSource[] sourcePlans = logs.Length > 0
+            ? CreateLogWatchSources(logs, filter, machine, collector)
+            : CreateTypedWatchSources(types, definition, preset?.Preset, collector);
         string targetComputer = string.IsNullOrWhiteSpace(machine) ? Environment.MachineName : machine!;
         var watchers = new List<WatcherInfo>();
         DateTime startedUtc = DateTime.UtcNow;
@@ -645,7 +593,7 @@ internal static partial class Program {
                     targetComputer,
                     checkpointMigrations).ConfigureAwait(false);
             }
-            foreach (var plan in sourcePlans) {
+            foreach (WatchSource plan in sourcePlans) {
                 EventStoreCheckpoint? savedCheckpoint = checkpointStore == null
                     ? null
                     : await checkpointStore.GetCheckpointAsync(
@@ -659,8 +607,8 @@ internal static partial class Program {
                 IReadOnlyList<EventLogSubscriptionQuery> queries = EventSubscriptionPlanner.CreateQueries(new EventSubscriptionDefinition {
                     LogName = plan.TargetLog,
                     MachineName = machine,
-                    Filter = new EventFilter { EventIds = plan.EventIds, ProviderNames = plan.Providers },
-                    OriginalLogName = collector ? plan.LogName : null,
+                    Filter = plan.Filter,
+                    OriginalLogName = plan.OriginalLogName,
                     ReadMode = EventReadMode.StructuredDataAndMessage,
                     Start = savedCheckpoint?.BookmarkXml == null
                         ? EventLogSubscriptionStart.Future
@@ -690,9 +638,11 @@ internal static partial class Program {
                     Ready = true,
                     ProcessId = Environment.ProcessId,
                     StartedUtc = startedUtc,
-                    SourceCount = sources.Count,
+                    SourceCount = sourcePlans.Length,
                     Type = types.Select(static type => type.ToString()).ToArray(),
-                    Definition = definition?.Name
+                    Definition = definition?.Name,
+                    Preset = preset?.Preset.ToString(),
+                    Logs = logs
                 });
             }
             timerTask = interval.HasValue
@@ -755,7 +705,7 @@ internal static partial class Program {
                     StartedUtc = startedUtc,
                     CompletedUtc = DateTime.UtcNow,
                     StopAfter = stopAfter,
-                    SourceCount = sources.Count,
+                    SourceCount = sourcePlans.Length,
                     CheckpointStore = checkpointStore?.Path,
                     CheckpointConsumer = checkpointStore == null ? null : checkpointConsumer,
                     DeliveryQueueCapacity = queueHealth.Capacity,
@@ -789,106 +739,5 @@ internal static partial class Program {
             }
         }
         return 0;
-    }
-
-    internal static string CreateWatchCheckpointContainer(string logName, string xpath) {
-        using SHA256 sha256 = SHA256.Create();
-        byte[] hash = sha256.ComputeHash(Encoding.UTF8.GetBytes(logName + "\n" + xpath));
-        return logName + "|" + BitConverter.ToString(hash).Replace("-", string.Empty);
-    }
-
-    private static void WriteJsonFileAtomically(string path, object value) {
-        string fullPath = Path.GetFullPath(path);
-        string? directory = Path.GetDirectoryName(fullPath);
-        if (!string.IsNullOrWhiteSpace(directory)) {
-            Directory.CreateDirectory(directory);
-        }
-        string temporaryPath = fullPath + "." + Guid.NewGuid().ToString("N") + ".tmp";
-        try {
-            File.WriteAllText(temporaryPath, JsonSerializer.Serialize(value, JsonOptions), new UTF8Encoding(false));
-            File.Move(temporaryPath, fullPath, overwrite: true);
-        } finally {
-            if (File.Exists(temporaryPath)) {
-                File.Delete(temporaryPath);
-            }
-        }
-    }
-
-    private static StreamWriter? CreateJsonLinesWriter(string? path) {
-        if (string.IsNullOrWhiteSpace(path)) {
-            return null;
-        }
-        string fullPath = Path.GetFullPath(path);
-        string? directory = Path.GetDirectoryName(fullPath);
-        if (!string.IsNullOrWhiteSpace(directory)) {
-            Directory.CreateDirectory(directory);
-        }
-        return new StreamWriter(
-            new FileStream(fullPath, FileMode.Create, FileAccess.Write, FileShare.Read),
-            new UTF8Encoding(false),
-            bufferSize: 65536);
-    }
-
-    private static async Task PeriodicFlushAsync(TimeSpan interval, Func<Task> flush, CancellationToken cancellationToken) {
-        if (interval <= TimeSpan.Zero) {
-            throw new ArgumentOutOfRangeException(nameof(interval));
-        }
-        while (true) {
-            await Task.Delay(interval, cancellationToken).ConfigureAwait(false);
-            await flush().ConfigureAwait(false);
-        }
-    }
-
-    private static async Task OutboxRetryLoopAsync(
-        TimeSpan initialDelay,
-        Func<Task<TimeSpan>> resume,
-        CancellationToken cancellationToken) {
-
-        if (initialDelay < TimeSpan.Zero) {
-            throw new ArgumentOutOfRangeException(nameof(initialDelay));
-        }
-        TimeSpan delay = initialDelay;
-        while (true) {
-            if (delay > TimeSpan.Zero) {
-                await Task.Delay(delay, cancellationToken).ConfigureAwait(false);
-            }
-            cancellationToken.ThrowIfCancellationRequested();
-            delay = await resume().ConfigureAwait(false);
-            if (delay <= TimeSpan.Zero) {
-                delay = TimeSpan.FromMilliseconds(100);
-            }
-        }
-    }
-
-    private sealed class WatchCheckpointContext {
-        internal WatchCheckpointContext(string computer, string container, EventStoreCheckpoint? current) {
-            Computer = computer;
-            Container = container;
-            Current = current;
-        }
-
-        internal string Computer { get; }
-        internal string Container { get; }
-        internal EventStoreCheckpoint? Current { get; set; }
-    }
-
-    private sealed class WatchDelivery {
-        internal WatchDelivery(EventObject source, WatchCheckpointContext checkpoint) {
-            Source = source;
-            Checkpoint = checkpoint;
-        }
-
-        internal EventObject Source { get; }
-        internal WatchCheckpointContext Checkpoint { get; }
-    }
-
-    private sealed class WatchBufferedNotification {
-        internal WatchBufferedNotification(object? projected, WatchDelivery delivery) {
-            Projected = projected;
-            Delivery = delivery;
-        }
-
-        internal object? Projected { get; }
-        internal WatchDelivery Delivery { get; }
     }
 }

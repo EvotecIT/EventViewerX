@@ -7,7 +7,7 @@ namespace EventViewerX.Cli;
 
 internal static partial class Program {
     private static async Task<int> ReportAsync(CliArguments options) {
-        ValidateQuerySource(options, allowSummary: true);
+        ValidateQuerySource(options);
         ValidateOccurrenceOptions(options);
         ValidateQuerySummary(options);
         ValidateReportOutputs(options);
@@ -35,7 +35,7 @@ internal static partial class Program {
                 report = options.Get("summary") is string summary
                     ? await store.CreateSummaryReportAsync(
                         query,
-                        ParseSummaryPeriod(summary),
+                        Enum.Parse<EventStoreSummaryPeriod>(summary),
                         options.Get("title"), token).ConfigureAwait(false)
                     : await store.ReadReportAsync(query, options.Get("title"), token).ConfigureAwait(false);
                 if (privacy == null && options.Has("bundle")) { queryJson = JsonSerializer.Serialize(new { Store = Path.GetFullPath(storePath), Query = query }, JsonOptions); }
@@ -45,7 +45,7 @@ internal static partial class Program {
                 } else {
                     EventReportRequest request = CreateRequest(options);
                     if (privacy == null && options.Has("bundle")) {
-                        queryJson = JsonSerializer.Serialize(new { request.Types, request.LogName, request.Paths,
+                        queryJson = JsonSerializer.Serialize(new { request.Types, request.LogName, request.LogNames, request.ProviderNames, request.Levels, request.Paths,
                             request.ReadMode, request.RemoteMessageText, request.Predicate, request.EventIds, request.RecordIds, request.MachineNames,
                             request.Collectors, request.CollectorLogName, request.StartTime, request.EndTime,
                             request.TimePeriod, request.MaxEvents, request.MaxCandidates, request.Oldest }, JsonOptions);
@@ -58,19 +58,15 @@ internal static partial class Program {
             report = ApplyOccurrenceGrouping(report, options);
             if (privacy != null) { report = EventReportPrivacy.Apply(report, privacy, key, token); }
             token.ThrowIfCancellationRequested();
-            bool written = false;
             EventEmailPackage? emailPackage = null;
             if (options.Get("html") is string html) {
                 Console.WriteLine(EventReportHtmlRenderer.Save(report, html));
-                written = true;
             }
             if (options.Get("excel") is string excel) {
                 Console.WriteLine(EventReportExcelRenderer.Save(report, excel));
-                written = true;
             }
             if (options.Get("csv") is string csv) {
                 Console.WriteLine(EventReportCsvRenderer.Save(report, csv));
-                written = true;
             }
             if (options.Get("email-html") is string emailHtml) {
                 emailPackage = await EventReportEmailRenderer.RenderAsync(report, options.GetInt("email-problems", 3)).ConfigureAwait(false);
@@ -79,7 +75,6 @@ internal static partial class Program {
                 await File.WriteAllTextAsync(fullPath, emailPackage.Html, new UTF8Encoding(false)).ConfigureAwait(false);
                 await File.WriteAllTextAsync(Path.ChangeExtension(fullPath, ".txt"), emailPackage.PlainText, new UTF8Encoding(false)).ConfigureAwait(false);
                 Console.WriteLine(fullPath);
-                written = true;
             }
             if (mailProfileId != null) {
                 emailPackage ??= await EventReportEmailRenderer.RenderAsync(report, options.GetInt("email-problems", 3)).ConfigureAwait(false);
@@ -94,15 +89,10 @@ internal static partial class Program {
                     result.ProviderMessageId,
                     result.Message
                 }, JsonOptions));
-                written = true;
             }
             if (options.Get("bundle") is string bundle) {
                 SaveEvidenceBundle(report, bundle, options, queryJson, definitionJson, privacy, token);
                 Console.WriteLine(Path.GetFullPath(bundle));
-                written = true;
-            }
-            if (!written) {
-                throw new ArgumentException("report requires --html, --excel, --csv, --email-html, --bundle, or --mail-profile.");
             }
             return CompleteQuery(EventReportSummary.Create(report), options, token);
         } finally {
