@@ -139,6 +139,9 @@ public sealed class EventLogStructuredQuery {
 
     internal DateTime? ManagedEndTimeUtc { get; set; }
 
+    /// <summary>Whether part of the query runs here instead of in Windows.</summary>
+    internal bool HasManagedSelection => ManagedStartTimeUtc.HasValue || ManagedEndTimeUtc.HasValue;
+
     /// <summary>Materializes a native bookmark for every returned event.</summary>
     public bool IncludeBookmark { get; set; }
 
