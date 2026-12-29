@@ -395,7 +395,7 @@ verification when upgrading the scheduled host.
 & $evx query `
     --type ActiveDirectoryChanges `
     --collector WEC01 `
-    --since 00:20:00 `
+    --since 20m `
     --write-store C:\ProgramData\EventViewerX\events.db `
     --checkpoint EventViewerX-ADChanges
 ```
@@ -439,14 +439,14 @@ run resumes at that boundary and does not create duplicate history.
 & $evx report `
     --store C:\ProgramData\EventViewerX\events.db `
     --type ActiveDirectoryChanges `
-    --since 1.00:00:00 `
+    --since 24h `
     --summary Day `
     --title 'Daily Active Directory changes' `
     --html C:\Reports\EventViewerX\AD-Changes-Daily.html `
     --excel C:\Reports\EventViewerX\AD-Changes-Daily.xlsx
 ```
 
-`--since 1.00:00:00` is a rolling 24-hour window. The daily aggregation uses
+`--since 24h` is a rolling 24-hour window. The daily aggregation uses
 UTC calendar buckets in the retained store and includes partial boundary days
 when the rolling window crosses midnight.
 
@@ -531,7 +531,7 @@ Register-ScheduledTask `
 
 $collectAction = New-ScheduledTaskAction `
     -Execute $evx `
-    -Argument "query --type ActiveDirectoryChanges --collector WEC01 --since 00:20:00 --write-store `"$store`" --checkpoint EventViewerX-ADChanges"
+    -Argument "query --type ActiveDirectoryChanges --collector WEC01 --since 20m --write-store `"$store`" --checkpoint EventViewerX-ADChanges"
 Register-ScheduledTask `
     -TaskName 'EventViewerX-Collect-ADChanges' `
     -Action $collectAction `

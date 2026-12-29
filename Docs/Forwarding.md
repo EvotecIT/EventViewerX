@@ -34,7 +34,7 @@ $env:HEC_TOKEN = '...'
 evx forward --log Security,System --follow --checkpoint-store C:\ProgramData\evx\forward.db --to splunk --url https://splunk.example.com:8088 --secret-env HEC_TOKEN
 ```
 
-- The first run starts with new events. Add `--since 1.00:00:00` or `--start` to begin earlier. `--since` counts back from
+- The first run starts with new events. Add `--since 24h` or `--start` to begin earlier. `--since` counts back from
   each start of the command until a position is saved, so use `--start` when the first run must not move its beginning.
 - `--checkpoint-store` keeps the position of each log. It moves only after the target accepted the events, so a restart
   continues where delivery stopped. `--since` and `--start` no longer matter once a position is saved.
@@ -108,7 +108,7 @@ finding. Azure can replace `TimeGenerated` of old events with the time it receiv
 Azure also shortens values above 64 KB.
 
 ```powershell
-evx detect --log Security --since 01:00:00 --to sentinel --url https://NAME.REGION.ingest.monitor.azure.com --rule-id dcr-ID --stream Custom-EventViewerX --tenant TENANT --client-id CLIENT --secret-env SENTINEL_SECRET
+evx detect --log Security --since 1h --to sentinel --url https://NAME.REGION.ingest.monitor.azure.com --rule-id dcr-ID --stream Custom-EventViewerX --tenant TENANT --client-id CLIENT --secret-env SENTINEL_SECRET
 ```
 
 `-AccessToken` and `SentinelCredential.FromTokenProvider` accept a token from another source, such as a managed identity.
