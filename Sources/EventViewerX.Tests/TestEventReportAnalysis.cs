@@ -96,7 +96,8 @@ public sealed class TestEventReportAnalysis {
         EventReportIssue[] sprays = Analyze(Enumerable.Range(0, 10).Select(index => Row(Security, 4768, index, ("TargetUserName", "user" + index),
             (field, status), ("IpAddress", "::ffff:10.20.4.17")))).Problems.Where(static issue => issue.RuleId == "password-spray").ToArray();
 
-        Assert.Equal(isSpray, sprays.Length == 1);
+        Assert.Equal(isSpray ? new[] { "The account doesn't exist" } : Array.Empty<string>(),
+            sprays.Select(static issue => issue.Evidence.Single(static fact => fact.Label == "Reason").Value));
     }
 
     [Fact]
