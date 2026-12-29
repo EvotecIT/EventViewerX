@@ -49,17 +49,78 @@ public static partial class EventLogCatalog {
         cancellationToken.ThrowIfCancellationRequested();
         EventLogCatalogQuery snapshot = SnapshotAndValidate(query);
         string[] requested = NormalizePatterns(providerPatterns);
+        if (snapshot.ReadDetailsOnDemand) { return ListProviders(snapshot, requested, cancellationToken); }
         return EnumerateProviders(
             snapshot,
             requested,
+            metadata => {
+                EventProviderDetails details = ReadDetails(metadata, snapshot.IncludeEvents);
+                return new EventProviderMetadataSnapshot(metadata.Name, () => details, ReadHelpLink(metadata.Name, snapshot));
+            },
+            static (name, provider, failure) => new EventProviderCatalogResult(name, provider, failure),
             cancellationToken);
     }
 
-    private static IEnumerable<EventProviderCatalogResult>
-        EnumerateProviders(
+    private static IEnumerable<EventProviderCatalogResult> ListProviders(
+        EventLogCatalogQuery query, string[] requested, CancellationToken cancellationToken) {
+
+        IReadOnlyList<string> names = GetProviderNames(query, requested, cancellationToken);
+        // Shared by all providers of the list, which may be kept for long after the last read.
+        var shared = new IdleDisposable<EventLogSession>(() => OpenSession(query, CancellationToken.None), TimeSpan.FromSeconds(5));
+        var reader = new EventProviderDetailReader(names.Count, ParallelReads(query), index => {
+            try {
+                // Opened before the read starts, because both need a place among the operations that may run at once.
+                IdleDisposable<EventLogSession>.Lease session = shared.Acquire();
+                return SnapshotProviderBounded(
+                    () => {
+                        using var metadata = new ProviderMetadata(names[index], session.Value, query.Culture ?? CultureInfo.CurrentUICulture);
+                        return ReadDetails(metadata, query.IncludeEvents);
+                    },
+                    names[index],
+                    query.ConnectionTimeoutMilliseconds,
+                    CancellationToken.None,
+                    session);
+            } catch (Exception exception) when (exception is not OutOfMemoryException) {
+                return new EventProviderDetails { Diagnostics = new[] { exception.Message } };
+            }
+        });
+        for (int position = 0; position < names.Count; position++) {
+            cancellationToken.ThrowIfCancellationRequested();
+            int index = position;
+            yield return new EventProviderCatalogResult(
+                names[index],
+                new EventProviderMetadataSnapshot(names[index], () => reader.Get(index), ReadHelpLink(names[index], query)),
+                null);
+        }
+    }
+
+    /// <summary>
+    /// Windows takes about as long to find the help link as to read everything else about a provider, so it is read
+    /// when somebody asks for it.
+    /// </summary>
+    private static Func<(Uri? Link, string? Failure)> ReadHelpLink(string providerName, EventLogCatalogQuery query) => () => {
+        try {
+            EventLogSession session = OpenSession(query, CancellationToken.None);
+            return SnapshotProviderBounded<(Uri?, string?)>(
+                () => {
+                    using var metadata = new ProviderMetadata(providerName, session, query.Culture ?? CultureInfo.CurrentUICulture);
+                    return (metadata.HelpLink, null);
+                },
+                providerName,
+                query.ConnectionTimeoutMilliseconds,
+                CancellationToken.None,
+                session);
+        } catch (Exception exception) when (exception is not OutOfMemoryException) {
+            return (null, $"HelpLink: {exception.Message}");
+        }
+    };
+
+    private static IEnumerable<TResult> EnumerateProviders<TValue, TResult>(
             EventLogCatalogQuery snapshot,
             string[] requested,
-            CancellationToken cancellationToken) {
+            Func<ProviderMetadata, TValue> read,
+            Func<string, TValue?, Exception?, TResult> createResult,
+            CancellationToken cancellationToken) where TValue : class where TResult : class {
 
         Regex[] patterns = CompilePatterns(requested);
         using var sessionLifetime =
@@ -75,50 +136,55 @@ public static partial class EventLogCatalog {
             $"Timed out enumerating event providers after {snapshot.ConnectionTimeoutMilliseconds} ms.",
             cancellationToken,
             sessionLifetime.Retain());
-        foreach (string providerName in ListNames()
-                     .Where(name => MatchesAny(name, patterns))
-                     .OrderBy(static name => name, StringComparer.OrdinalIgnoreCase)) {
+        // Null stands for a provider that was removed after the names were listed.
+        TResult? ReadOne(string providerName) {
             cancellationToken.ThrowIfCancellationRequested();
-            EventProviderMetadataSnapshot? provider = null;
-            Exception? failure = null;
             try {
-                provider = SnapshotProviderBounded(
-                    () => {
-                        using var metadata = new ProviderMetadata(
-                            providerName,
-                            session,
-                            snapshot.Culture ??
-                            CultureInfo.CurrentUICulture);
-                        return SnapshotProvider(
-                            metadata,
-                            snapshot.IncludeEvents);
-                    },
+                return createResult(
                     providerName,
-                    snapshot.ConnectionTimeoutMilliseconds,
-                    cancellationToken,
-                    sessionLifetime.Retain());
+                    SnapshotProviderBounded(
+                        () => {
+                            using var metadata = new ProviderMetadata(
+                                providerName,
+                                session,
+                                snapshot.Culture ??
+                                CultureInfo.CurrentUICulture);
+                            return read(metadata);
+                        },
+                        providerName,
+                        snapshot.ConnectionTimeoutMilliseconds,
+                        cancellationToken,
+                        sessionLifetime.Retain()),
+                    null);
             } catch (OperationCanceledException)
                 when (cancellationToken.IsCancellationRequested) {
                 throw;
             } catch (EventLogNotFoundException exception) {
                 // Not an exception filter, which would hide a cancellation during the new listing.
-                if (WasRemoved(providerName, requested, ListNames)) {
-                    continue;
-                }
-                failure = exception;
+                return WasRemoved(providerName, requested, ListNames)
+                    ? null
+                    : createResult(providerName, null, exception);
             } catch (Exception exception) {
-                failure = exception;
+                return createResult(providerName, null, exception);
             }
-            yield return new EventProviderCatalogResult(
-                providerName,
-                provider,
-                failure);
+        }
+        IEnumerable<string> selected = ListNames()
+            .Where(name => MatchesAny(name, patterns))
+            .OrderBy(static name => name, StringComparer.OrdinalIgnoreCase);
+        foreach (TResult? result in SelectInOrder(selected, ParallelReads(snapshot), ReadOne)) {
+            // Some are read ahead, so they may be ready although the caller has cancelled.
+            cancellationToken.ThrowIfCancellationRequested();
+            if (result != null) { yield return result; }
         }
     }
 
-    internal static EventProviderMetadataSnapshot
-        SnapshotProviderBounded(
-            Func<EventProviderMetadataSnapshot> snapshot,
+    /// <summary>Reading from another computer is mostly waiting for it.</summary>
+    private static int ParallelReads(EventLogCatalogQuery query) =>
+        string.IsNullOrWhiteSpace(query.MachineName) ? Math.Min(4, Environment.ProcessorCount) : 8;
+
+    internal static TValue
+        SnapshotProviderBounded<TValue>(
+            Func<TValue> snapshot,
             string providerName,
             int timeoutMilliseconds,
             CancellationToken cancellationToken,
@@ -148,20 +214,15 @@ public static partial class EventLogCatalog {
         IEnumerable<string> providerPatterns,
         CancellationToken cancellationToken = default) {
 
+        cancellationToken.ThrowIfCancellationRequested();
         var channels = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (EventProviderCatalogResult result in GetProviders(
-                     query,
-                     providerPatterns,
+        foreach (string[] links in EnumerateProviders(
+                     SnapshotAndValidate(query),
+                     NormalizePatterns(providerPatterns),
+                     static metadata => metadata.LogLinks.Select(static link => link.LogName ?? string.Empty).ToArray(),
+                     static (_, links, _) => links ?? Array.Empty<string>(),
                      cancellationToken)) {
-            cancellationToken.ThrowIfCancellationRequested();
-            if (!result.Success) {
-                continue;
-            }
-            foreach (EventProviderLogLink link in result.Provider!.LogLinks) {
-                if (!string.IsNullOrWhiteSpace(link.LogName)) {
-                    channels.Add(link.LogName);
-                }
-            }
+            channels.UnionWith(links.Where(static name => !string.IsNullOrWhiteSpace(name)));
         }
         return channels
             .OrderBy(static name => name, StringComparer.OrdinalIgnoreCase)
@@ -197,22 +258,20 @@ public static partial class EventLogCatalog {
             $"Timed out enumerating event logs after {snapshot.ConnectionTimeoutMilliseconds} ms.",
             cancellationToken,
             sessionLifetime.Retain());
-        var channels = new List<string>();
-        foreach (string name in logNames) {
-            cancellationToken.ThrowIfCancellationRequested();
-            if (!MatchesAny(name, patterns) ||
-                (!includeAnalyticDebug &&
-                 !explicitNames.Contains(name) &&
-                 IsAnalyticOrDebug(
-                     session,
-                     name,
-                     snapshot.ConnectionTimeoutMilliseconds,
-                     cancellationToken,
-                     sessionLifetime.Retain()))) {
-                continue;
-            }
-            channels.Add(name);
-        }
+        bool IsWanted(string name) =>
+            explicitNames.Contains(name) ||
+            !IsAnalyticOrDebug(
+                session,
+                name,
+                snapshot.ConnectionTimeoutMilliseconds,
+                cancellationToken,
+                sessionLifetime.Retain());
+        IEnumerable<string> matching = logNames.Where(name => MatchesAny(name, patterns));
+        List<string> channels = includeAnalyticDebug
+            ? matching.ToList()
+            : SelectInOrder(matching, ParallelReads(snapshot), name => IsWanted(name) ? name : null)
+                .OfType<string>()
+                .ToList();
         channels.Sort(StringComparer.OrdinalIgnoreCase);
         return channels;
     }
@@ -322,9 +381,7 @@ public static partial class EventLogCatalog {
         return names;
     }
 
-    private static EventProviderMetadataSnapshot SnapshotProvider(
-        ProviderMetadata metadata,
-        bool includeEvents) {
+    private static EventProviderDetails ReadDetails(ProviderMetadata metadata, bool includeEvents) {
 
         var diagnostics = new List<string>();
         string displayName = Read(
@@ -347,11 +404,6 @@ public static partial class EventLogCatalog {
             string.Empty,
             diagnostics,
             nameof(metadata.ParameterFilePath));
-        Uri? helpLink = Read(
-            () => metadata.HelpLink,
-            default(Uri),
-            diagnostics,
-            nameof(metadata.HelpLink));
         EventProviderLogLink[] logLinks = Read(
             () => metadata.LogLinks.Select(link =>
                 new EventProviderLogLink(
@@ -420,21 +472,20 @@ public static partial class EventLogCatalog {
                 nameof(metadata.Events))
             : Array.Empty<EventProviderEventMetadataSnapshot>();
 
-        return new EventProviderMetadataSnapshot(
-            metadata.Name,
-            metadata.Id,
-            displayName,
-            messageFilePath,
-            resourceFilePath,
-            parameterFilePath,
-            helpLink,
-            logLinks,
-            levels,
-            tasks,
-            opcodes,
-            keywords,
-            events,
-            diagnostics);
+        return new EventProviderDetails {
+            Id = metadata.Id,
+            DisplayName = displayName,
+            MessageFilePath = messageFilePath,
+            ResourceFilePath = resourceFilePath,
+            ParameterFilePath = parameterFilePath,
+            LogLinks = logLinks,
+            Levels = levels,
+            Tasks = tasks,
+            Opcodes = opcodes,
+            Keywords = keywords,
+            Events = events,
+            Diagnostics = diagnostics
+        };
     }
 
     private static EventLogSession OpenSession(
@@ -496,7 +547,8 @@ public static partial class EventLogCatalog {
                 ? null
                 : CultureInfo.GetCultureInfo(
                     query.Culture.Name),
-            IncludeEvents = query.IncludeEvents
+            IncludeEvents = query.IncludeEvents,
+            ReadDetailsOnDemand = query.ReadDetailsOnDemand
         };
     }
 

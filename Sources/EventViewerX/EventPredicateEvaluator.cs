@@ -141,12 +141,24 @@ public static class EventPredicateEvaluator {
                 return record => {
                     object? actual = ResolveValue(record, field);
                     return pattern != null
-                        ? actual != null && pattern.IsMatch(ToText(actual))
+                        ? actual != null && IsMatch(pattern, ToText(actual))
                         : Compare(actual, comparison, expectedValues, ignoreCase);
                 };
             }
             default:
                 throw new InvalidOperationException($"Unsupported predicate kind '{predicate.Kind}'.");
+        }
+    }
+
+    /// <summary>
+    /// The limit counts the time on the clock. The first match also compiles the pattern, and on a busy computer that alone
+    /// can take longer, which would stop a detection rule. A pattern that is really slow runs out of time again.
+    /// </summary>
+    private static bool IsMatch(Regex pattern, string text) {
+        try {
+            return pattern.IsMatch(text);
+        } catch (RegexMatchTimeoutException) {
+            return pattern.IsMatch(text);
         }
     }
 

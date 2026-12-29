@@ -323,6 +323,17 @@ Describe 'Get-EVXEvent - Get-WinEvent compatible native filters' {
         $event.ProviderName | Should -Match '^Microsoft-Windows-Kernel-'
     }
 
+    It 'accepts an exact name and a pattern in one FilterHashtable query' {
+        $plan = Get-EVXEvent -FilterHashtable @{ LogName = 'System' }, @{ LogName = 'Applicatio*' } -MaxEvents 2 -Explain
+        $plan.Sources.Source | Should -Contain 'Application'
+        $plan.ContinueOnError | Should -BeTrue
+    }
+
+    It 'decides for each piped FilterHashtable whether an unreadable log ends the query' {
+        $plans = @{ LogName = 'Syste*' }, @{ LogName = 'System' } | Get-EVXEvent -MaxEvents 1 -Explain
+        $plans.ContinueOnError | Should -Be $true, $false
+    }
+
     It 'accepts Oldest with a FilterHashtable query' {
         $events = @(Get-EVXEvent -FilterHashtable @{ LogName = 'System' } -Oldest -MaxEvents 2 -ReadMode Metadata)
         $events | Should -HaveCount 2

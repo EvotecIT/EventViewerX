@@ -9885,12 +9885,12 @@ Settings.QuerySessionTimeoutMs for reading.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="0" aliases="none">
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="0" aliases="none">
           <maml:name>LogName</maml:name>
           <maml:description>
-            <maml:para>Name of the log to retrieve. Wildcards supported.</maml:para>
+            <maml:para>Name of the log to retrieve. Wildcards supported. Without a name, the command returns every log except analytic and debug logs, which need -Force.</maml:para>
           </maml:description>
-          <command:parameterValue required="true" variableLength="false">String[]</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
           <dev:type>
             <maml:name>String[]</maml:name>
             <maml:uri />
@@ -10005,12 +10005,12 @@ Settings.QuerySessionTimeoutMs for reading.</maml:para>
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="0" aliases="none">
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="0" aliases="none">
         <maml:name>LogName</maml:name>
         <maml:description>
-          <maml:para>Name of the log to retrieve. Wildcards supported.</maml:para>
+          <maml:para>Name of the log to retrieve. Wildcards supported. Without a name, the command returns every log except analytic and debug logs, which need -Force.</maml:para>
         </maml:description>
-        <command:parameterValue required="true" variableLength="false">String[]</command:parameterValue>
+        <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
         <dev:type>
           <maml:name>String[]</maml:name>
           <maml:uri />
@@ -10785,7 +10785,7 @@ A file with other content is never replaced: the command reports an error for th
       <command:noun>EVXProvider</command:noun>
       <maml:description>
         <maml:para>Returns registered provider metadata or EventViewerX provider packages.</maml:para>
-        <maml:para>The default set supports local and remote provider discovery. Package sets inspect a portable .evxprovider file or list machine-wide EventViewerX-managed installations.</maml:para>
+        <maml:para>The default set supports local and remote provider discovery. Patterns list the providers at once, and what Windows knows about one is read when it is used for the first time. An exact name, -AsResult and -IncludeEvents read a provider before it is returned, except for its help link. Package sets inspect a portable .evxprovider file or list machine-wide EventViewerX-managed installations.</maml:para>
       </maml:description>
     </command:details>
     <maml:description>
