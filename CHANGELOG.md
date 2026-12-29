@@ -39,6 +39,7 @@
 - Detection reports have a page for the findings: what a match of each built-in rule means, what to check first, and the accounts, addresses and days involved. Exports of findings have the new columns `Account`, `Target` and `Address`.
 - Detection reports no longer count findings and timeline entries as events.
 - `Invoke-EVXDetection` warns when events were read without their fields, which is the default of `Get-EVXEvent -LogName`. Rules that look at fields could not match such events, and nothing said so. Add `-ReadMode StructuredDataAndMessage`.
+- Every NuGet package has its own page with an example, and has search tags, the license and a link to this changelog.
 
 ## 5.0.0
 
