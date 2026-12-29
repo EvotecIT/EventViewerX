@@ -37,13 +37,13 @@ public sealed class EventCheckpointSnapshot {
         CheckpointPath = checkpointPath;
         StatePath = EventCheckpointStore.GetStateFilePath(checkpointPath);
         LockPath = EventCheckpointStore.GetLockFilePath(checkpointPath);
-        _checkpoints = new Dictionary<string, EventCheckpointValue>(checkpoints, StringComparer.OrdinalIgnoreCase);
+        _checkpoints = new Dictionary<string, EventCheckpointValue>(checkpoints, EventCheckpointKeyComparer.Instance);
         _records = checkpoints
             .Where(static entry => entry.Value.RecordId.HasValue)
             .ToDictionary(
                 static entry => entry.Key,
                 static entry => entry.Value.RecordId!.Value,
-                StringComparer.OrdinalIgnoreCase);
+                EventCheckpointKeyComparer.Instance);
         _checkpointView = new ReadOnlyDictionary<string, EventCheckpointValue>(_checkpoints);
         _recordView = new ReadOnlyDictionary<string, long>(_records);
     }
@@ -74,7 +74,24 @@ public sealed class EventCheckpointSnapshot {
     }
 
     internal Dictionary<string, EventCheckpointValue> CopyValues()
-        => new(_checkpoints, StringComparer.OrdinalIgnoreCase);
+        => new(_checkpoints, EventCheckpointKeyComparer.Instance);
+}
+
+/// <summary>Treats keys that differ only in case or outer spaces as one. Files keep the spelling that they already have.</summary>
+internal sealed class EventCheckpointKeyComparer : IEqualityComparer<string> {
+    internal static readonly EventCheckpointKeyComparer Instance = new();
+
+    public bool Equals(string? x, string? y) => StringComparer.OrdinalIgnoreCase.Equals(x?.Trim(), y?.Trim());
+
+    public int GetHashCode(string key) => StringComparer.OrdinalIgnoreCase.GetHashCode(key.Trim());
+
+    /// <summary>Whether a key belongs to one source of another key, as in <c>key|computer|log</c>.</summary>
+    internal static bool IsDerived(string key, string parent) {
+        string candidate = key.TrimStart();
+        parent = parent.Trim();
+        return candidate.StartsWith(parent, StringComparison.OrdinalIgnoreCase) &&
+               candidate.Substring(parent.Length).TrimStart().StartsWith("|", StringComparison.Ordinal);
+    }
 }
 
 /// <summary>Describes a compare-and-advance checkpoint update.</summary>
@@ -233,17 +250,11 @@ public static class EventCheckpointStore {
                     values[existingKey] = CreateResetValue();
                 }
             } else {
-                string normalizedKey = key.Trim();
-                string derivedPrefix =
-                    normalizedKey + "|";
                 string[] derivedKeys = values.Keys
-                    .Where(existingKey =>
-                        existingKey.StartsWith(
-                            derivedPrefix,
-                            StringComparison.OrdinalIgnoreCase))
+                    .Where(existingKey => EventCheckpointKeyComparer.IsDerived(existingKey, key))
                     .ToArray();
 
-                values[normalizedKey] = CreateResetValue();
+                values[key.Trim()] = CreateResetValue();
                 foreach (string derivedKey in derivedKeys) {
                     values[derivedKey] = CreateResetValue();
                 }
@@ -259,23 +270,15 @@ public static class EventCheckpointStore {
         string stateJson;
         try {
             stateJson = File.ReadAllText(statePath);
-        } catch (FileNotFoundException) {
-            Dictionary<string, EventCheckpointValue> legacyValues = ReadNumericFile(checkpointPath)
-                .ToDictionary(
-                    static entry => entry.Key,
-                    static entry => new EventCheckpointValue(entry.Value, Guid.Empty, boundaryIdentity: null),
-                    StringComparer.OrdinalIgnoreCase);
-            return new EventCheckpointSnapshot(checkpointPath, legacyValues);
-        } catch (DirectoryNotFoundException) {
-            Dictionary<string, EventCheckpointValue> legacyValues = ReadNumericFile(checkpointPath)
-                .ToDictionary(
-                    static entry => entry.Key,
-                    static entry => new EventCheckpointValue(entry.Value, Guid.Empty, boundaryIdentity: null),
-                    StringComparer.OrdinalIgnoreCase);
+        } catch (Exception exception) when (exception is FileNotFoundException or DirectoryNotFoundException) {
+            var legacyValues = new Dictionary<string, EventCheckpointValue>(EventCheckpointKeyComparer.Instance);
+            foreach (KeyValuePair<string, long> entry in ReadNumericFile(checkpointPath).OrderBy(static entry => IsTrimmed(entry.Key))) {
+                legacyValues[entry.Key] = new EventCheckpointValue(entry.Value, Guid.Empty, boundaryIdentity: null);
+            }
             return new EventCheckpointSnapshot(checkpointPath, legacyValues);
         }
 
-        var values = new Dictionary<string, EventCheckpointValue>(StringComparer.OrdinalIgnoreCase);
+        var values = new Dictionary<string, EventCheckpointValue>(EventCheckpointKeyComparer.Instance);
         CheckpointStateDocument? state;
         try {
             state = EventJson.Deserialize<CheckpointStateDocument>(stateJson);
@@ -287,7 +290,8 @@ public static class EventCheckpointStore {
             throw new InvalidDataException($"Checkpoint generation state '{statePath}' has an unsupported format.");
         }
 
-        foreach (KeyValuePair<string, CheckpointStateEntry> entry in state.Checkpoints) {
+        // Earlier versions reset only the trimmed spelling of a key, so its value counts when a file holds both.
+        foreach (KeyValuePair<string, CheckpointStateEntry> entry in state.Checkpoints.OrderBy(static entry => IsTrimmed(entry.Key))) {
             if (entry.Value == null || entry.Value.RecordId < 0 ||
                 (!entry.Value.RecordId.HasValue && !string.IsNullOrWhiteSpace(entry.Value.BoundaryIdentity))) {
                 throw new InvalidDataException($"Checkpoint generation state '{statePath}' contains an invalid entry for '{entry.Key}'.");
@@ -300,6 +304,8 @@ public static class EventCheckpointStore {
 
         return new EventCheckpointSnapshot(checkpointPath, values);
     }
+
+    private static bool IsTrimmed(string key) => key.Length == key.Trim().Length;
 
     private static Dictionary<string, long> ReadNumericFile(string checkpointPath) {
         if (!File.Exists(checkpointPath)) {

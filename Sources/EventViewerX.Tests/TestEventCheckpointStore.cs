@@ -298,6 +298,28 @@ public class TestEventCheckpointStore {
     }
 
     [Fact]
+    public void SpacesAroundAKeyDoNotMakeAnotherCheckpoint() {
+        string root = CreateTemporaryDirectory();
+        try {
+            string path = Path.Combine(root, "checkpoint.json");
+            File.WriteAllText(path, "{\"Daily\":5,\" Daily \":100,\"Weekly \":7,\"Weekly |DC01|System\":9}");
+
+            EventCheckpointSnapshot loaded = EventCheckpointStore.Load(path);
+            Assert.True(loaded.TryGetValue(" daily ", out EventCheckpointValue? daily));
+            Assert.Equal(5, daily!.RecordId);
+            Assert.Equal(7, loaded.Records["Weekly"]);
+
+            EventCheckpointStore.Update(path, new[] { new EventCheckpointUpdate("Weekly", 8, loaded.Checkpoints["Weekly"].GenerationId) });
+            Assert.Equal(8, EventCheckpointStore.Load(path).Records["Weekly "]);
+
+            EventCheckpointSnapshot reset = EventCheckpointStore.Reset(path, " Weekly ");
+            Assert.Equal(new[] { "Daily" }, reset.Records.Keys.Select(static key => key.Trim()));
+        } finally {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
     public void ResetAllPreservesOtherKeysAsGenerationTombstones() {
         string root = CreateTemporaryDirectory();
         try {
