@@ -51,4 +51,23 @@ public sealed partial class TestEventDetection {
         }
         Assert.Contains("EventId:2", preview.NewSourceRequirements);
     }
+
+    [Fact]
+    public void ImpactReadsAnEventAsTheTypeThatEachPlanWants() {
+        EventObject source = CreateEvent(4624, new DateTime(2026, 8, 28, 10, 0, 0, DateTimeKind.Utc), 41, "Security", "Microsoft-Windows-Security-Auditing");
+        source.Data["LmPackageName"] = "NTLM V1";
+        static EventDetectionPlan Plan(EventType type) => EventDetectionPlan.Compile(new[] {
+            new EventDetectionRule(new EventDetectionRuleDefinition { RuleId = type.ToString(), Title = "Sign-in", EventTypes = new[] { type } })
+        });
+        List<EventObservation> Sample(EventDetectionPlan plan) => new() {
+            EventObservation.Create(source, EventTypeCatalog.CreateEventRule(source, EventTypeCatalog.CompileProjectionPlan(plan.RequiredEventTypes)))
+        };
+        EventDetectionPlan previous = Plan(EventType.ADUserLogon), current = Plan(EventType.ADUserLogonNTLMv1);
+
+        EventDetectionImpactPreview preview = EventDetectionEngine.PreviewChanges(Sample(previous), Sample(current), previous, current, null, 10, 10, default);
+
+        Assert.Equal(1, preview.ObservationCount);
+        Assert.Equal("ADUserLogon", Assert.Single(preview.Disappearing).RuleId);
+        Assert.Equal("ADUserLogonNTLMv1", Assert.Single(preview.Appearing).RuleId);
+    }
 }

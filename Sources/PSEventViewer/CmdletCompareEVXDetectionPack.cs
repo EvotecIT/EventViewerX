@@ -10,8 +10,12 @@ namespace PSEventViewer;
 [OutputType(typeof(EventDetectionPackComparison))]
 [OutputType(typeof(EventDetectionImpactPreview))]
 public sealed class CmdletCompareEVXDetectionPack : AsyncPSCmdlet {
-    private readonly List<EventObservation> _observations = new();
-    private EventTypeProjectionPlan? _projection;
+    private readonly List<EventObservation> _before = new();
+    private readonly List<EventObservation> _after = new();
+    private EventDetectionPlan? _previousPlan;
+    private EventDetectionPlan? _currentPlan;
+    private EventTypeProjectionPlan? _previousProjection;
+    private EventTypeProjectionPlan? _currentProjection;
     private bool _warnedAboutFields;
     /// <para>Original version of the pack.</para>
     [Parameter(Mandatory = true)]
@@ -40,27 +44,35 @@ public sealed class CmdletCompareEVXDetectionPack : AsyncPSCmdlet {
     protected override Task ProcessRecordAsync() {
         if (InputObject != null) {
             if (!Historical) { throw new PSArgumentException("Historical is required when supplying observations."); }
-            if (_observations.Count > MaximumObservations) { return Task.CompletedTask; }
+            if (_before.Count > MaximumObservations) { return Task.CompletedTask; }
             object? value = PowerShellEventInput.Unwrap(InputObject);
             if (!_warnedAboutFields && PowerShellEventInput.LacksFields(value)) {
                 _warnedAboutFields = true;
                 WriteWarning(PowerShellEventInput.WithoutFields);
             }
-            if (_observations.Count == 0) {
-                // A rule can need other event types in the new version, so both versions count.
-                EventType[] types = EventDetectionPlan.Compile(Previous.GetRules()).RequiredEventTypes
-                    .Union(EventDetectionPlan.Compile(Current.GetRules()).RequiredEventTypes).ToArray();
-                _projection = types.Length == 0 ? null : EventTypeCatalog.CompileProjectionPlan(types);
+            if (_before.Count == 0) {
+                CompilePlans();
+                _previousProjection = PowerShellEventInput.Projection(_previousPlan);
+                _currentProjection = PowerShellEventInput.Projection(_currentPlan);
             }
-            _observations.Add(PowerShellEventInput.Observe(value, _projection));
+            // A rule can need another event type in the new version, and an event has only one.
+            _before.Add(PowerShellEventInput.Observe(value, _previousProjection));
+            _after.Add(PowerShellEventInput.Observe(value, _currentProjection));
         }
         return Task.CompletedTask;
     }
     /// <inheritdoc />
     protected override Task EndProcessingAsync() {
-        WriteObject(Historical ? EventDetectionEngine.PreviewChanges(_observations,
-            EventDetectionPlan.Compile(Previous.GetRules()), EventDetectionPlan.Compile(Current.GetRules()),
-            Options, MaximumObservations, MaximumFindings, CancelToken) : Previous.CompareTo(Current), false);
+        if (Historical) {
+            CompilePlans();
+            WriteObject(EventDetectionEngine.PreviewChanges(_before, _after, _previousPlan!, _currentPlan!,
+                Options, MaximumObservations, MaximumFindings, CancelToken), false);
+        } else { WriteObject(Previous.CompareTo(Current), false); }
         return Task.CompletedTask;
+    }
+
+    private void CompilePlans() {
+        _previousPlan ??= EventDetectionPlan.Compile(Previous.GetRules());
+        _currentPlan ??= EventDetectionPlan.Compile(Current.GetRules());
     }
 }
