@@ -66,14 +66,19 @@ public static partial class CollectorSubscriptionManager {
     /// <summary>Remembers a name under which computers reach this collector. The usual one of the subscription comes first.</summary>
     internal static void AddHostName(EventForwardingPlan plan, string subscriptionName, string? hostName, bool usual = false, bool isNew = false) {
         if (string.IsNullOrWhiteSpace(hostName)) { return; }
+        string added = hostName!.Trim();
         IReadOnlyList<string> known = GetCollectorHostNames(subscriptionName);
-        int position = known.ToList().FindIndex(name => name.Equals(hostName!.Trim(), StringComparison.OrdinalIgnoreCase));
-        if (usual ? position == 0 : position >= 0) { return; }
-        string[] added = { hostName!.Trim() };
-        string[] others = isNew ? Array.Empty<string>() : known.Where((_, index) => index != position).ToArray();
-        string names = string.Join(";", usual ? added.Concat(others) : others.Concat(added));
-        plan.Add($"Remember that computers reach this collector as {hostName.Trim()}", _ =>
-            new EventForwardingSourceHost(null).WriteRecord(HostRecordPrefix + subscriptionName.Trim(), names));
+        if (MergeHostNames(known, added, usual, isNew).SequenceEqual(known, StringComparer.OrdinalIgnoreCase)) { return; }
+        plan.Add($"Remember that computers reach this collector as {added}", _ =>
+            new EventForwardingSourceHost(null).WriteRecord(HostRecordPrefix + subscriptionName.Trim(),
+                string.Join(";", MergeHostNames(GetCollectorHostNames(subscriptionName), added, usual, isNew))));
+    }
+
+    internal static IReadOnlyList<string> MergeHostNames(IReadOnlyList<string> known, string added, bool usual, bool isNew) {
+        if (isNew) { return new[] { added }; }
+        if (!usual && known.Contains(added, StringComparer.OrdinalIgnoreCase)) { return known; }
+        IEnumerable<string> others = known.Where(name => !name.Equals(added, StringComparison.OrdinalIgnoreCase));
+        return (usual ? new[] { added }.Concat(others) : others.Concat(new[] { added })).ToArray();
     }
 
     /// <summary>Plans turning a subscription of this computer on or off.</summary>
@@ -85,6 +90,10 @@ public static partial class CollectorSubscriptionManager {
         }
         return plan;
     }
+
+    /// <summary>Whether an earlier uninstall deleted the subscription, but could not finish turning the collector off.</summary>
+    public static bool NeedsOnlyCollectorRemoval(string name, CancellationToken cancellationToken = default) =>
+        GetCollectorSubscriptionSnapshot(name.Trim()) == null && PlanCollectorRemoval(cancellationToken: cancellationToken).HasChanges;
 
     /// <summary>Plans deleting a subscription of this computer.</summary>
     public static EventForwardingPlan PlanRemove(string name) {

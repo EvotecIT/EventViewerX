@@ -12559,6 +12559,7 @@ A file with other content is never replaced: the command reports an error for th
     <maml:description>
       <maml:para>Imports supported Sigma YAML as native EventViewerX detection rules.</maml:para>
       <maml:para>The YAML adapter is separate from the detection engine because it adds a YAML dependency. Imported rules execute in the same bounded native engine as built-in rules.</maml:para>
+      <maml:para>Rules that EventViewerX does not support, and malformed files, are skipped with a warning that names the file, the rule and the reason. The import fails when no rule can run. Use RequireAll to fail when any rule is skipped, and Test-EVXSigmaRule to get the skipped rules as objects.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem parameterSetName="Rule">
@@ -12836,8 +12837,8 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
     </command:details>
     <maml:description>
       <maml:para>Collects events of other computers in the Forwarded Events log of this one.</maml:para>
-      <maml:para>Sets this computer up as a Windows Event Collector, creates a subscription, sets up the computers that send the events, and waits until they report. Run it as administrator on the collector. The other computers need nothing installed, only an account with administrator rights and access to their Remote Registry service.</maml:para>
-      <maml:para>What was changed is remembered, so Uninstall-EVXCollector undoes these changes and leaves everything else alone.</maml:para>
+      <maml:para>Sets this computer up as a Windows Event Collector, creates a subscription, sets up the computers that send the events, and waits until they report. Run it as administrator on the collector. The other computers need nothing installed, only an account with administrator rights, a running Remote Registry service, and a firewall that lets the collector manage their services and event logs remotely.</maml:para>
+      <maml:para>What was changed is remembered, so Uninstall-EVXCollector undoes these changes and leaves everything else alone. Two things stay: Windows Remote Management keeps accepting connections on the collector, and a subscription that -Force replaced does not come back.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem parameterSetName="Type">
@@ -20563,7 +20564,7 @@ overwrite older events.</maml:para>
       </maml:description>
     </command:details>
     <maml:description>
-      <maml:para>Opens an investigation after verifying every retained input and output artifact.</maml:para>
+      <maml:para>Opens an investigation after checking every file that its manifest lists. The manifest itself is not signed, so a change to it is not noticed.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem parameterSetName="__AllParameterSets">
@@ -20638,7 +20639,7 @@ overwrite older events.</maml:para>
     </command:details>
     <maml:description>
       <maml:para>Removes computers from a subscription of this collector.</maml:para>
-      <maml:para>The computers may no longer send events for it, and their settings are undone unless another subscription of this collector needs them.</maml:para>
+      <maml:para>The computers may no longer send events for it, and their settings are undone unless another subscription of this collector needs them. A computer that can not be reached stays in the subscription, so that the command can be repeated.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem parameterSetName="__AllParameterSets">
@@ -20880,7 +20881,7 @@ overwrite older events.</maml:para>
     </command:details>
     <maml:description>
       <maml:para>Removes an event log from the system.</maml:para>
-      <maml:para>Supports local or remote removal with ShouldProcess confirmation; useful for cleanup of custom logs.</maml:para>
+      <maml:para>Supports local or remote removal with ShouldProcess confirmation; useful for cleanup of custom logs. Application, System, Security, Setup, ForwardedEvents, HardwareEvents and Windows PowerShell belong to Windows and are refused.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem parameterSetName="__AllParameterSets">
@@ -21326,7 +21327,7 @@ overwrite older events.</maml:para>
     </command:details>
     <maml:description>
       <maml:para>Restores an EventViewerX store from a validated backup.</maml:para>
-      <maml:para>Validates the backup before replacement, uses an atomic recovery file, and restores the original database automatically when post-replacement validation fails. Stop active readers and writers first.</maml:para>
+      <maml:para>Validates the backup before replacement, uses an atomic recovery file, and restores the original database automatically when post-replacement validation fails. A damaged store is renamed and kept. Stop active readers and writers first.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem parameterSetName="__AllParameterSets">
@@ -30308,7 +30309,8 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
     </command:details>
     <maml:description>
       <maml:para>Removes a subscription and everything that was set up for it.</maml:para>
-      <maml:para>The computers stop sending events to this collector, the subscription is deleted, and with the last subscription this computer stops being a collector. Only changes that EventViewerX made are undone. Events that were already collected stay in the log.</maml:para>
+      <maml:para>The computers stop sending events to this collector, the subscription is deleted, and with the last subscription this computer stops being a collector. Only changes that EventViewerX made are undone. Events that were already collected stay in the log, and Windows Remote Management keeps accepting connections on the collector.</maml:para>
+      <maml:para>When a computer can not be reached, the subscription stays, so that the command can be repeated.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem parameterSetName="__AllParameterSets">
@@ -30680,7 +30682,7 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
     </command:details>
     <maml:description>
       <maml:para>Shows events while they happen, until you press Ctrl+C.</maml:para>
-      <maml:para>Takes the same sources and filters as Get-EVXEvent. At the prompt it fills the screen with a live view: how many events arrive, the newest ones, and who and what appears most. Ctrl+C closes the view and leaves a summary.</maml:para>
+      <maml:para>Takes the logs, event types, presets, definitions and filters of Get-EVXEvent, but no saved files and no end time. At the prompt it fills the screen with a live view: how many events arrive, the newest ones, and who and what appears most. Ctrl+C closes the view and leaves a summary.</maml:para>
       <maml:para>In a pipeline, a variable or a script it returns the same objects as Get-EVXEvent, one by one as they arrive. Use MaxEvents or TimeOut to end it there.</maml:para>
       <maml:para>Every log of every computer is watched on its own. One that can't be opened or stops answering is reported, and the others go on.</maml:para>
     </maml:description>
@@ -33563,7 +33565,7 @@ has shown that both write the same text for that kind of event.</maml:para>
     </command:details>
     <maml:description>
       <maml:para>Writes classic Event Log entries or registered manifest/ETW events.</maml:para>
-      <maml:para>The Classic parameter set writes through a registered classic source. Manifest parameter sets resolve the registered event schema, validate native values, and write positional, named, or typed payloads.</maml:para>
+      <maml:para>The Classic parameter set writes through a registered classic source. Manifest parameter sets resolve the registered event schema, validate native values, and write positional, named, or typed payloads. Classic messages and -Data values can be piped, and all piped events reuse one connection.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem parameterSetName="ByIdPayload">

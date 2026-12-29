@@ -63,6 +63,32 @@ public class TestCollectorForwarding {
     }
 
     [Fact]
+    public void UninstallChangesOnlyItsOwnEntryAndPutsTheServiceBack() {
+        var host = new FakeHost { StartMode = "Manual", Running = false };
+        host.Policy["1"] = CollectorSourcePolicy.BuildSubscriptionManagerValue(Collector, "HTTP", 80);
+        host.Policy["2"] = CollectorSourcePolicy.BuildSubscriptionManagerValue(Collector, "HTTP", 1234);
+        string[] before = host.Policy.Values.ToArray();
+        string access = host.Access["Security"];
+
+        Enable(host).Apply();
+        Undo(host).Apply();
+
+        Assert.Equal(before, host.Policy.Values);
+        Assert.Equal(("Manual", false, access), (host.StartMode, host.Running, host.Access["Security"]));
+        Assert.Empty(host.Record);
+    }
+
+    [Fact]
+    public void CollectorNamesAreMerged() {
+        string[] known = { "wec01.contoso.com" };
+        IReadOnlyList<string> two = CollectorSubscriptionManager.MergeHostNames(known, "events.contoso.com", usual: false, isNew: false);
+
+        Assert.Equal(new[] { "wec01.contoso.com", "events.contoso.com" }, two);
+        Assert.Equal(two, CollectorSubscriptionManager.MergeHostNames(two, "EVENTS.contoso.com", usual: false, isNew: false));
+        Assert.Equal(two.Reverse(), CollectorSubscriptionManager.MergeHostNames(two, "events.contoso.com", usual: true, isNew: false));
+    }
+
+    [Fact]
     public void FailedRestartIsFinishedByTheNextAttempt() {
         var host = new FakeHost { FailRestart = true };
         Assert.Throws<InvalidOperationException>(() => Enable(host).Apply());

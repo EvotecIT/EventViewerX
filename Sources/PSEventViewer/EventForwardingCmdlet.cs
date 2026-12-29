@@ -17,8 +17,9 @@ public abstract class EventForwardingCmdlet : PSCmdlet, IDisposable {
     }
 
     /// <summary>Whether only the changes are shown.</summary>
-    protected bool IsWhatIf => MyInvocation.BoundParameters.TryGetValue("WhatIf", out object? value) && value is SwitchParameter { IsPresent: true } ||
-                               SessionState.PSVariable.GetValue("WhatIfPreference") is true or SwitchParameter { IsPresent: true };
+    protected bool IsWhatIf => MyInvocation.BoundParameters.TryGetValue("WhatIf", out object? value)
+        ? value is SwitchParameter { IsPresent: true }
+        : SessionState.PSVariable.GetValue("WhatIfPreference") is true or SwitchParameter { IsPresent: true };
 
     /// <summary>
     /// Asks for confirmation, applies a plan and reports a failure for its target only. Returns whether to go on: false

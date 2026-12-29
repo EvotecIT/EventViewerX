@@ -71,6 +71,10 @@ internal static partial class Program {
                 if (computers.Length > 0) { Run(name, () => CollectorSubscriptionManager.PlanSourceChange(name, remove: computers), required: true); }
                 return Finish();
             case "uninstall":
+                if (CollectorSubscriptionManager.NeedsOnlyCollectorRemoval(name)) {
+                    Run(Environment.MachineName, () => CollectorSubscriptionManager.PlanCollectorRemoval());
+                    return Finish();
+                }
                 string[] listed = CollectorSubscriptionManager.GetSources(name).Where(static source => !source.IsGroup).Select(static source => source.Name).ToArray();
                 string[] left = listed.Except(Disable(name, listed)).ToArray();
                 if (left.Length > 0 && !options.Has("force")) {
