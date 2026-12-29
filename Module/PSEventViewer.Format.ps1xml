@@ -522,7 +522,7 @@
             <Label>GroupName</Label>
           </TableColumnHeader>
           <TableColumnHeader>
-            <Label>ProcessName</Label>
+            <Label>UserAffected</Label>
           </TableColumnHeader>
           <TableColumnHeader>
             <Label>Who</Label>
@@ -544,7 +544,7 @@
                 <PropertyName>GroupName</PropertyName>
               </TableColumnItem>
               <TableColumnItem>
-                <PropertyName>ProcessName</PropertyName>
+                <PropertyName>UserAffected</PropertyName>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>Who</PropertyName>
@@ -4547,6 +4547,9 @@
             <Width>19</Width>
           </TableColumnHeader>
           <TableColumnHeader>
+            <Label>ProcessName</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
             <Label>Path</Label>
           </TableColumnHeader>
           <TableColumnHeader>
@@ -4561,6 +4564,9 @@
             <TableColumnItems>
               <TableColumnItem>
                 <ScriptBlock>[PSEventViewer.ResultText]::Time($_.When)</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>ProcessName</PropertyName>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>Path</PropertyName>
