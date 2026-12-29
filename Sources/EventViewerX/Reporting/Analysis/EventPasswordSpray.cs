@@ -42,7 +42,11 @@ internal sealed class EventPasswordSpray {
             .Select(group => Create(group.Key, group.ToArray(), lockouts, signIns[group.Key], names))
             .OfType<EventPasswordSpray>().ToArray();
 
-        static string? Source(EventReportRow row) => EventSignInSource.Resolve(Field(row, "IpAddress", "ClientAddress", "SourceNetworkAddress"), EventIssueCatalog.Workstation(row));
+        static string? Source(EventReportRow row) => EventSignInSource.Resolve(Address(row), EventIssueCatalog.Workstation(row));
+
+        // Like in the detection rule, "-" means that there was no address, so another field doesn't replace it.
+        static string? Address(EventReportRow row) => row.Values.TryGetValue("IpAddress", out object? value) && value?.ToString()?.Trim() == "-"
+            ? null : Field(row, "IpAddress", "ClientAddress", "SourceNetworkAddress");
 
         static bool IsAccepted(EventReportRow row) => row.EventId == 4624
             || row.EventId is 4768 or 4776 && EventIssueCatalog.IsSuccess(Field(row, "StatusText", "Status")) == true;

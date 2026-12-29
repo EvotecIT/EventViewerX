@@ -70,6 +70,7 @@ public sealed partial class TestEventDetection {
     [InlineData("0xc000015b", false)]
     [InlineData("0xc0000413", false)] // Not a code with a name.
     [InlineData("StatusPasswordExpired", false)]
+    [InlineData("3221225581", true)] // The general status, as a typed record holds it.
     [InlineData("0x0", true)]
     [InlineData("0x00000000", true)]
     [InlineData("-", true)]
