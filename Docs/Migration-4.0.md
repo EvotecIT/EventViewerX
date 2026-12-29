@@ -183,6 +183,33 @@ The context database is populated only from selected Group Policy audit events. 
 - [ ] The first closed reporting window is complete; a partial onboarding day is not mistaken for a complete daily report.
 - [ ] Only then disable the matching PSWinReporting or PSWinReportingV2 task.
 
+## API changes
+
+Version 4 is a deliberate API cleanup:
+
+- C# callers use `EventLogEngine`, `EventTypeEngine`,
+  `ClassicEventLogManager`, `EventLogCatalog`, `EventLogSubscription`,
+  `EventLogExporter`, and `ManifestEventWriter`; the monolithic
+  `SearchEvents` API is removed.
+- PowerShell uses one command for each task. Provider package inventory is
+  part of `Get-EVXProvider`; script and execution recovery share
+  `Get-EVXPowerShellScript`; classic and manifest writes share
+  `Write-EVXEvent`.
+- Typed results are `EventTypeRecord` objects with a stable
+  `SourceEvent`, `TypeName`, `EventId`, `RecordId`, `MachineName`, and
+  `SourceLogName` envelope. These detached records can be selected, serialized,
+  or handed to mail and Teams adapters without adding either dependency.
+- General queries default to `ReadMode Message`, not eager `Full`.
+- Bookmarks are opt-in. Durable polling uses explicit checkpoint files/keys.
+- `MaxEvents` and counters are 64-bit.
+- Payload and parsed message projections are lazy where the chosen mode allows
+  it.
+- Native EVTX export is local-only; remote CSV, JSON Lines, and XML are
+  supported and written locally.
+
+These are breaking changes intended to remove duplicate behavior and make cost,
+ownership, and failure boundaries predictable.
+
 ## Intentionally deferred
 
 EventViewerX 4.0 does not reserve incomplete public contracts for incidents, built-in notification transports, custom branding/licensing, SQL Server central storage, a Windows service agent, or arbitrary user code inside normalization/grouping. See the [roadmap](Roadmap.md) for the current decision boundary.

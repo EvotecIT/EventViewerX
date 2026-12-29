@@ -2,11 +2,13 @@
   <PropertyGroup>
     <PackageVersion>5.0.0</PackageVersion>
     <TargetFrameworks>net472;net10.0</TargetFrameworks>
-    <Description>Typed HTML, Excel, and email reporting for EventViewerX.</Description>
+    <Description>Turn Windows events into reports: an HTML file that starts with what needs attention, an Excel workbook, CSV files or an email. Add-on for EventViewerX.</Description>
     <AssemblyName>EventViewerX.Reporting</AssemblyName>
     <AssemblyTitle>EventViewerX.Reporting</AssemblyTitle>
     <VersionPrefix>5.0.0</VersionPrefix>
     <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageTags>eventlog;windows-events;report;html-report;excel;csv;email;active-directory;security;audit;eventviewerx</PackageTags>
+    <PackageReleaseNotes>https://github.com/EvotecIT/EventViewerX/blob/master/CHANGELOG.md</PackageReleaseNotes>
     <GeneratePackageOnBuild>false</GeneratePackageOnBuild>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <Company>Evotec</Company>
@@ -25,7 +27,7 @@
     <TrimmerSingleWarn>false</TrimmerSingleWarn>
   </PropertyGroup>
   <ItemGroup>
-    <None Include="..\..\README.md" Pack="true" PackagePath="" />
+    <None Include="README.md" Pack="true" PackagePath="" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\EventViewerX\EventViewerX.csproj" />

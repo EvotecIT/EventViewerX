@@ -571,7 +571,7 @@ can start or stop in between or filter the event out, and it can be a trace
 session rather than the channel. Check `IsEnabled` from `Get-EVXLog` when a specific log matters.
 Windows adds manifest events to the log shortly after the call returns.
 
-The README compares the [ways to write](../README.md#which-way-should-i-write).
+The feature guide compares the [ways to write](Feature-Guide.md#which-way-should-i-write).
 
 ## API selection
 
