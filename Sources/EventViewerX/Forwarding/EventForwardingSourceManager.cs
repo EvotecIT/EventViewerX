@@ -13,6 +13,8 @@ public static class EventForwardingSourceManager {
     private const string AccessRecordPrefix = "Access:";
     private const string PolicyRecordPrefix = "Policy:";
     private const string PreviousPrefix = "was:";
+    private const string AddedEntry = "added";
+    private const string KeptEntry = "kept";
     private const string RefreshRecord = "RefreshPending";
     private static readonly SecurityIdentifier NetworkService = new(WellKnownSidType.NetworkServiceSid, null);
 
@@ -98,17 +100,21 @@ public static class EventForwardingSourceManager {
             });
         }
         IReadOnlyDictionary<string, string> policy = host.ReadPolicy();
-        bool pending = host.ReadRecord().ContainsKey(RefreshRecord);
+        IReadOnlyDictionary<string, string> record = host.ReadRecord();
+        bool pending = record.ContainsKey(RefreshRecord);
         KeyValuePair<string, string>[] existing = FindCollector(policy, collector);
         bool changes = !existing.Any(item => string.Equals(item.Value, subscriptionManager, StringComparison.OrdinalIgnoreCase));
         if (changes) {
             string name = existing.Length > 0
                 ? existing[0].Key
                 : Enumerable.Range(1, int.MaxValue).Select(static number => number.ToString(System.Globalization.CultureInfo.InvariantCulture)).First(number => !policy.ContainsKey(number));
+            string? previous = existing.Length > 0 ? existing[0].Value : null;
             plan.Add($"Send events to {collector}", _ => {
-                // The first note says what was there before EventViewerX. A note about a free entry is outdated.
-                string record = PolicyRecordPrefix + name;
-                if (existing.Length == 0) { host.WriteRecord(record, "added"); } else if (!host.ReadRecord().ContainsKey(record)) { host.WriteRecord(record, PreviousPrefix + existing[0].Value); }
+                host.ReadPolicy().TryGetValue(name, out string? current);
+                if (current != previous) { throw new InvalidOperationException("The collector settings have changed in the meantime. Run the command again"); }
+                // The first note says what was there before EventViewerX.
+                string state = previous == null ? AddedEntry : NoteOf(record, name, previous) ?? PreviousPrefix + previous;
+                host.WriteRecord(PolicyRecordPrefix + name, $"{collector};{(state == KeptEntry ? PreviousPrefix + previous : state)}");
                 WritePolicy(host, name, subscriptionManager, running);
             });
         }
@@ -119,7 +125,20 @@ public static class EventForwardingSourceManager {
                 host.StartWinRm(token);
             });
         }
+        // The service and the logs are shared. Undoing another collector must not take away what this one needs.
+        if (!changes && NoteOf(record, existing[0].Key, existing[0].Value) == null && (plan.HasChanges || record.Keys.Any(IsShared))) {
+            plan.Add($"Remember that {collector} needs these settings", _ => host.WriteRecord(PolicyRecordPrefix + existing[0].Key, $"{collector};{KeptEntry}"));
+        }
         return plan;
+    }
+
+    private static bool IsShared(string key) => key is StartModeRecord or StartedRecord || key.StartsWith(AccessRecordPrefix, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Returns how an entry was set up here, or null when it was not. A note about another collector is outdated.</summary>
+    private static string? NoteOf(IReadOnlyDictionary<string, string> record, string entry, string value) {
+        if (!record.TryGetValue(PolicyRecordPrefix + entry, out string? note)) { return null; }
+        int separator = note.IndexOf(';');
+        return separator > 0 && string.Equals(note.Substring(0, separator), CollectorOf(value), StringComparison.OrdinalIgnoreCase) ? note.Substring(separator + 1) : null;
     }
 
     // The note stays until the service has read the setting, so that the next attempt finishes what this one could not.
@@ -153,20 +172,26 @@ public static class EventForwardingSourceManager {
         KeyValuePair<string, string>[] leaving = collectorHostNames.Count == 0
             ? policy.Where(static item => CollectorOf(item.Value) != null).ToArray()
             : collectorHostNames.SelectMany(name => FindCollector(policy, name)).GroupBy(static item => item.Key).Select(static group => group.First()).ToArray();
-        if (restore) { leaving = leaving.Where(item => record.ContainsKey(PolicyRecordPrefix + item.Key)).ToArray(); }
+        if (restore) { leaving = leaving.Where(item => NoteOf(record, item.Key, item.Value) != null).ToArray(); }
         // When undoing, entries that were there before do not count: the computer goes back to how it was with them.
-        bool last = !policy.Keys.Except(leaving.Select(static item => item.Key)).Any(key => !restore || record.ContainsKey(PolicyRecordPrefix + key));
+        bool last = !policy.Except(leaving).Any(item => !restore || NoteOf(record, item.Key, item.Value) != null);
+        bool changes = false;
         foreach (KeyValuePair<string, string> item in leaving) {
             string collector = CollectorOf(item.Value)!;
-            string? previous = restore && record[PolicyRecordPrefix + item.Key] is { } text && text.StartsWith(PreviousPrefix, StringComparison.Ordinal)
-                ? text.Substring(PreviousPrefix.Length) : null;
+            string? note = restore ? NoteOf(record, item.Key, item.Value) : null;
+            if (note == KeptEntry) {
+                plan.Add($"Keep the entry for {collector}, which was there before", _ => host.WriteRecord(PolicyRecordPrefix + item.Key, null));
+                continue;
+            }
+            changes = true;
+            string? previous = note?.StartsWith(PreviousPrefix, StringComparison.Ordinal) == true ? note.Substring(PreviousPrefix.Length) : null;
             plan.Add(previous == null ? $"Stop sending events to {collector}" : $"Set the entry for {collector} back to what it was", _ => {
                 WritePolicy(host, item.Key, previous, running);
                 host.WriteRecord(PolicyRecordPrefix + item.Key, null);
             });
         }
         if (!(last && record.ContainsKey(StartedRecord))) {
-            AddRefresh(plan, host, running, leaving.Length > 0, record.ContainsKey(RefreshRecord));
+            AddRefresh(plan, host, running, changes, record.ContainsKey(RefreshRecord));
         }
         if (!last) { return plan; }
 

@@ -50,8 +50,11 @@ public static partial class CollectorSubscriptionManager {
                 throw new InvalidOperationException($"A subscription named '{name}' exists already. Add computers with Add-EVXCollectorSource, or replace it with -Force.");
             }
         }
-        plan.Add($"{(exists ? "Replace" : "Create")} the subscription", token => ApplyCollectorSubscription(definition, token));
-        AddHostName(plan, name, definition.CollectorHostName, usual: true, isNew: !exists);
+        plan.Add($"{(exists ? "Replace" : "Create")} the subscription", token => {
+            exists = GetCollectorSubscriptionSnapshot(name) != null;
+            ApplyCollectorSubscription(definition, token);
+        });
+        AddHostName(plan, name, definition.CollectorHostName, usual: true, () => !exists);
         return plan;
     }
 
@@ -64,14 +67,14 @@ public static partial class CollectorSubscriptionManager {
             ? names.Split(';') : new[] { EventLogTarget.LocalMachineName };
 
     /// <summary>Remembers a name under which computers reach this collector. The usual one of the subscription comes first.</summary>
-    internal static void AddHostName(EventForwardingPlan plan, string subscriptionName, string? hostName, bool usual = false, bool isNew = false) {
+    internal static void AddHostName(EventForwardingPlan plan, string subscriptionName, string? hostName, bool usual = false, Func<bool>? isNew = null) {
         if (string.IsNullOrWhiteSpace(hostName)) { return; }
         string added = hostName!.Trim();
         IReadOnlyList<string> known = GetCollectorHostNames(subscriptionName);
-        if (MergeHostNames(known, added, usual, isNew).SequenceEqual(known, StringComparer.OrdinalIgnoreCase)) { return; }
+        if (MergeHostNames(known, added, usual, isNew?.Invoke() == true).SequenceEqual(known, StringComparer.OrdinalIgnoreCase)) { return; }
         plan.Add($"Remember that computers reach this collector as {added}", _ =>
             new EventForwardingSourceHost(null).WriteRecord(HostRecordPrefix + subscriptionName.Trim(),
-                string.Join(";", MergeHostNames(GetCollectorHostNames(subscriptionName), added, usual, isNew))));
+                string.Join(";", MergeHostNames(GetCollectorHostNames(subscriptionName), added, usual, isNew?.Invoke() == true))));
     }
 
     internal static IReadOnlyList<string> MergeHostNames(IReadOnlyList<string> known, string added, bool usual, bool isNew) {

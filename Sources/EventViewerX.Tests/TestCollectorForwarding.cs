@@ -78,6 +78,49 @@ public class TestCollectorForwarding {
         Assert.Empty(host.Record);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void UndoingOneCollectorKeepsWhatAnotherNeeds(bool existingFirst) {
+        const string other = "wec02.contoso.com";
+        string otherPolicy = CollectorSourcePolicy.BuildSubscriptionManagerValue(other);
+        var host = new FakeHost { StartMode = "Manual", Running = false };
+        host.Policy["1"] = otherPolicy;
+        string access = host.Access["Security"];
+        foreach (string policy in existingFirst ? new[] { otherPolicy, Policy } : new[] { Policy, otherPolicy }) { Enable(host, policy).Apply(); }
+
+        Undo(host).Apply();
+        Assert.Equal(new[] { otherPolicy }, host.Policy.Values);
+        Assert.Equal(("Automatic", true), (host.StartMode, host.Running));
+        Assert.True(EventForwardingSourceManager.CanForward(host.Access["Security"]));
+
+        Undo(host, other).Apply();
+        Assert.Equal(new[] { otherPolicy }, host.Policy.Values);
+        Assert.Equal(("Manual", false, access), (host.StartMode, host.Running, host.Access["Security"]));
+        Assert.Empty(host.Record);
+    }
+
+    [Fact]
+    public void EntryThatSomeoneElseReplacedIsNotUndone() {
+        var host = new FakeHost();
+        Enable(host).Apply();
+        string replaced = host.Policy["1"] = CollectorSourcePolicy.BuildSubscriptionManagerValue("wec02.contoso.com");
+
+        Undo(host, "wec02.contoso.com").Apply();
+
+        Assert.Equal(replaced, host.Policy["1"]);
+    }
+
+    [Fact]
+    public void OutdatedPlanDoesNotOverwriteAnotherCollector() {
+        var host = new FakeHost();
+        EventForwardingPlan first = Enable(host), second = Enable(host, CollectorSourcePolicy.BuildSubscriptionManagerValue("wec02.contoso.com"));
+        first.Apply();
+
+        Assert.Throws<InvalidOperationException>(() => second.Apply());
+        Assert.Equal(Policy, host.Policy["1"]);
+    }
+
     [Fact]
     public void CollectorNamesAreMerged() {
         string[] known = { "wec01.contoso.com" };
@@ -262,12 +305,12 @@ public class TestCollectorForwarding {
     private static EventForwardingCheckResult Check(CollectorSubscriptionSourceRuntimeStatus? seen, EventForwardingSourceStatus source, string? error = null) =>
         EventForwardingCheck.Evaluate("Lab", "DC01", new[] { Collector }, string.Empty, seen, () => source, () => error);
 
-    private static EventForwardingPlan Enable(FakeHost host) => EventForwardingSourceManager.PlanEnable(host, "DC01", Policy, new[] { "Security", "Missing" }, default);
+    private static EventForwardingPlan Enable(FakeHost host, string? policy = null) => EventForwardingSourceManager.PlanEnable(host, "DC01", policy ?? Policy, new[] { "Security", "Missing" }, default);
 
     private static EventForwardingPlan Disable(FakeHost host, string? collector) => EventForwardingSourceManager.PlanDisable(
         host, "DC01", collector == null ? Array.Empty<string>() : new[] { collector }, restore: false, default);
 
-    private static EventForwardingPlan Undo(FakeHost host) => EventForwardingSourceManager.PlanDisable(host, "DC01", new[] { Collector }, restore: true, default);
+    private static EventForwardingPlan Undo(FakeHost host, string collector = Collector) => EventForwardingSourceManager.PlanDisable(host, "DC01", new[] { collector }, restore: true, default);
 
     private static string SourceInitiated(string access) => new CollectorSubscriptionDefinition {
         SubscriptionId = "Lab", SubscriptionType = CollectorSubscriptionType.SourceInitiated, DeliveryMode = CollectorSubscriptionDeliveryMode.Push,
