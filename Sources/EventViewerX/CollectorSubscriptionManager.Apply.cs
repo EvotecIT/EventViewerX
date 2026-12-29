@@ -179,7 +179,7 @@ public static partial class CollectorSubscriptionManager {
         if (!overwrite && File.Exists(fullPath)) {
             throw new IOException($"File '{fullPath}' already exists.");
         }
-        File.WriteAllText(fullPath, definition.ToXml(), new System.Text.UTF8Encoding(false));
+        FilePublication.WriteText(fullPath, definition.ToXml(), overwrite);
         return new FileInfo(fullPath);
     }
 

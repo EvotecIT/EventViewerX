@@ -8,14 +8,16 @@ internal static class EventProviderManagedDirectorySecurity {
         ".eventviewerx-provider-root";
     private const string ManagedRootClaimLock =
         ".eventviewerx-provider-root.lock";
+    private const string SystemSid = "S-1-5-18";
+    private const string AdministratorsSid = "S-1-5-32-544";
     private const int FullControlMask = 0x1F01FF;
     private const int ReadAndExecuteMask = 0x1200A9;
 
     private static readonly IReadOnlyDictionary<string, int>
         ExpectedAccess = new Dictionary<string, int>(
             StringComparer.Ordinal) {
-            ["S-1-5-18"] = FullControlMask,
-            ["S-1-5-32-544"] = FullControlMask,
+            [SystemSid] = FullControlMask,
+            [AdministratorsSid] = FullControlMask,
             ["S-1-5-19"] = ReadAndExecuteMask,
             ["S-1-5-32-545"] = ReadAndExecuteMask
         };
@@ -25,6 +27,8 @@ internal static class EventProviderManagedDirectorySecurity {
         TimeSpan timeout) {
 
         string root = Path.GetFullPath(rootPath);
+        RejectReparsePointParents(root);
+        bool existed = Directory.Exists(root);
         Directory.CreateDirectory(root);
         string marker = Path.Combine(
             root,
@@ -37,7 +41,8 @@ internal static class EventProviderManagedDirectorySecurity {
                 AcquireRootClaim(
                     claimLock,
                     timeout);
-            if (!File.Exists(marker)) {
+            bool isClaimed = File.Exists(marker);
+            if (!isClaimed) {
                 string[] unrelated =
                     Directory.EnumerateFileSystemEntries(root)
                         .Where(path =>
@@ -54,6 +59,9 @@ internal static class EventProviderManagedDirectorySecurity {
                             ", ",
                             unrelated.Select(Path.GetFileName)));
                 }
+            }
+            RejectOtherOwner(root, existed);
+            if (!isClaimed) {
                 File.WriteAllText(
                     marker,
                     "EventViewerX managed provider root" +
@@ -106,6 +114,19 @@ internal static class EventProviderManagedDirectorySecurity {
         Directory.CreateDirectory(directory);
         RejectReparsePoints(directory);
 
+        // An owner can always change the access rules, so the owner is replaced before they are set.
+        RunIcacls(
+            new[] {
+                directory,
+                "/setowner",
+                "*" + AdministratorsSid,
+                "/T",
+                "/C",
+                "/Q"
+            },
+            directory,
+            timeout,
+            "Provider resource owner assignment");
         RunIcacls(
             new[] {
                 directory,
@@ -197,6 +218,16 @@ internal static class EventProviderManagedDirectorySecurity {
             foreach (string descriptor in descriptors) {
                 VerifyDescriptor(descriptor);
             }
+            foreach (string path in new[] { directory }.Concat(
+                         Directory.EnumerateFileSystemEntries(
+                             directory,
+                             "*",
+                             SearchOption.AllDirectories))) {
+                if (GetOwner(path) != AdministratorsSid) {
+                    throw new UnauthorizedAccessException(
+                        $"The owner of '{path}' could not be changed to the local Administrators group.");
+                }
+            }
         } finally {
             if (File.Exists(aclPath)) {
                 File.Delete(aclPath);
@@ -240,6 +271,38 @@ internal static class EventProviderManagedDirectorySecurity {
                     $"Managed provider ACL does not grant the exact expected access to {expected.Key}.");
             }
         }
+    }
+
+    /// <summary>A link above the root would let its owner move the provider files elsewhere.</summary>
+    private static void RejectReparsePointParents(string root) {
+        for (DirectoryInfo? parent = Directory.GetParent(root); parent?.Parent != null; parent = parent.Parent) {
+            if (parent.Exists && (parent.Attributes & FileAttributes.ReparsePoint) != 0) {
+                throw new InvalidDataException(
+                    $"Provider root '{root}' cannot be used because '{parent.FullName}' is a link to another directory.");
+            }
+        }
+    }
+
+    /// <summary>Another account that prepared the directory could have kept a way to change the provider files.</summary>
+    private static void RejectOtherOwner(string root, bool existed) {
+        string? owner = GetOwner(root);
+        if (owner is AdministratorsSid or SystemSid) {
+            return;
+        }
+        using WindowsIdentity identity = WindowsIdentity.GetCurrent();
+        if (!existed && owner == identity.User?.Value) {
+            return;
+        }
+        throw new UnauthorizedAccessException(
+            $"Provider root '{root}' belongs to '{owner}' instead of the local Administrators group. " +
+            "Check its content, then change the owner or use another directory.");
+    }
+
+    private static string? GetOwner(string path) {
+        FileSystemSecurity security = Directory.Exists(path)
+            ? new DirectoryInfo(path).GetAccessControl(AccessControlSections.Owner)
+            : new FileInfo(path).GetAccessControl(AccessControlSections.Owner);
+        return security.GetOwner(typeof(SecurityIdentifier))?.Value;
     }
 
     private static void RejectReparsePoints(

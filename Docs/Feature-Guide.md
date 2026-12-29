@@ -294,7 +294,7 @@ New-EVXFilter -Type ADUserLogonFailed `
 ```
 
 `-Explain` returns the planned native/managed stages without reading events.
-Common metadata is pushed into Windows Event Log or indexed SQLite columns;
+Common metadata is pushed into Windows Event Log or SQLite columns;
 the complete predicate is always verified against the normalized typed row.
 
 `Get-EVXEvent -Explain` returns an `EventQueryExplanation` for raw, built-in,
@@ -1063,8 +1063,11 @@ Query output is JSONL event rows. Queries write bounds and source failures to
 standard error. Use `--summary-file query.json` to retain a versioned summary with
 row and candidate counts, coverage, and `IsComplete`; use `--require-complete` to
 return exit code 2 when the selected input is incomplete. This also works with
-`--stream` queries over channels, files, and stored history. Exit code 1 indicates a command failure and 130 indicates
-cancellation.
+`--stream` queries over channels, files, and stored history. `evx report` and
+`evx measure` accept `--require-complete` too. Without it these three commands return 0
+although something is missing. `evx detect` always returns 2 then, and continues with the
+other files when one is damaged. Exit code 1 indicates a command failure and 130 indicates
+cancellation with Ctrl+C.
 
 No `evx` option writes over a file that the same command reads, and two outputs
 cannot share a file. The command stops before it reads or writes anything and names
@@ -1143,6 +1146,10 @@ verify the checksum before trusting the metadata. A CSV and its companion are
 separate files; use the ZIP export when one atomic artifact is required. ZIP
 manifests also include the completion summary, even when a coverage table is omitted.
 
+With `--mail-dry-run`, `evx watch` builds each mail and says on standard error what it
+would send and to whom. Nothing is written to the outbox and the saved position does not move,
+so with `--checkpoint-store` a later run without the option still sends these events.
+
 Each watcher outbox delivery is published as one completed batch directory
 containing `report.html`, `email.html`, `email.txt`, and `batch.json`. A stable
 batch identifier makes a local retry idempotent, and a failed write is never
@@ -1167,9 +1174,11 @@ The outbox also fails closed before publishing a batch that would exceed its
 hard capacity. Defaults are 64 MiB per batch, 1 GiB across pending, delivered,
 dead-letter, and staging files, and 10,000 pending batches. Use
 `--outbox-maximum-batch-bytes`, `--outbox-maximum-bytes`, and
-`--outbox-maximum-pending-batches` to set operator-owned limits. Delivered and
-dead-letter evidence is never silently deleted; retention or archival remains
-an explicit host policy, and reaching the byte limit stops checkpoint progress.
+`--outbox-maximum-pending-batches` to set operator-owned limits. When a new batch
+would exceed the total size, the oldest delivered batches are removed to make room.
+Pending and dead-letter batches are never removed, and when they alone reach the
+byte limit, checkpoint progress stops. Copy delivered batches elsewhere if you have
+to keep them.
 The immutable batch manifest also records whether external mail is required and the exact
 compare-and-swap checkpoint boundary. A restart therefore cannot silently skip
 mail because `--mail-profile` was omitted, or acknowledge source progress because

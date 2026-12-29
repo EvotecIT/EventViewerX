@@ -6,8 +6,13 @@ namespace EventViewerX.Storage;
 public sealed partial class EventStore {
     private static readonly IReadOnlyDictionary<string, StoredAggregationField> AggregationFields =
         CreateAggregationFields();
+    private static readonly Task<bool> ContinueReading = Task.FromResult(true);
+    private static readonly Task<bool> StopReading = Task.FromResult(false);
 
-    /// <summary>Returns the deterministic execution owner for a stored aggregation.</summary>
+    /// <summary>
+    /// Returns the execution owner for a stored aggregation without opening a store. A custom field with the name of a
+    /// native column can change it, which only <see cref="PlanAggregationAsync"/> finds.
+    /// </summary>
     public static EventStoreAggregationPlan PlanAggregation(
         EventStoreQuery query,
         EventAggregationDefinition definition) {
@@ -40,14 +45,16 @@ public sealed partial class EventStore {
             .Aggregate(Array.Empty<EventReportRow>(), definition)
             .Definition;
         string? reason = GetManagedAggregationReason(snapshot, aggregation);
-        if (reason == null && RequiresNativeTextInspection(aggregation)) {
+        if (reason == null) {
             EnsureExisting();
             WhereCommand filter = BuildWhere(snapshot, includePredicateNative: false);
             using var sqlite = new SQLite { BusyTimeoutMs = 10000 };
             await using SQLiteAsyncSession session = await sqlite
                 .OpenSessionAsync(Path, cancellationToken)
                 .ConfigureAwait(false);
-            if (await ContainsNonAsciiAggregationTextAsync(
+            if (await UsesShadowedFieldAsync(session, snapshot, aggregation, cancellationToken).ConfigureAwait(false)) {
+                reason = "A stored event type has its own field with the name of a native column, so the managed engine reads the field of each event.";
+            } else if (await ContainsNonAsciiAggregationTextAsync(
                     session,
                     filter,
                     aggregation,
@@ -97,86 +104,86 @@ public sealed partial class EventStore {
         await using SQLiteAsyncSession session = await sqlite
             .OpenSessionAsync(Path, cancellationToken)
             .ConfigureAwait(false);
-        EventAggregationResult? pushed = await session
-            .RunInTransactionAsync<EventAggregationResult?>(async (transaction, token) => {
-                if (await ContainsNonAsciiAggregationTextAsync(
-                        transaction,
-                        filter,
-                        aggregation,
-                        token).ConfigureAwait(false)) {
-                    return null;
-                }
-
-                object? inputValue = await transaction.ExecuteScalarAsync(
-                    BuildCountSql(filter),
-                    filter.Parameters,
-                    token).ConfigureAwait(false);
-                long inputRows = Convert.ToInt64(inputValue, CultureInfo.InvariantCulture);
-                if (inputRows == 0) {
-                    return new EventAggregationResult(
-                        aggregation,
-                        Array.Empty<EventAggregationRow>(),
-                        EventAggregationInputCompleteness.Complete,
-                        aggregationComplete: true,
-                        diagnostic: null,
-                        EventAggregationExecutionMode.SqlitePushdown,
-                        inputRows: 0);
-                }
-
-                _ = TryGetBoundedGroupingIndex(aggregation, out string? groupingIndex);
-                SqlAggregationCommand command = BuildAggregationCommand(
+        EventAggregationResult? pushed = await ReadSnapshotAsync<EventAggregationResult?>(session, async () => {
+            if (await UsesShadowedFieldAsync(session, snapshot, aggregation, cancellationToken).ConfigureAwait(false) ||
+                await ContainsNonAsciiAggregationTextAsync(
+                    session,
                     filter,
                     aggregation,
-                    groupingIndex);
-                IReadOnlyList<EventAggregationRow> pushedRows = await transaction.QueryAsListAsync(
-                    command.Sql,
-                    record => MapAggregationRow(record, aggregation, command),
-                    command.Parameters,
-                    cancellationToken: token).ConfigureAwait(false);
-                if (pushedRows.Count > aggregation.MaximumGroups) {
-                    return new EventAggregationResult(
-                        aggregation,
-                        Array.Empty<EventAggregationRow>(),
-                        EventAggregationInputCompleteness.Complete,
-                        aggregationComplete: false,
-                        $"Aggregation state exceeded MaximumGroups {aggregation.MaximumGroups:N0}.",
-                        EventAggregationExecutionMode.SqlitePushdown,
-                        inputRows);
-                }
-                if (pushedRows.Any(row => aggregation.Measures.Any(measure =>
-                        measure.Operation == EventAggregationOperation.DistinctCount &&
-                        Convert.ToInt64(row.Measures[measure.OutputName!], CultureInfo.InvariantCulture) >
-                        aggregation.MaximumDistinctValues))) {
-                    return new EventAggregationResult(
-                        aggregation,
-                        Array.Empty<EventAggregationRow>(),
-                        EventAggregationInputCompleteness.Complete,
-                        aggregationComplete: false,
-                        $"A distinct measure exceeded MaximumDistinctValues {aggregation.MaximumDistinctValues:N0}.",
-                        EventAggregationExecutionMode.SqlitePushdown,
-                        inputRows);
-                }
-                long stateBytes = EstimateAggregationStateBytes(pushedRows, aggregation);
-                if (stateBytes > aggregation.MaximumStateBytes) {
-                    return new EventAggregationResult(
-                        aggregation,
-                        Array.Empty<EventAggregationRow>(),
-                        EventAggregationInputCompleteness.Complete,
-                        aggregationComplete: false,
-                        $"Aggregation state exceeded MaximumStateBytes {aggregation.MaximumStateBytes:N0}.",
-                        EventAggregationExecutionMode.SqlitePushdown,
-                        inputRows);
-                }
-                EventAggregationRow[] selected = ApplyStoredTop(pushedRows, aggregation);
+                    cancellationToken).ConfigureAwait(false)) {
+                return null;
+            }
+
+            object? inputValue = await session.ExecuteScalarAsync(
+                BuildCountSql(filter),
+                filter.Parameters,
+                cancellationToken).ConfigureAwait(false);
+            long inputRows = Convert.ToInt64(inputValue, CultureInfo.InvariantCulture);
+            if (inputRows == 0) {
                 return new EventAggregationResult(
                     aggregation,
-                    selected,
+                    Array.Empty<EventAggregationRow>(),
                     EventAggregationInputCompleteness.Complete,
                     aggregationComplete: true,
                     diagnostic: null,
                     EventAggregationExecutionMode.SqlitePushdown,
+                    inputRows: 0);
+            }
+
+            _ = TryGetBoundedGroupingIndex(aggregation, out string? groupingIndex);
+            SqlAggregationCommand command = BuildAggregationCommand(
+                filter,
+                aggregation,
+                groupingIndex);
+            IReadOnlyList<EventAggregationRow> pushedRows = await session.QueryAsListAsync(
+                command.Sql,
+                record => MapAggregationRow(record, aggregation, command),
+                command.Parameters,
+                cancellationToken: cancellationToken).ConfigureAwait(false);
+            if (pushedRows.Count > aggregation.MaximumGroups) {
+                return new EventAggregationResult(
+                    aggregation,
+                    Array.Empty<EventAggregationRow>(),
+                    EventAggregationInputCompleteness.Complete,
+                    aggregationComplete: false,
+                    $"Aggregation state exceeded MaximumGroups {aggregation.MaximumGroups:N0}.",
+                    EventAggregationExecutionMode.SqlitePushdown,
                     inputRows);
-            }, cancellationToken).ConfigureAwait(false);
+            }
+            if (pushedRows.Any(row => aggregation.Measures.Any(measure =>
+                    measure.Operation == EventAggregationOperation.DistinctCount &&
+                    Convert.ToInt64(row.Measures[measure.OutputName!], CultureInfo.InvariantCulture) >
+                    aggregation.MaximumDistinctValues))) {
+                return new EventAggregationResult(
+                    aggregation,
+                    Array.Empty<EventAggregationRow>(),
+                    EventAggregationInputCompleteness.Complete,
+                    aggregationComplete: false,
+                    $"A distinct measure exceeded MaximumDistinctValues {aggregation.MaximumDistinctValues:N0}.",
+                    EventAggregationExecutionMode.SqlitePushdown,
+                    inputRows);
+            }
+            long stateBytes = EstimateAggregationStateBytes(pushedRows, aggregation);
+            if (stateBytes > aggregation.MaximumStateBytes) {
+                return new EventAggregationResult(
+                    aggregation,
+                    Array.Empty<EventAggregationRow>(),
+                    EventAggregationInputCompleteness.Complete,
+                    aggregationComplete: false,
+                    $"Aggregation state exceeded MaximumStateBytes {aggregation.MaximumStateBytes:N0}.",
+                    EventAggregationExecutionMode.SqlitePushdown,
+                    inputRows);
+            }
+            EventAggregationRow[] selected = ApplyStoredTop(pushedRows, aggregation);
+            return new EventAggregationResult(
+                aggregation,
+                selected,
+                EventAggregationInputCompleteness.Complete,
+                aggregationComplete: true,
+                diagnostic: null,
+                EventAggregationExecutionMode.SqlitePushdown,
+                inputRows);
+        }, cancellationToken).ConfigureAwait(false);
         if (pushed == null) {
             return await AggregateManagedStreamingAsync(
                     snapshot,
@@ -232,99 +239,27 @@ public sealed partial class EventStore {
         EventAggregationDefinition aggregation,
         CancellationToken cancellationToken) {
 
-        EnsureExisting();
-        using var sqlite = new SQLite { BusyTimeoutMs = 10000 };
-        await using SQLiteAsyncSession session = await sqlite
-            .OpenSessionAsync(Path, cancellationToken)
-            .ConfigureAwait(false);
-        return await session.RunInTransactionAsync(async (transaction, token) => {
-            StoredSchemaContext schemaContext = await ReadSchemaContextAsync(
-                transaction,
-                snapshot.ResolveDefinitionNames(),
-                snapshot.DefinitionSchemas,
-                token).ConfigureAwait(false);
-            snapshot.Predicate = NormalizeStoredPredicate(snapshot.Predicate, schemaContext.Schemas);
-            QueryCommand command = BuildReadCommand(snapshot, schemaContext.Pushdown);
-            EventAggregationAccumulator accumulator = EventAggregationEngine.CreateAccumulator(
-                aggregation,
-                EventAggregationInputCompleteness.Unknown);
-            long scanned = 0;
-            long selected = 0;
-            long offset = 0;
-            bool scanLimitReached = false;
-            bool resultLimitReached = false;
-            bool aggregationBoundReached = false;
-            bool completed = false;
-            while (!completed) {
-                long remainingCandidates = command.CandidateLimit > 0
-                    ? command.CandidateLimit - scanned
-                    : long.MaxValue;
-                long pageLimit = command.CandidateLimit > 0
-                    ? Math.Min(StoredReadPageSize, remainingCandidates + 1)
-                    : snapshot.MaxEvents > 0
-                        ? Math.Min(StoredReadPageSize, GetResultProbeLimit(snapshot.MaxEvents, selected))
-                        : StoredReadPageSize;
-                if (pageLimit <= 0) {
-                    break;
-                }
-                var pageParameters = new Dictionary<string, object?>(command.Parameters) {
-                    ["$pageLimit"] = pageLimit,
-                    ["$pageOffset"] = offset
-                };
-                IReadOnlyList<EventReportRow> candidates = await transaction.QueryAsListAsync(
-                    command.Sql + " LIMIT $pageLimit OFFSET $pageOffset;",
-                    record => MapEventRow(record, schemaContext),
-                    pageParameters,
-                    cancellationToken: token).ConfigureAwait(false);
-                if (candidates.Count == 0) {
-                    break;
-                }
-                offset += candidates.Count;
-                foreach (EventReportRow row in candidates) {
-                    token.ThrowIfCancellationRequested();
-                    if (command.CandidateLimit > 0 && scanned >= command.CandidateLimit) {
-                        scanLimitReached = true;
-                        completed = true;
-                        break;
-                    }
-                    scanned++;
-                    if (!MatchesDirectTextSelection(snapshot, row)) {
-                        continue;
-                    }
-                    if (snapshot.Predicate != null &&
-                        !EventPredicateEvaluator.Matches(snapshot.Predicate, row.ToPredicateDictionary())) {
-                        continue;
-                    }
-                    if (snapshot.MaxEvents > 0 && selected >= snapshot.MaxEvents) {
-                        resultLimitReached = true;
-                        completed = true;
-                        break;
-                    }
-                    selected++;
-                    if (!accumulator.Add(row)) {
-                        aggregationBoundReached = true;
-                        completed = true;
-                        break;
-                    }
-                }
-                if (candidates.Count < pageLimit) {
-                    break;
-                }
-            }
-            EventAggregationInputCompleteness completeness =
-                scanLimitReached || resultLimitReached || aggregationBoundReached
-                    ? EventAggregationInputCompleteness.Incomplete
-                    : EventAggregationInputCompleteness.Complete;
-            string? diagnostic = EventCompletenessDiagnostic.Compose(
-                CreateReadCompletenessDiagnostic(
-                    snapshot.MaxEvents,
-                    scanLimitReached,
-                    resultLimitReached),
+        EventAggregationAccumulator accumulator = EventAggregationEngine.CreateAccumulator(
+            aggregation,
+            EventAggregationInputCompleteness.Unknown);
+        bool aggregationBoundReached = false;
+        EventStoreRowReadResult read = await StreamRowsCoreAsync(
+            snapshot,
+            (row, _) => {
+                aggregationBoundReached = !accumulator.Add(row);
+                return aggregationBoundReached ? StopReading : ContinueReading;
+            },
+            onSchemas: null,
+            cancellationToken).ConfigureAwait(false);
+        return accumulator.Complete(
+            read.ScanLimitReached || aggregationBoundReached
+                ? EventAggregationInputCompleteness.Incomplete
+                : EventAggregationInputCompleteness.Complete,
+            EventCompletenessDiagnostic.Compose(
+                read.CompletenessDiagnostic,
                 aggregationBoundReached
                     ? "The stored scan stopped when an aggregation bound was reached"
-                    : null);
-            return accumulator.Complete(completeness, diagnostic);
-        }, cancellationToken).ConfigureAwait(false);
+                    : null));
     }
 
     private static bool TryGetBoundedGroupingIndex(
@@ -359,6 +294,28 @@ public sealed partial class EventStore {
             return true;
         }
         return false;
+    }
+
+    /// <summary>A field of an event type wins over the native column of the same name, except in generic events.</summary>
+    private async Task<bool> UsesShadowedFieldAsync(
+        SQLiteAsyncSession session,
+        EventStoreQuery query,
+        EventAggregationDefinition definition,
+        CancellationToken cancellationToken) {
+
+        StoredSchemaContext context = await ReadSchemaContextAsync(
+            session,
+            query.ResolveDefinitionNames(),
+            query.DefinitionSchemas,
+            cancellationToken).ConfigureAwait(false);
+        var fields = new HashSet<string>(
+            definition.GroupBy.Concat(definition.Measures.Where(static measure => measure.Field != null)
+                .Select(static measure => measure.Field!)),
+            StringComparer.OrdinalIgnoreCase);
+        return context.Schemas
+            .Where(static schema => !string.Equals(schema.Name, "Generic", StringComparison.OrdinalIgnoreCase))
+            .SelectMany(static schema => schema.Columns)
+            .Any(column => fields.Contains(column.Name));
     }
 
     private static bool RequiresNativeTextInspection(EventAggregationDefinition definition) =>

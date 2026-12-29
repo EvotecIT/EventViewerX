@@ -2,6 +2,8 @@
 using System.Text.Json;
 using EventViewerX.Cli;
 using EventViewerX.Reporting;
+using EventViewerX.Storage;
+using Mailozaurr;
 using Xunit;
 
 namespace EventViewerX.Tests;
@@ -41,6 +43,9 @@ public sealed class TestCliCommandLine {
     [InlineData("query --log System --max many", "'many'")]
     [InlineData("query --log System --start 2026-01-01 --since 1h", "--start and --since")]
     [InlineData("store prune --path a.db", "needs --before")]
+    [InlineData("watch --log System --interval 5m", "--interval needs --mail-profile or --outbox")]
+    [InlineData("watch --log System --mail-profile p --mail-to a@example.com --outbox-maximum-bytes 5", "--outbox-maximum-bytes needs --outbox")]
+    [InlineData("forward --log System --to syslog --server localhost --ignore-stale-bookmark", "--ignore-stale-bookmark needs --checkpoint-store")]
     public void MistakesAreRefusedAndExplained(string commandLine, string expected) {
         var exception = Assert.Throws<CliUsageException>(() => new CliArguments(commandLine.Split(' ')));
 
@@ -96,6 +101,7 @@ public sealed class TestCliCommandLine {
     [InlineData("detect --store")]
     [InlineData("kerberos-impact --store")]
     [InlineData("store prune --before 2020-01-01 --path")]
+    [InlineData("store checkpoints --path")]
     [InlineData("store retention --events-for 30d --path")]
     [InlineData("store reset-checkpoint --consumer c --computer WEC01 --container ForwardedEvents --path")]
     public async Task MissingStoreIsAnErrorAndIsNotCreated(string commandLine) {
@@ -123,14 +129,119 @@ public sealed class TestCliCommandLine {
         Assert.Equal(expected, output.Split('\n', StringSplitOptions.RemoveEmptyEntries).Length);
     }
 
-    [Fact]
-    public async Task QueryOfSeveralLogsNamesTheOneThatCannotBeRead() {
-        (int exitCode, string output, string error) = await TestCliDiagnostics.RunAsync(
-            ["query", "--log", "Application,EventViewerX-Missing", "--max", "1", "--require-complete"]);
+    [Theory]
+    [InlineData("query", "\"SourceLog\":\"Application\"")]
+    [InlineData("measure --group-by SourceLog", "\"SourceLog\":\"Application\"")]
+    public async Task ACommandOnSeveralLogsNamesTheOneThatCannotBeRead(string command, string expected) {
+        string[] arguments = [.. command.Split(' '), "--log", "Application,EventViewerX-Missing", "--max", "1"];
+
+        (int exitCode, string output, string error) = await TestCliDiagnostics.RunAsync([.. arguments, "--require-complete"]);
 
         Assert.Equal(2, exitCode);
-        Assert.Contains("\"SourceLog\":\"Application\"", output, StringComparison.Ordinal);
+        Assert.Contains(expected, output, StringComparison.Ordinal);
         Assert.Contains("EventViewerX-Missing", error, StringComparison.Ordinal);
+        Assert.Equal(0, (await TestCliDiagnostics.RunAsync(arguments)).ExitCode);
+    }
+
+    [Fact]
+    public async Task DetectReportsADamagedFileAndChecksTheOthers() {
+        string folder = Directory.CreateTempSubdirectory("evx-detect-").FullName;
+        try {
+            string damaged = Path.Combine(folder, "a-damaged.evtx");
+            File.WriteAllBytes(damaged, new byte[70000]);
+            File.Copy(Path.Combine(Logs, "NamedFilterExamples.evtx"), Path.Combine(folder, "b-good.evtx"));
+            string rule = Path.Combine(folder, "rule.yml");
+            File.WriteAllText(rule, """
+                title: Service start type changed
+                id: 7a1d5f0e-3f55-4a43-9d1c-2f1f3a1c7040
+                status: test
+                logsource:
+                    product: windows
+                    service: system
+                detection:
+                    selection:
+                        EventID: 7040
+                    condition: selection
+                level: low
+                """);
+
+            (int exitCode, string output, string error) = await TestCliDiagnostics.RunAsync(
+                ["detect", "--path", folder, "--sigma", rule]);
+
+            Assert.Equal(2, exitCode);
+            Assert.Contains("Service start type changed", output, StringComparison.Ordinal);
+            Assert.Contains(damaged, error, StringComparison.Ordinal);
+        } finally {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task SavedPositionsAreListedAndRemovedByLogName() {
+        string folder = Directory.CreateTempSubdirectory("evx-positions-").FullName;
+        try {
+            string path = Path.Combine(folder, "positions.db");
+            var store = new EventStore(path);
+            foreach (string container in new[] { "System|0A", "System|0B", "Security|0C" }) {
+                await store.AdvanceCheckpointAsync(new EventStoreCheckpoint {
+                    Consumer = "evx-watch", Computer = "WEC01.contoso.com", Container = container, RecordId = 7
+                }, null);
+            }
+            string[] reset = ["store", "reset-checkpoint", "--path", path, "--consumer", "evx-watch", "--computer", "wec01.contoso.com.", "--container", "system"];
+
+            (int exitCode, string output, _) = await TestCliDiagnostics.RunAsync(["store", "checkpoints", "--path", path]);
+            Assert.Equal(0, exitCode);
+            Assert.Equal(["Security", "System", "System"], JsonDocument.Parse(output).RootElement.EnumerateArray()
+                .Select(static position => position.GetProperty("Log").GetString()));
+
+            Assert.Equal(0, (await TestCliDiagnostics.RunAsync(reset)).ExitCode);
+            Assert.Equal("Security|0C", Assert.Single(await store.GetCheckpointsAsync()).Container);
+            Assert.Equal(1, (await TestCliDiagnostics.RunAsync(reset)).ExitCode);
+        } finally {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task WatchWithAMailDryRunOnlySaysWhatItWouldSend() {
+        const string log = "Application";
+        string folder = Directory.CreateTempSubdirectory("evx-watch-").FullName;
+        try {
+            var profiles = new MailApplicationOptions();
+            profiles.ProfileStore.DirectoryPath = folder;
+            profiles.ProfileStore.FileName = "profiles.json";
+            await new MailApplicationBuilder(profiles).Build().ProfileStore.SaveAsync(new MailProfile {
+                Id = "alerts", DisplayName = "Alerts", Kind = MailProfileKind.Smtp, DefaultSender = "events@example.com",
+                Settings = new Dictionary<string, string> { [MailProfileSettingsKeys.Server] = "127.0.0.1" }
+            });
+            // The watch starts after an event that is already followed by others, so it needs no new ones.
+            EventObject start = EventLogEngine.ReadChannel(new EventLogChannelQuery(log) {
+                ReadMode = EventReadMode.Metadata, IncludeBookmark = true, MaxEvents = 6
+            }).Last();
+            var store = new EventStore(Path.Combine(folder, "positions.db"));
+            await store.AdvanceCheckpointAsync(new EventStoreCheckpoint {
+                Consumer = "evx-watch", Computer = Environment.MachineName, RecordId = start.RecordId, BookmarkXml = start.BookmarkXml,
+                Container = Program.CreateWatchCheckpointContainer("APPLICATION", "APPLICATION\n" + string.Join('\n', Program.DescribeFilter(new EventFilter())))
+            }, null);
+            string outbox = Path.Combine(folder, "outbox");
+            string summary = Path.Combine(folder, "summary.json");
+
+            (int exitCode, _, string error) = await TestCliDiagnostics.RunAsync([
+                "watch", "--log", log, "--stop-after", "3", "--timeout", "30s", "--summary-file", summary,
+                "--mail-profile", "alerts", "--mail-to", "operations@example.com", "--mail-profile-store", Path.Combine(folder, "profiles.json"),
+                "--mail-dry-run", "--outbox", outbox, "--checkpoint-store", store.Path]);
+
+            Assert.True(exitCode == 0, error);
+            Assert.Contains("would send", error, StringComparison.Ordinal);
+            Assert.Contains("operations@example.com", error, StringComparison.Ordinal);
+            Assert.False(Directory.Exists(outbox));
+            JsonElement counts = JsonDocument.Parse(File.ReadAllText(summary)).RootElement;
+            Assert.Equal(3, counts.GetProperty("Processed").GetInt32());
+            Assert.Equal(0, counts.GetProperty("PendingNotifications").GetInt32());
+            Assert.Equal(start.RecordId, Assert.Single(await store.GetCheckpointsAsync()).RecordId);
+        } finally {
+            Directory.Delete(folder, recursive: true);
+        }
     }
 
     [Fact]

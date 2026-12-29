@@ -167,7 +167,8 @@ Get-ChildItem 'C:\ProgramData\EventViewerX\Reports' -Filter 'Local-*.html' |
 `evx report` and `evx watch` select a Mailozaurr profile by ID. The profile
 holds provider settings and protected secrets; `--mail-to` is the report's
 notification recipient policy. `--mail-dry-run` resolves the profile and
-renders the email but never calls a provider. Remove it only when ready to
+renders the email but never calls a provider. With `evx watch` it also leaves the
+outbox and the saved position alone. Remove it only when ready to
 deliver. The interactive HTML report remains a separate artifact; recipients
 get the compact HTML and plain-text email.
 

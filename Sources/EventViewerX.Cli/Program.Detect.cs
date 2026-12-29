@@ -12,7 +12,7 @@ using EventViewerX.Storage;
 namespace EventViewerX.Cli;
 
 internal static partial class Program {
-    private static async Task<int> DetectAsync(CliArguments options) {
+    private static async Task<int> DetectAsync(CliArguments options, CancellationToken token) {
         if (options.Has("portable-evtx") && options.Get("portable-evtx-executable") != null) {
             throw new ArgumentException(
                 "--portable-evtx and --portable-evtx-executable are mutually exclusive. Select one portable EVTX engine.");
@@ -130,36 +130,67 @@ internal static partial class Program {
                 }
             }
             : null;
-        EventTypeQueryExecutionInfo? typedExecution = null;
+        var typedExecutions = new List<EventTypeQueryExecutionInfo>();
+        var failedPaths = new List<Exception>();
+        // What was read of a damaged file and the other files still count. The output and the exit code say what is missing.
+        void AddFailedPath(string path, Exception exception) {
+            string fullPath = Path.GetFullPath(path);
+            failedPaths.Add(exception);
+            sourceFailures.Enqueue(exception.Message.Contains(fullPath, StringComparison.OrdinalIgnoreCase)
+                ? exception.Message
+                : $"'{fullPath}': {exception.Message}");
+        }
+        // Returns false when no event can be added any more.
+        bool HasRoom(string name, int left) {
+            if (max == 0 || input.Count < max) {
+                return true;
+            }
+            sourceFailures.Enqueue(
+                $"The source result limit of {max} observations was reached before {name}{(left > 1 ? $" and {left - 1} more source(s)" : string.Empty)} could be evaluated.");
+            return false;
+        }
         EventTypeProjectionPlan? detectionProjection = plan.RequiredEventTypes.Count == 0
             ? null
             : EventTypeCatalog.CompileProjectionPlan(plan.RequiredEventTypes);
         if (storedSource) {
             // Historical rows are loaded below together with the plan's stateful lookback window.
         } else if (types.Length > 0) {
-            typedExecution = new EventTypeQueryExecutionInfo();
-            var query = new EventTypeQuery(types) {
-                Paths = paths.Length == 0 ? null : paths,
-                SavedEventReader = savedEventReader,
-                SavedEventDiagnosticHandler = savedEventDiagnosticHandler,
-                MachineNames = NullWhenEmpty(options.GetMany("machine")),
-                CollectorLogName = options.GetMany("collector").Length > 0 ? "ForwardedEvents" : null,
-                StartTime = start,
-                EndTime = end,
-                MaxEvents = max,
-                MaxCandidates = max == 0 ? 0 : Math.Max(max, 100000),
-                Oldest = true,
-                ReadMode = EventReadMode.StructuredDataAndMessage
-            };
-            if (options.GetMany("collector").Length > 0) {
-                query.MachineNames = options.GetMany("collector");
+            async Task ReadTypesAsync(string[]? files, long limit) {
+                var execution = new EventTypeQueryExecutionInfo();
+                typedExecutions.Add(execution);
+                var query = new EventTypeQuery(types) {
+                    Paths = files,
+                    SavedEventReader = savedEventReader,
+                    SavedEventDiagnosticHandler = savedEventDiagnosticHandler,
+                    MachineNames = NullWhenEmpty(options.GetMany("machine")),
+                    CollectorLogName = options.GetMany("collector").Length > 0 ? "ForwardedEvents" : null,
+                    StartTime = start,
+                    EndTime = end,
+                    MaxEvents = limit,
+                    MaxCandidates = limit == 0 ? 0 : Math.Max(limit, 100000),
+                    Oldest = true,
+                    ReadMode = EventReadMode.StructuredDataAndMessage
+                };
+                if (options.GetMany("collector").Length > 0) {
+                    query.MachineNames = options.GetMany("collector");
+                }
+                await foreach (EventTypeRecord record in EventTypeEngine.ReadAsync(query, execution, token)) {
+                    EventTypeRecord? projected = detectionProjection == null
+                        ? null
+                        : EventTypeCatalog.CreateEventRule(record.SourceEvent, detectionProjection);
+                    input.Add(record.SourceEvent, projected);
+                }
             }
             status.Set("Reading events", () => input.Count);
-            await foreach (EventTypeRecord record in EventTypeEngine.ReadAsync(query, typedExecution)) {
-                EventTypeRecord? projected = detectionProjection == null
-                    ? null
-                    : EventTypeCatalog.CreateEventRule(record.SourceEvent, detectionProjection);
-                input.Add(record.SourceEvent, projected);
+            if (paths.Length == 0) {
+                await ReadTypesAsync(null, max).ConfigureAwait(false);
+            }
+            for (int index = 0; index < paths.Length && HasRoom($"file '{Path.GetFullPath(paths[index])}'", paths.Length - index); index++) {
+                try {
+                    await ReadTypesAsync([paths[index]], Remaining(max, input.Count)).ConfigureAwait(false);
+                } catch (Exception exception) when (exception is not OperationCanceledException) {
+                    AddFailedPath(paths[index], exception);
+                }
             }
         } else {
             int[] requestedEventIds = ParseInts(options.GetMany("event-id")) ?? Array.Empty<int>();
@@ -183,14 +214,6 @@ internal static partial class Program {
                 input.Add(source, detectionProjection == null ? null : EventTypeCatalog.CreateEventRule(source, detectionProjection));
                 return true;
             }
-            bool HasRoom(string name, int left) {
-                if (max == 0 || input.Count < max) {
-                    return true;
-                }
-                sourceFailures.Enqueue(
-                    $"The generic source result limit of {max} observations was reached before {name}{(left > 1 ? $" and {left - 1} more source(s)" : string.Empty)} could be evaluated.");
-                return false;
-            }
             if (logNames.Length > 0) {
                 string[] collectors = options.GetMany("collector");
                 bool useCollectorLog = collectors.Length > 0;
@@ -212,7 +235,7 @@ internal static partial class Program {
                     EventLogBatchQuery query = DetectionSourceQuery.ForLog(
                         log, target, useCollectorLog, logFilter, ProbeLimit(max, Remaining(max, input.Count)), readMode);
                     try {
-                        await foreach (EventObject source in EventLogEngine.ReadBatchAsync(query)) {
+                        await foreach (EventObject source in EventLogEngine.ReadBatchAsync(query, token)) {
                             if (!Add(source, name)) {
                                 break;
                             }
@@ -240,16 +263,23 @@ internal static partial class Program {
                         // Typed fields need the complete event.
                         detectionProjection == null ? input.RuleFilter : null);
                     // Nothing else runs meanwhile, so a queue between reading and checking only adds work.
-                    foreach (EventObject source in EventLogBatchEngine.Read(query)) {
-                        if (!Add(source, name)) {
-                            break;
+                    try {
+                        foreach (EventObject source in EventLogBatchEngine.Read(query, token)) {
+                            if (!Add(source, name)) {
+                                break;
+                            }
                         }
+                    } catch (Exception exception) when (exception is not OperationCanceledException) {
+                        AddFailedPath(paths[index], exception);
                     }
                 }
             }
         }
+        if (failedPaths.Count > 0 && failedPaths.Count == paths.Length && input.Count == 0) {
+            throw failedPaths[0];
+        }
 
-        foreach (string failure in CreateTypedSourceFailures(typedExecution)) {
+        foreach (string failure in typedExecutions.SelectMany(CreateTypedSourceFailures)) {
             sourceFailures.Enqueue(failure);
         }
         string[] sourceFailureSnapshot = sourceFailures
@@ -257,7 +287,7 @@ internal static partial class Program {
             .ToArray();
         EventDetectionCoverage coverage = options.Get("coverage") is string coveragePath
             ? EventDetectionCoverage.FromJson(
-                    await File.ReadAllTextAsync(Path.GetFullPath(coveragePath)).ConfigureAwait(false))
+                    await File.ReadAllTextAsync(Path.GetFullPath(coveragePath), token).ConfigureAwait(false))
                 .WithFailures(sourceFailureSnapshot)
             : storedSource
                 ? EventDetectionCoverage.Create(
@@ -276,14 +306,14 @@ internal static partial class Program {
             // Nothing needs the events or the findings again, so neither is kept.
             status.Set("Checking the rules", () => input.Count);
             if (ShowsViews(options) && !options.Has("jsonl")) {
-                EventDetectionFinding[] found = input.Stream(coverage).ToArray();
+                EventDetectionFinding[] found = Cancelable(input.Stream(coverage), token).ToArray();
                 status.Dispose();
-                WriteFindingsView(found, coverage, options);
+                WriteFindingsView(found, coverage, options, token);
                 return coverage.IsComplete && Array.TrueForAll(found, static finding => finding.Status == EventDetectionFindingStatus.Matched) ? 0 : 2;
             }
             // Findings appear while the rules run, so the line would be in their way.
             if (!options.Has("jsonl")) { status.Dispose(); }
-            bool isComplete = WriteFindings(input.Stream(coverage), options.Get("jsonl"));
+            bool isComplete = WriteFindings(Cancelable(input.Stream(coverage), token), options.Get("jsonl"));
             status.Dispose();
             WriteGaps(coverage, incompleteSigma);
             return coverage.IsComplete && isComplete ? 0 : 2;
@@ -302,14 +332,15 @@ internal static partial class Program {
             execution = await new EventStore(storePath!).EvaluateDetectionAsync(
                 historicalQuery,
                 plan,
-                engineOptions.WithCoverage(coverage)).ConfigureAwait(false);
+                engineOptions.WithCoverage(coverage),
+                token).ConfigureAwait(false);
         } else {
             status.Set("Checking the rules", () => input.Count);
-            execution = input.Evaluate(coverage);
+            execution = input.Evaluate(coverage, token);
         }
         status.Dispose();
         if (findingStore != null) {
-            await new EventStore(findingStore).WriteFindingsAsync(execution.Findings).ConfigureAwait(false);
+            await new EventStore(findingStore).WriteFindingsAsync(execution.Findings, token).ConfigureAwait(false);
         }
         if (options.Get("trace-jsonl") is string tracePath) {
             string fullTracePath = Path.GetFullPath(tracePath);
@@ -319,6 +350,7 @@ internal static partial class Program {
             }
             using var traceWriter = new StreamWriter(fullTracePath, append: false, new UTF8Encoding(false));
             foreach (EventObservation observation in execution.Observations) {
+                token.ThrowIfCancellationRequested();
                 foreach (EventDetectionRuleTrace trace in EventDetectionEngine.Explain(
                              observation,
                              plan,
@@ -328,7 +360,7 @@ internal static partial class Program {
             }
         }
         if (ShowsViews(options) && !options.Has("jsonl")) {
-            WriteFindingsView(execution.Findings, execution.Coverage, options);
+            WriteFindingsView(execution.Findings, execution.Coverage, options, token);
         } else {
             WriteFindings(execution.Findings, options.Get("jsonl"));
             WriteGaps(execution.Coverage, incompleteSigma);
@@ -369,8 +401,15 @@ internal static partial class Program {
         }
         // Last, so that an unavailable target does not cost the reports.
         bool delivered = forwardTarget == null ||
-            await ForwardFindingsAsync(forwardTarget, execution.Findings).ConfigureAwait(false);
+            await ForwardFindingsAsync(forwardTarget, execution.Findings, token).ConfigureAwait(false);
         return execution.IsComplete && delivered ? 0 : 2;
+    }
+
+    private static IEnumerable<T> Cancelable<T>(IEnumerable<T> items, CancellationToken token) {
+        foreach (T item in items) {
+            token.ThrowIfCancellationRequested();
+            yield return item;
+        }
     }
 
     private static long Remaining(long maximum, long current) =>

@@ -134,6 +134,10 @@ public sealed class TestEventForwarding {
         try {
             Assert.Same(flush, await Task.WhenAny(flush, Task.Delay(TimeSpan.FromSeconds(10))));
             await Assert.ThrowsAnyAsync<OperationCanceledException>(() => flush);
+            // The second event waits in the batch. A third one has no room, so it is not taken over.
+            using var second = new CancellationTokenSource(TimeSpan.FromMilliseconds(100));
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => forwarder.SendAsync(source, second.Token));
+            Assert.Equal(2, forwarder.GetStatistics().Accepted);
         } finally {
             release.Set();
         }
@@ -213,10 +217,15 @@ public sealed class TestEventForwarding {
         Assert.Equal(Enumerable.Range(1, 60), ids);
     }
 
-    [Fact]
-    public async Task SyslogReconnectsWhenTheServerClosesTheConnection() {
-        using var server = new LoopbackSyslogServer(messagesPerConnection: 1);
-        using var forwarder = new EventForwarder(new SyslogForwardTarget("127.0.0.1", SyslogProtocol.Tcp, server.Port), Fast);
+    [Theory]
+    [InlineData(SyslogProtocol.Tcp)]
+    [InlineData(SyslogProtocol.Tls)]
+    public async Task SyslogReconnectsWhenTheServerClosesTheConnection(SyslogProtocol protocol) {
+        using X509Certificate2? certificate = protocol == SyslogProtocol.Tls ? ForwardingTestCertificate.Create() : null;
+        using var server = new LoopbackSyslogServer(certificate, messagesPerConnection: 1);
+        using var forwarder = new EventForwarder(new SyslogForwardTarget("127.0.0.1", protocol, server.Port) {
+            ServerCertificateSha256 = certificate == null ? null : Convert.ToHexString(SHA256.HashData(certificate.RawData))
+        }, Fast);
 
         for (int recordId = 1; recordId <= 3; recordId++) {
             await forwarder.SendAsync(CreateEvent(recordId, "Zażółć\r\nline"));
@@ -251,8 +260,13 @@ public sealed class TestEventForwarding {
 
         await trusted.SendAsync(CreateEvent(2, "message"));
         await trusted.FlushAsync();
-
         Assert.Equal(2, ReadSyslogJson(Assert.Single(await server.ReceiveAsync(1))).GetProperty("recordId").GetInt32());
+        // What a server sends after the handshake does not end the connection.
+        int connections = server.Connections;
+        await trusted.SendAsync(CreateEvent(3, "message"));
+        await trusted.FlushAsync();
+        await server.ReceiveAsync(1);
+        Assert.Equal(connections, server.Connections);
     }
 
     [Fact]
@@ -373,6 +387,37 @@ public sealed class TestEventForwarding {
             EventViewerX.Storage.EventStoreCheckpoint? reached =
                 await store.GetCheckpointAsync("test", source.Computer, source.Container, CancellationToken.None);
             Assert.True(reached!.RecordId > saved.RecordId);
+        } finally {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task EachSelectionOfLevelsHasItsOwnPositionAndContinuesAPositionOfVersion500() {
+        const string log = "Application";
+        string folder = Directory.CreateTempSubdirectory("evx-forward-").FullName;
+        try {
+            var store = new EventViewerX.Storage.EventStore(Path.Combine(folder, "positions.db"));
+            EventViewerX.Cli.LogForwarder Create(params byte[] levels) => new(
+                log, null, new EventFilter { Levels = levels }, EventReadMode.StructuredData, store, "test", acceptGap: false);
+            string released = EventViewerX.Cli.Program.CreateWatchCheckpointContainer(log, "forward:;");
+            Assert.Equal(released, Create().Container);
+            Assert.Equal(3, new[] { Create(), Create(2), Create(2, 3) }.Select(static source => source.Container).Distinct().Count());
+
+            EventObject newest = EventLogEngine.ReadChannel(new EventLogChannelQuery(log) {
+                ReadMode = EventReadMode.Metadata, IncludeBookmark = true, MaxEvents = 1
+            }).Single();
+            await store.AdvanceCheckpointAsync(new EventViewerX.Storage.EventStoreCheckpoint {
+                Consumer = "test", Computer = Environment.MachineName, Container = released,
+                RecordId = newest.RecordId, BookmarkXml = newest.BookmarkXml
+            }, null);
+            using var server = new LoopbackHttpServer(static _ => (200, "{}"));
+            using var forwarder = new EventForwarder(new SplunkForwardTarget(server.Address, "token", allowUnencrypted: true), Fast);
+
+            await Create(0, 1, 2, 3, 4).ForwardAsync(forwarder, maximumEvents: 1, CancellationToken.None);
+
+            Assert.All(server.Requests.SelectMany(static request => ReadLines(request.Body)), record =>
+                Assert.True(record.GetProperty("event").GetProperty("recordId").GetInt64() > newest.RecordId));
         } finally {
             Directory.Delete(folder, recursive: true);
         }

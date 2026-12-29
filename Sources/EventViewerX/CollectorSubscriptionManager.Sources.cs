@@ -125,7 +125,8 @@ public static partial class CollectorSubscriptionManager {
             foreach ((string computer, SecurityIdentifier? sid) in remove) {
                 int index = IndexOf(acl, sid!);
                 if (index < 0) { continue; }
-                acl.RemoveAce(index);
+                // A subscription made elsewhere can list the same computer more than once.
+                for (; index >= 0; index = IndexOf(acl, sid!)) { acl.RemoveAce(index); }
                 removed.Add(computer);
             }
             access.Value = descriptor.GetSddlForm(AccessControlSections.All);
@@ -139,7 +140,7 @@ public static partial class CollectorSubscriptionManager {
             }
             foreach ((string computer, _) in remove) {
                 if (Find(sources, computer) is not { } listed) { continue; }
-                listed.Remove();
+                for (XElement? source = listed; source != null; source = Find(sources, computer)) { source.Remove(); }
                 removed.Add(computer);
             }
         }

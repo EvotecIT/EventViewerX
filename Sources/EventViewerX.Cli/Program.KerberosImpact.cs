@@ -4,7 +4,7 @@ using EventViewerX.Storage;
 namespace EventViewerX.Cli;
 
 internal static partial class Program {
-    private static async Task<int> KerberosImpactAsync(CliArguments options) {
+    private static async Task<int> KerberosImpactAsync(CliArguments options, CancellationToken token) {
         string path = options.Require("store");
         EventStoreQuery query = CreateStoreQuery(options);
         query.Types = new[] { EventType.KerberosKdcRc4Audit };
@@ -15,7 +15,7 @@ internal static partial class Program {
             .StreamRowsAsync(query, (row, _) => {
                 accumulator.Add(row);
                 return Task.CompletedTask;
-            }).ConfigureAwait(false);
+            }, token).ConfigureAwait(false);
         KerberosRc4ImpactReport report = accumulator.Complete(read.IsComplete, read.CompletenessDiagnostic);
         return ShowsViews(options) ? WriteView(EventConsoleViews.KerberosImpact(report, AllAsJson)) : WriteJson(report);
     }

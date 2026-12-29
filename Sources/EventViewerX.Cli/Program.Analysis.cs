@@ -6,12 +6,13 @@ using EventViewerX.Storage;
 namespace EventViewerX.Cli;
 
 internal static partial class Program {
-    private static async Task<int> MeasureAsync(CliArguments options) {
+    private static async Task<int> MeasureAsync(CliArguments options, CancellationToken token) {
         ValidateQuerySource(options);
         ValidateOccurrenceOptions(options);
         EventAggregationDefinition definition = CreateAggregationDefinition(options);
         _ = EventAggregationEngine.CreateAccumulator(definition);
         EventAggregationResult result;
+        IReadOnlyList<EventReportCoverage> coverage = [];
         if (options.Get("store") is string storePath) {
             EventStoreQuery query = CreateStoreQuery(options);
             EventDuplicateMode duplicateMode = options.GetEnum("duplicates", EventDuplicateMode.None);
@@ -23,17 +24,17 @@ internal static partial class Program {
                     });
                 }
                 EventReport stored = await new EventStore(storePath)
-                    .ReadReportAsync(query, options.Get("title"))
+                    .ReadReportAsync(query, options.Get("title"), token)
                     .ConfigureAwait(false);
                 result = AggregateOccurrences(stored, definition, options);
             } else if (options.Has("explain")) {
                 EventStoreAggregationPlan plan = await new EventStore(storePath)
-                    .PlanAggregationAsync(query, definition)
+                    .PlanAggregationAsync(query, definition, token)
                     .ConfigureAwait(false);
                 return WriteJson(plan);
             } else {
                 result = await new EventStore(storePath)
-                    .AggregateAsync(query, definition)
+                    .AggregateAsync(query, definition, token)
                     .ConfigureAwait(false);
                 // The store counts without returning the events, so only complete groups can show that a field is missing.
                 if (definition.Top == 0 && result.Rows.Count > 0) {
@@ -46,8 +47,9 @@ internal static partial class Program {
                 throw new ArgumentException("measure --explain is available for --store execution planning.");
             }
             EventReport report = options.Get("context-store") != null
-                ? await QueryGroupPolicyReportAsync(options).ConfigureAwait(false)
-                : await EventReportEngine.QueryAsync(CreateRequest(options)).ConfigureAwait(false);
+                ? await QueryGroupPolicyReportAsync(options, token).ConfigureAwait(false)
+                : await EventReportEngine.QueryAsync(CreateRequest(options), token).ConfigureAwait(false);
+            coverage = report.Coverage;
             if (report.Rows.Count > 0) {
                 HashSet<string> known = GetFieldNames(report);
                 WarnAboutMissingFields(definition.GroupBy.Where(field => !known.Contains(field)), known);
@@ -56,6 +58,7 @@ internal static partial class Program {
                 ? EventAggregationEngine.Aggregate(report, definition)
                 : AggregateOccurrences(report, definition, options);
         }
+        token.ThrowIfCancellationRequested();
         bool written = false;
         if (options.Get("html") is string html) {
             Console.WriteLine(EventAggregationHtmlRenderer.Save(result, html, options.Get("title")));
@@ -70,10 +73,13 @@ internal static partial class Program {
             Console.WriteLine(EventReportCsvRenderer.Save(aggregationReport, csv));
             written = true;
         }
-        if (written) {
-            return 0;
+        if (!written) {
+            _ = ShowsViews(options) ? WriteView(EventConsoleViews.Measures(result, AllAsJson)) : WriteJson(result);
         }
-        return ShowsViews(options) ? WriteView(EventConsoleViews.Measures(result, AllAsJson)) : WriteJson(result);
+        // A failed log is named, and --require-complete turns it into exit code 2, as with query and report.
+        bool limitReached = !result.IsComplete && coverage.All(static source => source.Succeeded);
+        return CompleteQuery(
+            new EventReportSummary(result.InputRows, result.InputRows, limitReached, result.Diagnostic, coverage), options, token);
     }
 
     private static HashSet<string> GetFieldNames(EventReport report) {

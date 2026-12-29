@@ -130,6 +130,9 @@ internal sealed class LoopbackSyslogServer : IDisposable {
                     }
                     _arrived.Release();
                 }
+                if (stream is SslStream closing) {
+                    await closing.ShutdownAsync();
+                }
             } catch (Exception exception) when (exception is IOException or System.Security.Authentication.AuthenticationException) {
                 // The client ended this connection. The next one can still work.
             } catch (Exception exception) when (exception is SocketException or ObjectDisposedException) {

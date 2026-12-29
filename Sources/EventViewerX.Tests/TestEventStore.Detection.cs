@@ -234,6 +234,14 @@ public sealed partial class TestEventStore {
                     Oldest = true
                 });
 
+            IReadOnlyList<StoredEventDetectionFinding> all = await store.ReadFindingsAsync(
+                new EventFindingStoreQuery {
+                    RuleIds = new[] { "evx-store-łukasz", "evx-store-unicode-page" },
+                    MaxFindings = 200
+                });
+
+            Assert.Equal(130, all.Select(static finding => finding.Entities["Account"]).Distinct().Count());
+            Assert.Equal(130, all.Count);
             Assert.Equal("EVX-STORE-ŁUKASZ", Assert.Single(byRule).RuleId);
             StoredEventDetectionFinding finding = Assert.Single(byEntity);
             Assert.Equal("Łukasz", finding.Entities["Account"]);

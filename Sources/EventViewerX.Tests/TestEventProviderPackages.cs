@@ -1,8 +1,11 @@
 using EventViewerX.Providers;
+using System.Diagnostics;
 using System.Diagnostics.Eventing.Reader;
 using System.IO.Compression;
+using System.Security.AccessControl;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
+using System.Security.Principal;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -1229,6 +1232,46 @@ public sealed class TestEventProviderPackages {
                 StringComparison.OrdinalIgnoreCase);
         } finally {
             Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void RefusesAProviderRootOfAnotherOwnerOrBehindALink() {
+        string folder = Directory.CreateTempSubdirectory("evx-provider-root-").FullName;
+        string link = Path.Combine(folder, "link");
+        try {
+            var prepared = new DirectoryInfo(Path.Combine(folder, "prepared"));
+            prepared.Create();
+            DirectorySecurity security = prepared.GetAccessControl(AccessControlSections.Owner);
+            SecurityIdentifier user = WindowsIdentity.GetCurrent().User!;
+            if (!user.Equals(security.GetOwner(typeof(SecurityIdentifier)))) {
+                // An elevated process creates directories for the Administrators group.
+                security.SetOwner(user);
+                prepared.SetAccessControl(security);
+            }
+
+            var owned = Assert.Throws<UnauthorizedAccessException>(() =>
+                EventProviderManagedDirectorySecurity.EnsureManagedRoot(prepared.FullName, TimeSpan.FromSeconds(10)));
+
+            Assert.Contains("belongs to", owned.Message);
+            Assert.Empty(prepared.EnumerateFileSystemInfos());
+
+            using (Process command = Process.Start(new ProcessStartInfo("cmd.exe", $"/d /c mklink /J \"{link}\" \"{prepared.FullName}\"") {
+                CreateNoWindow = true
+            })!) {
+                command.WaitForExit();
+                Assert.Equal(0, command.ExitCode);
+            }
+            var linked = Assert.Throws<InvalidDataException>(() =>
+                EventProviderManagedDirectorySecurity.EnsureManagedRoot(Path.Combine(link, "Providers"), TimeSpan.FromSeconds(10)));
+
+            Assert.Contains("link to another directory", linked.Message);
+            Assert.Empty(prepared.EnumerateFileSystemInfos());
+        } finally {
+            if (Directory.Exists(link)) {
+                Directory.Delete(link);
+            }
+            Directory.Delete(folder, recursive: true);
         }
     }
 

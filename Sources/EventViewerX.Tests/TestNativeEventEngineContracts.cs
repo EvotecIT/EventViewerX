@@ -227,8 +227,10 @@ public sealed class TestNativeEventEngineContracts {
         }
     }
 
-    [Fact]
-    public async Task RemoteClearReturnsOnCancellationWhileNativeWorkRetainsOwnership() {
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task RemoteClearReturnsOnCancellationOrTimeoutWhileNativeWorkRetainsOwnership(bool cancel) {
         using var started =
             new ManualResetEventSlim();
         using var release =
@@ -246,24 +248,29 @@ public sealed class TestNativeEventEngineContracts {
                     started.Set();
                     release.Wait();
                 },
-                5000,
+                cancel ? 60000 : 1000,
                 cancellation.Token,
                 lease));
         Assert.True(
             started.Wait(
                 TimeSpan.FromSeconds(5)));
 
-        cancellation.Cancel();
+        if (cancel) {
+            cancellation.Cancel();
+        }
         Task completed = await Task.WhenAny(
             clear,
             Task.Delay(
-                TimeSpan.FromSeconds(5)));
+                TimeSpan.FromSeconds(10)));
         try {
             Assert.Same(clear, completed);
-            await Assert.ThrowsAnyAsync<
-                OperationCanceledException>(
-                async () =>
-                    await clear);
+            Exception failure = await Record.ExceptionAsync(() => clear);
+            if (cancel) {
+                Assert.IsAssignableFrom<OperationCanceledException>(failure);
+            } else {
+                Assert.IsType<TimeoutException>(failure);
+            }
+            Assert.Contains("may still finish", failure.Message);
             Assert.False(
                 leaseReleased.IsSet);
         } finally {

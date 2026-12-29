@@ -60,7 +60,18 @@ internal static class FilePublication {
                 RestoreFailedReplacement(destination, backup, failure);
                 throw;
             }
-            DeleteBackupBestEffort(backup);
+            DeleteBestEffort(backup);
+        }
+    }
+
+    /// <summary>Writes a complete UTF-8 file. A failure leaves an existing file as it was.</summary>
+    internal static void WriteText(string path, string contents, bool overwrite = true) {
+        string temporaryPath = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try {
+            File.WriteAllText(temporaryPath, contents, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+            Promote(temporaryPath, path, overwrite);
+        } finally {
+            DeleteBestEffort(temporaryPath);
         }
     }
 
@@ -78,7 +89,7 @@ internal static class FilePublication {
         }
     }
 
-    private static void DeleteBackupBestEffort(string path) {
+    private static void DeleteBestEffort(string path) {
         try {
             File.Delete(path);
         } catch (IOException) {

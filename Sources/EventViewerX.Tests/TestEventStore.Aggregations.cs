@@ -1,3 +1,4 @@
+using DBAClientX;
 using EventViewerX.Reporting;
 using EventViewerX.Storage;
 using Xunit;
@@ -300,6 +301,63 @@ public sealed partial class TestEventStore {
             Assert.Equal(EventAggregationExecutionMode.Managed, plan.ExecutionMode);
             Assert.Equal(EventAggregationExecutionMode.Managed, result.ExecutionMode);
             Assert.Equal("Alice", Assert.Single(result.Rows).Group["User"]);
+        } finally {
+            DeleteStore(path);
+        }
+    }
+
+    [Fact]
+    public async Task ACustomFieldIsGroupedInsteadOfTheNativeColumnWithItsName() {
+        string path = CreateStorePath();
+        try {
+            var custom = new EventDefinition {
+                Name = "VpnSession",
+                Sources = new[] { new EventDefinitionSource { LogName = "Application", EventIds = new[] { 100 } } },
+                Fields = new[] { new EventDefinitionField { Name = "Provider", Source = EventFieldSource.Data, SourceName = "Provider" } }
+            };
+            EventReport report = EventReportEngine.CreateStored(new[] { "Contoso", "Example", "Contoso" }.Select((carrier, index) =>
+                new EventReportRow {
+                    Type = custom.Name,
+                    TimeCreated = new DateTime(2026, 8, 23, 10, index, 0, DateTimeKind.Utc),
+                    EventId = 100,
+                    RecordId = index + 1,
+                    Provider = "Contoso-Vpn-Service",
+                    Values = new Dictionary<string, object?> { ["Provider"] = carrier }
+                }).ToArray(), new[] { EventReportSectionSchema.FromDefinition(custom) });
+            var store = new EventStore(path);
+            await store.WriteAsync(report);
+            var definition = new EventAggregationDefinition { GroupBy = new[] { "Provider" } };
+
+            EventAggregationResult stored = await store.AggregateAsync(new EventStoreQuery(), definition);
+
+            Assert.Equal(new object?[] { "Contoso", "Example" }, stored.Rows.Select(static row => row.Group["Provider"]));
+            Assert.Equal(
+                (await store.PlanAggregationAsync(new EventStoreQuery(), definition)).ExecutionMode,
+                stored.ExecutionMode);
+        } finally {
+            DeleteStore(path);
+        }
+    }
+
+    [Theory]
+    [InlineData("EventId", EventAggregationExecutionMode.SqlitePushdown)]
+    [InlineData("User", EventAggregationExecutionMode.Managed)]
+    public async Task AnAggregationRunsBesideAWriter(string field, EventAggregationExecutionMode mode) {
+        string path = CreateStorePath();
+        try {
+            var store = new EventStore(path);
+            await store.WriteAsync(CreateReport(Enumerable.Range(1, 600).Select(static index => (
+                new DateTime(2026, 8, 23, 10, 0, 0, DateTimeKind.Utc).AddSeconds(index / 3), (long)index, "Alice")).ToArray()));
+            using var sqlite = new SQLite { BusyTimeoutMs = 10000 };
+            using SQLiteSession writer = sqlite.OpenSession(path);
+            writer.ExecuteNonQuery("BEGIN IMMEDIATE;");
+
+            EventAggregationResult result = await store.AggregateAsync(
+                new EventStoreQuery(), new EventAggregationDefinition { GroupBy = new[] { field } });
+
+            writer.ExecuteNonQuery("ROLLBACK;");
+            Assert.Equal(mode, result.ExecutionMode);
+            Assert.Equal(600L, Assert.Single(result.Rows).Measures.Values.Single());
         } finally {
             DeleteStore(path);
         }
