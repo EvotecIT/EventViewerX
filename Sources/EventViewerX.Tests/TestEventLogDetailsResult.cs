@@ -123,7 +123,7 @@ public class TestEventLogDetailsResult {
         Settings._logger = logger;
         EventLogSessionManager.ClearHostCache(host);
         try {
-            EventLogSessionManager.MarkHostUnreachable(host);
+            EventLogSessionManager.MarkHostUnreachable(host, Settings.RpcProbePort);
             using EventLogSessionOpenResult result = EventLogSessionManager.OpenSessionResult(
                 host,
                 timeoutMs: 5000,
@@ -356,7 +356,7 @@ public class TestEventLogDetailsResult {
             "eventviewerx-details-unavailable.invalid";
         EventLogSessionManager.ClearHostCache(host);
         try {
-            EventLogSessionManager.MarkHostUnreachable(host);
+            EventLogSessionManager.MarkHostUnreachable(host, Settings.RpcProbePort);
             List<EventLogDetailsResult> results = EventLogCatalog.DisplayEventLogResults(
                     new[] { "Application", "System", "Application" },
                     host,

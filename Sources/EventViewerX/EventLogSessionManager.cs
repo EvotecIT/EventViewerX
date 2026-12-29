@@ -19,7 +19,8 @@ public static class EventLogSessionManager {
     /// <summary>How long to remember unreachable hosts to avoid repeated slow probes.</summary>
     private static int NegativeCacheTtlSecondsValue => Settings.NegativeCacheTtlSeconds;
 
-    private static readonly ConcurrentDictionary<string, DateTime> _unreachable = new(StringComparer.OrdinalIgnoreCase);
+    // By lowercase name and probed port: one blocked port says nothing about another.
+    private static readonly ConcurrentDictionary<(string Host, int Port), DateTime> _unreachable = new();
 
     /// <summary>
     /// Creates an EventLogSession with a timeout and a quick reachability check to avoid long hangs.
@@ -127,7 +128,8 @@ public static class EventLogSessionManager {
                 "An explicit remote authentication package requires a credential because the managed EventLogSession current-identity overload cannot enforce an authentication package.",
                 nameof(authentication));
         }
-        if (TryGetHostNegativeCacheExpiry(normalizedHost, out DateTime cachedUntilUtc)) {
+        int rpcPort = Settings.RpcProbePort;
+        if (TryGetHostNegativeCacheExpiry(normalizedHost, rpcPort, out DateTime cachedUntilUtc)) {
             if (emitDiagnostics) {
                 Settings._logger.WriteVerbose($"{operation}: skipping {normalizedHost} (cached unreachable)");
             }
@@ -231,8 +233,8 @@ public static class EventLogSessionManager {
             if (emitDiagnostics) {
                 Settings._logger.WriteVerbose($"{operation}: RPC preflight failed for '{machineName}'");
             }
-            MarkHostUnreachable(normalizedHost);
-            TryGetHostNegativeCacheExpiry(normalizedHost, out DateTime rpcCachedUntilUtc);
+            MarkHostUnreachable(normalizedHost, rpcPort);
+            TryGetHostNegativeCacheExpiry(normalizedHost, rpcPort, out DateTime rpcCachedUntilUtc);
             return SessionFailure(
                 machineName,
                 targetHost,
@@ -302,7 +304,7 @@ public static class EventLogSessionManager {
                 cancellationToken,
                 static lateSession => lateSession.Dispose());
             // Success: clear any stale negative entry
-            ClearNegativeCache(normalizedHost);
+            ClearNegativeCache(normalizedHost, rpcPort);
             return SessionSuccess(machineName, targetHost, operation, channel, budget, session);
         } catch (OperationCanceledException)
             when (cancellationToken.IsCancellationRequested) {
@@ -467,8 +469,10 @@ public static class EventLogSessionManager {
     /// Clears what is remembered about reaching a specific host.
     /// </summary>
     public static void ClearHostCache(string host) {
-        ClearNegativeCache(host);
         if (!string.IsNullOrWhiteSpace(host)) {
+            foreach ((string Host, int Port) key in _unreachable.Keys) {
+                if (key.Host == host.ToLowerInvariant()) { _unreachable.TryRemove(key, out _); }
+            }
             EventLogPortCheck.Forget(host.Trim());
         }
     }
@@ -499,25 +503,15 @@ public static class EventLogSessionManager {
         return status;
     }
 
-    private static bool IsHostNegativeCached(string host) {
-        try {
-            return TryGetHostNegativeCacheExpiry(host, out _);
-        }
-        catch (Exception ex) {
-            Settings._logger.WriteVerbose($"Negative cache check failed for '{host}': {ex.Message}");
-            return false;
-        }
-    }
-
-    internal static bool TryGetHostNegativeCacheExpiry(string host, out DateTime until) {
+    internal static bool TryGetHostNegativeCacheExpiry(string host, int port, out DateTime until) {
         until = default;
         try {
             if (string.IsNullOrWhiteSpace(host)) return false;
-            string lower = host.ToLowerInvariant();
-            if (_unreachable.TryGetValue(lower, out until)) {
+            (string, int) key = (host.ToLowerInvariant(), port);
+            if (_unreachable.TryGetValue(key, out until)) {
                 if (until > DateTime.UtcNow) return true;
                 // Older frameworks don't expose TryRemove(KeyValuePair<,>), fall back to key+out.
-                _unreachable.TryRemove(lower, out _);
+                _unreachable.TryRemove(key, out _);
             }
             until = default;
             return false;
@@ -529,22 +523,20 @@ public static class EventLogSessionManager {
         }
     }
 
-    internal static void MarkHostUnreachable(string host) {
+    internal static void MarkHostUnreachable(string host, int port) {
         try {
             if (string.IsNullOrWhiteSpace(host)) return;
-            string lower = host.ToLowerInvariant();
-            _unreachable[lower] = DateTime.UtcNow.AddSeconds(NegativeCacheTtlSecondsValue);
+            _unreachable[(host.ToLowerInvariant(), port)] = DateTime.UtcNow.AddSeconds(NegativeCacheTtlSecondsValue);
         }
         catch (Exception ex) {
             Settings._logger.WriteVerbose($"Failed to mark '{host}' unreachable: {ex.Message}");
         }
     }
 
-    internal static void ClearNegativeCache(string host) {
+    internal static void ClearNegativeCache(string host, int port) {
         try {
             if (string.IsNullOrWhiteSpace(host)) return;
-            string lower = host.ToLowerInvariant();
-            _unreachable.TryRemove(lower, out _);
+            _unreachable.TryRemove((host.ToLowerInvariant(), port), out _);
         }
         catch (Exception ex) {
             Settings._logger.WriteVerbose($"Failed clearing negative cache for '{host}': {ex.Message}");

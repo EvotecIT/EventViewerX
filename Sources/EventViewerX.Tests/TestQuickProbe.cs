@@ -91,6 +91,7 @@ namespace EventViewerX.Tests {
                     EventLogSessionManager
                         .TryGetHostNegativeCacheExpiry(
                             host,
+                            Settings.RpcProbePort,
                             out _));
                 using EventLogSessionOpenResult retry =
                     EventLogSessionManager.CreateSessionResult(
@@ -137,6 +138,7 @@ namespace EventViewerX.Tests {
                     EventLogSessionManager
                         .TryGetHostNegativeCacheExpiry(
                             host,
+                            Settings.RpcProbePort,
                             out _));
                 using EventLogSessionOpenResult retry =
                     EventLogSessionManager.CreateSessionResult(
@@ -187,6 +189,7 @@ namespace EventViewerX.Tests {
                     EventLogSessionManager
                         .TryGetHostNegativeCacheExpiry(
                             host,
+                            Settings.RpcProbePort,
                             out _));
             } finally {
                 EventLogSessionManager.ClearHostCache(host);
