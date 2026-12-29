@@ -57,6 +57,10 @@ public sealed class TestFilePublication {
             }
             FilePublication.Promote(temporary, destination, overwrite: true);
             Assert.Equal("new state", File.ReadAllText(destination));
+            using (new FileStream(destination, FileMode.Open, FileAccess.Read, FileShare.Read)) {
+                Assert.ThrowsAny<IOException>(() => FilePublication.WriteText(destination, "unfinished"));
+            }
+            Assert.Equal("new state", File.ReadAllText(destination));
             Assert.Equal(new[] { "state.json" }, Directory.EnumerateFiles(root).Select(Path.GetFileName));
             if (OperatingSystem.IsWindows()) {
                 Assert.Equal("retained stream", File.ReadAllText(destination + ":evidence"));

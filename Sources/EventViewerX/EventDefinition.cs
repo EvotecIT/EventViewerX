@@ -55,7 +55,7 @@ public sealed class EventDefinition {
         if (!string.IsNullOrWhiteSpace(directory)) {
             Directory.CreateDirectory(directory!);
         }
-        File.WriteAllText(fullPath, EventJson.Serialize(this, indented ? WriteOptions : ReadOptions));
+        FilePublication.WriteText(fullPath, EventJson.Serialize(this, indented ? WriteOptions : ReadOptions));
     }
 
     /// <summary>Validates the declarative contract.</summary>

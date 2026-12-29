@@ -29,11 +29,7 @@ internal static partial class Program {
         int exit = WriteJson(result);
         // The caller must durably retain stdout before accepting this position. A reader cannot make an external sink atomic.
         if (checkpointPath != null) {
-            string temporary = System.IO.Path.GetFullPath(checkpointPath) + "." + Guid.NewGuid().ToString("N") + ".tmp";
-            try {
-                File.WriteAllText(temporary, JsonSerializer.Serialize(result.Checkpoint, JsonOptions), new UTF8Encoding(false));
-                File.Move(temporary, checkpointPath, true);
-            } finally { if (File.Exists(temporary)) { File.Delete(temporary); } }
+            FilePublication.WriteText(System.IO.Path.GetFullPath(checkpointPath), JsonSerializer.Serialize(result.Checkpoint, JsonOptions));
         }
         return exit;
     }

@@ -18,15 +18,7 @@ internal static partial class Program {
         if (!string.IsNullOrWhiteSpace(directory)) {
             Directory.CreateDirectory(directory);
         }
-        string temporaryPath = fullPath + "." + Guid.NewGuid().ToString("N") + ".tmp";
-        try {
-            File.WriteAllText(temporaryPath, JsonSerializer.Serialize(value, JsonOptions), new UTF8Encoding(false));
-            File.Move(temporaryPath, fullPath, overwrite: true);
-        } finally {
-            if (File.Exists(temporaryPath)) {
-                File.Delete(temporaryPath);
-            }
-        }
+        FilePublication.WriteText(fullPath, JsonSerializer.Serialize(value, JsonOptions));
     }
 
     private static StreamWriter? CreateJsonLinesWriter(string? path) {

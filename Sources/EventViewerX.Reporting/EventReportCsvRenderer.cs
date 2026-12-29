@@ -60,8 +60,8 @@ public static partial class EventReportCsvRenderer {
                 if (report.Sections.Count > 0) { WriteSection(writer, report.Sections[0]); }
             }
             WriteSingleMetadata(report, temporaryPath, fullPath, temporaryMetadataPath);
-            MoveIntoPlace(temporaryPath, fullPath);
-            MoveIntoPlace(temporaryMetadataPath, metadataPath);
+            FilePublication.Promote(temporaryPath, fullPath, overwrite: true);
+            FilePublication.Promote(temporaryMetadataPath, metadataPath, overwrite: true);
             return fullPath;
         } finally {
             TryDelete(temporaryPath);
@@ -151,7 +151,7 @@ public static partial class EventReportCsvRenderer {
                     })
                 }, EventReportingJsonContext.Default.EventCsvManifest));
             }
-            MoveIntoPlace(temporaryPath, fullPath);
+            FilePublication.Promote(temporaryPath, fullPath, overwrite: true);
             return fullPath;
         } finally {
             TryDelete(temporaryPath);
@@ -244,14 +244,6 @@ public static partial class EventReportCsvRenderer {
         Path.Combine(
             Path.GetDirectoryName(destination) ?? Directory.GetCurrentDirectory(),
             "." + Path.GetFileName(destination) + "." + Guid.NewGuid().ToString("N") + ".tmp");
-
-    private static void MoveIntoPlace(string temporaryPath, string destination) {
-        if (File.Exists(destination)) {
-            File.Replace(temporaryPath, destination, null);
-        } else {
-            File.Move(temporaryPath, destination);
-        }
-    }
 
     private static void TryDelete(string path) {
         try {

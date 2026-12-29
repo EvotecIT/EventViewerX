@@ -103,7 +103,7 @@ public sealed partial class EventPredicate {
         if (!string.IsNullOrWhiteSpace(directory)) {
             Directory.CreateDirectory(directory!);
         }
-        File.WriteAllText(fullPath, ToJson(indented));
+        FilePublication.WriteText(fullPath, ToJson(indented));
     }
 
     /// <summary>Creates a detached validated copy.</summary>

@@ -181,7 +181,7 @@ public sealed partial class EventStore {
             if (!overwrite) {
                 File.Move(pending, destination);
             } else {
-                PublishOverwritingBackup(pending, destination);
+                ReplaceDatabaseWithoutSidecars(pending, destination);
             }
             return new EventStoreBackupResult(
                 destination,
@@ -256,7 +256,7 @@ public sealed partial class EventStore {
                 mutationStarted = true;
                 DeleteSidecar(Path + "-wal");
                 DeleteSidecar(Path + "-shm");
-                File.Replace(pending, Path, destinationBackupFileName: null);
+                FilePublication.Promote(pending, Path, overwrite: true);
             } else {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (damaged != null) {
@@ -341,11 +341,7 @@ public sealed partial class EventStore {
         string candidate = destination + ".restore-rollback-" + Guid.NewGuid().ToString("N");
         try {
             File.Copy(recovery, candidate);
-            if (File.Exists(destination)) {
-                File.Replace(candidate, destination, destinationBackupFileName: null);
-            } else {
-                File.Move(candidate, destination);
-            }
+            FilePublication.Promote(candidate, destination, overwrite: true);
         } finally {
             if (File.Exists(candidate)) {
                 try {
@@ -469,7 +465,7 @@ public sealed partial class EventStore {
                 File.Move(sidecar, quarantine);
                 quarantined.Add((sidecar, quarantine));
             }
-            File.Replace(source, destination, destinationBackupFileName: null);
+            FilePublication.Promote(source, destination, overwrite: true);
             published = true;
         } finally {
             foreach ((string original, string quarantine) in quarantined) {
@@ -479,18 +475,6 @@ public sealed partial class EventStore {
                     DeleteSidecar(quarantine);
                 }
             }
-        }
-    }
-
-    private static void PublishOverwritingBackup(string source, string destination) {
-        if (File.Exists(destination)) {
-            ReplaceDatabaseWithoutSidecars(source, destination);
-            return;
-        }
-        try {
-            File.Move(source, destination);
-        } catch (IOException) when (File.Exists(destination)) {
-            ReplaceDatabaseWithoutSidecars(source, destination);
         }
     }
 
