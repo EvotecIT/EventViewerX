@@ -2,6 +2,7 @@ using System;
 using System.Globalization;
 using System.Collections.Concurrent;
 using System.Linq;
+using System.Text.RegularExpressions;
 
 namespace EventViewerX.Rules;
 
@@ -12,7 +13,7 @@ internal static class RuleHelpers
     /// </summary>
     /// <param name="e">Source event whose data dictionary contains the unlabeled date/time fields.</param>
     /// <returns>UTC <see cref="DateTime"/> when both fragments are present and parseable; otherwise <c>null</c>.</returns>
-    /// <remarks>Numeric dates retain invariant date order; these payload fields do not identify the source culture.</remarks>
+    /// <remarks>Windows writes the date in the language of the computer. When both day and month orders are possible, the one shortly before the event counts.</remarks>
     /// <example>
     /// When Directory Service events store date in <c>NoNameA1</c> (e.g., "2025-02-12") and time in <c>NoNameA0</c> (e.g., "08:51:44"),
     /// call <c>ParseUnlabeledOsTimestamp(evt)</c> to normalise to UTC without hand-written concatenation logic.
@@ -33,22 +34,48 @@ internal static class RuleHelpers
             return null;
         }
 
-        var candidates = new[]
+        // Some languages write 10.06.28, which would be read as a date.
+        time = Regex.Replace(time, @"(?<=\d)\.(?=\d)", ":");
+        if (!DateTime.TryParse(time, CultureInfo.InvariantCulture, DateTimeStyles.NoCurrentDateDefault, out var clock))
         {
-            $"{date} {time}",
-            $"{date}T{time}Z"
-        };
+            return null;
+        }
+        var readings = ReadDates(date)
+            .Select(day => DateTime.SpecifyKind(day + clock.TimeOfDay, DateTimeKind.Local).ToUniversalTime())
+            .Distinct().ToArray();
+        // The text is in the time zone of the other computer, so it can be up to a day ahead here.
+        var latest = e.TimeCreated.ToUniversalTime().AddDays(1);
+        // Swapping day and month moves a date by at least 27 days, so at most one reading is this close.
+        var near = readings.Where(reading => reading <= latest && reading > latest.AddDays(-27)).ToArray();
+        if (near.Length == 1)
+        {
+            return near[0];
+        }
+        return readings.Length == 1 && readings[0] <= latest ? readings[0] : null;
+    }
 
-        foreach (var candidate in candidates)
+    /// <summary>Lists the dates that a numeric date can mean, because the event doesn't say in which order it was written.</summary>
+    private static IEnumerable<DateTime> ReadDates(string date)
+    {
+        string[] formats = { "yyyy-M-d", "M-d-yyyy", "d-M-yyyy", "M-d-yy", "d-M-yy", "yy-M-d" };
+        string numbers = Regex.Replace(date.Trim().TrimEnd('.'), @"[^0-9]+", "-");
+        foreach (var format in formats)
         {
-            if (DateTime.TryParse(candidate, CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out var dt))
+            if (DateTime.TryParseExact(numbers, format, CultureInfo.InvariantCulture, DateTimeStyles.None, out var day))
             {
-                return dt.ToUniversalTime();
+                yield return day;
             }
         }
-
-        return null;
     }
+
+    /// <summary>
+    /// Reads when Windows started or stopped: from the event data, or the time of the event when it holds no usable one.
+    /// </summary>
+    internal static DateTime ReadOsTimestamp(EventObject e) =>
+        ParseUnlabeledOsTimestamp(e)
+        ?? ParseDateTimeLoose(e.GetValueFromDataDictionary("StartTime"))
+        ?? ParseDateTimeLoose(e.GetValueFromDataDictionary("StopTime"))
+        ?? e.TimeCreated.ToUniversalTime();
 
     /// <summary>
     /// Attempts to parse a loosely formatted date/time value and returns the result in UTC.

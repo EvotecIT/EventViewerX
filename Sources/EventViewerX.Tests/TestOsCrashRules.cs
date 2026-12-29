@@ -33,6 +33,24 @@ public sealed class TestOsCrashRules {
     }
 
     [Theory]
+    [InlineData("05.11.2026", "10:06:28", true)]
+    [InlineData("5/11/2026", "10.06.28", true)]
+    [InlineData("11/5/2026", "10:06:28 AM", true)]
+    [InlineData("2026/11/05", "10:06:28", true)]
+    [InlineData("26-11-05", "10:06:28", true)]
+    [InlineData("03.04.2026", "10:06:28", false)] // Both readings are long before the event.
+    [InlineData("28.12.2026", "10:06:28", false)] // After the event.
+    [InlineData("05.11.2026", "10:06:28 vorm.", false)]
+    public void OSCrash_ReadsTheDateInTheOrderOfTheComputersLanguage(string date, string time, bool readable) {
+        EventObject source = CreateEvent(6008, "EventLog", $"<Data>{time}</Data><Data>{date}</Data>");
+
+        DateTime expected = readable
+            ? new DateTime(2026, 11, 5, 10, 6, 28, DateTimeKind.Local).ToUniversalTime()
+            : source.TimeCreated.ToUniversalTime();
+        Assert.Equal(expected, new OSCrash(source).ActionTimestampUtc);
+    }
+
+    [Theory]
     [InlineData("wer")]
     [InlineData("named")]
     [InlineData("positional")]
