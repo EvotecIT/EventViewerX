@@ -19,7 +19,7 @@ Remove-EVXLog [-LogName] <string[]> [-MachineName <string[]>] [-WhatIf] [-Confir
 ## DESCRIPTION
 Removes an event log from the system.
 
-Supports local or remote removal with ShouldProcess confirmation; useful for cleanup of custom logs.
+Supports local or remote removal with ShouldProcess confirmation; useful for cleanup of custom logs. Application, System, Security, Setup, ForwardedEvents, HardwareEvents and Windows PowerShell belong to Windows and are refused.
 
 ## EXAMPLES
 

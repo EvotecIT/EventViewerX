@@ -1,5 +1,4 @@
 using EventViewerX.Presentation;
-using System.Xml.Linq;
 
 namespace EventViewerX.Cli;
 
@@ -15,29 +14,14 @@ internal static partial class Program {
             try {
                 EventForwardingPlan plan = create();
                 if (!preview) { plan.Apply(); }
-                changes.Add(new EventForwardingChange(plan));
+                if (!plan.IsSilent) { changes.Add(new EventForwardingChange(plan)); }
                 return true;
             } catch (Exception exception) when (!required && exception is not OperationCanceledException) {
                 Console.Error.WriteLine($"{target}: {exception.Message}");
                 return complete = false;
             }
         }
-        void Enable(string policy, IReadOnlyList<string> logs) {
-            foreach (string computer in computers) { Run(computer, () => EventForwardingSourceManager.PlanEnable(computer, policy, logs)); }
-        }
-        // Returns the computers that need nothing more.
-        string[] Disable(string name, IEnumerable<string> from) {
-            string[] all = from.ToArray();
-            IReadOnlyList<string> needed = EventForwardingSetup.FindStillNeeded(name, all);
-            IReadOnlyList<string> collectors = CollectorSubscriptionManager.GetCollectorHostNames(name);
-            return all.Where(computer => {
-                if (needed.Contains(computer)) {
-                    Console.Error.WriteLine($"{computer} still sends events for another subscription, so its settings stay.");
-                    return true;
-                }
-                return Run(computer, () => EventForwardingSourceManager.PlanUndo(computer, collectors));
-            }).ToArray();
-        }
+        var workflow = new EventForwardingWorkflow((target, create) => Run(target, create), Console.Error.WriteLine);
         int Finish() {
             WriteResults(changes, options);
             return complete ? 0 : 2;
@@ -46,7 +30,9 @@ internal static partial class Program {
         switch (options.Subcommand) {
             case "enable-forwarding":
                 if (computers.Length == 0) { computers = [Environment.MachineName]; }
-                Enable(CollectorSourcePolicy.BuildSubscriptionManagerValue(options.Require("collector-host"), options.Get("transport") ?? "HTTP", options.GetInt("port", 0)), options.GetMany("log") is { Length: > 0 } logs ? logs : ["Security"]);
+                string policy = CollectorSourcePolicy.BuildSubscriptionManagerValue(options.Require("collector-host"), options.Get("transport") ?? "HTTP", options.GetInt("port", 0));
+                string[] logs = options.GetMany("log") is { Length: > 0 } given ? given : ["Security"];
+                foreach (string computer in computers) { Run(computer, () => EventForwardingSourceManager.PlanEnable(computer, policy, logs)); }
                 return Finish();
             case "disable-forwarding":
                 if (computers.Length == 0) { computers = [Environment.MachineName]; }
@@ -54,7 +40,7 @@ internal static partial class Program {
                 return Finish();
         }
 
-        string name = options.Require("name");
+        string name = options.Require("name").Trim();
         switch (options.Subcommand) {
             case "enable" or "disable":
                 Run(name, () => CollectorSubscriptionManager.PlanState(name, options.Subcommand == "enable"), required: true);
@@ -62,27 +48,17 @@ internal static partial class Program {
             case "check":
                 return WriteChecks(EventForwardingCheck.Run(name), options);
             case "add-source":
-                Run(name, () => CollectorSubscriptionManager.PlanSourceChange(name, add: computers, collectorHostName: options.Get("collector-host")), required: true);
-                Enable(EventForwardingSetup.GetPolicyValue(name, options.Get("collector-host")), EventForwardingSetup.GetLogs(name));
+                workflow.Add(name, computers, options.Get("collector-host"), options.Has("subscription-only"));
                 return Finish();
             case "remove-source":
-                CollectorSubscriptionManager.PlanSourceChange(name, remove: computers);
-                if (!options.Has("subscription-only")) { computers = Disable(name, computers); }
-                if (computers.Length > 0) { Run(name, () => CollectorSubscriptionManager.PlanSourceChange(name, remove: computers), required: true); }
+                workflow.Remove(name, computers, options.Has("subscription-only"));
+                return Finish();
+            case "remove":
+                // Removing one that is gone is no mistake, with or without --what-if.
+                if (CollectorSubscriptionManager.GetCollectorSubscriptionSnapshot(name) != null) { Run(name, () => CollectorSubscriptionManager.PlanRemove(name), required: true); }
                 return Finish();
             case "uninstall":
-                if (CollectorSubscriptionManager.NeedsOnlyCollectorRemoval(name)) {
-                    Run(Environment.MachineName, () => CollectorSubscriptionManager.PlanCollectorRemoval());
-                    return Finish();
-                }
-                string[] listed = CollectorSubscriptionManager.GetSources(name).Where(static source => !source.IsGroup).Select(static source => source.Name).ToArray();
-                string[] left = listed.Except(Disable(name, listed)).ToArray();
-                if (left.Length > 0 && !options.Has("force")) {
-                    Console.Error.WriteLine($"The subscription '{name}' stays, because {string.Join(", ", left)} could not be changed. Run the command again when that is solved, or use --force to remove it anyway.");
-                    return Finish();
-                }
-                Run(name, () => CollectorSubscriptionManager.PlanRemove(name), required: true);
-                Run(Environment.MachineName, () => CollectorSubscriptionManager.PlanCollectorRemoval([name]));
+                workflow.Uninstall(name, options.Has("force"));
                 return Finish();
         }
 
@@ -102,11 +78,8 @@ internal static partial class Program {
         definition.Description = options.Get("description");
         definition.ReadExistingEvents = options.Has("read-existing");
         definition.Validate();
-        Run(Environment.MachineName, () => CollectorSubscriptionManager.PlanCollectorSetup(), required: true);
-        Run(name, () => CollectorSubscriptionManager.PlanInstall(definition, options.Has("force")), required: true);
-        Enable(definition.SourceSubscriptionManagerValue!, EventForwardingCheck.LogsOf(XDocument.Parse(definition.ToXml())));
-        if (groups.Length > 0) { Console.Error.WriteLine(EventForwardingSetup.DescribeGroupPolicy(definition, groups)); }
-        if (preview) { return Finish(); }
+        bool installed = workflow.Install(definition, computers, groups, options.Has("force"));
+        if (preview || !installed) { return Finish(); }
         if (!Console.IsErrorRedirected) { Console.Error.WriteLine("Waiting for the computers to report..."); }
         IReadOnlyList<EventForwardingCheckResult> results = EventForwardingSetup.WaitForSources(name, TimeSpan.FromSeconds(options.GetInt("timeout", 120)));
         int status = WriteChecks(results, options);

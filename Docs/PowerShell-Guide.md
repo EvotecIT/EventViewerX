@@ -805,10 +805,16 @@ of collectors replaces what these commands wrote.
 
 Each computer and the collector keep a note of what was changed under
 `HKLM\SOFTWARE\Evotec\EventViewerX\Forwarding`. `Uninstall-EVXCollector` undoes only
-that. A subscription stays while one of its computers can't be reached, so that you can
-repeat the command; `-Force` removes it anyway. `Remove-EVXCollectorSubscription` deletes
-only the subscription and cleans nothing up. Collected events stay in the log, and
-connections to Windows Remote Management stay allowed.
+that, for the computers that `Install-EVXCollector` and `Add-EVXCollectorSource` set up.
+Use `Disable-EVXForwarding` for those that you set up with `Enable-EVXForwarding`. A
+setting that someone changed later stays as it is, and so does a subscription that
+existed before, unless `Install-EVXCollector -Force` replaced it.
+
+The subscription also stays while a computer whose settings have to be undone can't be
+reached, so that you can repeat the command. `-Force` removes it anyway; the collector remembers the computer and
+the next uninstall tries it again. `Remove-EVXCollectorSubscription` deletes only the
+subscription and cleans nothing up. Collected events stay in the log, and connections to
+Windows Remote Management stay allowed.
 
 For full control, build and apply the definition yourself:
 

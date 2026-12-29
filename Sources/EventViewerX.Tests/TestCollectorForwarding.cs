@@ -100,15 +100,176 @@ public class TestCollectorForwarding {
         Assert.Empty(host.Record);
     }
 
-    [Fact]
-    public void EntryThatSomeoneElseReplacedIsNotUndone() {
+    [Theory]
+    [InlineData("wec02.contoso.com")]
+    [InlineData(Collector)]
+    public void EntryThatSomeoneElseReplacedIsNotUndone(string collector) {
         var host = new FakeHost();
         Enable(host).Apply();
-        string replaced = host.Policy["1"] = CollectorSourcePolicy.BuildSubscriptionManagerValue("wec02.contoso.com");
+        string replaced = host.Policy["1"] = CollectorSourcePolicy.BuildSubscriptionManagerValue(collector, "HTTPS");
 
-        Undo(host, "wec02.contoso.com").Apply();
+        Undo(host, collector).Apply();
 
         Assert.Equal(replaced, host.Policy["1"]);
+        Assert.True(EventForwardingSourceManager.CanForward(host.Access["Security"]));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void SubscriptionLeavesWhatWasSetUpWithoutIt(bool standaloneFirst) {
+        var host = new FakeHost();
+        Enable(host, standalone: standaloneFirst).Apply();
+        Enable(host, standalone: !standaloneFirst).Apply();
+
+        Undo(host).Apply();
+
+        Assert.Equal(new[] { Policy }, host.Policy.Values);
+        Assert.True(EventForwardingSourceManager.CanForward(host.Access["Security"]));
+
+        Disable(host, Collector).Apply();
+        Assert.Empty(host.Policy);
+        Assert.Empty(host.Record);
+        Assert.False(EventForwardingSourceManager.CanForward(host.Access["Security"]));
+    }
+
+    [Fact]
+    public void EntryThatASubscriptionReplacedComesBackWithItsSettings() {
+        var host = new FakeHost();
+        Enable(host, standalone: true).Apply();
+        Enable(host, CollectorSourcePolicy.BuildSubscriptionManagerValue(Collector, "HTTPS")).Apply();
+
+        Undo(host).Apply();
+
+        Assert.Equal(new[] { Policy }, host.Policy.Values);
+        Assert.True(EventForwardingSourceManager.CanForward(host.Access["Security"]));
+        Disable(host, Collector).Apply();
+        Assert.Empty(host.Record);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void FailedReplacementStillKnowsTheFirstValue(bool retry) {
+        string first = CollectorSourcePolicy.BuildSubscriptionManagerValue(Collector, "HTTP", 80), https = CollectorSourcePolicy.BuildSubscriptionManagerValue(Collector, "HTTPS");
+        var host = new FakeHost();
+        host.Policy["1"] = first;
+        Enable(host).Apply();
+        host.FailPolicy = true;
+        Assert.Throws<InvalidOperationException>(() => Enable(host, https).Apply());
+        host.FailPolicy = false;
+        if (retry) { Enable(host, https).Apply(); }
+
+        Undo(host).Apply();
+
+        Assert.Equal(first, host.Policy["1"]);
+        Assert.Empty(host.Record);
+    }
+
+    [Fact]
+    public void EntryTakenDuringAnEarlierStepIsNotOverwritten() {
+        var host = new FakeHost();
+        string other = CollectorSourcePolicy.BuildSubscriptionManagerValue("wec02.contoso.com");
+        host.OnAccessWritten = () => host.Policy["1"] = other;
+
+        Assert.Throws<InvalidOperationException>(() => Enable(host).Apply());
+
+        Assert.Equal(new[] { other }, host.Policy.Values);
+    }
+
+    [Fact]
+    public void ValueThatChangedAfterThePreviewIsNotReplaced() {
+        var host = new FakeHost();
+        host.Policy["1"] = CollectorSourcePolicy.BuildSubscriptionManagerValue(Collector, "HTTP", 80);
+        EventForwardingPlan plan = Enable(host);
+        string later = host.Policy["1"] = CollectorSourcePolicy.BuildSubscriptionManagerValue(Collector, "HTTP", 1234);
+
+        Assert.Throws<InvalidOperationException>(() => plan.Apply());
+
+        Assert.Equal(later, host.Policy["1"]);
+    }
+
+    [Fact]
+    public void SettingsThatAnExistingEntryNeedsWithoutASubscriptionStay() {
+        var host = new FakeHost { StartMode = "Manual", Running = false };
+        host.Policy["1"] = Policy;
+        Enable(host, standalone: true).Apply();
+
+        Undo(host).Apply();
+
+        Assert.Equal(("Automatic", true), (host.StartMode, host.Running));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void OnlyCollectorsThatWereThereBeforeDoWithoutTheSettings(bool before) {
+        var host = new FakeHost { StartMode = "Manual", Running = false };
+        string other = CollectorSourcePolicy.BuildSubscriptionManagerValue("wec02.contoso.com");
+        if (before) { host.Policy["9"] = other; }
+        Enable(host).Apply();
+        host.Policy["9"] = other;
+
+        Undo(host).Apply();
+
+        Assert.Equal(new[] { other }, host.Policy.Values);
+        Assert.Equal(before ? ("Manual", false) : ("Automatic", true), (host.StartMode, host.Running));
+        Assert.Equal(before, host.Record.Count == 0);
+    }
+
+    [Fact]
+    public void StartThatSomeoneChoseLaterStays() {
+        var host = new FakeHost { StartMode = "Manual" };
+        Enable(host).Apply();
+        host.StartMode = "Disabled";
+
+        Undo(host).Apply();
+
+        Assert.Equal("Disabled", host.StartMode);
+        Assert.Empty(host.Record);
+    }
+
+    [Fact]
+    public void AnotherSubscriptionWithTheSameNameIsNotOurs() {
+        string ours = SourceInitiated("O:NSG:BAD:(A;;GA;;;S-1-5-21-1-2-3-515)S:");
+
+        Assert.Equal(CollectorSubscriptionManager.ContentOf(ours), CollectorSubscriptionManager.ContentOf(SourceInitiated("O:NSG:BAD:(A;;GA;;;S-1-5-21-1-2-3-516)S:")));
+        Assert.NotEqual(CollectorSubscriptionManager.ContentOf(ours), CollectorSubscriptionManager.ContentOf(ours.Replace("System", "Application")));
+    }
+
+    [Fact]
+    public void CreatingNeverUpdatesASubscriptionThatAppearedMeanwhile() {
+        var wec = new FakeCollector(SourceInitiated("O:NSG:BAD:(A;;GA;;;S-1-5-21-1-2-3-515)S:"));
+
+        Assert.Throws<InvalidOperationException>(() => CollectorSubscriptionManager.ApplyCollectorSubscriptionXmlCore(
+            "Lab", SourceInitiated("O:NSG:BAD:(A;;GA;;;S-1-5-21-1-2-3-516)S:"), static _ => new CollectorSubscriptionSnapshot(), wec.Run, default, createOnly: true));
+
+        Assert.Empty(wec.Updates);
+    }
+
+    [Fact]
+    public void EmptyCollectorNameDoesNotMeanAll() =>
+        Assert.Throws<ArgumentException>(() => EventForwardingSourceManager.PlanDisable(null, "  "));
+
+    [Fact]
+    public void EntryThatIsNoTextKeepsItsNumber() {
+        var host = new FakeHost();
+        host.Policy["1"] = string.Empty;
+
+        Enable(host).Apply();
+
+        Assert.Equal(Policy, host.Policy["2"]);
+    }
+
+    [Fact]
+    public void ServiceThatNeverStartedCanBeUndone() {
+        var host = new FakeHost { StartMode = "Manual", Running = false, FailRestart = true };
+        Assert.Throws<InvalidOperationException>(() => Enable(host).Apply());
+
+        Undo(host).Apply();
+
+        Assert.Equal(("Manual", false), (host.StartMode, host.Running));
+        Assert.Empty(host.Record);
     }
 
     [Fact]
@@ -117,18 +278,18 @@ public class TestCollectorForwarding {
         EventForwardingPlan first = Enable(host), second = Enable(host, CollectorSourcePolicy.BuildSubscriptionManagerValue("wec02.contoso.com"));
         first.Apply();
 
+        // The log is readable by now, so this is not what was shown any more.
         Assert.Throws<InvalidOperationException>(() => second.Apply());
+        Assert.Equal(new[] { Policy }, host.Policy.Values);
+        Enable(host, CollectorSourcePolicy.BuildSubscriptionManagerValue("wec02.contoso.com")).Apply();
         Assert.Equal(Policy, host.Policy["1"]);
-    }
 
-    [Fact]
-    public void CollectorNamesAreMerged() {
-        string[] known = { "wec01.contoso.com" };
-        IReadOnlyList<string> two = CollectorSubscriptionManager.MergeHostNames(known, "events.contoso.com", usual: false, isNew: false);
-
-        Assert.Equal(new[] { "wec01.contoso.com", "events.contoso.com" }, two);
-        Assert.Equal(two, CollectorSubscriptionManager.MergeHostNames(two, "EVENTS.contoso.com", usual: false, isNew: false));
-        Assert.Equal(two.Reverse(), CollectorSubscriptionManager.MergeHostNames(two, "events.contoso.com", usual: true, isNew: false));
+        // This plan would stop the service, which the new collector needs.
+        EventForwardingPlan undo = Undo(host);
+        Enable(host, CollectorSourcePolicy.BuildSubscriptionManagerValue("wec03.contoso.com")).Apply();
+        host.Policy["1"] = CollectorSourcePolicy.BuildSubscriptionManagerValue("wec04.contoso.com");
+        Assert.Contains("changed in the meantime", Assert.Throws<InvalidOperationException>(() => undo.Apply()).Message);
+        Assert.Equal(3, host.Policy.Count);
     }
 
     [Fact]
@@ -207,6 +368,7 @@ public class TestCollectorForwarding {
         Assert.Equal(new[] { first, second }, wec.Sids());
         Assert.False(wec.Change(add: "DC02", sid: second).HasChanges);
 
+        // An earlier attempt removed only one of them.
         wec.Change(remove: "DC02", sid: second).Apply();
         wec.Change(remove: "DC01", sid: first).Apply();
         Assert.Empty(wec.Sids());
@@ -260,10 +422,69 @@ public class TestCollectorForwarding {
     }
 
     [Fact]
-    public void ServiceStateIsReadByItsNumber() {
-        const string output = "SERVICE_NAME: winrm\r\n        TYPE               : 30  WIN32\r\n        STATE              : 4  RUNNING\r\n        PID                : 1234\r\n";
-        Assert.Equal("4", CollectorSubscriptionManager.ServiceValue(output, "STATE"));
-        Assert.Equal("1234", CollectorSubscriptionManager.ServiceValue(output, "PID"));
+    public void AccessThatOthersGotLaterStaysWhenTheCollectorIsRemoved() {
+        const string service = "(A;;GX;;;S-1-5-80-4059739203-877974739-1245631912-527174227-2996563517)", other = "(A;;GX;;;S-1-5-20)";
+
+        string? left = CollectorSubscriptionManager.WithoutCollector("D:" + service + other);
+
+        Assert.False(CollectorSubscriptionManager.AllowsCollector(left!));
+        Assert.Contains("NS)", left);
+        Assert.Null(CollectorSubscriptionManager.WithoutCollector("D:" + other));
+        // Someone replaced it with more access.
+        Assert.Null(CollectorSubscriptionManager.WithoutCollector("D:" + service.Replace("GX", "GA")));
+    }
+
+    [Fact]
+    public void ServiceIsAskedOnlyOnceItHasSettled() {
+        var states = new Queue<WindowsServiceState>(new[] {
+            WindowsServiceState.StopPending, WindowsServiceState.Stopped, WindowsServiceState.StartPending, WindowsServiceState.Running
+        });
+        var asked = new List<WindowsServiceState>();
+        WindowsServiceState current = 0;
+
+        CollectorSubscriptionManager.Reach(WindowsServiceState.Running, WindowsServiceState.StartPending, "start",
+            () => current = states.Dequeue(), () => asked.Add(current), "WinRM", TimeSpan.FromSeconds(10), default);
+        Assert.Equal(new[] { WindowsServiceState.Stopped }, asked);
+
+        // Windows refuses to stop a service that is stopped.
+        CollectorSubscriptionManager.Reach(WindowsServiceState.Stopped, WindowsServiceState.StopPending, "stop",
+            static () => WindowsServiceState.Stopped, static () => throw new InvalidOperationException(), "WinRM", TimeSpan.Zero, default);
+    }
+
+    [Fact]
+    public void WindowsReportsItsServices() {
+        Assert.Equal("Automatic", WindowsServiceControl.Read("EventLog", null)!.StartMode);
+        Assert.Equal((true, true), CollectorSubscriptionManager.ReadServiceState("EventLog", default));
+        Assert.Equal((false, false), CollectorSubscriptionManager.ReadServiceState("evx-no-such-service", default));
+    }
+
+    [Fact]
+    public void ComputerIsRememberedUntilNobodyNeedsIt() {
+        const string sid = "S-1-5-21-1-2-3-1001";
+        var collector = new FakeHost();
+        EventForwardingComputer.Remember(collector, "dc01.fabrikam.com", sid, Collector);
+        EventForwardingComputer.Remember(collector, "dc01.fabrikam.com", sid, "events.contoso.com");
+
+        EventForwardingComputer computer = Assert.Single(EventForwardingComputer.Read(collector.Record));
+        Assert.Equal("dc01.fabrikam.com", computer.Name);
+        Assert.Equal(new[] { Collector, "events.contoso.com" }, computer.Collectors);
+        Assert.True(computer.IsNeeded(new[] { new CollectorSubscriptionSourceAccount("DC01", sid, false) }));
+        Assert.True(computer.IsNeeded(new[] { new CollectorSubscriptionSourceAccount("Servers", "S-1-5-21-1-2-3-515", true) }));
+        // A subscription that fetches events itself stores only names.
+        Assert.True(computer.IsNeeded(new[] { new CollectorSubscriptionSourceAccount("dc01.fabrikam.com", null, false) }));
+        // The same short name in another domain.
+        Assert.False(computer.IsNeeded(new[] { new CollectorSubscriptionSourceAccount("DC01", "S-1-5-21-9-9-9-1001", false) }));
+
+        EventForwardingComputer.Forget(collector, sid);
+        Assert.Empty(collector.Record);
+    }
+
+    [Fact]
+    public void GroupOfWhichNobodyReportsIsNotFine() {
+        var group = new CollectorSubscriptionSourceAccount("Servers", "S-1-5-21-1-2-3-515", true);
+
+        Assert.Equal(EventForwardingState.Waiting, EventForwardingCheck.NoGroupReports("Lab", new[] { group }, 0)!.State);
+        Assert.Null(EventForwardingCheck.NoGroupReports("Lab", new[] { group }, 1));
     }
 
     [Fact]
@@ -287,7 +508,15 @@ public class TestCollectorForwarding {
         Assert.Equal(EventForwardingState.Problem, Check(active, ready).State);
         Assert.EndsWith("-LogName Security", Check(active, ready).Fix);
 
-        EventForwardingCheckResult unreachable = EventForwardingCheck.Evaluate("Lab", "DC01", new[] { Collector }, string.Empty, null, static () => throw new IOException("Not found."), static () => null);
+        // One log of several is often missing. A computer that has none of them sends nothing.
+        ready.UnreadableLogs = Array.Empty<string>();
+        ready.MissingLogs = new[] { "AD FS/Admin" };
+        Assert.Equal(EventForwardingState.Problem, Check(active, ready).State);
+        EventForwardingCheckResult some = EventForwardingCheck.Evaluate("Lab", "DC01", new[] { Collector }, string.Empty, listed: true, active, () => ready, static () => null, logCount: 2);
+        Assert.Equal(EventForwardingState.Working, some.State);
+        Assert.Contains("AD FS/Admin", some.Problem);
+
+        EventForwardingCheckResult unreachable = EventForwardingCheck.Evaluate("Lab", "DC01", new[] { Collector }, string.Empty, listed: false, null, static () => throw new IOException("Not found."), static () => null);
         Assert.Equal(EventForwardingState.Unknown, unreachable.State);
         Assert.Contains("Not found.", unreachable.Problem);
     }
@@ -303,9 +532,9 @@ public class TestCollectorForwarding {
     }
 
     private static EventForwardingCheckResult Check(CollectorSubscriptionSourceRuntimeStatus? seen, EventForwardingSourceStatus source, string? error = null) =>
-        EventForwardingCheck.Evaluate("Lab", "DC01", new[] { Collector }, string.Empty, seen, () => source, () => error);
+        EventForwardingCheck.Evaluate("Lab", "DC01", new[] { Collector }, string.Empty, listed: false, seen, () => source, () => error);
 
-    private static EventForwardingPlan Enable(FakeHost host, string? policy = null) => EventForwardingSourceManager.PlanEnable(host, "DC01", policy ?? Policy, new[] { "Security", "Missing" }, default);
+    private static EventForwardingPlan Enable(FakeHost host, string? policy = null, bool standalone = false) => EventForwardingSourceManager.PlanEnable(host, "DC01", policy ?? Policy, new[] { "Security", "Missing" }, standalone, default);
 
     private static EventForwardingPlan Disable(FakeHost host, string? collector) => EventForwardingSourceManager.PlanDisable(
         host, "DC01", collector == null ? Array.Empty<string>() : new[] { collector }, restore: false, default);
@@ -348,6 +577,7 @@ public class TestCollectorForwarding {
         internal string StartMode { get; set; } = "Automatic";
         internal bool Running { get; set; } = true;
         internal bool FailPolicy { get; set; }
+        internal Action? OnAccessWritten { get; set; }
         internal bool FailRestart { get; set; }
         internal int PoliciesAtRefresh { get; private set; } = -1;
 
@@ -364,12 +594,18 @@ public class TestCollectorForwarding {
             Write(Policy, name, value);
         }
         public void WriteRecord(string name, string? value) => Write(Record, name, value);
-        public (string StartMode, bool Running) ReadWinRm(CancellationToken cancellationToken) => (StartMode, Running);
+        public (string StartMode, bool Running) ReadWinRm() => (StartMode, Running);
         public void SetWinRmStartMode(string startMode, CancellationToken cancellationToken) => StartMode = startMode;
-        public void StartWinRm(CancellationToken cancellationToken) => Running = true;
+        public void StartWinRm(CancellationToken cancellationToken) {
+            if (FailRestart) { throw new TimeoutException("The service did not start."); }
+            Running = true;
+        }
         public void StopWinRm(CancellationToken cancellationToken) => Running = false;
         public string? ReadAccess(string logName) => Access.TryGetValue(logName, out string? access) ? access : null;
-        public void WriteAccess(string logName, string securityDescriptor) => Access[logName] = securityDescriptor;
+        public void WriteAccess(string logName, string securityDescriptor) {
+            Access[logName] = securityDescriptor;
+            OnAccessWritten?.Invoke();
+        }
 
         private static void Write(IDictionary<string, string> values, string name, string? value) {
             if (value == null) { values.Remove(name); } else { values[name] = value; }

@@ -43,7 +43,11 @@ public sealed class CmdletEnableEVXForwarding : EventForwardingCmdlet {
 
     /// <inheritdoc />
     protected override void ProcessRecord() =>
-        EnableSources(Trim(ComputerName), CollectorSourcePolicy.BuildSubscriptionManagerValue(Collector, TransportName, TransportPort), Trim(LogName), write: true);
+        Enable(CollectorSourcePolicy.BuildSubscriptionManagerValue(Collector, TransportName, TransportPort), Trim(LogName));
+
+    private void Enable(string policy, IReadOnlyList<string> logs) {
+        foreach (string computer in Trim(ComputerName)) { TryRun(computer, () => EventForwardingSourceManager.PlanEnable(computer, policy, logs, StopToken)); }
+    }
 }
 
 /// <summary>

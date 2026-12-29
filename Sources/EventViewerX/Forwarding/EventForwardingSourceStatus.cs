@@ -12,4 +12,6 @@ public sealed class EventForwardingSourceStatus {
     public string WinRmStartMode { get; internal set; } = string.Empty;
     /// <summary>Logs that the forwarding service has no permission to read.</summary>
     public IReadOnlyList<string> UnreadableLogs { get; internal set; } = Array.Empty<string>();
+    /// <summary>Logs that the computer does not have.</summary>
+    public IReadOnlyList<string> MissingLogs { get; internal set; } = Array.Empty<string>();
 }

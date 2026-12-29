@@ -1,5 +1,3 @@
-using System.Xml.Linq;
-
 namespace PSEventViewer;
 
 /// <summary>
@@ -93,12 +91,7 @@ public sealed class CmdletInstallEVXCollector : EventForwardingCmdlet {
         definition.ReadExistingEvents = ReadExistingEvents.IsPresent;
         definition.Validate();
 
-        if (!TryRun(Environment.MachineName, () => CollectorSubscriptionManager.PlanCollectorSetup(StopToken), write: false)) { return; }
-        if (!TryRun(name, () => CollectorSubscriptionManager.PlanInstall(definition, Force.IsPresent, StopToken), write: false)) { return; }
-        EnableSources(computers, definition.SourceSubscriptionManagerValue!, EventForwardingCheck.LogsOf(XDocument.Parse(definition.ToXml())), write: false);
-        if (groups.Length > 0) {
-            WriteWarning(EventForwardingSetup.DescribeGroupPolicy(definition, groups));
-        }
+        if (!Workflow(write: false).Install(definition, computers, groups, Force.IsPresent)) { return; }
         if (!IsWhatIf) { WriteObject(WaitForSources(name), enumerateCollection: true); }
     }
 

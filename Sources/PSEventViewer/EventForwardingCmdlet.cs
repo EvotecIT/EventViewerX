@@ -31,9 +31,10 @@ public abstract class EventForwardingCmdlet : PSCmdlet, IDisposable {
             if (plan.HasChanges) {
                 if (!ShouldProcess(plan.Target, string.Join("; ", plan.Changes))) { return IsWhatIf; }
                 WriteVerbose($"{plan.Target}: {string.Join("; ", plan.Changes)}");
-                plan.Apply(StopToken);
             }
-            if (write) { WriteObject(new EventForwardingChange(plan)); }
+            // Without a change there may still be a note to update.
+            if (!IsWhatIf) { plan.Apply(StopToken); }
+            if (write && !plan.IsSilent) { WriteObject(new EventForwardingChange(plan)); }
             return true;
         } catch (Exception exception) when (exception is not (OperationCanceledException or PipelineStoppedException)) {
             WriteError(EventLogCommandTargets.Error(exception, "EVXEventForwardingFailed", target, EventLogTarget.IsLocalMachine(target) ? null : target));
@@ -45,29 +46,7 @@ public abstract class EventForwardingCmdlet : PSCmdlet, IDisposable {
         .Select(static value => value?.Trim() ?? string.Empty).Where(static value => value.Length > 0)
         .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
 
-    /// <summary>Sets up the computers of a subscription.</summary>
-    internal void EnableSources(IEnumerable<string> computers, string policy, IReadOnlyList<string> logs, bool write) {
-        foreach (string computer in computers) {
-            TryRun(computer, () => EventForwardingSourceManager.PlanEnable(computer, policy, logs, StopToken), write);
-        }
-    }
-
-    /// <summary>
-    /// Stops computers from sending to this collector, unless another subscription still needs them. Returns those that
-    /// need nothing more.
-    /// </summary>
-    internal string[] DisableSources(IEnumerable<string> computers, string subscription, bool write) {
-        IReadOnlyList<string> needed = EventForwardingSetup.FindStillNeeded(subscription, computers, StopToken);
-        IReadOnlyList<string> collectors = CollectorSubscriptionManager.GetCollectorHostNames(subscription);
-        var done = new List<string>();
-        foreach (string computer in computers) {
-            if (needed.Contains(computer)) {
-                WriteWarning($"{computer} still sends events for another subscription, so its settings stay.");
-                done.Add(computer);
-                continue;
-            }
-            if (TryRun(computer, () => EventForwardingSourceManager.PlanUndo(computer, collectors, StopToken), write)) { done.Add(computer); }
-        }
-        return done.ToArray();
-    }
+    /// <summary>Creates the steps that PowerShell and evx share.</summary>
+    /// <param name="write">Whether each change is written to the pipeline.</param>
+    internal EventForwardingWorkflow Workflow(bool write = true) => new((target, create) => TryRun(target, create, write), WriteWarning, StopToken);
 }

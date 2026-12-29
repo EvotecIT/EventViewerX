@@ -8,9 +8,9 @@ schema: 2.0.0
 ## SYNOPSIS
 Removes a subscription and everything that was set up for it.
 
-The computers stop sending events to this collector, the subscription is deleted, and with the last subscription this computer stops being a collector. Only changes that EventViewerX made are undone. Events that were already collected stay in the log, and Windows Remote Management keeps accepting connections on the collector.
+The computers stop sending events to this collector, the subscription is deleted, and with the last subscription this computer stops being a collector. Only changes that Install-EVXCollector and Add-EVXCollectorSource made are undone. A subscription that existed before stays, unless Install-EVXCollector -Force replaced it, and a computer that was set up with Enable-EVXForwarding needs Disable-EVXForwarding. Events that were already collected stay in the log, and Windows Remote Management keeps accepting connections on the collector.
 
-When a computer can not be reached, the subscription stays, so that the command can be repeated.
+When the settings of a computer have to be undone and it can not be reached, the subscription stays, so that the command can be repeated.
 
 ## SYNTAX
 ### __AllParameterSets
@@ -21,7 +21,9 @@ Uninstall-EVXCollector [-Name] <string[]> [-Force] [-WhatIf] [-Confirm] [<Common
 ## DESCRIPTION
 Removes a subscription and everything that was set up for it.
 
-The computers stop sending events to this collector, the subscription is deleted, and with the last subscription this computer stops being a collector. Only changes that EventViewerX made are undone. Events that were already collected stay in the log.
+The computers stop sending events to this collector, the subscription is deleted, and with the last subscription this computer stops being a collector. Only changes that Install-EVXCollector and Add-EVXCollectorSource made are undone. A subscription that existed before stays, unless Install-EVXCollector -Force replaced it, and a computer that was set up with Enable-EVXForwarding needs Disable-EVXForwarding. Events that were already collected stay in the log, and Windows Remote Management keeps accepting connections on the collector.
+
+When the settings of a computer have to be undone and it can not be reached, the subscription stays, so that the command can be repeated.
 
 ## EXAMPLES
 
@@ -40,7 +42,7 @@ Uninstall-EVXCollector -Name DomainControllers
 ## PARAMETERS
 
 ### -Force
-Removes the subscription even when a computer can not be reached. Such a computer keeps its settings.
+Removes the subscription even when a computer can not be reached, or when Install-EVXCollector did not create it or its query was changed. The collector remembers such a computer, and the next uninstall tries again.
 
 ```yaml
 Type: SwitchParameter

@@ -8,7 +8,7 @@ schema: 2.0.0
 ## SYNOPSIS
 Removes computers from a subscription of this collector.
 
-The computers may no longer send events for it, and their settings are undone unless another subscription of this collector needs them. A computer that can not be reached stays in the subscription, so that the command can be repeated.
+The computers may no longer send events for it, and their settings are undone unless another subscription of this collector needs them. A computer whose settings have to be undone, but that can not be reached, stays in the subscription, so that the command can be repeated.
 
 ## SYNTAX
 ### __AllParameterSets
@@ -19,7 +19,7 @@ Remove-EVXCollectorSource [-Name] <string> [-SourceComputer] <string[]> [-Subscr
 ## DESCRIPTION
 Removes computers from a subscription of this collector.
 
-The computers may no longer send events for it, and their settings are undone unless another subscription of this collector needs them.
+The computers may no longer send events for it, and their settings are undone unless another subscription of this collector needs them. A computer whose settings have to be undone, but that can not be reached, stays in the subscription, so that the command can be repeated.
 
 ## EXAMPLES
 
@@ -64,7 +64,7 @@ Accept wildcard characters: False
 ```
 
 ### -SubscriptionOnly
-Changes only the subscription. Use it for computers that are gone, or that a group policy sets up. When the account of a computer was deleted too, give its security identifier, which Test-EVXCollector shows.
+Changes only the subscription. Use it for computers that are gone, or that a group policy sets up. When the account of a computer was deleted too, use the name that Test-EVXCollector shows. That is its security identifier when the computer was not set up from here.
 
 ```yaml
 Type: SwitchParameter

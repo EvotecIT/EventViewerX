@@ -15,7 +15,7 @@ Open-EVXInvestigation [-Path] <string> [<CommonParameters>]
 ```
 
 ## DESCRIPTION
-Opens an investigation after verifying every retained input and output artifact.
+Opens an investigation after checking every file that its manifest lists. The manifest itself is not signed, so a change to it is not noticed.
 
 ## EXAMPLES
 

@@ -20634,12 +20634,12 @@ overwrite older events.</maml:para>
       <command:noun>EVXCollectorSource</command:noun>
       <maml:description>
         <maml:para>Removes computers from a subscription of this collector.</maml:para>
-        <maml:para>The computers may no longer send events for it, and their settings are undone unless another subscription of this collector needs them. A computer that can not be reached stays in the subscription, so that the command can be repeated.</maml:para>
+        <maml:para>The computers may no longer send events for it, and their settings are undone unless another subscription of this collector needs them. A computer whose settings have to be undone, but that can not be reached, stays in the subscription, so that the command can be repeated.</maml:para>
       </maml:description>
     </command:details>
     <maml:description>
       <maml:para>Removes computers from a subscription of this collector.</maml:para>
-      <maml:para>The computers may no longer send events for it, and their settings are undone unless another subscription of this collector needs them. A computer that can not be reached stays in the subscription, so that the command can be repeated.</maml:para>
+      <maml:para>The computers may no longer send events for it, and their settings are undone unless another subscription of this collector needs them. A computer whose settings have to be undone, but that can not be reached, stays in the subscription, so that the command can be repeated.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem parameterSetName="__AllParameterSets">
@@ -20671,7 +20671,7 @@ overwrite older events.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>SubscriptionOnly</maml:name>
           <maml:description>
-            <maml:para>Changes only the subscription. Use it for computers that are gone, or that a group policy sets up. When the account of a computer was deleted too, give its security identifier, which Test-EVXCollector shows.</maml:para>
+            <maml:para>Changes only the subscription. Use it for computers that are gone, or that a group policy sets up. When the account of a computer was deleted too, use the name that Test-EVXCollector shows. That is its security identifier when the computer was not set up from here.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -20732,7 +20732,7 @@ overwrite older events.</maml:para>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>SubscriptionOnly</maml:name>
         <maml:description>
-          <maml:para>Changes only the subscription. Use it for computers that are gone, or that a group policy sets up. When the account of a computer was deleted too, give its security identifier, which Test-EVXCollector shows.</maml:para>
+          <maml:para>Changes only the subscription. Use it for computers that are gone, or that a group policy sets up. When the account of a computer was deleted too, use the name that Test-EVXCollector shows. That is its security identifier when the computer was not set up from here.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
@@ -30303,14 +30303,14 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
       <command:noun>EVXCollector</command:noun>
       <maml:description>
         <maml:para>Removes a subscription and everything that was set up for it.</maml:para>
-        <maml:para>The computers stop sending events to this collector, the subscription is deleted, and with the last subscription this computer stops being a collector. Only changes that EventViewerX made are undone. Events that were already collected stay in the log, and Windows Remote Management keeps accepting connections on the collector.</maml:para>
-        <maml:para>When a computer can not be reached, the subscription stays, so that the command can be repeated.</maml:para>
+        <maml:para>The computers stop sending events to this collector, the subscription is deleted, and with the last subscription this computer stops being a collector. Only changes that Install-EVXCollector and Add-EVXCollectorSource made are undone. A subscription that existed before stays, unless Install-EVXCollector -Force replaced it, and a computer that was set up with Enable-EVXForwarding needs Disable-EVXForwarding. Events that were already collected stay in the log, and Windows Remote Management keeps accepting connections on the collector.</maml:para>
+        <maml:para>When the settings of a computer have to be undone and it can not be reached, the subscription stays, so that the command can be repeated.</maml:para>
       </maml:description>
     </command:details>
     <maml:description>
       <maml:para>Removes a subscription and everything that was set up for it.</maml:para>
-      <maml:para>The computers stop sending events to this collector, the subscription is deleted, and with the last subscription this computer stops being a collector. Only changes that EventViewerX made are undone. Events that were already collected stay in the log, and Windows Remote Management keeps accepting connections on the collector.</maml:para>
-      <maml:para>When a computer can not be reached, the subscription stays, so that the command can be repeated.</maml:para>
+      <maml:para>The computers stop sending events to this collector, the subscription is deleted, and with the last subscription this computer stops being a collector. Only changes that Install-EVXCollector and Add-EVXCollectorSource made are undone. A subscription that existed before stays, unless Install-EVXCollector -Force replaced it, and a computer that was set up with Enable-EVXForwarding needs Disable-EVXForwarding. Events that were already collected stay in the log, and Windows Remote Management keeps accepting connections on the collector.</maml:para>
+      <maml:para>When the settings of a computer have to be undone and it can not be reached, the subscription stays, so that the command can be repeated.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem parameterSetName="__AllParameterSets">
@@ -30318,7 +30318,7 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Force</maml:name>
           <maml:description>
-            <maml:para>Removes the subscription even when a computer can not be reached. Such a computer keeps its settings.</maml:para>
+            <maml:para>Removes the subscription even when a computer can not be reached, or when Install-EVXCollector did not create it or its query was changed. The collector remembers such a computer, and the next uninstall tries again.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -30367,7 +30367,7 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Force</maml:name>
         <maml:description>
-          <maml:para>Removes the subscription even when a computer can not be reached. Such a computer keeps its settings.</maml:para>
+          <maml:para>Removes the subscription even when a computer can not be reached, or when Install-EVXCollector did not create it or its query was changed. The collector remembers such a computer, and the next uninstall tries again.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>

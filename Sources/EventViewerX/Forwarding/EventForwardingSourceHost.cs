@@ -4,11 +4,12 @@ namespace EventViewerX;
 
 /// <summary>What event forwarding reads and changes on a computer that sends events.</summary>
 internal interface IEventForwardingSourceHost {
+    /// <summary>Returns every entry, also one that is no text. That one is empty.</summary>
     IReadOnlyDictionary<string, string> ReadPolicy();
     void WritePolicy(string name, string? value);
     IReadOnlyDictionary<string, string> ReadRecord();
     void WriteRecord(string name, string? value);
-    (string StartMode, bool Running) ReadWinRm(CancellationToken cancellationToken);
+    (string StartMode, bool Running) ReadWinRm();
     void SetWinRmStartMode(string startMode, CancellationToken cancellationToken);
     void StartWinRm(CancellationToken cancellationToken);
     void StopWinRm(CancellationToken cancellationToken);
@@ -34,13 +35,9 @@ internal sealed class EventForwardingSourceHost : IEventForwardingSourceHost {
     public IReadOnlyDictionary<string, string> ReadRecord() => ReadValues(RecordPath);
     public void WriteRecord(string name, string? value) => WriteValue(RecordPath, name, value);
 
-    public (string StartMode, bool Running) ReadWinRm(CancellationToken cancellationToken) {
-        (string mode, bool running) = CollectorSubscriptionManager.ReadService("WinRM", _machine, cancellationToken);
-        return (mode, running);
-    }
+    public (string StartMode, bool Running) ReadWinRm() => CollectorSubscriptionManager.ReadService("WinRM", _machine);
 
-    public void SetWinRmStartMode(string startMode, CancellationToken cancellationToken) =>
-        CollectorSubscriptionManager.SetServiceStartMode("WinRM", startMode, _machine, cancellationToken);
+    public void SetWinRmStartMode(string startMode, CancellationToken cancellationToken) => WindowsServiceControl.SetStartMode("WinRM", startMode, _machine);
 
     public void StartWinRm(CancellationToken cancellationToken) => CollectorSubscriptionManager.StartService("WinRM", _machine, cancellationToken);
 
@@ -74,8 +71,12 @@ internal sealed class EventForwardingSourceHost : IEventForwardingSourceHost {
         if (_machine == null) {
             CollectorSubscriptionManager.RefreshPolicy(cancellationToken);
         } else {
-            StopWinRm(cancellationToken);
-            StartWinRm(cancellationToken);
+            // Others need this service too, so nothing may leave it stopped.
+            try {
+                StopWinRm(CancellationToken.None);
+            } finally {
+                StartWinRm(CancellationToken.None);
+            }
         }
     }
 
@@ -94,7 +95,7 @@ internal sealed class EventForwardingSourceHost : IEventForwardingSourceHost {
         using RegistryKey? key = machine.OpenSubKey(path);
         var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (string name in key?.GetValueNames() ?? Array.Empty<string>()) {
-            if (key!.GetValue(name) is string { Length: > 0 } value) { values[name] = value; }
+            values[name] = key!.GetValue(name) as string ?? string.Empty;
         }
         return values;
     }
@@ -110,14 +111,13 @@ internal sealed class EventForwardingSourceHost : IEventForwardingSourceHost {
             if (key == null) { return; }
             key.DeleteValue(name, throwOnMissingValue: false);
         }
-        // Keys that are empty now were made for this value.
-        string? current = path;
-        while (current != null && current.LastIndexOf('\\') > 0 && !current.EndsWith(@"\Windows", StringComparison.OrdinalIgnoreCase)) {
+        // Only the keys of EventViewerX are removed when they are empty. Others may have been there before.
+        if (!path.Equals(RecordPath, StringComparison.OrdinalIgnoreCase)) { return; }
+        for (string current = path; !current.Equals("SOFTWARE", StringComparison.OrdinalIgnoreCase); current = Path.GetDirectoryName(current)!) {
             using (RegistryKey? key = machine.OpenSubKey(current)) {
                 if (key == null || key.ValueCount + key.SubKeyCount > 0) { return; }
             }
             machine.DeleteSubKey(current, throwOnMissingSubKey: false);
-            current = Path.GetDirectoryName(current);
         }
     }
 }

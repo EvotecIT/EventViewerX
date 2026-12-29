@@ -83,8 +83,8 @@ internal static partial class CliCommands {
             Examples = [("Check every computer of a subscription", "evx collector check --name Logons")]
         },
         new("collector", "add-source", "Add computers to a subscription.") {
-            Usage = ["--name NAME --source HOST[,HOST] [--what-if] [--json]"],
-            Options = [SubscriptionName, List("source", "HOST", "Computers to add.") with { IsRequired = true }, CollectorHost, WhatIf, Json],
+            Usage = ["--name NAME --source HOST[,HOST] [--collector-host HOST] [--subscription-only] [--what-if] [--json]"],
+            Options = [SubscriptionName, List("source", "HOST", "Computers to add.") with { IsRequired = true }, CollectorHost, Switch("subscription-only", "Leave the computers alone, when a group policy sets them up."), WhatIf, Json],
             Examples = [("Add a domain controller", "evx collector add-source --name Logons --source DC03")]
         },
         new("collector", "remove-source", "Remove computers from a subscription.") {
@@ -100,8 +100,8 @@ internal static partial class CliCommands {
         },
         new("collector", "uninstall", "Remove a subscription and everything that was set up for it.") {
             Usage = ["--name NAME [--force] [--what-if] [--json]"],
-            Notes = ["Only changes that EventViewerX made are undone. Collected events stay in the log.", "The subscription stays while a computer can not be reached, so that the command can be repeated."],
-            Options = [SubscriptionName, Switch("force", "Remove the subscription even then. The computer keeps its settings."), WhatIf, Json],
+            Notes = ["Only changes that install and add-source made are undone. Collected events stay in the log.", "The subscription stays while a computer can not be reached, so that the command can be repeated."],
+            Options = [SubscriptionName, Switch("force", "Remove the subscription even then, or when install did not create it. The next uninstall tries the computer again."), WhatIf, Json],
             Examples = [("Remove a subscription", "evx collector uninstall --name Logons")]
         },
         new("collector", "enable-forwarding", "Set computers up to send their events to a collector.") {
@@ -160,8 +160,8 @@ internal static partial class CliCommands {
             Examples = [("Set up the collector", "evx collector initialize")]
         },
         new("collector", "remove", "Delete a subscription from this computer.") {
-            Usage = ["--name NAME"],
-            Options = [Text("name", "NAME", "Name of the subscription.") with { IsRequired = true }],
+            Usage = ["--name NAME [--what-if]"],
+            Options = [Text("name", "NAME", "Name of the subscription.") with { IsRequired = true }, WhatIf],
             Examples = [("Delete a subscription", "evx collector remove --name FailedLogons")]
         }
     ];

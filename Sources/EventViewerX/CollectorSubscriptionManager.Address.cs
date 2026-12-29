@@ -13,9 +13,9 @@ public static partial class CollectorSubscriptionManager {
     /// the collector service next to Windows Remote Management, and often does not. Computers get error 2150859027.
     /// </summary>
     internal static string? FindBlockingAddressAccess(CancellationToken cancellationToken) {
-        string collector = ServiceValue(RunServiceTool(null, cancellationToken, "queryex", "Wecsvc"), "PID");
-        string winRm = ServiceValue(RunServiceTool(null, cancellationToken, "queryex", "WinRM"), "PID");
-        if (collector is "" or "0" || winRm == "0" || collector == winRm) { return null; }
+        uint collector = WindowsServiceControl.Read("Wecsvc", null)?.ProcessId ?? 0;
+        uint winRm = WindowsServiceControl.Read("WinRM", null)?.ProcessId ?? 0;
+        if (collector == 0 || winRm == 0 || collector == winRm) { return null; }
         return ReadAddressAccess(cancellationToken) is { } access && !AllowsCollector(access) ? access : null;
     }
 
@@ -41,16 +41,33 @@ public static partial class CollectorSubscriptionManager {
         SetAddressAccess(access + "(A;;GX;;;" + CollectorServiceSid + ")", access, cancellationToken);
     }
 
+    /// <summary>Takes back only what was added for the collector service. Other changes of the access rights stay.</summary>
+    internal static string? WithoutCollector(string access) {
+        var descriptor = new RawSecurityDescriptor(access);
+        RawAcl? acl = descriptor.DiscretionaryAcl;
+        for (int index = (acl?.Count ?? 0) - 1; index >= 0; index--) {
+            if (acl![index] is CommonAce { AceQualifier: AceQualifier.AccessAllowed, AccessMask: GenericExecute, AceFlags: AceFlags.None } ace && ace.SecurityIdentifier.Value == CollectorServiceSid) {
+                acl.RemoveAce(index);
+                return descriptor.GetSddlForm(AccessControlSections.Access);
+            }
+        }
+        return null;
+    }
+
+    private static void RemoveCollectorAddress(CancellationToken cancellationToken) {
+        if (ReadAddressAccess(cancellationToken) is { } access && WithoutCollector(access) is { } reduced) { SetAddressAccess(reduced, access, cancellationToken); }
+    }
+
     /// <summary>
     /// Replaces the access rights. Windows can only delete and add them, so a failure puts the previous ones back, and
     /// nothing can cancel the change once it has begun.
     /// </summary>
-    private static void SetAddressAccess(string access, string? previous, CancellationToken cancellationToken) {
+    private static void SetAddressAccess(string access, string previous, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         try {
-            if (previous != null) { RunSystemTool("netsh.exe", new[] { "http", "delete", "urlacl", "url=" + CollectorAddress }, CancellationToken.None); }
+            RunSystemTool("netsh.exe", new[] { "http", "delete", "urlacl", "url=" + CollectorAddress }, CancellationToken.None);
             AddAddressAccess(access);
-        } catch when (previous != null) {
+        } catch {
             if (ReadAddressAccess(CancellationToken.None) == null) { AddAddressAccess(previous); }
             throw;
         }
