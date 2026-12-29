@@ -40,7 +40,9 @@ internal static partial class Program {
         if (interval.HasValue && interval.Value <= TimeSpan.Zero) {
             throw new ArgumentOutOfRangeException("interval", "Flush interval must be greater than zero.");
         }
-        string? outbox = options.Get("outbox");
+        bool mailDryRun = options.Has("mail-dry-run");
+        // A dry run leaves nothing behind that a later run would send.
+        string? outbox = mailDryRun ? null : options.Get("outbox");
         string? readyFile = options.Get("ready-file");
         string? summaryFile = options.Get("summary-file");
         string? checkpointStorePath = options.Get("checkpoint-store");
@@ -67,15 +69,10 @@ internal static partial class Program {
         };
         retryPolicy.Validate();
         string? mailProfile = options.Get("mail-profile");
-        if (mailProfile == null &&
-            (options.Has("mail-profile-store") || options.Has("mail-to") || options.Has("mail-dry-run"))) {
-            throw new ArgumentException("--mail-profile is required for mail delivery options.");
-        }
         EventNotificationMailDelivery? mailDelivery = mailProfile == null
             ? null
             : EventNotificationMailDelivery.Create(options.Get("mail-profile-store"));
         string[] mailRecipients = options.GetMany("mail-to");
-        bool mailDryRun = options.Has("mail-dry-run");
         if (mailDelivery != null) {
             await mailDelivery.ValidateAsync(mailProfile!, mailRecipients).ConfigureAwait(false);
         }
@@ -107,6 +104,16 @@ internal static partial class Program {
         IReadOnlyList<EventType> leaves = projectionPlan?.ExpandedTypes ?? Array.Empty<EventType>();
 
         var sections = new Dictionary<string, EventReportSection>(StringComparer.Ordinal);
+
+        // The live view fills the screen, so notes wait until it is closed.
+        var notes = new System.Collections.Concurrent.ConcurrentQueue<string>();
+        void WriteNote(string note) {
+            if (screen == null) {
+                Console.Error.WriteLine(note);
+            } else {
+                notes.Enqueue(note);
+            }
+        }
 
         bool CompleteActiveBatch(string batchId) {
             lock (bufferLock) {
@@ -164,6 +171,14 @@ internal static partial class Program {
                     projected,
                     options.Get("title") ?? "EventViewerX notification");
                 EventEmailPackage email = await EventReportEmailRenderer.RenderAsync(report).ConfigureAwait(false);
+                if (mailDryRun) {
+                    await mailDelivery!.SendAsync(mailProfile!, email, mailRecipients, dryRun: true).ConfigureAwait(false);
+                    WriteNote($"Dry run: would send '{email.Subject}' with {projected.Length} event(s) to {string.Join(", ", mailRecipients)}.");
+                    if (CompleteActiveBatch(batchStem)) {
+                        QueueFlush();
+                    }
+                    return;
+                }
                 EventNotificationCheckpointBoundary[] checkpointBoundaries = CreateCheckpointBoundaries(
                     batch.Select(static item => item.Delivery));
                 EventNotificationOutboxBatch? durableBatch = null;
@@ -195,8 +210,8 @@ internal static partial class Program {
                     if (mailProfile != null &&
                         (durableBatch == null || !durableBatch.Delivery.TransportAcknowledgedUtc.HasValue)) {
                         Mailozaurr.SendResult result = await mailDelivery!.SendAsync(
-                            mailProfile, email, mailRecipients, mailDryRun).ConfigureAwait(false);
-                        if (mailDryRun || !result.Succeeded || result.Queued) {
+                            mailProfile, email, mailRecipients, dryRun: false).ConfigureAwait(false);
+                        if (!result.Succeeded || result.Queued) {
                             return;
                         }
                         if (durableBatch != null) {
@@ -228,7 +243,7 @@ internal static partial class Program {
         }
 
         async Task AdvanceCheckpointsAsync(IEnumerable<WatchDelivery> deliveries) {
-            if (checkpointStore == null) {
+            if (checkpointStore == null || mailDryRun) {
                 return;
             }
             foreach (IGrouping<WatchCheckpointContext, WatchDelivery> group in deliveries
@@ -398,8 +413,8 @@ internal static partial class Program {
                             if (batch.Manifest.RequiresExternalTransport) {
                                 Mailozaurr.SendResult result = await mailDelivery!.SendAsync(
                                     mailProfile!, batch.Html, batch.PlainText, title,
-                                    mailRecipients, mailDryRun).ConfigureAwait(false);
-                                if (mailDryRun || !result.Succeeded || result.Queued) {
+                                    mailRecipients, dryRun: false).ConfigureAwait(false);
+                                if (!result.Succeeded || result.Queued) {
                                     return idleDelay;
                                 }
                             }
@@ -687,6 +702,9 @@ internal static partial class Program {
             }
             await queued.ConfigureAwait(false);
             await FlushAsync().ConfigureAwait(false);
+            foreach (string note in notes) {
+                Console.Error.WriteLine(note);
+            }
             jsonLines?.Flush();
             if (!string.IsNullOrWhiteSpace(summaryFile)) {
                 EventDeliveryQueueSnapshot queueHealth = deliveryQueue.GetSnapshot();

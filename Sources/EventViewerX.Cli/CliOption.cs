@@ -29,6 +29,9 @@ internal sealed record CliOption(string Name, CliOptionKind Kind, string Placeho
 
     internal bool IsRequired { get; init; }
 
+    /// <summary>The option has no effect without one of these.</summary>
+    internal string[] Needs { get; init; } = [];
+
     /// <summary>Other accepted spellings, mainly the parameter names of the PowerShell module. The help leaves them out.</summary>
     internal string[] Aliases { get; init; } = [];
 

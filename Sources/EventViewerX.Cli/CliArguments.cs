@@ -42,6 +42,10 @@ internal sealed class CliArguments {
         if (missing != null) {
             throw new CliUsageException($"evx {_command.FullName} needs {missing.Syntax}.", _command.FullName);
         }
+        CliOption? alone = Array.Find(_command.Options, option => option.Needs.Length > 0 && Has(option.Name) && !option.Needs.Any(Has));
+        if (alone != null) {
+            throw new CliUsageException($"--{alone.Name} needs {string.Join(" or ", alone.Needs.Select(static name => "--" + name))}.", _command.FullName);
+        }
         if (Has("start") && Has("since")) {
             throw new CliUsageException("--start and --since both say where to begin. Use one of them.", _command.FullName);
         }
