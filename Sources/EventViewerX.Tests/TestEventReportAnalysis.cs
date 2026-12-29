@@ -21,6 +21,91 @@ public sealed class TestEventReportAnalysis {
     }
 
     [Fact]
+    public void Analyze_PasswordSpray_IsOneProblemWithLockoutsAndLaterSignIns() {
+        EventReportAnalysis analysis = Analyze(Enumerable.Range(0, 64).Select(index => Failure(index * 9, "user" + index % 16, "10.20.4.17"))
+            .Append(Failure(30, "robin", "10.20.4.99"))
+            .Append(Row(Security, 4740, 400, ("TargetUserName", "user3"), ("TargetDomainName", "PC022")))
+            .Append(SignIn(5, "user7", "10.20.4.50"))
+            .Append(SignIn(900, "user7", "10.20.4.17"))
+            .Append(SignIn(901, "robin", "10.20.4.17")));
+
+        EventReportIssue spray = Assert.Single(analysis.Problems, static issue => issue.RuleId == "password-spray");
+        Assert.Equal("10.20.4.17 failed to sign in to 16 accounts on DC01", spray.Title);
+        Assert.Equal((64, 2, EventDetectionSeverity.Critical), (spray.Count, spray.RelatedCount, spray.Severity));
+        Assert.Equal("user3", Fact(spray, "Locked out"));
+        Assert.Equal("user7 at 2026-12-01 08:15 UTC", Fact(spray, "Signed in afterwards"));
+        Assert.Contains(spray.NextSteps, static step => step.Contains("user7", StringComparison.Ordinal));
+        // The accounts of the spray aren't problems of their own; the failure from elsewhere still is.
+        Assert.Equal("robin failed to sign in once on DC01", Assert.Single(analysis.Problems, issue => issue != spray).Title);
+
+        static string Fact(EventReportIssue issue, string label) => Assert.Single(issue.Evidence, fact => fact.Label == label).Value;
+        static EventReportRow SignIn(int second, string account, string address) =>
+            Row(Security, 4624, second, ("TargetUserName", account), ("IpAddress", address));
+    }
+
+    [Fact]
+    public void Analyze_SeparateBurstsFromOneSource_ExcludeWhatHappenedBetween() {
+        EventReportRow[] rows = new[] { 0, 7200 }.SelectMany(static start => Enumerable.Range(0, 10)
+                .Select(index => Failure(start + index, "user" + index, "10.20.4.17")))
+            .Append(Failure(3600, "user1", "10.20.4.17"))
+            .Append(Row(Security, 4740, 3601, ("TargetUserName", "user1"), ("TargetDomainName", "PC022"))).ToArray();
+
+        EventReportAnalysis analysis = Analyze(rows);
+
+        EventReportIssue spray = Assert.Single(analysis.Problems, static issue => issue.RuleId == "password-spray");
+        Assert.Equal((20, 0, EventDetectionSeverity.High), (spray.Count, spray.RelatedCount, spray.Severity));
+        Assert.Contains(analysis.Problems, static issue => issue.Title == "user1 was locked out");
+    }
+
+    [Fact]
+    public void Analyze_LockoutDuringALaterBurst_BelongsToTheBurstOfItsAccount() {
+        EventReportAnalysis analysis = Analyze(Enumerable.Range(0, 10).Select(static index => Failure(index, "user" + index, "10.20.4.17"))
+            .Concat(Enumerable.Range(10, 10).Select(static index => Failure(7200 + index, "user" + index, "10.20.4.17")))
+            .Append(Lockout(7215, "user1"))
+            .Append(Lockout(7216, "user10")));
+
+        EventReportIssue spray = Assert.Single(analysis.Problems, static issue => issue.RuleId == "password-spray");
+        Assert.Equal("user10", Assert.Single(spray.Evidence, static fact => fact.Label == "Locked out").Value);
+        Assert.Contains(analysis.Problems, static issue => issue.Title == "user1 was locked out");
+
+        static EventReportRow Lockout(int second, string account) =>
+            Row(Security, 4740, second, ("TargetUserName", account), ("TargetDomainName", "PC022"));
+    }
+
+    [Theory]
+    [InlineData("StatusPasswordExpired (0xC0000071)", false)]
+    [InlineData("0xc0000133", false)]
+    [InlineData("0xc000015b", false)]
+    [InlineData("None (0x00000000)", true)]
+    public void Analyze_GeneralLogonFailure_IsASprayOnlyWithoutASpecificReason(string subStatus, bool isSpray) =>
+        Assert.Equal(isSpray, Analyze(Enumerable.Range(0, 10).Select(index => Row(Security, 4625, index, ("TargetUserName", "user" + index),
+            ("Status", "StatusLogonFailure (0xC000006D)"), ("SubStatus", subStatus), ("SourceNetworkAddress", "10.20.4.17"))))
+            .Problems.Any(static issue => issue.RuleId == "password-spray"));
+
+    [Fact]
+    public void Analyze_FailuresWithoutAnAddress_AreGroupedByWorkstation() =>
+        Assert.DoesNotContain(Analyze(Enumerable.Range(0, 10).Select(index => Row(Security, 4625, index, ("TargetUserName", "user" + index),
+            ("SubStatus", "0xc000006a"), ("IpAddress", "-"), ("SourceNetworkAddress", "10.20.4.17"), ("WorkstationName", "PC" + index)))).Problems,
+            static issue => issue.RuleId == "password-spray");
+
+    [Fact]
+    public void Analyze_PasswordSpray_TellsAccountsOfTwoDomainsApart() =>
+        Assert.Contains(Analyze(Enumerable.Range(0, 10).Select(static index => Row(Security, 4625, index, ("TargetUserName", "user" + index / 2),
+            ("TargetDomainName", index % 2 == 0 ? "CORP" : "LAB"), ("SubStatus", "0xc000006a"), ("IpAddress", "10.20.4.17")))).Problems,
+            static issue => issue.RuleId == "password-spray");
+
+    [Theory]
+    [InlineData(9, 1, "0xc000006a")]
+    [InlineData(16, 300, "0xc000006a")]
+    [InlineData(16, 1, "0xc0000071")]
+    public void Analyze_ScatteredFailures_AreNotAPasswordSpray(int accounts, int secondsApart, string reason) =>
+        Assert.DoesNotContain(Analyze(Enumerable.Range(0, accounts).Select(index => Failure(index * secondsApart, "user" + index, "10.20.4.17", reason))).Problems,
+            static issue => issue.RuleId == "password-spray");
+
+    private static EventReportRow Failure(int second, string account, string address, string reason = "0xc000006a") =>
+        Row(Security, 4625, second, ("TargetUserName", account), ("SubStatus", reason), ("IpAddress", address));
+
+    [Fact]
     public void Analyze_UnknownErrorEvent_IsReportedAsUnrecognizedInsteadOfHidden() {
         EventReportRow row = Row("Contoso Backup", 9001, 0);
         row.LevelValue = 2;
