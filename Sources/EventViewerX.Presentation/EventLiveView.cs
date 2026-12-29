@@ -48,8 +48,8 @@ public sealed class EventLiveView {
             _parts.Insert(0, part);
             part.Summary.Add(section);
             part.Actions.Add(EventViewFeed.Action(row));
-            Keep(part.Newest, row);
-            Keep(_newest, (section, row));
+            Keep(part.Newest, row, static item => item.TimeCreated);
+            Keep(_newest, (section, row), static item => item.Item2.TimeCreated);
             EventWeight weight = EventSummary.Weight(row);
             _activity.Add(row.TimeCreated, weight);
             _types.Add(EventViewFeed.Name(section, row), weight);
@@ -192,8 +192,10 @@ public sealed class EventLiveView {
         return minutes < 1 ? string.Empty : ", " + (_count / minutes).ToString(_count / minutes < 10 ? "0.#" : "N0", CultureInfo.CurrentCulture) + " a minute";
     }
 
-    private static void Keep<T>(List<T> newest, T item) {
-        newest.Insert(0, item);
+    /// <summary>Computers deliver at different speeds, so the latest arrival isn't always the latest event.</summary>
+    private static void Keep<T>(List<T> newest, T item, Func<T, DateTime> time) {
+        int place = newest.FindIndex(other => time(other) <= time(item));
+        newest.Insert(place < 0 ? newest.Count : place, item);
         if (newest.Count > Kept) { newest.RemoveAt(Kept); }
     }
 
