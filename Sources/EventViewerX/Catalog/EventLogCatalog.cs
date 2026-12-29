@@ -65,15 +65,15 @@ public static partial class EventLogCatalog {
         EventLogCatalogQuery query, string[] requested, CancellationToken cancellationToken) {
 
         IReadOnlyList<string> names = GetProviderNames(query, requested, cancellationToken);
-        // Shared by all providers of the list, and closed with the last of them.
-        var session = new Lazy<EventLogSession>(() => OpenSession(query, CancellationToken.None));
+        // Shared by all providers of the list, which may be kept for long after the last read.
+        var shared = new IdleDisposable<EventLogSession>(() => OpenSession(query, CancellationToken.None), TimeSpan.FromSeconds(5));
         var reader = new EventProviderDetailReader(names.Count, ParallelReads(query), index => {
             try {
                 return SnapshotProviderBounded(
-                    () => {
-                        using var metadata = new ProviderMetadata(names[index], session.Value, query.Culture ?? CultureInfo.CurrentUICulture);
+                    () => shared.Use(session => {
+                        using var metadata = new ProviderMetadata(names[index], session, query.Culture ?? CultureInfo.CurrentUICulture);
                         return ReadDetails(metadata, query.IncludeEvents);
-                    },
+                    }),
                     names[index],
                     query.ConnectionTimeoutMilliseconds,
                     CancellationToken.None);
@@ -82,6 +82,7 @@ public static partial class EventLogCatalog {
             }
         });
         for (int position = 0; position < names.Count; position++) {
+            cancellationToken.ThrowIfCancellationRequested();
             int index = position;
             yield return new EventProviderCatalogResult(
                 names[index],
@@ -96,9 +97,15 @@ public static partial class EventLogCatalog {
     /// </summary>
     private static Func<Uri?> ReadHelpLink(string providerName, EventLogCatalogQuery query) => () => {
         try {
-            using EventLogSession session = OpenSession(query, CancellationToken.None);
-            using var metadata = new ProviderMetadata(providerName, session, query.Culture ?? CultureInfo.CurrentUICulture);
-            return metadata.HelpLink;
+            return SnapshotProviderBounded(
+                () => {
+                    using EventLogSession session = OpenSession(query, CancellationToken.None);
+                    using var metadata = new ProviderMetadata(providerName, session, query.Culture ?? CultureInfo.CurrentUICulture);
+                    return new[] { metadata.HelpLink };
+                },
+                providerName,
+                query.ConnectionTimeoutMilliseconds,
+                CancellationToken.None)[0];
         } catch (Exception exception) when (exception is not OutOfMemoryException) {
             return null;
         }

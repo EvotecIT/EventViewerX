@@ -68,6 +68,18 @@ public class TestEventLogCatalogSpeed {
     }
 
     [Fact]
+    public void ListingStopsWhenItIsCancelled() {
+        if (!OperatingSystem.IsWindows()) return;
+        using var cancellation = new System.Threading.CancellationTokenSource();
+        using IEnumerator<EventProviderCatalogResult> providers = EventLogCatalog.GetProviders(new EventLogCatalogQuery { ReadDetailsOnDemand = true }, null, cancellation.Token).GetEnumerator();
+        Assert.True(providers.MoveNext());
+
+        cancellation.Cancel();
+
+        Assert.Throws<OperationCanceledException>(() => providers.MoveNext());
+    }
+
+    [Fact]
     public void ProvidersComeInTheOrderOfTheirNames() {
         if (!OperatingSystem.IsWindows()) return;
         string[] names = EventLogCatalog.GetProviders(null, new[] { "Microsoft-Windows-Kernel-*" }).Select(static result => result.ProviderName).ToArray();
