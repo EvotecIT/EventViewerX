@@ -609,7 +609,10 @@ public static partial class EventLogEngine {
             managedStartTimeUtc.HasValue || managedEndTimeUtc.HasValue;
         bool hasManagedSelection =
             hasManagedTimeWindow || managedPredicate != null;
-        long nativeMaxEvents = hasManagedSelection ? 0 : maxEvents;
+        // One event behind the scan limit tells whether the limit left anything out. Nothing after it is read ahead.
+        long nativeMaxEvents = !hasManagedSelection
+            ? maxEvents
+            : managedMaxEventsScanned > 0 ? managedMaxEventsScanned + 1 : 0;
         IEnumerable<EventObject> events;
         if (remote) {
             events = WindowsEventRemoteReader.Read(

@@ -867,6 +867,66 @@ namespace EventViewerX.Tests;
     }
 
     [Fact]
+    public void LocalAndUtcTimesAreMergedInTheOrderTheyHappened() {
+        // Windows returns local times and a saved event reader returns UTC, which differ anywhere but in the UTC zone.
+        string path = Path.GetFullPath(Path.Combine(
+            AppContext.BaseDirectory, "..", "..", "..", "..", "..", "Tests", "Logs", "Active Directory Web Services.evtx"));
+        EventLogFileQuery Native() => new(path) { Oldest = true, ReadMode = EventReadMode.Metadata };
+        DateTime[] times = EventLogEngine.ReadFile(Native()).Select(static item => item.TimeCreated.ToUniversalTime()).ToArray();
+        DateTime between = times[0].AddTicks((times[^1] - times[0]).Ticks / 2);
+
+        DateTime[] merged = EventLogBatchEngine.Read(EventLogBatchQuery.ForFiles(new[] { Native(), Saved(new SavedReader(between)) }))
+            .Select(static item => item.TimeCreated.ToUniversalTime()).ToArray();
+
+        Assert.Equal(times.Append(between).Order(), merged);
+    }
+
+    [Fact]
+    public void EverySourceIsClosedWhenOneOfThemFailsToClose() {
+        DateTime time = new(2026, 8, 18, 10, 0, 0, DateTimeKind.Utc);
+        var failing = new SavedReader(time, time) { FailToClose = true };
+        var other = new SavedReader(time, time);
+
+        Assert.Throws<InvalidOperationException>(() =>
+            EventLogBatchEngine.Read(EventLogBatchQuery.ForFiles(new[] { Saved(failing), Saved(other) })).First());
+        Assert.True(failing.Closed);
+        Assert.True(other.Closed);
+    }
+
+    [Fact]
+    public void ConsolidationKeepsFiltersThatDifferOnlyInTheCaseOfAValue() {
+        EventLogBatchQuery consolidated = EventLogBatchConsolidator.Consolidate(EventLogBatchQuery.ForChannels(new[] {
+            Named("Application", "alice"), Named("Application", "ALICE"), Named("APPLICATION", "alice")
+        }));
+
+        Assert.Equal(2, consolidated.StructuredQueries.Count + consolidated.ChannelQueries.Count);
+
+        static EventLogChannelQuery Named(string log, string user) =>
+            new(log) { XPath = $"*[EventData[Data='{user}']]", MaxEvents = 10 };
+    }
+
+    private static EventLogFileQuery Saved(SavedReader reader) =>
+        new(Path.Combine(AppContext.BaseDirectory, "xunit.core.dll")) { SavedEventReader = reader, Oldest = true };
+
+    private sealed class SavedReader(params DateTime[] times) : ISavedEventReader {
+        internal bool FailToClose { get; init; }
+        internal bool Closed { get; private set; }
+
+        public IEnumerable<SavedEventRecord> Read(EventLogFileQuery query, Action<SavedEventReadDiagnostic>? diagnosticHandler = null, CancellationToken cancellationToken = default) {
+            try {
+                for (int index = 0; index < times.Length; index++) {
+                    yield return new SavedEventRecord {
+                        RecordId = index + 1, EventId = 1, Channel = "Application", Computer = "HostA", ProviderName = "Audit", TimeCreatedUtc = times[index]
+                    };
+                }
+            } finally {
+                Closed = true;
+                if (FailToClose) { throw new InvalidOperationException("The file could not be closed."); }
+            }
+        }
+    }
+
+    [Fact]
     public void FatalSynchronousPrimerCancelsItsSibling() {
         using var siblingStarted =
             new ManualResetEventSlim();

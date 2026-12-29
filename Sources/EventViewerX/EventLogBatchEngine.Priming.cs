@@ -32,46 +32,54 @@ public static partial class EventLogBatchEngine {
         int workerCount = Math.Min(
             maxConcurrency,
             sourceCount);
-        Task[] workers =
-            Enumerable
-                .Range(0, workerCount)
-                .Select(_ => Task.Factory.StartNew(() => {
-                    try {
-                        while (true) {
-                            fatalCancellation.Token
-                                .ThrowIfCancellationRequested();
-                            int index = Interlocked.Increment(
-                                ref nextSource);
-                            if (index >= sourceCount) {
-                                break;
-                            }
-                            primed[index] = prime(
-                                index,
-                                fatalCancellation.Token);
-                        }
-                    } catch (Exception exception) {
-                        Interlocked.CompareExchange(
-                            ref firstFailure,
-                            ExceptionDispatchInfo.Capture(
-                                exception),
-                            null);
-                        CancelWithoutThrowing(
-                            fatalCancellation);
-                        throw;
-                    }
-                }, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default))
-                .ToArray();
-
         try {
-            Task.WhenAll(workers)
-                .GetAwaiter()
-                .GetResult();
+            if (workerCount <= 1) {
+                // Windows documents that a query belongs to the thread that opened it, and this one also reads on.
+                PrimeSources();
+            } else {
+                Task.WhenAll(Enumerable
+                        .Range(0, workerCount)
+                        .Select(_ => Task.Factory.StartNew(
+                            PrimeSources,
+                            CancellationToken.None,
+                            TaskCreationOptions.LongRunning,
+                            TaskScheduler.Default))
+                        .ToArray())
+                    .GetAwaiter()
+                    .GetResult();
+            }
             return primed;
         } catch {
             DisposePrimed(primed);
             cancellationToken.ThrowIfCancellationRequested();
             firstFailure?.Throw();
             throw;
+        }
+
+        void PrimeSources() {
+            try {
+                while (true) {
+                    fatalCancellation.Token
+                        .ThrowIfCancellationRequested();
+                    int index = Interlocked.Increment(
+                        ref nextSource);
+                    if (index >= sourceCount) {
+                        break;
+                    }
+                    primed[index] = prime(
+                        index,
+                        fatalCancellation.Token);
+                }
+            } catch (Exception exception) {
+                Interlocked.CompareExchange(
+                    ref firstFailure,
+                    ExceptionDispatchInfo.Capture(
+                        exception),
+                    null);
+                CancelWithoutThrowing(
+                    fatalCancellation);
+                throw;
+            }
         }
     }
 
