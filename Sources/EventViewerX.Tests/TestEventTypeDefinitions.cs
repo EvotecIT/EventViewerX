@@ -267,6 +267,18 @@ public sealed class TestEventTypeDefinitions {
         }
     }
 
+    [Fact]
+    public void EveryRecordCarriesTheNameOfItsEventType() {
+        foreach (EventTypeDefinition definition in EventTypeCatalog.GetDefinitions().Where(static item => item.RecordType != null)) {
+            // A type that has no confirmed source still has a record.
+            EventObject source = CreateSecuritySnapshot(definition.Sources.FirstOrDefault()?.EventIds[0] ?? 1);
+            var record = (EventTypeRecord)Activator.CreateInstance(definition.RecordType!, source)!;
+
+            Assert.Equal(definition.Name, record.TypeName);
+            Assert.Equal(definition.Name, EventObservation.Create(source, record).TypeName);
+        }
+    }
+
     [Theory]
     [InlineData(0, true, false)]
     [InlineData(1, false, false)]

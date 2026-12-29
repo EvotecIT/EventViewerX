@@ -68,7 +68,8 @@ public sealed class EventObservation {
             throw new ArgumentException("Processed time cannot be earlier than received time.", nameof(processedTimeUtc));
         }
 
-        string? candidateTypeName = typedRecord?.TypeName;
+        // Rules select events by the name of the type.
+        string? candidateTypeName = typedRecord is IEventRule rule ? rule.Type.ToString() : typedRecord?.TypeName;
         string typeName = string.IsNullOrWhiteSpace(candidateTypeName)
             ? typedRecord?.GetType().Name ?? GenericTypeName
             : candidateTypeName!;
@@ -112,7 +113,14 @@ public sealed class EventObservation {
             fields[field.Key] = field.Value;
         }
         string restoredIdentity = identity.Trim();
-        string restoredTypeName = typeName.Trim();
+        // Version 5.0.0 saved these types under another name.
+        string restoredTypeName = typeName.Trim() switch {
+            "ADUserChange" => nameof(EventType.ADUserCreateChange),
+            "ADUsersStatus" => nameof(EventType.ADUserStatus),
+            "ADComputerChange" => nameof(EventType.ADComputerCreateChange),
+            "VmCheckpointCreated" => nameof(EventType.HyperVCheckpointCreated),
+            string name => name
+        };
         return new EventObservation(
             source,
             restoredIdentity,

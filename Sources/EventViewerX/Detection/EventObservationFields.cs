@@ -37,7 +37,9 @@ internal sealed class EventObservationFields : IReadOnlyDictionary<string, objec
     // These are used only when the event data has no field with the name.
     private static readonly (string Name, Func<EventObservationFields, string> Read)[] Aliases = {
         ("Who", static fields => fields.ReadAccount("SubjectDomainName", "SubjectUserName")),
-        ("ObjectAffected", static fields => fields.ReadAccount("TargetDomainName", "TargetUserName")),
+        // A lockout holds the calling computer in TargetDomainName, and the account's domain is the one of the domain controller.
+        ("ObjectAffected", static fields => fields.ReadAccount(
+            fields.IsLockout ? "SubjectDomainName" : "TargetDomainName", "TargetUserName")),
         ("IpAddress", static fields => fields.ReadAddress()),
         ("SignInSource", static fields => EventSignInSource.Resolve(
             fields.ReadAddress(), fields.ReadTrimmed("WorkstationName")) ?? string.Empty)
@@ -128,6 +130,9 @@ internal sealed class EventObservationFields : IReadOnlyDictionary<string, objec
         value = text ?? string.Empty;
         return exists;
     }
+
+    private bool IsLockout => _observation.EventId == 4740 &&
+        string.Equals(_observation.ProviderName, "Microsoft-Windows-Security-Auditing", StringComparison.OrdinalIgnoreCase);
 
     private string ReadTrimmed(string name) => TryGetData(name, out string value) ? value.Trim() : string.Empty;
 

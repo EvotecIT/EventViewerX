@@ -53,11 +53,11 @@ public static partial class EventDetectionCatalog {
         EventDetectionRuleDefinition rule) {
 
         DateTime start = new(2026, 8, 28, 10, 0, 0, DateTimeKind.Utc);
-        if (rule.Kind == EventDetectionRuleKind.Stateless) {
-            return new[] { CreateObservation(rule, null, start, 1, typeNameOverride: "EVXFixtureUnrelated") };
+        if (rule.Steps.Count == 0 && rule.Threshold == 1) {
+            return new[] { CreateObservation(rule, null, start, 1, matches: false) };
         }
         if (rule.Kind is EventDetectionRuleKind.Threshold or EventDetectionRuleKind.DistinctValue) {
-            return Enumerable.Range(0, Math.Max(1, rule.Threshold - 1))
+            return Enumerable.Range(0, rule.Threshold - 1)
                 .Select(index => CreateObservation(rule, null, start.AddTicks(index), index + 1, index))
                 .ToArray();
         }
@@ -97,29 +97,15 @@ public static partial class EventDetectionCatalog {
         DateTime time,
         long recordId,
         int distinctIndex = 0,
-        string? typeNameOverride = null) {
+        bool matches = true) {
 
-        EventType? eventType = (step?.EventTypes ?? Array.Empty<EventType>()).Cast<EventType?>().FirstOrDefault() ??
-                               rule.EventTypes.Cast<EventType?>().FirstOrDefault();
-        string typeName = typeNameOverride ?? eventType?.ToString() ?? "Generic";
-        EventSourceDefinition? sourceDefinition = eventType.HasValue
-            ? EventTypeCatalog.GetSources(new[] { eventType.Value }).FirstOrDefault()
-            : null;
-        int eventId = (step?.EventIds ?? Array.Empty<int>()).FirstOrDefault();
-        if (eventId == 0) {
-            eventId = rule.EventIds.FirstOrDefault();
-        }
-        if (eventId == 0) {
-            eventId = sourceDefinition?.EventIds.FirstOrDefault() ?? 1;
-        }
-        string channel = (step?.Channels ?? Array.Empty<string>()).FirstOrDefault() ??
-                         rule.Channels.FirstOrDefault() ?? sourceDefinition?.LogName ?? "Security";
-        string provider = (step?.Providers ?? Array.Empty<string>()).FirstOrDefault() ??
-                          rule.Providers.FirstOrDefault() ?? "EventViewerX-Fixture";
+        EventType eventType = (step?.EventTypes ?? rule.EventTypes).First();
+        EventSourceDefinition sourceDefinition = EventTypeCatalog.GetSources(new[] { eventType }).First();
+        string channel = sourceDefinition.LogName;
         var metadata = new NativeEventMetadata(
-            provider,
+            sourceDefinition.ProviderNames.FirstOrDefault() ?? "EventViewerX-Fixture",
             providerId: null,
-            eventId,
+            sourceDefinition.EventIds.First(),
             qualifiers: null,
             level: 0,
             task: 0,
@@ -136,23 +122,46 @@ public static partial class EventDetectionCatalog {
             userId: null,
             version: 1);
         var source = new EventObject(metadata, queriedMachine: "fixture-collector", containerLog: channel);
-        var fields = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase) {
-            ["ObjectAffected"] = "EVOTEC\\fixture-user",
-            ["Who"] = "EVOTEC\\fixture-admin",
-            ["GroupName"] = "Domain Admins",
-            ["SidHistory"] = "S-1-5-21-1-2-3-1000",
-            ["WeakEncryptionAlgorithm"] = true,
-            ["Account"] = "EVOTEC\\fixture-user",
-            ["SubStatus"] = "0xC000006A",
-            ["FixtureDistinctValue"] = "value-" + distinctIndex
-        };
-        if (!string.IsNullOrWhiteSpace(rule.GroupBy)) {
-            fields[rule.GroupBy!] = "EVOTEC\\fixture-user";
+        source.Data["SubjectUserName"] = "fixture-admin";
+        source.Data["SubjectDomainName"] = "CONTOSO";
+        source.Data["TargetUserName"] = rule.DistinctBy == "TargetUserName" ? "fixture-user-" + distinctIndex : "fixture-user";
+        source.Data["TargetDomainName"] = "CONTOSO";
+        foreach (KeyValuePair<string, string> item in CreateEventData(eventType, matches, distinctIndex)) {
+            source.Data[item.Key] = item.Value;
         }
-        if (!string.IsNullOrWhiteSpace(rule.DistinctBy)) {
-            fields[rule.DistinctBy!] = "value-" + distinctIndex;
-        }
-        string identity = $"fixture:{rule.RuleId}:{recordId}:{time.Ticks}";
-        return EventObservation.Restore(source, identity, typeName, fields, time, time);
+        // A rule without a predicate matches every event of its type, so only another kind of event doesn't match it.
+        EventTypeRecord? record = matches || rule.Predicate != null
+            ? EventTypeCatalog.CreateEventRule(source, new[] { eventType })
+            : null;
+        return EventObservation.Create(source, record, time, time);
     }
+
+    /// <summary>The data that makes the event one of its type and that the built-in rules read.</summary>
+    private static Dictionary<string, string> CreateEventData(EventType eventType, bool matches, int index) => eventType switch {
+        EventType.ADGroupMembershipChange => new() {
+            ["TargetUserName"] = matches ? "Domain Admins" : "Service Desk",
+            ["TargetSid"] = "S-1-5-21-1000-2000-3000-" + (matches ? "512" : "1105"),
+            ["MemberName"] = "CN=fixture-user,CN=Users,DC=contoso,DC=com"
+        },
+        EventType.ADUserCreateChange => new() { ["SidHistory"] = matches ? "%{S-1-5-21-1-2-3-1000}" : "-" },
+        // A lockout names the calling computer here.
+        EventType.ADUserLockouts => new() { ["TargetDomainName"] = "FIXTURE-PC" + index },
+        EventType.ADUserLogonNTLMv1 => new() { ["LmPackageName"] = "NTLM V1" },
+        EventType.ADUserLogonFailed => new() { ["SubStatus"] = "0xc000006a", ["IpAddress"] = "192.0.2.10" },
+        EventType.KerberosTGTRequest or EventType.KerberosServiceTicket => new() { ["TicketEncryptionType"] = matches ? "0x17" : "0x12" },
+        EventType.GpoCreated or EventType.GpoModified or EventType.GpoDeleted or EventType.ADGroupPolicyChangesDetailed => new() {
+            ["ObjectClass"] = "groupPolicyContainer",
+            ["AttributeLDAPDisplayName"] = "versionNumber",
+            ["OperationType"] = "%%14674"
+        },
+        EventType.ADGroupPolicyLinks => new() {
+            ["ObjectClass"] = "organizationalUnit",
+            ["ObjectDN"] = "OU=Fixture,DC=contoso,DC=com",
+            ["AttributeLDAPDisplayName"] = "gPLink",
+            ["OperationType"] = "%%14674",
+            ["OpCorrelationID"] = "{00000000-0000-0000-0000-000000000001}"
+        },
+        EventType.NetworkMonitorDriverLoaded => new() { ["ServiceName"] = "npcap" },
+        _ => new()
+    };
 }

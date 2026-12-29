@@ -31,7 +31,7 @@ public class VmCheckpointCreated : EventRuleBase {
     /// <summary>Initialises a Hyper-V checkpoint wrapper from an event record.</summary>
     public VmCheckpointCreated(EventObject eventObject) : base(eventObject) {
         SourceEvent = eventObject;
-        TypeName = "VmCheckpointCreated";
+        TypeName = "HyperVCheckpointCreated";
         Computer = SourceEvent.ComputerName;
         VmName = SourceEvent.GetValueFromDataDictionary("VmName");
         if (string.IsNullOrEmpty(VmName)) {

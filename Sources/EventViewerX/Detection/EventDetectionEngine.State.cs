@@ -232,6 +232,8 @@ public static partial class EventDetectionEngine {
             }
             string explanation = definition.Kind switch {
                 EventDetectionRuleKind.Stateless => $"Observation matched detection rule {definition.RuleId}.",
+                EventDetectionRuleKind.DistinctValue when definition.Threshold == 1 =>
+                    $"Observation matched detection rule {definition.RuleId}. Events with the same {definition.GroupBy ?? "rule"} in the next {definition.Cooldown} belong to it.",
                 EventDetectionRuleKind.DistinctValue =>
                     $"Observed {evidence.Count} distinct {definition.DistinctBy} values within {definition.Window}.",
                 EventDetectionRuleKind.Temporal =>

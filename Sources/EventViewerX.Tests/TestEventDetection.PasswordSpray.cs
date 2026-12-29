@@ -126,6 +126,63 @@ public sealed partial class TestEventDetection {
             session.Process(WithField(Observe(1001, Utc(10, minute), minute + 1, account), "SourceAddress", "address" + minute)).ToArray();
     }
 
+    [Theory]
+    [InlineData("S-1-5-21-1000-2000-3000-512", "Domänen-Admins", true)]
+    [InlineData("S-1-5-21-1000-2000-3000-527", "Enterprise Key Admins", true)]
+    [InlineData("S-1-5-32-551", "Sicherungsoperatoren", true)]
+    [InlineData("S-1-5-32-545", "Administrators", false)]
+    [InlineData("S-1-5-21-1000-2000-3000-1512", "Domain Admins", false)]
+    public void PrivilegedGroups_AreRecognizedBySidInEveryLanguage(string sid, string name, bool expected) {
+        EventObservation observation = SecurityObservation(4728, 0, EventType.ADGroupMembershipChange,
+            ("TargetSid", sid), ("TargetUserName", name), ("TargetDomainName", "CONTOSO"));
+
+        Assert.Equal(expected, EvaluateBuiltIn(observation).Any(static finding => finding.RuleId == "EVX-IDENTITY-0001"));
+    }
+
+    [Theory]
+    [InlineData("%{S-1-5-21-1-2-3-1000}", true)]
+    [InlineData("-", false)]
+    [InlineData("%%1793", false)]
+    public void SidHistory_IsReportedOnlyWhenTheChangeHoldsOne(string sidHistory, bool expected) {
+        EventObservation observation = SecurityObservation(4738, 0, EventType.ADUserCreateChange,
+            ("TargetUserName", "alex"), ("TargetDomainName", "CONTOSO"), ("SidHistory", sidHistory));
+
+        Assert.Equal(expected, EvaluateBuiltIn(observation).Any(static finding => finding.RuleId == "EVX-IDENTITY-0002"));
+    }
+
+    [Fact]
+    public void Lockouts_OfOneAccountFromSeveralComputersAreCountedTogether() {
+        EventObservation[] lockouts = Enumerable.Range(0, 5).Select(static index => SecurityObservation(
+            4740, index, EventType.ADUserLockouts,
+            ("TargetUserName", "alex"), ("TargetDomainName", "PC" + index), ("SubjectDomainName", "CONTOSO"))).ToArray();
+
+        EventDetectionFinding finding = Assert.Single(EvaluateBuiltIn(lockouts));
+
+        Assert.Equal(@"CONTOSO\alex", finding.Entities["ObjectAffected"]);
+    }
+
+    [Fact]
+    public void GroupPolicyLink_OldAndNewValueOfOneChangeAreOneFinding() {
+        EventObservation[] events = new[] { ("%%14675", "{A}"), ("%%14674", "{A}"), ("%%14674", "{B}") }.Select(static (change, index) =>
+            SecurityObservation(5136, index, EventType.ADGroupPolicyLinks,
+                ("ObjectClass", "organizationalUnit"), ("ObjectDN", "OU=PCs,DC=contoso,DC=com"), ("AttributeLDAPDisplayName", "gPLink"),
+                ("OperationType", change.Item1), ("OpCorrelationID", change.Item2))).ToArray();
+
+        Assert.Equal(2, EvaluateBuiltIn(events).Count);
+    }
+
+    private static EventObservation SecurityObservation(int eventId, int second, EventType type, params (string Name, string Value)[] data) {
+        DateTime time = Utc(10, 0).AddSeconds(second);
+        EventObject source = CreateEvent(eventId, time, second + 1, "Security", "Microsoft-Windows-Security-Auditing");
+        foreach ((string name, string value) in data) {
+            source.Data[name] = value;
+        }
+        return EventObservation.Create(source, EventTypeCatalog.CreateEventRule(source, new[] { type }), time, time);
+    }
+
+    private static IReadOnlyList<EventDetectionFinding> EvaluateBuiltIn(params EventObservation[] observations) =>
+        EventDetectionEngine.Evaluate(observations, EventDetectionPlan.Compile(EventDetectionCatalog.GetBuiltInRules())).Findings;
+
     private static IReadOnlyList<EventDetectionFinding> EvaluateBuiltIn(EventObject[] events) =>
         EventDetectionEngine.Evaluate(events, EventDetectionPlan.Compile(EventDetectionCatalog.GetBuiltInRules())).Findings;
 

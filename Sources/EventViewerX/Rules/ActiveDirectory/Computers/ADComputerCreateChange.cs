@@ -73,7 +73,7 @@ public class ADComputerCreateChange : EventRuleBase {
     public ADComputerCreateChange(EventObject eventObject) : base(eventObject) {
         // common fields
         SourceEvent = eventObject;
-        TypeName = "ADComputerChange";
+        TypeName = "ADComputerCreateChange";
 
         Computer = SourceEvent.ComputerName;
         Action = SourceEvent.MessageSubject;

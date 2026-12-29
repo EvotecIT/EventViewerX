@@ -241,16 +241,7 @@ internal static partial class EventIssueCatalog {
     }
 
     // The well-known SID is exact in every language; the name is all a projected record keeps.
-    internal static bool IsPrivilegedGroup(string? sid, string name) {
-        if (sid != null && sid.StartsWith("S-1-5-", StringComparison.OrdinalIgnoreCase)) {
-            string relative = sid.Substring(sid.LastIndexOf('-') + 1);
-            return sid.StartsWith("S-1-5-32-", StringComparison.OrdinalIgnoreCase)
-                ? relative is "544" or "548" or "549" or "550" or "551"
-                : sid.StartsWith("S-1-5-21-", StringComparison.OrdinalIgnoreCase) && relative is "512" or "518" or "519" or "526" or "527";
-        }
-        return FileName(name).ToLowerInvariant() is "domain admins" or "enterprise admins" or "schema admins" or "administrators"
-            or "account operators" or "server operators" or "backup operators" or "print operators" or "key admins" or "enterprise key admins";
-    }
+    internal static bool IsPrivilegedGroup(string? sid, string name) => EventPrivilegedGroups.Contains(sid, FileName(name));
 
     /// <summary>Why a sign-in was refused, from the most specific code the event carries.</summary>
     internal static string? SignInFailure(EventReportRow row) => SignInReason
