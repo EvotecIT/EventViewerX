@@ -41,7 +41,7 @@ $exact = @($approved.dotnet) + @($approved.thirdParty.PSObject.Properties.Name)
 $prefixes = @($approved.prefixes)
 
 # The release configuration names every library, tool and module that ships.
-$release = Get-Content -LiteralPath (Join-Path $SourceRoot 'Build/project.build.json') -Raw | ConvertFrom-Json
+$release = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'project.build.json') -Raw | ConvertFrom-Json
 $projects = @(
     foreach ($name in $release.ExpectedVersionMap.PSObject.Properties.Name) { "$name/$name.csproj" }
     foreach ($binding in $release.VersionBindings) { $binding.Path }
