@@ -4,23 +4,32 @@ namespace EventViewerX.Cli;
 internal static partial class Program {
     /// <summary>Finds the logs to read on each computer, with the filter for each of them.</summary>
     private static (string Target, string Log, EventFilter Filter)[] ResolveDetectionLogs(
-        string[] logNames, string[] targets, bool isCollector, EventFilter filter) {
+        string[] logNames, string[] targets, bool isCollector, EventFilter filter, Action<string, Exception> failed) {
 
         if (isCollector && (HasPattern(logNames) || HasPattern(filter.ProviderNames ?? []))) {
             throw new ArgumentException("--collector needs full names in --log and --provider, because forwarded events come from other computers.");
         }
-        return (targets.Length == 0 ? [string.Empty] : targets).SelectMany(target => {
-            (string[] logs, string[]? providers) = EventLogCatalog.ResolveNames(
-                logNames, filter.ProviderNames, target, credential: null, EventLogAuthentication.Default, CancellationToken.None);
-            EventFilter targetFilter = filter.Clone();
-            targetFilter.ProviderNames = providers;
-            return logs.Distinct(StringComparer.OrdinalIgnoreCase).Select(log => (target, log, targetFilter));
-        }).ToArray();
+        var sources = new List<(string, string, EventFilter)>();
+        foreach (string target in targets.Length == 0 ? [string.Empty] : targets) {
+            try {
+                (string[] logs, string[]? providers) = EventLogCatalog.ResolveNames(
+                    logNames, filter.ProviderNames, target, credential: null, EventLogAuthentication.Default, CancellationToken.None);
+                EventFilter targetFilter = filter.Clone();
+                targetFilter.ProviderNames = providers;
+                sources.AddRange(logs.Distinct(StringComparer.OrdinalIgnoreCase).Select(log => (target, log, targetFilter)));
+            } catch (Exception exception) when (targets.Length > 1 && exception is not OperationCanceledException) {
+                // The other computers can still have these logs.
+                failed(target, exception);
+            }
+        }
+        return sources.ToArray();
     }
 
     private static EventDetectionCoverage CreateDetectionCoverage(
         IReadOnlyList<EventType> selectedTypes,
         IReadOnlyList<string> logNames,
+        IReadOnlyCollection<string> readLogs,
+        IReadOnlyCollection<string> readProviders,
         IReadOnlyList<string> paths,
         EventDetectionInput input,
         EventDetectionPlan plan,
@@ -48,8 +57,8 @@ internal static partial class Program {
         IReadOnlyList<string> successfulChannels = selectedTypes.Count > 0
             ? selectedSources.Select(static source => source.LogName).ToArray()
             : logNames.Count > 0
-                // Patterns name no log, so only what was read counts for them.
-                ? logNames.Where(static name => !HasPattern([name])).Concat(input.SourceLogs).Distinct(StringComparer.OrdinalIgnoreCase).ToArray()
+                // Patterns name no log, so the logs that were read count for them, also those without a matching event.
+                ? logNames.Where(static name => !HasPattern([name])).Concat(readLogs).Concat(input.SourceLogs).Distinct(StringComparer.OrdinalIgnoreCase).ToArray()
                 : input.SourceLogs;
         string[] expectedProviders = plan.Rules.SelectMany(static rule => rule.Providers
                 .Concat(rule.Steps.SelectMany(static step => step.Providers)))
@@ -57,7 +66,7 @@ internal static partial class Program {
                 .SelectMany(static source => source.ProviderNames))
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToArray();
-        string[] requestedProviders = options.GetMany("provider");
+        string[] requestedProviders = options.GetMany("provider").Concat(readProviders).ToArray();
         IReadOnlyList<string> successfulProviders = expectedProviders.Length == 0
             ? input.ProviderNames
             : requestedProviders.Length == 0

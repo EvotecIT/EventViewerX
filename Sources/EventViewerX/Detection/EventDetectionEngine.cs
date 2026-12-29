@@ -267,11 +267,12 @@ public static partial class EventDetectionEngine {
         List<EventObservation> kept,
         long unusedObservations,
         EventDetectionPlan plan,
-        EventDetectionEngineOptions options) {
+        EventDetectionEngineOptions options,
+        CancellationToken cancellationToken = default) {
 
         EventObservation[] ordered = kept.ToArray();
-        Array.Sort(ordered, CompareObservations);
-        EventDetectionFinding[] findings = StreamCore(ReadCompact(ordered), plan, options, default, unusedObservations).ToArray();
+        SortCancellable(ordered, CompareObservations, cancellationToken);
+        EventDetectionFinding[] findings = StreamCore(ReadCompact(ordered), plan, options, cancellationToken, unusedObservations).ToArray();
         long limit = options.MaximumObservations;
         bool isLimitReached = limit > 0 && ordered.Length + unusedObservations > limit;
         return new EventDetectionExecutionResult(

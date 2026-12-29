@@ -29,7 +29,7 @@ public sealed class CmdletInvokeEVXInvestigation : AsyncPSCmdlet {
         if (Endpoint) {
             EventEndpointAnalysis analysis = Session.ReplayEndpoint(AllowDifferentEngine, CancelToken);
             if (HtmlPath != null) {
-                string destination = FileSystemPathAttribute.Resolve(SessionState, HtmlPath);
+                string destination = System.IO.Path.GetFullPath(FileSystemPathAttribute.Resolve(SessionState, HtmlPath));
                 if (destination.StartsWith(Session.DirectoryPath.TrimEnd(System.IO.Path.DirectorySeparatorChar) + System.IO.Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) {
                     throw new PSArgumentException("Write presentation exports outside the immutable investigation directory.");
                 }

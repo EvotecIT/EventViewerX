@@ -161,7 +161,7 @@ public sealed class CmdletGetEVXProvider : AsyncPSCmdlet {
     }
 
     private void ReportMissing(HashSet<string> found) {
-        foreach (string name in Name.Where(name => !string.IsNullOrWhiteSpace(name) && !WildcardPattern.ContainsWildcardCharacters(name) && !found.Contains(name.Trim()))) {
+        foreach (string name in (Name ?? Array.Empty<string>()).Where(name => !string.IsNullOrWhiteSpace(name) && !WildcardPattern.ContainsWildcardCharacters(name) && !found.Contains(name.Trim()))) {
             string computer = string.IsNullOrWhiteSpace(MachineName) ? Environment.MachineName : MachineName!;
             WriteError(new ErrorRecord(new ItemNotFoundException($"No provider named '{name}' is registered on {computer}."), "EVXProviderNotFound", ErrorCategory.ObjectNotFound, name));
         }

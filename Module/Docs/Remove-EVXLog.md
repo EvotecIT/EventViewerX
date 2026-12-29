@@ -8,7 +8,7 @@ schema: 2.0.0
 ## SYNOPSIS
 Removes an event log from the system.
 
-Supports local or remote removal with ShouldProcess confirmation; useful for cleanup of custom logs. Logs that belong to Windows, such as Application, are refused.
+Supports local or remote removal with ShouldProcess confirmation; useful for cleanup of custom logs. Application, System, Security, Setup, ForwardedEvents, HardwareEvents and Windows PowerShell belong to Windows and are refused.
 
 ## SYNTAX
 ### __AllParameterSets

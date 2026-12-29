@@ -189,7 +189,7 @@ Registers a classic Windows Event Log source explicitly.
 Creates only the requested source registration and supports provider message, parameter, and category resource files. The command reports whether it created anything.
 
 ### [Open-EVXInvestigation](Open-EVXInvestigation.md)
-Opens an investigation after verifying every retained input and output artifact.
+Opens an investigation after checking every file that its manifest lists. The manifest itself is not signed, so a change to it is not noticed.
 
 ### [Remove-EVXCollectorSource](Remove-EVXCollectorSource.md)
 Removes computers from a subscription of this collector.
@@ -204,7 +204,7 @@ Changes only the collector. Uninstall-EVXCollector also undoes the settings of t
 ### [Remove-EVXLog](Remove-EVXLog.md)
 Removes an event log from the system.
 
-Supports local or remote removal with ShouldProcess confirmation; useful for cleanup of custom logs. Logs that belong to Windows, such as Application, are refused.
+Supports local or remote removal with ShouldProcess confirmation; useful for cleanup of custom logs. Application, System, Security, Setup, ForwardedEvents, HardwareEvents and Windows PowerShell belong to Windows and are refused.
 
 ### [Remove-EVXSource](Remove-EVXSource.md)
 Removes an event source from Windows Event Log.

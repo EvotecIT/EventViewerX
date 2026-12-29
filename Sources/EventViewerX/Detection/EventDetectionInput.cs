@@ -94,12 +94,12 @@ internal sealed class EventDetectionInput {
         _plan.CanUse(observation, _options.MaximumCandidateRules, _failedRules);
 
     /// <summary>Evaluates the events and keeps all of them and their findings.</summary>
-    internal EventDetectionExecutionResult Evaluate(EventDetectionCoverage coverage) {
+    internal EventDetectionExecutionResult Evaluate(EventDetectionCoverage coverage, CancellationToken cancellationToken = default) {
         if (_findingsOnly) {
             throw new InvalidOperationException("The events were released. Read the findings one at a time.");
         }
         long unused = CompleteInput();
-        return EventDetectionEngine.EvaluateKept(_kept, unused, _plan, _options.WithCoverage(coverage));
+        return EventDetectionEngine.EvaluateKept(_kept, unused, _plan, _options.WithCoverage(coverage), cancellationToken);
     }
 
     /// <summary>

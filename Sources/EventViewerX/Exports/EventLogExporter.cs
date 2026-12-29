@@ -196,6 +196,9 @@ public static class EventLogExporter {
             throw new NotSupportedException(
                 "A merged batch cannot be represented as one native EVTX. Use a structured multi-channel export or export each source separately.");
         }
+        if (query.ChannelQueries.Count + query.FileQueries.Count + query.StructuredQueries.Count == 0) {
+            throw new InvalidOperationException("None of the requested logs could be read, so nothing was exported.");
+        }
         string destination = ResolveDestination(outputPath);
         ValidateDestinationDoesNotOverwriteSources(
             destination,

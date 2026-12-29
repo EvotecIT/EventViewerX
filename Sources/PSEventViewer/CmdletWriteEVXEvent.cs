@@ -254,11 +254,20 @@ public sealed class CmdletWriteEVXEvent : PSCmdlet, IDisposable {
         }
     }
 
+    /// <summary>Only for the question that is asked. The write itself reports what goes wrong.</summary>
+    private bool SourceExists() {
+        try {
+            return ClassicEventLogManager.SourceExists(ProviderName, LogName, MachineName);
+        } catch (Exception exception) when (exception is not OutOfMemoryException) {
+            return false;
+        }
+    }
+
     private void WriteClassicEvent() {
         string target = string.IsNullOrWhiteSpace(MachineName)
             ? $"{LogName}/{ProviderName}"
             : $"{MachineName}/{LogName}/{ProviderName}";
-        if (!ShouldProcess(target, CreateSource && !ClassicEventLogManager.SourceExists(ProviderName, MachineName)
+        if (!ShouldProcess(target, CreateSource && !SourceExists()
                 ? $"Register source '{ProviderName}' for log '{LogName}' and write classic event {Id}"
                 : $"Write classic event {Id}")) {
             return;

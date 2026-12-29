@@ -326,7 +326,7 @@
     </command:details>
     <maml:description>
       <maml:para>Clears Windows Event Log channels through the native engine.</maml:para>
-      <maml:para>Supports local or remote channels, explicit credentials, and an optional native EVTX backup. Failures are terminating and retain their Windows error code.</maml:para>
+      <maml:para>Supports local or remote channels, explicit credentials, and an optional native EVTX backup. A target that fails is reported as an error, and the others are still cleared.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem parameterSetName="__AllParameterSets">
@@ -20503,7 +20503,7 @@ overwrite older events.</maml:para>
       <command:verb>Open</command:verb>
       <command:noun>EVXInvestigation</command:noun>
       <maml:description>
-        <maml:para>Opens an investigation after verifying every retained input and output artifact.</maml:para>
+        <maml:para>Opens an investigation after checking every file that its manifest lists. The manifest itself is not signed, so a change to it is not noticed.</maml:para>
       </maml:description>
     </command:details>
     <maml:description>
@@ -20561,10 +20561,10 @@ overwrite older events.</maml:para>
     </maml:alertSet>
     <command:examples>
       <command:example>
-        <maml:title>Check that a saved investigation is unchanged</maml:title>
+        <maml:title>Check the files of a saved investigation</maml:title>
         <dev:code>Open-EVXInvestigation -Path .\Case-001</dev:code>
         <dev:remarks>
-          <maml:para>Fails when a file of the investigation is missing or was changed.</maml:para>
+          <maml:para>Fails when a file that the manifest lists is missing or was changed.</maml:para>
         </dev:remarks>
       </command:example>
     </command:examples>
@@ -20819,7 +20819,7 @@ overwrite older events.</maml:para>
       <command:noun>EVXLog</command:noun>
       <maml:description>
         <maml:para>Removes an event log from the system.</maml:para>
-        <maml:para>Supports local or remote removal with ShouldProcess confirmation; useful for cleanup of custom logs. Logs that belong to Windows, such as Application, are refused.</maml:para>
+        <maml:para>Supports local or remote removal with ShouldProcess confirmation; useful for cleanup of custom logs. Application, System, Security, Setup, ForwardedEvents, HardwareEvents and Windows PowerShell belong to Windows and are refused.</maml:para>
       </maml:description>
     </command:details>
     <maml:description>
