@@ -60,6 +60,10 @@ public sealed class EventDetectionPackCoverage {
             .ToArray());
     }
 
+    /// <summary>Pack that the coverage belongs to.</summary>
+    public string PackId { get; internal set; } = string.Empty;
+    /// <summary>Version of the pack.</summary>
+    public string PackVersion { get; internal set; } = string.Empty;
     /// <summary>Required typed event projections.</summary>
     public IReadOnlyList<EventType> EventTypes { get; }
     /// <summary>Explicit native event IDs.</summary>

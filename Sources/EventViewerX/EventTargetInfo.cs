@@ -37,4 +37,7 @@ public sealed class EventTargetInfo {
 
     private static string? Normalize(string? value) =>
         string.IsNullOrWhiteSpace(value) ? null : value!.Trim().TrimEnd('.');
+
+    /// <summary>The computer name.</summary>
+    public override string ToString() => ComputerName;
 }

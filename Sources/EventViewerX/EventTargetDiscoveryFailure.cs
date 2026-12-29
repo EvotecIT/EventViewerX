@@ -23,4 +23,7 @@ public sealed class EventTargetDiscoveryFailure {
     public EventTargetDiscoveryFailureKind Kind { get; }
     /// <summary>Human-readable diagnostic message.</summary>
     public string Message { get; }
+
+    /// <summary>The scope and what went wrong.</summary>
+    public override string ToString() => $"{Scope}: {Message}";
 }

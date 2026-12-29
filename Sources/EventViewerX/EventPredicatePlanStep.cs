@@ -20,4 +20,7 @@ public sealed class EventPredicatePlanStep {
 
     /// <summary>Reason the stage was selected.</summary>
     public string Reason { get; }
+
+    /// <summary>Where the condition is checked, and the condition.</summary>
+    public override string ToString() => $"{Stage}: {Expression}";
 }

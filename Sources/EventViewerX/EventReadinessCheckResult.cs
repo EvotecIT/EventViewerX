@@ -50,4 +50,7 @@ public sealed class EventReadinessCheckResult {
     public TimeSpan Duration { get; }
     /// <summary>Structured reason for a warning, failure, or unknown result.</summary>
     public EventReadinessDiagnosticKind DiagnosticKind { get; }
+
+    /// <summary>The status, the check and its target.</summary>
+    public override string ToString() => $"{Status}: {Check} ({Target})";
 }

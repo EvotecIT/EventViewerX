@@ -20,4 +20,7 @@ public sealed class EventProviderLogLink {
 
     /// <summary>Whether the channel definition is imported from another publisher.</summary>
     public bool IsImported { get; }
+
+    /// <summary>The log name.</summary>
+    public override string ToString() => LogName;
 }

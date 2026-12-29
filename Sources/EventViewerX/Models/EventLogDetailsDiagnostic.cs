@@ -24,4 +24,7 @@ public sealed class EventLogDetailsDiagnostic {
 
     /// <summary>Human-readable failure message.</summary>
     public string Message { get; set; } = string.Empty;
+
+    /// <summary>What could not be read, and why.</summary>
+    public override string ToString() => PropertyName + ": " + Message;
 }
