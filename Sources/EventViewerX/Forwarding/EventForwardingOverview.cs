@@ -139,6 +139,12 @@ public static class EventForwardingOverview {
                     ? With(EventForwardingState.Unknown, "It is set up, but its log has no note about a subscription. There is none, or the note is too old.", $"Run Test-EVXCollector on {collector}.")
                     : With(EventForwardingState.Waiting, "It is set up, but there is no subscription for it.", $"Add it on {collector} with Add-EVXCollectorSource, and look there with Test-EVXCollector.");
             }
+            // Windows does not note which entry it refused.
+            if (history.FirstOrDefault(static item => item.Id is EventForwardingHistory.Subscribed or EventForwardingHistory.SubscribedPartly
+                    or EventForwardingHistory.Connected or EventForwardingHistory.InvalidPolicy) is { Id: EventForwardingHistory.InvalidPolicy } invalid) {
+                return With(source.Addresses.Count > 1 ? EventForwardingState.Unknown : EventForwardingState.Problem, EventForwardingHistory.Describe(invalid),
+                    $"Check the SubscriptionManager entries in the event forwarding policy of {computer}.");
+            }
             return With(EventForwardingState.Working, missing.Length > 0 ? $"Nothing is sent from {string.Join(", ", missing)}, because it does not have that log." : null, null);
         }).ToArray();
     }

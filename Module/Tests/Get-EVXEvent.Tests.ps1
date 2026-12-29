@@ -330,8 +330,8 @@ Describe 'Get-EVXEvent - Get-WinEvent compatible native filters' {
     }
 
     It 'decides for each piped FilterHashtable whether an unreadable log ends the query' {
-        $plans = @{ LogName = 'Syste*' }, @{ LogName = 'System' } | Get-EVXEvent -MaxEvents 1 -Explain
-        $plans.ContinueOnError | Should -Be $true, $false
+        $plans = @{ LogName = 'Syste*' }, @{ LogName = 'System' }, @{ ProviderName = 'Service Control Manager' } | Get-EVXEvent -MaxEvents 1 -Explain
+        $plans.ContinueOnError | Should -Be $true, $false, $true
     }
 
     It 'accepts Oldest with a FilterHashtable query' {

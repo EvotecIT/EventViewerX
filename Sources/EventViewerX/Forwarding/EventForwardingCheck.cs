@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using System.Xml.Linq;
 
 namespace EventViewerX;
@@ -250,8 +251,9 @@ public static class EventForwardingCheck {
         .Distinct(StringComparer.OrdinalIgnoreCase)
         .ToArray();
 
-    /// <summary>Writes log names as PowerShell takes them.</summary>
-    internal static string Quote(IEnumerable<string> logs) => string.Join(",", logs.Select(static log => log.IndexOf(' ') < 0 ? log : $"'{log}'"));
+    /// <summary>Writes log names as PowerShell takes them. It ends a quoted text at curly quotes too.</summary>
+    internal static string Quote(IEnumerable<string> logs) => string.Join(",", logs.Select(static log => Regex.IsMatch(log, "^[A-Za-z][A-Za-z0-9_./-]*$")
+        ? log : "'" + Regex.Replace(log, "['\u2018-\u201B]", "$0$0") + "'"));
 
     // Only the last entry counts: a success after an error means that the error is over.
     private static string? ReadLastError(string computer, CancellationToken cancellationToken) =>

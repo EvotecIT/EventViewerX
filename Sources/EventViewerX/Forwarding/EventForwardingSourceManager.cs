@@ -15,6 +15,7 @@ public static class EventForwardingSourceManager {
     private const string BaselineRecord = "PolicyBefore";
     private const string StandaloneRecordPrefix = "Standalone:";
     private const string RefreshRecord = "RefreshPending";
+    private const string DefaultRefresh = "Refresh=60";
     private static readonly SecurityIdentifier NetworkService = new(WellKnownSidType.NetworkServiceSid, null);
 
     // Windows forwards events as Network Service. These groups are in the token of that account.
@@ -120,7 +121,8 @@ public static class EventForwardingSourceManager {
         }
         IReadOnlyDictionary<string, string> policy = host.ReadPolicy();
         bool pending = record.ContainsKey(RefreshRecord);
-        KeyValuePair<string, string>[] existing = FindCollector(policy, collector);
+        KeyValuePair<string, string>[] existing = FindCollector(policy, collector).OrderByDescending(item => SameEndpoint(item.Value, subscriptionManager)).ToArray();
+        if (existing.Length > 0) { subscriptionManager = KeepOptions(existing[0].Value, subscriptionManager); }
         KeyValuePair<string, string>[] matching = existing.Where(item => string.Equals(item.Value, subscriptionManager, StringComparison.OrdinalIgnoreCase)).ToArray();
         if (matching.Length == 0) {
             string name = existing.Length > 0
@@ -329,6 +331,29 @@ public static class EventForwardingSourceManager {
     }
 
     /// <summary>Returns the collector in a policy value, or null when the value has none.</summary>
+    private static bool SameEndpoint(string left, string right) => AddressOf(left) is { } one && AddressOf(right) is { } two &&
+        one.Scheme == two.Scheme && one.Port == two.Port && string.Equals(one.Host, two.Host, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// An entry can name the issuer of the certificate that the computer signs in with, or its own refresh time.
+    /// Both stay when the entry is replaced, unless the new one asks for something else.
+    /// </summary>
+    private static string KeepOptions(string existing, string wanted) {
+        if (AddressOf(existing)?.Scheme != AddressOf(wanted)?.Scheme) { return wanted; }
+        static string NameOf(string part) => part.Split('=')[0].Trim();
+        List<string> parts = existing.Split(',').ToList();
+        foreach (string part in wanted.Split(',')) {
+            string name = NameOf(part);
+            int index = parts.FindIndex(item => string.Equals(NameOf(item), name, StringComparison.OrdinalIgnoreCase));
+            if (index < 0) {
+                parts.Add(part);
+            } else if (string.Equals(name, "Server", StringComparison.OrdinalIgnoreCase) ? !SameEndpoint(existing, wanted) : part.Trim() != DefaultRefresh) {
+                parts[index] = part;
+            }
+        }
+        return string.Join(",", parts);
+    }
+
     internal static string? CollectorOf(string value) => AddressOf(value)?.Host;
 
     private static Uri? AddressOf(string value) {

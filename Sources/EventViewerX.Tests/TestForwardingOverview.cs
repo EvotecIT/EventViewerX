@@ -44,6 +44,24 @@ public class TestForwardingOverview {
     }
 
     [Fact]
+    public void RefusedPolicyCountsUntilSomethingWorksAgain() {
+        EventForwardingHistoryEntry refused = new() { Id = EventForwardingHistory.InvalidPolicy, Time = Now.AddMinutes(-5), Message = "The policy is not valid." };
+
+        EventForwardingOverviewResult row = Assert.Single(Evaluate(Source(Collector), refused, Entry(EventForwardingHistory.Subscribed, 9, "Logons", Query)));
+        Assert.Equal(EventForwardingState.Problem, row.State);
+        Assert.Contains("not valid", row.Problem);
+
+        Assert.Equal(EventForwardingState.Working, Assert.Single(Evaluate(Source(Collector), Entry(EventForwardingHistory.Subscribed, 1, "Logons", Query), refused)).State);
+    }
+
+    [Theory]
+    [InlineData("Microsoft-Windows-Forwarding/Operational", "Microsoft-Windows-Forwarding/Operational")]
+    [InlineData("Directory Service", "'Directory Service'")]
+    [InlineData("EVX,Test", "'EVX,Test'")]
+    [InlineData("Bob's log", "'Bob''s log'")]
+    public void LogNameIsOneArgumentOfTheRepair(string log, string expected) => Assert.Equal(expected, EventForwardingCheck.Quote(new[] { log }));
+
+    [Fact]
     public void ErrorOfOneCollectorIsNotThatOfAnother() {
         IReadOnlyList<EventForwardingOverviewResult> rows = Evaluate(Source(Collector, "wec02.contoso.com"), Failed(5), Entry(EventForwardingHistory.Subscribed, 9, "Logons", Query));
 

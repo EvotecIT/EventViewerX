@@ -152,6 +152,7 @@ public sealed partial class CmdletGetEVXEvent {
                 "MachineName and Credential cannot be used with a file-only FilterHashtable query. Offline event-log files are always read locally.");
         }
 
+        _findsLogs |= bindings.Any(static binding => binding.ProviderOnly);
         var batches = new List<EventLogBatchQuery>();
         foreach (PowerShellEventFilterBinding binding in
                  bindings) {
