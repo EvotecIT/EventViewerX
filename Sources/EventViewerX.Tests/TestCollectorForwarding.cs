@@ -179,18 +179,18 @@ public class TestCollectorForwarding {
 
     [Fact]
     public void AnotherSubscriptionWithTheSameNameIsNotOurs() {
-        string ours = SourceInitiated("O:NSG:BAD:(A;;GA;;;DC)S:");
+        string ours = SourceInitiated("O:NSG:BAD:(A;;GA;;;S-1-5-21-1-2-3-515)S:");
 
-        Assert.Equal(CollectorSubscriptionManager.ContentOf(ours), CollectorSubscriptionManager.ContentOf(SourceInitiated("O:NSG:BAD:(A;;GA;;;DD)S:")));
+        Assert.Equal(CollectorSubscriptionManager.ContentOf(ours), CollectorSubscriptionManager.ContentOf(SourceInitiated("O:NSG:BAD:(A;;GA;;;S-1-5-21-1-2-3-516)S:")));
         Assert.NotEqual(CollectorSubscriptionManager.ContentOf(ours), CollectorSubscriptionManager.ContentOf(ours.Replace("System", "Application")));
     }
 
     [Fact]
     public void CreatingNeverUpdatesASubscriptionThatAppearedMeanwhile() {
-        var wec = new FakeCollector(SourceInitiated("O:NSG:BAD:(A;;GA;;;DC)S:"));
+        var wec = new FakeCollector(SourceInitiated("O:NSG:BAD:(A;;GA;;;S-1-5-21-1-2-3-515)S:"));
 
         Assert.Throws<InvalidOperationException>(() => CollectorSubscriptionManager.ApplyCollectorSubscriptionXmlCore(
-            "Lab", SourceInitiated("O:NSG:BAD:(A;;GA;;;DD)S:"), static _ => new CollectorSubscriptionSnapshot(), wec.Run, default, createOnly: true));
+            "Lab", SourceInitiated("O:NSG:BAD:(A;;GA;;;S-1-5-21-1-2-3-516)S:"), static _ => new CollectorSubscriptionSnapshot(), wec.Run, default, createOnly: true));
 
         Assert.Empty(wec.Updates);
     }
