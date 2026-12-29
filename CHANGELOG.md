@@ -129,7 +129,7 @@
 - A user or computer of a domain that can't be reached, for example because a trust no longer works, gives an error that says so. Before, the name was called invalid. A SID always works.
 - Tables shorten a long SID in the middle, so the members of a group can be told apart.
 - The time of an unexpected shutdown is right on computers that write the day before the month.
-- **Breaking:** `VirtualAccount` said Yes when Windows recorded No. Wrong names of Kerberos and sign-in status codes are corrected, and `StatusNoTrust` has the code of a missing trust account. Compile programs again that use these values. In events stored before 5.1.0, `VirtualAccount`, `FailureReason` and the corrected status names can be wrong.
+- **Breaking:** `VirtualAccount` said Yes when Windows recorded No. Wrong names of Kerberos and sign-in status codes are corrected, and names that stood for another code are obsolete. Compile programs again that use these values. In events stored before 5.1.0, `VirtualAccount`, `FailureReason` and the corrected status names can be wrong.
 - Event 4798 has the user in `UserAffected`, 4769 no longer repeats the domain of the account, and common ticket options are no longer called unusual.
 - `ADGroupMembershipChange` and `ADGroupEnumeration` have `GroupSid`, and `ADGroupPolicyLinks` has `OpCorrelationID`, which is the same for all events of one change. `ScheduledTaskCreated` has `Who`.
 - Moved Group Policy objects show their old and new location, and links written with `CN=` keep the GUID of the policy.

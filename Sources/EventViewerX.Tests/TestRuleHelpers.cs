@@ -16,6 +16,8 @@ public class TestRuleHelpers
     [InlineData("KdcErrAuthExp", 0x1Cu)]
     [InlineData("KdcErrPreauthBadIntegrity", 0x1Du)]
     [InlineData("KdcErrAdditionalTickets", 0x1Fu)]
+    [InlineData("StatusNoTrust", 0xC000005Eu)]
+    [InlineData("0xC000018B", 0xC000018Bu)]
     [InlineData("0xFFFFFF1B", null)]
     [InlineData("0x18", 0x18u)]
     public void StatusCode_AnObsoleteNameHasItsOriginalCode(string text, uint? expected)

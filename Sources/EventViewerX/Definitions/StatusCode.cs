@@ -88,6 +88,9 @@ public enum StatusCode : uint
     /// <summary>Not a Kerberos status.</summary>
     [Obsolete("Code 0x1F is KrbApErrBadIntegrity.")]
     KdcErrAdditionalTickets = 0xFFFFFF1F,
+    /// <summary>Not a status that Windows has.</summary>
+    [Obsolete("Code 0xC000005E is StatusNoLogonServers. A computer without an account is StatusNoTrustSamAccount.")]
+    StatusNoTrust = 0xFFFFFF5E,
 
     // NTSTATUS codes for logon failures
     /// <summary>No domain controller was available.</summary>
@@ -115,7 +118,7 @@ public enum StatusCode : uint
     /// <summary>Logon type not granted.</summary>
     StatusLogonTypeNotGranted = 0xC000015B,
     /// <summary>The domain has no account for the computer.</summary>
-    StatusNoTrust = 0xC000018B,
+    StatusNoTrustSamAccount = 0xC000018B,
     /// <summary>The server is in the wrong state for the request.</summary>
     StatusInvalidServerState = 0xC00000DC,
     /// <summary>The computer's clock differs too much from the domain controller's.</summary>

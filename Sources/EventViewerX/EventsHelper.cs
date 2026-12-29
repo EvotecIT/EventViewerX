@@ -114,7 +114,9 @@ internal static class EventsHelper {
         if (text.Length == 0 || !char.IsLetter(text[0]) || !Enum.TryParse(text, ignoreCase, out StatusCode named) || !IsObsoleteStatus((uint)named)) {
             return false;
         }
-        status = (StatusCode)((uint)named & 0xFF);
+        uint code = (uint)named & 0xFF;
+        // The only one of these names that is not a Kerberos status.
+        status = code == ((uint)StatusCode.StatusNoLogonServers & 0xFF) ? StatusCode.StatusNoLogonServers : (StatusCode)code;
         return true;
     }
 
@@ -284,9 +286,9 @@ internal static class EventsHelper {
         return rawValue ?? string.Empty;
     }
 
-    /// <summary>Returns a status without a name the way Windows writes it, instead of as a decimal number.</summary>
+    /// <summary>Returns a status without a valid name the way Windows writes it, instead of as a decimal number.</summary>
     internal static object? NameOrCode(object? value) => value switch {
-        StatusCode status when !Enum.IsDefined(typeof(StatusCode), status) => $"0x{(uint)status:X8}",
+        StatusCode status when !Enum.IsDefined(typeof(StatusCode), status) || IsObsoleteStatus((uint)status) => $"0x{(uint)status:X8}",
         SubStatusCode status when !Enum.IsDefined(typeof(SubStatusCode), status) => $"0x{(uint)status:X8}",
         _ => value
     };

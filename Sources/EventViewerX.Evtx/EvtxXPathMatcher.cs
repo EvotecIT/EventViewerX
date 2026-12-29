@@ -66,15 +66,12 @@ internal sealed class EvtxXPathMatcher {
     }
 
     // The engine compares exactly and Windows ignores the case of A to Z, so values and literals are both in lower case.
-    // Times are compared as times and keep their text.
     private static XElement RemoveNamespaces(XElement element) => new(
         element.Name.LocalName,
         element.Attributes()
             .Where(static attribute => !attribute.IsNamespaceDeclaration)
             .GroupBy(static attribute => attribute.Name.LocalName, StringComparer.Ordinal)
-            .Select(static group => new XAttribute(group.Key, group.Key == "SystemTime"
-                ? group.First().Value
-                : WindowsTextComparer.ToLower(group.First().Value))),
+            .Select(static group => new XAttribute(group.Key, WindowsTextComparer.ToLower(group.First().Value))),
         element.Nodes().Select(static node => node is XElement child
             ? RemoveNamespaces(child)
             : node is XText text ? new XText(WindowsTextComparer.ToLower(text.Value)) : node));
@@ -83,6 +80,7 @@ internal sealed class EvtxXPathMatcher {
     private static class XPathEngine {
         // Quoted values come first, so text that looks like a comparison or a function stays text.
         private static readonly Regex LiteralNameOrTimeComparison = new(
+            "(?<quote>['\"])(?<value>[^'\"]+)\\k<quote>\\s*(?<reversed>!=|>=|<=|>|<|=)\\s*@SystemTime(?![\\w.:-])|" +
             "'[^']*'|\"[^\"]*\"|(?<name>(?<![\\w.:-])(?:local-)?name\\s*\\([^()'\"]*\\))|@SystemTime\\s*(?<operator>!=|>=|<=|>|<|=)\\s*(?<quote>['\"])(?<value>[^'\"]+)\\k<quote>",
             RegexOptions.CultureInvariant);
         private static readonly EventXPathContext Context = new();
@@ -94,10 +92,13 @@ internal sealed class EvtxXPathMatcher {
                         // The names of elements keep their case in the document, and the text they are compared with does not.
                         return $"translate({match.Value}, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz')";
                     }
-                    if (match.Value[0] != '@') {
+                    if (!match.Groups["quote"].Success) {
                         return WindowsTextComparer.ToLower(match.Value);
                     }
-                    string comparison = match.Groups["operator"].Value;
+                    // The time of the event comes first in the function, so a time in front of it turns the comparison around.
+                    string comparison = match.Groups["reversed"].Success
+                        ? match.Groups["reversed"].Value.Replace('<', '\0').Replace('>', '<').Replace('\0', '>')
+                        : match.Groups["operator"].Value;
                     string quote = match.Groups["quote"].Value;
                     string value = match.Groups["value"].Value;
                     return $"evx:compare-time(@SystemTime, {quote}{value}{quote}, '{comparison}')";
@@ -159,7 +160,8 @@ internal sealed class EvtxXPathMatcher {
             if (args[0] is not XPathNodeIterator values || !values.MoveNext()) {
                 return false;
             }
-            string actualText = values.Current?.Value ?? string.Empty;
+            // The document has it in lower case.
+            string actualText = values.Current?.Value.ToUpperInvariant() ?? string.Empty;
             string expectedText = Convert.ToString(args[1], CultureInfo.InvariantCulture) ?? string.Empty;
             string comparison = Convert.ToString(args[2], CultureInfo.InvariantCulture) ?? string.Empty;
             const DateTimeStyles styles = DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal;

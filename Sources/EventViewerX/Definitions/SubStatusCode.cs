@@ -31,7 +31,7 @@ public enum SubStatusCode : uint {
     /// <summary>The account does not have the right to sign in this way.</summary>
     StatusLogonTypeNotGranted = 0xC000015B,
     /// <summary>The domain has no account for the computer.</summary>
-    StatusNoTrust = 0xC000018B,
+    StatusNoTrustSamAccount = 0xC000018B,
     /// <summary>The trust with the other domain failed.</summary>
     StatusTrustedDomainFailure = 0xC000018C,
     /// <summary>The Netlogon service is not running.</summary>

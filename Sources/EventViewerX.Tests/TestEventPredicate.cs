@@ -417,9 +417,13 @@ public sealed class TestEventPredicate {
     [InlineData(0x1Du, "KdcErrPreauthBadIntegrity", false, true)]
     [InlineData(0x1Du, "kdcerrpreauthbadintegrity", true, true)]
     [InlineData(0x1Du, "kdcerrpreauthbadintegrity", false, false)]
+    [InlineData(0xC000005Eu, "StatusNoTrust", false, true)]
+    [InlineData(0xC000018Bu, "StatusNoTrust", false, false)]
     // A number is the code itself, also where the numbers of old names are.
     [InlineData(uint.MaxValue, "4294967295", true, true)]
     [InlineData(0xFFu, "4294967295", true, false)]
+    [InlineData(0xFFFFFF1Bu, "0xFFFFFF1B", true, true)]
+    [InlineData(0xFFFFFF1Bu, "KdcErrSKeyExpired", true, false)]
     public void OldStatusNamesFollowTheCaseSettingAndNumbersStayAsTheyAre(uint status, string text, bool ignoreCase, bool expected) {
         EventPredicate predicate = EventPredicate.Compare("Status", EventPredicateOperator.Equal, text);
         predicate.IgnoreCase = ignoreCase;
