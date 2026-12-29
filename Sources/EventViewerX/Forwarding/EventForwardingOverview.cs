@@ -95,7 +95,7 @@ public static class EventForwardingOverview {
             var result = new EventForwardingOverviewResult {
                 Computer = computer, Collector = collector, Address = address.ToString(), WinRmRunning = source.WinRmRunning,
                 Subscriptions = active.Select(static item => item.Subscription!).ToArray(), Logs = logs,
-                SubscribedSince = active.Length == 0 ? null : active.Max(static item => item.Time)
+                SubscribedSince = active.FirstOrDefault()?.Time
             };
             EventForwardingOverviewResult With(EventForwardingState state, string? problem, string? fix) {
                 result.State = state;
