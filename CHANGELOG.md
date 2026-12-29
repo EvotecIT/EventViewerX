@@ -94,6 +94,33 @@
 - `evx` accepts the parameter names of the module, such as `--max-events`, `--log-name` and `--start-time`.
 - `evx detect` shows its progress in a terminal during a long scan, and checks `--report-kind` before it reads events. `evx measure` warns when no event has a `--group-by` field.
 - `evx query --event-id` and `evx report --event-id` accept more than 22 event IDs.
+- `Show-EVXEvent` reads every file that is piped to it. Before, it read only the last one.
+- `Get-EVXEvent -FilterHashtable` works for `ForwardedEvents` together with `ProviderName`, `SuppressHashFilter` or a second log. Provider names need no wildcards there.
+- `Get-EVXEvent` with several computers returns the events of the others when one can't be read, and reports an error for that one.
+- `Measure-EVXEvent` reads the unit of a rate as `evx measure` does: `24:00:00` is one day and not 24 days, `1h` and `1d` work, and a rate without a unit is per hour.
+- `Invoke-EVXDetection` has the default limits of `evx detect`: 25,000 observations, 250,000 events read and 256 MB.
+- `New-EVXCollectorSubscription -OutputPath` and `Invoke-EVXInvestigation -HtmlPath` support `-WhatIf`. `Send-EVXEvent -SyslogServer` accepts `HOST:PORT`.
+- In Windows PowerShell 5.1, the module no longer hands its own assemblies to other modules that look for another version.
+- **Breaking:** exports of `ForwardedEvents` for one original log to XML, JSON Lines and CSV keep the filter, the time range and the scan limit. Before, they contained all events of that log. An EVTX export refuses a filter that Windows can't apply there.
+- `EventLogChannelQuery.ForCollector` reads the events of one original log again. It accepts only `*` as XPath.
+- Watches refuse an end time or a limit that they can't keep, instead of ignoring it.
+- The portable reader returns the events of a full, wrapped log in the order in which they were written. Before, the newest events could come first in the file and were taken for the oldest.
+- Results of several logs and files are ordered by UTC time, also in the hour that repeats when daylight saving time ends and when saved and live events are combined.
+- Periods such as Yesterday, `PastHour` and `PastMonth` no longer include the first moment of the next period.
+- Two filters that differ only in the case of a value are no longer combined into one. Values that contain "and" or "or" stay intact.
+- An unreachable port of a computer no longer blocks its other ports, and failed remote queries are reported even when the result limit is reached.
+- Checkpoint keys that differ only in spaces around them are one key.
+- Built-in rules for SID history and for user, account and computer changes match again. Records have the name of their event type: `ADUserCreateChange`, `ADUserStatus`, `ADComputerCreateChange` and `HyperVCheckpointCreated`.
+- Changes of privileged groups are found by the SID of the group, so they are found in every language. Account, Server, Print and Backup Operators, Key Admins and Enterprise Key Admins count too.
+- Lockouts of one account by several computers count together, and one change of Group Policy links gives one finding instead of two.
+- Sigma rules read `User`, `SourceIp`, `ProcessId` and `Type` from the event itself. `1 of them` leaves out selections that start with `_`, and `*` can stand anywhere in a pattern.
+- Address filters match IPv4 addresses that Windows wrote as `::ffff:10.0.0.5`.
+- The time of an unexpected shutdown is right on computers that write the day before the month.
+- **Breaking:** `VirtualAccount` said Yes when Windows recorded No. Wrong names of Kerberos and sign-in status codes are corrected, and `StatusNoTrust` has the code of a missing trust account.
+- Event 4798 has the user in `UserAffected`, 4769 no longer repeats the domain of the account, and common ticket options are no longer called unusual.
+- `ObjectDeletion` has `HandleId` and `ProcessName`, because Windows writes no path in event 4660.
+- Detection over long periods is much faster: 40,000 events over several minutes took 0.25 seconds instead of 6.9. Reading typed events needs about 40 percent less memory allocation.
+- Members of the libraries that only repeat others are marked obsolete, with the name of the one to use. They keep working until the next major version.
 
 ## 5.0.0
 
