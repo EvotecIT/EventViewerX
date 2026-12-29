@@ -3,7 +3,7 @@ using static EventViewerX.Reporting.EventIssueContext;
 namespace EventViewerX.Reporting;
 
 internal static partial class EventIssueCatalog {
-    private const string SignInArea = "Sign-in";
+    internal const string SignInArea = "Sign-in";
     private const string AccountArea = "Accounts and groups";
     private const string AuditArea = "Auditing";
     private const string AntivirusArea = "Microsoft Defender";
@@ -137,6 +137,31 @@ internal static partial class EventIssueCatalog {
             text.Fact("Setting", events.Summary(new[] { "New Value", "NewValue", "Configuration" }, static value => Shorten(value, 120), maximum: 3));
             text.Step("Look for new exclusions among the changed settings.");
         });
+    }
+
+    internal static void DescribePasswordSpray(EventPasswordSpray spray, EventIssueContext events, EventIssueText text) {
+        string[] signedIn = spray.SignedIn.Select(static item => item.Account).ToArray();
+        text.Title = $"{spray.Source} failed to sign in to {Number(spray.Accounts.Count)} accounts{events.OnComputers}";
+        text.Severity = signedIn.Length > 0 ? EventDetectionSeverity.Critical : EventDetectionSeverity.High;
+        text.Impact = signedIn.Length > 0
+            ? $"{List(signedIn)} then signed in from the same source, so a password may have been guessed."
+            : "Trying a few common passwords on many accounts avoids lockouts. A single weak password is enough to get in.";
+        text.LikelyCause = "Password spraying, unless many people share this source: a NAT gateway, proxy, jump host, Exchange or AD FS server.";
+        text.Fact("Source", spray.Source);
+        text.Fact("From computer", events.Summary(Workstation));
+        text.Fact("Accounts", List(spray.Accounts, 20));
+        text.Fact("Locked out", spray.LockedOut.Count == 0 ? "None recorded" : List(spray.LockedOut, 20));
+        text.Fact("Signed in afterwards", signedIn.Length == 0 ? "None recorded" : List(spray.SignedIn
+            .Select(static item => item.Account + " at " + item.Time.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture) + " UTC").ToArray(), 20));
+        text.Fact("Reason", events.Summary(static row => (row.EventId == 4771
+            ? KerberosFailure(Field(row, "Status", "FailureCode"))
+            : SignInFailure(row))?.TrimEnd('.')));
+        if (signedIn.Length > 0) {
+            text.Step($"Ask the owner of {List(signedIn)} about the sign-in. If they don't recognize it, reset the password, end the sessions and check what was done with the account.");
+        }
+        text.Step($"Find out what {spray.Source} is, and block it if you don't know it.");
+        text.Step("If it is a shared address or a server that signs people in for others, find the real source in its own log.");
+        text.Step("Check that the accounts don't have common passwords, and require a second factor where they can be reached from the internet.");
     }
 
     /// <summary>The computer a sign-in came from. Typed failed sign-ins keep it where other records name a person.</summary>

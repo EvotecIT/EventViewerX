@@ -39,6 +39,9 @@
 - Detection reports have a page for the findings: what a match of each built-in rule means, what to check first, and the accounts, addresses and days involved. Exports of findings have the new columns `Account`, `Target` and `Address`.
 - Detection reports no longer count findings and timeline entries as events.
 - `Invoke-EVXDetection` warns when events were read without their fields, which is the default of `Get-EVXEvent -LogName`. Rules that look at fields could not match such events, and nothing said so. Add `-ReadMode StructuredDataAndMessage`.
+- Password spraying is detected: one address or workstation that fails to sign in to 10 or more accounts within 10 minutes. The new rule `EVX-AUTH-0011` reports it once an hour for each source, and the HTML report shows one problem with the source, the accounts, their lockouts and any later sign-in from there, instead of a minor problem for every account. See `Docs/Operational-Packs.md` for the cases that look the same.
+- `EVX-AUTH-0002` has the tag `password-guessing` instead of `password-spray`, because it counts failures of one account.
+- Distinct-value detection rules have an optional `Cooldown`, the time in which the same group gives no further finding.
 
 ## 5.0.0
 

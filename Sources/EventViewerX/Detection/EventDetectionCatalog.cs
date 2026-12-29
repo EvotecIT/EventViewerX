@@ -5,6 +5,10 @@ public static partial class EventDetectionCatalog {
     private static readonly DateTime PackCreatedUtc =
         new(2026, 8, 28, 0, 0, 0, DateTimeKind.Utc);
 
+    // Fewer accounts are common behind a shared address. Slower or smaller sprays need a rule tuned to the network.
+    internal const int PasswordSprayAccounts = 10;
+    internal static readonly TimeSpan PasswordSprayWindow = TimeSpan.FromMinutes(10);
+
     /// <summary>Returns detached built-in packs grouped by operational ownership.</summary>
     public static IReadOnlyList<EventDetectionPack> GetBuiltInPacks() => new[] {
         CreateEventingIntegrityPack(),
@@ -114,7 +118,8 @@ public static partial class EventDetectionCatalog {
                 Threshold = 5,
                 Window = TimeSpan.FromMinutes(5),
                 GroupBy = "ObjectAffected",
-                Tags = new[] { "authentication", "password-spray", "attack.t1110" },
+                Version = "1.0.1",
+                Tags = new[] { "authentication", "password-guessing", "attack.t1110" },
                 FalsePositives = new[] { "Stale service credentials or a user repeatedly entering an old password." }
             },
             new EventDetectionRuleDefinition {
@@ -168,8 +173,34 @@ public static partial class EventDetectionCatalog {
             Definition("EVX-AUTH-0009", "Kerberos policy changed", EventDetectionSeverity.High,
                 EventType.KerberosPolicyChange, 90, "authentication", "kerberos-policy"),
             Definition("EVX-AUTH-0010", "KDC reported an RC4 enforcement risk", EventDetectionSeverity.High,
-                EventType.KerberosKdcRc4Audit, 100, "authentication", "kerberos-rc4-enforcement")
-        });
+                EventType.KerberosKdcRc4Audit, 100, "authentication", "kerberos-rc4-enforcement"),
+            new EventDetectionRuleDefinition {
+                RuleId = "EVX-AUTH-0011",
+                Title = "Password spraying from one source",
+                Description = "Detects one address or workstation that fails to sign in to many different user accounts in a short time.",
+                Severity = EventDetectionSeverity.High,
+                Confidence = 75,
+                Kind = EventDetectionRuleKind.DistinctValue,
+                EventTypes = new[] { EventType.ADUserLogonFailed, EventType.KerberosTicketFailure },
+                Predicate = EventPredicate.AllOf(
+                    EventPredicate.Compare("SignInSource", EventPredicateOperator.IsNotNull),
+                    // Computer accounts end with $ and don't use passwords that people choose.
+                    EventPredicate.Compare("TargetUserName", EventPredicateOperator.MatchesRegex, @"^(?!\s*-\s*$).*[^\s$]\s*$"),
+                    EventSignInSource.CreateGuessedPasswordPredicate()),
+                Threshold = PasswordSprayAccounts,
+                Window = PasswordSprayWindow,
+                Cooldown = TimeSpan.FromHours(1),
+                GroupBy = "SignInSource",
+                DistinctBy = "TargetUserName",
+                Tags = new[] { "authentication", "password-spray", "attack.t1110.003" },
+                FalsePositives = new[] {
+                    "Many people share the address: a NAT gateway, proxy, VPN gateway, jump host or Remote Desktop server.",
+                    "A server that signs people in for others, such as Exchange, AD FS, RADIUS or a web application, is recorded as the source.",
+                    "An authorized password audit or vulnerability scan."
+                },
+                References = new[] { "https://attack.mitre.org/techniques/T1110/003/" }
+            }
+        }, version: "1.1.0");
 
     private static EventDetectionPack CreateGovernancePack() => Pack(
         "eventviewerx.governance",

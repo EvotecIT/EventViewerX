@@ -143,6 +143,7 @@ public static partial class EventDetectionCatalog {
             ["SidHistory"] = "S-1-5-21-1-2-3-1000",
             ["WeakEncryptionAlgorithm"] = true,
             ["Account"] = "EVOTEC\\fixture-user",
+            ["SubStatus"] = "0xC000006A",
             ["FixtureDistinctValue"] = "value-" + distinctIndex
         };
         if (!string.IsNullOrWhiteSpace(rule.GroupBy)) {

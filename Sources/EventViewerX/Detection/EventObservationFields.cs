@@ -40,7 +40,9 @@ internal sealed class EventObservationFields : IReadOnlyDictionary<string, objec
         ("ObjectAffected", static fields => fields.ReadAccount("TargetDomainName", "TargetUserName")),
         ("IpAddress", static fields => fields.ReadTrimmed("IpAddress") is { Length: > 0 } address
             ? address
-            : fields.ReadTrimmed("SourceNetworkAddress"))
+            : fields.ReadTrimmed("SourceNetworkAddress")),
+        ("SignInSource", static fields => EventSignInSource.Resolve(
+            fields.ReadTrimmed("IpAddress"), fields.ReadTrimmed("WorkstationName")) ?? string.Empty)
     };
 
     private readonly EventObservation _observation;
