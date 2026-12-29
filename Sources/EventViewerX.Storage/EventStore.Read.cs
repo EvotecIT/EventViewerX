@@ -499,7 +499,12 @@ observation_identity, received_time_utc, processed_time_utc, inserted_utc, audit
             return null;
         }
         try {
-            return _serialization.DeserializeValue(value.GetRawText(), declaredType);
+            if (value.ValueKind == JsonValueKind.String && EventsHelper.TryReadCode(
+                    Nullable.GetUnderlyingType(declaredType) ?? declaredType, value.GetString(), out object? code)) {
+                return EventsHelper.NameOrCode(code);
+            }
+            // Version 5.0.0 stored a status without a name as a decimal number.
+            return EventsHelper.NameOrCode(_serialization.DeserializeValue(value.GetRawText(), declaredType));
         } catch (JsonException exception) {
             throw new InvalidDataException(
                 $"Stored field '{definitionName}.{fieldName}' cannot be restored as '{declaredType.FullName}'.",
