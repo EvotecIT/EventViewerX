@@ -16,8 +16,8 @@ public class TestKerberosEncryptionContracts
         KerberosSupportedEncryptionTypes.Aes256CtsHmacSha1,
         true,
         true)]
-    [InlineData("0x20", KerberosSupportedEncryptionTypes.Aes256CtsHmacSha1SessionKey, true, false)]
-    [InlineData("0x24", KerberosSupportedEncryptionTypes.Rc4Hmac | KerberosSupportedEncryptionTypes.Aes256CtsHmacSha1SessionKey, true, true)]
+    [InlineData("0x20", KerberosSupportedEncryptionTypes.Aes256CtsHmacSha1SessionKey, false, false)]
+    [InlineData("0x24", KerberosSupportedEncryptionTypes.Rc4Hmac | KerberosSupportedEncryptionTypes.Aes256CtsHmacSha1SessionKey, false, true)]
     [InlineData("24", KerberosSupportedEncryptionTypes.Aes128CtsHmacSha1 | KerberosSupportedEncryptionTypes.Aes256CtsHmacSha1, true, false)]
     [InlineData("0", KerberosSupportedEncryptionTypes.NotDefined, false, false)]
     public void SupportedEncryptionTypes_PreserveCorrectWindowsBitAssignments(

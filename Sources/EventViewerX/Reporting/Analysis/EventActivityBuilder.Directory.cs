@@ -33,7 +33,7 @@ internal static partial class EventActivityBuilder {
         if (kind == EventReportActionKind.Moved) {
             action.Setting = "Location";
             action.Before = Parent(Field(row, "OldObjectDN", "OldObjectDistinguishedName") ?? path);
-            action.After = Parent(Field(row, "NewObjectDN", "NewObjectDistinguishedName", "FieldValue"));
+            action.After = Parent(Field(row, "NewObjectDN", "NewObjectDistinguishedName", "FieldValue", "AttributeValue"));
             return action;
         }
         if (kind != EventReportActionKind.Changed) {

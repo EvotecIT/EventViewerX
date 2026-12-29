@@ -76,7 +76,7 @@ internal static partial class EventActivityBuilder {
         bool builtIn = string.Equals(domain, "Builtin", StringComparison.OrdinalIgnoreCase);
         action.AccountName = action.Target;
         action.MemberAccountName = action.Member;
-        action.TargetSid = Field(row, "TargetSid");
+        action.TargetSid = Field(row, EventIssueCatalog.GroupSid);
         action.TargetDomain = !builtIn ? domain : controllers.Contains(action.Computer) ? null : ShortName(action.Computer);
         action.MemberSid = Field(row, "MemberSid");
         action.MemberPath = Field(row, "MemberName") is { } member && member.IndexOf('=') > 0 ? member : null;
@@ -203,7 +203,7 @@ internal static partial class EventActivityBuilder {
     private static EventReportAction Membership(EventReportAction action, EventReportRow row) {
         string? member = Field(row, "MemberNameWithoutCN", "MemberName", "MemberSid");
         action.Member = member == null ? null : EventIssueCatalog.LeafName(member);
-        if (EventIssueCatalog.IsPrivilegedGroup(Field(row, "TargetSid", "GroupSid"), action.Target)) {
+        if (EventIssueCatalog.IsPrivilegedGroup(Field(row, EventIssueCatalog.GroupSid), action.Target)) {
             action.Concern = PrivilegedConcern(action.Kind);
         }
         return action;
@@ -229,31 +229,25 @@ internal static partial class EventActivityBuilder {
     // A changed value is recorded as a deletion and an addition; together they are the before and the after.
     private static List<EventReportAction> PairValues(IReadOnlyList<EventReportAction> actions) {
         var result = new List<EventReportAction>(actions.Count);
-        var open = new Dictionary<string, List<EventReportAction>>(StringComparer.OrdinalIgnoreCase);
+        var open = new Dictionary<string, OpenValues>(StringComparer.OrdinalIgnoreCase);
         foreach (EventReportAction action in actions) {
             if (action.Attribute == null || action.Kind != EventReportActionKind.Changed) {
                 result.Add(action);
                 continue;
             }
-            string key = action.TargetPath + "\0" + action.Attribute + "\0" + action.Actor;
-            if (!open.TryGetValue(key, out List<EventReportAction>? pending)) {
-                open[key] = pending = new List<EventReportAction>();
-            }
-            pending.RemoveAll(candidate => action.TimeUtc - candidate.TimeUtc > SameChange);
-            EventReportAction[] candidates = pending.Where(candidate => candidate.IsRemoval != action.IsRemoval
-                && Compatible(candidate.Correlation, action.Correlation)).ToArray();
-            // Without an operation id, a value belongs to another only when there is no choice.
-            EventReportAction? other = (action.Correlation == null ? null : candidates.FirstOrDefault(static candidate => candidate.Correlation != null))
-                ?? (candidates.Length == 1 ? candidates[0] : null);
-            if (other != null) {
+            string key = action.TargetPath + "\0" + action.Attribute + "\0" + action.Actor + "\0";
+            if (open.TryGetValue(key + !action.IsRemoval, out OpenValues? opposite) &&
+                opposite.Take(action.Correlation, action.TimeUtc - SameChange) is { } other) {
                 other.Evidence.AddRange(action.Evidence);
                 other.Before ??= action.Before;
                 other.After ??= action.After;
                 other.Correlation ??= action.Correlation;
-                pending.Remove(other);
                 continue;
             }
-            pending.Add(action);
+            if (!open.TryGetValue(key + action.IsRemoval, out OpenValues? same)) {
+                open[key + action.IsRemoval] = same = new OpenValues();
+            }
+            same.Add(action);
             result.Add(action);
         }
         foreach (EventReportAction action in result.Where(static action => action.Attribute != null && action.Kind == EventReportActionKind.Changed)) {
@@ -262,6 +256,62 @@ internal static partial class EventActivityBuilder {
         return result.SelectMany(static action => string.Equals(action.Attribute, "gPLink", StringComparison.OrdinalIgnoreCase)
             ? Links(action)
             : new[] { action }).ToList();
+    }
+
+    /// <summary>
+    /// The removals or the additions of one attribute that still wait for the other half, in the order of time. A script
+    /// can write thousands of values in a second, so nothing here looks through all of them.
+    /// </summary>
+    private sealed class OpenValues {
+        private readonly Queue<EventReportAction> _all = new();
+        // The oldest value of an operation is always the first to go, so a value that is not in front was taken already.
+        private readonly Dictionary<string, Queue<EventReportAction>> _byOperation = new(StringComparer.OrdinalIgnoreCase);
+        private int _count;
+
+        internal void Add(EventReportAction action) {
+            string operation = action.Correlation ?? string.Empty;
+            if (!_byOperation.TryGetValue(operation, out Queue<EventReportAction>? values)) {
+                _byOperation[operation] = values = new Queue<EventReportAction>();
+            }
+            values.Enqueue(action);
+            _all.Enqueue(action);
+            _count++;
+        }
+
+        /// <summary>Takes the value that belongs to an operation. Without an operation id, only when there is no choice.</summary>
+        internal EventReportAction? Take(string? operation, DateTime earliest) {
+            while (_all.Count > 0 && (_all.Peek().TimeUtc < earliest || !IsOpen(_all.Peek()))) {
+                EventReportAction first = _all.Dequeue();
+                if (IsOpen(first)) {
+                    Remove(first);
+                }
+            }
+            EventReportAction? found;
+            if (operation == null) {
+                found = _count == 1 ? _all.Peek() : null;
+            } else if (_byOperation.TryGetValue(operation, out Queue<EventReportAction>? same)) {
+                found = same.Peek();
+            } else {
+                found = _byOperation.TryGetValue(string.Empty, out Queue<EventReportAction>? unknown) && unknown.Count == 1 ? unknown.Peek() : null;
+            }
+            if (found != null) {
+                Remove(found);
+            }
+            return found;
+        }
+
+        private bool IsOpen(EventReportAction action) =>
+            _byOperation.TryGetValue(action.Correlation ?? string.Empty, out Queue<EventReportAction>? values) && ReferenceEquals(values.Peek(), action);
+
+        private void Remove(EventReportAction action) {
+            string operation = action.Correlation ?? string.Empty;
+            Queue<EventReportAction> values = _byOperation[operation];
+            values.Dequeue();
+            if (values.Count == 0) {
+                _byOperation.Remove(operation);
+            }
+            _count--;
+        }
     }
 
     // The account database and the directory both record most changes, and creating an account writes its settings one by one.
@@ -273,9 +323,10 @@ internal static partial class EventActivityBuilder {
                          // Adding thousands of members at once only needs comparing each with its own copies.
                          : "\0" + Plain(action.Member)), StringComparer.OrdinalIgnoreCase)) {
             EventReportAction[] ordered = same.ToArray();
+            var candidates = new MergeCandidates(ordered);
             for (int index = 0; index < ordered.Length; index++) {
                 EventReportAction action = ordered[index];
-                for (int later = index + 1; !absorbed.Contains(action) && later < ordered.Length && ordered[later].TimeUtc - action.TimeUtc <= SameCreation; later++) {
+                for (int later = candidates.After(index, index); !absorbed.Contains(action) && later < ordered.Length && ordered[later].TimeUtc - action.TimeUtc <= SameCreation; later = candidates.After(index, later)) {
                     EventReportAction next = ordered[later];
                     if (!SameObjects(action, next)) {
                         continue;
@@ -313,6 +364,56 @@ internal static partial class EventActivityBuilder {
             kept.Correlation ??= other.Correlation;
             absorbed.Add(other);
         }
+    }
+
+    /// <summary>
+    /// Finds the later actions on one object that can repeat an action. Changes of one setting to different values are
+    /// different changes, so thousands of them at once are not compared with each other.
+    /// </summary>
+    private sealed class MergeCandidates {
+        private readonly EventReportAction[] _actions;
+        // The positions of every change by its value, and of the actions that each change has to be compared with.
+        private readonly Dictionary<string, List<int>> _byValue = new(StringComparer.OrdinalIgnoreCase);
+        private readonly List<int> _additions = new();
+        private readonly List<int> _removals = new();
+        private readonly List<int> _others = new();
+
+        internal MergeCandidates(EventReportAction[] actions) {
+            _actions = actions;
+            for (int index = 0; index < actions.Length; index++) {
+                if (ValueKey(actions[index]) is not { } key) {
+                    _others.Add(index);
+                    continue;
+                }
+                if (!_byValue.TryGetValue(key, out List<int>? same)) {
+                    _byValue[key] = same = new List<int>();
+                }
+                same.Add(index);
+                (actions[index].After != null ? _additions : _removals).Add(index);
+            }
+        }
+
+        /// <summary>Returns the next position after <paramref name="position"/>, or the number of actions at the end.</summary>
+        internal int After(int index, int position) {
+            EventReportAction action = _actions[index];
+            return ValueKey(action) is not { } key
+                ? position + 1
+                // A removal without a new value can belong to any addition, and the other way around.
+                : Math.Min(Next(_byValue[key]), Math.Min(Next(_others), Next(action.After != null ? _removals : _additions)));
+
+            int Next(List<int> positions) {
+                int found = positions.BinarySearch(position + 1);
+                found = found < 0 ? ~found : found;
+                return found < positions.Count ? positions[found] : _actions.Length;
+            }
+        }
+
+        private static string? ValueKey(EventReportAction action) =>
+            action.Kind != EventReportActionKind.Changed || action.Setting == null || (action.After ?? action.Before) == null
+                // These two are written in different ways, so their values can't tell them apart.
+                || action.Setting == EventActionWording.SettingName("accountExpires") || action.Setting == EventActionWording.SettingName("userAccountControl")
+                ? null
+                : action.Setting + (action.After != null ? "\0+" + action.After : "\0-" + action.Before);
     }
 
     // Enabling or disabling says more than the account option it also writes.

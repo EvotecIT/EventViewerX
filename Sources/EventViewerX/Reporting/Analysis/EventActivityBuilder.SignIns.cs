@@ -101,7 +101,7 @@ internal static partial class EventActivityBuilder {
             IsGroup: row.EventId == 4799, Row: row))
         .GroupBy(static item => string.Join("\0", item.Actor, item.Target, item.IsGroup), StringComparer.OrdinalIgnoreCase)
         .Select(static group => new EventReportGroupLookup(group.First().Actor, group.First().Target, group.First().IsGroup,
-            group.First().IsGroup && group.Any(static item => EventIssueCatalog.IsPrivilegedGroup(Field(item.Row, "TargetSid"), item.Target)),
+            group.First().IsGroup && group.Any(static item => EventIssueCatalog.IsPrivilegedGroup(Field(item.Row, EventIssueCatalog.GroupSid), item.Target)),
             group.Select(static item => item.Row).ToArray()))
         .OrderByDescending(static item => item.Count).ThenBy(static item => item.Actor, StringComparer.OrdinalIgnoreCase)
         .ThenBy(static item => item.Target, StringComparer.OrdinalIgnoreCase).ToArray();
@@ -112,6 +112,7 @@ internal static partial class EventActivityBuilder {
     internal static string CanonicalAddress(string address) => EventAddress.Normalize(address);
 
     private static string SignInMethod(EventReportRow row) => Field(row, "LogonType")?.ToLowerInvariant() switch {
+        "0" or "system" => "System start",
         "2" or "interactive" => "At the computer",
         "3" or "network" => "Over the network",
         "4" or "batch" => "Scheduled task",
@@ -121,6 +122,8 @@ internal static partial class EventActivityBuilder {
         "9" or "newcredentials" => "Other credentials",
         "10" or "remoteinteractive" => "Remote Desktop",
         "11" or "cachedinteractive" => "Cached password",
+        "12" or "cachedremoteinteractive" => "Remote Desktop, cached password",
+        "13" or "cachedunlock" => "Unlock, cached password",
         _ => "Sign-in"
     };
 

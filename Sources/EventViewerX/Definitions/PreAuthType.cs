@@ -9,9 +9,11 @@ public enum PreAuthType : int
     None = 0,
     /// <summary>Password-based timestamp (PA-ENC-TIMESTAMP).</summary>
     EncTimestamp = 2,
-    /// <summary>PKINIT using X.509 certificates (PA-PK-AS-REQ).</summary>
+    /// <summary>PKINIT using X.509 certificates, in the form of older Windows versions (PA-PK-AS-REP_OLD).</summary>
     PublicKeyInitial = 15,
-    /// <summary>PKINIT using X.509 certificates (Win2008+ variant, PA-PK-AS-REP).</summary>
+    /// <summary>PKINIT using X.509 certificates (PA-PK-AS-REQ), which smart card sign-ins use.</summary>
+    PublicKeyRequest = 16,
+    /// <summary>The answer to a PKINIT request (PA-PK-AS-REP).</summary>
     PublicKeyResponse = 17,
     /// <summary>FAST / wrapped pre-auth data (PA-FX-FAST).</summary>
     Fast = 136,
