@@ -1,7 +1,7 @@
 namespace EventViewerX;
 
 /// <summary>How a computer is set up to send its events to a collector.</summary>
-public sealed class EventForwardingSourceStatus {
+internal sealed class EventForwardingSourceStatus {
     /// <summary>The computer that sends events.</summary>
     public string MachineName { get; internal set; } = string.Empty;
     /// <summary>Collectors that the computer sends to.</summary>

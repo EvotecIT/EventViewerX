@@ -24,7 +24,7 @@ public static class EventForwardingSourceManager {
     };
 
     /// <summary>Reads the current setup of a computer. Null means this one.</summary>
-    public static EventForwardingSourceStatus GetStatus(
+    internal static EventForwardingSourceStatus GetStatus(
         string? machineName = null,
         IEnumerable<string>? logNames = null,
         CancellationToken cancellationToken = default) =>
@@ -60,7 +60,7 @@ public static class EventForwardingSourceManager {
     /// Plans how a computer leaves the collector of a subscription. An entry that was there before stays, and one that was
     /// replaced comes back.
     /// </summary>
-    public static EventForwardingPlan PlanUndo(
+    internal static EventForwardingPlan PlanUndo(
         string? machineName,
         IReadOnlyList<string> collectorHostNames,
         CancellationToken cancellationToken = default) =>
