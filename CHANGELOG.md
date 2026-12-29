@@ -73,6 +73,9 @@
 - `Get-EVXLog` lists all logs about ten times faster, on this computer and on others. The names in `ProviderNames` are read when something asks for them.
 - `Invoke-EVXDetection` keeps only events that a rule can use, so a large input is evaluated faster and with less memory.
 - Importing the module in Windows PowerShell 5.1 takes about half the time.
+- `Get-EVXEvent` reads the other logs when a pattern such as `Microsoft-Windows-*` matches one that can't be read, and reports that one as an error. Before, one such log meant no events at all.
+- `Get-EVXLog` without a name lists all logs.
+- Patterns in log names are resolved more than twice as fast on other computers, and `Get-EVXProvider` lists all providers in about half the time. `HelpLink` is read when something asks for it.
 - `Install-EVXCollector` collects events of other computers with one command. It sets this computer up as a collector, creates the subscription, sets up the computers that send events and waits until they report. Nothing has to be installed on them. `Uninstall-EVXCollector` undoes only what was changed.
 - `Test-EVXCollector` says for each computer whether its events arrive, and if not, why and what to do.
 - `Add-EVXCollectorSource`, `Remove-EVXCollectorSource`, `Enable-EVXForwarding`, `Disable-EVXForwarding` and `Enable-`, `Disable-` and `Remove-EVXCollectorSubscription` change one part. `evx collector` has the same commands, and all of them can show the changes first.

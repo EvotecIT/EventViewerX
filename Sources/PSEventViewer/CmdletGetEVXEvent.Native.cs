@@ -123,7 +123,7 @@ public sealed partial class CmdletGetEVXEvent {
                 MaxConcurrency = DisableParallel.IsPresent
                     ? 1
                     : MaxConcurrency,
-                ContinueOnError = ContinueOnError.IsPresent,
+                ContinueOnError = ReportsUnreadableLogs,
                 FailureHandler = failure => WriteError(EventReadError.ForSource(failure.Exception, "EVXEventQuerySourceFailed", failure.Source, failure.MachineName))
             }
         };
@@ -385,6 +385,7 @@ public sealed partial class CmdletGetEVXEvent {
             EventLogTarget.NormalizeMachineNames(MachineName);
         ValidateRemoteCredentialTargets(machines);
         ValidateRawXPathCombination(rawXPath, filter);
+        _findsLogs |= ContainsWildcard(logNames);
         EventFilterCompiler
             .SplitNamedDataExclusions(
                 filter,

@@ -119,7 +119,7 @@ public sealed class TestNativeEventEngineContracts {
                     disposed.Set));
         Task<EventProviderMetadataSnapshot> snapshot =
             DedicatedThread.Run(() =>
-                EventLogCatalog.SnapshotProviderBounded(
+                EventLogCatalog.SnapshotProviderBounded<EventProviderMetadataSnapshot>(
                     () => {
                         started.Set();
                         release.Wait();

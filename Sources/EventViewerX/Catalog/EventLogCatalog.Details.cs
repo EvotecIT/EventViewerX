@@ -574,9 +574,7 @@ public static partial class EventLogCatalog {
                 return result.ErrorType == nameof(EventLogNotFoundException) && WasRemoved(logName, listLog, ListNames) ? null : result;
             }
             IEnumerable<string> selected = logNames.Where(name => filters == null || filters.Any(filter => filter.IsMatch(name)));
-            // Reading a log of another computer is mostly waiting for it.
-            int parallel = string.IsNullOrWhiteSpace(query.MachineName) ? Math.Min(4, Environment.ProcessorCount) : 8;
-            foreach (EventLogDetailsResult? result in SelectInOrder(selected, parallel, ReadOne)) {
+            foreach (EventLogDetailsResult? result in SelectInOrder(selected, ParallelReads(query), ReadOne)) {
                 if (result != null) { yield return result; }
             }
         } finally {

@@ -13,7 +13,7 @@ Lists log metadata (size, record count, status) on local or remote machines; sup
 ## SYNTAX
 ### Channel (Default)
 ```powershell
-Get-EVXLog [-LogName] <string[]> [-MachineName <string[]>] [-Credential <pscredential>] [-Authentication <EventLogAuthentication>] [-AsResult] [-TimeoutMs <int>] [-IncludeEventTimes] [-Force] [<CommonParameters>]
+Get-EVXLog [[-LogName] <string[]>] [-MachineName <string[]>] [-Credential <pscredential>] [-Authentication <EventLogAuthentication>] [-AsResult] [-TimeoutMs <int>] [-IncludeEventTimes] [-Force] [<CommonParameters>]
 ```
 
 ### Path
@@ -132,7 +132,7 @@ Accept wildcard characters: False
 ```
 
 ### -LogName
-Name of the log to retrieve. Wildcards supported.
+Name of the log to retrieve. Wildcards supported. Without a name, the command returns every log.
 
 ```yaml
 Type: String[]
@@ -140,7 +140,7 @@ Parameter Sets: Channel
 Aliases: None
 Possible values:
 
-Required: True
+Required: False
 Position: 0
 Default value: None
 Accept pipeline input: False

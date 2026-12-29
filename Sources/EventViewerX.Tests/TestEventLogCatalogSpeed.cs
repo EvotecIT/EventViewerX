@@ -41,4 +41,38 @@ public class TestEventLogCatalogSpeed {
 
         Assert.Equal(configuration.ProviderNames.OrderBy(static name => name), log.ProviderNames.OrderBy(static name => name));
     }
+
+    [Fact]
+    public void ListedProvidersAreReadWhenUsedAndAheadOfSomebodyWhoWantsThemAll() {
+        int[] reads = new int[6];
+        var reader = new EventProviderDetailReader(6, 3, index => {
+            Interlocked.Increment(ref reads[index]);
+            return new EventProviderDetails { DisplayName = index.ToString() };
+        });
+
+        Assert.Equal("4", reader.Get(4).DisplayName);
+        Assert.Equal(1, reads.Sum());
+        for (int index = 0; index < 6; index++) { Assert.Equal(index.ToString(), reader.Get(index).DisplayName); }
+        Assert.All(reads, static count => Assert.Equal(1, count));
+    }
+
+    [Fact]
+    public void AListedProviderKnowsTheSameAsOneThatIsReadAtOnce() {
+        if (!OperatingSystem.IsWindows()) return;
+        string[] name = { "Microsoft-Windows-Kernel-General" };
+        EventProviderMetadataSnapshot expected = EventLogCatalog.GetProviders(null, name).Single().Provider!;
+
+        EventProviderMetadataSnapshot listed = EventLogCatalog.GetProviders(new EventLogCatalogQuery { ReadDetailsOnDemand = true }, name).Single().Provider!;
+
+        Assert.Equal(System.Text.Json.JsonSerializer.Serialize(expected), System.Text.Json.JsonSerializer.Serialize(listed));
+    }
+
+    [Fact]
+    public void ProvidersComeInTheOrderOfTheirNames() {
+        if (!OperatingSystem.IsWindows()) return;
+        string[] names = EventLogCatalog.GetProviders(null, new[] { "Microsoft-Windows-Kernel-*" }).Select(static result => result.ProviderName).ToArray();
+
+        Assert.True(names.Length > 1);
+        Assert.Equal(names.OrderBy(static name => name, StringComparer.OrdinalIgnoreCase), names);
+    }
 }

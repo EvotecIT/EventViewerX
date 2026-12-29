@@ -9829,12 +9829,12 @@ Settings.QuerySessionTimeoutMs for reading.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="0" aliases="none">
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="0" aliases="none">
           <maml:name>LogName</maml:name>
           <maml:description>
-            <maml:para>Name of the log to retrieve. Wildcards supported.</maml:para>
+            <maml:para>Name of the log to retrieve. Wildcards supported. Without a name, the command returns every log.</maml:para>
           </maml:description>
-          <command:parameterValue required="true" variableLength="false">String[]</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
           <dev:type>
             <maml:name>String[]</maml:name>
             <maml:uri />
@@ -9949,12 +9949,12 @@ Settings.QuerySessionTimeoutMs for reading.</maml:para>
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="0" aliases="none">
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="0" aliases="none">
         <maml:name>LogName</maml:name>
         <maml:description>
-          <maml:para>Name of the log to retrieve. Wildcards supported.</maml:para>
+          <maml:para>Name of the log to retrieve. Wildcards supported. Without a name, the command returns every log.</maml:para>
         </maml:description>
-        <command:parameterValue required="true" variableLength="false">String[]</command:parameterValue>
+        <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
         <dev:type>
           <maml:name>String[]</maml:name>
           <maml:uri />

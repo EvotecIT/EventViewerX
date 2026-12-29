@@ -32,14 +32,11 @@ namespace PSEventViewer;
 [OutputType(typeof(EventLogFileInformation))]
 public sealed class CmdletGetEVXLog : AsyncPSCmdlet {
     /// <summary>
-    /// Name of the log to retrieve. Wildcards supported.
+    /// Name of the log to retrieve. Wildcards supported. Without a name, the command returns every log.
     /// </summary>
-    [Parameter(
-        Mandatory = true,
-        Position = 0,
-        ParameterSetName = "Channel")]
+    [Parameter(Position = 0, ParameterSetName = "Channel")]
     [ArgumentCompleter(typeof(LogNameCompleter))]
-    public string[] LogName { get; set; } = Array.Empty<string>();
+    public string[] LogName { get; set; } = new[] { "*" };
 
     /// <summary>
     /// Offline EVTX files whose native archive metadata should be read.
