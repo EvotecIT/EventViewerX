@@ -113,7 +113,7 @@ public static partial class EventReportHtmlRenderer {
     }
 
     private static int DistinctRules(IEnumerable<FindingRow> findings) => findings
-        .Select(static finding => EventIssueContext.Field(finding.Source, nameof(EventDetectionFinding.RuleId)) ?? finding.Rule).Distinct(StringComparer.OrdinalIgnoreCase).Count();
+        .Select(static finding => EventIssueContext.Field(finding.Source, nameof(EventDetectionFinding.RuleId)) ?? finding.Source.Message).Distinct(StringComparer.OrdinalIgnoreCase).Count();
 
     private static List<(string, Action<Content>)> FindingBreakdowns(FindingRow[] findings) {
         var sections = new List<(string, Action<Content>)>();
