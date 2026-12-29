@@ -46,6 +46,7 @@ public sealed class CmdletNewEVXLog : AsyncPSCmdlet {
     /// </summary>
     [Alias("ComputerName", "ServerName")]
     [Parameter]
+    [ValidateNotNullOrEmpty]
     public string[] MachineName { get; set; } = Array.Empty<string>();
 
     /// <summary>

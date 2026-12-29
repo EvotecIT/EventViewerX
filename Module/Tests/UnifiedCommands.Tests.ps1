@@ -68,6 +68,19 @@ Describe 'Commands behave alike' {
         }
     }
 
+    Context 'commands that change something' {
+        It 'never takes an empty computer name for this computer: <Command>' -TestCases @(
+            @{ Command = 'Clear-EVXLog'; Parameters = @{ LogName = 'EVX-No-Such-Log' } }
+            @{ Command = 'Remove-EVXLog'; Parameters = @{ LogName = 'EVX-No-Such-Log' } }
+            @{ Command = 'Set-EVXLog'; Parameters = @{ LogName = 'EVX-No-Such-Log'; MaximumSizeMB = 64 } }
+            @{ Command = 'Remove-EVXSource'; Parameters = @{ SourceName = 'EVX-No-Such-Source' } }
+        ) {
+            param($Command, $Parameters)
+            { & $Command @Parameters -MachineName $null -WhatIf } | Should -Throw '*MachineName*'
+            { & $Command @Parameters -MachineName '' -WhatIf } | Should -Throw '*MachineName*'
+        }
+    }
+
     Context 'stored events' {
         It 'filters like Show-EVXEvent' {
             $All = @(Get-EVXStoredEvent -Path $Store)

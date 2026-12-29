@@ -84,6 +84,7 @@ public sealed class CmdletWriteEVXEvent : PSCmdlet, IDisposable {
     /// <summary>Remote computer receiving the classic entry. Omit for the local computer.</summary>
     [Alias("ComputerName", "ServerName")]
     [Parameter(ParameterSetName = "Classic")]
+    [ValidateNotNullOrEmpty]
     public string? MachineName { get; set; }
 
     /// <summary>Message written to the classic event source. Accepts strings from the pipeline, or objects with Message, Id, EntryType, Category and AdditionalFields properties, and reuses one log connection.</summary>

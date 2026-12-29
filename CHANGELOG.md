@@ -57,7 +57,7 @@
 - `Invoke-EVXStoreRetention -EventRetention 90` means 90 days. PowerShell read a plain number as a tiny fraction of a second, which deleted every event. `-WhatIf` and the confirmation show the date before which events are deleted.
 - `Restore-EVXStore` can replace a damaged store. The damaged file is kept beside it.
 - One computer that can't be reached no longer stops `Get-EVXEvent`, `Watch-EVXEvent`, `Export-EVXEvent` or `Show-EVXEvent` for the others. `Show-EVXEvent` warns about every log that is missing from the report.
-- The commands that create, change, clear, test or remove logs and sources take several names and computers, accept them from the pipeline, continue after an error, and say with `-WhatIf` exactly what they would do.
+- The commands that create, change, clear, test or remove logs and sources take several names and computers, accept them from the pipeline, continue after an error, and say with `-WhatIf` exactly what they would do. An empty `-MachineName`, for example from a mistyped variable, is refused instead of meaning this computer.
 - Events from `Get-EVXEvent` can be piped to every detection and investigation command, and `-StartTime` and `-EndTime` apply to them too.
 - `Get-EVXStoredEvent` has the filters of `Show-EVXEvent -FromStore`: `-TimePeriod`, `-ProviderName`, `-EventRecordId`, `-SourceComputer`, and a script block or JSON for `-Where`.
 - `Export-EVXEvent` takes the format from the extension of the output file, accepts files from the pipeline and an `[xml]` filter, and refuses `-MaxEvents` for EVTX files, where it had no effect.

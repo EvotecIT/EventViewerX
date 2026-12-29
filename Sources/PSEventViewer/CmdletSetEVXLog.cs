@@ -27,6 +27,7 @@ public sealed class CmdletSetEVXLog : AsyncPSCmdlet {
     /// <summary>Target computers. Omit for the local computer.</summary>
     [Parameter(ValueFromPipelineByPropertyName = true)]
     [Alias("ComputerName", "ServerName")]
+    [ValidateNotNullOrEmpty]
     public string[] MachineName { get; set; } = Array.Empty<string>();
 
     /// <summary>Credentials for remote channel-policy sessions.</summary>

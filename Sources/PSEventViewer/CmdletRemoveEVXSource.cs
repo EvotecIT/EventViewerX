@@ -46,6 +46,7 @@ public sealed class CmdletRemoveEVXSource : AsyncPSCmdlet {
     /// </summary>
     [Parameter(ValueFromPipelineByPropertyName = true)]
     [Alias("ComputerName", "ServerName")]
+    [ValidateNotNullOrEmpty]
     public string[] MachineName { get; set; } = Array.Empty<string>();
 
     /// <summary>

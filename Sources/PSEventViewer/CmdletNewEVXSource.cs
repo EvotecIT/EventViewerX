@@ -24,6 +24,7 @@ public sealed class CmdletNewEVXSource : AsyncPSCmdlet {
     /// <summary>Target computers. Omit for the local computer.</summary>
     [Parameter]
     [Alias("ComputerName", "ServerName")]
+    [ValidateNotNullOrEmpty]
     public string[] MachineName { get; set; } = Array.Empty<string>();
 
     /// <summary>Optional provider message resource DLL.</summary>
