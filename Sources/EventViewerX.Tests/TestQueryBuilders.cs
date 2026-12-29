@@ -57,7 +57,8 @@ public class TestQueryBuilders {
         Assert.Equal("ForwardedEvents", query.LogName);
         Assert.Equal("WEC01", query.MachineName);
         Assert.Equal("*", query.XPath);
-        Assert.Throws<ArgumentException>(() => EventLogChannelQuery.ForCollector("Security", xpath: "*[System[EventID=4624]]"));
+        ArgumentException refused = Assert.Throws<ArgumentException>(() => EventLogChannelQuery.ForCollector("Security", xpath: "*[System[EventID=4624]]"));
+        Assert.Contains("OriginalLogName", refused.Message, StringComparison.Ordinal);
 
         // The System log stands in for a collector, because most computers have no forwarded events.
         foreach (string channel in new[] { "system", "Security" }) {
