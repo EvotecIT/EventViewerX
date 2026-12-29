@@ -553,14 +553,19 @@ public static partial class EventLogCatalog {
             // Null stands for a log that is left out.
             EventLogDetailsResult? ReadOne(string logName) {
                 cancellationToken.ThrowIfCancellationRequested();
-                if (!includeAnalyticDebug &&
-                    IsAnalyticOrDebug(
-                        activeSession,
-                        logName,
-                        query.ConnectionTimeoutMilliseconds,
-                        cancellationToken,
-                        sessionLifetime.Retain())) {
-                    return null;
+                try {
+                    if (!includeAnalyticDebug &&
+                        IsAnalyticOrDebug(
+                            activeSession,
+                            logName,
+                            query.ConnectionTimeoutMilliseconds,
+                            cancellationToken,
+                            sessionLifetime.Retain())) {
+                        return null;
+                    }
+                } catch (TimeoutException ex) {
+                    // One slow log must not keep the others from being listed.
+                    return Failure(logName, hostName, EventLogDetailsStatus.Timeout, ex.Message, query.ConnectionTimeoutMilliseconds, ex.GetType().Name);
                 }
                 EventLogDetailsResult result = SafeGetResult(
                     logName,

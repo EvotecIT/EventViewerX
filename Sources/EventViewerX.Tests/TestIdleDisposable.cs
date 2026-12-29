@@ -27,6 +27,19 @@ public class TestIdleDisposable {
         Assert.True(closed.Wait(TimeSpan.FromSeconds(30)));
     }
 
+    [Fact]
+    public void FailureIsSharedForAWhile() {
+        int attempts = 0;
+        var shared = new IdleDisposable<Resource>(() => throw new TimeoutException($"No answer {++attempts}"), TimeSpan.FromMinutes(5));
+
+        Assert.Throws<TimeoutException>(() => shared.Acquire());
+        Assert.Equal("No answer 1", Assert.Throws<InvalidOperationException>(() => shared.Acquire()).Message);
+
+        shared = new IdleDisposable<Resource>(() => throw new TimeoutException($"No answer {++attempts}"), TimeSpan.Zero);
+        Assert.Throws<TimeoutException>(() => shared.Acquire());
+        Assert.Throws<TimeoutException>(() => shared.Acquire());
+    }
+
     private sealed class Resource(SemaphoreSlim closed) : IDisposable {
         public void Dispose() => closed.Release();
     }

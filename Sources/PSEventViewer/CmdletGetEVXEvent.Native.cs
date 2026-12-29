@@ -182,6 +182,8 @@ public sealed partial class CmdletGetEVXEvent {
                         usesRemoteCapableSource));
             }
         }
+        // A pattern in one filter decides for all of them.
+        batches.ForEach(ConfigureBatch);
         EventLogBatchQuery batch = batches.Count == 1
             ? batches[0]
             : EventLogBatchQuery.Combine(batches);

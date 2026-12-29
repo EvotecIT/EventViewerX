@@ -13,6 +13,7 @@ internal sealed class IdleDisposable<T> where T : class, IDisposable {
     private readonly Timer _timer;
     private readonly Stopwatch _sinceLastUse = new();
     private T? _value;
+    private Exception? _failure;
     private int _users;
 
     internal IdleDisposable(Func<T> open, TimeSpan idle) {
@@ -24,9 +25,18 @@ internal sealed class IdleDisposable<T> where T : class, IDisposable {
     /// <summary>Opens it when needed. It stays open at least until the lease is disposed.</summary>
     internal Lease Acquire() {
         lock (_lock) {
-            T value = _value ??= _open();
+            // Those who wait here together would otherwise each wait for the same timeout, one after the other.
+            if (_failure != null && _sinceLastUse.Elapsed < _idle) { throw new InvalidOperationException(_failure.Message, _failure); }
+            _failure = null;
+            try {
+                _value ??= _open();
+            } catch (Exception exception) {
+                _failure = exception;
+                _sinceLastUse.Restart();
+                throw;
+            }
             _users++;
-            return new Lease(this, value);
+            return new Lease(this, _value);
         }
     }
 
