@@ -1,3 +1,5 @@
+using System.Diagnostics;
+
 namespace EventViewerX;
 
 /// <summary>
@@ -9,6 +11,7 @@ internal sealed class IdleDisposable<T> where T : class, IDisposable {
     private readonly Func<T> _open;
     private readonly TimeSpan _idle;
     private readonly Timer _timer;
+    private readonly Stopwatch _sinceLastUse = new();
     private T? _value;
     private int _users;
 
@@ -18,18 +21,20 @@ internal sealed class IdleDisposable<T> where T : class, IDisposable {
         _timer = new Timer(_ => Close());
     }
 
-    internal TResult Use<TResult>(Func<T, TResult> read) {
-        T value;
+    /// <summary>Opens it when needed. It stays open at least until the lease is disposed.</summary>
+    internal Lease Acquire() {
         lock (_lock) {
-            value = _value ??= _open();
+            T value = _value ??= _open();
             _users++;
+            return new Lease(this, value);
         }
-        try {
-            return read(value);
-        } finally {
-            lock (_lock) {
-                if (--_users == 0) { _timer.Change(_idle, Timeout.InfiniteTimeSpan); }
-            }
+    }
+
+    private void Release() {
+        lock (_lock) {
+            if (--_users > 0) { return; }
+            _sinceLastUse.Restart();
+            _timer.Change(_idle, Timeout.InfiniteTimeSpan);
         }
     }
 
@@ -37,9 +42,28 @@ internal sealed class IdleDisposable<T> where T : class, IDisposable {
         T? value;
         lock (_lock) {
             if (_users > 0) { return; }
+            // This call may be late, and meant for an earlier use.
+            TimeSpan left = _idle - _sinceLastUse.Elapsed;
+            if (left > TimeSpan.Zero) {
+                _timer.Change(left + TimeSpan.FromMilliseconds(1), Timeout.InfiniteTimeSpan);
+                return;
+            }
             value = _value;
             _value = null;
         }
         value?.Dispose();
+    }
+
+    internal sealed class Lease : IDisposable {
+        private IdleDisposable<T>? _owner;
+
+        internal Lease(IdleDisposable<T> owner, T value) {
+            _owner = owner;
+            Value = value;
+        }
+
+        internal T Value { get; }
+
+        public void Dispose() => Interlocked.Exchange(ref _owner, null)?.Release();
     }
 }

@@ -67,16 +67,27 @@ public class TestEventLogCatalogSpeed {
         Assert.Equal(System.Text.Json.JsonSerializer.Serialize(expected), System.Text.Json.JsonSerializer.Serialize(listed));
     }
 
-    [Fact]
-    public void ListingStopsWhenItIsCancelled() {
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ListingStopsWhenItIsCancelled(bool onDemand) {
         if (!OperatingSystem.IsWindows()) return;
         using var cancellation = new System.Threading.CancellationTokenSource();
-        using IEnumerator<EventProviderCatalogResult> providers = EventLogCatalog.GetProviders(new EventLogCatalogQuery { ReadDetailsOnDemand = true }, null, cancellation.Token).GetEnumerator();
+        using IEnumerator<EventProviderCatalogResult> providers = EventLogCatalog.GetProviders(new EventLogCatalogQuery { ReadDetailsOnDemand = onDemand }, null, cancellation.Token).GetEnumerator();
         Assert.True(providers.MoveNext());
 
         cancellation.Cancel();
 
         Assert.Throws<OperationCanceledException>(() => providers.MoveNext());
+    }
+
+    [Fact]
+    public void FailedHelpLinkIsReportedOnceItWasRead() {
+        var provider = new EventProviderMetadataSnapshot("Contoso", static () => new EventProviderDetails { Diagnostics = new[] { "Tasks: broken" } }, static () => (null, "HelpLink: timeout"));
+
+        Assert.Equal(new[] { "Tasks: broken" }, provider.Diagnostics);
+        Assert.Null(provider.HelpLink);
+        Assert.Equal(new[] { "Tasks: broken", "HelpLink: timeout" }, provider.Diagnostics);
     }
 
     [Fact]

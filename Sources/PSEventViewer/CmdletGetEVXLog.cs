@@ -32,7 +32,7 @@ namespace PSEventViewer;
 [OutputType(typeof(EventLogFileInformation))]
 public sealed class CmdletGetEVXLog : AsyncPSCmdlet {
     /// <summary>
-    /// Name of the log to retrieve. Wildcards supported. Without a name, the command returns every log.
+    /// Name of the log to retrieve. Wildcards supported. Without a name, the command returns every log except analytic and debug logs, which need -Force.
     /// </summary>
     [Parameter(Position = 0, ParameterSetName = "Channel")]
     [ArgumentCompleter(typeof(LogNameCompleter))]

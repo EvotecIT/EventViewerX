@@ -132,7 +132,7 @@ Accept wildcard characters: False
 ```
 
 ### -LogName
-Name of the log to retrieve. Wildcards supported. Without a name, the command returns every log.
+Name of the log to retrieve. Wildcards supported. Without a name, the command returns every log except analytic and debug logs, which need -Force.
 
 ```yaml
 Type: String[]

@@ -69,14 +69,17 @@ public static partial class EventLogCatalog {
         var shared = new IdleDisposable<EventLogSession>(() => OpenSession(query, CancellationToken.None), TimeSpan.FromSeconds(5));
         var reader = new EventProviderDetailReader(names.Count, ParallelReads(query), index => {
             try {
+                // Opened before the read starts, because both need a place among the operations that may run at once.
+                IdleDisposable<EventLogSession>.Lease session = shared.Acquire();
                 return SnapshotProviderBounded(
-                    () => shared.Use(session => {
-                        using var metadata = new ProviderMetadata(names[index], session, query.Culture ?? CultureInfo.CurrentUICulture);
+                    () => {
+                        using var metadata = new ProviderMetadata(names[index], session.Value, query.Culture ?? CultureInfo.CurrentUICulture);
                         return ReadDetails(metadata, query.IncludeEvents);
-                    }),
+                    },
                     names[index],
                     query.ConnectionTimeoutMilliseconds,
-                    CancellationToken.None);
+                    CancellationToken.None,
+                    session);
             } catch (Exception exception) when (exception is not OutOfMemoryException) {
                 return new EventProviderDetails { Diagnostics = new[] { exception.Message } };
             }
@@ -95,19 +98,20 @@ public static partial class EventLogCatalog {
     /// Windows takes about as long to find the help link as to read everything else about a provider, so it is read
     /// when somebody asks for it.
     /// </summary>
-    private static Func<Uri?> ReadHelpLink(string providerName, EventLogCatalogQuery query) => () => {
+    private static Func<(Uri? Link, string? Failure)> ReadHelpLink(string providerName, EventLogCatalogQuery query) => () => {
         try {
-            return SnapshotProviderBounded(
+            EventLogSession session = OpenSession(query, CancellationToken.None);
+            return SnapshotProviderBounded<(Uri?, string?)>(
                 () => {
-                    using EventLogSession session = OpenSession(query, CancellationToken.None);
                     using var metadata = new ProviderMetadata(providerName, session, query.Culture ?? CultureInfo.CurrentUICulture);
-                    return new[] { metadata.HelpLink };
+                    return (metadata.HelpLink, null);
                 },
                 providerName,
                 query.ConnectionTimeoutMilliseconds,
-                CancellationToken.None)[0];
+                CancellationToken.None,
+                session);
         } catch (Exception exception) when (exception is not OutOfMemoryException) {
-            return null;
+            return (null, $"HelpLink: {exception.Message}");
         }
     };
 
@@ -168,6 +172,8 @@ public static partial class EventLogCatalog {
             .Where(name => MatchesAny(name, patterns))
             .OrderBy(static name => name, StringComparer.OrdinalIgnoreCase);
         foreach (TResult? result in SelectInOrder(selected, ParallelReads(snapshot), ReadOne)) {
+            // Some are read ahead, so they may be ready although the caller has cancelled.
+            cancellationToken.ThrowIfCancellationRequested();
             if (result != null) { yield return result; }
         }
     }

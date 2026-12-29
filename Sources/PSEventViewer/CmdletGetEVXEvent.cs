@@ -564,6 +564,7 @@ public sealed partial class CmdletGetEVXEvent : AsyncPSCmdlet {
         }
         ValidateCheckpointFile();
         _checkpointSources = null;
+        _findsLogs = false;
         _managedProviderPatterns =
             Array.Empty<WildcardPattern>();
         _offlineProvidersByPath.Clear();

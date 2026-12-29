@@ -12,15 +12,17 @@ public class TestIdleDisposable {
         var shared = new IdleDisposable<Resource>(() => { opened++; return new Resource(closed); }, TimeSpan.FromMilliseconds(50));
 
         // An earlier use that ended must not close it for one that still runs.
-        shared.Use(first => {
-            shared.Use(second => { Assert.Same(first, second); return true; });
+        using (var first = shared.Acquire()) {
+            var second = shared.Acquire();
+            Assert.Same(first.Value, second.Value);
+            second.Dispose();
+            second.Dispose();
             Assert.False(closed.Wait(200));
-            return true;
-        });
+        }
         Assert.True(closed.Wait(TimeSpan.FromSeconds(30)));
         Assert.Equal(1, opened);
 
-        shared.Use(static _ => true);
+        shared.Acquire().Dispose();
         Assert.Equal(2, opened);
         Assert.True(closed.Wait(TimeSpan.FromSeconds(30)));
     }

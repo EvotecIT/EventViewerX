@@ -407,7 +407,7 @@ public class TestKerberosEncryptionContracts
         return new EventProviderMetadataSnapshot(
             "Kdcsvc",
             () => new EventProviderDetails { Events = events, Diagnostics = diagnostics },
-            static () => null);
+            static () => (null, null));
     }
 
     private static void SetProperty(object target, string name, object value)
