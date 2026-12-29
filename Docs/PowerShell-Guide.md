@@ -413,7 +413,7 @@ their event type.
 ```text
 When                ObjectAffected  IpAddress     Who  LogonType  Computer
 ----                --------------  ---------     ---  ---------  --------
-29.12.2026 08:27:14 CORP\alice      192.0.2.10    -\-  Network    DC01.corp.example
+2026-12-29 08:27:14 CORP\alice      192.0.2.10    -\-  Network    DC01.corp.example
 ```
 
 The column names are property names, so you can use them in `Select-Object`, `Where-Object` or `Group-Object`. PowerShell

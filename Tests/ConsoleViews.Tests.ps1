@@ -84,6 +84,8 @@ Get-EVXEvent -Path '$script:LogPath' -MaxEvents 1
         $All = $Failed | Format-List * | Out-String -Width 200
 
         $Table | Should -Match 'When +ObjectAffected +ProcessName +IpAddress +Who +FailureReason +Computer'
+        # The time of some cultures does not fit in the column.
+        $Table | Should -Match '(?m)^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d '
         # PowerShell uses one table for a result and lists every other type below it.
         $Mixed | Should -Match '(?m)^LogonType +: '
         $Mixed | Should -Not -Match 'MatchPriority'
