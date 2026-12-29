@@ -21,10 +21,7 @@ internal static partial class Program {
             throw new ArgumentException("--collector needs full names in --log and --provider, because forwarded events come from other computers.");
         }
         // The position belongs to this question. Another filter starts on its own.
-        string question = string.Join('\n',
-            string.Join(',', (filter.EventIds ?? []).Order()),
-            string.Join(',', (filter.ProviderNames ?? []).Select(static name => name.ToUpperInvariant()).Order(StringComparer.Ordinal)),
-            string.Join(',', (filter.Levels ?? []).Order()));
+        string question = string.Join('\n', DescribeFilter(filter));
         return names.Distinct(StringComparer.OrdinalIgnoreCase).Select(log => {
             string targetLog = isCollector ? ForwardedEventsQuerySafety.ChannelName : log;
             return new WatchSource(
@@ -35,6 +32,13 @@ internal static partial class Program {
                 []);
         }).ToArray();
     }
+
+    /// <summary>Event IDs, providers and levels, written the same way whatever their order. They are part of saved positions.</summary>
+    internal static string[] DescribeFilter(EventFilter filter) => [
+        string.Join(',', (filter.EventIds ?? []).Order()),
+        string.Join(',', (filter.ProviderNames ?? []).Select(static name => name.ToUpperInvariant()).Order(StringComparer.Ordinal)),
+        string.Join(',', (filter.Levels ?? []).Order())
+    ];
 
     private static WatchSource[] CreateTypedWatchSources(
         EventType[] types, EventDefinition? definition, EventMonitoringPreset? preset, bool isCollector) {

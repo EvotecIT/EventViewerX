@@ -47,8 +47,9 @@ evx forward --log Security,System --follow --checkpoint-store C:\ProgramData\evx
   `--ignore-stale-bookmark` it prints the same message and continues with the oldest event that is left. A log that was
   deleted and created again starts its record numbers at 1. This is noticed while they are below the saved position.
 - A lost connection to the target or to another computer is tried again. A missing log or denied access stops the command.
-- `--event-id` and `--provider` select events. A different selection has its own position. Use a different
+- `--event-id`, `--provider` and `--level` select events. A different selection has its own position. Use a different
   `--checkpoint-consumer` for each target that shares a store.
+- `evx store checkpoints --path forward.db` lists the saved positions, and `evx store reset-checkpoint` forgets one.
 - Logs are read every five seconds. Change this with `--interval`.
 
 Without `--follow`, the command sends what the log holds and ends. With a checkpoint store it can run as a scheduled task.

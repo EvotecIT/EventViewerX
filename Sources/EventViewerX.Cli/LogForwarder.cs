@@ -17,6 +17,7 @@ internal sealed class LogForwarder {
     private readonly EventStore? _store;
     private readonly string _consumer;
     private readonly bool _acceptGap;
+    private readonly string? _earlierContainer;
     private Position? _position;
     private EventStoreCheckpoint? _checkpoint;
     private bool _isInitialized;
@@ -34,11 +35,12 @@ internal sealed class LogForwarder {
         _consumer = consumer;
         _acceptGap = acceptGap;
         Computer = string.IsNullOrWhiteSpace(machineName) ? Environment.MachineName : machineName!;
-        string selection = string.Join(";",
-            string.Join(",", (filter.EventIds ?? Array.Empty<int>()).OrderBy(static id => id)),
-            string.Join(",", (filter.ProviderNames ?? Array.Empty<string>())
-                .Select(static name => name.ToUpperInvariant()).OrderBy(static name => name, StringComparer.Ordinal)));
-        Container = Program.CreateWatchCheckpointContainer(logName, "forward:" + selection);
+        string[] selection = Program.DescribeFilter(filter);
+        // Version 5.0.0 left the levels out of the name. A position without levels keeps that name.
+        string earlier = Program.CreateWatchCheckpointContainer(logName, "forward:" + string.Join(';', selection[..2]));
+        bool hasLevels = selection[2].Length > 0;
+        Container = hasLevels ? Program.CreateWatchCheckpointContainer(logName, "forward:" + string.Join(';', selection)) : earlier;
+        _earlierContainer = hasLevels ? earlier : null;
     }
 
     internal string Computer { get; }
@@ -58,7 +60,13 @@ internal sealed class LogForwarder {
         if (_store != null) {
             _checkpoint = await _store.GetCheckpointAsync(_consumer, Computer, Container, cancellationToken)
                 .ConfigureAwait(false);
-            _position = _checkpoint?.BookmarkXml == null ? null : Position.FromBookmark(_checkpoint.BookmarkXml);
+            string? bookmark = _checkpoint?.BookmarkXml;
+            if (_checkpoint == null && _earlierContainer != null) {
+                // The first run with levels after an update goes on where the earlier version stopped.
+                bookmark = (await _store.GetCheckpointAsync(_consumer, Computer, _earlierContainer, cancellationToken)
+                    .ConfigureAwait(false))?.BookmarkXml;
+            }
+            _position = bookmark == null ? null : Position.FromBookmark(bookmark);
             _hasStarted = _position != null;
         }
         if (_position == null && onlyNew &&

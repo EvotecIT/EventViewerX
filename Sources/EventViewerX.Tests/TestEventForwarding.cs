@@ -393,6 +393,37 @@ public sealed class TestEventForwarding {
     }
 
     [Fact]
+    public async Task EachSelectionOfLevelsHasItsOwnPositionAndContinuesAPositionOfVersion500() {
+        const string log = "Application";
+        string folder = Directory.CreateTempSubdirectory("evx-forward-").FullName;
+        try {
+            var store = new EventViewerX.Storage.EventStore(Path.Combine(folder, "positions.db"));
+            EventViewerX.Cli.LogForwarder Create(params byte[] levels) => new(
+                log, null, new EventFilter { Levels = levels }, EventReadMode.StructuredData, store, "test", acceptGap: false);
+            string released = EventViewerX.Cli.Program.CreateWatchCheckpointContainer(log, "forward:;");
+            Assert.Equal(released, Create().Container);
+            Assert.Equal(3, new[] { Create(), Create(2), Create(2, 3) }.Select(static source => source.Container).Distinct().Count());
+
+            EventObject newest = EventLogEngine.ReadChannel(new EventLogChannelQuery(log) {
+                ReadMode = EventReadMode.Metadata, IncludeBookmark = true, MaxEvents = 1
+            }).Single();
+            await store.AdvanceCheckpointAsync(new EventViewerX.Storage.EventStoreCheckpoint {
+                Consumer = "test", Computer = Environment.MachineName, Container = released,
+                RecordId = newest.RecordId, BookmarkXml = newest.BookmarkXml
+            }, null);
+            using var server = new LoopbackHttpServer(static _ => (200, "{}"));
+            using var forwarder = new EventForwarder(new SplunkForwardTarget(server.Address, "token", allowUnencrypted: true), Fast);
+
+            await Create(0, 1, 2, 3, 4).ForwardAsync(forwarder, maximumEvents: 1, CancellationToken.None);
+
+            Assert.All(server.Requests.SelectMany(static request => ReadLines(request.Body)), record =>
+                Assert.True(record.GetProperty("event").GetProperty("recordId").GetInt64() > newest.RecordId));
+        } finally {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [Fact]
     public async Task ARunWithAnEndTimeLeavesLaterEventsForTheNextRun() {
         const string log = "Application";
         string folder = Directory.CreateTempSubdirectory("evx-forward-").FullName;
