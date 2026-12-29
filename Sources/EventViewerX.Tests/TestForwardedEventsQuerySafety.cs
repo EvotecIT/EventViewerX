@@ -178,6 +178,19 @@ public sealed class TestForwardedEventsQuerySafety {
         Assert.False(empty(WithData("<Data>value</Data>")));
     }
 
+    [Theory]
+    [InlineData("<EventData><Data>7</Data></EventData>", "NoNameA0", true)]
+    [InlineData("<EventData><Binary>7</Binary></EventData>", "Binary", false)]
+    [InlineData("<UserData><Change><Code>7</Code></Change></UserData>", "Code", false)]
+    public void ManagedFilterComparesTheSameElementsAsWindows(string payload, string name, bool matchesValue) {
+        var item = new EventObject(new SyntheticEventRecord(DateTime.UtcNow, $"<Event>{payload}</Event>"), "collector", EventReadMode.StructuredData);
+        var named = new Dictionary<string, IReadOnlyList<string>> { [name] = new[] { "7" } };
+
+        Assert.False(ManagedEventFilter.CreatePredicate(new EventFilter { NamedData = named })!(item));
+        Assert.True(ManagedEventFilter.CreatePredicate(new EventFilter { ExcludedNamedData = named })!(item));
+        Assert.Equal(matchesValue, ManagedEventFilter.CreatePredicate(new EventFilter { Data = new[] { "7" } })!(item));
+    }
+
     private static EventObject WithData(string data) => new(
         new SyntheticEventRecord(DateTime.UtcNow, $"<Event><EventData>{data}</EventData></Event>"), "collector", EventReadMode.StructuredData);
 

@@ -473,8 +473,8 @@ namespace EventViewerX {
         }
 
         /// <summary>
-        /// Returns the fields as the event holds them: empty and repeated ones included, and without those that
-        /// <see cref="Data"/> adds from text such as "Code: 7".
+        /// Returns the fields that a Windows query can filter on: the Data elements of EventData, empty and repeated ones
+        /// included. The name is empty when the event has none.
         /// </summary>
         internal IReadOnlyList<KeyValuePair<string, string>> ReadRecordedFields() {
             string xml = XMLData;
@@ -489,18 +489,13 @@ namespace EventViewerX {
                 });
                 while (reader.Read()) {
                     if (reader.NodeType != XmlNodeType.Element) { continue; }
-                    bool userData = reader.LocalName == "UserData";
-                    if (!userData && reader.LocalName != "EventData") { continue; }
+                    if (reader.LocalName == "UserData") { break; }
+                    if (reader.LocalName != "EventData") { continue; }
                     if (reader.IsEmptyElement) { break; }
-                    int depth = reader.Depth + (userData ? 2 : 1);
                     int end = reader.Depth;
-                    int unnamed = 0;
                     while (reader.Read() && reader.Depth > end) {
-                        if (reader.NodeType != XmlNodeType.Element || reader.Depth != depth) { continue; }
-                        string local = reader.LocalName;
-                        string? name = reader.GetAttribute("Name");
-                        if (string.IsNullOrEmpty(name)) { name = local == "Data" ? $"NoNameA{unnamed++}" : local; }
-                        fields.Add(new KeyValuePair<string, string>(name!, ReadElementText(reader)));
+                        if (reader.NodeType != XmlNodeType.Element || reader.Depth != end + 1 || reader.LocalName != "Data") { continue; }
+                        fields.Add(new KeyValuePair<string, string>(reader.GetAttribute("Name") ?? string.Empty, ReadElementText(reader)));
                     }
                     break;
                 }
