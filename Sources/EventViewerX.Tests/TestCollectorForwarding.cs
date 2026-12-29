@@ -33,6 +33,20 @@ public class TestCollectorForwarding {
         Assert.Equal(access, host.Access["Security"]);
     }
 
+    [Theory]
+    [InlineData("https://wec01.contoso.com:5986", 5986, 60, "Server=https://wec01.contoso.com:5986/wsman/SubscriptionManager/WEC,Refresh=900,IssuerCA=AB12")]
+    [InlineData("https://wec01.contoso.com:5986", 5986, 120, "Server=https://wec01.contoso.com:5986/wsman/SubscriptionManager/WEC,Refresh=120,IssuerCA=AB12")]
+    [InlineData("https://wec01.contoso.com:7000", 5986, 60, "Server=https://wec01.contoso.com:5986/wsman/SubscriptionManager/WEC,Refresh=900,IssuerCA=AB12")]
+    [InlineData("http://wec01.contoso.com:5985", 5986, 60, "Server=https://wec01.contoso.com:5986/wsman/SubscriptionManager/WEC,Refresh=60")]
+    public void EnablingAgainKeepsTheOptionsOfTheEntry(string server, int port, int refresh, string expected) {
+        var host = new FakeHost();
+        host.Policy["1"] = $"Server={server}/wsman/SubscriptionManager/WEC,Refresh=900,IssuerCA=AB12";
+
+        Enable(host, CollectorSourcePolicy.BuildSubscriptionManagerValue(Collector, "HTTPS", port, refresh)).Apply();
+
+        Assert.Equal(expected, Assert.Single(host.Policy).Value);
+    }
+
     [Fact]
     public void DisablingLeavesSettingsAloneThatWereNotMadeHere() {
         var host = new FakeHost();

@@ -70,7 +70,7 @@ public static class EventForwardingSetup {
 
         var elapsed = Stopwatch.StartNew();
         while (true) {
-            IReadOnlyList<EventForwardingCheckResult> results = EventForwardingCheck.Run(subscriptionName, cancellationToken);
+            IReadOnlyList<EventForwardingCheckResult> results = EventForwardingCheck.Run(subscriptionName, withEvents: false, cancellationToken);
             if (results.All(static result => result.IsGroup || result.State == EventForwardingState.Working) || elapsed.Elapsed >= timeout) { return results; }
             progress?.Invoke(results, elapsed.Elapsed);
             TimeSpan left = timeout - elapsed.Elapsed;

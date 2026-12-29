@@ -17,6 +17,7 @@ Describe 'PSEventViewer v4 command surface' {
             'Get-EVXDetectionPack'
             'Get-EVXDiagnostic'
             'Get-EVXEvent'
+            'Get-EVXForwarding'
             'Get-EVXKerberosImpact'
             'Get-EVXLog'
             'Get-EVXPowerShellScript'

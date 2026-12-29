@@ -3,6 +3,9 @@ Import-Module PSEventViewer -Force
 # The short way: one command sets up the collector and the computers, and waits until they report.
 Install-EVXCollector -Name 'DomainControllers' -Type ActiveDirectoryAuthentication -SourceComputer DC01, DC02 -WhatIf
 
+# Where does this computer send its own events?
+Get-EVXForwarding
+
 # With the subscription in place: check it, and see what removing it would change.
 if (Get-EVXCollectorSubscription -Name 'DomainControllers' -ErrorAction SilentlyContinue) {
     Test-EVXCollector -Name 'DomainControllers'
