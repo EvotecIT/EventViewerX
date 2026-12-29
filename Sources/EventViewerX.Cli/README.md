@@ -10,13 +10,18 @@ Download it for Windows, Linux or macOS from the [releases page](https://github.
 evx types
 
 # Look for suspicious activity in the last day.
-evx detect --log Security --machine DC01 --since 1.00:00:00
+evx detect --log Security --machine DC01 --since 24h
+
+# Errors and warnings from two logs.
+evx query --log System,Application --level Error,Warning --since 24h
 
 # Watch lockouts, failed sign-ins and group changes as they happen.
 evx watch --type ADUserLockouts,ADUserLogonFailed,ADGroupMembershipChange --machine DC01
 ```
 
 ![Live dashboard with failed sign-ins, lockouts and group changes on a domain controller](https://raw.githubusercontent.com/EvotecIT/EventViewerX/master/Docs/Images/live-dashboard.gif)
+
+`evx --help` lists the commands, and `evx query --help` explains every option of one.
 
 - About 100 built-in event types, and any other log, event ID or filter.
 - Live logs, remote computers, forwarded events and saved `.evtx` files. Saved files can also be read on Linux and macOS.

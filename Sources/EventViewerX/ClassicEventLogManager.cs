@@ -333,11 +333,22 @@ public static class ClassicEventLogManager {
         }
     }
 
-    /// <summary>Deletes a classic log. Returns false only when it is absent.</summary>
+    private static readonly string[] WindowsLogs = { "Application", "System", "Security", "Setup", "ForwardedEvents", "HardwareEvents", "Windows PowerShell" };
+
+    /// <summary>Throws when a log belongs to Windows and must not be deleted.</summary>
+    internal static void EnsureRemovable(string logName) {
+        if (WindowsLogs.Contains(logName?.Trim(), StringComparer.OrdinalIgnoreCase)) {
+            throw new InvalidOperationException(
+                $"'{logName!.Trim()}' is a log of Windows itself, so it is not deleted. Clear-EVXLog removes its events.");
+        }
+    }
+
+    /// <summary>Deletes a classic log and all its events. Returns false only when it is absent. Logs of Windows itself are refused.</summary>
     public static bool RemoveLog(
         string logName,
         string? machineName = null) {
 
+        EnsureRemovable(logName);
         if (!LogExists(logName, machineName)) {
             return false;
         }
@@ -431,7 +442,7 @@ public static class ClassicEventLogManager {
         string logName) {
 
         return new InvalidOperationException(
-            $"Event source '{sourceName}' is not registered to log '{logName}'. Register it with ClassicEventLogManager.EnsureSource or enable CreateSourceIfMissing explicitly.");
+            $"Event source '{sourceName}' is not registered to log '{logName}'. Register it first, with New-EVXSource in PowerShell or ClassicEventLogManager.EnsureSource in .NET, or let this command create it with -CreateSource or CreateSourceIfMissing.");
     }
 
     // Changing the registry, which is all the .NET EventLog class does, has no effect on a loaded log until the Event Log

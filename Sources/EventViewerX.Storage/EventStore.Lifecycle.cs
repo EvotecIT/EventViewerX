@@ -197,7 +197,8 @@ public sealed partial class EventStore {
 
     /// <summary>
     /// Replaces this store from an integrity-checked backup. Callers must stop active readers and writers first;
-    /// the original database is restored automatically if post-replacement validation fails.
+    /// the original database is restored automatically if post-replacement validation fails. A damaged store is renamed
+    /// rather than deleted, and <see cref="EventStoreIntegrityResult.DamagedStorePath"/> names it.
     /// </summary>
     public async Task<EventStoreIntegrityResult> RestoreAsync(
         string backupPath,
@@ -220,7 +221,12 @@ public sealed partial class EventStore {
         using FileStream maintenance = await AcquireMaintenanceLockAsync(cancellationToken).ConfigureAwait(false);
         string pending = Path + ".restore-pending-" + Guid.NewGuid().ToString("N");
         string recovery = Path + ".restore-recovery-" + Guid.NewGuid().ToString("N");
-        bool liveStoreExisted = File.Exists(Path);
+        // A damaged store can't be copied first, so it is moved out of the way instead.
+        string? damaged = File.Exists(Path) && !(await CheckIntegrityAsync(cancellationToken).ConfigureAwait(false)).IsHealthy
+            ? $"{Path}.damaged-{DateTime.UtcNow:yyyyMMdd-HHmmss-fff}"
+            : null;
+        bool liveStoreExisted = File.Exists(Path) && damaged == null;
+        bool damagedMoved = false;
         bool mutationStarted = false;
         bool preserveRecovery = false;
         try {
@@ -252,6 +258,12 @@ public sealed partial class EventStore {
                 DeleteSidecar(Path + "-shm");
                 File.Replace(pending, Path, destinationBackupFileName: null);
             } else {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (damaged != null) {
+                    File.Move(Path, damaged);
+                    damagedMoved = true;
+                    MoveSidecars(Path, damaged);
+                }
                 mutationStarted = true;
                 File.Move(pending, Path);
             }
@@ -263,6 +275,7 @@ public sealed partial class EventStore {
                 throw new InvalidDataException(
                     "Restored EventStore failed integrity validation: " + string.Join(" ", restored.Diagnostics));
             }
+            restored.DamagedStorePath = damaged;
             return restored;
         } catch (Exception restoreError) {
             try {
@@ -287,7 +300,16 @@ public sealed partial class EventStore {
                     DeleteSidecar(Path + "-shm");
                     DeleteSidecar(Path);
                 }
+                if (damagedMoved) {
+                    File.Move(damaged!, Path);
+                    MoveSidecars(damaged!, Path);
+                }
             } catch (Exception rollbackError) {
+                if (damagedMoved) {
+                    throw new IOException(
+                        $"EventStore restore failed, and the damaged store could not be moved back. It is at '{(File.Exists(damaged!) ? damaged : Path)}'.",
+                        new AggregateException(restoreError, rollbackError));
+                }
                 preserveRecovery = true;
                 string recoveryStatus = File.Exists(recovery)
                     ? $"The recovery snapshot is at '{recovery}'."
@@ -305,8 +327,11 @@ public sealed partial class EventStore {
             throw;
         } finally {
             if (!preserveRecovery) {
-                DeleteSidecar(pending);
-                DeleteSidecar(recovery);
+                foreach (string file in new[] { pending, recovery }) {
+                    DeleteSidecar(file);
+                    DeleteSidecar(file + "-wal");
+                    DeleteSidecar(file + "-shm");
+                }
             }
         }
     }
@@ -385,7 +410,7 @@ public sealed partial class EventStore {
     }
 
     private async Task<int> PruneFindingsBeforeAsync(DateTime before, CancellationToken cancellationToken) {
-        EnsureInitialized();
+        EnsureExisting();
         using var sqlite = new SQLite { BusyTimeoutMs = 10000 };
         await using SQLiteAsyncSession session = await sqlite
             .OpenSessionAsync(Path, cancellationToken)
@@ -466,6 +491,12 @@ public sealed partial class EventStore {
             File.Move(source, destination);
         } catch (IOException) when (File.Exists(destination)) {
             ReplaceDatabaseWithoutSidecars(source, destination);
+        }
+    }
+
+    private static void MoveSidecars(string from, string to) {
+        foreach (string suffix in new[] { "-wal", "-shm" }) {
+            if (File.Exists(from + suffix)) { File.Move(from + suffix, to + suffix); }
         }
     }
 

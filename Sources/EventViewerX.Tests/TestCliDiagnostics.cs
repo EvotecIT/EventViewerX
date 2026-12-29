@@ -34,7 +34,7 @@ public sealed class TestCliDiagnostics {
         Assert.Empty(output);
     }
 
-    private static async Task<(int ExitCode, string Output, string Error)> RunAsync(string[] arguments) {
+    internal static async Task<(int ExitCode, string Output, string Error)> RunAsync(string[] arguments) {
         var start = new ProcessStartInfo(Environment.GetEnvironmentVariable("DOTNET_HOST_PATH") ?? "dotnet") {
             UseShellExecute = false, CreateNoWindow = true, RedirectStandardError = true, RedirectStandardOutput = true
         };

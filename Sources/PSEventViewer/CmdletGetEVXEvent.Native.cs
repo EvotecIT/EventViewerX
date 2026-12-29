@@ -124,13 +124,7 @@ public sealed partial class CmdletGetEVXEvent {
                     ? 1
                     : MaxConcurrency,
                 ContinueOnError = ContinueOnError.IsPresent,
-                FailureHandler = failure => WriteError(new ErrorRecord(
-                    failure.Exception,
-                    "EVXEventQuerySourceFailed",
-                    ErrorCategory.ReadError,
-                    string.IsNullOrWhiteSpace(failure.MachineName)
-                        ? failure.Source
-                        : $"{failure.Source} on {failure.MachineName}"))
+                FailureHandler = failure => WriteError(EventReadError.ForSource(failure.Exception, "EVXEventQuerySourceFailed", failure.Source, failure.MachineName))
             }
         };
         return EventQueryPlanner.CreateBatch(definition, CancelToken);

@@ -162,7 +162,7 @@ public sealed class CmdletNewEVXFilter : PSCmdlet {
     /// <summary>Offline event-log files used to produce QueryList XML.</summary>
     [Parameter(Mandatory = true, Position = 0, ParameterSetName = "FileXml")]
     [Alias("PSPath")]
-    [FileSystemPath]
+    [FileSystemPath(AcceptsPatterns = true)]
     public string[] Path { get; set; } = Array.Empty<string>();
 
     /// <inheritdoc />
@@ -185,6 +185,12 @@ public sealed class CmdletNewEVXFilter : PSCmdlet {
             NamedDataFilter,
             NamedDataExcludeFilter,
             ExcludeEventId);
+        if (filter.StartTime > filter.EndTime) {
+            throw new PSArgumentException("StartTime is later than EndTime.");
+        }
+        if ((EventId ?? Array.Empty<int>()).Concat(ExcludeEventId ?? Array.Empty<int>()).Where(static id => id is < 0 or > 65535).ToArray() is { Length: > 0 } invalid) {
+            throw new PSArgumentException($"Event IDs are between 0 and 65535, so {string.Join(", ", invalid)} can't match.");
+        }
         if (ParameterSetName == "Object") {
             WriteObject(filter);
             return;
@@ -217,7 +223,7 @@ public sealed class CmdletNewEVXFilter : PSCmdlet {
                 partitions,
                 suppressions)
             : EventFilterCompiler.BuildFileUnionQueryXml(
-                Path.Select(static path => System.IO.Path.GetFullPath(path)),
+                Path.SelectMany(path => WildcardPattern.ContainsWildcardCharacters(path) ? PowerShellEventFiles.Expand(SessionState, new[] { path }, nameof(Path)) : new[] { System.IO.Path.GetFullPath(path) }),
                 partitions,
                 suppressions);
         WriteObject(queryXml);
@@ -249,10 +255,7 @@ public sealed class CmdletNewEVXFilter : PSCmdlet {
     }
 
     private EventDefinition ResolveDefinition() {
-        object? value = Definition;
-        while (value is PSObject wrapper && wrapper.BaseObject != value) {
-            value = wrapper.BaseObject;
-        }
+        object? value = PowerShellEventInput.Unwrap(Definition);
         return value switch {
             EventDefinition typed => typed,
             string path => EventDefinition.Load(path),

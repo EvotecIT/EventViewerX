@@ -42,4 +42,7 @@ public sealed class EventPrerequisite {
     public string? DocumentationUri { get; }
     /// <summary>Culture-independent Windows audit subcategory identifier.</summary>
     public Guid? AuditSubcategoryGuid { get; }
+
+    /// <summary>The name of what is needed.</summary>
+    public override string ToString() => Name;
 }

@@ -7,6 +7,15 @@ namespace PSEventViewer;
 /// <para type="description">Verifies package hashes and signatures before changing machine state, enforces schema and version compatibility, stages resources under ProgramData, registers the manifest, verifies Windows metadata and channels, and rolls back to the previous provider if activation fails.</para>
 /// <para type="description">The target machine does not require the Windows SDK, Visual Studio, a C# compiler, generated source, or package build tools.</para>
 /// </summary>
+/// <example>
+///   <summary>See what a package would install</summary>
+///   <code>Install-EVXProviderPackage -Path .\Contoso.evxprovider -WhatIf</code>
+///   <para>Shows the provider, its version and who signed the package.</para>
+/// </example>
+/// <example>
+///   <summary>Install a package that a known certificate signed</summary>
+///   <code>Install-EVXProviderPackage -Path .\Contoso.evxprovider -TrustMode RequireTrustedSignature -TrustedSignerThumbprint $thumbprint</code>
+/// </example>
 [Cmdlet(
     VerbsLifecycle.Install,
     "EVXProviderPackage",
@@ -55,11 +64,23 @@ public sealed class CmdletInstallEVXProviderPackage : PSCmdlet {
     /// <summary>Installs the package transactionally.</summary>
     protected override void ProcessRecord() {
         string path =
-            SessionState.Path.GetUnresolvedProviderPathFromPSPath(
-                Path);
-        if (!ShouldProcess(
-                path,
-                "Install or upgrade custom event provider")) {
+            FileSystemPathAttribute.Resolve(SessionState, Path);
+        string action;
+        FileStream? unchanged = null;
+        try {
+            // Nobody can replace the file between the question and the installation.
+            unchanged = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+            using EventProviderPackage package = EventProviderPackageReader.Open(path);
+            string signer = package.SignerCertificate == null ? "not signed" : $"signed by {package.SignerCertificate.Subject}, {package.SignerCertificate.Thumbprint}";
+            action = $"Install event provider {package.Manifest.ProviderName} {package.Manifest.PackageVersion} ({signer})";
+        } catch (Exception exception) when (exception is not OutOfMemoryException) {
+            unchanged?.Dispose();
+            WriteError(new ErrorRecord(exception, "EVXProviderPackageReadFailed",
+                exception is FileNotFoundException or DirectoryNotFoundException ? ErrorCategory.ObjectNotFound : ErrorCategory.InvalidData, path));
+            return;
+        }
+        using FileStream hold = unchanged;
+        if (!ShouldProcess(path, action)) {
             return;
         }
         try {

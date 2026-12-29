@@ -2,7 +2,7 @@ namespace PSEventViewer;
 
 /// <summary>
 /// <para type="synopsis">Restores an EventViewerX store from a validated backup.</para>
-/// <para type="description">Validates the backup before replacement, uses an atomic recovery file, and restores the original database automatically when post-replacement validation fails. Stop active readers and writers first.</para>
+/// <para type="description">Validates the backup before replacement, uses an atomic recovery file, and restores the original database automatically when post-replacement validation fails. A damaged store is renamed and kept. Stop active readers and writers first.</para>
 /// </summary>
 /// <example>
 ///   <summary>Restore a known backup</summary>
@@ -22,14 +22,17 @@ public sealed class CmdletRestoreEVXStore : AsyncPSCmdlet {
 
     /// <inheritdoc />
     protected override async Task ProcessRecordAsync() {
-        string target = SessionState.Path.GetUnresolvedProviderPathFromPSPath(Path);
-        string backup = SessionState.Path.GetUnresolvedProviderPathFromPSPath(BackupPath);
+        string target = FileSystemPathAttribute.Resolve(SessionState, Path);
+        string backup = FileSystemPathAttribute.Resolve(SessionState, BackupPath);
         new OutputFileGuard().Input("-BackupPath", backup).Store("-Path", target).Validate();
         if (!ShouldProcess(target, $"Replace EventStore from '{backup}'")) {
             return;
         }
         EventStoreIntegrityResult result = await new EventStore(target)
             .RestoreAsync(backup, CancelToken).ConfigureAwait(false);
+        if (result.DamagedStorePath != null) {
+            WriteWarning($"The store was damaged and is kept as '{result.DamagedStorePath}'. Events added after the backup are not in the restored store.");
+        }
         WriteObject(result, enumerateCollection: false);
     }
 }

@@ -58,7 +58,7 @@ public sealed class EventDetectionReplaySession {
             if (comparison == 0) { return Array.Empty<EventDetectionFinding>(); }
             if (comparison < 0) {
                 _invalidated = true;
-                throw new InvalidDataException("Late or out-of-order evidence invalidated replay state. Rebuild from a checkpoint preceding this evidence or from the affected source history.");
+                throw new InvalidDataException("An event is older than the one before it. Sort the input by UTC time, record ID and observation identity, or evaluate it at once without streaming. To continue a saved checkpoint, rebuild from a checkpoint preceding this evidence or from the affected source history.");
             }
         }
         try {

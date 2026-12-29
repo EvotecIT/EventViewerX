@@ -63,47 +63,52 @@ public static class EventQueryPlanner {
         EventLogQueryOptions options,
         CancellationToken cancellationToken) {
 
-        var batches = new List<EventLogBatchQuery>();
-        foreach (string? machine in NormalizeMachines(definition.MachineNames)) {
-            cancellationToken.ThrowIfCancellationRequested();
-            var catalog = CreateCatalogQuery(machine, options);
-            string[] channels = EventLogCatalog.GetChannelNames(
-                    catalog,
-                    definition.LogNames,
-                    definition.IncludeAnalyticAndDebugChannels,
-                    cancellationToken)
-                .ToArray();
-            if (channels.Length == 0) {
-                throw new ArgumentException($"No event log matches '{string.Join("', '", definition.LogNames!)}'.", nameof(definition));
-            }
-            channels = EventLogCatalog.WithMissingNames(channels, definition.LogNames!);
-            EventFilter filter = ResolveProviderPatterns(
-                definition.Filter,
+        return ForEachMachine(definition, options, cancellationToken, (machine, batches) => AddChannels(definition, options, machine, batches, cancellationToken));
+    }
+
+    private static void AddChannels(
+        EventQueryDefinition definition,
+        EventLogQueryOptions options,
+        string? machine,
+        List<EventLogBatchQuery> batches,
+        CancellationToken cancellationToken) {
+
+        var catalog = CreateCatalogQuery(machine, options);
+        string[] channels = EventLogCatalog.GetChannelNames(
                 catalog,
-                cancellationToken);
-            if (definition.Suppress?.HasAny == true) {
-                EventFilter suppress = ResolveProviderPatterns(definition.Suppress, catalog, cancellationToken, optional: true);
-                if (channels.Contains(ForwardedEventsQuerySafety.ChannelName, StringComparer.OrdinalIgnoreCase)) {
-                    batches.Add(EventLogQueryFactory.ForForwardedEvents(machine, filter, suppress, CopyOptions(options, machine)));
-                    channels = channels.Where(static name => !string.Equals(name, ForwardedEventsQuerySafety.ChannelName, StringComparison.OrdinalIgnoreCase)).ToArray();
-                    if (channels.Length == 0) { continue; }
-                }
-                IReadOnlyList<EventFilter> suppressions = EventFilterPartitioner.Partition(suppress);
-                foreach (EventFilter part in EventFilterPartitioner.Partition(filter)) {
-                    batches.Add(CreateStructuredBatch(new EventQueryDefinition {
-                        QueryXml = EventFilterCompiler.BuildChannelQueryXmlWithSuppressions(channels, part, suppressions),
-                        MachineNames = new[] { machine },
-                        TolerateQueryErrors = definition.TolerateQueryErrors
-                    }, options));
-                }
-                continue;
-            }
-            EventLogQueryOptions targetOptions = CopyOptions(options, machine);
-            batches.Add(string.IsNullOrWhiteSpace(definition.FilterXPath)
-                ? EventLogQueryFactory.ForChannels(channels, new[] { machine }, filter, targetOptions)
-                : CreateRawChannelBatch(channels, machine, definition.FilterXPath!, targetOptions));
+                definition.LogNames,
+                definition.IncludeAnalyticAndDebugChannels,
+                cancellationToken)
+            .ToArray();
+        if (channels.Length == 0) {
+            throw new ArgumentException($"No event log matches '{string.Join("', '", definition.LogNames!)}'.", nameof(definition));
         }
-        return Combine(batches);
+        channels = EventLogCatalog.WithMissingNames(channels, definition.LogNames!);
+        EventFilter filter = ResolveProviderPatterns(
+            definition.Filter,
+            catalog,
+            cancellationToken);
+        if (definition.Suppress?.HasAny == true) {
+            EventFilter suppress = ResolveProviderPatterns(definition.Suppress, catalog, cancellationToken, optional: true);
+            if (channels.Contains(ForwardedEventsQuerySafety.ChannelName, StringComparer.OrdinalIgnoreCase)) {
+                batches.Add(EventLogQueryFactory.ForForwardedEvents(machine, filter, suppress, CopyOptions(options, machine)));
+                channels = channels.Where(static name => !string.Equals(name, ForwardedEventsQuerySafety.ChannelName, StringComparison.OrdinalIgnoreCase)).ToArray();
+                if (channels.Length == 0) { return; }
+            }
+            IReadOnlyList<EventFilter> suppressions = EventFilterPartitioner.Partition(suppress);
+            foreach (EventFilter part in EventFilterPartitioner.Partition(filter)) {
+                batches.Add(CreateStructuredBatch(new EventQueryDefinition {
+                    QueryXml = EventFilterCompiler.BuildChannelQueryXmlWithSuppressions(channels, part, suppressions),
+                    MachineNames = new[] { machine },
+                    TolerateQueryErrors = definition.TolerateQueryErrors
+                }, options));
+            }
+            return;
+        }
+        EventLogQueryOptions targetOptions = CopyOptions(options, machine);
+        batches.Add(string.IsNullOrWhiteSpace(definition.FilterXPath)
+            ? EventLogQueryFactory.ForChannels(channels, new[] { machine }, filter, targetOptions)
+            : CreateRawChannelBatch(channels, machine, definition.FilterXPath!, targetOptions));
     }
 
     private static EventLogBatchQuery CreateProviderBatch(
@@ -111,36 +116,66 @@ public static class EventQueryPlanner {
         EventLogQueryOptions options,
         CancellationToken cancellationToken) {
 
+        return ForEachMachine(definition, options, cancellationToken, (machine, batches) => AddProviders(definition, options, machine, batches, cancellationToken));
+    }
+
+    private static void AddProviders(
+        EventQueryDefinition definition,
+        EventLogQueryOptions options,
+        string? machine,
+        List<EventLogBatchQuery> batches,
+        CancellationToken cancellationToken) {
+
+        var catalog = CreateCatalogQuery(machine, options);
+        string[] providers = EventLogCatalog.GetProviderNames(
+                catalog,
+                definition.ProviderNames,
+                cancellationToken)
+            .ToArray();
+        if (providers.Length == 0) {
+            throw new ArgumentException("The provider patterns did not match any registered providers.", nameof(definition));
+        }
+        string[] channels = EventLogCatalog.ResolveProviderChannels(
+                catalog,
+                providers,
+                cancellationToken)
+            .ToArray();
+        if (channels.Length == 0) {
+            throw new ArgumentException("The matching providers are not linked to any event channels.", nameof(definition));
+        }
+        EventFilter filter = definition.Filter?.Clone() ?? new EventFilter();
+        filter.ProviderNames = providers;
+        EventLogQueryOptions targetOptions = CopyOptions(options, machine);
+        batches.Add(EventLogQueryFactory.ForChannels(
+            channels,
+            new[] { machine },
+            filter,
+            targetOptions));
+    }
+
+    /// <summary>
+    /// Names are looked up on each computer before its events are read. With ContinueOnError, a computer that can't be
+    /// asked is reported like one that can't be read, and the others go on.
+    /// </summary>
+    private static EventLogBatchQuery ForEachMachine(
+        EventQueryDefinition definition,
+        EventLogQueryOptions options,
+        CancellationToken cancellationToken,
+        Action<string?, List<EventLogBatchQuery>> add) {
+
         var batches = new List<EventLogBatchQuery>();
         foreach (string? machine in NormalizeMachines(definition.MachineNames)) {
             cancellationToken.ThrowIfCancellationRequested();
-            var catalog = CreateCatalogQuery(machine, options);
-            string[] providers = EventLogCatalog.GetProviderNames(
-                    catalog,
-                    definition.ProviderNames,
-                    cancellationToken)
-                .ToArray();
-            if (providers.Length == 0) {
-                throw new ArgumentException("The provider patterns did not match any registered providers.", nameof(definition));
+            var added = new List<EventLogBatchQuery>();
+            try {
+                add(machine, added);
+                batches.AddRange(added);
+            } catch (Exception exception) when (options.ContinueOnError && exception is not OperationCanceledException) {
+                options.FailureHandler?.Invoke(new EventLogQueryFailure(
+                    string.Join(", ", definition.LogNames ?? definition.ProviderNames!), machine, exception));
             }
-            string[] channels = EventLogCatalog.ResolveProviderChannels(
-                    catalog,
-                    providers,
-                    cancellationToken)
-                .ToArray();
-            if (channels.Length == 0) {
-                throw new ArgumentException("The matching providers are not linked to any event channels.", nameof(definition));
-            }
-            EventFilter filter = definition.Filter?.Clone() ?? new EventFilter();
-            filter.ProviderNames = providers;
-            EventLogQueryOptions targetOptions = CopyOptions(options, machine);
-            batches.Add(EventLogQueryFactory.ForChannels(
-                channels,
-                new[] { machine },
-                filter,
-                targetOptions));
         }
-        return Combine(batches);
+        return batches.Count == 0 ? EventLogBatchQuery.CreateEmpty(options) : Combine(batches);
     }
 
     private static EventLogBatchQuery CreateFileBatch(

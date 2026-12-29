@@ -8,12 +8,12 @@ schema: 2.0.0
 ## SYNOPSIS
 Removes an event log from the system.
 
-Supports local or remote removal with ShouldProcess confirmation; useful for cleanup of custom logs.
+Supports local or remote removal with ShouldProcess confirmation; useful for cleanup of custom logs. Application, System, Security, Setup, ForwardedEvents, HardwareEvents and Windows PowerShell belong to Windows and are refused.
 
 ## SYNTAX
 ### __AllParameterSets
 ```powershell
-Remove-EVXLog [-LogName] <string> [-MachineName <string>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Remove-EVXLog [-LogName] <string[]> [-MachineName <string[]>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -47,10 +47,10 @@ Asks for confirmation prior to deletion.
 ## PARAMETERS
 
 ### -LogName
-Name of the log to remove.
+Names of the logs to remove.
 
 ```yaml
-Type: String
+Type: String[]
 Parameter Sets: __AllParameterSets
 Aliases: None
 Possible values:
@@ -58,15 +58,15 @@ Possible values:
 Required: True
 Position: 0
 Default value: None
-Accept pipeline input: False
+Accept pipeline input: True (ByValue, ByPropertyName)
 Accept wildcard characters: False
 ```
 
 ### -MachineName
-Target machine from which to remove the log.
+Target computers. Omit for the local computer.
 
 ```yaml
-Type: String
+Type: String[]
 Parameter Sets: __AllParameterSets
 Aliases: ComputerName, ServerName
 Possible values:
@@ -74,7 +74,7 @@ Possible values:
 Required: False
 Position: named
 Default value: None
-Accept pipeline input: False
+Accept pipeline input: True (ByPropertyName)
 Accept wildcard characters: False
 ```
 

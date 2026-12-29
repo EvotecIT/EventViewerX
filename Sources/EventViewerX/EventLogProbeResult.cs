@@ -30,6 +30,8 @@ public sealed class EventLogProbeResult {
     public string LogName { get; }
     /// <summary>Machine that was queried.</summary>
     public string Machine { get; }
+    /// <summary>The same as <see cref="Machine"/>, under the name that the other results use.</summary>
+    public string MachineName => Machine;
     /// <summary>Timestamp of the newest matching event in UTC.</summary>
     public DateTime? EventTimeUtc { get; }
     /// <summary>Outcome status.</summary>

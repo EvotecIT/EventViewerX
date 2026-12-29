@@ -34,24 +34,29 @@ namespace PSEventViewer;
     SupportsShouldProcess = true)]
 public sealed class CmdletExportEVXEvent : PSCmdlet {
     private readonly CancellationTokenSource _cancellation = new();
+    private readonly List<string> _paths = new();
+    private bool _hasInput;
     private readonly ConcurrentQueue<ErrorRecord>
         _structuredFailures = new();
 
     /// <summary>
     /// Path to an offline log accepted by the Windows Event Log API. EVTX is the validated format.
     /// </summary>
-    [Parameter(Mandatory = true, Position = 0, ParameterSetName = "Path")]
-    [Alias("LiteralPath")]
+    [Parameter(Mandatory = true, Position = 0, ValueFromPipelineByPropertyName = true, ParameterSetName = "Path")]
+    [Alias("LiteralPath", "PSPath")]
     public string[] Path { get; set; } = Array.Empty<string>();
 
     /// <summary>
     /// Local or remote Windows event channel name.
     /// </summary>
     [Parameter(Mandatory = true, Position = 0, ParameterSetName = "Channel")]
+    [ArgumentCompleter(typeof(LogNameCompleter))]
     public string[] LogName { get; set; } = Array.Empty<string>();
 
     /// <summary>Registered provider names or wildcard patterns.</summary>
     [Parameter(Mandatory = true, Position = 0, ParameterSetName = "Provider")]
+    [Alias("Source", "Provider")]
+    [ArgumentCompleter(typeof(ProviderNameCompleter))]
     public string[] ProviderName { get; set; } = Array.Empty<string>();
 
     /// <summary>
@@ -61,6 +66,7 @@ public sealed class CmdletExportEVXEvent : PSCmdlet {
         Mandatory = true,
         Position = 0,
         ParameterSetName = "Xml")]
+    [XmlText]
     public string FilterXml { get; set; } = null!;
 
     /// <summary>
@@ -93,7 +99,8 @@ public sealed class CmdletExportEVXEvent : PSCmdlet {
     public string OutputPath { get; set; } = null!;
 
     /// <summary>
-    /// Direct streaming format written by the native engine.
+    /// Direct streaming format written by the native engine. Without it, the extension of OutputPath decides: .csv, .xml and
+    /// .evtx give these formats, and everything else gives JSON Lines.
     /// </summary>
     [Parameter]
     public EventExportFormat Format { get; set; } = EventExportFormat.JsonLines;
@@ -171,6 +178,7 @@ public sealed class CmdletExportEVXEvent : PSCmdlet {
     [Parameter(ParameterSetName = "Channel")]
     [Parameter(ParameterSetName = "Xml")]
     [Parameter(ParameterSetName = "Provider")]
+    [Alias("SessionTimeoutMs")]
     [ValidateRange(1, int.MaxValue)]
     public int RemoteConnectionTimeoutMilliseconds { get; set; } = 5000;
 
@@ -244,6 +252,22 @@ public sealed class CmdletExportEVXEvent : PSCmdlet {
 
     /// <inheritdoc />
     protected override void ProcessRecord() {
+        _hasInput = true;
+        _paths.AddRange(Path);
+    }
+
+    private void Export() {
+        if (!MyInvocation.BoundParameters.ContainsKey(nameof(Format))) {
+            Format = System.IO.Path.GetExtension(OutputPath).ToLowerInvariant() switch {
+                ".csv" => EventExportFormat.Csv,
+                ".xml" => EventExportFormat.Xml,
+                ".evtx" => EventExportFormat.Evtx,
+                _ => Format
+            };
+        }
+        if (Format == EventExportFormat.Evtx && MaxEvents > 0) {
+            throw new PSArgumentException("Windows writes every matching event into an EVTX file, so MaxEvents can't be used with it. Narrow the filter, for example with StartTime, or use another format.");
+        }
         if (Format != EventExportFormat.Evtx &&
             ArchiveResources) {
             throw new PSArgumentException(
@@ -260,7 +284,7 @@ public sealed class CmdletExportEVXEvent : PSCmdlet {
                 : $"{MachineName}\\{string.Join(", ", LogName)}",
             "Provider" => string.Join(", ", ProviderName),
             "Xml" => "QueryList XML",
-            _ => string.Join(", ", Path)
+            _ => string.Join(", ", _paths)
         };
         if (!ShouldProcess(OutputPath, $"Export events from '{source}'")) {
             return;
@@ -359,13 +383,7 @@ public sealed class CmdletExportEVXEvent : PSCmdlet {
     }
 
     private void QueueQueryFailure(EventLogQueryFailure failure) {
-        _structuredFailures.Enqueue(new ErrorRecord(
-            failure.Exception,
-            "EVXExportQuerySourceFailed",
-            ErrorCategory.ReadError,
-            string.IsNullOrWhiteSpace(failure.MachineName)
-                ? failure.Source
-                : $"{failure.Source} on {failure.MachineName}"));
+        _structuredFailures.Enqueue(EventReadError.ForSource(failure.Exception, "EVXExportQuerySourceFailed", failure.Source, failure.MachineName));
     }
 
     private void WriteStructuredFailures() {
@@ -375,53 +393,7 @@ public sealed class CmdletExportEVXEvent : PSCmdlet {
         }
     }
 
-    private string[] ResolvePaths() {
-        var paths = new HashSet<string>(FileSystemPathIdentity.Comparer);
-        foreach (string pattern in Path) {
-            try {
-                string pathValue = pattern.Trim().Trim('"', '\'');
-                string wildcardCandidate =
-                    FileSystemPathIdentity.GetWildcardCandidate(pathValue);
-                if (FileSystemPathIdentity.IsWindowsExtendedLengthPath(pathValue)) {
-                    if (WildcardPattern.ContainsWildcardCharacters(
-                            wildcardCandidate)) {
-                        foreach (string resolved in
-                                 PowerShellExtendedPathExpander.Expand(pathValue)) {
-                            paths.Add(resolved);
-                        }
-                    } else {
-                        paths.Add(FileSystemPathIdentity.GetFullPath(pathValue));
-                    }
-                    continue;
-                }
-                foreach (string path in SessionState.Path
-                             .GetResolvedProviderPathFromPSPath(
-                                 pathValue,
-                                 out ProviderInfo provider)) {
-                    if (!string.Equals(
-                            provider.Name,
-                            "FileSystem",
-                            StringComparison.OrdinalIgnoreCase)) {
-                        throw new PSArgumentException(
-                            $"Path '{pattern}' must use the FileSystem provider.");
-                    }
-                    paths.Add(System.IO.Path.GetFullPath(path));
-                }
-            } catch (ItemNotFoundException) {
-                throw new PSArgumentException(
-                    $"No event-log files match path '{pattern}'.");
-            }
-        }
-        if (paths.Count == 0) {
-            throw new PSArgumentException(
-                "At least one event-log file is required.");
-        }
-        return paths
-            .OrderBy(static path =>
-                path,
-                FileSystemPathIdentity.Comparer)
-            .ToArray();
-    }
+    private string[] ResolvePaths() => PowerShellEventFiles.Expand(SessionState, _paths, nameof(Path));
 
     /// <inheritdoc />
     protected override void StopProcessing() {
@@ -431,7 +403,13 @@ public sealed class CmdletExportEVXEvent : PSCmdlet {
 
     /// <inheritdoc />
     protected override void EndProcessing() {
-        _cancellation.Dispose();
-        base.EndProcessing();
+        try {
+            // An empty pipeline asks for nothing.
+            if (_hasInput) { Export(); }
+        } catch (Exception exception) when (EventReadError.ForCommand(exception, OutputPath) != null) {
+            ThrowTerminatingError(EventReadError.ForCommand(exception, OutputPath)!);
+        } finally {
+            _cancellation.Dispose();
+        }
     }
 }

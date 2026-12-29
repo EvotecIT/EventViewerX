@@ -35,16 +35,19 @@ internal sealed class FileSystemPathAttribute : ArgumentTransformationAttribute 
         }
     }
 
-    /// <summary>Returns the full path of one file. URIs, environment variables and full paths stay as they are.</summary>
+    /// <summary>Returns the full path of one file. URIs, network paths and environment variables stay as they are.</summary>
     internal static string Resolve(SessionState session, string path) {
-        if (string.IsNullOrWhiteSpace(path) || path[0] is '\\' or ':' or '%' || path.Contains("://") ||
-            path.Length > 2 && path[1] == ':' && path[2] is '\\' or '/') {
+        if (string.IsNullOrWhiteSpace(path) || path[0] == ':' || path.StartsWith(@"\\", StringComparison.Ordinal) || path.Contains("://") ||
+            path[0] == '%' && Environment.ExpandEnvironmentVariables(path) != path) {
             return path;
         }
         try {
             string resolved = session.Path.GetUnresolvedProviderPathFromPSPath(path, out ProviderInfo provider, out _);
             // In the registry or another provider, a relative path still means the last file system location.
-            return provider.Name == "FileSystem" ? resolved : Path.Combine(session.Path.CurrentFileSystemLocation.ProviderPath, path);
+            string location = session.Path.CurrentFileSystemLocation.ProviderPath;
+            return provider.Name == "FileSystem" ? resolved
+                : path[0] is '\\' or '/' ? Path.Combine(Path.GetPathRoot(location) ?? location, path.TrimStart('\\', '/'))
+                : Path.Combine(location, path);
         } catch (Exception exception) when (exception is System.Management.Automation.DriveNotFoundException or ProviderNotFoundException or NotSupportedException or ArgumentException or PSInvalidOperationException) {
             // The command itself reports a path that cannot be used.
             return path;

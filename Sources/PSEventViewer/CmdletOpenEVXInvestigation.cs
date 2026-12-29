@@ -1,6 +1,11 @@
 namespace PSEventViewer;
 
-/// <summary>Opens an investigation after verifying every retained input and output artifact.</summary>
+/// <summary>Opens an investigation after checking every file that its manifest lists. The manifest itself is not signed, so a change to it is not noticed.</summary>
+/// <example>
+///   <summary>Check the files of a saved investigation</summary>
+///   <code>Open-EVXInvestigation -Path .\Case-001</code>
+///   <para>Fails when a file that the manifest lists is missing or was changed.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Open, "EVXInvestigation")]
 [OutputType(typeof(EventInvestigationSession))]
 public sealed class CmdletOpenEVXInvestigation : AsyncPSCmdlet {
@@ -9,7 +14,7 @@ public sealed class CmdletOpenEVXInvestigation : AsyncPSCmdlet {
     public string Path { get; set; } = string.Empty;
     /// <inheritdoc />
     protected override Task ProcessRecordAsync() {
-        WriteObject(EventInvestigationSession.Open(SessionState.Path.GetUnresolvedProviderPathFromPSPath(Path), CancelToken), false);
+        WriteObject(EventInvestigationSession.Open(FileSystemPathAttribute.Resolve(SessionState, Path), CancelToken), false);
         return Task.CompletedTask;
     }
 }

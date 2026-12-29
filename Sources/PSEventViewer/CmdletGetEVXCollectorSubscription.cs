@@ -95,6 +95,12 @@ public sealed class CmdletGetEVXCollectorSubscription : AsyncPSCmdlet {
                     .GetCollectorSubscriptionSnapshots(
                         machineName,
                         enabledOnly: EnabledOnly.IsPresent);
+            foreach (string missing in Name.Where(name => !string.IsNullOrWhiteSpace(name) && !WildcardPattern.ContainsWildcardCharacters(name) &&
+                         !snapshots.Any(snapshot => string.Equals(snapshot.SubscriptionName, name.Trim(), StringComparison.OrdinalIgnoreCase)))) {
+                string kind = EnabledOnly ? "enabled subscription" : "subscription";
+                WriteError(new ErrorRecord(new ItemNotFoundException($"No {kind} named '{missing}' exists on {machineName ?? Environment.MachineName}."),
+                    "EVXCollectorSubscriptionNotFound", ErrorCategory.ObjectNotFound, missing));
+            }
             foreach (CollectorSubscriptionSnapshot snapshot in snapshots) {
                 CancelToken.ThrowIfCancellationRequested();
                 if (patterns.Any(pattern =>

@@ -2,11 +2,17 @@ namespace PSEventViewer;
 
 /// <summary>Captures a reproducible investigation with copied input evidence, canonical observations, effective rules, and verified outputs.</summary>
 /// <para>Use a new directory. The manifest declares the full input window, including correlation warm-up. Existing evidence is never overwritten.</para>
+/// <example>
+///   <summary>Keep the events of an incident together with the rules that were used</summary>
+///   <code>Get-EVXEvent -Path .\Security.evtx -Oldest -ReadMode StructuredDataAndMessage | Export-EVXInvestigation -Path .\Case-001 -Manifest $manifest -Plan $plan -InputPath .\Security.evtx</code>
+///   <para>The manifest names the time range and the query. The guide "Investigations" shows how to create it and the plan.</para>
+/// </example>
 [Cmdlet(VerbsData.Export, "EVXInvestigation", SupportsShouldProcess = true, DefaultParameterSetName = "Events")]
 [OutputType(typeof(EventInvestigationSession))]
 public sealed class CmdletExportEVXInvestigation : AsyncPSCmdlet {
     private readonly List<EventObservation> _observations = new();
     private EventTypeProjectionPlan? _projection;
+    private bool _warnedAboutFields;
     /// <para>Canonical observation or detached event to retain.</para>
     [Parameter(Mandatory = true, ValueFromPipeline = true, ParameterSetName = "Events")]
     [Parameter(ValueFromPipeline = true, ParameterSetName = "Endpoint")]
@@ -34,7 +40,7 @@ public sealed class CmdletExportEVXInvestigation : AsyncPSCmdlet {
 
     /// <inheritdoc />
     protected override Task BeginProcessingAsync() {
-        _projection = Plan == null || Plan.RequiredEventTypes.Count == 0 ? null : EventTypeCatalog.CompileProjectionPlan(Plan.RequiredEventTypes);
+        _projection = PowerShellEventInput.Projection(Plan);
         return Task.CompletedTask;
     }
 
@@ -45,27 +51,24 @@ public sealed class CmdletExportEVXInvestigation : AsyncPSCmdlet {
             throw new PSArgumentException("An event or observation is required.");
         }
         if (_observations.Count >= (Manifest?.Limits.MaximumObservations ?? 100_000)) { throw new PSArgumentException("Investigation observation limit exceeded."); }
-        object value = InputObject;
-        while (value is PSObject wrapper && wrapper.BaseObject != value) { value = wrapper.BaseObject; }
-        _observations.Add(value switch {
-            EventObservation observation => observation,
-            EventObject source => EventObservation.Create(source, _projection == null ? null : EventTypeCatalog.CreateEventRule(source, _projection)),
-            EventTypeRecord typed => EventObservation.Create(typed.SourceEvent, typed),
-            CustomEventRecord custom => EventObservation.FromCustomRecord(custom),
-            _ => throw new PSArgumentException("InputObject must be an EventViewerX observation or event.")
-        });
+        object? value = PowerShellEventInput.Unwrap(InputObject);
+        if (!_warnedAboutFields && PowerShellEventInput.LacksFields(value)) {
+            _warnedAboutFields = true;
+            WriteWarning(PowerShellEventInput.WithoutFields);
+        }
+        _observations.Add(PowerShellEventInput.Observe(value, _projection));
         return Task.CompletedTask;
     }
 
     /// <inheritdoc />
     protected override Task EndProcessingAsync() {
-        string directory = SessionState.Path.GetUnresolvedProviderPathFromPSPath(Path);
-        string[] inputs = InputPath.Select(SessionState.Path.GetUnresolvedProviderPathFromPSPath).ToArray();
+        string directory = FileSystemPathAttribute.Resolve(SessionState, Path);
+        string[] inputs = InputPath.Select(path => FileSystemPathAttribute.Resolve(SessionState, path)).ToArray();
         if (ShouldProcess(directory, "Create reproducible event investigation")) {
             if (ParameterSetName == "Endpoint") {
                 // Clone before resolving provider paths so the caller's capture object stays unchanged.
                 var capture = new EventEndpointCapture {
-                    Inputs = EndpointCapture.Inputs.Select(input => new EventEndpointInput { Path = SessionState.Path.GetUnresolvedProviderPathFromPSPath(input.Path),
+                    Inputs = EndpointCapture.Inputs.Select(input => new EventEndpointInput { Path = FileSystemPathAttribute.Resolve(SessionState, input.Path),
                         Kind = input.Kind, Device = input.Device, ExecutionContext = input.ExecutionContext, CapturedAt = input.CapturedAt, UtcOffset = input.UtcOffset }).ToArray(),
                     ExpectedJoin = EndpointCapture.ExpectedJoin, MaximumRecords = EndpointCapture.MaximumRecords,
                     MaximumInputBytes = EndpointCapture.MaximumInputBytes, MaximumRecordBytes = EndpointCapture.MaximumRecordBytes

@@ -22,6 +22,15 @@ public sealed class EventReportRequest {
     /// <summary>Generic Windows event channel. Used only when <see cref="Types"/> is empty.</summary>
     public string? LogName { get; set; }
 
+    /// <summary>Several channels, or patterns such as Microsoft-Windows-*, instead of <see cref="LogName"/>.</summary>
+    internal IReadOnlyList<string>? LogNames { get; set; }
+
+    /// <summary>Providers for a generic channel or file query. Only channel queries accept patterns.</summary>
+    internal IReadOnlyList<string>? ProviderNames { get; set; }
+
+    /// <summary>Levels for a generic channel or file query.</summary>
+    internal IReadOnlyList<byte>? Levels { get; set; }
+
     /// <summary>
     /// Offline event-log paths. Paths may be used alone for a generic report or
     /// combined with Types or Definition, which continue to own query semantics.
@@ -117,7 +126,7 @@ public sealed class EventReportRequest {
 
     internal void Validate() {
         bool hasTypes = Types != null && Types.Count > 0;
-        bool hasLog = !string.IsNullOrWhiteSpace(LogName);
+        bool hasLog = !string.IsNullOrWhiteSpace(LogName) || LogNames is { Count: > 0 };
         bool hasPaths = Paths != null && Paths.Count > 0;
         bool hasDefinition = Definition != null;
         int logicalDefinitions = (hasTypes ? 1 : 0) + (hasLog ? 1 : 0) + (hasDefinition ? 1 : 0);

@@ -206,7 +206,7 @@ public sealed partial class EventStore {
             throw new ArgumentException(
                 "Consumer, computer, and container are required.");
         }
-        EnsureInitialized();
+        EnsureExisting();
         using var sqlite = new SQLite { BusyTimeoutMs = 10000 };
         await using SQLiteAsyncSession session = await sqlite
             .OpenSessionAsync(Path, cancellationToken)

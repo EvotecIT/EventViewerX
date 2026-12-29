@@ -411,4 +411,41 @@ public class TestEventQueryPlanner {
         Assert.Equal("remote.contoso.test", query.MachineName);
         Assert.Equal("reader", query.Credential!.UserName);
     }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AnUnreachableComputerDoesNotHideTheOthers(bool byProvider) {
+        if (!OperatingSystem.IsWindows()) return;
+        var failures = new List<EventLogQueryFailure>();
+        EventLogBatchQuery batch = EventQueryPlanner.CreateBatch(UnreachableDefinition(byProvider, failures, "evx-unreachable.invalid", null));
+
+        Assert.True(batch.ChannelQueries.Count + batch.StructuredQueries.Count > 0);
+        Assert.Equal("evx-unreachable.invalid", Assert.Single(failures).MachineName);
+    }
+
+    [Fact]
+    public async Task OnlyUnreachableComputersGiveNoEvents() {
+        if (!OperatingSystem.IsWindows()) return;
+        var failures = new List<EventLogQueryFailure>();
+        EventLogBatchQuery batch = EventQueryPlanner.CreateBatch(UnreachableDefinition(false, failures, "evx-unreachable.invalid"));
+        int read = 0;
+        await foreach (EventObject _ in EventLogBatchEngine.ReadAsync(batch)) { read++; }
+
+        Assert.Empty(EventLogBatchEngine.Read(batch));
+        Assert.Equal(0, read);
+        Assert.Single(failures);
+    }
+
+    private static EventQueryDefinition UnreachableDefinition(bool byProvider, List<EventLogQueryFailure> failures, params string?[] machines) => new() {
+        LogNames = byProvider ? null : new[] { "Application" },
+        ProviderNames = byProvider ? new[] { "Microsoft-Windows-Kernel-General" } : null,
+        MachineNames = machines,
+        Options = new EventLogQueryOptions {
+            ContinueOnError = true,
+            FailureHandler = failures.Add,
+            RemoteConnectionTimeoutMilliseconds = 3000,
+            MaxEvents = 1
+        }
+    };
 }

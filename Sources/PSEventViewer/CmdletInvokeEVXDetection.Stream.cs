@@ -39,7 +39,7 @@ public sealed partial class CmdletInvokeEVXDetection {
             throw new PSArgumentException("Checkpoint replay requires explicit SourceIdentity and RetentionIdentity.");
         }
         EventDetectionPlan plan = CompilePlan().Plan;
-        _streamProjection = plan.RequiredEventTypes.Count == 0 ? null : EventTypeCatalog.CompileProjectionPlan(plan.RequiredEventTypes);
+        _streamProjection = PowerShellEventInput.Projection(plan);
         EventDetectionEngineOptions options = new EventDetectionEngineOptions(MaximumObservations, MaximumGroups,
             MaximumStateObservations, MaximumStateBytes, coverage: Coverage).WithAbsenceWindow(AbsenceWindow);
         string source = SourceIdentity ?? "PowerShell ordered pipeline";
@@ -47,31 +47,20 @@ public sealed partial class CmdletInvokeEVXDetection {
         if (CheckpointIn == null) {
             _replay = new EventDetectionReplaySession(plan, source, retention, options, CancelToken);
         } else {
-            string path = SessionState.Path.GetUnresolvedProviderPathFromPSPath(CheckpointIn);
+            string path = FileSystemPathAttribute.Resolve(SessionState, CheckpointIn);
             using var checkpointFile = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
             if (checkpointFile.Length > 64 * 1024 * 1024) { throw new InvalidDataException("Checkpoint exceeds 64 MiB."); }
             using var checkpointReader = new StreamReader(checkpointFile);
             _replay = EventDetectionReplaySession.Restore(checkpointReader.ReadToEnd(), plan, source, retention, options, cancellationToken: CancelToken);
         }
-        _checkpointOutputPath = CheckpointOut == null ? null : SessionState.Path.GetUnresolvedProviderPathFromPSPath(CheckpointOut);
+        _checkpointOutputPath = CheckpointOut == null ? null : FileSystemPathAttribute.Resolve(SessionState, CheckpointOut);
         if (_checkpointOutputPath != null && File.Exists(_checkpointOutputPath)) { throw new IOException("CheckpointOut must name a new file."); }
         return Task.CompletedTask;
     }
 
     private void ProcessStreaming(object? value) {
         if (value == null || _replay!.IsInvalidated) { return; }
-        EventObservation observation;
-        if (value is EventObservation canonical) {
-            observation = canonical;
-        } else if (value is CustomEventRecord customRecord) {
-            observation = EventObservation.FromCustomRecord(customRecord);
-        } else {
-            EventObject source = value switch {
-                EventObject raw => raw, EventTypeRecord typed => typed.SourceEvent, CustomEventRecord custom => custom.SourceEvent,
-                _ => throw new PSArgumentException("Stream input must be an EventObservation, EventObject, or projected event.")
-            };
-            observation = EventObservation.Create(source, _streamProjection == null ? value as EventTypeRecord : EventTypeCatalog.CreateEventRule(source, _streamProjection));
-        }
+        EventObservation observation = PowerShellEventInput.Observe(value, _streamProjection);
         foreach (EventDetectionFinding finding in _replay.Process(observation)) { WriteObject(finding, enumerateCollection: false); }
     }
 

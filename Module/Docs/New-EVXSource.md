@@ -13,7 +13,7 @@ Creates only the requested source registration and supports provider message, pa
 ## SYNTAX
 ### __AllParameterSets
 ```powershell
-New-EVXSource [-SourceName] <string> [-LogName] <string> [-MachineName <string>] [-MessageResourceFile <string>] [-ParameterResourceFile <string>] [-CategoryResourceFile <string>] [-CategoryCount <int>] [-WhatIf] [-Confirm] [<CommonParameters>]
+New-EVXSource [-SourceName] <string[]> [-LogName] <string> [-MachineName <string[]>] [-MessageResourceFile <string>] [-ParameterResourceFile <string>] [-CategoryResourceFile <string>] [-CategoryCount <int>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -81,10 +81,10 @@ Accept wildcard characters: False
 ```
 
 ### -MachineName
-Optional remote target.
+Target computers. Omit for the local computer.
 
 ```yaml
-Type: String
+Type: String[]
 Parameter Sets: __AllParameterSets
 Aliases: ComputerName, ServerName
 Possible values:
@@ -129,10 +129,10 @@ Accept wildcard characters: False
 ```
 
 ### -SourceName
-Source name to register.
+Names of the sources to register.
 
 ```yaml
-Type: String
+Type: String[]
 Parameter Sets: __AllParameterSets
 Aliases: Source, Provider, ProviderName
 Possible values:

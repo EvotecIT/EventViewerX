@@ -266,7 +266,7 @@ public sealed class CmdletNewEVXCollectorSubscription : PSCmdlet {
         }
         FileInfo file = CollectorSubscriptionManager.WriteCollectorSubscriptionDefinition(
             definition,
-            SessionState.Path.GetUnresolvedProviderPathFromPSPath(OutputPath),
+            FileSystemPathAttribute.Resolve(SessionState, OutputPath!),
             Force.IsPresent);
         WriteObject(file);
         if (PassThru.IsPresent) {

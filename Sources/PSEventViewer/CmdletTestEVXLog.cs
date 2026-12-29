@@ -23,6 +23,7 @@ public sealed class CmdletTestEVXLog : AsyncPSCmdlet {
         Position = 0,
         ValueFromPipeline = true,
         ValueFromPipelineByPropertyName = true)]
+    [ArgumentCompleter(typeof(LogNameCompleter))]
     public string[] LogName { get; set; } = Array.Empty<string>();
 
     /// <summary>Target computers. Omit for the local computer.</summary>
@@ -55,21 +56,8 @@ public sealed class CmdletTestEVXLog : AsyncPSCmdlet {
 
     /// <inheritdoc />
     protected override Task ProcessRecordAsync() {
-        string?[] machines = MachineName.Length == 0
-            ? new string?[] { null }
-            : EventLogTarget
-                .NormalizeMachineNames(MachineName)
-                .ToArray();
-        if (Credential != null &&
-            machines.Any(EventLogTarget.IsLocalMachine)) {
-            throw new PSArgumentException(
-                "Credential can only be used when every MachineName is remote.");
-        }
-
-        foreach (string logName in LogName
-                     .Select(static value => value?.Trim() ?? string.Empty)
-                     .Where(static value => value.Length > 0)
-                     .Distinct(StringComparer.OrdinalIgnoreCase)) {
+        IReadOnlyList<string?> machines = EventLogCommandTargets.Computers(MachineName, Credential);
+        foreach (string logName in EventLogCommandTargets.Names(LogName, nameof(LogName))) {
             foreach (string? machineName in machines) {
                 CancelToken.ThrowIfCancellationRequested();
                 EventLogProbeResult result =

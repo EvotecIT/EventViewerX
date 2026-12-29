@@ -51,6 +51,38 @@
 - Password spraying is detected: one address or workstation that fails to sign in to 10 or more accounts within 10 minutes. The new rule `EVX-AUTH-0011` reports it once an hour for each source, and the HTML report shows one problem with the source, the accounts, their lockouts and any later sign-in from there, instead of a minor problem for every account. See `Docs/Operational-Packs.md` for the cases that look the same.
 - `EVX-AUTH-0002` has the tag `password-guessing` instead of `password-spray`, because it counts failures of one account.
 - Distinct-value detection rules have an optional `Cooldown`, the time in which the same group gives no further finding.
+- **Breaking:** reading an event store that does not exist is an error. Before, a mistyped path created an empty store and the command reported no events. A file that is not an event store is refused and left unchanged.
+- **Breaking:** `Get-EVXLog` and `Get-EVXProvider` report a log or provider that does not exist as an error, so `-ErrorAction Stop` works. Before, it was a warning or nothing. `Get-EVXCollectorSubscription` and `Reset-EVXEventCheckpoint` do the same.
+- **Breaking:** `Get-EVXKerberosImpact` returns the report object, and errors have a category and an ID such as `EVXPermissionDenied`.
+- `Invoke-EVXStoreRetention -EventRetention 90` means 90 days. PowerShell read a plain number as a tiny fraction of a second, which deleted every event. `-WhatIf` and the confirmation show the date before which events are deleted.
+- `Restore-EVXStore` can replace a damaged store. The damaged file is kept beside it.
+- One computer that can't be reached no longer stops `Get-EVXEvent`, `Watch-EVXEvent`, `Export-EVXEvent` or `Show-EVXEvent` for the others. `Show-EVXEvent` warns about every log that is missing from the report.
+- The commands that create, change, clear, test or remove logs and sources take several names and computers, accept them from the pipeline, continue after an error, and say with `-WhatIf` exactly what they would do. An empty `-MachineName`, for example from a mistyped variable, is refused instead of meaning this computer.
+- Events from `Get-EVXEvent` can be piped to `Invoke-EVXDetection`, `Compare-EVXDetectionPack`, `Export-EVXInvestigation` and `Get-EVXKerberosImpact`. `Invoke-EVXDetection` applies `-StartTime` and `-EndTime` to them too: earlier events still count for rules that combine several events.
+- `Get-EVXStoredEvent` has the filters of `Show-EVXEvent -FromStore`: `-TimePeriod`, `-ProviderName`, `-EventRecordId`, `-SourceComputer`, and a script block or JSON for `-Where`.
+- `Export-EVXEvent` takes the format from the extension of the output file, accepts files from the pipeline and an `[xml]` filter, and refuses `-MaxEvents` for EVTX files, where it had no effect.
+- Every `-Path` for saved logs accepts wildcards, and finds files with brackets in their names.
+- `Get-EVXWatcher` and `Stop-EVXWatcher` find all watchers that one `Start-EVXWatcher -Name` started, and accept wildcards. `EventIds` of a watcher is no longer empty.
+- The Tab key completes the names of logs, providers and watchers.
+- `New-EVXFilter` refuses event IDs above 65535 and a start after the end. `Install-EVXProviderPackage -WhatIf` checks the package and shows its version and signer.
+- `TillLastMonday` and the other `TillLast` periods start at midnight.
+- Every command now shows its answer first at the prompt: ready or not, valid or not, passed or failed, and then what needs attention. Scripts, files and Windows PowerShell 5.1 get matching tables and lists, with local times and sizes in units.
+- Plain events print as one line each when the console view does not apply, such as in a script or a remote session. Before, every event was a list of about 40 lines, and printing 1,000 events took many seconds.
+- `Measure-EVXEvent` shows its counts, `Get-EVXEvent -Describe` shows the fields of a type with an example filter, and `Test-EVXDetectionPack` shows how many tests passed and lists only failures.
+- `Get-EVXDetectionCoverage` includes the ID and version of its pack.
+- `Get-EVXLog` lists all logs about ten times faster, on this computer and on others. The names in `ProviderNames` are read when something asks for them.
+- `Invoke-EVXDetection` keeps only events that a rule can use, so a large input is evaluated faster and with less memory.
+- Importing the module in Windows PowerShell 5.1 takes about half the time.
+- `evx --help` is a short list of commands with examples and exit codes. `evx COMMAND --help`, `-h` and `evx help COMMAND` explain every option of a command.
+- **Breaking:** `evx` refuses mistakes instead of guessing, and suggests the closest command, option or value. Before, `--html` without a file wrote `true.html`, and `--json System` ignored the word `System`. An empty value such as `--title ""` is an error too.
+- **Breaking:** switches of `evx` accept `true` and `false`. Before, `--oldest false` turned it on, and `--apply false` applied the change.
+- **Breaking:** `24:00:00` means one day in `evx`; before, it meant 24 days. Times can also be written as `30m`, `24h` or `7d`. `--start` and `--since` together are refused.
+- `evx query`, `report`, `measure` and `detect` read several logs (`--log System,Application`) and accept `*` and `?` in `--log`. `--path` accepts patterns and folders, also in `evx forward`. When one of several logs can't be read, the others still are, and standard error names the missing one.
+- `evx query`, `report` and `measure` filter logs and saved files with `--provider` and `--level`. `evx forward` also has `--level`.
+- `evx watch` takes `--log` with `--event-id`, `--provider` and `--level`, or a `--preset`. Its JSON has the same fields as `evx query`; `Values` and `NormalizedValues` are still there.
+- `evx` accepts the parameter names of the module, such as `--max-events`, `--log-name` and `--start-time`.
+- `evx detect` shows its progress in a terminal during a long scan, and checks `--report-kind` before it reads events. `evx measure` warns when no event has a `--group-by` field.
+- `evx query --event-id` and `evx report --event-id` accept more than 22 event IDs.
 
 ## 5.0.0
 

@@ -402,13 +402,7 @@ public sealed partial class CmdletGetEVXEvent {
             BookmarkOffset = BookmarkOffset,
             StrictBookmark = !IgnoreStaleBookmark,
             TolerateQueryErrors = TolerateQueryErrors,
-            FailureHandler = failure => WriteError(new ErrorRecord(
-                failure.Exception,
-                "EVXStructuredQueryPathFailed",
-                ErrorCategory.ReadError,
-                string.IsNullOrWhiteSpace(failure.MachineName)
-                    ? failure.Source
-                    : $"{failure.Source} on {failure.MachineName}"))
+            FailureHandler = failure => WriteError(EventReadError.ForSource(failure.Exception, "EVXStructuredQueryPathFailed", failure.Source, failure.MachineName))
         };
         query.RemoteConnectionTimeoutMilliseconds =
             EffectiveRemoteConnectionTimeoutMilliseconds;

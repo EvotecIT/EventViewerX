@@ -247,7 +247,8 @@ Accept wildcard characters: False
 ```
 
 ### -Format
-Direct streaming format written by the native engine.
+Direct streaming format written by the native engine. Without it, the extension of OutputPath decides: .csv, .xml and
+.evtx give these formats, and everything else gives JSON Lines.
 
 ```yaml
 Type: EventExportFormat
@@ -380,13 +381,13 @@ Path to an offline log accepted by the Windows Event Log API. EVTX is the valida
 ```yaml
 Type: String[]
 Parameter Sets: Path
-Aliases: LiteralPath
+Aliases: LiteralPath, PSPath
 Possible values:
 
 Required: True
 Position: 0
 Default value: None
-Accept pipeline input: False
+Accept pipeline input: True (ByPropertyName)
 Accept wildcard characters: False
 ```
 
@@ -396,7 +397,7 @@ Registered provider names or wildcard patterns.
 ```yaml
 Type: String[]
 Parameter Sets: Provider
-Aliases: None
+Aliases: Source, Provider
 Possible values:
 
 Required: True
@@ -429,7 +430,7 @@ Maximum time for remote RPC probing, worker admission, and session establishment
 ```yaml
 Type: Int32
 Parameter Sets: Channel, Provider, Xml
-Aliases: None
+Aliases: SessionTimeoutMs
 Possible values:
 
 Required: False

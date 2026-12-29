@@ -30,15 +30,10 @@ Checks provider identity, channels, event versions, field references, maps, loca
 
 ### EXAMPLE 1
 ```powershell
-Test-EVXProviderDefinition -Definition 'Value'
+(Test-EVXProviderDefinition -Path .\CustomProvider.definition.json).Issues
 ```
 
-
-### EXAMPLE 2
-```powershell
-Test-EVXProviderDefinition -Path 'C:\Path'
-```
-
+Lists every error and warning with its place in the file.
 
 ## PARAMETERS
 

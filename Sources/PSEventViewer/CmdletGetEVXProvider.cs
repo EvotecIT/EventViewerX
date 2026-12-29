@@ -36,6 +36,7 @@ namespace PSEventViewer;
 public sealed class CmdletGetEVXProvider : AsyncPSCmdlet {
     /// <summary>Provider names or wildcard patterns.</summary>
     [Parameter(Position = 0, ParameterSetName = "Registered")]
+    [ArgumentCompleter(typeof(ProviderNameCompleter))]
     public string[] Name { get; set; } = new[] { "*" };
 
     /// <summary>Portable .evxprovider package to verify and inspect.</summary>
@@ -88,7 +89,7 @@ public sealed class CmdletGetEVXProvider : AsyncPSCmdlet {
             try {
                 WriteObject(
                     EventProviderPackageReader.Open(
-                        SessionState.Path.GetUnresolvedProviderPathFromPSPath(Path!)));
+                        FileSystemPathAttribute.Resolve(SessionState, Path!)));
             } catch (Exception exception) {
                 WriteError(new ErrorRecord(
                     exception,
@@ -121,14 +122,17 @@ public sealed class CmdletGetEVXProvider : AsyncPSCmdlet {
             Culture = Culture,
             IncludeEvents = IncludeEvents
         };
+        var found = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         if (NameOnly) {
             foreach (string providerName in
                      EventLogCatalog.GetProviderNames(
                          query,
                          Name,
                          CancelToken)) {
+                found.Add(providerName);
                 WriteObject(providerName);
             }
+            ReportMissing(found);
             return Task.CompletedTask;
         }
         foreach (EventProviderCatalogResult result in
@@ -137,6 +141,7 @@ public sealed class CmdletGetEVXProvider : AsyncPSCmdlet {
                      Name,
                      CancelToken)) {
             CancelToken.ThrowIfCancellationRequested();
+            found.Add(result.ProviderName);
             if (AsResult) {
                 WriteObject(result);
                 continue;
@@ -151,6 +156,14 @@ public sealed class CmdletGetEVXProvider : AsyncPSCmdlet {
             }
             WriteObject(result.Provider);
         }
+        ReportMissing(found);
         return Task.CompletedTask;
+    }
+
+    private void ReportMissing(HashSet<string> found) {
+        foreach (string name in (Name ?? Array.Empty<string>()).Where(name => !string.IsNullOrWhiteSpace(name) && !WildcardPattern.ContainsWildcardCharacters(name) && !found.Contains(name.Trim()))) {
+            string computer = string.IsNullOrWhiteSpace(MachineName) ? Environment.MachineName : MachineName!;
+            WriteError(new ErrorRecord(new ItemNotFoundException($"No provider named '{name}' is registered on {computer}."), "EVXProviderNotFound", ErrorCategory.ObjectNotFound, name));
+        }
     }
 }

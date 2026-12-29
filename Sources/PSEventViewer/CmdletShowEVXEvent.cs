@@ -28,6 +28,7 @@ namespace PSEventViewer;
 [Cmdlet(VerbsCommon.Show, "EVXEvent", DefaultParameterSetName = "Input")]
 public sealed class CmdletShowEVXEvent : AsyncPSCmdlet {
     private readonly List<object> _input = new();
+    private bool _warnedAboutFields;
 
     /// <summary>Built-in leaf or composite event definitions. Each definition owns its channels and event IDs.</summary>
     [Parameter(Mandatory = true, Position = 0, ParameterSetName = "Type")]
@@ -37,6 +38,7 @@ public sealed class CmdletShowEVXEvent : AsyncPSCmdlet {
     /// <summary>Generic event channel. Mutually exclusive with Type.</summary>
     [Parameter(Mandatory = true, Position = 0, ParameterSetName = "Log")]
     [Parameter(ParameterSetName = "Store")]
+    [ArgumentCompleter(typeof(LogNameCompleter))]
     public string? LogName { get; set; }
 
     /// <summary>One or more offline EVTX files. Type or Definition may be supplied to apply typed semantics; Path alone creates a generic report.</summary>
@@ -44,7 +46,7 @@ public sealed class CmdletShowEVXEvent : AsyncPSCmdlet {
     [Parameter(Mandatory = true, Position = 0, ParameterSetName = "Path", ValueFromPipelineByPropertyName = true)]
     [Parameter(ParameterSetName = "Type")]
     [Parameter(ParameterSetName = "Definition")]
-    [FileSystemPath]
+    [FileSystemPath(AcceptsPatterns = true)]
     public string[] Path { get; set; } = Array.Empty<string>();
 
     /// <summary>Custom JSON definition path or an EventDefinition instance.</summary>
@@ -87,6 +89,7 @@ public sealed class CmdletShowEVXEvent : AsyncPSCmdlet {
 
     /// <summary>Provider names used to filter stored rows.</summary>
     [Parameter(ParameterSetName = "Store")]
+    [ArgumentCompleter(typeof(ProviderNameCompleter))]
     public string[]? ProviderName { get; set; }
 
     /// <summary>Existing EventObject or EventTypeRecord values, or one EventReport snapshot or EventAggregationResult. No source query is performed.</summary>
@@ -261,9 +264,13 @@ public sealed class CmdletShowEVXEvent : AsyncPSCmdlet {
     /// <inheritdoc />
     protected override Task ProcessRecordAsync() {
         if (ParameterSetName == "Input" && InputObject != null) {
-            object value = InputObject;
-            while (value is PSObject wrapper && wrapper.BaseObject != value) {
-                value = wrapper.BaseObject;
+            object value = PowerShellEventInput.Unwrap(InputObject)!;
+            if (value is EventReportRow) {
+                throw new PSArgumentException("Rows of an event store can't be piped here. Use Show-EVXEvent -FromStore, which takes the same filters.", nameof(InputObject));
+            }
+            if (!string.IsNullOrWhiteSpace(StorePath) && !_warnedAboutFields && PowerShellEventInput.LacksFields(value)) {
+                _warnedAboutFields = true;
+                WriteWarning("The events were read without their fields, so the store keeps them without fields too, and storing the same events again with fields adds them twice. Add -ReadMode StructuredDataAndMessage to Get-EVXEvent.");
             }
             _input.Add(value);
         }
@@ -273,6 +280,7 @@ public sealed class CmdletShowEVXEvent : AsyncPSCmdlet {
     /// <inheritdoc />
     protected override async Task EndProcessingAsync() {
         ValidateContextAuthorizationSelection();
+        if (Path.Length > 0) { Path = PowerShellEventFiles.Expand(SessionState, Path, nameof(Path)); }
         new OutputFileGuard()
             .Input("-Path", Path)
             .Input("-Definition", PowerShellEventPredicateAdapter.GetFile(Definition))
@@ -337,48 +345,13 @@ public sealed class CmdletShowEVXEvent : AsyncPSCmdlet {
             EventDefinition? storedDefinition = ResolveStoredDefinition(Definition);
             EventPredicateBuilder? storedBuilder = storedDefinition != null
                 ? EventPredicateBuilder.ForDefinition(storedDefinition)
-                : Type.Length > 0
-                    ? EventStoreQuery.IsEnrichedGroupPolicySelection(Type)
-                        ? EventReportSectionSchema.FromGroupPolicyAudit().CreatePredicateBuilder()
-                        : EventPredicateBuilder.ForTypes(Type)
-                    : null;
+                : StoredEventPredicate.BuilderFor(Type);
             IReadOnlyList<string>? storedDefinitionNames = ResolveStoredDefinitionNames(
                 Definition,
                 storedDefinition);
             var store = new EventStore(FromStore!);
-            object? storedWhere = Where;
-            while (storedWhere is PSObject wrapper && wrapper.BaseObject != storedWhere) {
-                storedWhere = wrapper.BaseObject;
-            }
-            if (storedBuilder == null && storedWhere is ScriptBlock) {
-                IReadOnlyList<EventReportSectionSchema> schemas = await store.GetSchemasAsync(
-                    new EventStoreQuery { DefinitionNames = storedDefinitionNames },
-                    CancelToken).ConfigureAwait(false);
-                EventReportSectionSchema schema = schemas.Count == 1
-                    ? schemas[0]
-                    : throw new PSArgumentException(
-                        "Stored script-block filters require exactly one discoverable schema. " +
-                        $"The current stored selection exposes {schemas.Count} schemas. " +
-                        "Supply -Type, -Definition, an EventDefinition object, or a JSON definition file before using -Where.",
-                        nameof(Definition));
-                storedBuilder = EventPredicateBuilder.ForFields(
-                    schema.Name,
-                    schema.Columns.Select(static column => new KeyValuePair<string, Type>(
-                        column.Name,
-                        EventReportColumnSchema.ResolveValueTypeName(column.ValueTypeName))),
-                    schema.DisplayName,
-                    schema.Columns.ToDictionary(
-                        static column => column.Name,
-                        static column => column.Aliases ?? Array.Empty<string>(),
-                        StringComparer.OrdinalIgnoreCase));
-            }
-            EventPredicate? storedPredicate = PowerShellEventPredicateAdapter.Resolve(
-                Where,
-                nameof(Where),
-                storedBuilder);
-            if (storedPredicate != null && storedBuilder != null) {
-                storedPredicate = storedBuilder.Normalize(storedPredicate);
-            }
+            EventPredicate? storedPredicate = await StoredEventPredicate.ResolveAsync(
+                store, Where, storedDefinitionNames, storedBuilder, CancelToken).ConfigureAwait(false);
             var query = new EventStoreQuery {
                 Types = Type.Length == 0 ? null : Type,
                 DefinitionNames = storedDefinitionNames,
@@ -429,10 +402,7 @@ public sealed class CmdletShowEVXEvent : AsyncPSCmdlet {
                 request = EventReportRequest.ForTypes(Type);
                 request.Paths = Path.Length == 0 ? null : Path;
             } else if (ParameterSetName == "Definition") {
-                object? definitionValue = Definition;
-                while (definitionValue is PSObject wrapper && wrapper.BaseObject != definitionValue) {
-                    definitionValue = wrapper.BaseObject;
-                }
+                object? definitionValue = PowerShellEventInput.Unwrap(Definition);
                 EventDefinition definition = definitionValue switch {
                     EventDefinition typed => typed,
                     string path => EventDefinition.Load(path),
@@ -470,6 +440,12 @@ public sealed class CmdletShowEVXEvent : AsyncPSCmdlet {
                 nameof(Where),
                 requestBuilder);
             report = await EventReportEngine.QueryAsync(request, CancelToken).ConfigureAwait(false);
+        }
+        if (ParameterSetName != "Input") {
+            foreach (EventReportCoverage failed in report.Coverage.Where(static source => !source.Succeeded)) {
+                string computer = string.IsNullOrWhiteSpace(failed.MachineName) ? Environment.MachineName : failed.MachineName;
+                WriteWarning($"{failed.LogName} on {computer} could not be read, so its events are missing. {(failed.Detail.Length > 0 ? failed.Detail : failed.Status)}".TrimEnd());
+            }
         }
 
         EventOccurrenceResult? occurrences = null;
@@ -576,10 +552,7 @@ public sealed class CmdletShowEVXEvent : AsyncPSCmdlet {
         if (definition == null) {
             return null;
         }
-        object value = definition;
-        while (value is PSObject wrapper && wrapper.BaseObject != value) {
-            value = wrapper.BaseObject;
-        }
+        object value = PowerShellEventInput.Unwrap(definition)!;
         return value switch {
             EventDefinition typed => typed,
             string path when File.Exists(path) => EventDefinition.Load(path),
@@ -600,10 +573,7 @@ public sealed class CmdletShowEVXEvent : AsyncPSCmdlet {
         if (resolvedDefinition != null) {
             return new[] { resolvedDefinition.Name };
         }
-        object value = definition;
-        while (value is PSObject wrapper && wrapper.BaseObject != value) {
-            value = wrapper.BaseObject;
-        }
+        object value = PowerShellEventInput.Unwrap(definition)!;
         return new[] { ((string)value).Trim() };
     }
 }

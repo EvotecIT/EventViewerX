@@ -76,19 +76,22 @@ public abstract class PowerShellScriptQueryCmdletBase : AsyncPSCmdlet {
 
     /// <summary>Writes incomplete-query diagnostics and optionally emits the completion record.</summary>
     protected void WriteQueryCompletion(PowerShellScriptQueryExecutionInfo queryInfo) {
-        if (queryInfo.MayBeIncomplete) {
-            string target = !string.IsNullOrWhiteSpace(queryInfo.EventLogPath)
-                ? $"'{queryInfo.EventLogPath}'"
-                : string.IsNullOrWhiteSpace(queryInfo.MachineName) ? "the local computer" : queryInfo.MachineName;
-            WriteWarning(
-                $"PowerShell script results from {target} may be incomplete: " +
-                $"scanLimitReached={queryInfo.ScanLimitReached}, " +
-                $"outputLimitReached={queryInfo.OutputLimitReached}, " +
-                $"evictedIncompleteScripts={queryInfo.EvictedIncompleteScripts}, " +
-                $"invalidFragmentMetadataEvents={queryInfo.InvalidFragmentMetadataEvents}, " +
-                $"incompleteScriptsReturned={queryInfo.IncompleteScriptsReturned}, " +
-                $"failureKind={queryInfo.FailureKind}, " +
-                $"failureMessage='{queryInfo.FailureMessage}'.");
+        string target = !string.IsNullOrWhiteSpace(queryInfo.EventLogPath)
+            ? $"'{queryInfo.EventLogPath}'"
+            : string.IsNullOrWhiteSpace(queryInfo.MachineName) ? "the local computer" : queryInfo.MachineName;
+        if (!queryInfo.Succeeded) {
+            WriteError(new ErrorRecord(new InvalidOperationException($"The scripts of {target} could not be read. {queryInfo.FailureMessage}"),
+                "EVXPowerShellScriptQueryFailed", ErrorCategory.ConnectionError, target));
+        }
+        string[] reasons = new[] {
+            queryInfo.ScanLimitReached ? $"the limit of {queryInfo.MaxEventsScanned} events was reached" : null,
+            queryInfo.OutputLimitReached ? $"the limit of {queryInfo.MaxResults} results was reached" : null,
+            queryInfo.EvictedIncompleteScripts > 0 ? $"{queryInfo.EvictedIncompleteScripts} unfinished scripts were dropped to save memory" : null,
+            queryInfo.InvalidFragmentMetadataEvents > 0 ? $"{queryInfo.InvalidFragmentMetadataEvents} events have damaged script part numbers" : null,
+            queryInfo.IncompleteScriptsReturned > 0 ? $"{queryInfo.IncompleteScriptsReturned} scripts miss parts that the log no longer has" : null
+        }.Where(static reason => reason != null).ToArray()!;
+        if (reasons.Length > 0) {
+            WriteWarning($"The scripts from {target} may be incomplete: {string.Join("; ", reasons)}.");
         }
         if (IncludeQueryInfo.IsPresent) {
             WriteObject(queryInfo);

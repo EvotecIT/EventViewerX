@@ -12,6 +12,15 @@ public sealed class EventDetectionExecutionResult {
         Coverage = coverage;
     }
 
+    /// <summary>
+    /// Keeps what belongs to a time window. Earlier events may have been needed to find something that ends within it, so
+    /// the window is applied after the evaluation.
+    /// </summary>
+    internal EventDetectionExecutionResult From(DateTime? startUtc) => !startUtc.HasValue ? this : new(
+        Observations.Where(observation => observation.EventTimeUtc >= startUtc.Value).ToArray(),
+        Findings.Where(finding => finding.Status != EventDetectionFindingStatus.Matched || finding.EndTimeUtc >= startUtc.Value).ToArray(),
+        Coverage);
+
     /// <summary>Number of observations evaluated.</summary>
     public long ObservationCount => Observations.Count;
     /// <summary>Canonical observations in deterministic evaluation order.</summary>

@@ -473,7 +473,7 @@ Set-EVXLog -LogName Microsoft-Windows-PowerShell/Operational `
 New-EVXLog -LogName Contoso-App -ProviderName Contoso-App-Source `
     -MaximumKilobytes 20480 -OverflowAction OverwriteAsNeeded
 New-EVXSource -LogName Application -SourceName Contoso-App
-Clear-EVXLog -LogName Contoso-App -BackupPath C:\EventBackups
+Clear-EVXLog -LogName Contoso-App -BackupPath C:\EventBackups\Contoso-App.evtx
 Remove-EVXSource -LogName Application -SourceName Contoso-App
 Remove-EVXLog -LogName Contoso-App
 
@@ -761,7 +761,7 @@ The CLI exposes the same path for scheduled work. `--write-findings-store` is
 optional; omit it for one-shot or short-window analysis.
 
 ```powershell
-evx detect --type ActiveDirectoryAuthentication --since 1.00:00:00 `
+evx detect --type ActiveDirectoryAuthentication --since 24h `
     --sigma .\Rules\SuspiciousLogon.yml --include-built-in `
     --jsonl .\Findings.jsonl --report-kind AuthenticationPosture `
     --report-html .\Authentication-Posture.html
@@ -879,7 +879,7 @@ $email = Show-EVXEvent -Type ADUserLogonFailed `
 
 ```powershell
 evx report --type ActiveDirectoryAuthentication --collector WEC01 `
-    --since 1.00:00:00 --html .\Authentication.html `
+    --since 24h --html .\Authentication.html `
     --excel .\Authentication.xlsx --mail-profile evx-graph `
     --mail-to operations@contoso.com --mail-dry-run
 ```
@@ -1014,7 +1014,7 @@ evx report --type ADUserLogonFailed --record-id 123456 `
 
 # Continuously batch matching events and create an outbox or send mail.
 evx watch --type ActiveDirectoryAuthentication --collector WEC01 `
-    --interval 00:05:00 --mail-profile evx-graph `
+    --interval 5m --mail-profile evx-graph `
     --mail-to operations@contoso.com `
     --outbox C:\EVX\outbox --notification-buffer-capacity 8192 `
     --ready-file C:\EVX\ready --summary-file C:\EVX\last-run.json
@@ -1026,11 +1026,28 @@ evx collector remove --name FailedLogons
 
 # Ingest once, summarize later, and prune explicitly.
 evx query --type ActiveDirectoryAuthentication --collector WEC01 `
-    --since 00:15:00 --write-store C:\EVX\events.db
+    --since 15m --write-store C:\EVX\events.db
 evx report --store C:\EVX\events.db --type ADUserLogonFailed `
     --summary Day --html C:\Reports\FailedLogons-Daily.html
 evx store prune --path C:\EVX\events.db --before 2026-01-01T00:00:00Z
 ```
+
+`evx --help` lists the commands, and `evx COMMAND --help` explains every option of
+one. Options have the names of the PowerShell parameters, in a short form such as
+`--max` or in full, such as `--max-events`:
+
+- Several values are separated by commas: `--log System,Application`.
+- `*` and `?` work in `--log`, in `--provider` for live logs, and in `--path`. A
+  folder in `--path` means its `.evtx` files.
+- Times are written as `30m`, `24h` or `7d`, or as `hh:mm:ss` and `d.hh:mm:ss`.
+- `--provider`, `--level` and `--event-id` select events of `--log` and of `--path`
+  without an event type. Event types choose their own events, and `--where` filters
+  their fields.
+- `evx watch` takes `--log`, `--type`, `--preset` or `--definition`. Its JSON lines
+  have the same fields as those of `evx query`.
+
+When one of several logs cannot be read, the others still are. Standard error names
+the missing one.
 
 Query output is JSONL event rows. Queries write bounds and source failures to
 standard error. Use `--summary-file query.json` to retain a versioned summary with
@@ -1051,7 +1068,7 @@ selected window in a report snapshot:
 ```powershell
 evx query --path .\Security.evtx --stream --read-mode StructuredData `
     --max 100000 --summary-file .\query-summary.json --require-complete
-evx query --type ADUserLogonFailed --collector WEC01 --since 01:00:00 `
+evx query --type ADUserLogonFailed --collector WEC01 --since 1h `
     --stream --read-mode StructuredData --max-candidates 250000 `
     --summary-file .\failed-logons-summary.json --require-complete
 evx query --path .\Security.evtx --portable-evtx --stream `

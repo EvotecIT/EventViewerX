@@ -18,7 +18,7 @@ Uses SQLite snapshot semantics, validates the generated database, and returns it
 ### [Clear-EVXLog](Clear-EVXLog.md)
 Clears Windows Event Log channels through the native engine.
 
-Supports local or remote channels, explicit credentials, and an optional native EVTX backup. Failures are terminating and retain their Windows error code.
+Supports local or remote channels, explicit credentials, and an optional native EVTX backup. A target that fails is reported as an error, and the others are still cleared.
 
 ### [Compare-EVXDetectionPack](Compare-EVXDetectionPack.md)
 Compares detection pack content or previews changes against bounded historical observations.
@@ -161,12 +161,12 @@ Registers a classic Windows Event Log source explicitly.
 Creates only the requested source registration and supports provider message, parameter, and category resource files. The command reports whether it created anything.
 
 ### [Open-EVXInvestigation](Open-EVXInvestigation.md)
-Opens an investigation after verifying every retained input and output artifact.
+Opens an investigation after checking every file that its manifest lists. The manifest itself is not signed, so a change to it is not noticed.
 
 ### [Remove-EVXLog](Remove-EVXLog.md)
 Removes an event log from the system.
 
-Supports local or remote removal with ShouldProcess confirmation; useful for cleanup of custom logs.
+Supports local or remote removal with ShouldProcess confirmation; useful for cleanup of custom logs. Application, System, Security, Setup, ForwardedEvents, HardwareEvents and Windows PowerShell belong to Windows and are refused.
 
 ### [Remove-EVXSource](Remove-EVXSource.md)
 Removes an event source from Windows Event Log.
@@ -181,7 +181,7 @@ Starts a new checkpoint generation under the shared file lock so an in-flight qu
 ### [Restore-EVXStore](Restore-EVXStore.md)
 Restores an EventViewerX store from a validated backup.
 
-Validates the backup before replacement, uses an atomic recovery file, and restores the original database automatically when post-replacement validation fails. Stop active readers and writers first.
+Validates the backup before replacement, uses an atomic recovery file, and restores the original database automatically when post-replacement validation fails. A damaged store is renamed and kept. Stop active readers and writers first.
 
 ### [Send-EVXEvent](Send-EVXEvent.md)
 Sends events and detection findings to Splunk, Microsoft Sentinel or a syslog server.

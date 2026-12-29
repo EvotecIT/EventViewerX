@@ -2,6 +2,14 @@ namespace PSEventViewer;
 
 /// <summary>Reads one bounded captured-log batch or interprets a diagnostic code in its declared context.</summary>
 /// <para>Checkpoints preserve complete-frame boundaries. The command never executes a collection command or changes the endpoint.</para>
+/// <example>
+///   <summary>Explain an error code</summary>
+///   <code>Get-EVXDiagnostic -Code 0x80070005 -Kind HResult</code>
+/// </example>
+/// <example>
+///   <summary>Read a Configuration Manager or Intune log</summary>
+///   <code>Get-EVXDiagnostic -Path .\IntuneManagementExtension.log</code>
+/// </example>
 [Cmdlet(VerbsCommon.Get, "EVXDiagnostic", DefaultParameterSetName = "Log")]
 [OutputType(typeof(EventDiagnosticReadResult), typeof(EventDiagnosticCode))]
 public sealed class CmdletGetEVXDiagnostic : AsyncPSCmdlet {
@@ -23,7 +31,7 @@ public sealed class CmdletGetEVXDiagnostic : AsyncPSCmdlet {
     /// <inheritdoc />
     protected override Task ProcessRecordAsync() {
         WriteObject(ParameterSetName == "Code" ? (object)EventDiagnosticCode.Resolve(Code, Kind)
-            : EventDiagnosticLogReader.Read(SessionState.Path.GetUnresolvedProviderPathFromPSPath(Path), Options, Checkpoint, CancelToken), false);
+            : EventDiagnosticLogReader.Read(FileSystemPathAttribute.Resolve(SessionState, Path), Options, Checkpoint, CancelToken), false);
         return Task.CompletedTask;
     }
 }

@@ -287,7 +287,10 @@ public sealed class EventDetectionPack {
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .OrderBy(static value => value, StringComparer.OrdinalIgnoreCase)
                 .ToArray(),
-            prerequisites);
+            prerequisites) {
+            PackId = PackId,
+            PackVersion = Version
+        };
     }
 
     /// <summary>Serializes the complete manifest, rules, hash, and optional signature.</summary>

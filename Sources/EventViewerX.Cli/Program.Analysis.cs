@@ -7,17 +7,14 @@ namespace EventViewerX.Cli;
 
 internal static partial class Program {
     private static async Task<int> MeasureAsync(CliArguments options) {
-        ValidateQuerySource(options, allowSummary: false);
+        ValidateQuerySource(options);
         ValidateOccurrenceOptions(options);
         EventAggregationDefinition definition = CreateAggregationDefinition(options);
         _ = EventAggregationEngine.CreateAccumulator(definition);
         EventAggregationResult result;
         if (options.Get("store") is string storePath) {
             EventStoreQuery query = CreateStoreQuery(options);
-            EventDuplicateMode duplicateMode = ParseEnum(
-                options.Get("duplicates"),
-                EventDuplicateMode.None,
-                "--duplicates");
+            EventDuplicateMode duplicateMode = options.GetEnum("duplicates", EventDuplicateMode.None);
             if (duplicateMode != EventDuplicateMode.None) {
                 if (options.Has("explain")) {
                     return WriteJson(new {
@@ -38,6 +35,11 @@ internal static partial class Program {
                 result = await new EventStore(storePath)
                     .AggregateAsync(query, definition)
                     .ConfigureAwait(false);
+                // The store counts without returning the events, so only complete groups can show that a field is missing.
+                if (definition.Top == 0 && result.Rows.Count > 0) {
+                    WarnAboutMissingFields(definition.GroupBy.Where(field => result.Rows.All(row =>
+                        !row.Group.TryGetValue(field, out object? value) || value is null or "")), []);
+                }
             }
         } else {
             if (options.Has("explain")) {
@@ -46,10 +48,11 @@ internal static partial class Program {
             EventReport report = options.Get("context-store") != null
                 ? await QueryGroupPolicyReportAsync(options).ConfigureAwait(false)
                 : await EventReportEngine.QueryAsync(CreateRequest(options)).ConfigureAwait(false);
-            result = ParseEnum(
-                options.Get("duplicates"),
-                EventDuplicateMode.None,
-                "--duplicates") == EventDuplicateMode.None
+            if (report.Rows.Count > 0) {
+                HashSet<string> known = GetFieldNames(report);
+                WarnAboutMissingFields(definition.GroupBy.Where(field => !known.Contains(field)), known);
+            }
+            result = options.GetEnum("duplicates", EventDuplicateMode.None) == EventDuplicateMode.None
                 ? EventAggregationEngine.Aggregate(report, definition)
                 : AggregateOccurrences(report, definition, options);
         }
@@ -73,6 +76,24 @@ internal static partial class Program {
         return ShowsViews(options) ? WriteView(EventConsoleViews.Measures(result, AllAsJson)) : WriteJson(result);
     }
 
+    private static HashSet<string> GetFieldNames(EventReport report) {
+        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (EventReportSection section in report.Sections) {
+            foreach (EventReportRow row in section.Rows) {
+                names.UnionWith(row.ToNormalizedDictionary(section).Keys);
+                names.UnionWith(row.Values.Keys);
+            }
+        }
+        return names;
+    }
+
+    private static void WarnAboutMissingFields(IEnumerable<string> fields, IReadOnlyCollection<string> known) {
+        foreach (string field in fields) {
+            Console.Error.WriteLine($"No event has the --group-by field '{field}', so they are all in one group." +
+                (CliValues.Closest(field, known) is string closest ? $" Did you mean {closest}?" : " 'evx types --type TYPE' lists the fields."));
+        }
+    }
+
     private static Task<EventReport> QueryGroupPolicyReportAsync(
         CliArguments options,
         CancellationToken cancellationToken = default) {
@@ -82,25 +103,19 @@ internal static partial class Program {
             Paths = NullWhenEmpty(options.GetMany("path")),
             MachineNames = NullWhenEmpty(options.GetMany("collector")) ?? NullWhenEmpty(options.GetMany("machine")),
             CollectorLogName = options.GetMany("collector").Length == 0 ? null : "ForwardedEvents",
-            StartTime = ParseDate(options.Get("start")),
-            EndTime = ParseDate(options.Get("end")),
+            StartTime = options.GetStart(),
+            EndTime = options.GetTime("end"),
             MaxEvents = options.GetLong("max"),
             MaxCandidates = options.GetLong("max-candidates"),
             MaxConcurrency = options.GetInt("concurrency", 8),
             RemoteMessageText = options.Has("remote-message-text"),
             Oldest = true
         };
-        if (options.Get("since") is string since) {
-            query.StartTime = DateTime.Now.Subtract(TimeSpan.Parse(since, CultureInfo.InvariantCulture));
-        }
         return GroupPolicyAuditReportEngine.QueryAsync(query, options.Get("title"), cancellationToken);
     }
 
     private static EventReport ApplyOccurrenceGrouping(EventReport report, CliArguments options) {
-        EventDuplicateMode mode = ParseEnum(
-            options.Get("duplicates"),
-            EventDuplicateMode.None,
-            "--duplicates");
+        EventDuplicateMode mode = options.GetEnum("duplicates", EventDuplicateMode.None);
         if (mode == EventDuplicateMode.None) {
             return report;
         }
@@ -130,13 +145,8 @@ internal static partial class Program {
 
     private static EventOccurrenceOptions CreateOccurrenceOptions(CliArguments options) =>
         new() {
-            Mode = ParseEnum(
-                options.Get("duplicates"),
-                EventDuplicateMode.None,
-                "--duplicates"),
-            Window = options.Get("occurrence-window") is string window
-                ? TimeSpan.Parse(window, CultureInfo.InvariantCulture)
-                : TimeSpan.FromSeconds(10),
+            Mode = options.GetEnum("duplicates", EventDuplicateMode.None),
+            Window = options.GetDuration("occurrence-window") ?? TimeSpan.FromSeconds(10),
             MaximumObservations = options.GetInt("maximum-occurrence-observations", 100000),
             MaximumGroups = options.GetInt("maximum-occurrence-groups", 25000)
         };
@@ -147,16 +157,16 @@ internal static partial class Program {
             .ToArray();
         return new EventAggregationDefinition {
             GroupBy = options.GetMany("group-by"),
-            Bucket = ParseEnum(options.Get("bucket"), EventAggregationBucket.None, "--bucket"),
+            Bucket = options.GetEnum("bucket", EventAggregationBucket.None),
             TimeZoneId = options.Get("timezone") ?? "UTC",
             Measures = measures.Length == 0
                 ? new[] { new EventAggregationMeasure { Operation = EventAggregationOperation.Count, OutputName = "Count" } }
                 : measures,
             Top = options.GetInt("top"),
-            TopScope = ParseEnum(options.Get("top-scope"), EventAggregationTopScope.GlobalGroup, "--top-scope"),
+            TopScope = options.GetEnum("top-scope", EventAggregationTopScope.GlobalGroup),
             RankingMeasure = options.Get("ranking-measure"),
-            WindowStart = ParseDate(options.Get("window-start")),
-            WindowEnd = ParseDate(options.Get("window-end")),
+            WindowStart = options.GetTime("window-start"),
+            WindowEnd = options.GetTime("window-end"),
             MaximumGroups = options.GetInt("maximum-groups", 25000),
             MaximumDistinctValues = options.GetInt("maximum-distinct", 100000),
             MaximumStateBytes = options.GetLong("maximum-state-bytes", 64L * 1024L * 1024L)
@@ -166,14 +176,16 @@ internal static partial class Program {
     private static EventAggregationMeasure ParseAggregationMeasure(string value) {
         string[] parts = value.Split(new[] { ':' }, 4);
         if (!Enum.TryParse(parts[0], ignoreCase: true, out EventAggregationOperation operation) || !Enum.IsDefined(operation)) {
-            throw new ArgumentException($"Unknown aggregation operation '{parts[0]}'.");
+            string[] operations = Enum.GetNames<EventAggregationOperation>();
+            throw new CliUsageException($"--measure starts with {CliValues.Join(operations)}, not '{parts[0]}'." +
+                (CliValues.Closest(parts[0], operations) is string closest ? $" Did you mean {closest}?" : string.Empty), "measure");
         }
         return new EventAggregationMeasure {
             Operation = operation,
             Field = parts.Length > 1 && parts[1].Length > 0 ? parts[1] : null,
             OutputName = parts.Length > 2 && parts[2].Length > 0 ? parts[2] : null,
             RateUnit = parts.Length > 3 && parts[3].Length > 0
-                ? TimeSpan.Parse(parts[3], CultureInfo.InvariantCulture)
+                ? CliValues.ParseDuration(parts[3], "The time in --measure")
                 : operation == EventAggregationOperation.Rate ? TimeSpan.FromHours(1) : null
         };
     }

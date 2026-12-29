@@ -191,7 +191,7 @@ namespace EventViewerX {
         private static DateTime GetLastDayOfWeek(DayOfWeek dayOfWeek, DateTime now) {
             int daysUntilDayOfWeek = dayOfWeek - now.DayOfWeek;
             if (daysUntilDayOfWeek > 0) daysUntilDayOfWeek -= 7;
-            return now.AddDays(daysUntilDayOfWeek);
+            return now.Date.AddDays(daysUntilDayOfWeek);
         }
 
     }

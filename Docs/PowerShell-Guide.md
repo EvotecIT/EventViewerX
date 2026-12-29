@@ -432,6 +432,9 @@ Get-EVXEvent -Type ADUserLogonFailed -MachineName DC01 -MaxEvents 1 | Format-Lis
 $env:CONSOLEMONSTER_DEFAULT_VIEWS = '0'
 ```
 
+The `evx` command accepts the parameter names of the module in its own style, such as `--log-name` and `--max-events`,
+and shorter forms such as `--log` and `--max`. `evx query --help` lists them.
+
 `evx query`, `detect`, `measure`, `kerberos-impact` and `types` do the same in a terminal. They write JSON when the
 output goes to a file or another program, or with `--json`. `evx query --stream` always writes JSON lines.
 
@@ -439,7 +442,7 @@ Add `--browse` to `evx query` or `evx detect` to open the results in a full-scre
 sort, and read the complete event or finding beside the list.
 
 ```powershell
-evx detect --log Security --machine DC01 --since 1.00:00:00 --max 20000 --browse
+evx detect --log Security --machine DC01 --since 24h --max 20000 --browse
 ```
 
 `evx watch` keeps a live dashboard on screen until you press Ctrl+C: activity over time, the newest events, and the
@@ -455,7 +458,7 @@ collects lockouts, unlocks and the failed sign-ins around them, and `evx` lists 
 came from.
 
 ```powershell
-evx query --preset AccountLockouts --machine DC01,DC02 --since 1.00:00:00
+evx query --preset AccountLockouts --machine DC01,DC02 --since 24h
 Get-EVXEvent -Preset AccountLockouts -MachineName DC01, DC02 -TimePeriod Last24Hours |
     Show-EVXEvent -HtmlPath .\Lockouts.html
 ```

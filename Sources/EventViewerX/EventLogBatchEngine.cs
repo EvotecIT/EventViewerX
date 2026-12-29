@@ -39,7 +39,7 @@ public static partial class EventLogBatchEngine {
             CreateSerializedFailureHandler(
                 query.FailureHandler);
         EventSourceSnapshot[] sources = SnapshotSources(query, failureHandler, executionInfo);
-        bool oldest = sources[0].Oldest;
+        bool oldest = sources.Length > 0 && sources[0].Oldest;
         if (sources.Any(source => source.Oldest != oldest)) {
             throw new ArgumentException(
                 "Every source in a batch must use the same ordering direction.",
@@ -160,16 +160,11 @@ public static partial class EventLogBatchEngine {
                             snapshot.ReadMode, snapshot.MaxEvents)).ToArray());
                 })
                 .ToArray();
-        EventSourceSnapshot[] all = channels
+        // Empty only when no computer could be reached and the failures were reported.
+        return channels
             .Concat(files)
             .Concat(structured)
             .ToArray();
-        if (all.Length > 0) {
-            return all;
-        }
-        throw new ArgumentException(
-            "The batch does not contain any query sources.",
-            nameof(query));
     }
 
     internal static IReadOnlyList<EventLogStructuredQuery>

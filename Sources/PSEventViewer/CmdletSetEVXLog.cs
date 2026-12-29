@@ -20,12 +20,14 @@ namespace PSEventViewer;
 [OutputType(typeof(ChannelPolicyApplyResult))]
 public sealed class CmdletSetEVXLog : AsyncPSCmdlet {
     /// <summary>Channel names to update.</summary>
-    [Parameter(Mandatory = true, Position = 0, ValueFromPipelineByPropertyName = true)]
+    [Parameter(Mandatory = true, Position = 0, ValueFromPipeline = true, ValueFromPipelineByPropertyName = true)]
+    [ArgumentCompleter(typeof(LogNameCompleter))]
     public string[] LogName { get; set; } = Array.Empty<string>();
 
     /// <summary>Target computers. Omit for the local computer.</summary>
     [Parameter(ValueFromPipelineByPropertyName = true)]
     [Alias("ComputerName", "ServerName")]
+    [ValidateNotNullOrEmpty]
     public string[] MachineName { get; set; } = Array.Empty<string>();
 
     /// <summary>Credentials for remote channel-policy sessions.</summary>
@@ -87,39 +89,22 @@ public sealed class CmdletSetEVXLog : AsyncPSCmdlet {
                 "Specify at least one channel policy property to update.");
         }
 
-        string?[] machines = MachineName.Length == 0
-            ? new string?[] { null }
-            : MachineName
-                .Select(static machine =>
-                    string.IsNullOrWhiteSpace(machine)
-                        ? null
-                        : machine.Trim())
-                .Distinct(StringComparer.OrdinalIgnoreCase)
-                .ToArray();
-        if (Credential != null &&
-            machines.Any(EventLogTarget.IsLocalMachine)) {
-            throw new PSArgumentException(
-                "Credential can only be used when every MachineName is remote.");
-        }
-        foreach (string logName in LogName
-                     .Select(static log => log?.Trim() ?? string.Empty)
-                     .Where(static log => log.Length > 0)
-                     .Distinct(StringComparer.OrdinalIgnoreCase)) {
+        long? bytes = MaximumSizeBytes ?? (MaximumSizeMB.HasValue ? MaximumSizeMB.Value * 1024L * 1024L : null);
+        string change = "Set " + string.Join(", ", new[] {
+            Enabled.HasValue ? $"enabled to {Enabled}" : null,
+            bytes.HasValue ? $"maximum size to {bytes.Value / 1048576d:0.##} MB" : null,
+            Mode.HasValue ? $"mode to {Mode}" : null,
+            string.IsNullOrWhiteSpace(LogFilePath) ? null : $"log file to '{LogFilePath}'",
+            string.IsNullOrWhiteSpace(SecurityDescriptor) ? null : $"security descriptor to '{SecurityDescriptor}'"
+        }.Where(static item => item != null));
+        IReadOnlyList<string?> machines = EventLogCommandTargets.Computers(MachineName, Credential);
+        foreach (string logName in EventLogCommandTargets.Names(LogName, nameof(LogName))) {
             foreach (string? machine in machines) {
                 CancelToken.ThrowIfCancellationRequested();
-                string target = string.IsNullOrWhiteSpace(machine)
-                    ? logName
-                    : $"{machine}\\{logName}";
-                if (!ShouldProcess(target, "Update event log channel policy")) {
+                string target = EventLogCommandTargets.Describe(logName, machine);
+                if (!ShouldProcess(target, change)) {
                     continue;
                 }
-                long? bytes = MaximumSizeBytes ??
-                              (MaximumSizeMB.HasValue
-                                  ? checked(
-                                      (long)MaximumSizeMB.Value *
-                                      1024L *
-                                      1024L)
-                                  : null);
                 var policy = new ChannelPolicy {
                     LogName = logName,
                     MachineName = machine,

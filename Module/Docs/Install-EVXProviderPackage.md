@@ -29,7 +29,14 @@ The target machine does not require the Windows SDK, Visual Studio, a C# compile
 
 ### EXAMPLE 1
 ```powershell
-Install-EVXProviderPackage -Path 'C:\Path'
+Install-EVXProviderPackage -Path .\Contoso.evxprovider -WhatIf
+```
+
+Shows the provider, its version and who signed the package.
+
+### EXAMPLE 2
+```powershell
+Install-EVXProviderPackage -Path .\Contoso.evxprovider -TrustMode RequireTrustedSignature -TrustedSignerThumbprint $thumbprint
 ```
 
 

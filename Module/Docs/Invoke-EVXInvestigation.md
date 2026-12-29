@@ -26,15 +26,10 @@ Replays a verified investigation without rewriting its original evidence or gene
 
 ### EXAMPLE 1
 ```powershell
-Invoke-EVXInvestigation -Session 'Value'
+Open-EVXInvestigation -Path .\Case-001 | Invoke-EVXInvestigation
 ```
 
-
-### EXAMPLE 2
-```powershell
-Invoke-EVXInvestigation -Session 'Value' -Endpoint
-```
-
+Uses the saved events and rules, so the result does not depend on this computer.
 
 ## PARAMETERS
 

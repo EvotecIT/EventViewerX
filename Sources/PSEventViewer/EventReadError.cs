@@ -1,0 +1,52 @@
+using System.ComponentModel;
+
+namespace PSEventViewer;
+
+/// <summary>Turns what Windows and .NET report into sentences, categories and stable error IDs.</summary>
+internal static class EventReadError {
+    internal static string Reason(Exception exception) => WindowsCode(exception) switch {
+        5 => "access is denied. Reading it needs administrator rights or membership in Event Log Readers.",
+        15009 or 50 => "Windows can't send its events live, as with every analytic and debug log. Get-EVXEvent can read it.",
+        int code when exception is Win32Exception => new Win32Exception(code).Message,
+        _ => WithoutParameterName(exception)
+    };
+
+    internal static ErrorCategory Category(Exception exception) => WindowsCode(exception) switch {
+        5 => ErrorCategory.PermissionDenied,
+        2 or 3 or 15007 => ErrorCategory.ObjectNotFound,
+        15009 or 50 => ErrorCategory.InvalidOperation,
+        _ => exception switch {
+            TimeoutException => ErrorCategory.OperationTimeout,
+            FileNotFoundException or DirectoryNotFoundException => ErrorCategory.ObjectNotFound,
+            UnauthorizedAccessException => ErrorCategory.PermissionDenied,
+            InvalidDataException => ErrorCategory.InvalidData,
+            ArgumentException => ErrorCategory.InvalidArgument,
+            EventLogSessionException or Win32Exception => ErrorCategory.ResourceUnavailable,
+            _ => ErrorCategory.NotSpecified
+        }
+    };
+
+    /// <summary>Describes one source that could not be read while the others go on.</summary>
+    internal static ErrorRecord ForSource(Exception exception, string id, string source, string? machine, string problem = "could not be read") {
+        string target = string.IsNullOrWhiteSpace(machine) ? source : $"{source} on {machine}";
+        return new ErrorRecord(exception, id, Category(exception) is ErrorCategory.NotSpecified ? ErrorCategory.ReadError : Category(exception), target) {
+            ErrorDetails = new ErrorDetails($"{target} {problem}: {Reason(exception)}")
+        };
+    }
+
+    /// <summary>Describes an exception that ends the command, or returns null when PowerShell already shows it well.</summary>
+    internal static ErrorRecord? ForCommand(Exception exception, object? target) {
+        ErrorCategory category = Category(exception);
+        if (category == ErrorCategory.NotSpecified || exception is IContainsErrorRecord) { return null; }
+        string reason = Reason(exception);
+        return new ErrorRecord(exception, "EVX" + category, category, target) {
+            ErrorDetails = new ErrorDetails(char.ToUpperInvariant(reason[0]) + reason.Substring(1))
+        };
+    }
+
+    internal static int? WindowsCode(Exception exception) => (exception as Win32Exception ?? exception.InnerException as Win32Exception)?.NativeErrorCode;
+
+    private static string WithoutParameterName(Exception exception) => exception is ArgumentException { ParamName: { } name }
+        ? exception.Message.Replace($" (Parameter '{name}')", string.Empty).Replace($"{Environment.NewLine}Parameter name: {name}", string.Empty)
+        : exception.Message.Length == 0 ? exception.GetType().Name : exception.Message;
+}

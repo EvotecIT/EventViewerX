@@ -26,15 +26,10 @@ Use a new directory. The manifest declares the full input window, including corr
 
 ### EXAMPLE 1
 ```powershell
-Export-EVXInvestigation -Path 'C:\Path' -InputObject 'Value' -Manifest 'Value' -Plan 'Value'
+Get-EVXEvent -Path .\Security.evtx -Oldest -ReadMode StructuredDataAndMessage | Export-EVXInvestigation -Path .\Case-001 -Manifest $manifest -Plan $plan -InputPath .\Security.evtx
 ```
 
-
-### EXAMPLE 2
-```powershell
-Export-EVXInvestigation -Path 'C:\Path' -EndpointCapture 'Value'
-```
-
+The manifest names the time range and the query. The guide "Investigations" shows how to create it and the plan.
 
 ## PARAMETERS
 

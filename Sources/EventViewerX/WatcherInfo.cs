@@ -56,7 +56,7 @@ namespace EventViewerX {
             Name = name;
             MachineName = machineName;
             LogName = logName;
-            EventIds = eventIds.ToArray();
+            ConfiguredEventIds = EventIds = eventIds.ToArray();
             Types = namedEvents.ToArray();
             Action = action;
             Staging = staging;
@@ -146,7 +146,9 @@ namespace EventViewerX {
         /// <summary>Event log name being monitored.</summary>
         public string LogName { get; }
         /// <summary>Event IDs the watcher listens for.</summary>
-        public IReadOnlyList<int> EventIds { get; }
+        public IReadOnlyList<int> EventIds { get; internal set; }
+        /// <summary>Event IDs of a watcher that was not started from ready queries. Only these decide whether it is the same watcher.</summary>
+        internal IReadOnlyList<int> ConfiguredEventIds { get; }
         /// <summary>EventType packs that were expanded into <see cref="EventIds"/>.</summary>
         public IReadOnlyList<EventType> Types { get; }
         /// <summary>Callback invoked when a matching event arrives.</summary>

@@ -23,7 +23,9 @@ public sealed partial class EventStore {
     public string Path { get; }
 
     /// <summary>Creates or validates the current storage schema.</summary>
-    public void Initialize() {
+    public void Initialize() => Initialize(create: true);
+
+    private void Initialize(bool create) {
         lock (_initializationLock) {
             if (_initialized) {
                 return;
@@ -40,6 +42,8 @@ public sealed partial class EventStore {
             if (metadataTable != null) {
                 ValidateSchemaVersion(session.ExecuteScalar(
                     "SELECT schema_version FROM evx_store_metadata WHERE singleton_id = 1;"));
+            } else if (!create) {
+                throw new InvalidDataException($"'{Path}' is not an EventViewerX event store.");
             }
             session.ExecuteNonQuery("PRAGMA journal_mode=WAL;");
             session.ExecuteNonQuery("PRAGMA synchronous=NORMAL;");
@@ -67,6 +71,20 @@ public sealed partial class EventStore {
     private void EnsureInitialized() {
         if (!_initialized) {
             Initialize();
+        }
+    }
+
+    /// <summary>For everything that needs what is already stored. A mistyped path must not look like an empty history.</summary>
+    private void EnsureExisting() {
+        if (!_initialized && !File.Exists(Path)) {
+            throw new FileNotFoundException($"The event store '{Path}' does not exist.", Path);
+        }
+        if (_initialized) { return; }
+        try {
+            Initialize(create: false);
+        } catch (Exception exception) when (exception is not InvalidDataException and not OperationCanceledException and not OutOfMemoryException) {
+            string reason = exception.GetBaseException().Message;
+            throw new InvalidDataException($"The event store '{Path}' can't be opened: {reason}", exception);
         }
     }
 

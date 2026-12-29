@@ -8,6 +8,10 @@ namespace PSEventViewer;
 /// <para type="description">Validates the schema, optionally compares a compatibility baseline, compiles the Windows event metadata and localized messages in-process, hashes every file, optionally signs package identity and hashes, and emits one portable .evxprovider file.</para>
 /// <para type="description">No Windows SDK, Visual Studio, native compiler, generated source, or external build tool is required.</para>
 /// </summary>
+/// <example>
+///   <summary>Build a provider package from a JSON definition</summary>
+///   <code>New-EVXProviderPackage -DefinitionPath .\CustomProvider.definition.json -OutputPath .\Contoso.evxprovider</code>
+/// </example>
 [Cmdlet(
     VerbsCommon.New,
     "EVXProviderPackage",
@@ -69,14 +73,13 @@ public sealed class CmdletNewEVXProviderPackage : PSCmdlet {
     /// <summary>Builds the verified portable package.</summary>
     protected override void ProcessRecord() {
         string outputPath =
-            SessionState.Path.GetUnresolvedProviderPathFromPSPath(
-                OutputPath);
+            FileSystemPathAttribute.Resolve(SessionState, OutputPath);
         string definitionPath = ParameterSetName == "DefinitionPath"
-            ? SessionState.Path.GetUnresolvedProviderPathFromPSPath(DefinitionPath)
+            ? FileSystemPathAttribute.Resolve(SessionState, DefinitionPath)
             : string.Empty;
         string baselinePath = string.IsNullOrWhiteSpace(BaselinePath)
             ? string.Empty
-            : SessionState.Path.GetUnresolvedProviderPathFromPSPath(BaselinePath);
+            : FileSystemPathAttribute.Resolve(SessionState, BaselinePath);
         new OutputFileGuard()
             .Input("-DefinitionPath", definitionPath)
             .Input("-BaselinePath", baselinePath)

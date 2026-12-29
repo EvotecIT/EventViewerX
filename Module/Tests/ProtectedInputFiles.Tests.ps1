@@ -39,10 +39,10 @@ Describe 'Commands never write over their input files' {
         @{ Command = 'watch'; InputOption = '--definition'; OutputOption = '--ready-file' }
         @{ Command = 'watch'; InputOption = '--checkpoint-store'; OutputOption = '--jsonl' }
         @{ Command = 'provider build'; InputOption = '--definition'; OutputOption = '--output'; Extra = '--force' }
-        @{ Command = 'provider build'; InputOption = '--baseline'; OutputOption = '--output'; Extra = '--force' }
+        @{ Command = 'provider build'; InputOption = '--baseline'; OutputOption = '--output'; Extra = '--force', '--definition', 'other.json' }
         @{ Command = 'store backup'; InputOption = '--path'; OutputOption = '--output'; Extra = '--force' }
         @{ Command = 'store restore'; InputOption = '--backup'; OutputOption = '--path' }
-        @{ Command = 'investigation create'; InputOption = '--log'; OutputOption = '--html' }
+        @{ Command = 'investigation create'; InputOption = '--log'; OutputOption = '--html'; Extra = '--directory', 'other' }
     ) {
         param($Command, $InputOption, $OutputOption, $Extra)
         $Options = @($Command -split ' ') + $InputOption, $script:File, $OutputOption, $script:File + @($Extra | Where-Object { $_ })

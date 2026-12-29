@@ -41,6 +41,7 @@ namespace PSEventViewer;
 public sealed class CmdletWriteEVXEvent : PSCmdlet, IDisposable {
     private ResolvedManifestEventWriter? _namedWriter;
     private ClassicEventWriter? _classicWriter;
+    private bool? _sourceExists;
     private bool _missingListenerReported;
 
     /// <summary>
@@ -52,6 +53,7 @@ public sealed class CmdletWriteEVXEvent : PSCmdlet, IDisposable {
     [Parameter(Mandatory = true, Position = 1, ParameterSetName = "Classic")]
     [Alias("Source", "Provider")]
     [ValidateNotNullOrEmpty]
+    [ArgumentCompleter(typeof(ProviderNameCompleter))]
     public string ProviderName { get; set; } = null!;
 
     /// <summary>
@@ -77,11 +79,13 @@ public sealed class CmdletWriteEVXEvent : PSCmdlet, IDisposable {
     /// <summary>Classic event log receiving the entry.</summary>
     [Parameter(Mandatory = true, Position = 0, ParameterSetName = "Classic")]
     [ValidateNotNullOrEmpty]
+    [ArgumentCompleter(typeof(LogNameCompleter))]
     public string LogName { get; set; } = string.Empty;
 
     /// <summary>Remote computer receiving the classic entry. Omit for the local computer.</summary>
     [Alias("ComputerName", "ServerName")]
     [Parameter(ParameterSetName = "Classic")]
+    [ValidateNotNullOrEmpty]
     public string? MachineName { get; set; }
 
     /// <summary>Message written to the classic event source. Accepts strings from the pipeline, or objects with Message, Id, EntryType, Category and AdditionalFields properties, and reuses one log connection.</summary>
@@ -251,11 +255,22 @@ public sealed class CmdletWriteEVXEvent : PSCmdlet, IDisposable {
         }
     }
 
+    /// <summary>Only for the question that is asked. The write itself reports what goes wrong.</summary>
+    private bool SourceExists() {
+        try {
+            return ClassicEventLogManager.SourceExists(ProviderName, LogName, MachineName);
+        } catch (Exception exception) when (exception is not OutOfMemoryException) {
+            return false;
+        }
+    }
+
     private void WriteClassicEvent() {
         string target = string.IsNullOrWhiteSpace(MachineName)
             ? $"{LogName}/{ProviderName}"
             : $"{MachineName}/{LogName}/{ProviderName}";
-        if (!ShouldProcess(target, $"Write classic event {Id}")) {
+        if (!ShouldProcess(target, CreateSource && _classicWriter == null && !(_sourceExists ??= SourceExists())
+                ? $"Register source '{ProviderName}' for log '{LogName}' and write classic event {Id}"
+                : $"Write classic event {Id}")) {
             return;
         }
 

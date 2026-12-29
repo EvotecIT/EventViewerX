@@ -6,6 +6,11 @@ namespace PSEventViewer;
 /// <para type="synopsis">Validates a custom Windows event provider definition.</para>
 /// <para type="description">Checks provider identity, channels, event versions, field references, maps, localization, Windows limits, and schema compatibility before any native build tools or machine registration are used.</para>
 /// </summary>
+/// <example>
+///   <summary>Check a definition before building it</summary>
+///   <code>(Test-EVXProviderDefinition -Path .\CustomProvider.definition.json).Issues</code>
+///   <para>Lists every error and warning with its place in the file.</para>
+/// </example>
 [Cmdlet(VerbsDiagnostic.Test, "EVXProviderDefinition")]
 [OutputType(typeof(EventProviderValidationResult))]
 public sealed class CmdletTestEVXProviderDefinition : PSCmdlet {
@@ -36,8 +41,7 @@ public sealed class CmdletTestEVXProviderDefinition : PSCmdlet {
             EventProviderDefinition definition =
                 ParameterSetName == "Path"
                     ? EventProviderDefinitionJson.Load(
-                        SessionState.Path.GetUnresolvedProviderPathFromPSPath(
-                            Path))
+                        FileSystemPathAttribute.Resolve(SessionState, Path))
                     : PowerShellEventProviderDefinitionAdapter.Convert(
                         Definition,
                         WriteWarning);
@@ -46,6 +50,15 @@ public sealed class CmdletTestEVXProviderDefinition : PSCmdlet {
                     definition));
         } catch (EventProviderValidationException exception) {
             WriteObject(exception.Result);
+        } catch (Exception exception) when (ParameterSetName == "Path" && (exception is System.Text.Json.JsonException or FormatException)) {
+            WriteObject(new EventProviderValidationResult(new[] {
+                new EventProviderValidationIssue {
+                    Severity = EventProviderValidationSeverity.Error,
+                    Code = "DefinitionUnreadable",
+                    Path = "$",
+                    Message = exception.Message
+                }
+            }));
         } catch (Exception exception) {
             WriteError(new ErrorRecord(
                 exception,

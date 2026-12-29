@@ -12,6 +12,7 @@ namespace PSEventViewer;
 [OutputType(typeof(EventReportRow))]
 public sealed class CmdletGetEVXStoredEvent : AsyncPSCmdlet {
     /// <summary>EventStore SQLite database path.</summary>
+    [Alias("FromStore")]
     [Parameter(Mandatory = true, Position = 0)]
     public string Path { get; set; } = string.Empty;
 
@@ -24,30 +25,53 @@ public sealed class CmdletGetEVXStoredEvent : AsyncPSCmdlet {
     public string[]? DefinitionName { get; set; }
 
     /// <summary>Inclusive lower event-time boundary.</summary>
+    [Alias("DateFrom")]
     [Parameter]
     public DateTime? StartTime { get; set; }
 
     /// <summary>Inclusive upper event-time boundary.</summary>
+    [Alias("DateTo")]
     [Parameter]
     public DateTime? EndTime { get; set; }
 
+    /// <summary>Named relative time range, such as Last24Hours.</summary>
+    [Parameter]
+    public TimePeriod? TimePeriod { get; set; }
+
     /// <summary>Exact event identifiers.</summary>
+    [Alias("Id")]
     [Parameter]
     public int[]? EventId { get; set; }
+
+    /// <summary>Record identifiers on the source computer.</summary>
+    [Alias("RecordId")]
+    [Parameter]
+    public long[]? EventRecordId { get; set; }
+
+    /// <summary>Provider names.</summary>
+    [Alias("Source", "Provider")]
+    [Parameter]
+    public string[]? ProviderName { get; set; }
+
+    /// <summary>Computers that wrote the events.</summary>
+    [Parameter]
+    public string[]? SourceComputer { get; set; }
 
     /// <summary>Original source channels.</summary>
     [Parameter]
     public string[]? LogName { get; set; }
 
-    /// <summary>Exact typed or provider payload predicate.</summary>
+    /// <summary>Filter on the fields of the events: a simple script block, an EventPredicate, or JSON.</summary>
     [Parameter]
-    public EventPredicate? Where { get; set; }
+    [FileSystemPath(ExistingFileOnly = true)]
+    public object? Where { get; set; }
 
     /// <summary>Maximum rows emitted; zero streams every match.</summary>
     [Parameter]
     public long MaxEvents { get; set; }
 
     /// <summary>Maximum candidate rows evaluated when managed filtering is needed.</summary>
+    [Alias("MaxEventsScanned")]
     [Parameter]
     public long MaxCandidates { get; set; } = 100_000;
 
@@ -57,20 +81,25 @@ public sealed class CmdletGetEVXStoredEvent : AsyncPSCmdlet {
 
     /// <inheritdoc />
     protected override async Task ProcessRecordAsync() {
-        string resolved = SessionState.Path.GetUnresolvedProviderPathFromPSPath(Path);
+        string resolved = FileSystemPathAttribute.Resolve(SessionState, Path);
+        var store = new EventStore(resolved);
         var query = new EventStoreQuery {
             Types = Type,
             DefinitionNames = DefinitionName,
             StartTime = StartTime,
             EndTime = EndTime,
+            TimePeriod = TimePeriod,
+            RecordIds = EventRecordId,
+            Providers = ProviderName,
+            SourceComputers = SourceComputer,
             EventIds = EventId,
             SourceLogs = LogName,
-            Predicate = Where,
+            Predicate = await StoredEventPredicate.ResolveAsync(store, Where, DefinitionName, StoredEventPredicate.BuilderFor(Type), CancelToken).ConfigureAwait(false),
             MaxEvents = MaxEvents,
             MaxCandidates = MaxCandidates,
             Oldest = Oldest.IsPresent
         };
-        EventStoreRowReadResult result = await new EventStore(resolved)
+        EventStoreRowReadResult result = await store
             .StreamRowsAsync(query, (row, _) => {
                 WriteObjectWithBackpressure(row);
                 return Task.CompletedTask;

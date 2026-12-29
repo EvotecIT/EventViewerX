@@ -2,7 +2,7 @@ namespace PSEventViewer;
 
 /// <summary>
 /// <para type="synopsis">Clears Windows Event Log channels through the native engine.</para>
-/// <para type="description">Supports local or remote channels, explicit credentials, and an optional native EVTX backup. Failures are terminating and retain their Windows error code.</para>
+/// <para type="description">Supports local or remote channels, explicit credentials, and an optional native EVTX backup. A target that fails is reported as an error, and the others are still cleared.</para>
 /// </summary>
 /// <example>
 ///   <summary>Back up and clear Application</summary>
@@ -17,16 +17,18 @@ namespace PSEventViewer;
 [OutputType(typeof(EventLogClearResult))]
 public sealed class CmdletClearEVXLog : AsyncPSCmdlet {
     /// <summary>Channel names to clear.</summary>
-    [Parameter(Mandatory = true, Position = 0, ValueFromPipelineByPropertyName = true)]
+    [Parameter(Mandatory = true, Position = 0, ValueFromPipeline = true, ValueFromPipelineByPropertyName = true)]
+    [ArgumentCompleter(typeof(LogNameCompleter))]
     public string[] LogName { get; set; } = Array.Empty<string>();
 
-    /// <summary>Remote computer. Omit for local.</summary>
+    /// <summary>Target computers. Omit for the local computer. Logs from Get-EVXLog bring their computer with them.</summary>
     [Alias("ComputerName", "ServerName")]
-    [Parameter]
+    [Parameter(ValueFromPipelineByPropertyName = true)]
+    [ValidateNotNullOrEmpty]
     public string[] MachineName { get; set; } = Array.Empty<string>();
 
     /// <summary>
-    /// Optional backup EVTX path. This requires exactly one LogName.
+    /// Optional backup EVTX path. This requires exactly one LogName. For another computer it is a path on that computer.
     /// </summary>
     [Parameter]
     public string? BackupPath { get; set; }
@@ -47,53 +49,35 @@ public sealed class CmdletClearEVXLog : AsyncPSCmdlet {
 
     /// <inheritdoc />
     protected override Task ProcessRecordAsync() {
-        string[] logs = LogName
-            .Select(static log => log?.Trim() ?? string.Empty)
-            .Where(static log => log.Length > 0)
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToArray();
-        if (logs.Length == 0) {
-            throw new PSArgumentException(
-                "LogName requires at least one non-empty channel.");
-        }
-        string?[] machines = MachineName.Length == 0
-            ? new string?[] { null }
-            : MachineName
-                .Select(static machine =>
-                    string.IsNullOrWhiteSpace(machine)
-                        ? null
-                        : machine.Trim())
-                .Distinct(StringComparer.OrdinalIgnoreCase)
-                .ToArray();
-        if (Credential != null &&
-            machines.Any(EventLogTarget.IsLocalMachine)) {
-            throw new PSArgumentException(
-                "Credential can only be used when every MachineName is remote.");
-        }
-        if (!string.IsNullOrWhiteSpace(BackupPath) &&
-            checked(logs.Length * machines.Length) != 1) {
+        string[] logs = EventLogCommandTargets.Names(LogName, nameof(LogName));
+        IReadOnlyList<string?> machines = EventLogCommandTargets.Computers(MachineName, Credential);
+        bool backup = !string.IsNullOrWhiteSpace(BackupPath);
+        if (backup && checked(logs.Length * machines.Count) != 1) {
             throw new PSArgumentException(
                 "BackupPath requires exactly one LogName and one target computer.");
         }
 
         foreach (string log in logs) {
             foreach (string? machine in machines) {
-                string target = string.IsNullOrWhiteSpace(machine)
-                    ? log
-                    : $"{machine}\\{log}";
-                if (!ShouldProcess(
-                        target,
-                        "Back up and clear event log channel")) {
+                CancelToken.ThrowIfCancellationRequested();
+                string target = EventLogCommandTargets.Describe(log, machine);
+                // The other computer resolves the path of its own backup.
+                string? path = !backup ? null : machine == null ? FileSystemPathAttribute.Resolve(SessionState, BackupPath!.Trim().Trim('"', '\'')) : BackupPath;
+                if (!ShouldProcess(target, path == null ? "Clear event log channel without a backup" : $"Back up to '{path}' and clear event log channel")) {
                     continue;
                 }
-                WriteObject(EventLogMaintenance.ClearChannel(
-                    log,
-                    machine,
-                    BackupPath,
-                    Credential?.GetNetworkCredential(),
-                    Authentication,
-                    TimeoutMs,
-                    CancelToken));
+                try {
+                    WriteObject(EventLogMaintenance.ClearChannel(
+                        log,
+                        machine,
+                        path,
+                        Credential?.GetNetworkCredential(),
+                        Authentication,
+                        TimeoutMs,
+                        CancelToken));
+                } catch (Exception exception) when (exception is not (OperationCanceledException or PipelineStoppedException)) {
+                    WriteError(EventLogCommandTargets.Error(exception, "ClearEVXLogFailed", target, machine));
+                }
             }
         }
         return Task.CompletedTask;
