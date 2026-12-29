@@ -109,7 +109,11 @@ public static class EventForwardingCheck {
                 foreach (EventForwardingCheckResult computer in computers) { activity.AddTo(computer); }
             }
             ChannelPolicy? policy = EventLogChannelPolicyService.Get(log, (string?)null);
-            if (EventForwardingActivity.CheckLog(log, policy?.Mode, policy?.MaximumSizeInBytes ?? 0, EventLogCatalog.GetLogDetails(log)?.FileSize ?? 0,
+            EventLogDetailsResult details = EventLogCatalog.GetLogDetailsResult(log);
+            if (policy?.MaximumSizeInBytes == null || details.Details?.FileSize == null) {
+                throw new InvalidOperationException(string.IsNullOrWhiteSpace(details.DiagnosticMessage) ? "Windows does not say how large it is." : details.DiagnosticMessage);
+            }
+            if (EventForwardingActivity.CheckLog(log, policy.Mode, policy.MaximumSizeInBytes.Value, details.Details.FileSize.Value, details.Details.IsLogFull,
                     () => EventForwardingActivity.FindOldest(log, cancellationToken), DateTime.Now) is { } loss) {
                 // Events still arrive while the log overwrites old ones.
                 results.Insert(0, new EventForwardingCheckResult {
@@ -120,7 +124,7 @@ public static class EventForwardingCheck {
         } catch (Exception exception) when (exception is not OperationCanceledException) {
             results.Insert(0, new EventForwardingCheckResult {
                 Subscription = subscription, Computer = Environment.MachineName, State = EventForwardingState.Unknown,
-                Problem = $"The {log} log, which receives the events, can't be read. {exception.Message.Trim()}"
+                Problem = $"The {log} log, which receives the events, can't be checked. {exception.Message.Trim()}"
             });
         }
     }

@@ -263,7 +263,7 @@ Requires exactly one selector and reports missing identifiers or names instead o
 ### [Test-EVXCollector](Test-EVXCollector.md)
 Checks whether computers send their events to this collector, and says what is wrong when they do not.
 
-Returns a row for each computer of the subscription, with its last event, the events of the last hour, the problem and what to do about it. The collector has its own row when it has a problem, or when its log keeps events for less than a day. Get-EVXForwarding shows the same from the side of the computers. Nothing is changed.
+Returns a row for each computer of the subscription, with its last event, its events per hour, the problem and what to do about it. On a busy collector, the newest 50,000 events are projected to an hour, and a computer that is not among them has no numbers. The collector has its own row when it has a problem, or when its log keeps events for less than a day. Get-EVXForwarding shows the same from the side of the computers. Nothing is changed.
 
 ### [Test-EVXDetectionPack](Test-EVXDetectionPack.md)
 Runs the executable fixture contracts shipped with built-in EventViewerX detection packs.

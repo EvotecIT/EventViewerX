@@ -69,9 +69,10 @@ public static class EventForwardingOverview {
             unread = $"It is set up, but the log {EventForwardingHistory.LogName}, which says whether it works, can't be read. {exception.Message.Trim()}";
         }
         // The newest entry about a subscription says whether it is still there.
-        EventForwardingHistoryEntry[] active = history.Where(static item => item.Subscription != null)
-            .GroupBy(static item => item.Subscription!, StringComparer.OrdinalIgnoreCase).Select(static group => group.First())
-            .Where(static item => item.Id is EventForwardingHistory.Subscribed or EventForwardingHistory.SubscribedPartly).ToArray();
+        EventForwardingHistoryEntry[] latest = history.Where(static item => item.Subscription != null)
+            .GroupBy(static item => item.Subscription!, StringComparer.OrdinalIgnoreCase).Select(static group => group.First()).ToArray();
+        EventForwardingHistoryEntry? failed = latest.FirstOrDefault(static item => item.Id == EventForwardingHistory.NotSubscribed);
+        EventForwardingHistoryEntry[] active = latest.Where(static item => item.Id is EventForwardingHistory.Subscribed or EventForwardingHistory.SubscribedPartly).ToArray();
         string[] logs = active.Where(static item => item.Query != null).SelectMany(static item => EventForwardingCheck.LogsOfQuery(item.Query!))
             .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
         string[] unreadable = Array.Empty<string>(), missing = Array.Empty<string>();
@@ -87,6 +88,11 @@ public static class EventForwardingOverview {
 
         return source.Addresses.Select(address => {
             string collector = address.Host;
+            // Enable-EVXForwarding replaces the address of the same collector, so it must get the same one.
+            bool secure = address.Scheme == Uri.UriSchemeHttps;
+            string enable = $"Enable-EVXForwarding -ComputerName {computer} -Collector {collector}" + (secure ? " -TransportName HTTPS" : string.Empty) +
+                (address.Port == (secure ? 5986 : 5985) ? string.Empty : $" -TransportPort {address.Port}");
+            bool sharesHost = source.Addresses.Count(other => EventLogTarget.IsSameHost(other.Host, collector)) > 1;
             var result = new EventForwardingOverviewResult {
                 Computer = computer, Collector = collector, Address = address.ToString(), WinRmRunning = source.WinRmRunning,
                 Subscriptions = active.Select(static item => item.Subscription!).ToArray(), Logs = logs,
@@ -100,11 +106,12 @@ public static class EventForwardingOverview {
             }
 
             if (!source.WinRmRunning) {
-                return With(EventForwardingState.Problem, "Windows Remote Management, which sends the events, is not running.", $"Enable-EVXForwarding -ComputerName {computer} -Collector {collector}");
+                return With(EventForwardingState.Problem, "Windows Remote Management, which sends the events, is not running.", enable);
             }
             // Windows notes a failure once and keeps trying.
             EventForwardingHistoryEntry? contact = history.FirstOrDefault(item => item.Address != null &&
-                Uri.TryCreate(item.Address, UriKind.Absolute, out Uri? other) && EventLogTarget.IsSameHost(other.Host, collector));
+                Uri.TryCreate(item.Address, UriKind.Absolute, out Uri? other) && EventLogTarget.IsSameHost(other.Host, collector) &&
+                (!sharesHost || (other.Scheme == address.Scheme && other.Port == address.Port)));
             if (contact is { IsError: true }) {
                 // A subscription can arrive without an entry about the connection.
                 bool later = active.Any(item => item.Time > contact.Time);
@@ -117,14 +124,15 @@ public static class EventForwardingOverview {
             }
             if (unreadable.Length > 0) {
                 return With(EventForwardingState.Problem, $"The forwarding service may not read the {string.Join(", ", unreadable)} log.",
-                    $"Enable-EVXForwarding -ComputerName {computer} -Collector {collector} -LogName {EventForwardingCheck.Quote(unreadable)}");
+                    $"{enable} -LogName {EventForwardingCheck.Quote(unreadable)}");
             }
             if (logs.Length > 0 && missing.Length == logs.Length) {
                 return With(EventForwardingState.Problem, $"It does not have the {string.Join(", ", missing)} log.", "Install the role that writes this log, or take the computer out of the subscription.");
             }
             if (unread != null) { return With(EventForwardingState.Unknown, unread, $"Run Test-EVXCollector on {collector}."); }
+            if (failed != null) { return With(EventForwardingState.Problem, EventForwardingHistory.Describe(failed), $"Run Test-EVXCollector on {collector}."); }
             if (active.Length == 0) {
-                EventForwardingHistoryEntry? refused = history.FirstOrDefault(static item => item.Id is EventForwardingHistory.NotSubscribed or EventForwardingHistory.InvalidPolicy or EventForwardingHistory.Unsubscribed);
+                EventForwardingHistoryEntry? refused = history.FirstOrDefault(static item => item.Id is EventForwardingHistory.InvalidPolicy or EventForwardingHistory.Unsubscribed);
                 if (refused is { IsError: true }) { return With(EventForwardingState.Problem, EventForwardingHistory.Describe(refused), $"Run Test-EVXCollector on {collector}."); }
                 // The log is small and gets an entry at every policy refresh, so a note about an old subscription may be gone.
                 return refused == null

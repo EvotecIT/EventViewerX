@@ -7,6 +7,7 @@ internal sealed class EventForwardingActivity {
     // A busy collector gets millions of events in an hour. The newest ones say enough.
     private const int Limit = 50_000;
     private readonly double _hours = 1;
+    private readonly bool _complete;
     private readonly Dictionary<string, (long InHour, DateTime Last)> _computers = new(StringComparer.OrdinalIgnoreCase);
 
     /// <param name="newest">Computer and time of the events, the last to arrive first.</param>
@@ -23,7 +24,8 @@ internal sealed class EventForwardingActivity {
             _computers.TryGetValue(computer, out (long InHour, DateTime Last) known);
             _computers[computer] = (known.InHour + (time > now.AddHours(-1) ? 1 : 0), time > known.Last ? time : known.Last);
         }
-        if (total >= limit) {
+        _complete = total < limit;
+        if (!_complete) {
             DateTime reached = tail.OrderBy(static time => time).ElementAt(tail.Count / 2);
             _hours = Math.Min(1, Math.Max((now - reached).TotalHours, 1d / 3600));
         }
@@ -40,7 +42,7 @@ internal sealed class EventForwardingActivity {
         if (found.Key != null) {
             result.EventsPerHour = (long)Math.Round(found.Value.InHour / _hours);
             result.LastEvent = found.Value.Last;
-        } else if (_hours >= 1) {
+        } else if (_complete) {
             result.EventsPerHour = 0;
         }
     }
@@ -50,11 +52,13 @@ internal sealed class EventForwardingActivity {
         .FirstOrDefault()?.TimeCreated;
 
     /// <summary>Says when the log loses events: when it is full and stops, or when it overwrites them within a day.</summary>
-    internal static (bool Stops, string Problem, string Fix)? CheckLog(string log, EventLogMode? mode, long maximum, long size, Func<DateTime?> findOldest, DateTime now) {
-        if (maximum <= 0 || size < maximum * 0.95) { return null; }
+    internal static (bool Stops, string Problem, string Fix)? CheckLog(string log, EventLogMode? mode, long maximum, long size, bool? isFull, Func<DateTime?> findOldest, DateTime now) {
+        if (isFull != true && (maximum <= 0 || size < maximum * 0.95)) { return null; }
         string larger = $"Set-EVXLog -LogName {EventForwardingCheck.Quote(new[] { log })} -MaximumSizeMB {Math.Max(maximum / 1048576 * 4, 1024)}";
         if (mode == EventLogMode.Retain) {
-            return (true, $"The {log} log is full and does not overwrite old events, so new ones are lost.", larger);
+            return isFull == true
+                ? (true, $"The {log} log is full and does not overwrite old events, so new ones are lost.", larger)
+                : (false, $"The {log} log is almost full and does not overwrite old events, so new ones will be lost.", larger);
         }
         if (mode != EventLogMode.Circular) { return null; }
         DateTime? oldest = findOldest();

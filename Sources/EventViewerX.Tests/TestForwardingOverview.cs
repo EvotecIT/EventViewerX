@@ -76,6 +76,41 @@ public class TestForwardingOverview {
         Assert.Equal((EventForwardingState.Unknown, Collector), (row.State, row.Collector));
     }
 
+    [Fact]
+    public void FailedSubscriptionIsReportedBesideAWorkingOne() {
+        var failed = new EventForwardingHistoryEntry { Id = EventForwardingHistory.NotSubscribed, Time = Now, Subscription = "Changes", Message = "The subscription Changes can not be created." };
+        EventForwardingHistoryEntry[] earlier = { Entry(EventForwardingHistory.Subscribed, 5, "Logons", Query), Entry(EventForwardingHistory.Subscribed, 6, "Changes", Query) };
+
+        EventForwardingOverviewResult row = Assert.Single(Evaluate(Source(Collector), earlier.Prepend(failed).ToArray()));
+
+        Assert.Equal(EventForwardingState.Problem, row.State);
+        Assert.Contains("Changes", row.Problem);
+        Assert.Equal(new[] { "Logons" }, row.Subscriptions);
+        // A later success ends it.
+        Assert.Equal(EventForwardingState.Working, Assert.Single(Evaluate(Source(Collector), earlier.Append(failed).ToArray())).State);
+    }
+
+    [Fact]
+    public void AddressesOfOneCollectorAreKeptApart() {
+        EventForwardingSourceStatus source = Source(Collector);
+        source.Addresses = new[] { new Uri($"https://{Collector}:5986/wsman/SubscriptionManager/WEC"), new Uri($"http://{Collector}:5985/wsman/SubscriptionManager/WEC") };
+        var connected = new EventForwardingHistoryEntry { Id = EventForwardingHistory.Connected, Time = Now, Address = source.Addresses[0].ToString() };
+
+        Assert.Equal(new[] { EventForwardingState.Working, EventForwardingState.Problem },
+            Evaluate(source, connected, Failed(5), Entry(EventForwardingHistory.Subscribed, 9, "Logons", Query)).Select(static row => row.State));
+    }
+
+    [Theory]
+    [InlineData("https://wec01.contoso.com:5986/wsman", "Enable-EVXForwarding -ComputerName DC01 -Collector wec01.contoso.com -TransportName HTTPS")]
+    [InlineData("http://wec01.contoso.com:8080/wsman", "Enable-EVXForwarding -ComputerName DC01 -Collector wec01.contoso.com -TransportPort 8080")]
+    public void RepairKeepsTheAddress(string address, string expected) {
+        EventForwardingSourceStatus source = Source(Collector);
+        source.Addresses = new[] { new Uri(address) };
+        source.WinRmRunning = false;
+
+        Assert.Equal(expected, Assert.Single(Evaluate(source)).Fix);
+    }
+
     [Theory]
     [InlineData("<f:WSManFault xmlns:f=\"http://example.com\" Code=\"5\"><f:Message>Access is\r\n denied. </f:Message></f:WSManFault>", "Access is denied.")]
     [InlineData("<f:WSManFault xmlns:f=\"http://example.com\" Code=\"5\"><f:Message>Access is den", "Access is den")]
@@ -102,16 +137,22 @@ public class TestForwardingOverview {
         Assert.InRange(Count(activity, "DC01").Events!.Value, 99_000, 102_000);
         // Not among the events that were read, which does not mean none.
         Assert.Null(Count(activity, "DC03").Events);
+
+        // Old events of a computer that was off can hide those of others.
+        activity = new EventForwardingActivity(Enumerable.Repeat(("DC01", Now.AddDays(-1)), 1000), Now, limit: 1000);
+        Assert.Null(Count(activity, "DC03").Events);
     }
 
     [Theory]
-    [InlineData(EventLogMode.Circular, 100, 5, false)]
-    [InlineData(EventLogMode.Circular, 100, 48, null)]
-    [InlineData(EventLogMode.Circular, 50, 5, null)]
-    [InlineData(EventLogMode.Retain, 100, 48, true)]
-    [InlineData(EventLogMode.AutoBackup, 100, 5, null)]
-    public void LogThatLosesEventsIsReported(EventLogMode mode, int size, int hours, bool? stops) =>
-        Assert.Equal(stops, EventForwardingActivity.CheckLog("ForwardedEvents", mode, 100, size, () => Now.AddHours(-hours), Now)?.Stops);
+    [InlineData(EventLogMode.Circular, 100, false, 5, false)]
+    [InlineData(EventLogMode.Circular, 100, false, 48, null)]
+    [InlineData(EventLogMode.Circular, 50, false, 5, null)]
+    [InlineData(EventLogMode.Retain, 100, true, 48, true)]
+    [InlineData(EventLogMode.Retain, 96, false, 48, false)]
+    [InlineData(EventLogMode.Retain, 50, false, 48, null)]
+    [InlineData(EventLogMode.AutoBackup, 100, false, 5, null)]
+    public void LogThatLosesEventsIsReported(EventLogMode mode, int size, bool full, int hours, bool? stops) =>
+        Assert.Equal(stops, EventForwardingActivity.CheckLog("ForwardedEvents", mode, 100, size, full, () => Now.AddHours(-hours), Now)?.Stops);
 
     private static (long? Events, DateTime? Last) Count(EventForwardingActivity activity, string computer) {
         var result = new EventForwardingCheckResult { Computer = computer };
