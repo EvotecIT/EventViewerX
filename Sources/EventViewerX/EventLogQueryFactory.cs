@@ -139,6 +139,21 @@ public static class EventLogQueryFactory {
             snapshot);
     }
 
+    /// <summary>Selects and leaves out forwarded events here, because Windows must not filter this log.</summary>
+    internal static EventLogBatchQuery ForForwardedEvents(string? machine, EventFilter? filter, EventFilter suppress, EventLogQueryOptions options) {
+        EventLogBatchQuery batch = CreateManagedForwardedBatch(new[] { machine }, filter, options);
+        Func<EventObject, bool>? leaveOut = ManagedEventFilter.CreatePredicate(suppress);
+        DateTime? start = suppress.StartTime?.ToUniversalTime();
+        DateTime? end = suppress.EndTime?.ToUniversalTime();
+        foreach (EventLogChannelQuery query in batch.ChannelQueries) {
+            Func<EventObject, bool>? select = query.ManagedPredicate;
+            query.ManagedPredicate = item => (select == null || select(item)) &&
+                !((leaveOut == null || leaveOut(item)) && ForwardedEventsQuerySafety.ShouldInclude(item, start, end));
+            if (ManagedEventFilter.RequiresStructuredData(suppress)) { query.ReadMode = UpgradeForStructuredData(query.ReadMode); }
+        }
+        return batch;
+    }
+
     private static EventLogBatchQuery CreateManagedForwardedBatch(
         IReadOnlyList<string?> machines,
         EventFilter? filter,

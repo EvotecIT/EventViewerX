@@ -82,6 +82,8 @@ public static partial class EventTypeEngine {
         if (batch == null) {
             yield break;
         }
+        // A watch ends with the last candidate. Waiting for one more could take forever.
+        if (watch != null) { batch.MaxEvents = query.MaxCandidates; }
         var candidateCounter =
             new EventTypeCandidateCounter(
                 query.MaxCandidates,
@@ -123,6 +125,7 @@ public static partial class EventTypeEngine {
                 }
             }
         }
+        if (watch != null && query.MaxCandidates > 0 && info.EventsScanned >= query.MaxCandidates) { info.ScanLimitReached = true; }
     }
 
     internal static EventTypeProjectionDisposition ClassifyProjectionForEmission(

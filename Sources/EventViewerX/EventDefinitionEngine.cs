@@ -77,7 +77,8 @@ public static partial class EventDefinitionEngine {
         if (batch == null) {
             yield break;
         }
-        batch.MaxEvents = 0;
+        // A watch ends with the last candidate. Waiting for one more could take forever.
+        batch.MaxEvents = watch == null ? 0 : query.MaxCandidates;
         batch.MaxConcurrency = query.MaxConcurrency;
         batch.ContinueOnError = query.ContinueOnRemoteFailure;
         batch.FailureHandler = failure => HandleFailure(failure, info);
@@ -110,6 +111,7 @@ public static partial class EventDefinitionEngine {
                 yield break;
             }
         }
+        if (watch != null && query.MaxCandidates > 0 && info.EventsScanned >= query.MaxCandidates) { info.ScanLimitReached = true; }
     }
 
     private static EventLogBatchQuery? CreateChannelBatch(

@@ -130,6 +130,7 @@ public static class EventWatchEngine {
         var sources = new List<Source>();
         foreach (EventLogChannelQuery channel in batch.ChannelQueries) {
             RejectBookmark(channel.BookmarkXml);
+            ForwardedEventsQuerySafety.EnsureNativeChannelQueryIsSafe(channel.LogName, channel.XPath);
             sources.Add(new Source(
                 new EventLogSubscriptionQuery(channel.LogName) {
                     MachineName = channel.MachineName,
@@ -150,6 +151,7 @@ public static class EventWatchEngine {
         }
         foreach (EventLogStructuredQuery structured in batch.StructuredQueries) {
             RejectBookmark(structured.BookmarkXml);
+            ForwardedEventsQuerySafety.EnsureNativeStructuredQueryIsSafe(EventLogStructuredQueryParser.ParseQueries(structured.QueryXml));
             if (structured.ResolveSourceKinds().Contains(EventLogQuerySourceKind.File)) {
                 throw new ArgumentException("Saved event files can't be watched, because nothing is added to them.", nameof(batch));
             }
@@ -241,11 +243,11 @@ public static class EventWatchEngine {
             (_startUtc == null || item.TimeCreated.ToUniversalTime() >= _startUtc) &&
             (_predicate == null || _predicate(item));
 
-        /// <summary>Counts what Windows delivers, before the filters that only run here. False when the limit was reached before.</summary>
-        internal bool Scan() {
-            if (_maxScanned <= 0 || Interlocked.Increment(ref _scanned) <= _maxScanned) { return true; }
+        /// <summary>Counts what Windows delivers, also when a filter that runs here drops it. True for the last event of the limit.</summary>
+        internal bool ReachesLimit() {
+            if (_maxScanned <= 0 || Interlocked.Increment(ref _scanned) != _maxScanned) { return false; }
             _scanLimitReached?.Invoke();
-            return false;
+            return true;
         }
 
         /// <summary>True for the first caller. A subscription can fail while it starts and report the same failure from its worker.</summary>
@@ -326,12 +328,10 @@ public static class EventWatchEngine {
         // A full buffer makes the subscription wait. Windows keeps the events in the log until it continues.
         private void Receive(Source source, EventObject item) {
             if (source.Ended) { return; }
-            if (!source.Scan()) {
-                if (source.End()) { Leave(); }
-                return;
+            if (source.Matches(item) && !_events.Writer.TryWrite(item)) {
+                _events.Writer.WriteAsync(item, _stopToken).AsTask().GetAwaiter().GetResult();
             }
-            if (!source.Matches(item) || _events.Writer.TryWrite(item)) { return; }
-            _events.Writer.WriteAsync(item, _stopToken).AsTask().GetAwaiter().GetResult();
+            if (source.ReachesLimit() && source.End()) { Leave(); }
         }
 
         private void Fail(Source source, EventLogSubscriptionFailure failure) {

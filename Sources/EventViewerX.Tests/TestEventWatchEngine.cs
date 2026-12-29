@@ -99,10 +99,48 @@ public sealed class TestEventWatchEngine {
         channel.ManagedMaxEventsScanned = 1;
         channel.ManagedScanLimitReached = () => reached = true;
         var logs = new FakeLogs();
-        logs.Started += log => { log.Received(Event(1)); log.Received(Event(2)); };
+        // The stream ends with the first event. It doesn't wait for another one.
+        logs.Started += log => log.Received(Event(1));
 
         Assert.Empty(await Read(EventWatchEngine.WatchAsync(query, null, logs.Subscribe, Timeout())));
         Assert.True(reached);
+    }
+
+    [Fact]
+    public async Task ADefinitionWatchEndsWithItsLastCandidateEvenWhenThatIsDropped() {
+        if (!OperatingSystem.IsWindows()) { return; }
+        EventObject newest = EventLogEngine.ReadChannel(new EventLogChannelQuery("System") { MaxEvents = 1 }).Single();
+        var definition = new EventDefinition {
+            Name = "Dropped",
+            Sources = new[] { new EventDefinitionSource { LogName = "System", EventIds = new[] { newest.Id } } }
+        };
+        int seen = 0;
+        var query = new EventDefinitionQuery(definition) { TimePeriod = TimePeriod.Everything, MaxCandidates = 1, ResultPredicate = _ => { seen++; return false; } };
+
+        await foreach (CustomEventRecord record in EventWatchEngine.WatchAsync(query, null, Timeout())) { Assert.Fail("The filter drops every event."); }
+
+        Assert.Equal(1, seen);
+    }
+
+    [Fact]
+    public async Task ForwardedEventsAreNeverFilteredByWindows() {
+        // A filtered query can stop the Event Log service of some Windows Server 2025 builds.
+        EventLogBatchQuery batch = EventQueryPlanner.CreateBatch(new EventQueryDefinition {
+            LogNames = new[] { "ForwardedEvents", "System" },
+            Filter = new EventFilter { EventIds = new[] { 1, 2 } },
+            Suppress = new EventFilter { EventIds = new[] { 2 } }
+        });
+        var logs = new FakeLogs();
+        logs.Started += log => {
+            if (log.Query.LogName == "ForwardedEvents") { foreach (int id in new[] { 3, 2, 1 }) { log.Received(Event(id)); } }
+        };
+        batch.MaxEvents = 1;
+
+        Assert.Equal(1, Assert.Single(await Read(EventWatchEngine.WatchAsync(batch, null, logs.Subscribe, Timeout()))).Id);
+        Assert.Equal("*", logs.Open.Single(static log => log.Query.LogName == "ForwardedEvents").Query.XPath);
+
+        var filtered = EventLogBatchQuery.ForStructured(new[] { new EventLogStructuredQuery("<QueryList><Query><Select Path='ForwardedEvents'>*[System[EventID=1]]</Select></Query></QueryList>") });
+        await Assert.ThrowsAsync<ArgumentException>(() => Read(EventWatchEngine.WatchAsync(filtered, null, logs.Subscribe, Timeout())));
     }
 
     [Fact]

@@ -83,6 +83,11 @@ public static class EventQueryPlanner {
                 cancellationToken);
             if (definition.Suppress?.HasAny == true) {
                 EventFilter suppress = ResolveProviderPatterns(definition.Suppress, catalog, cancellationToken, optional: true);
+                if (channels.Contains(ForwardedEventsQuerySafety.ChannelName, StringComparer.OrdinalIgnoreCase)) {
+                    batches.Add(EventLogQueryFactory.ForForwardedEvents(machine, filter, suppress, CopyOptions(options, machine)));
+                    channels = channels.Where(static name => !string.Equals(name, ForwardedEventsQuerySafety.ChannelName, StringComparison.OrdinalIgnoreCase)).ToArray();
+                    if (channels.Length == 0) { continue; }
+                }
                 IReadOnlyList<EventFilter> suppressions = EventFilterPartitioner.Partition(suppress);
                 foreach (EventFilter part in EventFilterPartitioner.Partition(filter)) {
                     batches.Add(CreateStructuredBatch(new EventQueryDefinition {
@@ -318,8 +323,11 @@ public static class EventQueryPlanner {
                 cancellationToken)
             .ToArray();
         if (providers.Length == 0) {
-            // A pattern that matches nothing also leaves nothing out.
-            if (optional) { return filter; }
+            if (optional) {
+                // Without a provider the filter would leave out more, not less.
+                filter.ProviderNames = new[] { "__EventViewerX_No_Matching_Provider__" };
+                return filter;
+            }
             throw new ArgumentException(
                 "The provider patterns in Filter did not match any registered providers.",
                 nameof(source));
