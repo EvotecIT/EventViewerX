@@ -42,7 +42,7 @@ internal sealed class EventPasswordSpray {
             .Select(group => Create(group.Key, group.ToArray(), lockouts, signIns[group.Key], names))
             .OfType<EventPasswordSpray>().ToArray();
 
-        static string? Source(EventReportRow row) => EventSignInSource.Resolve(Field(row, "IpAddress", "ClientAddress"), EventIssueCatalog.Workstation(row));
+        static string? Source(EventReportRow row) => EventSignInSource.Resolve(Field(row, "IpAddress", "ClientAddress", "SourceNetworkAddress"), EventIssueCatalog.Workstation(row));
 
         static bool IsAccepted(EventReportRow row) => row.EventId == 4624
             || row.EventId is 4768 or 4776 && EventIssueCatalog.IsSuccess(Field(row, "StatusText", "Status")) == true;
@@ -55,16 +55,20 @@ internal sealed class EventPasswordSpray {
         if (bursts.Length == 0) {
             return null;
         }
-        Attempt[] spray = bursts.SelectMany(burst => attempts.Skip(burst.First).Take(burst.Last - burst.First + 1)).ToArray();
-        Dictionary<string, DateTime> firstFailure = spray.GroupBy(static attempt => attempt.Account, StringComparer.OrdinalIgnoreCase)
-            .ToDictionary(static group => group.Key, static group => group.First().Time, StringComparer.OrdinalIgnoreCase);
-        // Another domain controller can record a lockout a little later.
-        Attempt[] locked = firstFailure.SelectMany(account => lockouts[account.Key].Where(lockout => lockout.Time >= account.Value
-            && bursts.Any(burst => lockout.Time >= attempts[burst.First].Time
-                && lockout.Time <= attempts[burst.Last].Time + EventDetectionCatalog.PasswordSprayWindow))).ToArray();
+        Attempt[][] stretches = bursts.Select(burst => attempts.Skip(burst.First).Take(burst.Last - burst.First + 1).ToArray()).ToArray();
+        Attempt[] spray = stretches.SelectMany(static stretch => stretch).ToArray();
+        Dictionary<string, DateTime> firstFailure = FirstFailures(spray);
+        // A lockout belongs to the stretch in which its account failed. Another domain controller can record it a little later.
+        Attempt[] locked = stretches.SelectMany(stretch => FirstFailures(stretch).SelectMany(account => lockouts[account.Key]
+            .Where(lockout => lockout.Time >= account.Value
+                && lockout.Time <= stretch[stretch.Length - 1].Time + EventDetectionCatalog.PasswordSprayWindow))).Distinct().ToArray();
         Attempt[] accepted = signIns.Where(signIn => firstFailure.TryGetValue(signIn.Account, out DateTime failed) && signIn.Time >= failed)
             .GroupBy(static signIn => signIn.Account, StringComparer.OrdinalIgnoreCase).Select(static group => group.First()).ToArray();
         return new EventPasswordSpray(source, spray, locked, accepted, names);
+
+        static Dictionary<string, DateTime> FirstFailures(Attempt[] items) => items
+            .GroupBy(static attempt => attempt.Account, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(static group => group.Key, static group => group.First().Time, StringComparer.OrdinalIgnoreCase);
     }
 
     /// <summary>The stretches in which every window of attempts holds enough accounts. Overlapping windows are one stretch.</summary>

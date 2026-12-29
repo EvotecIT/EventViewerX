@@ -48,8 +48,12 @@ of one account, so it cannot see a spray that tries each account only a few time
 - It reads failed logons (4625) and Kerberos pre-authentication failures (4771)
   and counts an account once across both. Failed NTLM checks on domain
   controllers (4776) are not included.
+- Kerberos failures don't name the domain, so the rule compares account names
+  only. `CORP\alex` and `LAB\alex` count as one account. The HTML report counts
+  them separately when the events name the domain.
 - Only wrong names and passwords and disabled or locked accounts count. Expired
   passwords, clock differences, missing logon rights and computer accounts don't.
+  For 4625, the sub status decides. The status counts only without one.
 - The source is the address. If it is missing, `-` or the computer itself, the
   rule uses the workstation name, which the client can choose freely. Failures
   with neither are left out.

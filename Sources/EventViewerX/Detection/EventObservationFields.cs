@@ -38,11 +38,9 @@ internal sealed class EventObservationFields : IReadOnlyDictionary<string, objec
     private static readonly (string Name, Func<EventObservationFields, string> Read)[] Aliases = {
         ("Who", static fields => fields.ReadAccount("SubjectDomainName", "SubjectUserName")),
         ("ObjectAffected", static fields => fields.ReadAccount("TargetDomainName", "TargetUserName")),
-        ("IpAddress", static fields => fields.ReadTrimmed("IpAddress") is { Length: > 0 } address
-            ? address
-            : fields.ReadTrimmed("SourceNetworkAddress")),
+        ("IpAddress", static fields => fields.ReadAddress()),
         ("SignInSource", static fields => EventSignInSource.Resolve(
-            fields.ReadTrimmed("IpAddress"), fields.ReadTrimmed("WorkstationName")) ?? string.Empty)
+            fields.ReadAddress(), fields.ReadTrimmed("WorkstationName")) ?? string.Empty)
     };
 
     private readonly EventObservation _observation;
@@ -132,6 +130,8 @@ internal sealed class EventObservationFields : IReadOnlyDictionary<string, objec
     }
 
     private string ReadTrimmed(string name) => TryGetData(name, out string value) ? value.Trim() : string.Empty;
+
+    private string ReadAddress() => ReadTrimmed("IpAddress") is { Length: > 0 } address ? address : ReadTrimmed("SourceNetworkAddress");
 
     private string ReadAccount(string domainField, string accountField) {
         string account = ReadTrimmed(accountField);
