@@ -33,6 +33,12 @@ namespace PSEventViewer;
 public sealed partial class CmdletInvokeEVXDetection : AsyncPSCmdlet {
     private bool _warnedAboutFields;
     private readonly List<EventObject> _events = new();
+    private EventDetectionInput? _input;
+    private EventDetectionPlan? _plan;
+    private List<EventDetectionPack> _packs = new();
+    private EventTypeProjectionPlan? _projection;
+    // Only these outputs show events that no rule matches.
+    private bool NeedsEveryEvent => Explain || Trace || ReportKind.HasValue;
 
     /// <summary>Detached, typed, or custom EventViewerX event to evaluate.</summary>
     [Parameter(ValueFromPipeline = true)]
@@ -120,7 +126,9 @@ public sealed partial class CmdletInvokeEVXDetection : AsyncPSCmdlet {
         }
         EventObject? source = value is null ? null : PowerShellEventInput.Source(value) ??
             throw PowerShellEventInput.Unsupported(value);
-        if (source != null && (MaximumObservations == 0 || _events.Count <= MaximumObservations)) {
+        if (source != null && !NeedsEveryEvent && string.IsNullOrWhiteSpace(FromStore)) {
+            AddForRules(source);
+        } else if (source != null && (MaximumObservations == 0 || _events.Count <= MaximumObservations)) {
             _events.Add(source);
         }
         return Task.CompletedTask;
@@ -132,7 +140,7 @@ public sealed partial class CmdletInvokeEVXDetection : AsyncPSCmdlet {
             CompleteStreaming();
             return;
         }
-        (EventDetectionPlan plan, List<EventDetectionPack> packs) = CompilePlan();
+        (EventDetectionPlan plan, List<EventDetectionPack> packs) = _plan == null ? CompilePlan() : (_plan, _packs);
         if (Explain) {
             WriteObject(plan.Explain(), enumerateCollection: false);
             return;
@@ -153,6 +161,24 @@ public sealed partial class CmdletInvokeEVXDetection : AsyncPSCmdlet {
                 "Rule and Pack contain no detection rule. Omit both, or add IncludeBuiltIn, to run the built-in packs.");
         }
     }
+
+    /// <summary>Keeps an event only when a rule can use it, so that a large input needs little memory.</summary>
+    private void AddForRules(EventObject source) {
+        if (_input == null) {
+            (_plan, _packs) = CompilePlan();
+            _projection = _plan.RequiredEventTypes.Count == 0 ? null : EventTypeCatalog.CompileProjectionPlan(_plan.RequiredEventTypes);
+            _input = new EventDetectionInput(_plan, CreateOptions(Coverage ?? EventDetectionCoverage.Unknown()), keepAll: false);
+        }
+        if (EndTime.HasValue && source.TimeCreated.ToUniversalTime() > EndTime.Value.ToUniversalTime()) { return; }
+        _input.Add(source, _projection == null ? null : EventTypeCatalog.CreateEventRule(source, _projection));
+    }
+
+    private EventDetectionEngineOptions CreateOptions(EventDetectionCoverage coverage) => new EventDetectionEngineOptions(
+        maximumObservations: MaximumObservations,
+        maximumGroups: MaximumGroups,
+        maximumStateObservations: MaximumStateObservations,
+        maximumStateBytes: MaximumStateBytes,
+        coverage: coverage).WithAbsenceWindow(AbsenceWindow);
 
     private (EventDetectionPlan Plan, List<EventDetectionPack> Packs) CompilePlan() {
         var rules = new List<IEventDetectionRule>();
@@ -197,13 +223,10 @@ public sealed partial class CmdletInvokeEVXDetection : AsyncPSCmdlet {
                 failures: new[] {
                     "Stored history ingestion coverage was not supplied. Pass Coverage before treating an empty historical result as clean."
                 }));
-        EventDetectionEngineOptions options = new EventDetectionEngineOptions(
-            maximumObservations: MaximumObservations,
-            maximumGroups: MaximumGroups,
-            maximumStateObservations: MaximumStateObservations,
-            maximumStateBytes: MaximumStateBytes,
-            coverage: effectiveCoverage).WithAbsenceWindow(AbsenceWindow);
-        EventDetectionExecutionResult execution = storePath == null
+        EventDetectionEngineOptions options = CreateOptions(effectiveCoverage);
+        EventDetectionExecutionResult execution = _input != null
+            ? _input.Evaluate(effectiveCoverage).From(StartTime?.ToUniversalTime())
+            : storePath == null
             ? EventDetectionEngine.Evaluate(EndTime.HasValue ? _events.Where(item => item.TimeCreated.ToUniversalTime() <= EndTime.Value.ToUniversalTime()) : _events, plan, options, CancelToken)
                 .From(StartTime?.ToUniversalTime())
             : await new EventStore(storePath).EvaluateDetectionAsync(

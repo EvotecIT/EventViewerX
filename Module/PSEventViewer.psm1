@@ -248,7 +248,12 @@ $FoundErrors = @(
     foreach ($Import in @($Assembly)) {
         try {
             # Write-Warning -Message $Import.FullName
-            Add-Type -Path $Import.Fullname -ErrorAction Stop
+            if ($PSEdition -eq 'Core') {
+                Add-Type -Path $Import.Fullname -ErrorAction Stop
+            } else {
+                # Add-Type reads every type of the file, which takes most of the import time.
+                [System.Reflection.Assembly]::LoadFrom($Import.FullName) | Out-Null
+            }
         } catch [System.Reflection.ReflectionTypeLoadException] {
             Write-Warning "Processing $($Import.Name) Exception: $($_.Exception.Message)"
             $LoaderExceptions = $($_.Exception.LoaderExceptions) | Sort-Object -Unique

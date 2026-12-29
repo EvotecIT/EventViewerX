@@ -127,7 +127,8 @@ public static partial class EventLogCatalog {
         bool includeEventTimes,
         CancellationToken cancellationToken = default,
         RetainedDisposable<EventLogSessionOpenResult>?
-            sessionLifetime = null)
+            sessionLifetime = null,
+        EventLogCatalogQuery? laterQuery = null)
     {
         EventLogConfiguration? logConfig = null;
         try
@@ -176,7 +177,8 @@ public static partial class EventLogCatalog {
                 logInformationFailure = ex;
             }
 
-            var details = new EventLogDetails(Settings._logger, hostName, logConfig, logInfoObj);
+            var details = new EventLogDetails(Settings._logger, hostName, logConfig, logInfoObj,
+                laterQuery == null ? null : () => ReadLogProviderNames(logName, laterQuery));
             Exception? eventTimeFailure = includeEventTimes
                 ? ReadEventTimes(
                     logName,
@@ -548,11 +550,9 @@ public static partial class EventLogCatalog {
             Regex[]? filters = listLog?.Select(pattern => new Regex(
                 "^" + Regex.Escape(pattern).Replace("\\*", ".*").Replace("\\?", ".") + "$",
                 RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)).ToArray();
-            foreach (string logName in logNames) {
+            // Null stands for a log that is left out.
+            EventLogDetailsResult? ReadOne(string logName) {
                 cancellationToken.ThrowIfCancellationRequested();
-                if (filters != null && !filters.Any(filter => filter.IsMatch(logName))) {
-                    continue;
-                }
                 if (!includeAnalyticDebug &&
                     IsAnalyticOrDebug(
                         activeSession,
@@ -560,7 +560,7 @@ public static partial class EventLogCatalog {
                         query.ConnectionTimeoutMilliseconds,
                         cancellationToken,
                         sessionLifetime.Retain())) {
-                    continue;
+                    return null;
                 }
                 EventLogDetailsResult result = SafeGetResult(
                     logName,
@@ -569,15 +569,47 @@ public static partial class EventLogCatalog {
                     hostName,
                     includeEventTimes,
                     cancellationToken,
-                    sessionLifetime);
-                if (result.ErrorType != nameof(EventLogNotFoundException) ||
-                    !WasRemoved(logName, listLog, ListNames)) {
-                    yield return result;
-                }
+                    sessionLifetime,
+                    query);
+                return result.ErrorType == nameof(EventLogNotFoundException) && WasRemoved(logName, listLog, ListNames) ? null : result;
+            }
+            IEnumerable<string> selected = logNames.Where(name => filters == null || filters.Any(filter => filter.IsMatch(name)));
+            // Reading a log of another computer is mostly waiting for it.
+            int parallel = string.IsNullOrWhiteSpace(query.MachineName) ? Math.Min(4, Environment.ProcessorCount) : 8;
+            foreach (EventLogDetailsResult? result in SelectInOrder(selected, parallel, ReadOne)) {
+                if (result != null) { yield return result; }
             }
         } finally {
             sessionLifetime.Dispose();
         }
+    }
+
+    /// <summary>Runs a function for several items at a time and returns the results in the order of the items.</summary>
+    internal static IEnumerable<TResult> SelectInOrder<TItem, TResult>(IEnumerable<TItem> items, int maximum, Func<TItem, TResult> read) {
+        var running = new Queue<Task<TResult>>();
+        try {
+            foreach (TItem item in items) {
+                if (running.Count >= maximum) { yield return running.Dequeue().GetAwaiter().GetResult(); }
+                running.Enqueue(Task.Run(() => read(item)));
+            }
+            while (running.Count > 0) { yield return running.Dequeue().GetAwaiter().GetResult(); }
+        } finally {
+            // The items share a session, which the caller closes after this.
+            foreach (Task<TResult> task in running) {
+                try { task.Wait(); } catch (AggregateException) { }
+            }
+        }
+    }
+
+    private static IEnumerable<string> ReadLogProviderNames(string logName, EventLogCatalogQuery query) {
+        using EventLogSessionOpenResult opened = EventLogSessionManager.CreateSessionResult(
+            query.MachineName, "LogDetails", logName, query.ConnectionTimeoutMilliseconds, emitDiagnostics: false,
+            credential: query.Credential, authentication: query.Authentication);
+        if (!opened.Success || opened.Session == null) {
+            throw new InvalidOperationException(opened.ErrorMessage ?? "The computer could not be reached.");
+        }
+        using var configuration = new EventLogConfiguration(logName, opened.Session);
+        return configuration.ProviderNames.ToArray();
     }
 
     internal static EventLogDetailsStatus MapSessionFailureStatus(EventLogSessionOpenStatus status) {
