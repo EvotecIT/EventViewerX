@@ -18,6 +18,7 @@ public static partial class EventDetectionEngine {
             foreach (var pair in _distinctStates) {
                 groups.Add(new CheckpointGroup { RuleId = pair.Key.RuleId, Group = pair.Key.GroupValue,
                     Kind = EventDetectionRuleKind.DistinctValue, ExpiresUtc = pair.Value.ExpiresUtc, LatestUtc = pair.Value.LatestEventUtc,
+                    QuietUntilUtc = pair.Value.QuietUntilUtc,
                     Distinct = pair.Value.Chronological.Select(item => new CheckpointDistinct {
                         Value = item.Value, Observation = EventObservationSnapshot.Capture(item.Observation) }).ToArray() });
             }
@@ -69,7 +70,7 @@ public static partial class EventDetectionEngine {
                         break;
                     case EventDetectionRuleKind.DistinctValue:
                         if (group.Distinct.Length >= rule.Definition.Threshold) { throw new InvalidDataException("Invalid unconsumed distinct state."); }
-                        var distinct = new DistinctState { ExpiresUtc = group.ExpiresUtc, LatestEventUtc = group.LatestUtc };
+                        var distinct = new DistinctState { ExpiresUtc = group.ExpiresUtc, LatestEventUtc = group.LatestUtc, QuietUntilUtc = group.QuietUntilUtc };
                         foreach (CheckpointDistinct item in group.Distinct) {
                             long overhead = 160L + StringBytes(item.Value);
                             var entry = new DistinctEntry(item.Value, Restore(item.Observation, overhead), overhead);
@@ -121,6 +122,7 @@ public static partial class EventDetectionEngine {
             public EventDetectionRuleKind Kind { get; set; }
             public DateTime ExpiresUtc { get; set; }
             public DateTime LatestUtc { get; set; }
+            public DateTime? QuietUntilUtc { get; set; }
             public EventObservationSnapshot[] Observations { get; set; } = Array.Empty<EventObservationSnapshot>();
             public CheckpointDistinct[] Distinct { get; set; } = Array.Empty<CheckpointDistinct>();
             public CheckpointCandidate[] Candidates { get; set; } = Array.Empty<CheckpointCandidate>();

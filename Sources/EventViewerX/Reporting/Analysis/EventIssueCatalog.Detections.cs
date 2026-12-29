@@ -183,6 +183,8 @@ internal static partial class EventIssueCatalog {
             "Compare the new values with your baseline."),
         "EVX-AUTH-0010" => ("This account or service can stop working when domain controllers stop accepting RC4.",
             "Give the account AES keys before RC4 is turned off."),
+        "EVX-AUTH-0011" => ("Trying a few common passwords on many accounts avoids lockouts. A single weak password is enough to get in.",
+            "Find out what the source is. Block it if you don't know it, and check whether any of the accounts signed in from it."),
         "EVX-GOVERNANCE-0001" => ("The policy's settings no longer apply anywhere it was linked.",
             "Confirm that the policy was retired, and restore it from a backup if it wasn't."),
         "EVX-GOVERNANCE-0002" => ("Settings now apply to different users and computers than before.",

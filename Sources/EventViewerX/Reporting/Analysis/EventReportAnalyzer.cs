@@ -22,7 +22,13 @@ public static class EventReportAnalyzer {
         // A finding borrows the number of the event behind it, but doesn't record that event.
         EventReportRow[] recorded = events.Where(static row => row.Type != "DetectionFinding").ToArray();
         var accounts = new EventAccountNames(recorded);
+        EventPasswordSpray[] sprays = EventPasswordSpray.Find(recorded, accounts);
+        // The attempts on each account and their consequences are one problem, not one for every account.
+        var explained = new HashSet<EventReportRow>(sprays.SelectMany(static spray => spray.Failures.Concat(spray.FollowUps)));
         foreach (EventReportRow row in events) {
+            if (explained.Contains(row)) {
+                continue;
+            }
             if (row.Type == "DetectionFinding") {
                 string rule = EventIssueContext.Field(row, nameof(EventDetectionFinding.RuleId)) ?? row.Message;
                 Add(known, "detection\0" + rule + "\0" + EventIssueContext.Field(row, nameof(EventDetectionFinding.Status)),
@@ -54,6 +60,14 @@ public static class EventReportAnalyzer {
             group.Definition.Describe(context, text);
             issues.Add(new EventReportIssue(ClaimId(ids, group.Definition.Id + "-" + group.Subject), group.Definition.Id,
                 group.Definition.Area, group.Definition.Kind, isRecognized: true, text, context));
+        }
+
+        foreach (EventPasswordSpray spray in sprays) {
+            var context = new EventIssueContext(spray.Source, spray.Failures, spray.FollowUps);
+            var text = new EventIssueText();
+            EventIssueCatalog.DescribePasswordSpray(spray, context, text);
+            issues.Add(new EventReportIssue(ClaimId(ids, "password-spray-" + spray.Source), "password-spray", EventIssueCatalog.SignInArea,
+                EventReportIssueKind.Problem, isRecognized: true, text, context));
         }
 
         var activity = new List<EventReportActivity>();

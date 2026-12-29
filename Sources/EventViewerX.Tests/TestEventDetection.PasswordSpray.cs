@@ -1,0 +1,141 @@
+using Xunit;
+
+namespace EventViewerX.Tests;
+
+public sealed partial class TestEventDetection {
+    [Theory]
+    [InlineData("10.20.4.17", "", "10.20.4.17")]
+    [InlineData("::ffff:10.20.4.17", "PC022", "10.20.4.17")]
+    [InlineData("-", "PC022", "PC022")]
+    [InlineData("127.0.0.1", "PC022", "PC022")]
+    public void BuiltInPasswordSprayRule_ReportsALongSprayOnceAndNamesTheSource(string address, string workstation, string source) {
+        // Four rounds over 16 accounts in 10 minutes stay below the limit for one account.
+        EventObject[] attempts = Enumerable.Range(0, 64)
+            .Select(index => FailedSignIn(index, Utc(10, 0).AddSeconds(index * 9), "user" + index % 16, address, workstation)).ToArray();
+
+        EventDetectionFinding finding = Assert.Single(EvaluateBuiltIn(attempts));
+
+        Assert.Equal("EVX-AUTH-0011", finding.RuleId);
+        Assert.Equal(source, finding.Entities["SignInSource"]);
+        Assert.Equal(10, finding.Evidence.Count);
+    }
+
+    [Theory]
+    [InlineData("0x18")]
+    [InlineData("0x6")]
+    [InlineData("0x00000006")]
+    [InlineData("KdcErrCPrincipalUnknown")]
+    public void BuiltInPasswordSprayRule_CountsAnAccountOnceAcrossNtlmAndKerberos(string kerberosCode) {
+        // Kerberos failures have no domain and write the address as IPv6.
+        EventObject[] Attempts(int accounts) => Enumerable.Range(0, accounts).SelectMany(index => new[] {
+            FailedSignIn(index * 2, Utc(10, 0).AddSeconds(index), "user" + index, "10.20.4.17"),
+            KerberosFailure(index * 2 + 1, Utc(10, 0).AddSeconds(index), "user" + index, "::ffff:10.20.4.17")
+        }).ToArray();
+
+        Assert.Empty(EvaluateBuiltIn(Attempts(9)));
+        Assert.Equal("EVX-AUTH-0011", Assert.Single(EvaluateBuiltIn(Attempts(10))).RuleId);
+
+        Assert.Single(EvaluateBuiltIn(Enumerable.Range(0, 10)
+            .Select(index => KerberosFailure(index, Utc(10, 0).AddSeconds(index), "user" + index, "10.20.4.17")).ToArray()));
+
+        EventObject KerberosFailure(int index, DateTime time, string account, string address) {
+            EventObject source = CreateEvent(4771, time, index + 1, "Security", "Microsoft-Windows-Security-Auditing");
+            source.Data["TargetUserName"] = account;
+            source.Data["Status"] = kerberosCode;
+            source.Data["IpAddress"] = address;
+            return source;
+        }
+    }
+
+    [Theory]
+    [InlineData("own addresses")]
+    [InlineData("spread over hours")]
+    [InlineData("expired passwords")]
+    [InlineData("computer accounts")]
+    [InlineData("no source")]
+    public void BuiltInPasswordSprayRule_IgnoresOrdinaryFailures(string kind) {
+        EventObject[] failures = Enumerable.Range(0, 16).Select(index => FailedSignIn(index,
+            Utc(10, 0).AddMinutes(kind == "spread over hours" ? index * 5 : index * 0.5),
+            "user" + index + (kind == "computer accounts" ? "$" : string.Empty),
+            kind switch { "own addresses" => "10.20.4." + index, "no source" => "-", _ => "10.20.4.17" },
+            subStatus: kind == "expired passwords" ? "0xc0000071" : "0xc000006a")).ToArray();
+
+        // A failure without a source must not make the result incomplete either.
+        Assert.Empty(EvaluateBuiltIn(failures));
+    }
+
+    [Theory]
+    [InlineData("0xc0000071", false)]
+    [InlineData("0xc0000133", false)]
+    [InlineData("0xc000015b", false)]
+    [InlineData("0xc0000413", false)] // Not a code with a name.
+    [InlineData("StatusPasswordExpired", false)]
+    [InlineData("0x0", true)]
+    [InlineData("0x00000000", true)]
+    [InlineData("-", true)]
+    [InlineData(null, true)]
+    public void BuiltInPasswordSprayRule_UsesTheGeneralStatusOnlyWithoutASpecificOne(string? subStatus, bool isSpray) {
+        EventObject[] failures = Enumerable.Range(0, 10).Select(index => {
+            EventObject failure = FailedSignIn(index, Utc(10, 0).AddSeconds(index), "user" + index, "10.20.4.17");
+            failure.Data["Status"] = "0xc000006d";
+            if (subStatus == null) {
+                failure.Data.Remove("SubStatus");
+            } else {
+                failure.Data["SubStatus"] = subStatus;
+            }
+            return failure;
+        }).ToArray();
+
+        Assert.Equal(isSpray ? 1 : 0, EvaluateBuiltIn(failures).Count);
+    }
+
+    [Fact]
+    public void BuiltInPasswordSprayRule_ReadsTheAddressFromSourceNetworkAddress() {
+        EventObject[] failures = Enumerable.Range(0, 10).Select(index => {
+            EventObject failure = FailedSignIn(index, Utc(10, 0).AddSeconds(index), "user" + index, string.Empty, "PC" + index);
+            failure.Data["SourceNetworkAddress"] = "10.20.4.17";
+            return failure;
+        }).ToArray();
+
+        Assert.Equal("10.20.4.17", Assert.Single(EvaluateBuiltIn(failures)).Entities["SignInSource"]);
+    }
+
+    [Fact]
+    public void DistinctCooldown_SurvivesARestartAndThenReportsAgain() {
+        EventDetectionPlan plan = EventDetectionPlan.FromJson(EventDetectionPlan.Compile(new[] {
+            new EventDetectionRule(new EventDetectionRuleDefinition {
+                RuleId = "cooldown", Title = "Cooldown", Kind = EventDetectionRuleKind.DistinctValue, Threshold = 2,
+                Window = TimeSpan.FromMinutes(5), Cooldown = TimeSpan.FromMinutes(30), GroupBy = "Account", DistinctBy = "SourceAddress"
+            })
+        }).ToJson());
+        var session = new EventDetectionReplaySession(plan, "query", "generation");
+        Assert.Empty(Process(0, "alice"));
+        Assert.Single(Process(1, "alice"));
+
+        session = EventDetectionReplaySession.Restore(session.ExportCheckpoint(), plan, "query", "generation");
+
+        Assert.Empty(Process(2, "alice"));
+        Assert.Empty(Process(3, "bob"));
+        Assert.Single(Process(4, "bob"));
+        Assert.Empty(Process(31, "alice"));
+        Assert.Empty(Process(32, "alice"));
+        Assert.Single(Process(33, "alice"));
+
+        IReadOnlyList<EventDetectionFinding> Process(int minute, string account) =>
+            session.Process(WithField(Observe(1001, Utc(10, minute), minute + 1, account), "SourceAddress", "address" + minute)).ToArray();
+    }
+
+    private static IReadOnlyList<EventDetectionFinding> EvaluateBuiltIn(EventObject[] events) =>
+        EventDetectionEngine.Evaluate(events, EventDetectionPlan.Compile(EventDetectionCatalog.GetBuiltInRules())).Findings;
+
+    private static EventObject FailedSignIn(int index, DateTime time, string account, string address, string workstation = "", string subStatus = "0xc000006a") {
+        EventObject source = CreateEvent(4625, time, index + 1, "Security", "Microsoft-Windows-Security-Auditing");
+        source.Data["TargetUserName"] = account;
+        source.Data["TargetDomainName"] = "CORP";
+        source.Data["Status"] = subStatus == "0xc000006a" ? "0xc000006d" : "0xc000006e";
+        source.Data["SubStatus"] = subStatus;
+        source.Data["IpAddress"] = address;
+        source.Data["WorkstationName"] = workstation;
+        return source;
+    }
+}

@@ -25,6 +25,12 @@ public static partial class EventDetectionEngine {
                 state = new DistinctState();
                 _distinctStates.Add(key, state);
             }
+            if (state.QuietUntilUtc is { } quietUntil) {
+                if (observation.EventTimeUtc <= quietUntil) {
+                    return;
+                }
+                state.QuietUntilUtc = null;
+            }
             state.LatestEventUtc = Later(state.LatestEventUtc, observation.EventTimeUtc);
             state.ExpiresUtc = state.LatestEventUtc + rule.Definition.Window;
             TrackStateExpiry(state.ExpiresUtc);
@@ -65,7 +71,13 @@ public static partial class EventDetectionEngine {
             EventObservation[] evidence = state.Chronological.Select(static item => item.Observation).ToArray();
             findings.Add(CreateFinding(rule, evidence, groupValue));
             ReleaseDistinctState(state);
-            _distinctStates.Remove(key);
+            if (rule.Definition.Cooldown is { } cooldown) {
+                state.QuietUntilUtc = state.LatestEventUtc + cooldown;
+                state.ExpiresUtc = state.QuietUntilUtc.Value;
+                TrackStateExpiry(state.ExpiresUtc);
+            } else {
+                _distinctStates.Remove(key);
+            }
         }
 
         private void RemoveDistinctEntry(DistinctState state, LinkedListNode<DistinctEntry> node) {
@@ -87,6 +99,8 @@ public static partial class EventDetectionEngine {
             internal LinkedList<DistinctEntry> Chronological { get; } = new();
             internal DateTime LatestEventUtc { get; set; }
             internal DateTime ExpiresUtc { get; set; }
+            /// <summary>Set after a finding of a rule with a cooldown. The state holds no evidence until then.</summary>
+            internal DateTime? QuietUntilUtc { get; set; }
         }
 
         private sealed class DistinctEntry {

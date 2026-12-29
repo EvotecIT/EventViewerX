@@ -38,6 +38,7 @@ public sealed class EventDetectionRulePlanExplanation {
         int threshold,
         string? groupBy,
         string? distinctBy,
+        TimeSpan? cooldown,
         IReadOnlyList<string> steps) {
 
         RuleId = ruleId;
@@ -51,6 +52,7 @@ public sealed class EventDetectionRulePlanExplanation {
         Threshold = threshold;
         GroupBy = groupBy;
         DistinctBy = distinctBy;
+        Cooldown = cooldown;
         Steps = Array.AsReadOnly(steps.ToArray());
     }
 
@@ -76,6 +78,8 @@ public sealed class EventDetectionRulePlanExplanation {
     public string? GroupBy { get; }
     /// <summary>Distinct-value field.</summary>
     public string? DistinctBy { get; }
+    /// <summary>Time without another finding about the same partition, when the rule has one.</summary>
+    public TimeSpan? Cooldown { get; }
     /// <summary>Temporal steps in declared order.</summary>
     public IReadOnlyList<string> Steps { get; }
 }

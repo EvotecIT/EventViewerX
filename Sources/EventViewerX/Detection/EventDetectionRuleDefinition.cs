@@ -50,6 +50,12 @@ public sealed class EventDetectionRuleDefinition {
     public string? GroupBy { get; set; }
     /// <summary>Field whose unique values are counted by a distinct-value rule.</summary>
     public string? DistinctBy { get; set; }
+    /// <summary>
+    /// How long a distinct-value rule stays quiet about the same group after a finding, so that one long burst does not
+    /// become many findings. Events in this time are not counted. Null lets every full set of values become a finding.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public TimeSpan? Cooldown { get; set; }
     /// <summary>Exact collection scope receipt required to conclude absence, including the source and query contract.</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public string? CoverageScope { get; set; }
@@ -118,6 +124,10 @@ public sealed class EventDetectionRuleDefinition {
         if (Kind == EventDetectionRuleKind.DistinctValue && DistinctBy == null) {
             throw new InvalidDataException("Distinct-value rules require DistinctBy.");
         }
+        if (Cooldown is { } cooldown && (Kind != EventDetectionRuleKind.DistinctValue ||
+            cooldown <= TimeSpan.Zero || cooldown > TimeSpan.FromDays(30))) {
+            throw new InvalidDataException("Cooldown requires a distinct-value rule and must be greater than zero and no longer than 30 days.");
+        }
         EventDetectionStepDefinition[] steps = (Steps ?? Array.Empty<EventDetectionStepDefinition>())
             .Select(static (step, index) => step?.Snapshot(index) ??
                 throw new InvalidDataException($"Steps[{index}] cannot be null."))
@@ -168,6 +178,7 @@ public sealed class EventDetectionRuleDefinition {
             Window = Window,
             GroupBy = GroupBy,
             DistinctBy = DistinctBy,
+            Cooldown = Cooldown,
             CoverageScope = CoverageScope,
             Steps = Steps.Select(static (step, index) => step.Snapshot(index)).ToArray(),
             Tags = Tags.ToArray(),

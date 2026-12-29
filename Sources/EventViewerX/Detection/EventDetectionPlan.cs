@@ -65,7 +65,7 @@ public sealed partial class EventDetectionPlan {
     /// <summary>Largest stateful lookback window required to rebuild correlation after a restart.</summary>
     public TimeSpan MaximumStatefulWindow => Rules
         .Where(static rule => rule.Kind != EventDetectionRuleKind.Stateless)
-        .Select(static rule => rule.Window)
+        .Select(static rule => rule.Window + (rule.Cooldown ?? TimeSpan.Zero))
         .DefaultIfEmpty(TimeSpan.Zero)
         .Max();
 
@@ -84,6 +84,7 @@ public sealed partial class EventDetectionPlan {
             rule.Threshold,
             rule.GroupBy,
             rule.DistinctBy,
+            rule.Cooldown,
             rule.Steps.Select(static step => step.Name).ToArray())).ToArray(),
         RequiredEventTypes);
 
