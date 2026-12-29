@@ -175,6 +175,17 @@ public sealed class TestManagedEvtxReadAhead {
             TemporaryEvtx.Read(file.ToArray(), xpath: xpath).Select(static record => record.RecordId));
     }
 
+    [Fact]
+    public void TextThatLooksLikeATimeComparisonStaysText() {
+        const string text = "@SystemTime>='2026-01-02T03:04:05Z'";
+        var file = new SyntheticEvtx();
+        file.AddTemplateEvent(data => data.Element("Data", value => value.Text(text)));
+        file.AddTemplateEvent(data => data.Element("Data", value => value.Text("other")));
+
+        Assert.Single(TemporaryEvtx.Read(file.ToArray(), xpath: $"*[EventData[Data=\"{text}\"]]"));
+        Assert.Equal(2, TemporaryEvtx.Read(file.ToArray(), xpath: $"*[System[TimeCreated[{text}]]]").Length);
+    }
+
     [Theory]
     [InlineData(EventReadMode.Metadata)]
     [InlineData(EventReadMode.StructuredData)]
