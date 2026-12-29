@@ -139,8 +139,13 @@ public sealed class TestEventWatchEngine {
         Assert.Equal(1, Assert.Single(await Read(EventWatchEngine.WatchAsync(batch, null, logs.Subscribe, Timeout()))).Id);
         Assert.Equal("*", logs.Open.Single(static log => log.Query.LogName == "ForwardedEvents").Query.XPath);
 
-        var filtered = EventLogBatchQuery.ForStructured(new[] { new EventLogStructuredQuery("<QueryList><Query><Select Path='ForwardedEvents'>*[System[EventID=1]]</Select></Query></QueryList>") });
-        await Assert.ThrowsAsync<ArgumentException>(() => Read(EventWatchEngine.WatchAsync(filtered, null, logs.Subscribe, Timeout())));
+        foreach (string clause in new[] {
+            "<Query><Select Path='ForwardedEvents'>*[System[EventID=1]]</Select></Query>",
+            "<Query Path='ForwardedEvents'><Select Path=''>*[System[EventID=1]]</Select></Query>"
+        }) {
+            var filtered = EventLogBatchQuery.ForStructured(new[] { new EventLogStructuredQuery($"<QueryList>{clause}</QueryList>") });
+            await Assert.ThrowsAsync<ArgumentException>(() => Read(EventWatchEngine.WatchAsync(filtered, null, logs.Subscribe, Timeout())));
+        }
     }
 
     [Fact]
