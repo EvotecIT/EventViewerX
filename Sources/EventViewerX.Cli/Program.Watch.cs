@@ -135,7 +135,7 @@ internal static partial class Program {
             await flushGate.WaitAsync().ConfigureAwait(false);
             try {
                 if (!string.IsNullOrWhiteSpace(outbox) &&
-                    EventNotificationOutbox.GetPending(outbox!).Count > 0) {
+                    EventNotificationOutbox.ListPending(outbox!).Count > 0) {
                     return;
                 }
                 List<WatchBufferedNotification> batch;
@@ -197,11 +197,19 @@ internal static partial class Program {
                         limits: outboxLimits,
                         transportProfileId: mailProfile,
                         recipients: mailRecipients);
-                    durableBatch = EventNotificationOutbox.GetPending(outbox!)
-                        .Single(candidate => string.Equals(
+                    durableBatch = EventNotificationOutbox.ListPending(outbox!)
+                        .SingleOrDefault(candidate => string.Equals(
                             candidate.Manifest.BatchId,
                             batchStem,
                             StringComparison.Ordinal));
+                    if (durableBatch == null) {
+                        // Saving a batch again that was already delivered does nothing. It must not be sent twice.
+                        await RefreshBufferedCheckpointsAsync().ConfigureAwait(false);
+                        if (CompleteActiveBatch(batchStem)) {
+                            QueueFlush();
+                        }
+                        return;
+                    }
                 }
                 try {
                     if (durableBatch != null) {
@@ -366,7 +374,7 @@ internal static partial class Program {
             }
             await flushGate.WaitAsync().ConfigureAwait(false);
             try {
-                foreach (EventNotificationOutboxBatch batch in EventNotificationOutbox.GetPending(outbox!)) {
+                foreach (EventNotificationOutboxBatch batch in EventNotificationOutbox.ListPending(outbox!)) {
                     if (batch.Delivery.FailedAttempts >= deadLetterAfter) {
                         EventNotificationOutbox.MoveToDeadLetter(batch);
                         Interlocked.Increment(ref deadLetterBatches);
@@ -414,8 +422,9 @@ internal static partial class Program {
                             : batch.Manifest.Title;
                         if (!batch.Delivery.TransportAcknowledgedUtc.HasValue) {
                             if (batch.Manifest.RequiresExternalTransport) {
+                                EventNotificationOutboxBatch message = EventNotificationOutbox.LoadBodies(batch);
                                 Mailozaurr.SendResult result = await mailDelivery!.SendAsync(
-                                    mailProfile!, batch.Html, batch.PlainText, title,
+                                    mailProfile!, message.Html, message.PlainText, title,
                                     mailRecipients, dryRun: false).ConfigureAwait(false);
                                 if (!result.Succeeded || result.Queued) {
                                     return idleDelay;
@@ -436,7 +445,7 @@ internal static partial class Program {
                         }
                     } catch (Exception exception) {
                         EventNotificationOutbox.RecordFailure(batch, exception);
-                        EventNotificationOutboxBatch failed = EventNotificationOutbox.GetPending(outbox!)
+                        EventNotificationOutboxBatch failed = EventNotificationOutbox.ListPending(outbox!)
                             .Single(candidate => string.Equals(
                                 candidate.Manifest.BatchId,
                                 batch.Manifest.BatchId,

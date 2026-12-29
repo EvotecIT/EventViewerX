@@ -142,17 +142,26 @@
 - `evx forward` finds its position however the name of the log is typed. Before, `system` instead of `System` started a new one, which could skip events. Positions of 5.0.0 are used.
 - `evx watch --mail-dry-run` only says what it would send. It leaves the outbox and the saved position alone.
 - When the outbox for mail is full, the oldest delivered mails make room. Pending and failed ones stay.
+- A delivered batch that was removed to make room is not sent again, and batches are removed only when that makes enough room.
+- A program that reads the state of a batch no longer keeps a delivery from being recorded. Names that the outbox could never send, such as `dead-letter`, are refused.
 - Counting stored events no longer blocks programs that write to the store, and is faster in large stores: 300,000 events counted by a custom field took 7 to 12 seconds instead of 23 to 32 on a busy computer.
 - Counting by a field of an event type uses that field, also when the store has a column with the same name.
 - Stores find record numbers and old findings with an index. The first write after the update adds it, which takes a moment and a little space.
+- Stores written by 5.0.0 stay readable and writable when an event type has gained or lost columns. 5.0.0 can't read these types after a newer version has written to the store, so make a backup before you update.
+- Reading a store no longer waits for another program that writes to it. Reading a few events or many event types, and storing events, needs less memory.
+- `Test-EVXStore` and `evx store integrity` name stored definitions that can't be read.
 - `evx measure` names the logs that it could not read and accepts `--require-complete`. `evx detect --path` goes on after a damaged file and returns 2.
 - `evx store checkpoints` lists the saved positions, and `evx store reset-checkpoint` accepts the name of a log. It returns 1 when nothing matched.
 - Ctrl+C stops the long `evx` commands with exit code 130. `evx watch` and `evx forward --follow` end normally that way and return 0. `evx forward` returns 2 when events were missing or rejected.
 - **Breaking:** `evx watch` and `evx forward` refuse options that have no effect without another option, such as `--interval` without mail.
 - `Clear-EVXLog` no longer gives up on a large remote log after the connection timeout, while Windows is still clearing it.
 - The directory of installed provider packages belongs to Administrators. An existing one that belongs to another account, or lies behind a link, is refused.
+- Provider packages are not installed below a folder that belongs to another user.
 - Removing a computer from a collector subscription removes all of its entries.
 - A failed save, or a failed replacement of a store, keeps the old file.
+- A restore that fails no longer deletes files that another program created at the target.
+- A CSV export and its metadata file are replaced together or not at all, and large exports hold less memory.
+- `Remove-EVXSource -LogName` refuses a source that other logs have too. Before, it could remove the source of another log.
 - Members of the libraries that only repeat others are marked obsolete, with the name of the one to use. They keep working until the next major version.
 
 ## 5.0.0

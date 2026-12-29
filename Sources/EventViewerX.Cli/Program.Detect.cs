@@ -101,10 +101,10 @@ internal static partial class Program {
         DateTime? end = options.GetTime("end");
         long max = options.GetLong("max", 100000);
         var engineOptions = new EventDetectionEngineOptions(
-            maximumObservations: options.GetLong("maximum-observations", 1000000),
-            maximumGroups: options.GetInt("maximum-groups", 25000),
-            maximumStateObservations: options.GetInt("maximum-state-observations", 250000),
-            maximumStateBytes: options.GetLong("maximum-state-bytes", 256L * 1024L * 1024L));
+            maximumObservations: options.GetLong("maximum-observations", EventDetectionLimits.MaximumObservations),
+            maximumGroups: options.GetInt("maximum-groups", EventDetectionLimits.MaximumGroups),
+            maximumStateObservations: options.GetInt("maximum-state-observations", EventDetectionLimits.MaximumStateObservations),
+            maximumStateBytes: options.GetLong("maximum-state-bytes", EventDetectionLimits.MaximumStateBytes));
         // Traces and reports list every event. Findings need only the events that a rule can use.
         bool listsEveryEvent = new[] { "trace-jsonl", "report-html", "report-csv", "report-excel" }
             .Any(name => options.Get(name) != null);

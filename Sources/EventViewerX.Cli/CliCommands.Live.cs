@@ -45,10 +45,10 @@ internal static partial class CliCommands {
                 File("trace-jsonl", "Write why each rule matched or not, for every event."),
                 File("coverage", "What --store contains, a JSON file.")),
             .. In(Advanced,
-                Number("maximum-observations", "Most events to check.", maximum: long.MaxValue) with { Default = "1000000" },
-                Number("maximum-groups", "Most groups for rules that count.") with { Default = "25000" },
-                Number("maximum-state-observations", "Most events to remember for rules that count.") with { Default = "250000" },
-                Number("maximum-state-bytes", "Most memory for these events.", maximum: long.MaxValue) with { Default = "268435456" }),
+                Number("maximum-observations", "Most events to check.", maximum: long.MaxValue) with { Default = $"{EventDetectionLimits.MaximumObservations}" },
+                Number("maximum-groups", "Most groups for rules that count.") with { Default = $"{EventDetectionLimits.MaximumGroups}" },
+                Number("maximum-state-observations", "Most events to remember for rules that count.") with { Default = $"{EventDetectionLimits.MaximumStateObservations}" },
+                Number("maximum-state-bytes", "Most memory for these events.", maximum: long.MaxValue) with { Default = $"{EventDetectionLimits.MaximumStateBytes}" }),
             .. ForwardTargetOptions.Options("Send the findings to")
         ],
         Examples = [
