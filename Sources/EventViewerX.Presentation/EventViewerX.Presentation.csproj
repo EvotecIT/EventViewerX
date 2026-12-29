@@ -17,6 +17,9 @@
     <Using Include="EventViewerX.Reporting" />
     <PackageReference Include="ConsoleMonster" Version="3.3.0" />
     <ProjectReference Include="..\EventViewerX\EventViewerX.csproj" />
+    <ProjectReference Include="..\EventViewerX.Detection\EventViewerX.Detection.csproj" />
+    <ProjectReference Include="..\EventViewerX.Reporting\EventViewerX.Reporting.csproj" />
+    <ProjectReference Include="..\EventViewerX.Storage\EventViewerX.Storage.csproj" />
   </ItemGroup>
   <ItemGroup Condition="'$(TargetFramework)' == 'net472'">
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />

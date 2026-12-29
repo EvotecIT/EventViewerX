@@ -131,6 +131,9 @@ internal static class EventViewText {
         return line.ToString();
     }
 
+    /// <summary>A text for the middle of a line. An abbreviation or a name such as WinRM keeps its letters.</summary>
+    internal static string Lower(string text) => text.Length > 1 && char.IsUpper(text[1]) ? text : text.Length == 0 ? text : char.ToLowerInvariant(text[0]) + text.Substring(1);
+
     internal static string Number(long value) => value.ToString(CultureInfo.InvariantCulture);
 
     /// <summary>A whole value for the view of one event: every line and every item.</summary>

@@ -214,4 +214,7 @@ public sealed class EventDetectionRuleDefinition {
         }
         return normalized;
     }
+
+    /// <summary>The rule ID.</summary>
+    public override string ToString() => RuleId;
 }

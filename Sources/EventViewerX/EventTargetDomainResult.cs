@@ -25,4 +25,7 @@ public sealed class EventTargetDomainResult {
     public IReadOnlyList<EventTargetDiscoveryFailure> Failures { get; }
     /// <summary>Whether the domain completed without a discovery failure.</summary>
     public bool Succeeded => Failures.Count == 0 && Targets.Count > 0;
+
+    /// <summary>The domain name.</summary>
+    public override string ToString() => DomainName;
 }

@@ -3,6 +3,57 @@
 <Configuration>
   <ViewDefinitions>
     <View>
+      <Name>EventViewerX.EventObject</Name>
+      <ViewSelectedBy>
+        <TypeName>EventViewerX.EventObject</TypeName>
+      </ViewSelectedBy>
+      <TableControl>
+        <TableHeaders>
+          <TableColumnHeader>
+            <Label>TimeCreated</Label>
+            <Width>19</Width>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Id</Label>
+            <Width>5</Width>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>LevelDisplayName</Label>
+            <Width>16</Width>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>MachineName</Label>
+            <Width>20</Width>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>MessageSubject</Label>
+          </TableColumnHeader>
+        </TableHeaders>
+        <TableRowEntries>
+          <TableRowEntry>
+            <TableColumnItems>
+              <TableColumnItem>
+                <PropertyName>TimeCreated</PropertyName>
+                <FormatString>{0:yyyy-MM-dd HH':'mm':'ss}</FormatString>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>Id</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>LevelDisplayName</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>MachineName</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>MessageSubject</PropertyName>
+              </TableColumnItem>
+            </TableColumnItems>
+          </TableRowEntry>
+        </TableRowEntries>
+      </TableControl>
+    </View>
+    <View>
       <Name>EventViewerX.Rules.AADConnect.AADConnectRunProfile</Name>
       <ViewSelectedBy>
         <TypeName>EventViewerX.Rules.AADConnect.AADConnectRunProfile</TypeName>
@@ -5096,6 +5147,4250 @@
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>Computer</PropertyName>
+              </TableColumnItem>
+            </TableColumnItems>
+          </TableRowEntry>
+        </TableRowEntries>
+      </TableControl>
+    </View>
+    <View>
+      <Name>EventViewerX.ChannelPolicyApplyResult</Name>
+      <ViewSelectedBy>
+        <TypeName>EventViewerX.ChannelPolicyApplyResult</TypeName>
+      </ViewSelectedBy>
+      <TableControl>
+        <AutoSize />
+        <TableHeaders>
+          <TableColumnHeader>
+            <Label>LogName</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Result</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Applied</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Unchanged</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>SkippedOrUnsupported</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>MachineName</Label>
+          </TableColumnHeader>
+        </TableHeaders>
+        <TableRowEntries>
+          <TableRowEntry>
+            <Wrap />
+            <TableColumnItems>
+              <TableColumnItem>
+                <PropertyName>LogName</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Result')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Applied')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Unchanged')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>SkippedOrUnsupported</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>MachineName</PropertyName>
+              </TableColumnItem>
+            </TableColumnItems>
+          </TableRowEntry>
+        </TableRowEntries>
+      </TableControl>
+    </View>
+    <View>
+      <Name>EventViewerX.ClassicEventLogEnsureResult</Name>
+      <ViewSelectedBy>
+        <TypeName>EventViewerX.ClassicEventLogEnsureResult</TypeName>
+      </ViewSelectedBy>
+      <TableControl>
+        <AutoSize />
+        <TableHeaders>
+          <TableColumnHeader>
+            <Label>Log</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Result</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Source</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Max size</Label>
+            <Alignment>Right</Alignment>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>When full</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Computer</Label>
+          </TableColumnHeader>
+        </TableHeaders>
+        <TableRowEntries>
+          <TableRowEntry>
+            <Wrap />
+            <TableColumnItems>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Log')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Result')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Source')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Max size')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'When full')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Computer')</ScriptBlock>
+              </TableColumnItem>
+            </TableColumnItems>
+          </TableRowEntry>
+        </TableRowEntries>
+      </TableControl>
+    </View>
+    <View>
+      <Name>EventViewerX.CollectorReadinessStatus</Name>
+      <ViewSelectedBy>
+        <TypeName>EventViewerX.CollectorReadinessStatus</TypeName>
+      </ViewSelectedBy>
+      <ListControl>
+        <ListEntries>
+          <ListEntry>
+            <ListItems>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Result')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Result</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Result')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Computer')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>MachineName</Label>
+                <PropertyName>MachineName</PropertyName>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Issues')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Issues</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Issues')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Checks')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Checks</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Checks')</ScriptBlock>
+              </ListItem>
+            </ListItems>
+          </ListEntry>
+        </ListEntries>
+      </ListControl>
+    </View>
+    <View>
+      <Name>EventViewerX.CollectorSubscriptionDefinition</Name>
+      <ViewSelectedBy>
+        <TypeName>EventViewerX.CollectorSubscriptionDefinition</TypeName>
+      </ViewSelectedBy>
+      <ListControl>
+        <ListEntries>
+          <ListEntry>
+            <ListItems>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Name')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>SubscriptionId</Label>
+                <PropertyName>SubscriptionId</PropertyName>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'State')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>State</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'State')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Type')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>SubscriptionType</Label>
+                <PropertyName>SubscriptionType</PropertyName>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Sources')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Sources</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Sources')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Writes to')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>DestinationLog</Label>
+                <PropertyName>DestinationLog</PropertyName>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Delivery')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>DeliveryMode</Label>
+                <PropertyName>DeliveryMode</PropertyName>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Existing events')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Existing events</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Existing events')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Transport')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Transport</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Transport')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Description')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Description</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Description')</ScriptBlock>
+              </ListItem>
+            </ListItems>
+          </ListEntry>
+        </ListEntries>
+      </ListControl>
+    </View>
+    <View>
+      <Name>EventViewerX.CollectorSubscriptionSnapshot</Name>
+      <ViewSelectedBy>
+        <TypeName>EventViewerX.CollectorSubscriptionSnapshot</TypeName>
+      </ViewSelectedBy>
+      <TableControl>
+        <AutoSize />
+        <TableHeaders>
+          <TableColumnHeader>
+            <Label>SubscriptionName</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>State</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Sources</Label>
+            <Alignment>Right</Alignment>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>QueryCount</Label>
+            <Alignment>Right</Alignment>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>DestinationLog</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>DeliveryMode</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>MachineName</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Last error</Label>
+          </TableColumnHeader>
+        </TableHeaders>
+        <TableRowEntries>
+          <TableRowEntry>
+            <Wrap />
+            <TableColumnItems>
+              <TableColumnItem>
+                <PropertyName>SubscriptionName</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'State')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Sources')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>QueryCount</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>DestinationLog</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>DeliveryMode</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>MachineName</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Last error')</ScriptBlock>
+              </TableColumnItem>
+            </TableColumnItems>
+          </TableRowEntry>
+        </TableRowEntries>
+      </TableControl>
+    </View>
+    <View>
+      <Name>EventViewerX.CollectorSubscriptionSourceRuntimeStatus</Name>
+      <ViewSelectedBy>
+        <TypeName>EventViewerX.CollectorSubscriptionSourceRuntimeStatus</TypeName>
+      </ViewSelectedBy>
+      <TableControl>
+        <AutoSize />
+        <TableHeaders>
+          <TableColumnHeader>
+            <Label>Address</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>State</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>EventsProcessed</Label>
+            <Alignment>Right</Alignment>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Last heartbeat</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>ErrorMessage</Label>
+          </TableColumnHeader>
+        </TableHeaders>
+        <TableRowEntries>
+          <TableRowEntry>
+            <Wrap />
+            <TableColumnItems>
+              <TableColumnItem>
+                <PropertyName>Address</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'State')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>EventsProcessed</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Last heartbeat')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>ErrorMessage</PropertyName>
+              </TableColumnItem>
+            </TableColumnItems>
+          </TableRowEntry>
+        </TableRowEntries>
+      </TableControl>
+    </View>
+    <View>
+      <Name>EventViewerX.EventAnalysisContractDescriptor</Name>
+      <ViewSelectedBy>
+        <TypeName>EventViewerX.EventAnalysisContractDescriptor</TypeName>
+      </ViewSelectedBy>
+      <TableControl>
+        <AutoSize />
+        <TableHeaders>
+          <TableColumnHeader>
+            <Label>Kind</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Version</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Schema ID</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Size</Label>
+            <Alignment>Right</Alignment>
+          </TableColumnHeader>
+        </TableHeaders>
+        <TableRowEntries>
+          <TableRowEntry>
+            <Wrap />
+            <TableColumnItems>
+              <TableColumnItem>
+                <PropertyName>Kind</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Version')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Schema ID')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Size')</ScriptBlock>
+              </TableColumnItem>
+            </TableColumnItems>
+          </TableRowEntry>
+        </TableRowEntries>
+      </TableControl>
+    </View>
+    <View>
+      <Name>EventViewerX.EventCheckpointSnapshot</Name>
+      <ViewSelectedBy>
+        <TypeName>EventViewerX.EventCheckpointSnapshot</TypeName>
+      </ViewSelectedBy>
+      <ListControl>
+        <ListEntries>
+          <ListEntry>
+            <ListItems>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Path')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>CheckpointPath</Label>
+                <PropertyName>CheckpointPath</PropertyName>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Positions')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Positions</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Positions')</ScriptBlock>
+              </ListItem>
+            </ListItems>
+          </ListEntry>
+        </ListEntries>
+      </ListControl>
+    </View>
+    <View>
+      <Name>EventViewerX.EventCoverageWindow</Name>
+      <ViewSelectedBy>
+        <TypeName>EventViewerX.EventCoverageWindow</TypeName>
+      </ViewSelectedBy>
+      <TableControl>
+        <AutoSize />
+        <TableHeaders>
+          <TableColumnHeader>
+            <Label>Result</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>ScopeIdentity</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Period</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Diagnostic</Label>
+          </TableColumnHeader>
+        </TableHeaders>
+        <TableRowEntries>
+          <TableRowEntry>
+            <Wrap />
+            <TableColumnItems>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Result')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>ScopeIdentity</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Period')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>Diagnostic</PropertyName>
+              </TableColumnItem>
+            </TableColumnItems>
+          </TableRowEntry>
+        </TableRowEntries>
+      </TableControl>
+    </View>
+    <View>
+      <Name>EventViewerX.EventDefinition</Name>
+      <ViewSelectedBy>
+        <TypeName>EventViewerX.EventDefinition</TypeName>
+      </ViewSelectedBy>
+      <ListControl>
+        <ListEntries>
+          <ListEntry>
+            <ListItems>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Name')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Name</Label>
+                <PropertyName>Name</PropertyName>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Shows')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>DisplayName</Label>
+                <PropertyName>DisplayName</PropertyName>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'About')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Description</Label>
+                <PropertyName>Description</PropertyName>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Logs')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Logs</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Logs')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Event IDs')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Event IDs</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Event IDs')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Fields')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Fields</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Fields')</ScriptBlock>
+              </ListItem>
+            </ListItems>
+          </ListEntry>
+        </ListEntries>
+      </ListControl>
+    </View>
+    <View>
+      <Name>EventViewerX.EventDetectionConditionResult</Name>
+      <ViewSelectedBy>
+        <TypeName>EventViewerX.EventDetectionConditionResult</TypeName>
+      </ViewSelectedBy>
+      <TableControl>
+        <AutoSize />
+        <TableHeaders>
+          <TableColumnHeader>
+            <Label>Met</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Condition</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Detail</Label>
+          </TableColumnHeader>
+        </TableHeaders>
+        <TableRowEntries>
+          <TableRowEntry>
+            <Wrap />
+            <TableColumnItems>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Met')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>Condition</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>Detail</PropertyName>
+              </TableColumnItem>
+            </TableColumnItems>
+          </TableRowEntry>
+        </TableRowEntries>
+      </TableControl>
+    </View>
+    <View>
+      <Name>EventViewerX.EventDetectionExecutionResult</Name>
+      <ViewSelectedBy>
+        <TypeName>EventViewerX.EventDetectionExecutionResult</TypeName>
+      </ViewSelectedBy>
+      <ListControl>
+        <ListEntries>
+          <ListEntry>
+            <ListItems>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Result')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Result</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Result')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Events')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>ObservationCount</Label>
+                <PropertyName>ObservationCount</PropertyName>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Matched')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Matched</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Matched')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Incomplete because')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Incomplete because</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Incomplete because')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Findings')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Findings</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Findings')</ScriptBlock>
+              </ListItem>
+            </ListItems>
+          </ListEntry>
+        </ListEntries>
+      </ListControl>
+    </View>
+    <View>
+      <Name>EventViewerX.EventDetectionFinding</Name>
+      <ViewSelectedBy>
+        <TypeName>EventViewerX.EventDetectionFinding</TypeName>
+      </ViewSelectedBy>
+      <TableControl>
+        <AutoSize />
+        <TableHeaders>
+          <TableColumnHeader>
+            <Label>Severity</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Title</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Involved</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Started</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Computer</Label>
+          </TableColumnHeader>
+        </TableHeaders>
+        <TableRowEntries>
+          <TableRowEntry>
+            <Wrap />
+            <TableColumnItems>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Severity')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>Title</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Involved')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Started')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Computer')</ScriptBlock>
+              </TableColumnItem>
+            </TableColumnItems>
+          </TableRowEntry>
+        </TableRowEntries>
+      </TableControl>
+    </View>
+    <View>
+      <Name>EventViewerX.EventDetectionFixtureResult</Name>
+      <ViewSelectedBy>
+        <TypeName>EventViewerX.EventDetectionFixtureResult</TypeName>
+      </ViewSelectedBy>
+      <TableControl>
+        <AutoSize />
+        <TableHeaders>
+          <TableColumnHeader>
+            <Label>Result</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Name</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Expected</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Found</Label>
+          </TableColumnHeader>
+        </TableHeaders>
+        <TableRowEntries>
+          <TableRowEntry>
+            <Wrap />
+            <TableColumnItems>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Result')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>Name</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Expected')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Found')</ScriptBlock>
+              </TableColumnItem>
+            </TableColumnItems>
+          </TableRowEntry>
+        </TableRowEntries>
+      </TableControl>
+    </View>
+    <View>
+      <Name>EventViewerX.EventDetectionImpactPreview</Name>
+      <ViewSelectedBy>
+        <TypeName>EventViewerX.EventDetectionImpactPreview</TypeName>
+      </ViewSelectedBy>
+      <ListControl>
+        <ListEntries>
+          <ListEntry>
+            <ListItems>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Result')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Result</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Result')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Events')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>ObservationCount</Label>
+                <PropertyName>ObservationCount</PropertyName>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Findings before')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>PreviousFindingCount</Label>
+                <PropertyName>PreviousFindingCount</PropertyName>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Findings after')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>CurrentFindingCount</Label>
+                <PropertyName>CurrentFindingCount</PropertyName>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'New requirements')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>NewSourceRequirements</Label>
+                <PropertyName>NewSourceRequirements</PropertyName>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Incomplete because')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Incomplete because</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Incomplete because')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'New findings')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>New findings</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'New findings')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Findings that disappear')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Findings that disappear</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Findings that disappear')</ScriptBlock>
+              </ListItem>
+            </ListItems>
+          </ListEntry>
+        </ListEntries>
+      </ListControl>
+    </View>
+    <View>
+      <Name>EventViewerX.EventDetectionPack</Name>
+      <ViewSelectedBy>
+        <TypeName>EventViewerX.EventDetectionPack</TypeName>
+      </ViewSelectedBy>
+      <TableControl>
+        <AutoSize />
+        <TableHeaders>
+          <TableColumnHeader>
+            <Label>PackId</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Version</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Rules</Label>
+            <Alignment>Right</Alignment>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>License</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Signature</Label>
+          </TableColumnHeader>
+        </TableHeaders>
+        <TableRowEntries>
+          <TableRowEntry>
+            <Wrap />
+            <TableColumnItems>
+              <TableColumnItem>
+                <PropertyName>PackId</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>Version</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Rules')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>License</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Signature')</ScriptBlock>
+              </TableColumnItem>
+            </TableColumnItems>
+          </TableRowEntry>
+        </TableRowEntries>
+      </TableControl>
+    </View>
+    <View>
+      <Name>EventViewerX.EventDetectionPackComparison</Name>
+      <ViewSelectedBy>
+        <TypeName>EventViewerX.EventDetectionPackComparison</TypeName>
+      </ViewSelectedBy>
+      <ListControl>
+        <ListEntries>
+          <ListEntry>
+            <ListItems>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Result')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Result</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Result')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Pack')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>PackId</Label>
+                <PropertyName>PackId</PropertyName>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Versions')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Versions</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Versions')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Added')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Added</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Added')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Removed')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Removed</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Removed')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Changed')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Changed</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Changed')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Unchanged')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Unchanged</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Unchanged')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Rules')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Rules</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Rules')</ScriptBlock>
+              </ListItem>
+            </ListItems>
+          </ListEntry>
+        </ListEntries>
+      </ListControl>
+    </View>
+    <View>
+      <Name>EventViewerX.EventDetectionPackCoverage</Name>
+      <ViewSelectedBy>
+        <TypeName>EventViewerX.EventDetectionPackCoverage</TypeName>
+      </ViewSelectedBy>
+      <ListControl>
+        <ListEntries>
+          <ListEntry>
+            <ListItems>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Pack')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>PackId</Label>
+                <PropertyName>PackId</PropertyName>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Types')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Types</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Types')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Event IDs')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Event IDs</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Event IDs')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Logs')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Logs</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Logs')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Audit policies')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Audit policies</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Audit policies')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Roles')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Roles</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Roles')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Version')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Version</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Version')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'What it needs')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>What it needs</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'What it needs')</ScriptBlock>
+              </ListItem>
+            </ListItems>
+          </ListEntry>
+        </ListEntries>
+      </ListControl>
+    </View>
+    <View>
+      <Name>EventViewerX.EventDetectionPlanExplanation</Name>
+      <ViewSelectedBy>
+        <TypeName>EventViewerX.EventDetectionPlanExplanation</TypeName>
+      </ViewSelectedBy>
+      <ListControl>
+        <ListEntries>
+          <ListEntry>
+            <ListItems>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Rule count')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>RuleCount</Label>
+                <PropertyName>RuleCount</PropertyName>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Rules that count or correlate')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>StatefulRuleCount</Label>
+                <PropertyName>StatefulRuleCount</PropertyName>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Event types')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>RequiredEventTypes</Label>
+                <PropertyName>RequiredEventTypes</PropertyName>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Plan')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Plan</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Plan')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Rules')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Rules</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Rules')</ScriptBlock>
+              </ListItem>
+            </ListItems>
+          </ListEntry>
+        </ListEntries>
+      </ListControl>
+    </View>
+    <View>
+      <Name>EventViewerX.EventDetectionRule</Name>
+      <ViewSelectedBy>
+        <TypeName>EventViewerX.EventDetectionRule</TypeName>
+      </ViewSelectedBy>
+      <TableControl>
+        <AutoSize />
+        <TableHeaders>
+          <TableColumnHeader>
+            <Label>Severity</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Title</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Runs</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Kind</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Rule ID</Label>
+          </TableColumnHeader>
+        </TableHeaders>
+        <TableRowEntries>
+          <TableRowEntry>
+            <Wrap />
+            <TableColumnItems>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Severity')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Title')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Runs')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Kind')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Rule ID')</ScriptBlock>
+              </TableColumnItem>
+            </TableColumnItems>
+          </TableRowEntry>
+        </TableRowEntries>
+      </TableControl>
+    </View>
+    <View>
+      <Name>EventViewerX.EventDetectionRuleDefinition</Name>
+      <ViewSelectedBy>
+        <TypeName>EventViewerX.EventDetectionRuleDefinition</TypeName>
+      </ViewSelectedBy>
+      <TableControl>
+        <AutoSize />
+        <TableHeaders>
+          <TableColumnHeader>
+            <Label>Severity</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Title</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Kind</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>RuleId</Label>
+          </TableColumnHeader>
+        </TableHeaders>
+        <TableRowEntries>
+          <TableRowEntry>
+            <Wrap />
+            <TableColumnItems>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Severity')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>Title</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>Kind</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>RuleId</PropertyName>
+              </TableColumnItem>
+            </TableColumnItems>
+          </TableRowEntry>
+        </TableRowEntries>
+      </TableControl>
+    </View>
+    <View>
+      <Name>EventViewerX.EventDetectionRulePlanExplanation</Name>
+      <ViewSelectedBy>
+        <TypeName>EventViewerX.EventDetectionRulePlanExplanation</TypeName>
+      </ViewSelectedBy>
+      <TableControl>
+        <AutoSize />
+        <TableHeaders>
+          <TableColumnHeader>
+            <Label>Title</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Kind</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>EventTypes</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>EventIds</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Channels</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>RuleId</Label>
+          </TableColumnHeader>
+        </TableHeaders>
+        <TableRowEntries>
+          <TableRowEntry>
+            <Wrap />
+            <TableColumnItems>
+              <TableColumnItem>
+                <PropertyName>Title</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>Kind</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>EventTypes</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>EventIds</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>Channels</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>RuleId</PropertyName>
+              </TableColumnItem>
+            </TableColumnItems>
+          </TableRowEntry>
+        </TableRowEntries>
+      </TableControl>
+    </View>
+    <View>
+      <Name>EventViewerX.EventDetectionRuleTrace</Name>
+      <ViewSelectedBy>
+        <TypeName>EventViewerX.EventDetectionRuleTrace</TypeName>
+      </ViewSelectedBy>
+      <TableControl>
+        <AutoSize />
+        <TableHeaders>
+          <TableColumnHeader>
+            <Label>Result</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Title</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Outcome</Label>
+          </TableColumnHeader>
+        </TableHeaders>
+        <TableRowEntries>
+          <TableRowEntry>
+            <Wrap />
+            <TableColumnItems>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Result')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>Title</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>Outcome</PropertyName>
+              </TableColumnItem>
+            </TableColumnItems>
+          </TableRowEntry>
+        </TableRowEntries>
+      </TableControl>
+    </View>
+    <View>
+      <Name>EventViewerX.EventDiagnosticCode</Name>
+      <ViewSelectedBy>
+        <TypeName>EventViewerX.EventDiagnosticCode</TypeName>
+      </ViewSelectedBy>
+      <ListControl>
+        <ListEntries>
+          <ListEntry>
+            <ListItems>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Code')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Original</Label>
+                <PropertyName>Original</PropertyName>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Name')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>SymbolicName</Label>
+                <PropertyName>SymbolicName</PropertyName>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Outcome')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Outcome</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Outcome')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Meaning')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Explanation</Label>
+                <PropertyName>Explanation</PropertyName>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Next check')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>NextCheck</Label>
+                <PropertyName>NextCheck</PropertyName>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Hex')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Hex</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Hex')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Kind')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Kind</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Kind')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Reference')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Reference</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Reference')</ScriptBlock>
+              </ListItem>
+            </ListItems>
+          </ListEntry>
+        </ListEntries>
+      </ListControl>
+    </View>
+    <View>
+      <Name>EventViewerX.EventDiagnosticFinding</Name>
+      <ViewSelectedBy>
+        <TypeName>EventViewerX.EventDiagnosticFinding</TypeName>
+      </ViewSelectedBy>
+      <TableControl>
+        <AutoSize />
+        <TableHeaders>
+          <TableColumnHeader>
+            <Label>Status</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Title</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Explanation</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Next check</Label>
+          </TableColumnHeader>
+        </TableHeaders>
+        <TableRowEntries>
+          <TableRowEntry>
+            <Wrap />
+            <TableColumnItems>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Status')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>Title</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>Explanation</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Next check')</ScriptBlock>
+              </TableColumnItem>
+            </TableColumnItems>
+          </TableRowEntry>
+        </TableRowEntries>
+      </TableControl>
+    </View>
+    <View>
+      <Name>EventViewerX.EventDiagnosticReadResult</Name>
+      <ViewSelectedBy>
+        <TypeName>EventViewerX.EventDiagnosticReadResult</TypeName>
+      </ViewSelectedBy>
+      <ListControl>
+        <ListEntries>
+          <ListEntry>
+            <ListItems>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Result')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Result</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Result')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Read')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Read</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Read')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Log file')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Log file</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Log file')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Incomplete because')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Incomplete because</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Incomplete because')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Records')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Records</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Records')</ScriptBlock>
+              </ListItem>
+            </ListItems>
+          </ListEntry>
+        </ListEntries>
+      </ListControl>
+    </View>
+    <View>
+      <Name>EventViewerX.EventDiagnosticRecord</Name>
+      <ViewSelectedBy>
+        <TypeName>EventViewerX.EventDiagnosticRecord</TypeName>
+      </ViewSelectedBy>
+      <TableControl>
+        <AutoSize />
+        <TableHeaders>
+          <TableColumnHeader>
+            <Label>Time</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Level</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Component</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Message</Label>
+          </TableColumnHeader>
+        </TableHeaders>
+        <TableRowEntries>
+          <TableRowEntry>
+            <Wrap />
+            <TableColumnItems>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Time')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Level')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>Component</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>Message</PropertyName>
+              </TableColumnItem>
+            </TableColumnItems>
+          </TableRowEntry>
+        </TableRowEntries>
+      </TableControl>
+    </View>
+    <View>
+      <Name>EventViewerX.EventEndpointAnalysis</Name>
+      <ViewSelectedBy>
+        <TypeName>EventViewerX.EventEndpointAnalysis</TypeName>
+      </ViewSelectedBy>
+      <ListControl>
+        <ListEntries>
+          <ListEntry>
+            <ListItems>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Result')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Result</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Result')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Records')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Records</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Records')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Incomplete because')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Incomplete because</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Incomplete because')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Findings')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Findings</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Findings')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Applications')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Applications</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Applications')</ScriptBlock>
+              </ListItem>
+            </ListItems>
+          </ListEntry>
+        </ListEntries>
+      </ListControl>
+    </View>
+    <View>
+      <Name>EventViewerX.EventExportResult</Name>
+      <ViewSelectedBy>
+        <TypeName>EventViewerX.EventExportResult</TypeName>
+      </ViewSelectedBy>
+      <ListControl>
+        <ListEntries>
+          <ListEntry>
+            <ListItems>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Path')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Path</Label>
+                <PropertyName>Path</PropertyName>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Format')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Format</Label>
+                <PropertyName>Format</PropertyName>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Events')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>EventCount</Label>
+                <PropertyName>EventCount</PropertyName>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Size')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Size</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Size')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'SHA-256')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>SHA-256</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'SHA-256')</ScriptBlock>
+              </ListItem>
+            </ListItems>
+          </ListEntry>
+        </ListEntries>
+      </ListControl>
+    </View>
+    <View>
+      <Name>EventViewerX.EventIntuneApplicationAttempt</Name>
+      <ViewSelectedBy>
+        <TypeName>EventViewerX.EventIntuneApplicationAttempt</TypeName>
+      </ViewSelectedBy>
+      <TableControl>
+        <AutoSize />
+        <TableHeaders>
+          <TableColumnHeader>
+            <Label>ApplicationId</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Outcome</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Last phase</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>ExitCode</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Meaning</Label>
+          </TableColumnHeader>
+        </TableHeaders>
+        <TableRowEntries>
+          <TableRowEntry>
+            <Wrap />
+            <TableColumnItems>
+              <TableColumnItem>
+                <PropertyName>ApplicationId</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Outcome')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Last phase')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>ExitCode</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Meaning')</ScriptBlock>
+              </TableColumnItem>
+            </TableColumnItems>
+          </TableRowEntry>
+        </TableRowEntries>
+      </TableControl>
+    </View>
+    <View>
+      <Name>EventViewerX.EventInvestigationArtifact</Name>
+      <ViewSelectedBy>
+        <TypeName>EventViewerX.EventInvestigationArtifact</TypeName>
+      </ViewSelectedBy>
+      <TableControl>
+        <AutoSize />
+        <TableHeaders>
+          <TableColumnHeader>
+            <Label>File</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Role</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Size</Label>
+            <Alignment>Right</Alignment>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>SHA-256</Label>
+          </TableColumnHeader>
+        </TableHeaders>
+        <TableRowEntries>
+          <TableRowEntry>
+            <Wrap />
+            <TableColumnItems>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'File')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>Role</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Size')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'SHA-256')</ScriptBlock>
+              </TableColumnItem>
+            </TableColumnItems>
+          </TableRowEntry>
+        </TableRowEntries>
+      </TableControl>
+    </View>
+    <View>
+      <Name>EventViewerX.EventInvestigationSession</Name>
+      <ViewSelectedBy>
+        <TypeName>EventViewerX.EventInvestigationSession</TypeName>
+      </ViewSelectedBy>
+      <ListControl>
+        <ListEntries>
+          <ListEntry>
+            <ListItems>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Path')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>DirectoryPath</Label>
+                <PropertyName>DirectoryPath</PropertyName>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Result')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Result</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Result')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Period')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Period</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Period')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Events')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Events</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Events')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Plan')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Plan</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Plan')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Query')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Query</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Query')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Created')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Created</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Created')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Sources')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Sources</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Sources')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Files')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Files</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Files')</ScriptBlock>
+              </ListItem>
+            </ListItems>
+          </ListEntry>
+        </ListEntries>
+      </ListControl>
+    </View>
+    <View>
+      <Name>EventViewerX.EventLogClearResult</Name>
+      <ViewSelectedBy>
+        <TypeName>EventViewerX.EventLogClearResult</TypeName>
+      </ViewSelectedBy>
+      <TableControl>
+        <AutoSize />
+        <TableHeaders>
+          <TableColumnHeader>
+            <Label>LogName</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Result</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>MachineName</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Backup</Label>
+          </TableColumnHeader>
+        </TableHeaders>
+        <TableRowEntries>
+          <TableRowEntry>
+            <Wrap />
+            <TableColumnItems>
+              <TableColumnItem>
+                <PropertyName>LogName</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Result')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>MachineName</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Backup')</ScriptBlock>
+              </TableColumnItem>
+            </TableColumnItems>
+          </TableRowEntry>
+        </TableRowEntries>
+      </TableControl>
+    </View>
+    <View>
+      <Name>EventViewerX.EventLogDetails</Name>
+      <ViewSelectedBy>
+        <TypeName>EventViewerX.EventLogDetails</TypeName>
+      </ViewSelectedBy>
+      <TableControl>
+        <AutoSize />
+        <TableHeaders>
+          <TableColumnHeader>
+            <Label>LogName</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>State</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>RecordCount</Label>
+            <Alignment>Right</Alignment>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Size</Label>
+            <Alignment>Right</Alignment>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Max size</Label>
+            <Alignment>Right</Alignment>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Used</Label>
+            <Alignment>Right</Alignment>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Last write</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>When full</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>MachineName</Label>
+          </TableColumnHeader>
+        </TableHeaders>
+        <TableRowEntries>
+          <TableRowEntry>
+            <Wrap />
+            <TableColumnItems>
+              <TableColumnItem>
+                <PropertyName>LogName</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'State')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>RecordCount</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Size')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Max size')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Used')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Last write')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'When full')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>MachineName</PropertyName>
+              </TableColumnItem>
+            </TableColumnItems>
+          </TableRowEntry>
+        </TableRowEntries>
+      </TableControl>
+    </View>
+    <View>
+      <Name>EventViewerX.EventLogDetailsResult</Name>
+      <ViewSelectedBy>
+        <TypeName>EventViewerX.EventLogDetailsResult</TypeName>
+      </ViewSelectedBy>
+      <TableControl>
+        <AutoSize />
+        <TableHeaders>
+          <TableColumnHeader>
+            <Label>LogName</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Result</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Records</Label>
+            <Alignment>Right</Alignment>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Size</Label>
+            <Alignment>Right</Alignment>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Max size</Label>
+            <Alignment>Right</Alignment>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Last write</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>ErrorMessage</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>MachineName</Label>
+          </TableColumnHeader>
+        </TableHeaders>
+        <TableRowEntries>
+          <TableRowEntry>
+            <Wrap />
+            <TableColumnItems>
+              <TableColumnItem>
+                <PropertyName>LogName</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Result')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Records')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Size')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Max size')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Last write')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>ErrorMessage</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>MachineName</PropertyName>
+              </TableColumnItem>
+            </TableColumnItems>
+          </TableRowEntry>
+        </TableRowEntries>
+      </TableControl>
+    </View>
+    <View>
+      <Name>EventViewerX.EventLogFileInformation</Name>
+      <ViewSelectedBy>
+        <TypeName>EventViewerX.EventLogFileInformation</TypeName>
+      </ViewSelectedBy>
+      <TableControl>
+        <AutoSize />
+        <TableHeaders>
+          <TableColumnHeader>
+            <Label>File</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>RecordCount</Label>
+            <Alignment>Right</Alignment>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Size</Label>
+            <Alignment>Right</Alignment>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Last write</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Path</Label>
+          </TableColumnHeader>
+        </TableHeaders>
+        <TableRowEntries>
+          <TableRowEntry>
+            <Wrap />
+            <TableColumnItems>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'File')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>RecordCount</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Size')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Last write')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>Path</PropertyName>
+              </TableColumnItem>
+            </TableColumnItems>
+          </TableRowEntry>
+        </TableRowEntries>
+      </TableControl>
+    </View>
+    <View>
+      <Name>EventViewerX.EventLogProbeResult</Name>
+      <ViewSelectedBy>
+        <TypeName>EventViewerX.EventLogProbeResult</TypeName>
+      </ViewSelectedBy>
+      <TableControl>
+        <AutoSize />
+        <TableHeaders>
+          <TableColumnHeader>
+            <Label>LogName</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Result</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Newest event</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>RecordCount</Label>
+            <Alignment>Right</Alignment>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Message</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Machine</Label>
+          </TableColumnHeader>
+        </TableHeaders>
+        <TableRowEntries>
+          <TableRowEntry>
+            <Wrap />
+            <TableColumnItems>
+              <TableColumnItem>
+                <PropertyName>LogName</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Result')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Newest event')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>RecordCount</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>Message</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>Machine</PropertyName>
+              </TableColumnItem>
+            </TableColumnItems>
+          </TableRowEntry>
+        </TableRowEntries>
+      </TableControl>
+    </View>
+    <View>
+      <Name>EventViewerX.EventPredicatePlanStep</Name>
+      <ViewSelectedBy>
+        <TypeName>EventViewerX.EventPredicatePlanStep</TypeName>
+      </ViewSelectedBy>
+      <TableControl>
+        <AutoSize />
+        <TableHeaders>
+          <TableColumnHeader>
+            <Label>Stage</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Expression</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Reason</Label>
+          </TableColumnHeader>
+        </TableHeaders>
+        <TableRowEntries>
+          <TableRowEntry>
+            <Wrap />
+            <TableColumnItems>
+              <TableColumnItem>
+                <PropertyName>Stage</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>Expression</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>Reason</PropertyName>
+              </TableColumnItem>
+            </TableColumnItems>
+          </TableRowEntry>
+        </TableRowEntries>
+      </TableControl>
+    </View>
+    <View>
+      <Name>EventViewerX.EventPrerequisite</Name>
+      <ViewSelectedBy>
+        <TypeName>EventViewerX.EventPrerequisite</TypeName>
+      </ViewSelectedBy>
+      <TableControl>
+        <AutoSize />
+        <TableHeaders>
+          <TableColumnHeader>
+            <Label>Kind</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Name</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Volume</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Description</Label>
+          </TableColumnHeader>
+        </TableHeaders>
+        <TableRowEntries>
+          <TableRowEntry>
+            <Wrap />
+            <TableColumnItems>
+              <TableColumnItem>
+                <PropertyName>Kind</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Name')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Volume')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>Description</PropertyName>
+              </TableColumnItem>
+            </TableColumnItems>
+          </TableRowEntry>
+        </TableRowEntries>
+      </TableControl>
+    </View>
+    <View>
+      <Name>EventViewerX.EventProviderCatalogResult</Name>
+      <ViewSelectedBy>
+        <TypeName>EventViewerX.EventProviderCatalogResult</TypeName>
+      </ViewSelectedBy>
+      <TableControl>
+        <AutoSize />
+        <TableHeaders>
+          <TableColumnHeader>
+            <Label>ProviderName</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Result</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Logs</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Error</Label>
+          </TableColumnHeader>
+        </TableHeaders>
+        <TableRowEntries>
+          <TableRowEntry>
+            <Wrap />
+            <TableColumnItems>
+              <TableColumnItem>
+                <PropertyName>ProviderName</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Result')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Logs')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Error')</ScriptBlock>
+              </TableColumnItem>
+            </TableColumnItems>
+          </TableRowEntry>
+        </TableRowEntries>
+      </TableControl>
+    </View>
+    <View>
+      <Name>EventViewerX.EventProviderEventMetadataSnapshot</Name>
+      <ViewSelectedBy>
+        <TypeName>EventViewerX.EventProviderEventMetadataSnapshot</TypeName>
+      </ViewSelectedBy>
+      <TableControl>
+        <AutoSize />
+        <TableHeaders>
+          <TableColumnHeader>
+            <Label>Id</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Version</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Level</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Log</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Description</Label>
+          </TableColumnHeader>
+        </TableHeaders>
+        <TableRowEntries>
+          <TableRowEntry>
+            <Wrap />
+            <TableColumnItems>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Id')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Version')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Level')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Log')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>Description</PropertyName>
+              </TableColumnItem>
+            </TableColumnItems>
+          </TableRowEntry>
+        </TableRowEntries>
+      </TableControl>
+    </View>
+    <View>
+      <Name>EventViewerX.EventProviderMetadataSnapshot</Name>
+      <ViewSelectedBy>
+        <TypeName>EventViewerX.EventProviderMetadataSnapshot</TypeName>
+      </ViewSelectedBy>
+      <TableControl>
+        <AutoSize />
+        <TableHeaders>
+          <TableColumnHeader>
+            <Label>Name</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Events</Label>
+            <Alignment>Right</Alignment>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Tasks</Label>
+            <Alignment>Right</Alignment>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Keywords</Label>
+            <Alignment>Right</Alignment>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Logs</Label>
+          </TableColumnHeader>
+        </TableHeaders>
+        <TableRowEntries>
+          <TableRowEntry>
+            <Wrap />
+            <TableColumnItems>
+              <TableColumnItem>
+                <PropertyName>Name</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Events')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Tasks')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Keywords')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Logs')</ScriptBlock>
+              </TableColumnItem>
+            </TableColumnItems>
+          </TableRowEntry>
+        </TableRowEntries>
+      </TableControl>
+    </View>
+    <View>
+      <Name>EventViewerX.EventQueryExecutionInfo</Name>
+      <ViewSelectedBy>
+        <TypeName>EventViewerX.EventQueryExecutionInfo</TypeName>
+      </ViewSelectedBy>
+      <ListControl>
+        <ListEntries>
+          <ListEntry>
+            <ListItems>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Result')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Result</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Result')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Returned')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>EventsEmitted</Label>
+                <PropertyName>EventsEmitted</PropertyName>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Read')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>NativeEventsRead</Label>
+                <PropertyName>NativeEventsRead</PropertyName>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Left out')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>ManagedRejections</Label>
+                <PropertyName>ManagedRejections</PropertyName>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Failed logs')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Failed logs</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Failed logs')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Took')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Took</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Took')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Most in memory')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Most in memory</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Most in memory')</ScriptBlock>
+              </ListItem>
+            </ListItems>
+          </ListEntry>
+        </ListEntries>
+      </ListControl>
+    </View>
+    <View>
+      <Name>EventViewerX.EventQueryExplanation</Name>
+      <ViewSelectedBy>
+        <TypeName>EventViewerX.EventQueryExplanation</TypeName>
+      </ViewSelectedBy>
+      <ListControl>
+        <ListEntries>
+          <ListEntry>
+            <ListItems>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Result')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Result</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Result')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Order')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Order</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Order')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Limit')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Limit</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Limit')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Filtered here')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>ManagedStages</Label>
+                <PropertyName>ManagedStages</PropertyName>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Read at most')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Read at most</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Read at most')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'At once')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>At once</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'At once')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'On error')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>On error</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'On error')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Sources')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Sources</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Sources')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Steps')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Steps</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Steps')</ScriptBlock>
+              </ListItem>
+            </ListItems>
+          </ListEntry>
+        </ListEntries>
+      </ListControl>
+    </View>
+    <View>
+      <Name>EventViewerX.EventQuerySourceExplanation</Name>
+      <ViewSelectedBy>
+        <TypeName>EventViewerX.EventQuerySourceExplanation</TypeName>
+      </ViewSelectedBy>
+      <TableControl>
+        <AutoSize />
+        <TableHeaders>
+          <TableColumnHeader>
+            <Label>Source</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Computer</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Filter</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>ReadMode</Label>
+          </TableColumnHeader>
+        </TableHeaders>
+        <TableRowEntries>
+          <TableRowEntry>
+            <Wrap />
+            <TableColumnItems>
+              <TableColumnItem>
+                <PropertyName>Source</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Computer')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Filter')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>ReadMode</PropertyName>
+              </TableColumnItem>
+            </TableColumnItems>
+          </TableRowEntry>
+        </TableRowEntries>
+      </TableControl>
+    </View>
+    <View>
+      <Name>EventViewerX.EventReadinessCheckResult</Name>
+      <ViewSelectedBy>
+        <TypeName>EventViewerX.EventReadinessCheckResult</TypeName>
+      </ViewSelectedBy>
+      <TableControl>
+        <AutoSize />
+        <TableHeaders>
+          <TableColumnHeader>
+            <Label>Status</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Check</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Target</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Evidence</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Remediation</Label>
+          </TableColumnHeader>
+        </TableHeaders>
+        <TableRowEntries>
+          <TableRowEntry>
+            <Wrap />
+            <TableColumnItems>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Status')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>Check</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>Target</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>Evidence</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Remediation')</ScriptBlock>
+              </TableColumnItem>
+            </TableColumnItems>
+          </TableRowEntry>
+        </TableRowEntries>
+      </TableControl>
+    </View>
+    <View>
+      <Name>EventViewerX.EventReadinessReport</Name>
+      <ViewSelectedBy>
+        <TypeName>EventViewerX.EventReadinessReport</TypeName>
+      </ViewSelectedBy>
+      <ListControl>
+        <ListEntries>
+          <ListEntry>
+            <ListItems>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Result')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Result</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Result')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Scenario')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Scenario</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Scenario')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Event types')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>RequestedTypes</Label>
+                <PropertyName>RequestedTypes</PropertyName>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Computers')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Computers</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Computers')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Took')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Took</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Took')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Checks')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Checks</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Checks')</ScriptBlock>
+              </ListItem>
+            </ListItems>
+          </ListEntry>
+        </ListEntries>
+      </ListControl>
+    </View>
+    <View>
+      <Name>EventViewerX.EventSourceDefinition</Name>
+      <ViewSelectedBy>
+        <TypeName>EventViewerX.EventSourceDefinition</TypeName>
+      </ViewSelectedBy>
+      <TableControl>
+        <AutoSize />
+        <TableHeaders>
+          <TableColumnHeader>
+            <Label>LogName</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Event IDs</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>ProviderNames</Label>
+          </TableColumnHeader>
+        </TableHeaders>
+        <TableRowEntries>
+          <TableRowEntry>
+            <Wrap />
+            <TableColumnItems>
+              <TableColumnItem>
+                <PropertyName>LogName</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Event IDs')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>ProviderNames</PropertyName>
+              </TableColumnItem>
+            </TableColumnItems>
+          </TableRowEntry>
+        </TableRowEntries>
+      </TableControl>
+    </View>
+    <View>
+      <Name>EventViewerX.EventTargetDiscoveryFailure</Name>
+      <ViewSelectedBy>
+        <TypeName>EventViewerX.EventTargetDiscoveryFailure</TypeName>
+      </ViewSelectedBy>
+      <TableControl>
+        <AutoSize />
+        <TableHeaders>
+          <TableColumnHeader>
+            <Label>Problem</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Scope</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Stage</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Message</Label>
+          </TableColumnHeader>
+        </TableHeaders>
+        <TableRowEntries>
+          <TableRowEntry>
+            <Wrap />
+            <TableColumnItems>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Problem')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>Scope</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>Stage</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>Message</PropertyName>
+              </TableColumnItem>
+            </TableColumnItems>
+          </TableRowEntry>
+        </TableRowEntries>
+      </TableControl>
+    </View>
+    <View>
+      <Name>EventViewerX.EventTargetDiscoveryResult</Name>
+      <ViewSelectedBy>
+        <TypeName>EventViewerX.EventTargetDiscoveryResult</TypeName>
+      </ViewSelectedBy>
+      <ListControl>
+        <ListEntries>
+          <ListEntry>
+            <ListItems>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Result')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Result</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Result')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Scope')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Scope</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Scope')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Took')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Took</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Took')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Failures')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Failures</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Failures')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Computers')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Computers</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Computers')</ScriptBlock>
+              </ListItem>
+            </ListItems>
+          </ListEntry>
+        </ListEntries>
+      </ListControl>
+    </View>
+    <View>
+      <Name>EventViewerX.EventTargetDomainResult</Name>
+      <ViewSelectedBy>
+        <TypeName>EventViewerX.EventTargetDomainResult</TypeName>
+      </ViewSelectedBy>
+      <TableControl>
+        <AutoSize />
+        <TableHeaders>
+          <TableColumnHeader>
+            <Label>DomainName</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Result</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>ForestName</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Computers</Label>
+            <Alignment>Right</Alignment>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Failure</Label>
+          </TableColumnHeader>
+        </TableHeaders>
+        <TableRowEntries>
+          <TableRowEntry>
+            <Wrap />
+            <TableColumnItems>
+              <TableColumnItem>
+                <PropertyName>DomainName</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Result')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>ForestName</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Computers')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Failure')</ScriptBlock>
+              </TableColumnItem>
+            </TableColumnItems>
+          </TableRowEntry>
+        </TableRowEntries>
+      </TableControl>
+    </View>
+    <View>
+      <Name>EventViewerX.EventTargetInfo</Name>
+      <ViewSelectedBy>
+        <TypeName>EventViewerX.EventTargetInfo</TypeName>
+      </ViewSelectedBy>
+      <TableControl>
+        <AutoSize />
+        <TableHeaders>
+          <TableColumnHeader>
+            <Label>ComputerName</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Kind</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>DomainName</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>SiteName</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>IsGlobalCatalog</Label>
+          </TableColumnHeader>
+        </TableHeaders>
+        <TableRowEntries>
+          <TableRowEntry>
+            <Wrap />
+            <TableColumnItems>
+              <TableColumnItem>
+                <PropertyName>ComputerName</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>Kind</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>DomainName</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>SiteName</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>IsGlobalCatalog</PropertyName>
+              </TableColumnItem>
+            </TableColumnItems>
+          </TableRowEntry>
+        </TableRowEntries>
+      </TableControl>
+    </View>
+    <View>
+      <Name>EventViewerX.EventTypeDefinition</Name>
+      <ViewSelectedBy>
+        <TypeName>EventViewerX.EventTypeDefinition</TypeName>
+      </ViewSelectedBy>
+      <ListControl>
+        <ListEntries>
+          <ListEntry>
+            <ListItems>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Name')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Name</Label>
+                <PropertyName>Name</PropertyName>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Shows')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>DisplayName</Label>
+                <PropertyName>DisplayName</PropertyName>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'About')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Description</Label>
+                <PropertyName>Description</PropertyName>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Not available')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>UnavailableReason</Label>
+                <PropertyName>UnavailableReason</PropertyName>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Logs')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Logs</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Logs')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Event IDs')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Event IDs</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Event IDs')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Fields')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Fields</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Fields')</ScriptBlock>
+              </ListItem>
+            </ListItems>
+          </ListEntry>
+        </ListEntries>
+      </ListControl>
+    </View>
+    <View>
+      <Name>EventViewerX.EventTypeRequirement</Name>
+      <ViewSelectedBy>
+        <TypeName>EventViewerX.EventTypeRequirement</TypeName>
+      </ViewSelectedBy>
+      <TableControl>
+        <AutoSize />
+        <TableHeaders>
+          <TableColumnHeader>
+            <Label>Name</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Logs</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Audit policies</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Role</Label>
+          </TableColumnHeader>
+        </TableHeaders>
+        <TableRowEntries>
+          <TableRowEntry>
+            <Wrap />
+            <TableColumnItems>
+              <TableColumnItem>
+                <PropertyName>Name</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Logs')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Audit policies')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Role')</ScriptBlock>
+              </TableColumnItem>
+            </TableColumnItems>
+          </TableRowEntry>
+        </TableRowEntries>
+      </TableControl>
+    </View>
+    <View>
+      <Name>EventViewerX.Forwarding.EventForwardStatistics</Name>
+      <ViewSelectedBy>
+        <TypeName>EventViewerX.Forwarding.EventForwardStatistics</TypeName>
+      </ViewSelectedBy>
+      <ListControl>
+        <ListEntries>
+          <ListEntry>
+            <ListItems>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Target')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Target</Label>
+                <PropertyName>Target</PropertyName>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Result')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Result</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Result')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Accepted')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Accepted</Label>
+                <PropertyName>Accepted</PropertyName>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Delivered')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Delivered</Label>
+                <PropertyName>Delivered</PropertyName>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Rejected')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Rejected</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Rejected')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Shortened')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Shortened</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Shortened')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Retries')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Retries</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Retries')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Sent')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Sent</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Sent')</ScriptBlock>
+              </ListItem>
+            </ListItems>
+          </ListEntry>
+        </ListEntries>
+      </ListControl>
+    </View>
+    <View>
+      <Name>EventViewerX.KerberosRc4ImpactGroup</Name>
+      <ViewSelectedBy>
+        <TypeName>EventViewerX.KerberosRc4ImpactGroup</TypeName>
+      </ViewSelectedBy>
+      <TableControl>
+        <AutoSize />
+        <TableHeaders>
+          <TableColumnHeader>
+            <Label>AccountName</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>ServiceName</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Impact</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Issue</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>EventCount</Label>
+            <Alignment>Right</Alignment>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Latest</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>DomainController</Label>
+          </TableColumnHeader>
+        </TableHeaders>
+        <TableRowEntries>
+          <TableRowEntry>
+            <Wrap />
+            <TableColumnItems>
+              <TableColumnItem>
+                <PropertyName>AccountName</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>ServiceName</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>Impact</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>Issue</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>EventCount</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Latest')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>DomainController</PropertyName>
+              </TableColumnItem>
+            </TableColumnItems>
+          </TableRowEntry>
+        </TableRowEntries>
+      </TableControl>
+    </View>
+    <View>
+      <Name>EventViewerX.KerberosRc4ImpactReport</Name>
+      <ViewSelectedBy>
+        <TypeName>EventViewerX.KerberosRc4ImpactReport</TypeName>
+      </ViewSelectedBy>
+      <ListControl>
+        <ListEntries>
+          <ListEntry>
+            <ListItems>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Result')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Result</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Result')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Events')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>EventsObserved</Label>
+                <PropertyName>EventsObserved</PropertyName>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Coverage')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>CoverageStatement</Label>
+                <PropertyName>CoverageStatement</PropertyName>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Incomplete because')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Incomplete because</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Incomplete because')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Accounts and services')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Accounts and services</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Accounts and services')</ScriptBlock>
+              </ListItem>
+            </ListItems>
+          </ListEntry>
+        </ListEntries>
+      </ListControl>
+    </View>
+    <View>
+      <Name>EventViewerX.ManifestEventWriteResult</Name>
+      <ViewSelectedBy>
+        <TypeName>EventViewerX.ManifestEventWriteResult</TypeName>
+      </ViewSelectedBy>
+      <ListControl>
+        <ListEntries>
+          <ListEntry>
+            <ListItems>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Result')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Result</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Result')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Provider')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Provider</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Provider')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Event')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Event</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Event')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Log')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Log</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Log')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Values')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>PayloadCount</Label>
+                <PropertyName>PayloadCount</PropertyName>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Windows error')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Windows error</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Windows error')</ScriptBlock>
+              </ListItem>
+            </ListItems>
+          </ListEntry>
+        </ListEntries>
+      </ListControl>
+    </View>
+    <View>
+      <Name>EventViewerX.PowerShellScriptExecutionInfo</Name>
+      <ViewSelectedBy>
+        <TypeName>EventViewerX.PowerShellScriptExecutionInfo</TypeName>
+      </ViewSelectedBy>
+      <ListControl>
+        <ListEntries>
+          <ListEntry>
+            <ListItems>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Time')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Time</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Time')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Id')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Id</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Id')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Host')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Host</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Host')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'User')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>User</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'User')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Version')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Version</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Version')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Computer')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Computer</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Computer')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Script')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Script</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Script')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Command')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Command</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Command')</ScriptBlock>
+              </ListItem>
+            </ListItems>
+          </ListEntry>
+        </ListEntries>
+      </ListControl>
+    </View>
+    <View>
+      <Name>EventViewerX.PowerShellScriptQueryExecutionInfo</Name>
+      <ViewSelectedBy>
+        <TypeName>EventViewerX.PowerShellScriptQueryExecutionInfo</TypeName>
+      </ViewSelectedBy>
+      <ListControl>
+        <ListEntries>
+          <ListEntry>
+            <ListItems>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Result')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Result</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Result')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Returned')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>ResultsReturned</Label>
+                <PropertyName>ResultsReturned</PropertyName>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Events read')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>EventsScanned</Label>
+                <PropertyName>EventsScanned</PropertyName>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Stopped at')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Stopped at</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Stopped at')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Incomplete scripts')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Incomplete scripts</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Incomplete scripts')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Log file')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>EventLogPath</Label>
+                <PropertyName>EventLogPath</PropertyName>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Computer')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>MachineName</Label>
+                <PropertyName>MachineName</PropertyName>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Error')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>FailureMessage</Label>
+                <PropertyName>FailureMessage</PropertyName>
+              </ListItem>
+            </ListItems>
+          </ListEntry>
+        </ListEntries>
+      </ListControl>
+    </View>
+    <View>
+      <Name>EventViewerX.Providers.EventProviderPackage</Name>
+      <ViewSelectedBy>
+        <TypeName>EventViewerX.Providers.EventProviderPackage</TypeName>
+      </ViewSelectedBy>
+      <ListControl>
+        <ListEntries>
+          <ListEntry>
+            <ListItems>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Provider')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Provider</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Provider')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Version')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Version</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Version')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Signature')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Signature</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Signature')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Path')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Path</Label>
+                <PropertyName>Path</PropertyName>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Signer')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Signer</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Signer')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Provider id')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Provider id</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Provider id')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'SHA-256')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>SHA-256</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'SHA-256')</ScriptBlock>
+              </ListItem>
+            </ListItems>
+          </ListEntry>
+        </ListEntries>
+      </ListControl>
+    </View>
+    <View>
+      <Name>EventViewerX.Providers.EventProviderPackageBuildResult</Name>
+      <ViewSelectedBy>
+        <TypeName>EventViewerX.Providers.EventProviderPackageBuildResult</TypeName>
+      </ViewSelectedBy>
+      <ListControl>
+        <ListEntries>
+          <ListEntry>
+            <ListItems>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Provider')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>ProviderName</Label>
+                <PropertyName>ProviderName</PropertyName>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Version')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>PackageVersion</Label>
+                <PropertyName>PackageVersion</PropertyName>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Result')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Result</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Result')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Signature')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Signature</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Signature')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Path')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>OutputPath</Label>
+                <PropertyName>OutputPath</PropertyName>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'SHA-256')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>SHA-256</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'SHA-256')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Warnings')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Warnings</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Warnings')</ScriptBlock>
+              </ListItem>
+            </ListItems>
+          </ListEntry>
+        </ListEntries>
+      </ListControl>
+    </View>
+    <View>
+      <Name>EventViewerX.Providers.EventProviderPackageInstallResult</Name>
+      <ViewSelectedBy>
+        <TypeName>EventViewerX.Providers.EventProviderPackageInstallResult</TypeName>
+      </ViewSelectedBy>
+      <ListControl>
+        <ListEntries>
+          <ListEntry>
+            <ListItems>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Provider')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>ProviderName</Label>
+                <PropertyName>ProviderName</PropertyName>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Result')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Result</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Result')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Version')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>PackageVersion</Label>
+                <PropertyName>PackageVersion</PropertyName>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Before')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>PreviousVersion</Label>
+                <PropertyName>PreviousVersion</PropertyName>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Signature')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Signature</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Signature')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Logs')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Channels</Label>
+                <PropertyName>Channels</PropertyName>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Path')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Path</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Path')</ScriptBlock>
+              </ListItem>
+            </ListItems>
+          </ListEntry>
+        </ListEntries>
+      </ListControl>
+    </View>
+    <View>
+      <Name>EventViewerX.Providers.EventProviderPackageUninstallResult</Name>
+      <ViewSelectedBy>
+        <TypeName>EventViewerX.Providers.EventProviderPackageUninstallResult</TypeName>
+      </ViewSelectedBy>
+      <ListControl>
+        <ListEntries>
+          <ListEntry>
+            <ListItems>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Provider')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>ProviderName</Label>
+                <PropertyName>ProviderName</PropertyName>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Result')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Result</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Result')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Version')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>PackageVersion</Label>
+                <PropertyName>PackageVersion</PropertyName>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Files removed')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>FilesRemoved</Label>
+                <PropertyName>FilesRemoved</PropertyName>
+              </ListItem>
+            </ListItems>
+          </ListEntry>
+        </ListEntries>
+      </ListControl>
+    </View>
+    <View>
+      <Name>EventViewerX.Providers.EventProviderValidationIssue</Name>
+      <ViewSelectedBy>
+        <TypeName>EventViewerX.Providers.EventProviderValidationIssue</TypeName>
+      </ViewSelectedBy>
+      <TableControl>
+        <AutoSize />
+        <TableHeaders>
+          <TableColumnHeader>
+            <Label>Severity</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Path</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Message</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Code</Label>
+          </TableColumnHeader>
+        </TableHeaders>
+        <TableRowEntries>
+          <TableRowEntry>
+            <Wrap />
+            <TableColumnItems>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Severity')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>Path</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>Message</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>Code</PropertyName>
+              </TableColumnItem>
+            </TableColumnItems>
+          </TableRowEntry>
+        </TableRowEntries>
+      </TableControl>
+    </View>
+    <View>
+      <Name>EventViewerX.Providers.EventProviderValidationResult</Name>
+      <ViewSelectedBy>
+        <TypeName>EventViewerX.Providers.EventProviderValidationResult</TypeName>
+      </ViewSelectedBy>
+      <ListControl>
+        <ListEntries>
+          <ListEntry>
+            <ListItems>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Result')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Result</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Result')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Issues')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Issues</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Issues')</ScriptBlock>
+              </ListItem>
+            </ListItems>
+          </ListEntry>
+        </ListEntries>
+      </ListControl>
+    </View>
+    <View>
+      <Name>EventViewerX.Providers.InstalledEventProviderPackage</Name>
+      <ViewSelectedBy>
+        <TypeName>EventViewerX.Providers.InstalledEventProviderPackage</TypeName>
+      </ViewSelectedBy>
+      <TableControl>
+        <AutoSize />
+        <TableHeaders>
+          <TableColumnHeader>
+            <Label>ProviderName</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>State</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>PackageVersion</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Signature</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Installed</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Channels</Label>
+          </TableColumnHeader>
+        </TableHeaders>
+        <TableRowEntries>
+          <TableRowEntry>
+            <Wrap />
+            <TableColumnItems>
+              <TableColumnItem>
+                <PropertyName>ProviderName</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'State')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>PackageVersion</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Signature')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Installed')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>Channels</PropertyName>
+              </TableColumnItem>
+            </TableColumnItems>
+          </TableRowEntry>
+        </TableRowEntries>
+      </TableControl>
+    </View>
+    <View>
+      <Name>EventViewerX.Reporting.EventAggregationResult</Name>
+      <ViewSelectedBy>
+        <TypeName>EventViewerX.Reporting.EventAggregationResult</TypeName>
+      </ViewSelectedBy>
+      <ListControl>
+        <ListEntries>
+          <ListEntry>
+            <ListItems>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Events')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>InputRows</Label>
+                <PropertyName>InputRows</PropertyName>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Result')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Result</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Result')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Groups')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Groups</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Groups')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Incomplete because')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Incomplete because</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Incomplete because')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Rows')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Rows</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Rows')</ScriptBlock>
+              </ListItem>
+            </ListItems>
+          </ListEntry>
+        </ListEntries>
+      </ListControl>
+    </View>
+    <View>
+      <Name>EventViewerX.Reporting.EventAggregationRow</Name>
+      <ViewSelectedBy>
+        <TypeName>EventViewerX.Reporting.EventAggregationRow</TypeName>
+      </ViewSelectedBy>
+      <TableControl>
+        <AutoSize />
+        <TableHeaders>
+          <TableColumnHeader>
+            <Label>BucketLabel</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Group</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Measures</Label>
+          </TableColumnHeader>
+        </TableHeaders>
+        <TableRowEntries>
+          <TableRowEntry>
+            <Wrap />
+            <TableColumnItems>
+              <TableColumnItem>
+                <PropertyName>BucketLabel</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Group')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Measures')</ScriptBlock>
+              </TableColumnItem>
+            </TableColumnItems>
+          </TableRowEntry>
+        </TableRowEntries>
+      </TableControl>
+    </View>
+    <View>
+      <Name>EventViewerX.Reporting.EventEmailPackage</Name>
+      <ViewSelectedBy>
+        <TypeName>EventViewerX.Reporting.EventEmailPackage</TypeName>
+      </ViewSelectedBy>
+      <ListControl>
+        <ListEntries>
+          <ListEntry>
+            <ListItems>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Subject')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Subject</Label>
+                <PropertyName>Subject</PropertyName>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Size')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Size</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Size')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'HTML')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>HTML</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'HTML')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Plain text')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Plain text</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Plain text')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Images')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Images</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Images')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Attachments')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Attachments</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Attachments')</ScriptBlock>
+              </ListItem>
+            </ListItems>
+          </ListEntry>
+        </ListEntries>
+      </ListControl>
+    </View>
+    <View>
+      <Name>EventViewerX.Reporting.EventOccurrenceGroup</Name>
+      <ViewSelectedBy>
+        <TypeName>EventViewerX.Reporting.EventOccurrenceGroup</TypeName>
+      </ViewSelectedBy>
+      <TableControl>
+        <AutoSize />
+        <TableHeaders>
+          <TableColumnHeader>
+            <Label>Time</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Id</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>ObservationCount</Label>
+            <Alignment>Right</Alignment>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Event</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>SourceComputers</Label>
+          </TableColumnHeader>
+        </TableHeaders>
+        <TableRowEntries>
+          <TableRowEntry>
+            <Wrap />
+            <TableColumnItems>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Time')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Id')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>ObservationCount</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Event')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>SourceComputers</PropertyName>
+              </TableColumnItem>
+            </TableColumnItems>
+          </TableRowEntry>
+        </TableRowEntries>
+      </TableControl>
+    </View>
+    <View>
+      <Name>EventViewerX.Reporting.EventOccurrenceResult</Name>
+      <ViewSelectedBy>
+        <TypeName>EventViewerX.Reporting.EventOccurrenceResult</TypeName>
+      </ViewSelectedBy>
+      <ListControl>
+        <ListEntries>
+          <ListEntry>
+            <ListItems>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Result')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Result</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Result')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Read')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>ObservationsEvaluated</Label>
+                <PropertyName>ObservationsEvaluated</PropertyName>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Distinct')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Distinct</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Distinct')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Incomplete because')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Incomplete because</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Incomplete because')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Events')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Events</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Events')</ScriptBlock>
+              </ListItem>
+            </ListItems>
+          </ListEntry>
+        </ListEntries>
+      </ListControl>
+    </View>
+    <View>
+      <Name>EventViewerX.Reporting.EventReportRow</Name>
+      <ViewSelectedBy>
+        <TypeName>EventViewerX.Reporting.EventReportRow</TypeName>
+      </ViewSelectedBy>
+      <TableControl>
+        <TableHeaders>
+          <TableColumnHeader>
+            <Label>Time</Label>
+            <Width>19</Width>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Id</Label>
+            <Width>6</Width>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Level</Label>
+            <Width>11</Width>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Computer</Label>
+            <Width>16</Width>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Message</Label>
+          </TableColumnHeader>
+        </TableHeaders>
+        <TableRowEntries>
+          <TableRowEntry>
+            <Wrap />
+            <TableColumnItems>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Time')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Id')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Level')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Computer')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Message')</ScriptBlock>
+              </TableColumnItem>
+            </TableColumnItems>
+          </TableRowEntry>
+        </TableRowEntries>
+      </TableControl>
+    </View>
+    <View>
+      <Name>EventViewerX.RestoredPowerShellScript</Name>
+      <ViewSelectedBy>
+        <TypeName>EventViewerX.RestoredPowerShellScript</TypeName>
+      </ViewSelectedBy>
+      <ListControl>
+        <ListEntries>
+          <ListEntry>
+            <ListItems>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Time')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Time</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Time')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Complete')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Complete</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Complete')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'First line')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>First line</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'First line')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Script ID')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>ScriptBlockId</Label>
+                <PropertyName>ScriptBlockId</PropertyName>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Computer')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Computer</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Computer')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Path')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Path</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Path')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Lines')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Lines</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Lines')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Script')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Script</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Script')</ScriptBlock>
+              </ListItem>
+            </ListItems>
+          </ListEntry>
+        </ListEntries>
+      </ListControl>
+    </View>
+    <View>
+      <Name>EventViewerX.Sigma.SigmaCompilationResult</Name>
+      <ViewSelectedBy>
+        <TypeName>EventViewerX.Sigma.SigmaCompilationResult</TypeName>
+      </ViewSelectedBy>
+      <ListControl>
+        <ListEntries>
+          <ListEntry>
+            <ListItems>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Result')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Result</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Result')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Summary')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Summary</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Summary')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Notes')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Notes</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Notes')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Rules')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Rules</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Rules')</ScriptBlock>
+              </ListItem>
+            </ListItems>
+          </ListEntry>
+        </ListEntries>
+      </ListControl>
+    </View>
+    <View>
+      <Name>EventViewerX.Sigma.SigmaDiagnostic</Name>
+      <ViewSelectedBy>
+        <TypeName>EventViewerX.Sigma.SigmaDiagnostic</TypeName>
+      </ViewSelectedBy>
+      <TableControl>
+        <AutoSize />
+        <TableHeaders>
+          <TableColumnHeader>
+            <Label>Severity</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Message</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Code</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Path</Label>
+          </TableColumnHeader>
+        </TableHeaders>
+        <TableRowEntries>
+          <TableRowEntry>
+            <Wrap />
+            <TableColumnItems>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Severity')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>Message</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>Code</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>Path</PropertyName>
+              </TableColumnItem>
+            </TableColumnItems>
+          </TableRowEntry>
+        </TableRowEntries>
+      </TableControl>
+    </View>
+    <View>
+      <Name>EventViewerX.Sigma.SigmaSkippedRule</Name>
+      <ViewSelectedBy>
+        <TypeName>EventViewerX.Sigma.SigmaSkippedRule</TypeName>
+      </ViewSelectedBy>
+      <TableControl>
+        <AutoSize />
+        <TableHeaders>
+          <TableColumnHeader>
+            <Label>Runs</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Title</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Id</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Reason</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Path</Label>
+          </TableColumnHeader>
+        </TableHeaders>
+        <TableRowEntries>
+          <TableRowEntry>
+            <Wrap />
+            <TableColumnItems>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Runs')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>Title</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>Id</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>Reason</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>Path</PropertyName>
+              </TableColumnItem>
+            </TableColumnItems>
+          </TableRowEntry>
+        </TableRowEntries>
+      </TableControl>
+    </View>
+    <View>
+      <Name>EventViewerX.Storage.EventStoreAggregationPlan</Name>
+      <ViewSelectedBy>
+        <TypeName>EventViewerX.Storage.EventStoreAggregationPlan</TypeName>
+      </ViewSelectedBy>
+      <ListControl>
+        <ListEntries>
+          <ListEntry>
+            <ListItems>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Runs in')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Runs in</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Runs in')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Reason')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Reason</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Reason')</ScriptBlock>
+              </ListItem>
+            </ListItems>
+          </ListEntry>
+        </ListEntries>
+      </ListControl>
+    </View>
+    <View>
+      <Name>EventViewerX.Storage.EventStoreBackupResult</Name>
+      <ViewSelectedBy>
+        <TypeName>EventViewerX.Storage.EventStoreBackupResult</TypeName>
+      </ViewSelectedBy>
+      <ListControl>
+        <ListEntries>
+          <ListEntry>
+            <ListItems>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Path')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Path</Label>
+                <PropertyName>Path</PropertyName>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Size')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Size</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Size')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Created')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Created</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Created')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'SHA-256')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>SHA-256</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'SHA-256')</ScriptBlock>
+              </ListItem>
+            </ListItems>
+          </ListEntry>
+        </ListEntries>
+      </ListControl>
+    </View>
+    <View>
+      <Name>EventViewerX.Storage.EventStoreIntegrityResult</Name>
+      <ViewSelectedBy>
+        <TypeName>EventViewerX.Storage.EventStoreIntegrityResult</TypeName>
+      </ViewSelectedBy>
+      <ListControl>
+        <ListEntries>
+          <ListEntry>
+            <ListItems>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Result')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Result</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Result')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Events')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>EventCount</Label>
+                <PropertyName>EventCount</PropertyName>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Findings')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>FindingCount</Label>
+                <PropertyName>FindingCount</PropertyName>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Size')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Size</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Size')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Schema')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Schema</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Schema')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Problems')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Problems</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Problems')</ScriptBlock>
+              </ListItem>
+            </ListItems>
+          </ListEntry>
+        </ListEntries>
+      </ListControl>
+    </View>
+    <View>
+      <Name>EventViewerX.Storage.EventStoreRetentionResult</Name>
+      <ViewSelectedBy>
+        <TypeName>EventViewerX.Storage.EventStoreRetentionResult</TypeName>
+      </ViewSelectedBy>
+      <ListControl>
+        <ListEntries>
+          <ListEntry>
+            <ListItems>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Deleted events')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>DeletedEvents</Label>
+                <PropertyName>DeletedEvents</PropertyName>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Deleted findings')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>DeletedFindings</Label>
+                <PropertyName>DeletedFindings</PropertyName>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Size before')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Size before</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Size before')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Size after')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Size after</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Size after')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'File')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>File</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'File')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Finished')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Finished</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Finished')</ScriptBlock>
+              </ListItem>
+            </ListItems>
+          </ListEntry>
+        </ListEntries>
+      </ListControl>
+    </View>
+    <View>
+      <Name>EventViewerX.WatcherInfo</Name>
+      <ViewSelectedBy>
+        <TypeName>EventViewerX.WatcherInfo</TypeName>
+      </ViewSelectedBy>
+      <TableControl>
+        <AutoSize />
+        <TableHeaders>
+          <TableColumnHeader>
+            <Label>Name</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>State</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>LogName</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Event IDs</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>EventsFound</Label>
+            <Alignment>Right</Alignment>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Started</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Last failure</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>MachineName</Label>
+          </TableColumnHeader>
+        </TableHeaders>
+        <TableRowEntries>
+          <TableRowEntry>
+            <Wrap />
+            <TableColumnItems>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Name')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'State')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>LogName</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Event IDs')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>EventsFound</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Started')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Last failure')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>MachineName</PropertyName>
               </TableColumnItem>
             </TableColumnItems>
           </TableRowEntry>

@@ -71,4 +71,7 @@ public sealed class EventQuerySourceExplanation {
     public EventReadMode ReadMode { get; }
     /// <summary>Source candidate limit. Zero is unlimited.</summary>
     public long MaxEvents { get; }
+
+    /// <summary>The log or file, and its computer.</summary>
+    public override string ToString() => MachineName == null ? Source : Source + " on " + MachineName;
 }

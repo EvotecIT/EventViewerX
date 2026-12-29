@@ -25,4 +25,7 @@ public sealed class EventLogSubscriptionFailure {
 
     /// <summary>Whether delivery was stopped to preserve correctness.</summary>
     public bool Terminal { get; }
+
+    /// <summary>The log and what went wrong.</summary>
+    public override string ToString() => LogName + ": " + Exception.Message;
 }

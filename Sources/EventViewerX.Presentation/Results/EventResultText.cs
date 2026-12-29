@@ -1,0 +1,18 @@
+namespace EventViewerX.Presentation;
+
+/// <summary>Texts for the tables of redirected output. They need no console library.</summary>
+public static class EventResultText {
+    /// <summary>Reads one column or section of a result as text.</summary>
+    /// <param name="item">Result of a command.</param>
+    /// <param name="heading">Heading of the column or title of the section.</param>
+    /// <returns>The text, or nothing when the result has no such value.</returns>
+    public static string Get(object? item, string heading) {
+        if (item == null || ResultViews.Find(item.GetType()) is not ResultView view) { return string.Empty; }
+        ResultColumn? column = view.Columns.FirstOrDefault(column => column.Heading == heading);
+        if (column != null) { return ResultText.Plain(ResultText.Of(column, item)); }
+        ResultSection? section = view.Sections.FirstOrDefault(section => section.Title == heading);
+        if (section != null) { return ResultText.Plain(ResultText.Of(section, item)); }
+        return heading == view.NotesTitle && view.Notes != null
+            ? ResultText.Plain(string.Join("\n", view.Notes(item).Select(static note => EventViewText.OneLine(note)).Where(static note => note.Length > 0))) : string.Empty;
+    }
+}

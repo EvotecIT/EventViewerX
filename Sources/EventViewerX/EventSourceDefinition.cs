@@ -28,4 +28,7 @@ public sealed class EventSourceDefinition {
 
     /// <summary>Event providers selected from the channel. An empty list means the source is not provider-scoped.</summary>
     public IReadOnlyList<string> ProviderNames { get; }
+
+    /// <summary>The log with its event IDs.</summary>
+    public override string ToString() => LogName + (EventIds.Count == 0 ? string.Empty : ": " + string.Join(", ", EventIds));
 }
