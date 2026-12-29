@@ -277,7 +277,7 @@ internal static partial class EventIssueCatalog {
     internal static bool? IsSuccess(string? status) => NormalizeHex(status) is { } code ? code.Trim('0').Length == 0 : null;
 
     internal static string? KerberosFailure(string? status) => NormalizeHex(status)?.TrimStart('0') switch {
-        "6" => "The account doesn't exist.",
+        "6" or "kdcerrcprincipalunknown" => "The account doesn't exist.",
         "7" => "No account offers this service.",
         "c" => "A policy or logon restriction blocked the request.",
         "e" => "The account and the domain controller have no encryption type in common.",

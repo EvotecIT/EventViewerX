@@ -161,7 +161,7 @@ public sealed class TestSigmaRuleSets : IDisposable {
         }
 
         const string summary = "1 of 2 Sigma rules can run. Skipped: 1 unsupported, 0 malformed.";
-        Assert.Contains(summary, await error);
+        Assert.Single((await error).Split('\n'), line => line.Contains(summary, StringComparison.Ordinal));
         using JsonDocument skipped = JsonDocument.Parse(Assert.Single(File.ReadAllLines(skippedPath)));
         Assert.Equal("Linux rule", skipped.RootElement.GetProperty("title").GetString());
         Assert.Equal("EVXSIGMA021", skipped.RootElement.GetProperty("code").GetString());
