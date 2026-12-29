@@ -11,6 +11,7 @@ public sealed partial class EventStore {
     private const int IdentityMigrationPageSize = 256;
     private readonly object _initializationLock = new();
     private bool _initialized;
+    private bool _hasWriterIndexes;
 
     /// <summary>Creates a local event store for one SQLite database path.</summary>
 #if NET8_0_OR_GREATER
@@ -71,6 +72,25 @@ public sealed partial class EventStore {
     private void EnsureInitialized() {
         if (!_initialized) {
             Initialize();
+        }
+    }
+
+    /// <summary>
+    /// For everything that writes events or findings. Indexes that a store of an earlier version lacks are added here,
+    /// because creating them takes time in a large store and a reader does not need them.
+    /// </summary>
+    private void EnsureWritable() {
+        EnsureInitialized();
+        lock (_initializationLock) {
+            if (_hasWriterIndexes) {
+                return;
+            }
+            using var sqlite = new SQLite { BusyTimeoutMs = 10000 };
+            using SQLiteSession session = sqlite.OpenSession(Path);
+            session.ExecuteNonQuery(
+                "CREATE INDEX IF NOT EXISTS ix_evx_events_record_id ON evx_events (record_id);" +
+                "CREATE INDEX IF NOT EXISTS ix_evx_findings_end ON evx_findings (end_time_utc);");
+            _hasWriterIndexes = true;
         }
     }
 

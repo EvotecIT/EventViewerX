@@ -269,6 +269,7 @@ public sealed partial class EventStore {
             }
             lock (_initializationLock) {
                 _initialized = false;
+                _hasWriterIndexes = false;
             }
             EventStoreIntegrityResult restored = await CheckIntegrityAsync(cancellationToken).ConfigureAwait(false);
             if (!restored.IsHealthy) {
@@ -321,6 +322,7 @@ public sealed partial class EventStore {
                 if (mutationStarted) {
                     lock (_initializationLock) {
                         _initialized = false;
+                        _hasWriterIndexes = false;
                     }
                 }
             }
@@ -407,6 +409,7 @@ public sealed partial class EventStore {
 
     private async Task<int> PruneFindingsBeforeAsync(DateTime before, CancellationToken cancellationToken) {
         EnsureExisting();
+        EnsureWritable();
         using var sqlite = new SQLite { BusyTimeoutMs = 10000 };
         await using SQLiteAsyncSession session = await sqlite
             .OpenSessionAsync(Path, cancellationToken)

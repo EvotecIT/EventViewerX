@@ -78,7 +78,7 @@ public sealed partial class EventStore {
             throw new InvalidDataException("Every stored typed row must have a matching homogeneous report schema.");
         }
         rows = EventReportEngine.CreateStoredCore(_serialization.ResolveType, rows, schemas).Rows.ToArray();
-        EnsureInitialized();
+        EnsureWritable();
 
         using var sqlite = new SQLite { BusyTimeoutMs = 10000 };
         await using SQLiteAsyncSession session = await sqlite
