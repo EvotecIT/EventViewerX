@@ -4,6 +4,7 @@ using System.Net;
 namespace EventViewerX;
 
 /// <summary>Builds detached high-level event query definitions.</summary>
+[Obsolete("Create an EventQueryDefinition instead. EventQueryPlanner checks it.")]
 public sealed class EventQueryDefinitionBuilder {
     private IReadOnlyList<string>? _logNames;
     private IReadOnlyList<string>? _paths;
@@ -112,6 +113,7 @@ public sealed class EventQueryDefinitionBuilder {
 }
 
 /// <summary>Builds detached common event-query controls.</summary>
+[Obsolete("Create EventLogQueryOptions instead.")]
 public sealed class EventLogQueryOptionsBuilder {
     /// <summary>Whether records are returned oldest first.</summary>
     public bool Oldest { get; set; }

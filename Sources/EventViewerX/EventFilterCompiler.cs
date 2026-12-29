@@ -55,6 +55,7 @@ public static class EventFilterCompiler {
         }
 
         string[]? levels = ToInvariantStrings(filter.Levels);
+#pragma warning disable CS0618 // Only the direct use is discouraged.
         return WindowsEventFilterBuilder.BuildWinEventFilter(
             id: ToInvariantStrings(filter.EventIds),
             eventRecordId: ToInvariantStrings(filter.RecordIds),
@@ -71,6 +72,7 @@ public static class EventFilterCompiler {
             xpathOnly: true,
             minimumEventRecordIdExclusive: filter.MinimumRecordIdExclusive,
             maximumEventRecordIdExclusive: filter.MaximumRecordIdExclusive);
+#pragma warning restore CS0618
     }
 
     /// <summary>Adds an original-channel predicate for records read from a collector log such as ForwardedEvents.</summary>

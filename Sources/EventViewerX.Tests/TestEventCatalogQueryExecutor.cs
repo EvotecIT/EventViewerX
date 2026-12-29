@@ -1,3 +1,4 @@
+#pragma warning disable CS0618 // Covers members that stay until the next major version.
 using EventViewerX.Reports.Inventory;
 using Xunit;
 

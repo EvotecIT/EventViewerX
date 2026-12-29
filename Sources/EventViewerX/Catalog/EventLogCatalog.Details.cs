@@ -634,6 +634,7 @@ public static partial class EventLogCatalog {
     /// <param name="machineName">Remote machine name; <c>null</c> targets the local computer.</param>
     /// <param name="includeAnalyticDebug">Includes analytic and debug channels for wildcard patterns.</param>
     /// <returns>Available details for matching channels.</returns>
+    [Obsolete("Use DisplayEventLogResults, which also says why a log could not be read.")]
     public static IEnumerable<EventLogDetails> DisplayEventLogs(
         string[]? listLog = null,
         string? machineName = null,

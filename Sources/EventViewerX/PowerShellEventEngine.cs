@@ -92,6 +92,7 @@ namespace EventViewerX {
             int maxCachedEvents = DefaultPowerShellScriptEventCacheLimit,
             CancellationToken cancellationToken = default,
             PowerShellScriptQueryExecutionInfo? executionInfo = null) {
+#pragma warning disable CS0618 // The old name holds the code.
             return RestorePowerShellScripts(
                 type,
                 machineName,
@@ -106,6 +107,7 @@ namespace EventViewerX {
                 maxCachedEvents,
                 cancellationToken,
                 executionInfo);
+#pragma warning restore CS0618
         }
     }
 }

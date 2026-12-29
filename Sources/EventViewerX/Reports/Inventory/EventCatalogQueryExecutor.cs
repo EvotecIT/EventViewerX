@@ -104,6 +104,7 @@ internal static class EventCatalogQueryExecutor {
     /// <param name="failure">Failure payload on error.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns><see langword="true"/> on success; otherwise <see langword="false"/>.</returns>
+    [Obsolete("Use EventLogCatalog.GetProviderNames instead.")]
     public static bool TryListProviders(
         EventCatalogQueryRequest request,
         out EventProviderListResult result,

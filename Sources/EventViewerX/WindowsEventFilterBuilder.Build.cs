@@ -32,6 +32,7 @@ public static partial class WindowsEventFilterBuilder {
     /// <param name="minimumEventRecordIdExclusive">Optional native lower bound used by checkpoint/resume queries.</param>
     /// <param name="maximumEventRecordIdExclusive">Optional native upper bound used by reverse paged queries.</param>
     /// <returns>XPath fragment or full QueryList XML depending on <paramref name="xpathOnly"/> and <paramref name="path"/>.</returns>
+    [Obsolete("Use EventFilterCompiler with an EventFilter instead.")]
     public static string BuildWinEventFilter(
         string[]? id = null,
         string[]? eventRecordId = null,

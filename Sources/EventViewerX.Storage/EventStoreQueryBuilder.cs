@@ -3,6 +3,7 @@ using EventViewerX.Reporting;
 namespace EventViewerX.Storage;
 
 /// <summary>Builds a validated detached selector for normalized event history.</summary>
+[Obsolete("Create an EventStoreQuery instead. The store checks it.")]
 public sealed class EventStoreQueryBuilder {
     /// <summary>Built-in typed definitions to include.</summary>
     public IEnumerable<EventType>? Types { get; set; }
