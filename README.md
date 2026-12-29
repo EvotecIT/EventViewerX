@@ -109,10 +109,10 @@ as a ready email.
 ```powershell
 evx detect --log Security --machine DC01 --since 1.00:00:00
 
-# The same rules in PowerShell, with your own Sigma rules.
+# The same rules in PowerShell, together with your own Sigma rules.
 $rules = Import-EVXSigmaRule -Path .\Rules\*.yml
 Get-EVXEvent -LogName Security -MachineName DC01 -TimePeriod Last24Hours -ReadMode StructuredDataAndMessage |
-    Invoke-EVXDetection -Rule $rules
+    Invoke-EVXDetection -Rule $rules -IncludeBuiltIn
 ```
 
 ![Detection findings with severity, accounts, times and ATT&CK techniques, and what could not be checked](Docs/Images/detections.png)
