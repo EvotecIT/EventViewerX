@@ -21,7 +21,7 @@ await foreach (EventTypeRecord item in EventTypeEngine.ReadAsync(query)) {
 - Filters run inside Windows. You choose how much of each event to read, from system fields only to the full message.
 - Watch new events, continue from a checkpoint, and export CSV, JSON lines, XML or `.evtx` directly to disk.
 - Write to classic logs and to providers with typed fields, and create your own providers.
-- 44 built-in detection rules with correlation, mapped to MITRE ATT&CK.
+- 45 built-in detection rules with correlation, mapped to MITRE ATT&CK.
 - .NET 10 with trimming and Native AOT, and .NET Framework 4.7.2.
 
 Any log and any filter work too:
@@ -49,5 +49,5 @@ foreach (EventObject item in EventLogEngine.ReadFile(file)) {
 
 For PowerShell, install [PSEventViewer](https://www.powershellgallery.com/packages/PSEventViewer).
 
-[.NET guide](https://github.com/EvotecIT/EventViewerX/blob/master/Docs/EventViewerX-Guide.md) · [Feature guide](https://github.com/EvotecIT/EventViewerX/blob/master/Docs/Feature-Guide.md) ·
+[Website](https://testimox.com/eventviewerx/) · [.NET guide](https://github.com/EvotecIT/EventViewerX/blob/master/Docs/EventViewerX-Guide.md) · [Feature guide](https://github.com/EvotecIT/EventViewerX/blob/master/Docs/Feature-Guide.md) ·
 [Changelog](https://github.com/EvotecIT/EventViewerX/blob/master/CHANGELOG.md) · [Source and issues](https://github.com/EvotecIT/EventViewerX)

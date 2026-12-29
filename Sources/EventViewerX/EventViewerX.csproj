@@ -10,7 +10,7 @@
         <PackageReadmeFile>README.md</PackageReadmeFile>
         <PackageTags>eventlog;windows-events;event-viewer;evtx;etw;wef;active-directory;security;audit;monitoring;logon;lockout;detection;dfir;aot</PackageTags>
         <PackageLicenseExpression>MIT</PackageLicenseExpression>
-        <PackageProjectUrl>https://github.com/EvotecIT/EventViewerX</PackageProjectUrl>
+        <PackageProjectUrl>https://testimox.com/eventviewerx/</PackageProjectUrl>
         <RepositoryUrl>https://github.com/EvotecIT/EventViewerX</RepositoryUrl>
         <PackageReleaseNotes>https://github.com/EvotecIT/EventViewerX/blob/master/CHANGELOG.md</PackageReleaseNotes>
         <GeneratePackageOnBuild>false</GeneratePackageOnBuild>

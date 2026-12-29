@@ -15,7 +15,7 @@
     <ToolCommandName>evx</ToolCommandName>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
-    <PackageProjectUrl>https://github.com/EvotecIT/EventViewerX</PackageProjectUrl>
+    <PackageProjectUrl>https://testimox.com/eventviewerx/</PackageProjectUrl>
     <RepositoryUrl>https://github.com/EvotecIT/EventViewerX</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageTags>eventlog;windows-events;evtx;active-directory;security;audit;sigma;detection;dfir;wec;reporting;monitoring;cli;tool</PackageTags>

@@ -9,7 +9,7 @@
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageTags>eventlog;windows-events;report;html-report;excel;csv;email;active-directory;security;audit;eventviewerx</PackageTags>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
-    <PackageProjectUrl>https://github.com/EvotecIT/EventViewerX</PackageProjectUrl>
+    <PackageProjectUrl>https://testimox.com/eventviewerx/</PackageProjectUrl>
     <RepositoryUrl>https://github.com/EvotecIT/EventViewerX</RepositoryUrl>
     <PackageReleaseNotes>https://github.com/EvotecIT/EventViewerX/blob/master/CHANGELOG.md</PackageReleaseNotes>
     <GeneratePackageOnBuild>false</GeneratePackageOnBuild>

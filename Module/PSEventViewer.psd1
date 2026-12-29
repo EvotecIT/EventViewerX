@@ -16,7 +16,7 @@
         PSData = @{
             ExternalModuleDependencies = @()
             IconUri                    = 'https://evotec.xyz/wp-content/uploads/2018/10/PSEventViewer.png'
-            ProjectUri                 = 'https://github.com/EvotecIT/EventViewerX'
+            ProjectUri                 = 'https://testimox.com/eventviewerx/'
             RequireLicenseAcceptance   = $false
             Tags                       = @('EventLog', 'Events', 'EventViewer', 'WinEvent', 'Windows', 'EVTX', 'ActiveDirectory', 'Security', 'Audit', 'Logon', 'Lockout', 'Monitoring', 'Reporting', 'Sigma', 'Detection', 'DFIR', 'WEF', 'WEC', 'XPath')
         }

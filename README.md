@@ -4,6 +4,9 @@
 get an answer in the console, a report to send around, or typed objects to work with, from PowerShell, .NET or the
 command line.
 
+**[Website](https://testimox.com/eventviewerx/)** · [Install](#install) · [Console](#ask-a-question) · [HTML reports](#send-a-report) ·
+[Detections](#find-suspicious-activity) · [Live dashboard](#watch-it-live) · [.NET](#use-it-from-net) · [Documentation](#documentation)
+
 [![PowerShell Gallery](https://img.shields.io/powershellgallery/v/PSEventViewer.svg?label=PowerShell%20Gallery)](https://www.powershellgallery.com/packages/PSEventViewer)
 [![PowerShell Gallery downloads](https://img.shields.io/powershellgallery/dt/PSEventViewer.svg)](https://www.powershellgallery.com/packages/PSEventViewer)
 [![NuGet](https://img.shields.io/nuget/v/EventViewerX.svg?label=NuGet)](https://www.nuget.org/packages/EventViewerX)
@@ -11,7 +14,11 @@ command line.
 [![Test PowerShell](https://github.com/EvotecIT/EventViewerX/actions/workflows/test-powershell.yml/badge.svg)](https://github.com/EvotecIT/EventViewerX/actions/workflows/test-powershell.yml)
 [![License](https://img.shields.io/github/license/EvotecIT/EventViewerX.svg)](LICENSE)
 
-![Live dashboard with failed sign-ins, lockouts and group changes on a domain controller](Docs/Images/live-dashboard.png)
+![Live dashboard that fills with failed sign-ins, lockouts and group changes on a domain controller](Docs/Images/live-dashboard.gif)
+
+| In the console | As an HTML report |
+| --- | --- |
+| [![Password spraying and other findings in the console](Docs/Images/detections.png)](#find-suspicious-activity) | [![HTML report that starts with what needs attention](Docs/Images/html-report.png)](#send-a-report) |
 
 - **Answers instead of event IDs.** About 100 built-in event types turn raw events into records with an account, an
   address, a reason and a computer: sign-ins, lockouts, group and policy changes, Kerberos, certificates, crashes,
@@ -21,7 +28,7 @@ command line.
 - **Local, remote, collected or saved.** The same commands read live logs, many servers at once, Windows Event Forwarding
   collectors and `.evtx` files. Saved files can also be read on Linux and macOS.
 - **Reports people read.** One command creates an HTML report, an Excel workbook, CSV or an email.
-- **Detections included.** 44 built-in rules and support for Sigma rules, mapped to MITRE ATT&CK.
+- **Detections included.** 45 built-in rules, such as password spraying, and support for Sigma rules, mapped to MITRE ATT&CK.
 - **Free and open source**, under the MIT license.
 
 ## Install
@@ -47,6 +54,13 @@ Get-EVXEvent -Type ADUserLogonFailed -MachineName DC01, DC02 -TimePeriod Last24H
 
 ![Failed sign-ins as a summary: activity over time, the most frequent accounts and addresses, and the newest events](Docs/Images/failed-sign-ins.png)
 
+```powershell
+# Who changed group members?
+Get-EVXEvent -Type ADGroupMembershipChange -MachineName DC01 -TimePeriod Last7Days
+```
+
+![Group changes with the group, the member, the action and who did it](Docs/Images/group-changes.png)
+
 In a script or a pipeline you get normal objects, so everything you know about PowerShell works:
 
 ```powershell
@@ -56,9 +70,6 @@ Get-EVXEvent -Type ADUserLogonFailed -MachineName DC01 -TimePeriod Last24Hours |
 # Who keeps getting locked out, and which computer causes it?
 Get-EVXEvent -Type ADUserLockouts -MachineName DC01 -TimePeriod Last7Days |
     Select-Object When, UserAffected, CallerComputerName
-
-# Who changed group members?
-Get-EVXEvent -Type ADGroupMembershipChange -MachineName DC01 -TimePeriod Last7Days
 
 # Any log, any event ID, any saved file.
 Get-EVXEvent -LogName System -EventId 41, 6008 -MaxEvents 20
@@ -75,11 +86,23 @@ Get-EVXEvent -Preset AccountLockouts -MachineName DC01, DC02 -TimePeriod Last24H
     Show-EVXEvent -HtmlPath .\Lockouts.html -ExcelPath .\Lockouts.xlsx
 ```
 
-![HTML report that starts with the problems that need attention and what to do next](Docs/Images/html-report.png)
+The report is one file that you can open or send without anything else. It starts with what needs attention and groups
+repeated events into problems.
 
-The report is one file that starts with what needs attention, groups repeated events into problems, and says what to do
-next. It has search, filters, dark mode and a print layout, and every number leads to the events behind it.
-`-EmailPackage` returns the same result as a ready email.
+![First page of the HTML report: the numbers, when it happened and what to look at first](Docs/Images/html-report.png)
+
+Each problem says why it matters, what probably caused it and what to do, with the evidence below.
+
+![A problem in the report: one address failed to sign in to 16 accounts, with the likely cause, the next steps and the accounts](Docs/Images/html-problem.png)
+
+There are pages for lockouts, sign-ins and other subjects when the events contain them:
+
+| Lockouts | Sign-ins |
+| --- | --- |
+| [![Locked accounts and the computers that caused it](Docs/Images/html-lockouts.png)](Docs/Images/html-lockouts.png) | [![Refused sign-ins by reason, account and address](Docs/Images/html-sign-ins.png)](Docs/Images/html-sign-ins.png) |
+
+The report also has search, filters, a light and a dark theme and a print layout. `-EmailPackage` returns the same result
+as a ready email.
 
 ## Find suspicious activity
 
@@ -93,6 +116,10 @@ Get-EVXEvent -LogName Security -MachineName DC01 -TimePeriod Last24Hours -ReadMo
 ```
 
 ![Detection findings with severity, accounts, times and ATT&CK techniques, and what could not be checked](Docs/Images/detections.png)
+
+Add `--browse` to search all findings and read the evidence of each one in the terminal:
+
+![Full-screen list of findings with the details and events of a password spray](Docs/Images/findings-browser.png)
 
 A result also says what it could **not** check, such as a log that wasn't read, so an empty list never looks safer than
 it is.
@@ -159,6 +186,8 @@ order. [All measurements](Docs/Performance.md) also cover .NET, remote computers
 [benchmark suite](Benchmarks/EventLogParsing/README.md) runs on your own logs.
 
 ## Documentation
+
+The [website](https://testimox.com/eventviewerx/) gives an overview. Everything else is here:
 
 | Start here | |
 | --- | --- |

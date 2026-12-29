@@ -25,7 +25,11 @@ EventReportHtmlRenderer.Save(report, "SignIns.html");
 EventReportExcelRenderer.Save(report, "SignIns.xlsx");
 ```
 
-The accounts, computers and addresses in the picture are invented.
+Each problem says why it matters and what to do, with the evidence below:
+
+![A problem in the report with the likely cause, the next steps and the evidence](https://raw.githubusercontent.com/EvotecIT/EventViewerX/master/Docs/Images/html-problem.png)
+
+The accounts, computers and addresses in the pictures are invented.
 
 ## The other packages
 
@@ -39,5 +43,5 @@ The accounts, computers and addresses in the picture are invented.
 
 For PowerShell, install [PSEventViewer](https://www.powershellgallery.com/packages/PSEventViewer).
 
-[.NET guide](https://github.com/EvotecIT/EventViewerX/blob/master/Docs/EventViewerX-Guide.md) · [Feature guide](https://github.com/EvotecIT/EventViewerX/blob/master/Docs/Feature-Guide.md) ·
+[Website](https://testimox.com/eventviewerx/) · [.NET guide](https://github.com/EvotecIT/EventViewerX/blob/master/Docs/EventViewerX-Guide.md) · [Feature guide](https://github.com/EvotecIT/EventViewerX/blob/master/Docs/Feature-Guide.md) ·
 [Changelog](https://github.com/EvotecIT/EventViewerX/blob/master/CHANGELOG.md) · [Source and issues](https://github.com/EvotecIT/EventViewerX)
