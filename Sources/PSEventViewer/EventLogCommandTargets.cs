@@ -17,6 +17,9 @@ internal static class EventLogCommandTargets {
 
     /// <summary>Returns each computer once. Null stands for the local one.</summary>
     internal static IReadOnlyList<string?> Computers(string[]? machineNames, PSCredential? credential = null) {
+        if (machineNames?.Any(string.IsNullOrWhiteSpace) == true) {
+            throw new PSArgumentException("MachineName contains an empty name. Leave MachineName out for this computer.");
+        }
         IReadOnlyList<string?> machines = EventLogTarget.NormalizeMachineNames(machineNames);
         if (credential != null && machines.Any(static machine => machine == null)) {
             throw new PSArgumentException("Credential can only be used when every MachineName is remote.");

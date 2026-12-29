@@ -195,9 +195,9 @@ public static partial class EventLogCatalog {
                 Details = details,
                 TimeoutMs = timeoutMs
             };
-            foreach (EventLogDetailsDiagnostic diagnostic in details.Diagnostics) {
-                AppendResultDiagnostic(result, diagnostic.Status, diagnostic.Message, diagnostic.ErrorType);
-            }
+            void Report(EventLogDetailsDiagnostic diagnostic) => AppendResultDiagnostic(result, diagnostic.Status, diagnostic.Message, diagnostic.ErrorType);
+            foreach (EventLogDetailsDiagnostic diagnostic in details.Diagnostics) { Report(diagnostic); }
+            details.LaterDiagnostic = Report;
             if (logInfoObj == null) {
                 AppendResultDiagnostic(
                     result,

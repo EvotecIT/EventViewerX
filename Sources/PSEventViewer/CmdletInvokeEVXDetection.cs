@@ -126,6 +126,10 @@ public sealed partial class CmdletInvokeEVXDetection : AsyncPSCmdlet {
         }
         EventObject? source = value is null ? null : PowerShellEventInput.Source(value) ??
             throw PowerShellEventInput.Unsupported(value);
+        // Later events must not use up MaximumObservations. Earlier ones still count for rules that combine several events.
+        if (source != null && EndTime.HasValue && source.TimeCreated.ToUniversalTime() > EndTime.Value.ToUniversalTime()) {
+            return Task.CompletedTask;
+        }
         if (source != null && !NeedsEveryEvent && string.IsNullOrWhiteSpace(FromStore)) {
             AddForRules(source);
         } else if (source != null && (MaximumObservations == 0 || _events.Count <= MaximumObservations)) {
@@ -169,7 +173,6 @@ public sealed partial class CmdletInvokeEVXDetection : AsyncPSCmdlet {
             _projection = _plan.RequiredEventTypes.Count == 0 ? null : EventTypeCatalog.CompileProjectionPlan(_plan.RequiredEventTypes);
             _input = new EventDetectionInput(_plan, CreateOptions(Coverage ?? EventDetectionCoverage.Unknown()), keepAll: false);
         }
-        if (EndTime.HasValue && source.TimeCreated.ToUniversalTime() > EndTime.Value.ToUniversalTime()) { return; }
         _input.Add(source, _projection == null ? null : EventTypeCatalog.CreateEventRule(source, _projection));
     }
 
@@ -225,9 +228,9 @@ public sealed partial class CmdletInvokeEVXDetection : AsyncPSCmdlet {
                 }));
         EventDetectionEngineOptions options = CreateOptions(effectiveCoverage);
         EventDetectionExecutionResult execution = _input != null
-            ? _input.Evaluate(effectiveCoverage).From(StartTime?.ToUniversalTime())
+            ? _input.Evaluate(effectiveCoverage, CancelToken).From(StartTime?.ToUniversalTime())
             : storePath == null
-            ? EventDetectionEngine.Evaluate(EndTime.HasValue ? _events.Where(item => item.TimeCreated.ToUniversalTime() <= EndTime.Value.ToUniversalTime()) : _events, plan, options, CancelToken)
+            ? EventDetectionEngine.Evaluate(_events, plan, options, CancelToken)
                 .From(StartTime?.ToUniversalTime())
             : await new EventStore(storePath).EvaluateDetectionAsync(
                 new EventStoreQuery {

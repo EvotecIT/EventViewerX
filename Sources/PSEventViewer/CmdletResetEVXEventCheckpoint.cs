@@ -50,7 +50,9 @@ public sealed class CmdletResetEVXEventCheckpoint : AsyncPSCmdlet {
         }
 
         try {
-            if (Key != null && !EventCheckpointStore.Load(Path).Checkpoints.Keys.Any(name => name.StartsWith(Key, StringComparison.OrdinalIgnoreCase))) {
+            string? key = Key?.Trim();
+            if (key != null && !EventCheckpointStore.Load(Path).Checkpoints.Keys.Any(name =>
+                    name.Equals(key, StringComparison.OrdinalIgnoreCase) || name.StartsWith(key + "|", StringComparison.OrdinalIgnoreCase))) {
                 WriteWarning($"'{Path}' has no checkpoint '{Key}' yet.");
             }
             EventCheckpointSnapshot snapshot = EventCheckpointStore.Reset(Path, Key);

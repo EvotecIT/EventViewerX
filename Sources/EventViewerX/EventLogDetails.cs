@@ -169,6 +169,9 @@ public class EventLogDetails {
         FileSizeMaximumMB = ConvertSize(FileSizeMaximum, "B", "MB", 2);
     }
 
+    /// <summary>Receives what fails after the details were returned, when a value is read that nobody had asked for before.</summary>
+    internal Action<EventLogDetailsDiagnostic>? LaterDiagnostic { get; set; }
+
     private void Capture<T>(
         EventLogDetailsReadStage stage,
         string propertyName,
@@ -179,13 +182,15 @@ public class EventLogDetails {
         try {
             assign(read());
         } catch (Exception ex) {
-            _diagnostics.Add(new EventLogDetailsDiagnostic {
+            var diagnostic = new EventLogDetailsDiagnostic {
                 Stage = stage,
                 PropertyName = propertyName,
                 Status = ClassifyProjectionFailure(ex, fallbackStatus),
                 ErrorType = ex.GetType().Name,
                 Message = $"Couldn't read {stage} property '{propertyName}' for '{(string.IsNullOrWhiteSpace(LogName) ? "event log" : LogName)}' on '{MachineName}': {ex.Message}"
-            });
+            };
+            _diagnostics.Add(diagnostic);
+            LaterDiagnostic?.Invoke(diagnostic);
         }
     }
 

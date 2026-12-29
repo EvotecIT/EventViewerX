@@ -5,9 +5,13 @@ internal static class PowerShellWatcherSelection {
     /// <summary>Start-EVXWatcher -Type with several logs starts one watcher per log, named "name:log:number".</summary>
     internal static IReadOnlyCollection<WatcherInfo> Find(string name) {
         string trimmed = name.Trim();
+        IReadOnlyCollection<WatcherInfo> watchers = WatcherManager.GetWatchers();
+        WatcherInfo[] named = watchers.Where(watcher =>
+            string.Equals(watcher.Name, trimmed, StringComparison.OrdinalIgnoreCase) || IsPartOf(watcher.Name, trimmed)).ToArray();
+        // A name can contain wildcard characters itself.
+        if (named.Length > 0 || !WildcardPattern.ContainsWildcardCharacters(trimmed)) { return named; }
         var pattern = new WildcardPattern(trimmed, WildcardOptions.IgnoreCase);
-        return WatcherManager.GetWatchers().Where(watcher =>
-            string.Equals(watcher.Name, trimmed, StringComparison.OrdinalIgnoreCase) || pattern.IsMatch(watcher.Name) || IsPartOf(watcher.Name, trimmed)).ToArray();
+        return watchers.Where(watcher => pattern.IsMatch(watcher.Name)).ToArray();
     }
 
     private static bool IsPartOf(string? watcher, string group) {

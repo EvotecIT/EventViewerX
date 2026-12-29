@@ -6,7 +6,7 @@ schema: 2.0.0
 ---
 # Open-EVXInvestigation
 ## SYNOPSIS
-Opens an investigation after verifying every retained input and output artifact.
+Opens an investigation after checking every file that its manifest lists. The manifest itself is not signed, so a change to it is not noticed.
 
 ## SYNTAX
 ### __AllParameterSets
@@ -24,7 +24,7 @@ Opens an investigation after verifying every retained input and output artifact.
 Open-EVXInvestigation -Path .\Case-001
 ```
 
-Fails when a file of the investigation is missing or was changed.
+Fails when a file that the manifest lists is missing or was changed.
 
 ## PARAMETERS
 

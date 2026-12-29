@@ -41,6 +41,12 @@ Describe 'Commands behave alike' {
             Test-Path -LiteralPath $Target | Should -BeFalse
         }
 
+        It 'does nothing when no file comes through the pipeline' {
+            $Target = Join-Path $Folder 'none.jsonl'
+            @() | Export-EVXEvent -OutputPath $Target -ErrorAction Stop
+            Test-Path -LiteralPath $Target | Should -BeFalse
+        }
+
         It 'writes piped files into one export' {
             $Output = Join-Path $Folder 'h.jsonl'
             $Two = Get-Item -LiteralPath $Fixture, $Bracket | Export-EVXEvent -OutputPath $Output
@@ -78,6 +84,7 @@ Describe 'Commands behave alike' {
             param($Command, $Parameters)
             { & $Command @Parameters -MachineName $null -WhatIf } | Should -Throw '*MachineName*'
             { & $Command @Parameters -MachineName '' -WhatIf } | Should -Throw '*MachineName*'
+            { & $Command @Parameters -MachineName 'EVX-NOPE', ' ' -WhatIf -ErrorAction Stop } | Should -Throw '*MachineName*'
         }
     }
 
@@ -94,6 +101,7 @@ Describe 'Commands behave alike' {
 
         It 'reads plain numbers as days and removes nothing with -WhatIf' {
             Invoke-EVXStoreRetention -Path $Store -EventRetention 1 -WhatIf
+            Invoke-EVXStoreRetention -Path $Store -EventRetention ([uint32]36500) -Confirm:$false
             @(Get-EVXStoredEvent -Path $Store).Count | Should -Be 5
             Invoke-EVXStoreRetention -Path $Store -EventRetention 36500 -Confirm:$false
             @(Get-EVXStoredEvent -Path $Store).Count | Should -Be 5
@@ -119,7 +127,27 @@ Describe 'Commands behave alike' {
         }
     }
 
+    Context 'results from a job or a file' {
+        It 'shows their values' {
+            $File = Join-Path $Folder 'log.xml'
+            Get-EVXLog -LogName Application | Export-Clixml -LiteralPath $File
+            Import-Clixml -LiteralPath $File | Out-String | Should -Match 'LogName\s+: Application'
+        }
+    }
+
     Context 'watcher groups' {
+        It 'takes a name that is no valid pattern as it is written' {
+            $Name = "evx-[audit-$([guid]::NewGuid().ToString('N'))"
+            $null = Start-EVXWatcher -Name $Name -LogName Application -EventId 60003 -Action { }
+            try {
+                @(Get-EVXWatcher -Name $Name).Count | Should -Be 1
+                Stop-EVXWatcher -Name $Name
+                @(Get-EVXWatcher -Name $Name).Count | Should -Be 0
+            } finally {
+                Get-EVXWatcher | Where-Object Name -EQ $Name | ForEach-Object { Stop-EVXWatcher -Id $_.Id }
+            }
+        }
+
         It 'finds and stops every member by the name that was used to start it' {
             $Name = "evx-group-$([guid]::NewGuid().ToString('N'))"
             try {

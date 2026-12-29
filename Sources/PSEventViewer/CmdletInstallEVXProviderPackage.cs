@@ -66,15 +66,20 @@ public sealed class CmdletInstallEVXProviderPackage : PSCmdlet {
         string path =
             FileSystemPathAttribute.Resolve(SessionState, Path);
         string action;
+        FileStream? unchanged = null;
         try {
+            // Nobody can replace the file between the question and the installation.
+            unchanged = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
             using EventProviderPackage package = EventProviderPackageReader.Open(path);
             string signer = package.SignerCertificate == null ? "not signed" : $"signed by {package.SignerCertificate.Subject}, {package.SignerCertificate.Thumbprint}";
             action = $"Install event provider {package.Manifest.ProviderName} {package.Manifest.PackageVersion} ({signer})";
         } catch (Exception exception) when (exception is not OutOfMemoryException) {
+            unchanged?.Dispose();
             WriteError(new ErrorRecord(exception, "EVXProviderPackageReadFailed",
                 exception is FileNotFoundException or DirectoryNotFoundException ? ErrorCategory.ObjectNotFound : ErrorCategory.InvalidData, path));
             return;
         }
+        using FileStream hold = unchanged;
         if (!ShouldProcess(path, action)) {
             return;
         }

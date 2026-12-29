@@ -53,10 +53,11 @@ internal static partial class ResultViews {
             .Text("Domain controller", x => x.DomainController));
 
         Add(static () => new ResultView<EventQueryExplanation>("Query plan").AsList()
-            .Verdict("Result", static x => x.PredicatePlan == null ? ResultState.Good("Filtered by Windows")
+            .Verdict("Result", static x => x.PredicatePlan == null
+                    ? x.ManagedStages.Count > 0 ? new ResultState("Partly filtered after reading", ResultTone.Plain) : ResultState.Good("Filtered by Windows")
                 : x.IsFullyNative ? ResultState.Good("Checked by Windows") : x.HasNativeFilter ? new ResultState("Part of the condition is checked after reading", ResultTone.Plain) : ResultState.Warning("The condition is checked after reading"))
             .Text("Order", static x => x.Oldest ? "oldest first" : "newest first")
-            .Text("Limit", static x => x.MaxEvents > 0 ? DisplayCount(x.MaxEvents, "event") : "none")
+            .Text("Limit", static x => x.ResultLimit > 0 ? DisplayCount(x.ResultLimit, "event") : "none")
             .Text("Filtered here", x => x.ManagedStages, wide: true)
             .Detail("Read at most", static x => NotZero(x.CandidateLimit))
             .Detail("At once", static x => DisplayCount(x.MaxConcurrency, "log"))

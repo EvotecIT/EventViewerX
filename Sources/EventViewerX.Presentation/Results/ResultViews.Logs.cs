@@ -76,7 +76,7 @@ internal static partial class ResultViews {
         Add(static () => new ResultView<WatcherInfo>("Watcher")
             .Text("Name", static x => x.Name.Length > 0 ? x.Name : x.Id.ToString())
             .Verdict("State", static x => x.LastSubscriptionFailure is { Terminal: true } ? ResultState.Bad("Failed")
-                : x.IsStopped ? ResultState.Quiet("Stopped") : x.LastSubscriptionFailure != null ? ResultState.Warning("Reconnecting") : ResultState.Good("Running"))
+                : x.IsStopped ? ResultState.Quiet("Stopped") : x.LastSubscriptionFailure != null ? ResultState.Warning("Running with errors") : ResultState.Good("Running"))
             .Text("Log", x => x.LogName, wide: true)
             .Text("Event IDs", static x => x.EventIds.Count > 0 ? x.EventIds : x.Types.Count > 0 ? x.Types : "all")
             .Number("Events", x => x.EventsFound)

@@ -35,6 +35,7 @@ namespace PSEventViewer;
 public sealed class CmdletExportEVXEvent : PSCmdlet {
     private readonly CancellationTokenSource _cancellation = new();
     private readonly List<string> _paths = new();
+    private bool _hasInput;
     private readonly ConcurrentQueue<ErrorRecord>
         _structuredFailures = new();
 
@@ -250,7 +251,10 @@ public sealed class CmdletExportEVXEvent : PSCmdlet {
     public SwitchParameter TolerateQueryErrors { get; set; }
 
     /// <inheritdoc />
-    protected override void ProcessRecord() => _paths.AddRange(Path);
+    protected override void ProcessRecord() {
+        _hasInput = true;
+        _paths.AddRange(Path);
+    }
 
     private void Export() {
         if (!MyInvocation.BoundParameters.ContainsKey(nameof(Format))) {
@@ -400,7 +404,8 @@ public sealed class CmdletExportEVXEvent : PSCmdlet {
     /// <inheritdoc />
     protected override void EndProcessing() {
         try {
-            Export();
+            // An empty pipeline asks for nothing.
+            if (_hasInput) { Export(); }
         } catch (Exception exception) when (EventReadError.ForCommand(exception, OutputPath) != null) {
             ThrowTerminatingError(EventReadError.ForCommand(exception, OutputPath)!);
         } finally {

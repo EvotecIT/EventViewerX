@@ -117,6 +117,8 @@ internal static partial class Program {
         var input = new EventDetectionInput(
             plan, engineOptions, listsEveryEvent, findingsOnly: writesOnlyFindings && types.Length == 0);
         var sourceFailures = new ConcurrentQueue<string>();
+        var readLogs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var readProviders = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         using var status = new ScanStatus();
         Action<SavedEventReadDiagnostic>? savedEventDiagnosticHandler = portableEvtx
             ? diagnostic => {
@@ -192,10 +194,14 @@ internal static partial class Program {
             if (logNames.Length > 0) {
                 string[] collectors = options.GetMany("collector");
                 bool useCollectorLog = collectors.Length > 0;
-                (string Target, string Log, EventFilter Filter)[] sources = ResolveDetectionLogs(
-                    logNames, useCollectorLog ? collectors : options.GetMany("machine"), useCollectorLog, filter);
-                bool severalLogs = logNames.Length > 1 || HasPattern(logNames);
                 var failed = new List<Exception>();
+                (string Target, string Log, EventFilter Filter)[] sources = ResolveDetectionLogs(
+                    logNames, useCollectorLog ? collectors : options.GetMany("machine"), useCollectorLog, filter,
+                    (target, exception) => {
+                        failed.Add(exception);
+                        sourceFailures.Enqueue($"{DisplayTarget(target)}: {exception.Message}");
+                    });
+                bool severalLogs = sources.Length > 1 || failed.Count > 0 || HasPattern(logNames);
                 for (int index = 0; index < sources.Length; index++) {
                     (string target, string log, EventFilter logFilter) = sources[index];
                     string name = $"log '{log}' of '{DisplayTarget(target)}'";
@@ -211,13 +217,15 @@ internal static partial class Program {
                                 break;
                             }
                         }
+                        readLogs.Add(log);
+                        readProviders.UnionWith(logFilter.ProviderNames ?? []);
                     } catch (Exception exception) when (severalLogs && exception is not OperationCanceledException) {
                         // One log without access must not cost the others. The exit code and the output say what is missing.
                         failed.Add(exception);
                         sourceFailures.Enqueue(exception.Message);
                     }
                 }
-                if (failed.Count > 0 && failed.Count == sources.Length) {
+                if (failed.Count > 0 && readLogs.Count == 0) {
                     throw failed[0];
                 }
             } else {
@@ -258,7 +266,7 @@ internal static partial class Program {
                     failures: new[] {
                         "Stored history ingestion coverage was not supplied. Pass --coverage with a versioned EventDetectionCoverage document before treating an empty historical result as clean."
                     })
-                : CreateDetectionCoverage(types, logNames, paths, input, plan, options, sourceFailureSnapshot);
+                : CreateDetectionCoverage(types, logNames, readLogs, readProviders, paths, input, plan, options, sourceFailureSnapshot);
         if (incompleteSigma != null) {
             // Every finding and report says that some rules did not run, and the exit code is 2.
             coverage = coverage.WithFailures(new[] { incompleteSigma });
