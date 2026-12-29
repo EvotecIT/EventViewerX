@@ -79,12 +79,11 @@ public class TestPowerShellTables {
                     new XElement("Label", name),
                     index < widths.Length ? new XElement("Width", widths[index].ToString(CultureInfo.InvariantCulture)) : null))),
                 new XElement("TableRowEntries", new XElement("TableRowEntry",
-                    new XElement("TableColumnItems", names.Select(static (name, index) => new XElement("TableColumnItem", new XElement("PropertyName", name),
+                    new XElement("TableColumnItems", names.Select(static (name, index) => new XElement("TableColumnItem",
                         // The same time for every culture: some are longer than the column, and would lose AM or PM.
-                        index == 0 ? new XElement("FormatString", "{0:yyyy-MM-dd HH':'mm':'ss}") : null)))))));
+                        index == 0 ? new XElement("ScriptBlock", $"[PSEventViewer.ResultText]::Time($_.{name})") : new XElement("PropertyName", name))))))));
     }
 
-    /// <summary>Results of the other commands, with the same values as at the prompt.</summary>
     /// <summary>
     /// Results that come from a job, a remote session or Import-Clixml only have their properties, from which the texts of the
     /// other views can't be made. PowerShell lists those properties.
@@ -97,6 +96,7 @@ public class TestPowerShellTables {
             new XElement("ExpressionBinding", new XElement("ScriptBlock", "($_ | Select-Object -Property * | Format-List | Out-String).Trim()")),
             new XElement("NewLine"))))));
 
+    /// <summary>Results of the other commands, with the same values as at the prompt.</summary>
     private static IEnumerable<XElement> ResultFormats() => ResultViews.Types.Where(static type => type.IsPublic).OrderBy(static type => type.FullName, StringComparer.Ordinal)
         .Select(static type => ResultViews.Find(type)!).Select(static view => new XElement("View",
             new XElement("Name", view.Type.FullName),

@@ -2,6 +2,11 @@ namespace EventViewerX.Presentation;
 
 /// <summary>Texts for the tables of redirected output. They need no console library.</summary>
 public static class EventResultText {
+    /// <summary>Writes a time in the local zone, the same way for every culture.</summary>
+    /// <param name="value">Time to write.</param>
+    /// <returns>The text.</returns>
+    public static string Time(DateTime value) => EventViewText.Time(value);
+
     /// <summary>Reads one column or section of a result as text.</summary>
     /// <param name="item">Result of a command.</param>
     /// <param name="heading">Heading of the column or title of the section.</param>

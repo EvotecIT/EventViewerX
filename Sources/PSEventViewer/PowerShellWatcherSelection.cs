@@ -17,6 +17,8 @@ internal static class PowerShellWatcherSelection {
     private static bool IsPartOf(string? watcher, string group) {
         if (watcher == null || !watcher.StartsWith(group + ":", StringComparison.OrdinalIgnoreCase)) { return false; }
         int number = watcher.LastIndexOf(':');
-        return number > group.Length && number < watcher.Length - 1 && watcher.Skip(number + 1).All(char.IsDigit);
+        if (number <= group.Length || number == watcher.Length - 1 || !watcher.Skip(number + 1).All(char.IsDigit)) { return false; }
+        // One more colon belongs to a longer group name, such as "audit:other" beside "audit".
+        return watcher.IndexOf(':', group.Length + 1) == number;
     }
 }
