@@ -66,6 +66,13 @@
 - The Tab key completes the names of logs, providers and watchers.
 - `New-EVXFilter` refuses event IDs above 65535 and a start after the end. `Install-EVXProviderPackage -WhatIf` checks the package and shows its version and signer.
 - `TillLastMonday` and the other `TillLast` periods start at midnight.
+- Every command now shows its answer first at the prompt: ready or not, valid or not, passed or failed, and then what needs attention. Scripts, files and Windows PowerShell 5.1 get matching tables and lists, with local times and sizes in units.
+- Plain events print as one line each when the console view does not apply, such as in a script or a remote session. Before, every event was a list of about 40 lines, and printing 1,000 events took many seconds.
+- `Measure-EVXEvent` shows its counts, `Get-EVXEvent -Describe` shows the fields of a type with an example filter, and `Test-EVXDetectionPack` shows how many tests passed and lists only failures.
+- `Get-EVXDetectionCoverage` includes the ID and version of its pack.
+- `Get-EVXLog` lists all logs about ten times faster, on this computer and on others. The names in `ProviderNames` are read when something asks for them.
+- `Invoke-EVXDetection` keeps only events that a rule can use, so a large input is evaluated faster and with less memory.
+- Importing the module in Windows PowerShell 5.1 takes about half the time.
 - `evx --help` is a short list of commands with examples and exit codes. `evx COMMAND --help`, `-h` and `evx help COMMAND` explain every option of a command.
 - **Breaking:** `evx` refuses mistakes instead of guessing, and suggests the closest command, option or value. Before, `--html` without a file wrote `true.html`, and `--json System` ignored the word `System`. An empty value such as `--title ""` is an error too.
 - **Breaking:** switches of `evx` accept `true` and `false`. Before, `--oldest false` turned it on, and `--apply false` applied the change.
