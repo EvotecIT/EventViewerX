@@ -92,7 +92,6 @@ public static class EventForwardingOverview {
             bool secure = address.Scheme == Uri.UriSchemeHttps;
             string enable = $"Enable-EVXForwarding -ComputerName {computer} -Collector {collector}" + (secure ? " -TransportName HTTPS" : string.Empty) +
                 (address.Port == (secure ? 5986 : 5985) ? string.Empty : $" -TransportPort {address.Port}");
-            bool sharesHost = source.Addresses.Count(other => EventLogTarget.IsSameHost(other.Host, collector)) > 1;
             var result = new EventForwardingOverviewResult {
                 Computer = computer, Collector = collector, Address = address.ToString(), WinRmRunning = source.WinRmRunning,
                 Subscriptions = active.Select(static item => item.Subscription!).ToArray(), Logs = logs,
@@ -108,13 +107,13 @@ public static class EventForwardingOverview {
             if (!source.WinRmRunning) {
                 return With(EventForwardingState.Problem, "Windows Remote Management, which sends the events, is not running.", enable);
             }
-            // Windows notes a failure once and keeps trying.
+            // Windows notes a failure once and keeps trying. Notes about an earlier address of the collector no longer count.
             EventForwardingHistoryEntry? contact = history.FirstOrDefault(item => item.Address != null &&
                 Uri.TryCreate(item.Address, UriKind.Absolute, out Uri? other) && EventLogTarget.IsSameHost(other.Host, collector) &&
-                (!sharesHost || (other.Scheme == address.Scheme && other.Port == address.Port)));
+                other.Scheme == address.Scheme && other.Port == address.Port);
             if (contact is { IsError: true }) {
-                // A subscription can arrive without an entry about the connection.
-                bool later = active.Any(item => item.Time > contact.Time);
+                // A subscription can arrive without an entry about the connection. The clock may have changed, so the order counts.
+                bool later = history.TakeWhile(item => item != contact).Any(active.Contains);
                 if (!later) {
                     return With(EventForwardingState.Problem, EventForwardingHistory.Describe(contact), $"Check that {collector} is on and run Test-EVXCollector there.");
                 }

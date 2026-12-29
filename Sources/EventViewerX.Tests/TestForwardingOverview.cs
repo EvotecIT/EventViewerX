@@ -41,6 +41,16 @@ public class TestForwardingOverview {
         var connected = new EventForwardingHistoryEntry { Id = EventForwardingHistory.Connected, Time = Now.AddMinutes(-4), Address = $"http://{Collector}:5985/wsman/SubscriptionManager/WEC" };
         Assert.Equal(EventForwardingState.Working, Assert.Single(Evaluate(Source(Collector), connected, failed, subscribed)).State);
         Assert.Equal(EventForwardingState.Working, Assert.Single(Evaluate(Source(Collector), Entry(EventForwardingHistory.Subscribed, 1, "Logons", Query), failed)).State);
+        // The clock was set back between the two.
+        Assert.Equal(EventForwardingState.Problem, Assert.Single(Evaluate(Source(Collector), failed, Entry(EventForwardingHistory.Subscribed, 1, "Logons", Query))).State);
+    }
+
+    [Fact]
+    public void ErrorOfAnEarlierAddressNoLongerCounts() {
+        EventForwardingSourceStatus source = Source(Collector);
+        source.Addresses = new[] { new Uri($"https://{Collector}:5986/wsman/SubscriptionManager/WEC") };
+
+        Assert.Equal(EventForwardingState.Working, Assert.Single(Evaluate(source, Failed(5), Entry(EventForwardingHistory.Subscribed, 9, "Logons", Query))).State);
     }
 
     [Fact]
