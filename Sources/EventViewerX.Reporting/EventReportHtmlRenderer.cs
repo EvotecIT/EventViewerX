@@ -55,11 +55,14 @@ public static partial class EventReportHtmlRenderer {
         package.Brand.Name = "EventViewerX";
         App app = package.App;
         app.Search();
+        FindingRow[] findings = Findings(analysis, names);
+        // When every problem comes from a rule, the detections page already lists them all.
+        bool problems = analysis.Problems.Any(static issue => !IsDetection(issue)) || otherChanges.Length > 0;
         package.Page("overview", "Overview", page => {
             page.Icon = Icons.LayoutDashboard;
-            RenderOverview(page, report, analysis, attention, CountOtherChanges(analysis));
+            RenderOverview(page, report, analysis, attention, CountOtherChanges(analysis), findings, problems ? ProblemsPage : DetectionsPage);
         });
-        if (analysis.Problems.Count + otherChanges.Length > 0) {
+        if (problems) {
             package.Page(ProblemsPage, "Problems", page => {
                 page.Icon = Icons.AlertTriangle;
                 if (attention.Length > 0) {
@@ -67,6 +70,14 @@ public static partial class EventReportHtmlRenderer {
                     page.BadgeTone = SeverityTone(attention[0].Severity);
                 }
                 RenderProblems(page, analysis, attention, otherChanges);
+            });
+        }
+        if (findings.Length > 0) {
+            package.Page(DetectionsPage, "Detections", page => {
+                page.Icon = Icons.ShieldCheck;
+                page.Badge = Number(analysis.Problems.Count(IsDetection));
+                page.BadgeTone = SeverityTone(findings.Max(static finding => finding.Issue.Severity));
+                RenderDetections(page, analysis, findings);
             });
         }
         if (analysis.Actions.Count > 0) {
@@ -135,7 +146,7 @@ public static partial class EventReportHtmlRenderer {
             });
         }
         app.Group("Evidence", group => {
-            if (report.Rows.Count > 0) {
+            if (report.Rows.Any(static row => row.Event.Type != "DetectionFinding")) {
                 group.Page(EventsPage, "Events", page => {
                     page.Icon = Icons.List;
                     // The other pages print what these events mean; the full list is for filtering on screen.
@@ -164,17 +175,19 @@ public static partial class EventReportHtmlRenderer {
         _ => Tone.Muted
     };
 
-    private static string IssueEvents(string name) =>
-        DatasetView.ViewTarget(AllEvents, AllView, target => target.Filter("what", FilterOperator.Equal, name));
+    private static string IssueEvents(EventReportIssue issue, string name) => IsDetection(issue) ? FindingsWhere("rule", name)
+        : DatasetView.ViewTarget(AllEvents, AllView, target => target.Filter("what", FilterOperator.Equal, name));
 
     // Links filter the events by what they are part of, so two problems with the same title need different names there.
     private static Dictionary<EventReportIssue, string> NameIssues(EventReportAnalysis analysis) {
         var names = new Dictionary<EventReportIssue, string>();
         var used = new HashSet<string>(analysis.Activity.Select(static item => item.Title), StringComparer.OrdinalIgnoreCase);
         foreach (EventReportIssue issue in analysis.Issues) {
-            string name = issue.Title;
+            // The title of a detection counts its findings, which would read oddly on each of them.
+            string title = IsDetection(issue) ? RuleTitle(issue) : issue.Title;
+            string name = title;
             for (int number = 2; !used.Add(name); number++) {
-                name = issue.Title + " (" + Number(number) + ")";
+                name = title + " (" + Number(number) + ")";
             }
             names[issue] = name;
         }

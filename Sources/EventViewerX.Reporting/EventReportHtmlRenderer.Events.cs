@@ -35,7 +35,9 @@ public static partial class EventReportHtmlRenderer {
     }
 
     private static void RenderEvents(AppPage page, EventReport report, EventReportAnalysis analysis, IReadOnlyDictionary<EventReportIssue, string> names) {
-        page.Summary = Plural(report.Rows.Count, "event") + ". Filter from any column header, and choose an event to see everything it recorded. Times are in UTC.";
+        EventReportRow[] events = report.Rows.Select(static row => row.Event).Where(IsEvent).ToArray();
+        EventReportRow[] timeline = report.Rows.Select(static row => row.Event).Where(static row => row.Type == "IncidentTimeline").ToArray();
+        page.Summary = Plural(EventCount(report), "event") + ". Filter from any column header, and choose an event to see everything it recorded. Times are in UTC.";
         // Events the other pages already explain don't need a table of their own, unless someone defined the columns they want.
         var told = new HashSet<EventReportRow>(analysis.Actions.SelectMany(static action => action.Rows)
             .Concat(analysis.SignIns.SelectMany(static item => item.Rows))
@@ -44,21 +46,31 @@ public static partial class EventReportHtmlRenderer {
             .Concat(analysis.Lockouts.SelectMany(static item => item.Records))
             .Concat(analysis.Restarts.SelectMany(static item => item.Rows)));
         EventReportPresentationSection[] typed = report.Sections
-            .Where(section => section.Rows.Count > 0 && section.Kind != EventReportSectionKind.Generic
+            // Findings have their own page, and the timeline its own table.
+            .Where(section => section.Rows.Count > 0 && section.Name is not ("DetectionFinding" or "IncidentTimeline") && section.Kind != EventReportSectionKind.Generic
                 && (section.Kind == EventReportSectionKind.Custom || !section.Rows.All(told.Contains)))
             .Select(static section => EventReportPresentationProjection.Create(section))
             .ToArray();
-        if (typed.Length == 0) {
-            RenderAllEvents(page, report, analysis, names);
+        if (typed.Length == 0 && timeline.Length == 0) {
+            RenderAllEvents(page, events, analysis, names);
             return;
         }
         page.Tabs(tabs => {
             tabs.Id = "event-tabs";
-            tabs.Tab("All events", tab => {
-                tab.Id = "events-all";
-                tab.Badge = Number(report.Rows.Count);
-                RenderAllEvents(tab, report, analysis, names);
-            });
+            if (events.Length > 0) {
+                tabs.Tab("All events", tab => {
+                    tab.Id = "events-all";
+                    tab.Badge = Number(events.Length);
+                    RenderAllEvents(tab, events, analysis, names);
+                });
+            }
+            if (timeline.Length > 0) {
+                tabs.Tab("Timeline", tab => {
+                    tab.Id = "events-incidenttimeline";
+                    tab.Badge = Number(timeline.Length);
+                    RenderIncidentTimeline(tab, timeline);
+                });
+            }
             foreach (EventReportPresentationSection section in typed) {
                 tabs.Tab(section.Section.DisplayName, tab => {
                     tab.Id = "events-" + Slug(section.Section.Name);
@@ -69,7 +81,7 @@ public static partial class EventReportHtmlRenderer {
         });
     }
 
-    private static void RenderAllEvents(Content content, EventReport report, EventReportAnalysis analysis, IReadOnlyDictionary<EventReportIssue, string> names) {
+    private static void RenderAllEvents(Content content, EventReportRow[] events, EventReportAnalysis analysis, IReadOnlyDictionary<EventReportIssue, string> names) {
         var issues = new Dictionary<EventReportRow, EventReportIssue>();
         foreach (EventReportIssue issue in analysis.Issues) {
             foreach (EventReportRow row in issue.Rows) {
@@ -82,7 +94,7 @@ public static partial class EventReportHtmlRenderer {
                 activity[row] = item.Title;
             }
         }
-        EventRow[] rows = report.Rows.Select(static row => row.Event)
+        EventRow[] rows = events
             .OrderByDescending(static row => EventAggregationEngine.NormalizeDateTimeUtc(row.TimeCreated))
             .Select((row, index) => {
                 issues.TryGetValue(row, out EventReportIssue? issue);
@@ -177,14 +189,17 @@ public static partial class EventReportHtmlRenderer {
     private static void RenderSources(AppPage page, EventReport report, EventReportAnalysis analysis) {
         int failed = FailedSources(report);
         page.Headline(report.Coverage.Count == 0 ? "The sources weren't recorded"
-            : failed == 0 ? "Every source was read"
-            : Number(failed) + " of " + Plural(report.Coverage.Count, "source") + " couldn't be read",
+            : failed == 0 ? report.Coverage.All(static source => source.Succeeded) ? "Every source was read" : "Something may not have been read"
+            : FailedText(report),
             headline => headline.Summary = failed > 0 ? "Problems on these computers or in these logs aren't in this report."
                 : Incomplete(report) ?? "Nothing was left out because of a failure or a limit.");
         page.Facts(facts => {
             facts.Fact("Period", Period(analysis) ?? "Not limited");
-            facts.Fact("Events in this report", Number(report.Rows.Count));
-            facts.Fact("Events checked", Number(report.EventsScanned));
+            facts.Fact("Events in this report", Number(EventCount(report)));
+            // A detection report counts its findings and their timeline there, which says nothing about the logs.
+            if (report.Rows.All(static row => IsEvent(row.Event))) {
+                facts.Fact("Events checked", Number(report.EventsScanned));
+            }
             facts.Fact("Created", Time(EventAggregationEngine.NormalizeDateTimeUtc(report.GeneratedAt)) + " UTC");
             if (!string.IsNullOrWhiteSpace(report.CompletenessDiagnostic)) {
                 facts.Fact("Limit", report.CompletenessDiagnostic);
@@ -198,17 +213,17 @@ public static partial class EventReportHtmlRenderer {
             .Select(static (source, index) => new KeyValuePair<int, EventReportCoverage>(index, source)).ToArray();
         ReportDataset<KeyValuePair<int, EventReportCoverage>> dataset = ReportDataset.Create("sources", sources, static columns => {
             columns.KeySelector = static item => RowKey(item.Key);
-            columns.Column("computer", static item => Text(item.Value.MachineName) ?? "This computer", static column => {
+            columns.Column("computer", static item => IsRuleNeed(item.Value) || IsUnconfirmed(item.Value) ? "All computers" : Text(item.Value.MachineName) ?? "This computer", static column => {
                 column.Label = "Computer";
                 column.RowHeader = true;
             });
-            columns.Column("log", static item => Text(item.Value.LogName), static column => {
+            columns.Column("log", static item => IsUnconfirmed(item.Value) ? "Everything the rules need" : IsRuleNeed(item.Value) ? RuleNeed(item.Value) : Text(item.Value.LogName), static column => {
                 column.Label = "Log or file";
                 column.Wrap = true;
             });
-            columns.Column("result", static item => item.Value.Succeeded ? ReportCell.Toned("Read", Tone.Success) : ReportCell.Toned("Not read", Tone.Danger),
+            columns.Column("result", static item => item.Value.Succeeded ? ReportCell.Toned("Read", Tone.Success) : IsUnconfirmed(item.Value) ? ReportCell.Toned("Not certain", Tone.Warning) : ReportCell.Toned("Not read", Tone.Danger),
                 static column => column.Label = "Result");
-            columns.Column("detail", static item => Text(EventReportPresentationProjection.FormatValue(item.Value.Detail)), static column => {
+            columns.Column("detail", static item => IsRuleNeed(item.Value) ? item.Value.Succeeded ? null : "The rules need this, but it wasn't read" : Text(EventReportPresentationProjection.FormatValue(item.Value.Detail)), static column => {
                 column.Label = "Why";
                 column.Wrap = true;
                 column.MaxLines = 4;
@@ -221,6 +236,12 @@ public static partial class EventReportHtmlRenderer {
             view.OpenOnClick = true;
             view.Height = GridHeight.UpTo(GridPixels);
         }));
+    }
+
+    private static string RuleNeed(EventReportCoverage source) {
+        string kind = source.Status.Substring(source.Status.IndexOf(' ') + 1);
+        return char.ToUpperInvariant(kind[0]) + kind.Substring(1) + ": "
+            + (kind == "event type" && Enum.TryParse(source.Detail, out EventType type) && Enum.IsDefined(typeof(EventType), type) ? EventTypeCatalog.GetDefinition(type).DisplayName : source.Detail);
     }
 
     // The grid falls back to key order, so padded keys keep the order the rows were given in.

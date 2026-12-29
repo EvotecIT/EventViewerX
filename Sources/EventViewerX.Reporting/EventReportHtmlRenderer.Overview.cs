@@ -1,28 +1,32 @@
-using System.Globalization;
-using ChartForgeX;
-using ChartForgeX.Core;
-using ChartForgeX.Primitives;
 using HtmlForgeX;
 using static EventViewerX.Reporting.EventReportWording;
-using Tone = HtmlForgeX.Tone;
 
 namespace EventViewerX.Reporting;
 
 public static partial class EventReportHtmlRenderer {
     private const int FirstLook = 5;
     private const int MaximumComputers = 8;
-    private const int MaximumActivity = 10;
+    private const int MaximumActivity = 8;
 
-    // Mid tones that keep their contrast on both the light and the dark page.
-    private static readonly ChartColor ProblemColor = ChartColor.FromHex("#D9534F");
-    private static readonly ChartColor ChangeColor = ChartColor.FromHex("#3D84D6");
-    private static readonly ChartColor OtherColor = ChartColor.FromHex("#93A1B0");
+    private static void RenderOverview(AppPage page, EventReport report, EventReportAnalysis analysis, EventReportIssue[] attention, int otherChanges,
+        FindingRow[] findings, string problemsPage) {
 
-    private static void RenderOverview(AppPage page, EventReport report, EventReportAnalysis analysis, EventReportIssue[] attention, int otherChanges) {
         string detail = VerdictDetail(report, analysis);
         page.Summary = Verdict(report, analysis) + "." + (detail.Length == 0 ? string.Empty : " " + detail);
-        RenderCounts(page, report, analysis, attention);
+        RenderCounts(page, report, analysis, attention, findings.Length, problemsPage);
+        RenderWhen(page, analysis, attention);
         ActionRow[] review = ActionRows(analysis.Actions).Where(static row => row.Action.Concern != null).ToArray();
+        List<(string, Action<Content>)> breakdowns = Breakdowns(report, analysis, attention, findings);
+        bool pages = analysis.Actions.Count + analysis.Lockouts.Count + analysis.SignIns.Count + analysis.ServiceTickets.Count
+            + analysis.GroupLookups.Count + analysis.Restarts.Count + analysis.Problems.Count + otherChanges > 0;
+        void InThisReport(Content section) => section.StatusList(list => RenderAreas(list, analysis, attention, otherChanges, findings, problemsPage));
+        if (attention.Length + review.Length == 0) {
+            if (pages) {
+                breakdowns.Insert(0, ("In this report", InThisReport));
+            }
+            RenderSideBySide(page, breakdowns);
+            return;
+        }
         page.Columns(columns => columns
             .Column(main => {
                 main.Span = 8;
@@ -43,33 +47,39 @@ public static partial class EventReportHtmlRenderer {
                             RenderReview(tab, review, AllActions);
                         });
                     }
-                    if (analysis.Timeline.Count > 1) {
-                        tabs.Tab("When it happened", tab => RenderTimeline(tab, analysis));
-                    }
-                    if (analysis.Computers.Count > 1) {
-                        tabs.Tab("Computers", tab => RenderComputers(tab, report, analysis, attention));
-                    }
-                    if (analysis.Activity.Count > 0) {
-                        tabs.Tab("Routine activity", tab => RenderRoutine(tab, analysis));
-                    }
                 });
             })
             .Column(aside => {
                 aside.Span = 4;
-                if (analysis.Actions.Count + analysis.Lockouts.Count + analysis.SignIns.Count + analysis.ServiceTickets.Count
-                    + analysis.GroupLookups.Count + analysis.Restarts.Count + analysis.Problems.Count + otherChanges > 0) {
-                    aside.Section("In this report", section => section.StatusList(list => RenderAreas(list, analysis, attention, otherChanges)));
+                if (findings.Length > 0) {
+                    aside.Section("How serious the findings are", section => section.Distribution(distribution => {
+                        foreach (IGrouping<EventDetectionSeverity, FindingRow> group in findings.GroupBy(static finding => finding.Severity).OrderByDescending(static group => group.Key)) {
+                            distribution.Item(Severity(group.Key), group.Count(), item => {
+                                item.Tone = SeverityTone(group.Key);
+                                item.Target = FindingsWhere("severity", Severity(group.Key));
+                            });
+                        }
+                    }));
                 }
+                aside.Section("In this report", InThisReport);
             }));
+        RenderSideBySide(page, breakdowns);
     }
 
     /// <summary>One line per page, so a reader sees where something happened without opening each of them.</summary>
-    private static void RenderAreas(StatusList list, EventReportAnalysis analysis, EventReportIssue[] attention, int otherChanges) {
+    private static void RenderAreas(StatusList list, EventReportAnalysis analysis, EventReportIssue[] attention, int otherChanges,
+        FindingRow[] findings, string problemsPage) {
+
         void Add(string title, string count, string detail, Tone tone, string target) => list.Status(title, count, status => {
             status.Tone = tone;
             status.Detail = detail;
             status.Target = "#" + target;
         });
+        if (findings.Length > 0) {
+            int severe = findings.Count(static finding => finding.Severity >= EventDetectionSeverity.High);
+            Add("Detections", Plural(findings.Length, "finding"), severe == 0 ? "None high or critical" : Number(severe) + " high or critical",
+                severe == 0 ? Tone.Muted : Tone.Danger, DetectionsPage);
+        }
         foreach (AreaPage area in Areas) {
             EventReportAction[] actions = analysis.Actions.Where(action => action.Area == area.Area).ToArray();
             if (actions.Length == 0) {
@@ -99,7 +109,7 @@ public static partial class EventReportHtmlRenderer {
             int unexpected = analysis.Restarts.Count(static item => !item.Planned);
             Add("Restarts and crashes", Number(unexpected) + " unexpected", "of " + Plural(analysis.Restarts.Count, "restart"), unexpected == 0 ? Tone.Muted : Tone.Danger, RestartsPage);
         }
-        if (analysis.Problems.Count + otherChanges > 0) {
+        if (problemsPage == ProblemsPage && analysis.Problems.Count + otherChanges > 0) {
             string[] parts = { analysis.Problems.Count == 0 ? string.Empty : "of " + Plural(analysis.Problems.Count, "problem"), otherChanges == 0 ? string.Empty : Plural(otherChanges, "change") + " on computers" };
             Add("Problems", Number(attention.Length) + " need attention", string.Join(", ", parts.Where(static part => part.Length > 0)), attention.Length == 0 ? Tone.Muted : SeverityTone(attention[0].Severity), ProblemsPage);
         }
@@ -113,16 +123,17 @@ public static partial class EventReportHtmlRenderer {
             Count: group.Sum(static item => item.Count),
             Computers: EventIssueContext.CountComputers(group.SelectMany(static item => item.Rows).ToArray()).Count,
             LastSeenUtc: group.Max(static item => item.LastSeenUtc))).OrderByDescending(static item => item.Count);
-        content.Table(activity.Take(MaximumActivity), static table => {
-            table.Label = "Routine activity";
-            table.Column("Activity", static item => item.Title);
-            table.Column("Events", static item => item.Count);
-            table.Column("Computers", static item => item.Computers);
-            table.Column("Latest (UTC)", static item => Time(item.LastSeenUtc));
+        content.Distribution(distribution => {
+            foreach ((string title, int count, int computers, DateTime last) in activity.Take(MaximumActivity)) {
+                distribution.Item(title, count, item => {
+                    item.Detail = (computers == 0 ? string.Empty : Plural(computers, "computer") + ", ") + "last " + Time(last) + " UTC";
+                    item.Target = DatasetView.ViewTarget(AllEvents, AllView, target => target.Filter("what", FilterOperator.Equal, title));
+                });
+            }
         });
     }
 
-    private static void RenderCounts(AppPage page, EventReport report, EventReportAnalysis analysis, EventReportIssue[] attention) {
+    private static void RenderCounts(AppPage page, EventReport report, EventReportAnalysis analysis, EventReportIssue[] attention, int findings, string problemsPage) {
         int minor = analysis.Problems.Count - attention.Length;
         int failed = FailedSources(report);
         page.KpiStrip(kpis => {
@@ -130,8 +141,14 @@ public static partial class EventReportHtmlRenderer {
                 kpi.Lead = true;
                 kpi.Tone = attention.Length == 0 ? Tone.Success : SeverityTone(attention[0].Severity);
                 kpi.Detail = minor == 0 ? null : "and " + Number(minor) + " minor";
-                kpi.Target = analysis.Problems.Count == 0 ? null : "#" + ProblemsPage;
+                kpi.Target = analysis.Problems.Count == 0 ? null : "#" + problemsPage;
             });
+            if (findings > 0) {
+                kpis.Kpi("Findings", Number(findings), static kpi => {
+                    kpi.Detail = "matches of detection rules";
+                    kpi.Target = DatasetView.ViewTarget(FindingGrid, AllView);
+                });
+            }
             if (analysis.Actions.Count > 0) {
                 int review = analysis.Actions.Count(static action => action.Concern != null);
                 kpis.Kpi("Changes to review", Number(review), kpi => {
@@ -148,74 +165,91 @@ public static partial class EventReportHtmlRenderer {
             }
             kpis.Kpi("Computers affected", Number(AffectedComputers(attention)), kpi =>
                 kpi.Detail = analysis.Computers.Count == 0 ? null : "of " + Number(analysis.Computers.Count) + " with events");
-            kpis.Kpi("Events", Number(report.Rows.Count), kpi => kpi.Target = report.Rows.Count == 0 ? null : "#" + EventsPage);
-            if (report.Coverage.Count > 0) {
-                kpis.Kpi("Sources not read", Number(failed), kpi => {
+            (string label, int count) = Contents(report);
+            kpis.Kpi(label, Number(count), kpi => kpi.Target = count == 0 || label != "Events" ? null : "#" + EventsPage);
+            if (report.Coverage.Any(static source => !IsUnconfirmed(source))) {
+                kpis.Kpi(report.Coverage.Any(IsRuleNeed) ? "Needed, not read" : "Sources not read", Number(failed), kpi => {
                     kpi.Tone = failed > 0 ? Tone.Warning : Tone.None;
-                    kpi.Detail = "of " + Number(report.Coverage.Count);
+                    kpi.Detail = report.Coverage.Any(IsRuleNeed) ? "of " + Number(report.Coverage.Count(static source => !IsUnconfirmed(source))) + " the rules need" : "of " + Number(report.Coverage.Count);
                     kpi.Target = "#" + SourcesPage;
                 });
             }
         });
     }
 
-    private static void RenderTimeline(Content section, EventReportAnalysis analysis) {
-        section.Text("Events per " + Step(analysis.TimelineStep) + " in UTC, across the whole period.", Quiet);
-        Chart chart = Chart.Create().Size(960, 260).XAxis(static axis => axis.TimeScale()).YAxis(static axis => axis.Min = 0)
-            .Bars(static bars => bars.Stacked()).DataLabels(false);
-        void Add(string name, Func<EventReportTimeBucket, int> count, ChartColor color) {
-            if (analysis.Timeline.Any(bucket => count(bucket) > 0)) {
-                chart.AddBar(name, analysis.Timeline.Select(bucket => new ChartPoint(bucket.StartUtc, count(bucket))), color);
-            }
+    /// <summary>The names that computers of different domains have in common.</summary>
+    private static HashSet<string> SharedShortNames(EventReportAnalysis analysis) => new(analysis.Computers.GroupBy(static item => ShortName(item.Computer), StringComparer.OrdinalIgnoreCase)
+        .Where(static group => group.Count() > 1).Select(static group => group.Key), StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Problems and changes over the period. Routine events would hide them, so they are only counted.</summary>
+    private static void RenderWhen(Content content, EventReportAnalysis analysis, EventReportIssue[] attention) {
+        var problems = new HashSet<EventReportRow>(attention.SelectMany(static issue => issue.Rows));
+        var changes = new HashSet<EventReportRow>(analysis.Changes.SelectMany(static issue => issue.Rows)
+            .Concat(analysis.Actions.SelectMany(static action => action.Rows)).Where(row => !problems.Contains(row)));
+        if (problems.Count + changes.Count == 0) {
+            EventReportRow[] events = analysis.Problems.Where(static issue => !IsDetection(issue)).SelectMany(static issue => issue.Rows).Concat(analysis.Activity.SelectMany(static item => item.Rows)).ToArray();
+            RenderTimeChart(content, analysis, "When it happened", events.Length > 0 ? "events" : "findings",
+                new TimeSeries(events.Length > 0 ? "Events" : "Findings", OtherColor, (events.Length > 0 ? events : analysis.Problems.SelectMany(static issue => issue.Rows)).Select(RowTime)));
+            return;
         }
-        Add("Problems", static bucket => bucket.Problems, ProblemColor);
-        Add("Changes", static bucket => bucket.Changes, ChangeColor);
-        Add("Everything else", static bucket => bucket.Other, OtherColor);
-        // Over several days the axis names each day once; hours alone wouldn't say which day they belong to.
-        DateTime first = analysis.Timeline[0].StartUtc, last = analysis.Timeline[analysis.Timeline.Count - 1].StartUtc;
-        double days = (last - first).TotalDays;
-        if (analysis.TimelineStep < TimeSpan.FromDays(1) && days is >= 2 and <= 14) {
-            chart.XLabels(Enumerable.Range(0, (int)days + 2).Select(day => first.Date.AddDays(day))
-                .Where(day => day >= first && day <= last)
-                .Select(static day => new ChartAxisLabel(day, day.ToString("ddd d MMM", CultureInfo.InvariantCulture))));
-        }
-        section.Chart(chart);
+        IEnumerable<DateTime> Problems(bool severe) => attention.SelectMany(static issue => issue.Rows.Select(row => (Row: row, Severity: IsDetection(issue) ? FindingSeverity(issue, row) : issue.Severity)))
+            .Where(item => severe ? item.Severity >= EventDetectionSeverity.High : item.Severity == EventDetectionSeverity.Medium).Select(static item => RowTime(item.Row));
+        // Minor findings are in the timeline with the routine events, but they aren't events.
+        int minor = analysis.Problems.Where(IsDetection).SelectMany(static issue => issue.Rows.Select(row => FindingSeverity(issue, row))).Count(static severity => severity < EventDetectionSeverity.Medium);
+        int routine = analysis.Timeline.Sum(static bucket => bucket.Other) - analysis.Problems.Except(attention).Where(IsDetection).Sum(static issue => issue.Rows.Count);
+        RenderTimeChart(content, analysis, "When it happened", problems.Count == 0 ? "changes" : changes.Count == 0 ? attention.All(IsDetection) ? "findings" : "problem events" : "problem events and changes",
+            routine == 0 && minor == 0 ? null : routine == 0 ? "The " + Plural(minor, "minor finding") + (minor == 1 ? " isn't" : " aren't") + " drawn."
+                : "The other " + Plural(routine, "event") + (minor == 0 ? string.Empty : " and " + Plural(minor, "minor finding")) + (routine + minor == 1 ? " isn't" : " aren't") + " drawn.",
+            new TimeSeries("High or critical", SevereColor, Problems(severe: true)),
+            new TimeSeries("Medium", ProblemColor, Problems(severe: false)),
+            new TimeSeries("Changes", ChangeColor, changes.Select(RowTime)));
     }
 
-    private static string Step(TimeSpan step) => step switch {
-        { TotalDays: 7 } => "week",
-        { TotalDays: > 7 } => Number((long)step.TotalDays / 7) + " weeks",
-        { TotalDays: 1 } => "day",
-        { TotalHours: 1 } => "hour",
-        { TotalHours: > 1 } => Number((long)step.TotalHours) + " hours",
-        { TotalMinutes: 1 } => "minute",
-        _ => Number((long)step.TotalMinutes) + " minutes"
-    };
+    private static List<(string, Action<Content>)> Breakdowns(EventReport report, EventReportAnalysis analysis, EventReportIssue[] attention, FindingRow[] findings) {
+        var sections = new List<(string, Action<Content>)>();
+        if (analysis.Computers.Count > 1) {
+            sections.Add(("Where it happened", section => RenderComputers(section, report, analysis, attention)));
+        }
+        (FindingRow Finding, string Account)[] accounts = findings.SelectMany(static finding => finding.Accounts.Select(account => (finding, account))).ToArray();
+        EventReportSignIn[] refused = analysis.SignIns.Where(static item => item.Refused).ToArray();
+        if (accounts.Length > 0) {
+            sections.Add(("Accounts in findings", section => RenderCounted(section, accounts, static item => item.Account, Tone.Neutral, account => FindingsOf(findings, account))));
+        } else if (refused.Length > 0) {
+            sections.Add(("Refused sign-ins by account", section => RenderSignInBars(section, refused, "refused", "account", static item => item.Account, Tone.Danger)));
+        } else if (analysis.Actions.Count > 0) {
+            sections.Add(("Who made changes", section => RenderBars(section, People(ActionRows(analysis.Actions)), AllActions, "actor")));
+        }
+        if (analysis.Activity.Count > 0) {
+            sections.Add(("Routine activity", section => RenderRoutine(section, analysis)));
+        }
+        return sections;
+    }
 
     private static void RenderComputers(Content section, EventReport report, EventReportAnalysis analysis, EventReportIssue[] attention) {
         var problems = new HashSet<EventReportRow>(attention.SelectMany(static issue => issue.Rows));
         var changes = new HashSet<EventReportRow>(analysis.Changes.SelectMany(static issue => issue.Rows));
-        Dictionary<string, (int Problems, int Changes)> counts = report.Rows.Select(static row => row.Event)
+        // A detection report has findings instead of its own event rows. With both, only the events count.
+        bool recorded = report.Rows.Any(static row => IsEvent(row.Event));
+        (string Computer, int Count, int Problems, int Changes)[] computers = report.Rows.Select(static row => row.Event)
+            .Where(row => recorded ? IsEvent(row) : row.Type == "DetectionFinding").Where(static row => !string.IsNullOrWhiteSpace(row.SourceComputer))
             .GroupBy(static row => row.SourceComputer.Trim(), StringComparer.OrdinalIgnoreCase)
-            .ToDictionary(static group => group.Key, group => (group.Count(problems.Contains), group.Count(changes.Contains)), StringComparer.OrdinalIgnoreCase);
+            .Select(group => (group.Key, group.Count(), group.Count(problems.Contains), group.Count(changes.Contains))).ToArray();
         // Short names fit a phone; the full name is only needed when two computers share the short one.
-        var shared = new HashSet<string>(analysis.Computers.GroupBy(static item => ShortName(item.Computer), StringComparer.OrdinalIgnoreCase)
-            .Where(static group => group.Count() > 1).Select(static group => group.Key), StringComparer.OrdinalIgnoreCase);
-        if (analysis.Computers.Count > MaximumComputers) {
-            section.Text($"The {MaximumComputers} with the most {(problems.Count > 0 ? "problem events" : "events")}, of {Number(analysis.Computers.Count)}.", Quiet);
+        HashSet<string> shared = SharedShortNames(analysis);
+        if (computers.Length > MaximumComputers) {
+            section.Text($"The {MaximumComputers} with the most {(problems.Count > 0 ? "problem events" : "events")}, of {Number(computers.Length)}.", Quiet);
         }
         section.Distribution(distribution => {
-            foreach (EventReportComputerCount computer in analysis.Computers
-                         .OrderByDescending(item => counts[item.Computer].Problems).ThenByDescending(static item => item.Count).Take(MaximumComputers)) {
-                (int problemCount, int changeCount) = counts[computer.Computer];
-                int issues = attention.Count(issue => issue.Computers.Any(item => string.Equals(item.Computer, computer.Computer, StringComparison.OrdinalIgnoreCase)));
-                distribution.Item(shared.Contains(ShortName(computer.Computer)) ? computer.Computer : ShortName(computer.Computer), computer.Count, item => {
-                    item.Unit = computer.Count == 1 ? "event" : "events";
+            foreach ((string computer, int count, int problemCount, int changeCount) in computers
+                         .OrderByDescending(static item => item.Problems).ThenByDescending(static item => item.Count).Take(MaximumComputers)) {
+                int issues = attention.Count(issue => issue.Computers.Any(item => string.Equals(item.Computer, computer, StringComparison.OrdinalIgnoreCase)));
+                distribution.Item(shared.Contains(ShortName(computer)) ? computer : ShortName(computer), count, item => {
+                    item.Unit = (recorded ? "event" : "finding") + (count == 1 ? string.Empty : "s");
                     item.Detail = issues == 0 ? "Nothing needs attention" : Plural(issues, "problem");
-                    item.Target = ComputerEvents(computer.Computer);
+                    item.Target = recorded ? ComputerEvents(computer) : FindingsWhere("computer", computer);
                     item.Segment("Problems", problemCount, Tone.Danger)
                         .Segment("Changes", changeCount, Tone.Info)
-                        .Segment("Everything else", computer.Count - problemCount - changeCount, Tone.Muted);
+                        .Segment("Everything else", count - problemCount - changeCount, Tone.Muted);
                 });
             }
         });

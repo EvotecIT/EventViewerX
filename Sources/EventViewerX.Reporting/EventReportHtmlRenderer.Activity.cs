@@ -71,7 +71,7 @@ public static partial class EventReportHtmlRenderer {
                 });
             }
             tabs.Tab("Newest first", tab => RenderFeed(tab, rows, AllActions, 30));
-            tabs.Tab("When", tab => RenderHours(tab, analysis.Actions.Select(static action => action.TimeUtc), "changes"));
+            tabs.Tab("Days and hours", tab => RenderHours(tab, analysis.Actions.Select(static action => action.TimeUtc), "changes"));
             tabs.Tab("All changes", tab => {
                 tab.Badge = Number(rows.Length);
                 RenderActionGrid(tab, AllActions, "All changes", rows, area: null);
@@ -211,6 +211,7 @@ public static partial class EventReportHtmlRenderer {
         AreaPage[] areas = Areas.Where(area => rows.Any(row => row.Action.Area == area.Area)).ToArray();
         content.CountMatrix(matrix => {
             matrix.Title = "Changes per person and area";
+            matrix.Density = Density.Compact;
             matrix.Shading = CountShading.Count;
             foreach (AreaPage area in areas) {
                 matrix.Columns.Add(area.Title);
@@ -251,6 +252,7 @@ public static partial class EventReportHtmlRenderer {
         }
         content.CountMatrix(matrix => {
             matrix.Title = "What changed on each " + area.Singular;
+            matrix.Density = Density.Compact;
             matrix.Shading = CountShading.Count;
             foreach (EventReportActionKind kind in kinds) {
                 matrix.Columns.Add(KindName(kind));
@@ -319,26 +321,6 @@ public static partial class EventReportHtmlRenderer {
         DateTime last = all.Max();
         int count = Math.Min(maximum, (int)(last - all.Min()).TotalDays + 1);
         return Enumerable.Range(0, count).Select(day => last.AddDays(day - count + 1));
-    }
-
-    /// <summary>Day by hour: work outside the usual hours shows as its own cells.</summary>
-    private static void RenderHours(Content content, IEnumerable<DateTime> times, string what) {
-        DateTime[] all = times.ToArray();
-        DateTime[] days = Days(all, 14).Reverse().ToArray();
-        content.CountMatrix(matrix => {
-            matrix.Title = "When the " + what + " happened";
-            matrix.Shading = CountShading.Count;
-            for (int hour = 0; hour < 24; hour += 2) {
-                matrix.Columns.Add(hour.ToString("00", CultureInfo.InvariantCulture) + "–" + (hour + 2).ToString("00", CultureInfo.InvariantCulture));
-            }
-            for (int row = 0; row < days.Length; row++) {
-                matrix.Rows.Add(days[row].ToString("ddd d MMM", CultureInfo.InvariantCulture));
-                foreach (IGrouping<int, DateTime> hour in all.Where(time => time.Date == days[row]).GroupBy(static time => time.Hour / 2)) {
-                    matrix.Cell(row, hour.Key, hour.Count());
-                }
-            }
-        });
-        content.Text(Days(all, int.MaxValue).Count() > 14 ? "Hours are in UTC. The last 14 days are shown." : "Hours are in UTC.", Quiet);
     }
 
     private static void RenderActionGrid(Content content, string id, string label, ActionRow[] rows, EventReportArea? area) {

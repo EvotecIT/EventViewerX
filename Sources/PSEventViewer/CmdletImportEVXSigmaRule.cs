@@ -7,7 +7,7 @@ namespace PSEventViewer;
 /// </summary>
 /// <example>
 ///   <summary>Run imported Sigma rules over queried events</summary>
-///   <code>$rules = Import-EVXSigmaRule -Path .\rules\*.yml; Get-EVXEvent -LogName Security | Invoke-EVXDetection -Rule $rules</code>
+///   <code>$rules = Import-EVXSigmaRule -Path .\rules\*.yml; Get-EVXEvent -LogName Security -ReadMode StructuredDataAndMessage | Invoke-EVXDetection -Rule $rules</code>
 ///   <para>Compiles each file once and evaluates it with the shared EventViewerX detection engine.</para>
 /// </example>
 /// <example>
