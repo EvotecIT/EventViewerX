@@ -46,6 +46,10 @@ public sealed partial class EventStore {
             } else if (!create) {
                 throw new InvalidDataException($"'{Path}' is not an EventViewerX event store.");
             }
+            if (metadataTable != null && IsCurrent(session)) {
+                _initialized = true;
+                return;
+            }
             session.ExecuteNonQuery("PRAGMA journal_mode=WAL;");
             session.ExecuteNonQuery("PRAGMA synchronous=NORMAL;");
             session.ExecuteNonQuery(SchemaSql);
@@ -59,6 +63,37 @@ public sealed partial class EventStore {
             EnsureFindingSchema(session);
             _initialized = true;
         }
+    }
+
+    /// <summary>
+    /// Whether the store already has everything that this version needs. Reading such a store takes no write lock, so it
+    /// works while another process writes a large batch.
+    /// </summary>
+    private static bool IsCurrent(SQLiteSession session) {
+        if (!string.Equals(
+                Convert.ToString(session.ExecuteScalar("PRAGMA journal_mode;"), CultureInfo.InvariantCulture),
+                "wal",
+                StringComparison.OrdinalIgnoreCase)) {
+            return false;
+        }
+        foreach (StoreTableContract table in StoreSchemaContracts) {
+            IReadOnlyList<string> columns = session.QueryAsList(
+                $"PRAGMA table_info({table.TableName});",
+                static record => record.GetString(1));
+            if (table.Columns.Any(column => !columns.Contains(column.Name, StringComparer.OrdinalIgnoreCase))) {
+                return false;
+            }
+        }
+        IReadOnlyList<string> indexes = session.QueryAsList(
+            "SELECT name FROM sqlite_master WHERE type = 'index';",
+            static record => record.GetString(0));
+        if (ReaderIndexes.Any(index => !indexes.Contains(index, StringComparer.OrdinalIgnoreCase))) {
+            return false;
+        }
+        // An earlier version writes checkpoints without the key by which this one finds them.
+        return session.ExecuteScalar(
+            "SELECT 1 FROM evx_store_metadata WHERE singleton_id = 1 AND event_identity_version = 3 AND finding_schema_version = 2 " +
+            "AND NOT EXISTS (SELECT 1 FROM evx_checkpoints WHERE identity_key = '');") is not (null or DBNull);
     }
 
     private static void ValidateSchemaVersion(object? version) {
@@ -466,6 +501,14 @@ CREATE TABLE IF NOT EXISTS evx_finding_entities (
 );
 CREATE INDEX IF NOT EXISTS ix_evx_finding_entities_field_value
     ON evx_finding_entities (field_name, field_value, finding_key);";
+
+    // Taken from the statements that create them. The indexes that only a writer adds are not among them.
+    private static readonly string[] ReaderIndexes = System.Text.RegularExpressions.Regex
+        .Matches(SchemaSql + FindingSchemaSql, @"CREATE INDEX IF NOT EXISTS (\w+)")
+        .Cast<System.Text.RegularExpressions.Match>()
+        .Select(static match => match.Groups[1].Value)
+        .Concat(new[] { "ix_evx_events_original_transport", "ix_evx_checkpoint_identity" })
+        .ToArray();
 
     private sealed class LegacyIdentityRow {
         internal LegacyIdentityRow(

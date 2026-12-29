@@ -331,6 +331,10 @@ observation_identity, received_time_utc, processed_time_utc, inserted_utc, audit
                 schemas.Add(supplied);
                 continue;
             }
+            if (stored.Kind == supplied.Kind && ExtendsStoredSchema(supplied, stored)) {
+                schemas[schemas.IndexOf(stored)] = MergeBuiltInSchemas(supplied, stored);
+                continue;
+            }
             if (stored.Kind != supplied.Kind ||
                 !string.Equals(CreateSchemaHash(stored), CreateSchemaHash(supplied), StringComparison.Ordinal)) {
                 throw new InvalidDataException(
@@ -607,8 +611,11 @@ observation_identity, received_time_utc, processed_time_utc, inserted_utc, audit
         !CanUseSqliteNoCase(query.SourceLogs) ||
         !CanUseSqliteNoCase(query.Providers);
 
-    private static bool MatchesDirectTextSelection(EventStoreQuery query, EventReportRow row) =>
-        MatchesText(query.ResolveDefinitionNames(), row.Type) &&
+    private static bool MatchesDirectTextSelection(
+        EventStoreQuery query,
+        IReadOnlyList<string> definitionNames,
+        EventReportRow row) =>
+        MatchesText(definitionNames, row.Type) &&
         MatchesText(query.SourceComputers, row.SourceComputer) &&
         MatchesText(query.SourceLogs, row.SourceLog) &&
         MatchesText(query.Providers, row.Provider);

@@ -106,6 +106,20 @@ public sealed partial class EventStore {
             if (version.FindingSchemaVersion != 2) {
                 diagnostics.Add($"Unsupported finding schema version {version.FindingSchemaVersion}.");
             }
+            IReadOnlyList<StoredDefinitionSchema> definitions = await sqlite.QueryReadOnlyAsListAsync(
+                Path,
+                "SELECT definition_name, schema_hash, schema_json FROM evx_definitions;",
+                static record => new StoredDefinitionSchema(record.GetString(0), record.GetString(1), record.GetString(2)),
+                cancellationToken: cancellationToken,
+                busyTimeoutMs: 10000).ConfigureAwait(false);
+            foreach (StoredDefinitionSchema definition in definitions) {
+                try {
+                    _ = DeserializeStoredSchema(definition);
+                } catch (InvalidDataException exception) {
+                    // A read that does not name the types it wants fails on such a definition.
+                    diagnostics.Add($"Stored definition '{definition.Name}' can't be read: {exception.Message}");
+                }
+            }
             long events = (await sqlite.QueryReadOnlyAsListAsync(
                 Path,
                 "SELECT COUNT(*) FROM evx_events;",
@@ -264,8 +278,9 @@ public sealed partial class EventStore {
                     damagedMoved = true;
                     MoveSidecars(Path, damaged);
                 }
-                mutationStarted = true;
+                // Set after the move: when it fails because another process created a store, that store must stay.
                 File.Move(pending, Path);
+                mutationStarted = true;
             }
             lock (_initializationLock) {
                 _initialized = false;
