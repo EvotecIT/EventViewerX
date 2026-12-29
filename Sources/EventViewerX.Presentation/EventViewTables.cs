@@ -48,20 +48,22 @@ public static partial class EventConsoleViews {
         if (!report.SelectedWindowComplete) { frame.State(HealthState.Warning, 1, "incomplete"); }
         Table table = NewTable();
         table.Column(new TableColumn("Account") { IsKey = true, Priority = 95, MinWidth = 12, MaxLines = 1 });
-        table.Column(new TableColumn("Service") { Priority = 90, MinWidth = 12, MaxLines = 1 });
+        table.Column(new TableColumn("Service") { Priority = 90, MinWidth = 12, MaxLines = 2 });
         table.Column(new TableColumn("Impact") { Priority = 85, MinWidth = 10 });
-        table.Column(new TableColumn("Issue") { Priority = 60, MinWidth = 12, Flexible = true, MaxLines = 1 });
+        table.Column(new TableColumn("Issue") { Priority = 60, MinWidth = 16, Flexible = true, MaxLines = 2 });
         table.Column(new TableColumn("Events") { Priority = 80, MinWidth = 6, Alignment = HorizontalAlignment.Right });
         table.Column(new TableColumn("Latest") { Priority = 75, MinWidth = 19 });
-        table.Column(new TableColumn("Domain controller") { Priority = 50, MinWidth = 10, MaxWidth = 32 });
+        table.Column(new TableColumn("Domain controller") { Priority = 50, MinWidth = 17, MaxWidth = 32 });
         foreach (KerberosRc4ImpactGroup group in report.Groups.Take(RowLimit)) {
             table.Row(EventViewText.Cell(group.AccountName), EventViewText.Cell(group.ServiceName), new TableCell(EventViewText.Words(group.Impact.ToString())),
                 new TableCell(EventViewText.Words(group.Issue.ToString())), new TableCell(group.EventCount.ToString("N0", CultureInfo.CurrentCulture)),
-                new TableCell(EventViewText.Time(group.LatestEventUtc)), EventViewText.Cell(group.DomainController));
+                new TableCell(EventViewText.Time(group.LatestEventUtc)), EventViewText.Cell(EventViewText.ShortName(group.DomainController)));
         }
         frame = report.Groups.Count == 0
             ? frame.Section("Result", static content => content.Add(TextBlock.Plain("No RC4 events found.", ThemeToken.Muted)))
             : Rows(frame, "Accounts and services", table, report.Groups.Count - RowLimit, more);
+        // No events is not the same as no RC4, so the view says what it covers.
+        Notes(frame, new[] { report.CoverageStatement }, "Coverage");
         return Notes(frame, new[] { report.CompletenessDiagnostic });
     }
 
@@ -95,9 +97,11 @@ public static partial class EventConsoleViews {
     /// <param name="unavailableReason">Why the type cannot be read, or null.</param>
     /// <param name="sources">Logs with their event IDs and providers.</param>
     /// <param name="fields">Fields of the type.</param>
+    /// <param name="hint">How to get more about the fields.</param>
     /// <returns>The view.</returns>
     public static IWidget Type(string name, string displayName, string? description, string? unavailableReason,
-        IEnumerable<(string LogName, IReadOnlyList<int> EventIds, IReadOnlyList<string> ProviderNames)> sources, IReadOnlyList<EventPredicateField> fields) {
+        IEnumerable<(string LogName, IReadOnlyList<int> EventIds, IReadOnlyList<string> ProviderNames)> sources, IReadOnlyList<EventPredicateField> fields,
+        string hint = "Use --json for the operators and aliases of each field.") {
         if (sources == null) { throw new ArgumentNullException(nameof(sources)); }
         if (fields == null) { throw new ArgumentNullException(nameof(fields)); }
         DashboardFrame frame = Ui.DashboardFrame(name).Fact(EventViewText.OneLine(displayName)).Fact(Count(fields.Count, "field"));
@@ -122,9 +126,22 @@ public static partial class EventConsoleViews {
         }
         return frame.Section("Fields", content => {
             content.Add(table);
-            content.Add(TextBlock.Plain("Use --json for the operators and aliases of each field.", ThemeToken.Muted));
+            content.Add(TextBlock.Plain(hint, ThemeToken.Muted));
         }, static part => part.FullWidth = true);
     }
+
+    /// <summary>Builds one event type or custom definition for a PowerShell session.</summary>
+    /// <param name="definition">An <see cref="EventTypeDefinition"/> or <see cref="EventDefinition"/>.</param>
+    /// <returns>The view.</returns>
+    public static IWidget Type(object definition) => definition switch {
+        EventTypeDefinition type => Type(type.Name, type.DisplayName, type.Description, type.UnavailableReason,
+            type.Sources.Select(static source => (source.LogName, source.EventIds, source.ProviderNames)), EventPredicateBuilder.ForType(type.Type).Fields,
+            $"Use the fields in a filter: Get-EVXEvent -Type {type.Name} -Where {{ $_.Field -eq 'value' }}"),
+        EventDefinition custom => Type(custom.Name, custom.DisplayName, custom.Description, null,
+            custom.Sources.Select(static source => (source.LogName, source.EventIds, source.ProviderNames)), EventPredicateBuilder.ForDefinition(custom).Fields,
+            "Use the fields in a filter: Get-EVXEvent -Definition <definition> -Where { $_.Field -eq 'value' }"),
+        _ => throw new ArgumentException("Expected an event type or a custom definition.", nameof(definition))
+    };
 
     private static DashboardFrame Rows(DashboardFrame frame, string title, Table table, int left, string? more) => frame.Section(title, content => {
         content.Add(table);
@@ -134,9 +151,9 @@ public static partial class EventConsoleViews {
     private static TextBlock More(int count, string? more) => TextBlock.Plain(
         "+" + count.ToString("N0", CultureInfo.CurrentCulture) + " more" + (more == null ? string.Empty : ", " + more), ThemeToken.Muted);
 
-    internal static DashboardFrame Notes(DashboardFrame frame, IEnumerable<string?> notes) {
+    internal static DashboardFrame Notes(DashboardFrame frame, IEnumerable<string?> notes, string title = "Incomplete because") {
         string[] lines = notes.Select(static note => EventViewText.OneLine(note ?? string.Empty)).Where(static note => note.Length > 0).Distinct(StringComparer.Ordinal).ToArray();
-        return lines.Length == 0 ? frame : frame.Section("Incomplete because", content => {
+        return lines.Length == 0 ? frame : frame.Section(title, content => {
             foreach (string line in lines.Take(10)) { content.Add(TextBlock.Plain(line)); }
             if (lines.Length > 10) { content.Add(More(lines.Length - 10, null)); }
         }, static part => part.FullWidth = true);
