@@ -19,7 +19,7 @@ public sealed partial class EventStore {
         if (snapshots.Any(static finding => finding == null)) {
             throw new ArgumentException("Findings cannot contain null values.", nameof(findings));
         }
-        EnsureInitialized();
+        EnsureWritable();
         using var sqlite = new SQLite { BusyTimeoutMs = 10000 };
         await using SQLiteAsyncSession session = await sqlite
             .OpenSessionAsync(Path, cancellationToken)
@@ -71,12 +71,10 @@ public sealed partial class EventStore {
         await using SQLiteAsyncSession session = await sqlite
             .OpenSessionAsync(Path, cancellationToken)
             .ConfigureAwait(false);
-        await session.ExecuteNonQueryAsync("BEGIN DEFERRED TRANSACTION;", cancellationToken: cancellationToken).ConfigureAwait(false);
-        try {
-            return await ReadFindingSnapshotAsync(session, snapshot, cancellationToken).ConfigureAwait(false);
-        } finally {
-            await session.ExecuteNonQueryAsync("ROLLBACK;").ConfigureAwait(false);
-        }
+        return await ReadSnapshotAsync(
+            session,
+            () => ReadFindingSnapshotAsync(session, snapshot, cancellationToken),
+            cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<IReadOnlyList<StoredEventDetectionFinding>> ReadFindingSnapshotAsync(
@@ -106,23 +104,17 @@ public sealed partial class EventStore {
         bool managedText = !CanUseSqliteNoCase(snapshot.RuleIds) ||
                            !CanUseSqliteNoCase(snapshot.PackIds) ||
                            !entityCanPush;
-        string sql = SelectFindingsSql;
-        if (where.Count > 0) {
-            sql += " WHERE " + string.Join(" AND ", where);
-        }
-        sql += snapshot.Oldest
-            ? " ORDER BY f.start_time_utc, f.finding_key"
-            : " ORDER BY f.start_time_utc DESC, f.finding_key DESC";
         StoredFindingRow[] rows;
         if (snapshot.MaxFindings > 0 && managedText) {
             rows = await ReadManagedFindingRowsAsync(
                 session,
-                sql,
+                where,
                 parameters,
                 snapshot,
                 entityCanPush,
                 cancellationToken).ConfigureAwait(false);
         } else {
+            string sql = BuildFindingsSql(where, snapshot.Oldest);
             if (snapshot.MaxFindings > 0) {
                 sql += " LIMIT $limit";
                 parameters["$limit"] = snapshot.MaxFindings;
@@ -146,30 +138,51 @@ public sealed partial class EventStore {
             cancellationToken).ConfigureAwait(false);
     }
 
+    private static string BuildFindingsSql(IReadOnlyCollection<string> where, bool oldest) =>
+        SelectFindingsSql +
+        (where.Count > 0 ? " WHERE " + string.Join(" AND ", where) : string.Empty) +
+        (oldest
+            ? " ORDER BY f.start_time_utc, f.finding_key"
+            : " ORDER BY f.start_time_utc DESC, f.finding_key DESC");
+
     private async Task<StoredFindingRow[]> ReadManagedFindingRowsAsync(
         SQLiteAsyncSession session,
-        string sql,
+        IReadOnlyCollection<string> where,
         IDictionary<string, object?> parameters,
         EventFindingStoreQuery snapshot,
         bool entityCanPush,
         CancellationToken cancellationToken) {
 
         var rows = new List<StoredFindingRow>();
-        long offset = 0;
+        string direction = snapshot.Oldest ? ">" : "<";
+        string firstPageSql = BuildFindingsSql(where, snapshot.Oldest) + " LIMIT $pageLimit;";
+        string nextPageSql = BuildFindingsSql(
+            where.Append(
+                $"f.start_time_utc {direction}= $cursorTime AND " +
+                $"(f.start_time_utc {direction} $cursorTime OR f.finding_key {direction} $cursorKey)").ToArray(),
+            snapshot.Oldest) + " LIMIT $pageLimit;";
+        string? cursorTime = null;
+        string? cursorKey = null;
         while (rows.Count < snapshot.MaxFindings) {
             var pageParameters = new Dictionary<string, object?>(parameters) {
-                ["$pageLimit"] = ManagedFindingPageSize,
-                ["$pageOffset"] = offset
+                ["$pageLimit"] = ManagedFindingPageSize
             };
+            if (cursorTime != null) {
+                pageParameters["$cursorTime"] = cursorTime;
+                pageParameters["$cursorKey"] = cursorKey;
+            }
             IReadOnlyList<StoredFindingRow> page = await session.QueryAsListAsync(
-                sql + " LIMIT $pageLimit OFFSET $pageOffset;",
-                MapFindingRow,
+                cursorTime == null ? firstPageSql : nextPageSql,
+                record => {
+                    cursorTime = record.GetString(14);
+                    cursorKey = record.GetString(0);
+                    return MapFindingRow(record);
+                },
                 pageParameters,
                 cancellationToken: cancellationToken).ConfigureAwait(false);
             if (page.Count == 0) {
                 break;
             }
-            offset += page.Count;
             StoredFindingRow[] matching = page.Where(row =>
                     MatchesText(snapshot.RuleIds, row.RuleId) &&
                     MatchesText(snapshot.PackIds, row.PackId))

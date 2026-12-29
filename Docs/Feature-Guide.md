@@ -295,7 +295,7 @@ New-EVXFilter -Type ADUserLogonFailed `
 ```
 
 `-Explain` returns the planned native/managed stages without reading events.
-Common metadata is pushed into Windows Event Log or indexed SQLite columns;
+Common metadata is pushed into Windows Event Log or SQLite columns;
 the complete predicate is always verified against the normalized typed row.
 
 `Get-EVXEvent -Explain` returns an `EventQueryExplanation` for raw, built-in,
