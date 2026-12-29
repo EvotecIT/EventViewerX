@@ -19,9 +19,9 @@
 - `Start-EVXWatcher -Collector`, `evx watch --collector` and .NET subscriptions no longer let Windows filter `ForwardedEvents`, which can stop the Event Log service of some Windows Server 2025 builds. The events are filtered after they arrive. A subscription with its own XPath for that log is refused; use an `EventSubscriptionDefinition` with a `Filter` instead.
 - `evx detect --report-csv` and `EventReportCsvRenderer` no longer fail when nothing was found. The CSV file is empty, and the file beside it says what was checked.
 - The new preset `AccountLockouts` collects lockouts, unlocks and the failed sign-ins around them. `evx query` then also lists each locked account with the computers that the wrong passwords came from.
-- **Breaking:** `FailureReason` in `ADUserLogonFailed` now matches the reasons that Windows records. Before, only "account locked out" was right: an expired password was reported as a logon type that is not granted, and a wrong password as the number 2313. `AccountRestrictions` is gone because Windows has no such reason.
+- **Breaking:** `FailureReason` in `ADUserLogonFailed` now matches the reasons that Windows records. Before, only "account locked out" was right: an expired password was reported as a logon type that is not granted, and a wrong password as the number 2313. `AccountRestrictions` is gone because Windows has no such reason. Stored events with it can be read and show `AccountExpired`.
 - `ADUserLockouts` now has the computer that caused the lockout in `CallerComputerName`, and `UserAffected` has the domain of the account. Before, the computer was missing and its name appeared as the domain. The account lockout report also counts these computers now.
-- **Breaking:** `ADUserUnlocked` no longer has `ComputerLockoutOn`. It contained the domain of the account.
+- `ComputerLockoutOn` of `ADUserUnlocked` is obsolete and always empty. It contained the domain of the account.
 - `evx detect` says in a terminal what it could not read when the result is incomplete and the exit code is 2.
 - `Write-EVXEvent` stores the values that cmdlets return. Before, a date from `Get-Date` in `-Data` was stored off by the time zone offset and without fractions of a second, and results of commands such as `Test-Path` or `Get-Random` failed. Switches and arrays of bytes work too. Events already written with such a date keep the wrong time.
 - Provider packages now contain the names of standard levels, opcodes and keywords, the right channel for every event, and value maps that Windows can find. Before, trace tools could not read a provider built with `New-EVXProviderPackage`. Installed packages keep working and can be removed as before. To correct one, raise its version, then build and install it again.
@@ -87,14 +87,17 @@
 - `evx --help` is a short list of commands with examples and exit codes. `evx COMMAND --help`, `-h` and `evx help COMMAND` explain every option of a command.
 - **Breaking:** `evx` refuses mistakes instead of guessing, and suggests the closest command, option or value. Before, `--html` without a file wrote `true.html`, and `--json System` ignored the word `System`. An empty value such as `--title ""` is an error too.
 - **Breaking:** switches of `evx` accept `true` and `false`. Before, `--oldest false` turned it on, and `--apply false` applied the change.
-- **Breaking:** `24:00:00` means one day in `evx`; before, it meant 24 days. Times can also be written as `30m`, `24h` or `7d`. `--start` and `--since` together are refused.
+- **Breaking:** `24:00:00` means one day in `evx`; before, it meant 24 days. Times can also be written as `30m`, `24h` or `7d`. `--start` and `--since` together are refused. A number without a unit is refused; before, `--timeout 30` meant 30 days. `Watch-EVXEvent -TimeOut` and `Start-EVXWatcher -TimeOut` read `30s` and `15m` too, and refuse `30`, which was 3 microseconds.
 - `evx query`, `report`, `measure` and `detect` read several logs (`--log System,Application`) and accept `*` and `?` in `--log`. `--path` accepts patterns and folders, also in `evx forward`. When one of several logs can't be read, the others still are, and standard error names the missing one.
 - `evx query`, `report` and `measure` filter logs and saved files with `--provider` and `--level`. `evx forward` also has `--level`.
 - `evx watch` takes `--log` with `--event-id`, `--provider` and `--level`, or a `--preset`. Its JSON has the same fields as `evx query`; `Values` and `NormalizedValues` are still there.
 - `evx` accepts the parameter names of the module, such as `--max-events`, `--log-name` and `--start-time`.
 - `evx detect` shows its progress in a terminal during a long scan, and checks `--report-kind` before it reads events. `evx measure` warns when no event has a `--group-by` field.
 - `evx query --event-id` and `evx report --event-id` accept more than 22 event IDs.
-- `Show-EVXEvent` reads every file that is piped to it. Before, it read only the last one.
+- `Show-EVXEvent` reads every file that is piped to it, also with `-Type` and `-Definition`. Before, it read only the last one, or the logs of this computer. `Get-EVXEvent` takes piped files with `-Type`, `-Preset` and `-Definition`, and patterns in `-Path` with them.
+- `Show-EVXEvent -LogName` accepts several logs and wildcards.
+- One damaged file no longer keeps the others from being read by `evx query`, `report`, `measure` and `forward`, `Show-EVXEvent` and `Get-EVXEvent`. It is named, and `--require-complete` returns 2. Errors about a log or file say which one it is.
+- The same file given twice to `evx`, once with its full path, is read once.
 - `Get-EVXEvent -FilterHashtable` works for `ForwardedEvents` together with `ProviderName`, `SuppressHashFilter` or a second log. Provider names need no wildcards there.
 - `Get-EVXEvent` with several computers returns the events of the others when one can't be read, and reports an error for that one.
 - `Measure-EVXEvent` reads the unit of a rate as `evx measure` does: `24:00:00` is one day and not 24 days, `1h` and `1d` work, and a rate without a unit is per hour.
@@ -113,16 +116,26 @@
 - Built-in rules for SID history and for user, account and computer changes match again. Records have the name of their event type: `ADUserCreateChange`, `ADUserStatus`, `ADComputerCreateChange` and `HyperVCheckpointCreated`.
 - Changes of privileged groups are found by the SID of the group, so they are found in every language. Account, Server, Print and Backup Operators, Key Admins and Enterprise Key Admins count too.
 - Lockouts of one account by several computers count together, and one change of Group Policy links gives one finding instead of two.
+- Built-in detection rules give the same findings for stored events as for live ones, such as password spraying by workstation, repeated Kerberos failures and lockouts.
+- Failed sign-ins and lockouts without an account name no longer count as one account.
+- Privileged groups are found by name when an event has no SID of the group.
 - Sigma rules read `User`, `SourceIp`, `ProcessId` and `Type` from the event itself. `1 of them` leaves out selections that start with `_`, and `*` can stand anywhere in a pattern.
+- Sigma keywords support wildcards, escapes and `'|all'`, and also search the event data. The category `pipe_created` covers connections to pipes too (Sysmon event 18).
 - Address filters match IPv4 addresses that Windows wrote as `::ffff:10.0.0.5`.
 - The time of an unexpected shutdown is right on computers that write the day before the month.
-- **Breaking:** `VirtualAccount` said Yes when Windows recorded No. Wrong names of Kerberos and sign-in status codes are corrected, and `StatusNoTrust` has the code of a missing trust account.
+- **Breaking:** `VirtualAccount` said Yes when Windows recorded No. Wrong names of Kerberos and sign-in status codes are corrected, and `StatusNoTrust` has the code of a missing trust account. Compile programs again that use these values. In events stored before 5.1.0, `VirtualAccount`, `FailureReason` and the corrected status names can be wrong.
 - Event 4798 has the user in `UserAffected`, 4769 no longer repeats the domain of the account, and common ticket options are no longer called unusual.
-- `ADGroupMembershipChange` has `GroupSid`, and `ADGroupPolicyLinks` has `OpCorrelationID`, which is the same for all events of one change.
+- `ADGroupMembershipChange` and `ADGroupEnumeration` have `GroupSid`, and `ADGroupPolicyLinks` has `OpCorrelationID`, which is the same for all events of one change. `ScheduledTaskCreated` has `Who`.
+- Moved Group Policy objects show their old and new location, and links written with `CN=` keep the GUID of the policy.
+- Logon types 0, 12 and 13 and Kerberos pre-authentication type 16 have names, and the vendor of SCSI disks is recognized.
+- A status code without a name is shown as `0x…` in reports, stores and detections. Filters accept the hexadecimal or decimal number.
+- A filter no longer uses another field when the requested field exists without a value.
 - `ObjectDeletion` has `HandleId` and `ProcessName`, because Windows writes no path in event 4660.
 - Detection over long periods is much faster: 40,000 events over several minutes took 0.25 seconds instead of 6.9. Reading typed events needs about 40 percent less memory allocation.
+- Reports with thousands of directory changes on one object are created much faster.
 - Syslog forwarding over TLS reconnects when the server has closed the connection. Before, the next batch could be lost.
 - `evx forward` keeps a separate position for each `--level` selection, so a second forwarder with another level no longer skips events.
+- `evx forward` finds its position however the name of the log is typed. Before, `system` instead of `System` started a new one, which could skip events. Positions of 5.0.0 are used.
 - `evx watch --mail-dry-run` only says what it would send. It leaves the outbox and the saved position alone.
 - When the outbox for mail is full, the oldest delivered mails make room. Pending and failed ones stay.
 - Counting stored events no longer blocks programs that write to the store, and is faster in large stores: 300,000 events counted by a custom field took 7 to 12 seconds instead of 23 to 32 on a busy computer.

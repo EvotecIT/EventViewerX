@@ -21,6 +21,9 @@ public class ADUserUnlocked : EventRuleBase {
     public string Computer;
     /// <summary>Description of the action.</summary>
     public string Action;
+    /// <summary>Always empty. An unlock event names no such computer, and this was the domain of the account.</summary>
+    [Obsolete("An unlock event does not name the computer that caused the lockout, so this is always empty. Use ADUserLockouts.ComputerLockoutOn.")]
+    public string ComputerLockoutOn = string.Empty;
     /// <summary>User account that was unlocked.</summary>
     public string UserAffected;
     /// <summary>User performing the unlock.</summary>
