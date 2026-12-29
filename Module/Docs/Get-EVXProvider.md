@@ -8,7 +8,7 @@ schema: 2.0.0
 ## SYNOPSIS
 Returns registered provider metadata or EventViewerX provider packages.
 
-The default set supports local and remote provider discovery. Package sets inspect a portable .evxprovider file or list machine-wide EventViewerX-managed installations.
+The default set supports local and remote provider discovery. A pattern lists the providers at once, and what Windows knows about one is read when it is used for the first time. Package sets inspect a portable .evxprovider file or list machine-wide EventViewerX-managed installations.
 
 ## SYNTAX
 ### Registered (Default)
