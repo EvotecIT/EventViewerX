@@ -397,7 +397,7 @@
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="SessionTimeoutMs">
           <maml:name>TimeoutMs</maml:name>
           <maml:description>
             <maml:para>Maximum time for remote RPC preflight and session establishment.</maml:para>
@@ -500,7 +500,7 @@
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="SessionTimeoutMs">
         <maml:name>TimeoutMs</maml:name>
         <maml:description>
           <maml:para>Maximum time for remote RPC preflight and session establishment.</maml:para>
@@ -4524,7 +4524,7 @@ the remote computer can't name are named. Local sources ignore this option.</mam
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="TimeoutMs">
           <maml:name>SessionTimeoutMs</maml:name>
           <maml:description>
             <maml:para>Overrides both remote connection and no-progress read timeouts in milliseconds.&#xD;
@@ -5056,7 +5056,7 @@ the remote computer can't name are named. Local sources ignore this option.</mam
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="TimeoutMs">
           <maml:name>SessionTimeoutMs</maml:name>
           <maml:description>
             <maml:para>Overrides both remote connection and no-progress read timeouts in milliseconds.&#xD;
@@ -6080,7 +6080,7 @@ event and never remove the event from the pipeline.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="TimeoutMs">
           <maml:name>SessionTimeoutMs</maml:name>
           <maml:description>
             <maml:para>Overrides both remote connection and no-progress read timeouts in milliseconds.&#xD;
@@ -6719,7 +6719,7 @@ event and never remove the event from the pipeline.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="TimeoutMs">
           <maml:name>SessionTimeoutMs</maml:name>
           <maml:description>
             <maml:para>Overrides both remote connection and no-progress read timeouts in milliseconds.&#xD;
@@ -7183,7 +7183,7 @@ the remote computer can't name are named. Local sources ignore this option.</mam
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="TimeoutMs">
           <maml:name>SessionTimeoutMs</maml:name>
           <maml:description>
             <maml:para>Overrides both remote connection and no-progress read timeouts in milliseconds.&#xD;
@@ -7714,7 +7714,7 @@ the remote computer can't name are named. Local sources ignore this option.</mam
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="TimeoutMs">
           <maml:name>SessionTimeoutMs</maml:name>
           <maml:description>
             <maml:para>Overrides both remote connection and no-progress read timeouts in milliseconds.&#xD;
@@ -8166,7 +8166,7 @@ the remote computer can't name are named. Local sources ignore this option.</mam
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="TimeoutMs">
           <maml:name>SessionTimeoutMs</maml:name>
           <maml:description>
             <maml:para>Overrides both remote connection and no-progress read timeouts in milliseconds.&#xD;
@@ -8525,7 +8525,7 @@ the remote computer can't name are named. Local sources ignore this option.</mam
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="TimeoutMs">
           <maml:name>SessionTimeoutMs</maml:name>
           <maml:description>
             <maml:para>Overrides both remote connection and no-progress read timeouts in milliseconds.&#xD;
@@ -9207,7 +9207,7 @@ event and never remove the event from the pipeline.</maml:para>
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="TimeoutMs">
         <maml:name>SessionTimeoutMs</maml:name>
         <maml:description>
           <maml:para>Overrides both remote connection and no-progress read timeouts in milliseconds.&#xD;
@@ -9991,7 +9991,7 @@ Settings.QuerySessionTimeoutMs for reading.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="SessionTimeoutMs">
           <maml:name>TimeoutMs</maml:name>
           <maml:description>
             <maml:para>Session-open timeout in milliseconds.</maml:para>
@@ -10123,7 +10123,7 @@ Settings.QuerySessionTimeoutMs for reading.</maml:para>
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="SessionTimeoutMs">
         <maml:name>TimeoutMs</maml:name>
         <maml:description>
           <maml:para>Session-open timeout in milliseconds.</maml:para>
@@ -10872,7 +10872,7 @@ A file with other content is never replaced: the command reports an error for th
     </command:details>
     <maml:description>
       <maml:para>Returns registered provider metadata or EventViewerX provider packages.</maml:para>
-      <maml:para>The default set supports local and remote provider discovery. Package sets inspect a portable .evxprovider file or list machine-wide EventViewerX-managed installations.</maml:para>
+      <maml:para>The default set supports local and remote provider discovery. Patterns list the providers at once, and what Windows knows about one is read when it is used for the first time. An exact name, -AsResult and -IncludeEvents read a provider before it is returned, except for its help link. Package sets inspect a portable .evxprovider file or list machine-wide EventViewerX-managed installations.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem parameterSetName="Registered">
@@ -10979,7 +10979,7 @@ A file with other content is never replaced: the command reports an error for th
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="SessionTimeoutMs">
           <maml:name>TimeoutMs</maml:name>
           <maml:description>
             <maml:para>Maximum time for remote RPC preflight and session establishment.</maml:para>
@@ -11150,7 +11150,7 @@ A file with other content is never replaced: the command reports an error for th
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="SessionTimeoutMs">
         <maml:name>TimeoutMs</maml:name>
         <maml:description>
           <maml:para>Maximum time for remote RPC preflight and session establishment.</maml:para>
@@ -13957,7 +13957,7 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="MaxEventsScanned">
           <maml:name>MaximumCandidates</maml:name>
           <maml:description>
             <maml:para>Maximum stored candidate rows inspected before exact evaluation.</maml:para>
@@ -14249,7 +14249,7 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="MaxEventsScanned">
         <maml:name>MaximumCandidates</maml:name>
         <maml:description>
           <maml:para>Maximum stored candidate rows inspected before exact evaluation.</maml:para>
@@ -14536,6 +14536,28 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>WhatIf</maml:name>
+          <maml:description>
+            <maml:para>Shows what would happen if the command runs.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Confirm</maml:name>
+          <maml:description>
+            <maml:para>Prompts for confirmation before running the command.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
       </command:syntaxItem>
       <command:syntaxItem parameterSetName="Endpoint">
         <maml:name>Invoke-EVXInvestigation</maml:name>
@@ -14595,6 +14617,28 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
           <command:parameterValue required="true" variableLength="false">EventInvestigationSession</command:parameterValue>
           <dev:type>
             <maml:name>EventInvestigationSession</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>WhatIf</maml:name>
+          <maml:description>
+            <maml:para>Shows what would happen if the command runs.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Confirm</maml:name>
+          <maml:description>
+            <maml:para>Prompts for confirmation before running the command.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -16308,6 +16352,28 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>WhatIf</maml:name>
+          <maml:description>
+            <maml:para>Shows what would happen if the command runs.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Confirm</maml:name>
+          <maml:description>
+            <maml:para>Prompts for confirmation before running the command.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
       </command:syntaxItem>
       <command:syntaxItem parameterSetName="TypedFilter">
         <maml:name>New-EVXCollectorSubscription</maml:name>
@@ -16623,6 +16689,28 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
           <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
           <dev:type>
             <maml:name>Int32</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>WhatIf</maml:name>
+          <maml:description>
+            <maml:para>Shows what would happen if the command runs.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Confirm</maml:name>
+          <maml:description>
+            <maml:para>Prompts for confirmation before running the command.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -17053,6 +17141,28 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>WhatIf</maml:name>
+          <maml:description>
+            <maml:para>Shows what would happen if the command runs.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Confirm</maml:name>
+          <maml:description>
+            <maml:para>Prompts for confirmation before running the command.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
       </command:syntaxItem>
       <command:syntaxItem parameterSetName="Definition">
         <maml:name>New-EVXCollectorSubscription</maml:name>
@@ -17360,6 +17470,28 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>WhatIf</maml:name>
+          <maml:description>
+            <maml:para>Shows what would happen if the command runs.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Confirm</maml:name>
+          <maml:description>
+            <maml:para>Prompts for confirmation before running the command.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
       </command:syntaxItem>
       <command:syntaxItem parameterSetName="QueryXml">
         <maml:name>New-EVXCollectorSubscription</maml:name>
@@ -17663,6 +17795,28 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
           <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
           <dev:type>
             <maml:name>Int32</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>WhatIf</maml:name>
+          <maml:description>
+            <maml:para>Shows what would happen if the command runs.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Confirm</maml:name>
+          <maml:description>
+            <maml:para>Prompts for confirmation before running the command.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -22013,7 +22167,7 @@ overwrite older events.</maml:para>
         <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>SyslogServer</maml:name>
           <maml:description>
-            <maml:para>Syslog server name or address.</maml:para>
+            <maml:para>Syslog server name or address, also with a port as in SRV01:6514.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -22280,7 +22434,7 @@ overwrite older events.</maml:para>
       <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>SyslogServer</maml:name>
         <maml:description>
-          <maml:para>Syslog server name or address.</maml:para>
+          <maml:para>Syslog server name or address, also with a port as in SRV01:6514.</maml:para>
         </maml:description>
         <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
         <dev:type>
@@ -22863,7 +23017,7 @@ overwrite older events.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="SessionTimeoutMs">
           <maml:name>TimeoutMs</maml:name>
           <maml:description>
             <maml:para>Maximum time for remote RPC preflight and session establishment.</maml:para>
@@ -23031,7 +23185,7 @@ overwrite older events.</maml:para>
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="SessionTimeoutMs">
         <maml:name>TimeoutMs</maml:name>
         <maml:description>
           <maml:para>Maximum time for remote RPC preflight and session establishment.</maml:para>
@@ -23168,7 +23322,7 @@ overwrite older events.</maml:para>
         <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
           <maml:name>InputObject</maml:name>
           <maml:description>
-            <maml:para>Existing EventObject or EventTypeRecord values, or one EventReport snapshot or EventAggregationResult. No source query is performed.</maml:para>
+            <maml:para>Existing EventObject or EventTypeRecord values, or one EventReport snapshot or EventAggregationResult. No source query is performed. Saved event files from Get-ChildItem are read.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">Object</command:parameterValue>
           <dev:type>
@@ -25626,7 +25780,7 @@ This is available only with -Type GroupPolicyDirectoryAudit and never performs d
       <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
         <maml:name>InputObject</maml:name>
         <maml:description>
-          <maml:para>Existing EventObject or EventTypeRecord values, or one EventReport snapshot or EventAggregationResult. No source query is performed.</maml:para>
+          <maml:para>Existing EventObject or EventTypeRecord values, or one EventReport snapshot or EventAggregationResult. No source query is performed. Saved event files from Get-ChildItem are read.</maml:para>
         </maml:description>
         <command:parameterValue required="true" variableLength="false">Object</command:parameterValue>
         <dev:type>
@@ -26357,7 +26511,7 @@ Omit this parameter to reject reuse when the action delegate is not the same ins
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="TimeoutMs">
           <maml:name>SessionTimeoutMs</maml:name>
           <maml:description>
             <maml:para>Remote native session connection timeout in milliseconds.</maml:para>
@@ -26398,7 +26552,7 @@ Omit this parameter to reject reuse when the action delegate is not the same ins
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="MaxEvents">
           <maml:name>StopAfter</maml:name>
           <maml:description>
             <maml:para>Stops watching after processing the specified number of events.</maml:para>
@@ -26645,7 +26799,7 @@ LogName and Path are not included because this watcher targets one LogName.</mam
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="TimeoutMs">
           <maml:name>SessionTimeoutMs</maml:name>
           <maml:description>
             <maml:para>Remote native session connection timeout in milliseconds.</maml:para>
@@ -26674,7 +26828,7 @@ LogName and Path are not included because this watcher targets one LogName.</mam
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="MaxEvents">
           <maml:name>StopAfter</maml:name>
           <maml:description>
             <maml:para>Stops watching after processing the specified number of events.</maml:para>
@@ -26920,7 +27074,7 @@ Omit this parameter to reject reuse when the action delegate is not the same ins
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="TimeoutMs">
           <maml:name>SessionTimeoutMs</maml:name>
           <maml:description>
             <maml:para>Remote native session connection timeout in milliseconds.</maml:para>
@@ -26949,7 +27103,7 @@ Omit this parameter to reject reuse when the action delegate is not the same ins
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="MaxEvents">
           <maml:name>StopAfter</maml:name>
           <maml:description>
             <maml:para>Stops watching after processing the specified number of events.</maml:para>
@@ -27195,7 +27349,7 @@ Omit this parameter to reject reuse when the action delegate is not the same ins
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="TimeoutMs">
           <maml:name>SessionTimeoutMs</maml:name>
           <maml:description>
             <maml:para>Remote native session connection timeout in milliseconds.</maml:para>
@@ -27224,7 +27378,7 @@ Omit this parameter to reject reuse when the action delegate is not the same ins
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="MaxEvents">
           <maml:name>StopAfter</maml:name>
           <maml:description>
             <maml:para>Stops watching after processing the specified number of events.</maml:para>
@@ -27458,7 +27612,7 @@ Omit this parameter to reject reuse when the action delegate is not the same ins
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="TimeoutMs">
           <maml:name>SessionTimeoutMs</maml:name>
           <maml:description>
             <maml:para>Remote native session connection timeout in milliseconds.</maml:para>
@@ -27487,7 +27641,7 @@ Omit this parameter to reject reuse when the action delegate is not the same ins
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="MaxEvents">
           <maml:name>StopAfter</maml:name>
           <maml:description>
             <maml:para>Stops watching after processing the specified number of events.</maml:para>
@@ -27864,7 +28018,7 @@ Omit this parameter to reject reuse when the action delegate is not the same ins
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="TimeoutMs">
           <maml:name>SessionTimeoutMs</maml:name>
           <maml:description>
             <maml:para>Remote native session connection timeout in milliseconds.</maml:para>
@@ -27893,7 +28047,7 @@ Omit this parameter to reject reuse when the action delegate is not the same ins
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="MaxEvents">
           <maml:name>StopAfter</maml:name>
           <maml:description>
             <maml:para>Stops watching after processing the specified number of events.</maml:para>
@@ -28200,7 +28354,7 @@ LogName and Path are not included because this watcher targets one LogName.</mam
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="TimeoutMs">
         <maml:name>SessionTimeoutMs</maml:name>
         <maml:description>
           <maml:para>Remote native session connection timeout in milliseconds.</maml:para>
@@ -28241,7 +28395,7 @@ LogName and Path are not included because this watcher targets one LogName.</mam
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="MaxEvents">
         <maml:name>StopAfter</maml:name>
         <maml:description>
           <maml:para>Stops watching after processing the specified number of events.</maml:para>
@@ -30942,7 +31096,7 @@ has shown that both write the same text for that kind of event.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="TimeoutMs">
           <maml:name>SessionTimeoutMs</maml:name>
           <maml:description>
             <maml:para>How long to wait for a computer that doesn't answer, in milliseconds. Zero takes the module's setting.</maml:para>
@@ -31276,7 +31430,7 @@ has shown that both write the same text for that kind of event.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="TimeoutMs">
           <maml:name>SessionTimeoutMs</maml:name>
           <maml:description>
             <maml:para>How long to wait for a computer that doesn't answer, in milliseconds. Zero takes the module's setting.</maml:para>
@@ -31610,7 +31764,7 @@ has shown that both write the same text for that kind of event.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="TimeoutMs">
           <maml:name>SessionTimeoutMs</maml:name>
           <maml:description>
             <maml:para>How long to wait for a computer that doesn't answer, in milliseconds. Zero takes the module's setting.</maml:para>
@@ -31864,7 +32018,7 @@ has shown that both write the same text for that kind of event.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="TimeoutMs">
           <maml:name>SessionTimeoutMs</maml:name>
           <maml:description>
             <maml:para>How long to wait for a computer that doesn't answer, in milliseconds. Zero takes the module's setting.</maml:para>
@@ -32050,7 +32204,7 @@ has shown that both write the same text for that kind of event.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="TimeoutMs">
           <maml:name>SessionTimeoutMs</maml:name>
           <maml:description>
             <maml:para>How long to wait for a computer that doesn't answer, in milliseconds. Zero takes the module's setting.</maml:para>
@@ -32236,7 +32390,7 @@ has shown that both write the same text for that kind of event.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="TimeoutMs">
           <maml:name>SessionTimeoutMs</maml:name>
           <maml:description>
             <maml:para>How long to wait for a computer that doesn't answer, in milliseconds. Zero takes the module's setting.</maml:para>
@@ -32640,7 +32794,7 @@ has shown that both write the same text for that kind of event.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="TimeoutMs">
           <maml:name>SessionTimeoutMs</maml:name>
           <maml:description>
             <maml:para>How long to wait for a computer that doesn't answer, in milliseconds. Zero takes the module's setting.</maml:para>
@@ -32906,7 +33060,7 @@ has shown that both write the same text for that kind of event.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="TimeoutMs">
           <maml:name>SessionTimeoutMs</maml:name>
           <maml:description>
             <maml:para>How long to wait for a computer that doesn't answer, in milliseconds. Zero takes the module's setting.</maml:para>
@@ -33331,7 +33485,7 @@ has shown that both write the same text for that kind of event.</maml:para>
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="TimeoutMs">
         <maml:name>SessionTimeoutMs</maml:name>
         <maml:description>
           <maml:para>How long to wait for a computer that doesn't answer, in milliseconds. Zero takes the module's setting.</maml:para>

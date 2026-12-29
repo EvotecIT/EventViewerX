@@ -960,7 +960,7 @@ Settings.QuerySessionTimeoutMs for reading.
 ```yaml
 Type: Int32
 Parameter Sets: TypedFilter, Channel, Type, Preset, Definition, Provider, Hashtable, Xml
-Aliases: None
+Aliases: TimeoutMs
 Possible values:
 
 Required: False

@@ -317,7 +317,7 @@ Accept wildcard characters: False
 ```
 
 ### -InputObject
-Existing EventObject or EventTypeRecord values, or one EventReport snapshot or EventAggregationResult. No source query is performed.
+Existing EventObject or EventTypeRecord values, or one EventReport snapshot or EventAggregationResult. No source query is performed. Saved event files from Get-ChildItem are read.
 
 ```yaml
 Type: Object

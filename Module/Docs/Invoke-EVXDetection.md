@@ -207,7 +207,7 @@ Maximum stored candidate rows inspected before exact evaluation.
 ```yaml
 Type: Int64
 Parameter Sets: __AllParameterSets
-Aliases: None
+Aliases: MaxEventsScanned
 Possible values:
 
 Required: False

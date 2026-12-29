@@ -11,12 +11,12 @@ Replays a verified investigation without rewriting its original evidence or gene
 ## SYNTAX
 ### Events (Default)
 ```powershell
-Invoke-EVXInvestigation [-Session] <EventInvestigationSession> [-AllowDifferentEngine] [<CommonParameters>]
+Invoke-EVXInvestigation [-Session] <EventInvestigationSession> [-AllowDifferentEngine] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### Endpoint
 ```powershell
-Invoke-EVXInvestigation [-Session] <EventInvestigationSession> -Endpoint [-AllowDifferentEngine] [-HtmlPath <string>] [-IncludeSensitiveEvidence] [<CommonParameters>]
+Invoke-EVXInvestigation [-Session] <EventInvestigationSession> -Endpoint [-AllowDifferentEngine] [-HtmlPath <string>] [-IncludeSensitiveEvidence] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION

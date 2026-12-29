@@ -510,7 +510,7 @@ How long to wait for a computer that doesn't answer, in milliseconds. Zero takes
 ```yaml
 Type: Int32
 Parameter Sets: TypedFilter, Channel, Provider, Hashtable, Xml, Type, Preset, Definition
-Aliases: None
+Aliases: TimeoutMs
 Possible values:
 
 Required: False
