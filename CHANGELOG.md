@@ -120,6 +120,21 @@
 - Event 4798 has the user in `UserAffected`, 4769 no longer repeats the domain of the account, and common ticket options are no longer called unusual.
 - `ObjectDeletion` has `HandleId` and `ProcessName`, because Windows writes no path in event 4660.
 - Detection over long periods is much faster: 40,000 events over several minutes took 0.25 seconds instead of 6.9. Reading typed events needs about 40 percent less memory allocation.
+- Syslog forwarding over TLS reconnects when the server has closed the connection. Before, the next batch could be lost.
+- `evx forward` keeps a separate position for each `--level` selection, so a second forwarder with another level no longer skips events.
+- `evx watch --mail-dry-run` only says what it would send. It leaves the outbox and the saved position alone.
+- When the outbox for mail is full, the oldest delivered mails make room. Pending and failed ones stay.
+- Counting stored events no longer blocks programs that write to the store, and is faster in large stores: 300,000 events counted by a custom field took 7 to 12 seconds instead of 23 to 32 on a busy computer.
+- Counting by a field of an event type uses that field, also when the store has a column with the same name.
+- Stores find record numbers and old findings with an index. The first write after the update adds it, which takes a moment and a little space.
+- `evx measure` names the logs that it could not read and accepts `--require-complete`. `evx detect --path` goes on after a damaged file and returns 2.
+- `evx store checkpoints` lists the saved positions, and `evx store reset-checkpoint` accepts the name of a log. It returns 1 when nothing matched.
+- Ctrl+C stops the long `evx` commands with exit code 130.
+- **Breaking:** `evx watch` and `evx forward` refuse options that have no effect without another option, such as `--interval` without mail.
+- `Clear-EVXLog` no longer gives up on a large remote log after the connection timeout, while Windows is still clearing it.
+- The directory of installed provider packages belongs to Administrators. An existing one that belongs to another account, or lies behind a link, is refused.
+- Removing a computer from a collector subscription removes all of its entries.
+- A failed save, or a failed replacement of a store, keeps the old file.
 - Members of the libraries that only repeat others are marked obsolete, with the name of the one to use. They keep working until the next major version.
 
 ## 5.0.0
