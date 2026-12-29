@@ -70,6 +70,14 @@ public sealed partial class EventStore {
         }
     }
 
+    /// <summary>For everything that needs what is already stored. A mistyped path must not look like an empty history.</summary>
+    private void EnsureExisting() {
+        if (!_initialized && !File.Exists(Path)) {
+            throw new FileNotFoundException($"The event store '{Path}' does not exist.", Path);
+        }
+        EnsureInitialized();
+    }
+
     private static JsonSerializerOptions CreateJsonOptions() {
         var options = new JsonSerializerOptions {
             PropertyNameCaseInsensitive = true

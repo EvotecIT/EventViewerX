@@ -16,7 +16,7 @@ safe filenames used inside the directory.
 
 ```powershell
 $inputFile = Join-Path $PWD 'System.evtx'
-$events = @(Get-EVXEvent -Path $inputFile -Oldest -ErrorAction Stop)
+$events = @(Get-EVXEvent -Path $inputFile -Oldest -ReadMode StructuredDataAndMessage -ErrorAction Stop)
 $rules = @(Get-EVXDetectionPack | ForEach-Object { $_.GetRules() })
 $plan = [EventViewerX.EventDetectionPlan]::Compile(
     [EventViewerX.IEventDetectionRule[]] $rules, $null)

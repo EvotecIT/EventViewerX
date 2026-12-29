@@ -12,12 +12,12 @@ namespace PSEventViewer;
 /// </example>
 /// <example>
 ///   <summary>Evaluate restart-safe historical correlation</summary>
-///   <code>Invoke-EVXDetection -FromStore C:\Data\events.db -StartTime (Get-Date).AddHours(-1) -Coverage $coverage</code>
+///   <code>Invoke-EVXDetection -FromStore C:\Data\events.db -StartTime (Get-Date).AddHours(-1)</code>
 ///   <para>Replays the selected retained history from its beginning for stateful rules, preserving evidence consumed by earlier findings. Emits matched findings ending in the requested window and retains incomplete diagnostics. Candidate and observation bounds apply to the whole replay.</para>
 /// </example>
 /// <example>
 ///   <summary>Apply environment tuning</summary>
-///   <code>$tuning = [EventViewerX.EventDetectionTuning]::new(); $tuning.DisabledRuleIds = 'EVX-AUTH-0003'; Get-EVXEvent -Type ActiveDirectoryAuthentication -Oldest | Invoke-EVXDetection -Tuning $tuning</code>
+///   <code>$tuning = [EventViewerX.EventDetectionTuningBuilder]::new().Disable('EVX-AUTH-0003').Build(); Get-EVXEvent -Type ActiveDirectoryAuthentication -Oldest | Invoke-EVXDetection -Tuning $tuning</code>
 ///   <para>Disables a rule without changing the versioned pack content.</para>
 /// </example>
 /// <example>
@@ -42,11 +42,11 @@ public sealed partial class CmdletInvokeEVXDetection : AsyncPSCmdlet {
     [Parameter]
     public string? FromStore { get; set; }
 
-    /// <summary>UTC or local lower boundary for historical findings. Stateful rules replay earlier retained history automatically.</summary>
+    /// <summary>UTC or local lower boundary for findings. Rules that count or connect events still use the earlier ones.</summary>
     [Parameter]
     public DateTime? StartTime { get; set; }
 
-    /// <summary>UTC or local upper boundary for historical findings.</summary>
+    /// <summary>UTC or local upper boundary for the events.</summary>
     [Parameter]
     public DateTime? EndTime { get; set; }
 
@@ -109,34 +109,17 @@ public sealed partial class CmdletInvokeEVXDetection : AsyncPSCmdlet {
 
     /// <inheritdoc />
     protected override Task ProcessRecordAsync() {
-        object? value = InputObject;
-        while (value is PSObject wrapper && wrapper.BaseObject != value) {
-            value = wrapper.BaseObject;
-        }
-        EventReadMode? read = value switch {
-            EventObject raw => raw.ReadMode,
-            EventTypeRecord typed => typed.SourceEvent.ReadMode,
-            CustomEventRecord custom => custom.SourceEvent.ReadMode,
-            EventObservation observation => observation.SourceEvent.ReadMode,
-            _ => null
-        };
-        if (read is EventReadMode.Metadata or EventReadMode.Message && !_warnedAboutFields) {
+        object? value = PowerShellEventInput.Unwrap(InputObject);
+        if (!_warnedAboutFields && PowerShellEventInput.LacksFields(value)) {
             _warnedAboutFields = true;
-            WriteWarning("The events were read without their fields, so rules that look at fields can't match them. Add -ReadMode StructuredDataAndMessage to Get-EVXEvent.");
+            WriteWarning(PowerShellEventInput.WithoutFields);
         }
         if (Stream) {
             ProcessStreaming(value);
             return Task.CompletedTask;
         }
-        EventObject? source = value switch {
-            null => null,
-            EventObject eventObject => eventObject,
-            EventTypeRecord typed => typed.SourceEvent,
-            CustomEventRecord custom => custom.SourceEvent,
-            _ => throw new PSArgumentException(
-                "InputObject must be an EventObject, EventTypeRecord, or CustomEventRecord.",
-                nameof(InputObject))
-        };
+        EventObject? source = value is null ? null : PowerShellEventInput.Source(value) ??
+            throw new PSArgumentException("InputObject must be an event from Get-EVXEvent.", nameof(InputObject));
         if (source != null && (MaximumObservations == 0 || _events.Count <= MaximumObservations)) {
             _events.Add(source);
         }
@@ -188,6 +171,13 @@ public sealed partial class CmdletInvokeEVXDetection : AsyncPSCmdlet {
             packs.Add(pack);
             rules.AddRange(pack.GetRules());
         }
+        if (Tuning != null) {
+            var known = new HashSet<string>(rules.Select(static rule => rule.Definition.RuleId), StringComparer.OrdinalIgnoreCase);
+            string[] unknown = Tuning.DisabledRuleIds.Concat(Tuning.SeverityOverrides.Keys).Concat(Tuning.ThresholdOverrides.Keys)
+                .Concat(Tuning.Suppressions.Select(static item => item.RuleId))
+                .Where(id => !known.Contains(id)).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+            if (unknown.Length > 0) { WriteWarning($"Tuning names rules that are not used here: {string.Join(", ", unknown)}."); }
+        }
         EventDetectionPlan plan = EventDetectionPlan.Compile(rules, Tuning);
         return (plan, packs);
     }
@@ -214,7 +204,8 @@ public sealed partial class CmdletInvokeEVXDetection : AsyncPSCmdlet {
             maximumStateBytes: MaximumStateBytes,
             coverage: effectiveCoverage).WithAbsenceWindow(AbsenceWindow);
         EventDetectionExecutionResult execution = storePath == null
-            ? EventDetectionEngine.Evaluate(_events, plan, options, CancelToken)
+            ? EventDetectionEngine.Evaluate(EndTime.HasValue ? _events.Where(item => item.TimeCreated.ToUniversalTime() <= EndTime.Value.ToUniversalTime()) : _events, plan, options, CancelToken)
+                .From(StartTime?.ToUniversalTime())
             : await new EventStore(storePath).EvaluateDetectionAsync(
                 new EventStoreQuery {
                     StartTime = StartTime,
@@ -255,6 +246,9 @@ public sealed partial class CmdletInvokeEVXDetection : AsyncPSCmdlet {
         }
         foreach (EventDetectionFinding finding in execution.Findings) {
             WriteObject(finding, enumerateCollection: false);
+        }
+        if (execution.Findings.Count == 0 && storePath != null && Coverage == null) {
+            WriteWarning("Nothing was found in the store. It can't tell whether all the events that the rules need were ever stored. Use -Coverage to state what was collected.");
         }
     }
 }

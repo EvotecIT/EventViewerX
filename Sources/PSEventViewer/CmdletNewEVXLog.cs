@@ -41,12 +41,12 @@ public sealed class CmdletNewEVXLog : AsyncPSCmdlet {
     public string ProviderName { get; set; } = string.Empty;
 
     /// <summary>
-    /// Target machine on which to create the log. You need access to its registry and to its Event Log service, even for
+    /// Target computers. Omit for the local computer. You need access to the registry and the Event Log service of each one, even for
     /// an existing log.
     /// </summary>
     [Alias("ComputerName", "ServerName")]
     [Parameter]
-    public string? MachineName { get; set; }
+    public string[] MachineName { get; set; } = Array.Empty<string>();
 
     /// <summary>
     /// Maximum log size in kilobytes. The Event Log service raises anything below 1028 KB to that size.
@@ -72,28 +72,29 @@ public sealed class CmdletNewEVXLog : AsyncPSCmdlet {
     /// Creates the event log with the specified options.
     /// </summary>
     protected override Task ProcessRecordAsync() {
-        if (string.IsNullOrEmpty(ProviderName)) {
-            ProviderName = LogName;
-        }
-
-        try {
-            if (ShouldProcess($"{LogName} on {MachineName ?? "localhost"}", "Create event log")) {
-                ClassicEventLogEnsureResult result =
-                    ClassicEventLogManager.EnsureLog(
-                        new ClassicEventLogConfiguration {
-                            LogName = LogName,
-                            SourceName = ProviderName,
-                            MachineName = MachineName,
-                            MaximumKilobytes = MaximumKilobytes,
-                            OverflowAction = OverflowAction,
-                            RetentionDays = RetentionDays
-                        });
-                WriteObject(result);
+        string log = EventLogCommandTargets.Names(new[] { LogName }, nameof(LogName))[0];
+        string provider = string.IsNullOrWhiteSpace(ProviderName) ? log : ProviderName.Trim();
+        string settings = $"Create event log with source '{provider}'" +
+            (MaximumKilobytes.HasValue ? $", maximum size {MaximumKilobytes} KB" : string.Empty) +
+            (OverflowAction.HasValue ? $", when full: {OverflowAction}" : string.Empty) +
+            (RetentionDays.HasValue ? $", retention {RetentionDays} days" : string.Empty);
+        foreach (string? machine in EventLogCommandTargets.Computers(MachineName)) {
+            CancelToken.ThrowIfCancellationRequested();
+            string target = EventLogCommandTargets.Describe(log, machine);
+            if (!ShouldProcess(target, settings)) { continue; }
+            try {
+                WriteObject(ClassicEventLogManager.EnsureLog(new ClassicEventLogConfiguration {
+                    LogName = log,
+                    SourceName = provider,
+                    MachineName = machine,
+                    MaximumKilobytes = MaximumKilobytes,
+                    OverflowAction = OverflowAction,
+                    RetentionDays = RetentionDays
+                }));
+            } catch (Exception exception) when (exception is not (OperationCanceledException or PipelineStoppedException)) {
+                WriteError(EventLogCommandTargets.Error(exception, "NewEVXLogFailed", target, machine));
             }
-        } catch (Exception ex) {
-            WriteError(new ErrorRecord(ex, "NewEVXLogFailed", ErrorCategory.InvalidOperation, LogName));
         }
-
         return Task.CompletedTask;
     }
 }

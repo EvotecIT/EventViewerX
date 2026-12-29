@@ -11,7 +11,7 @@ public sealed partial class EventStore {
         EventStoreQuery? query = null,
         CancellationToken cancellationToken = default) {
 
-        EnsureInitialized();
+        EnsureExisting();
         EventStoreQuery snapshot = (query ?? new EventStoreQuery()).Snapshot();
         using var sqlite = new SQLite { BusyTimeoutMs = 10000 };
         await using SQLiteAsyncSession session = await sqlite

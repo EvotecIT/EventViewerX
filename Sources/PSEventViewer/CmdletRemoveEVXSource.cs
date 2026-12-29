@@ -28,11 +28,11 @@ using EventViewerX;
 [OutputType(typeof(bool))]
 public sealed class CmdletRemoveEVXSource : AsyncPSCmdlet {
     /// <summary>
-    /// Name of the event source to remove.
+    /// Names of the event sources to remove.
     /// </summary>
-    [Parameter(Mandatory = true, Position = 0)]
-    [Alias("Source", "Provider")]
-    public string SourceName { get; set; } = null!;
+    [Parameter(Mandatory = true, Position = 0, ValueFromPipeline = true, ValueFromPipelineByPropertyName = true)]
+    [Alias("Source", "Provider", "ProviderName")]
+    public string[] SourceName { get; set; } = Array.Empty<string>();
 
     /// <summary>
     /// Optional log name to scope source checks (avoids probing Security/State). Defaults to Application when specified.
@@ -41,38 +41,29 @@ public sealed class CmdletRemoveEVXSource : AsyncPSCmdlet {
     public string? LogName { get; set; }
 
     /// <summary>
-    /// Target computer where the source resides.
+    /// Target computers. Omit for the local computer.
     /// </summary>
-    [Parameter]
+    [Parameter(ValueFromPipelineByPropertyName = true)]
     [Alias("ComputerName", "ServerName")]
-    public string? MachineName { get; set; }
+    public string[] MachineName { get; set; } = Array.Empty<string>();
 
     /// <summary>
-    /// Removes the specified event source from the system.
+    /// Removes the specified event sources.
     /// </summary>
     protected override Task ProcessRecordAsync() {
-        try {
-            string target = string.IsNullOrEmpty(MachineName)
-                ? SourceName
-                : $"{SourceName} on {MachineName}";
-
-            if (!ShouldProcess(target, "Delete event source")) {
-                return Task.CompletedTask;
+        foreach (string source in EventLogCommandTargets.Names(SourceName, nameof(SourceName))) {
+            foreach (string? machine in EventLogCommandTargets.Computers(MachineName)) {
+                CancelToken.ThrowIfCancellationRequested();
+                string target = EventLogCommandTargets.Describe(source, machine);
+                if (!ShouldProcess(target, "Remove event source")) { continue; }
+                try {
+                    bool removed = ClassicEventLogManager.RemoveSource(source, machine, LogName);
+                    if (!removed) { WriteWarning($"Remove-EVXSource - Source {target} was not found."); }
+                    WriteObject(removed);
+                } catch (Exception exception) when (exception is not (OperationCanceledException or PipelineStoppedException)) {
+                    WriteError(EventLogCommandTargets.Error(exception, "RemoveEVXSourceFailed", target, machine));
+                }
             }
-
-            bool removed = ClassicEventLogManager.RemoveSource(
-                SourceName,
-                MachineName,
-                LogName);
-            if (!removed) {
-                WriteWarning(string.IsNullOrEmpty(MachineName)
-                    ? $"Remove-EVXSource - Source {SourceName} was not found."
-                    : $"Remove-EVXSource - Source {SourceName} was not found on {MachineName}.");
-            }
-
-            WriteObject(removed);
-        } catch (Exception ex) {
-            WriteError(new ErrorRecord(ex, "RemoveEVXSourceFailed", ErrorCategory.InvalidOperation, SourceName));
         }
         return Task.CompletedTask;
     }

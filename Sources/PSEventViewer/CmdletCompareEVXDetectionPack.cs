@@ -6,6 +6,8 @@ namespace PSEventViewer;
 [OutputType(typeof(EventDetectionImpactPreview))]
 public sealed class CmdletCompareEVXDetectionPack : AsyncPSCmdlet {
     private readonly List<EventObservation> _observations = new();
+    private EventTypeProjectionPlan? _projection;
+    private bool _warnedAboutFields;
     /// <para>Original version of the pack.</para>
     [Parameter(Mandatory = true)]
     public EventDetectionPack Previous { get; set; } = null!;
@@ -15,9 +17,9 @@ public sealed class CmdletCompareEVXDetectionPack : AsyncPSCmdlet {
     /// <para>Evaluates both versions against the same historical sample instead of comparing definitions only.</para>
     [Parameter]
     public SwitchParameter Historical { get; set; }
-    /// <para>Canonical historical observation to compare.</para>
+    /// <para>Event from Get-EVXEvent, or observation, to compare both versions with.</para>
     [Parameter(ValueFromPipeline = true)]
-    public EventObservation? InputObject { get; set; }
+    public object? InputObject { get; set; }
     /// <para>Maximum historical observations retained for comparison.</para>
     [Parameter]
     [ValidateRange(1, int.MaxValue - 1)]
@@ -33,7 +35,17 @@ public sealed class CmdletCompareEVXDetectionPack : AsyncPSCmdlet {
     protected override Task ProcessRecordAsync() {
         if (InputObject != null) {
             if (!Historical) { throw new PSArgumentException("Historical is required when supplying observations."); }
-            if (_observations.Count <= MaximumObservations) { _observations.Add(InputObject); }
+            if (_observations.Count > MaximumObservations) { return Task.CompletedTask; }
+            object? value = PowerShellEventInput.Unwrap(InputObject);
+            if (!_warnedAboutFields && PowerShellEventInput.LacksFields(value)) {
+                _warnedAboutFields = true;
+                WriteWarning(PowerShellEventInput.WithoutFields);
+            }
+            if (_observations.Count == 0) {
+                _projection = PowerShellEventInput.Projection(EventDetectionPlan.Compile(Previous.GetRules().Concat(Current.GetRules().Where(rule =>
+                    !Previous.GetRules().Any(old => string.Equals(old.Definition.RuleId, rule.Definition.RuleId, StringComparison.OrdinalIgnoreCase))))));
+            }
+            _observations.Add(PowerShellEventInput.Observe(value, _projection));
         }
         return Task.CompletedTask;
     }

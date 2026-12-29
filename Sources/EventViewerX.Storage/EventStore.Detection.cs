@@ -100,16 +100,7 @@ public sealed partial class EventStore {
         EventDetectionExecutionResult evaluated = EventDetectionEngine.Evaluate(
             read.Observations, plan, engineOptions, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        EventDetectionFinding[] selected = resultStart.HasValue
-            ? evaluated.Findings.Where(finding =>
-                finding.Status != EventDetectionFindingStatus.Matched ||
-                finding.EndTimeUtc >= resultStart.Value).ToArray()
-            : evaluated.Findings.ToArray();
-        EventObservation[] selectedObservations = resultStart.HasValue
-            ? evaluated.Observations.Where(observation =>
-                observation.EventTimeUtc >= resultStart.Value).ToArray()
-            : evaluated.Observations.ToArray();
-        return new EventDetectionExecutionResult(selectedObservations, selected, evaluated.Coverage);
+        return evaluated.From(resultStart);
     }
 
     private static void ApplySafeDetectionSelectors(EventStoreQuery query, EventDetectionPlan plan) {

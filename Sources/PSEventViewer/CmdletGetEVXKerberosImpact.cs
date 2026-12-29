@@ -15,9 +15,12 @@ public sealed class CmdletGetEVXKerberosImpact : AsyncPSCmdlet {
     [Parameter(Mandatory = true, Position = 0, ParameterSetName = "Store")]
     public string? FromStore { get; set; }
 
-    /// <summary>Existing report of typed KDCsvc events.</summary>
+    /// <summary>Events from Get-EVXEvent -Type KerberosKdcRc4Audit, or a report that contains them.</summary>
     [Parameter(Mandatory = true, ValueFromPipeline = true, ParameterSetName = "Report")]
-    public EventReport? Report { get; set; }
+    [Alias("InputObject")]
+    public object? Report { get; set; }
+
+    private readonly List<object> _events = new();
 
     /// <summary>Inclusive lower event-time boundary for stored history.</summary>
     [Parameter(ParameterSetName = "Store")]
@@ -40,9 +43,24 @@ public sealed class CmdletGetEVXKerberosImpact : AsyncPSCmdlet {
     public int MaximumEvidencePerGroup { get; set; } = 25;
 
     /// <inheritdoc />
+    protected override Task EndProcessingAsync() {
+        if (_events.Count > 0) {
+            WriteObject(KerberosRc4ImpactEngine.Analyze(EventReportEngine.Create(_events), MaximumGroups, MaximumEvidencePerGroup), enumerateCollection: false);
+        }
+        return Task.CompletedTask;
+    }
+
+    /// <inheritdoc />
     protected override async Task ProcessRecordAsync() {
         if (ParameterSetName == "Report") {
-            WriteObject(KerberosRc4ImpactEngine.Analyze(Report!, MaximumGroups, MaximumEvidencePerGroup), enumerateCollection: false);
+            object? value = PowerShellEventInput.Unwrap(Report);
+            if (value is EventReport report) {
+                WriteObject(KerberosRc4ImpactEngine.Analyze(report, MaximumGroups, MaximumEvidencePerGroup), enumerateCollection: false);
+            } else if (PowerShellEventInput.Source(value) != null) {
+                _events.Add(value!);
+            } else {
+                throw new PSArgumentException("Pipe events from Get-EVXEvent or a report from Show-EVXEvent -PassThru.", nameof(Report));
+            }
             return;
         }
         string resolved = SessionState.Path.GetUnresolvedProviderPathFromPSPath(FromStore!);

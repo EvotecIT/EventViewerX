@@ -41,7 +41,7 @@ public sealed partial class EventStore {
             .Definition;
         string? reason = GetManagedAggregationReason(snapshot, aggregation);
         if (reason == null && RequiresNativeTextInspection(aggregation)) {
-            EnsureInitialized();
+            EnsureExisting();
             WhereCommand filter = BuildWhere(snapshot, includePredicateNative: false);
             using var sqlite = new SQLite { BusyTimeoutMs = 10000 };
             await using SQLiteAsyncSession session = await sqlite
@@ -91,7 +91,7 @@ public sealed partial class EventStore {
                 .ConfigureAwait(false);
         }
 
-        EnsureInitialized();
+        EnsureExisting();
         WhereCommand filter = BuildWhere(snapshot, includePredicateNative: false);
         using var sqlite = new SQLite { BusyTimeoutMs = 10000 };
         await using SQLiteAsyncSession session = await sqlite
@@ -232,7 +232,7 @@ public sealed partial class EventStore {
         EventAggregationDefinition aggregation,
         CancellationToken cancellationToken) {
 
-        EnsureInitialized();
+        EnsureExisting();
         using var sqlite = new SQLite { BusyTimeoutMs = 10000 };
         await using SQLiteAsyncSession session = await sqlite
             .OpenSessionAsync(Path, cancellationToken)

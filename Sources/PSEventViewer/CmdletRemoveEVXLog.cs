@@ -6,7 +6,7 @@ namespace PSEventViewer;
 
 /// <summary>
 /// <para type="synopsis">Removes an event log from the system.</para>
-/// <para type="description">Supports local or remote removal with ShouldProcess confirmation; useful for cleanup of custom logs.</para>
+/// <para type="description">Supports local or remote removal with ShouldProcess confirmation; useful for cleanup of custom logs. Logs that belong to Windows, such as Application, are refused.</para>
 /// </summary>
 /// <example>
 ///   <summary>Remove local custom log</summary>
@@ -27,31 +27,37 @@ namespace PSEventViewer;
 [OutputType(typeof(bool))]
 public sealed class CmdletRemoveEVXLog : AsyncPSCmdlet {
     /// <summary>
-    /// Name of the log to remove.
+    /// Names of the logs to remove.
     /// </summary>
-    [Parameter(Mandatory = true, Position = 0)]
-    public string LogName { get; set; } = null!;
+    [Parameter(Mandatory = true, Position = 0, ValueFromPipeline = true, ValueFromPipelineByPropertyName = true)]
+    public string[] LogName { get; set; } = Array.Empty<string>();
 
     /// <summary>
-    /// Target machine from which to remove the log.
+    /// Target computers. Omit for the local computer.
     /// </summary>
-    [Parameter]
+    [Parameter(ValueFromPipelineByPropertyName = true)]
     [Alias("ComputerName", "ServerName")]
-    public string? MachineName { get; set; }
+    public string[] MachineName { get; set; } = Array.Empty<string>();
 
     /// <summary>
-    /// Removes the specified log.
+    /// Removes the specified logs.
     /// </summary>
     protected override Task ProcessRecordAsync() {
-        try {
-            if (ShouldProcess($"{LogName} on {MachineName ?? "localhost"}", "Remove event log")) {
-                bool result = ClassicEventLogManager.RemoveLog(
-                    LogName,
-                    MachineName);
-                WriteObject(result);
+        foreach (string log in EventLogCommandTargets.Names(LogName, nameof(LogName))) {
+            foreach (string? machine in EventLogCommandTargets.Computers(MachineName)) {
+                CancelToken.ThrowIfCancellationRequested();
+                string target = EventLogCommandTargets.Describe(log, machine);
+                try {
+                    // Checked first, so that -WhatIf does not promise what would be refused.
+                    ClassicEventLogManager.EnsureRemovable(log);
+                    if (!ShouldProcess(target, "Remove event log and all its events")) { continue; }
+                    bool removed = ClassicEventLogManager.RemoveLog(log, machine);
+                    if (!removed) { WriteWarning($"Remove-EVXLog - Log {target} was not found."); }
+                    WriteObject(removed);
+                } catch (Exception exception) when (exception is not (OperationCanceledException or PipelineStoppedException)) {
+                    WriteError(EventLogCommandTargets.Error(exception, "RemoveEVXLogFailed", target, machine));
+                }
             }
-        } catch (Exception ex) {
-            WriteError(new ErrorRecord(ex, "RemoveEVXLogFailed", ErrorCategory.InvalidOperation, LogName));
         }
         return Task.CompletedTask;
     }

@@ -28,7 +28,7 @@ public sealed partial class EventStore {
         if (onRow == null) {
             throw new ArgumentNullException(nameof(onRow));
         }
-        EnsureInitialized();
+        EnsureExisting();
         EventStoreQuery snapshot = query.Snapshot();
         using var sqlite = new SQLite { BusyTimeoutMs = 10000 };
         await using SQLiteAsyncSession session = await sqlite

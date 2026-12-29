@@ -7,6 +7,7 @@ namespace PSEventViewer;
 public sealed class CmdletExportEVXInvestigation : AsyncPSCmdlet {
     private readonly List<EventObservation> _observations = new();
     private EventTypeProjectionPlan? _projection;
+    private bool _warnedAboutFields;
     /// <para>Canonical observation or detached event to retain.</para>
     [Parameter(Mandatory = true, ValueFromPipeline = true, ParameterSetName = "Events")]
     [Parameter(ValueFromPipeline = true, ParameterSetName = "Endpoint")]
@@ -34,7 +35,7 @@ public sealed class CmdletExportEVXInvestigation : AsyncPSCmdlet {
 
     /// <inheritdoc />
     protected override Task BeginProcessingAsync() {
-        _projection = Plan == null || Plan.RequiredEventTypes.Count == 0 ? null : EventTypeCatalog.CompileProjectionPlan(Plan.RequiredEventTypes);
+        _projection = PowerShellEventInput.Projection(Plan);
         return Task.CompletedTask;
     }
 
@@ -45,15 +46,12 @@ public sealed class CmdletExportEVXInvestigation : AsyncPSCmdlet {
             throw new PSArgumentException("An event or observation is required.");
         }
         if (_observations.Count >= (Manifest?.Limits.MaximumObservations ?? 100_000)) { throw new PSArgumentException("Investigation observation limit exceeded."); }
-        object value = InputObject;
-        while (value is PSObject wrapper && wrapper.BaseObject != value) { value = wrapper.BaseObject; }
-        _observations.Add(value switch {
-            EventObservation observation => observation,
-            EventObject source => EventObservation.Create(source, _projection == null ? null : EventTypeCatalog.CreateEventRule(source, _projection)),
-            EventTypeRecord typed => EventObservation.Create(typed.SourceEvent, typed),
-            CustomEventRecord custom => EventObservation.FromCustomRecord(custom),
-            _ => throw new PSArgumentException("InputObject must be an EventViewerX observation or event.")
-        });
+        object? value = PowerShellEventInput.Unwrap(InputObject);
+        if (!_warnedAboutFields && PowerShellEventInput.LacksFields(value)) {
+            _warnedAboutFields = true;
+            WriteWarning(PowerShellEventInput.WithoutFields);
+        }
+        _observations.Add(PowerShellEventInput.Observe(value, _projection));
         return Task.CompletedTask;
     }
 

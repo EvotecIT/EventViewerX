@@ -81,7 +81,7 @@ public sealed partial class EventStore {
             return new EventStoreSummaryResult(managed, report.EventsScanned, report.ScanLimitReached);
         }
 
-        EnsureInitialized();
+        EnsureExisting();
         WhereCommand filter = BuildWhere(snapshot, includePredicateNative: false);
         string bucket = period switch {
             EventStoreSummaryPeriod.Hour => "strftime('%Y-%m-%dT%H:00:00Z', event_time_utc)",
@@ -122,7 +122,7 @@ FROM evx_events";
         IReadOnlyList<string>? definitionNames = null,
         CancellationToken cancellationToken = default) {
 
-        EnsureInitialized();
+        EnsureExisting();
         string[]? selectedDefinitions = EventStoreQuery.NormalizeTextValues(definitionNames);
         if (definitionNames != null && selectedDefinitions == null) {
             return 0;

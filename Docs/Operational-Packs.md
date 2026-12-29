@@ -20,7 +20,7 @@ The source currently includes five packs:
 ```powershell
 # Inventory immutable content and source requirements.
 $packs = Get-EVXDetectionPack
-$packs | Select-Object PackId, Version, Hash
+$packs | Select-Object PackId, Version, ContentHash
 Get-EVXDetectionCoverage
 
 # Validate positive, negative, boundary, and known-benign fixtures.
