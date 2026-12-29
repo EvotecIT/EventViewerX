@@ -95,6 +95,8 @@ public sealed class EventDetectionReplaySession {
         EnsureActive();
         if (maximumCheckpointBytes <= 0) { throw new ArgumentOutOfRangeException(nameof(maximumCheckpointBytes)); }
         string state = _evaluator.CaptureState();
+        // The checkpoint holds the state as text, so it can only be larger. Stop before it is hashed and written again.
+        if (state.Length > maximumCheckpointBytes) { throw new InvalidDataException("Checkpoint exceeds its serialized byte bound."); }
         var document = new ReplayCheckpoint {
             SchemaVersion = 1, EngineIdentity = EventInvestigationSession.CurrentEngineIdentity,
             PlanHash = _plan.PlanHash, SourceIdentity = _sourceIdentity, RetentionIdentity = _retentionIdentity,

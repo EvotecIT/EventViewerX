@@ -29,6 +29,16 @@ public sealed class TestEventPredicate {
         Assert.False(EventPredicateEvaluator.Matches(restored, record));
     }
 
+    [Theory]
+    [InlineData("::ffff:10.0.0.5", "10.0.0.0/8", true)]
+    [InlineData("::ffff:11.0.0.5", "10.0.0.0/8", false)]
+    [InlineData("::ffff:10.0.0.5", "::ffff:0:0/96", true)]
+    [InlineData("2001:db8::5", "2001:db8::/32", true)]
+    public void SubnetsMatchIPv4AddressesRecordedAsIPv6(string address, string subnet, bool expected) =>
+        Assert.Equal(expected, EventPredicateEvaluator.Matches(
+            EventPredicate.Compare("IpAddress", EventPredicateOperator.InSubnet, subnet),
+            new Dictionary<string, object?> { ["IpAddress"] = address }));
+
     [Fact]
     public void WildcardsFollowPowerShellCharacterClassAndEscapeSemantics() {
         var values = new Dictionary<string, object?> { ["Who"] = "svc7" };

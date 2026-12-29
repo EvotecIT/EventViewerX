@@ -5,39 +5,46 @@ namespace EventViewerX;
 public static partial class EventDetectionEngine {
     internal sealed partial class Evaluator {
         private void EvictExpiredStates(DateTime current) {
-            if (current <= _nextStateExpiryUtc) {
-                return;
+            while (_stateExpiry.Min is { } state && state.QueuedUtc < current) {
+                _stateExpiry.Remove(state);
+                if (state.ExpiresUtc >= current) {
+                    // More events arrived since it was queued.
+                    state.QueuedUtc = state.ExpiresUtc;
+                    _stateExpiry.Add(state);
+                    continue;
+                }
+                switch (state) {
+                    case ThresholdState threshold:
+                        Release(threshold.Observations);
+                        _thresholdStates.Remove(state.Key);
+                        break;
+                    case DistinctState distinct:
+                        ReleaseDistinctState(distinct);
+                        _distinctStates.Remove(state.Key);
+                        break;
+                    case TemporalState temporal:
+                        ReleaseUnorderedCandidates(temporal.UnorderedEvidence);
+                        ReleaseOrderedPrefixes(temporal.OrderedPrefixes);
+                        _temporalStates.Remove(state.Key);
+                        break;
+                }
             }
-            foreach (KeyValuePair<StateKey, ThresholdState> item in _thresholdStates
-                         .Where(item => item.Value.ExpiresUtc < current)
-                         .ToArray()) {
-                Release(item.Value.Observations);
-                _thresholdStates.Remove(item.Key);
-            }
-            foreach (KeyValuePair<StateKey, DistinctState> item in _distinctStates
-                         .Where(item => item.Value.ExpiresUtc < current)
-                         .ToArray()) {
-                ReleaseDistinctState(item.Value);
-                _distinctStates.Remove(item.Key);
-            }
-            foreach (KeyValuePair<StateKey, TemporalState> item in _temporalStates
-                         .Where(item => item.Value.ExpiresUtc < current)
-                         .ToArray()) {
-                ReleaseUnorderedCandidates(item.Value.UnorderedEvidence);
-                ReleaseOrderedPrefixes(item.Value.OrderedPrefixes);
-                _temporalStates.Remove(item.Key);
-            }
-            _nextStateExpiryUtc = _thresholdStates.Values.Select(static state => state.ExpiresUtc)
-                .Concat(_distinctStates.Values.Select(static state => state.ExpiresUtc))
-                .Concat(_temporalStates.Values.Select(static state => state.ExpiresUtc))
-                .DefaultIfEmpty(DateTime.MaxValue)
-                .Min();
         }
 
-        private void TrackStateExpiry(DateTime expiryUtc) {
-            if (expiryUtc < _nextStateExpiryUtc) {
-                _nextStateExpiryUtc = expiryUtc;
+        /// <summary>
+        /// Queues a state by its expiry. A state that only lives longer keeps its place until its turn comes, so an event
+        /// for a known group doesn't reorder the queue.
+        /// </summary>
+        private void TrackStateExpiry(ExpiringState state) {
+            if (state.Order != 0) {
+                if (state.ExpiresUtc >= state.QueuedUtc) {
+                    return;
+                }
+                _stateExpiry.Remove(state);
             }
+            state.Order = ++_stateOrder;
+            state.QueuedUtc = state.ExpiresUtc;
+            _stateExpiry.Add(state);
         }
 
         private static DateTime Later(DateTime left, DateTime right) => left >= right ? left : right;
@@ -221,12 +228,14 @@ public static partial class EventDetectionEngine {
             EventDetectionRuleDefinition definition = rule.Definition;
             var entities = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             if (!string.IsNullOrWhiteSpace(definition.GroupBy) && groupValue != null) {
-                entities[definition.GroupBy!] = groupValue;
+                entities[EntityName(definition.GroupBy!)] = groupValue;
             }
             string explanation = definition.Kind switch {
                 EventDetectionRuleKind.Stateless => $"Observation matched detection rule {definition.RuleId}.",
+                EventDetectionRuleKind.DistinctValue when definition.Threshold == 1 =>
+                    $"Observation matched detection rule {definition.RuleId}. Events with the same {definition.GroupBy ?? "rule"} in the next {definition.Cooldown} belong to it.",
                 EventDetectionRuleKind.DistinctValue =>
-                    $"Observed {evidence.Count} distinct {definition.DistinctBy} values within {definition.Window}.",
+                    $"Observed {evidence.Count} distinct {EntityName(definition.DistinctBy!)} values within {definition.Window}.",
                 EventDetectionRuleKind.Temporal =>
                     $"Observed all {definition.Steps.Count} temporal steps within {definition.Window}.",
                 EventDetectionRuleKind.OrderedTemporal =>
@@ -258,6 +267,10 @@ public static partial class EventDetectionEngine {
                 explanation,
                 completenessDiagnostic: null);
         }
+
+        // Findings and reports know the common names.
+        private static string EntityName(string field) =>
+            EventObservationFields.TryGetEventDataName(field, out string name, out string? commonName) ? commonName ?? name : field;
 
         private EventDetectionFinding CreateError(
             EventDetectionPlan.CompiledRule rule,
@@ -351,7 +364,7 @@ public static partial class EventDetectionEngine {
             EventObservation observation,
             out string value) {
 
-            if (!observation.Fields.TryGetValue(field, out object? raw) || raw == null) {
+            if (!observation.RuleFields.TryGetValue(field, out object? raw) || raw == null) {
                 value = string.Empty;
                 return false;
             }
@@ -410,17 +423,30 @@ public static partial class EventDetectionEngine {
             }
         }
 
-        private sealed class ThresholdState {
-            internal List<EventObservation> Observations { get; } = new();
+        private abstract class ExpiringState {
+            protected ExpiringState(StateKey key) {
+                Key = key;
+            }
+
+            internal StateKey Key { get; }
             internal DateTime ExpiresUtc { get; set; }
+            /// <summary>The expiry under which the state is queued, which can be earlier than the current one.</summary>
+            internal DateTime QueuedUtc { get; set; }
+            /// <summary>Tells states with the same expiry apart. Zero means that the state isn't queued yet.</summary>
+            internal long Order { get; set; }
         }
 
-        private sealed class TemporalState {
+        private sealed class ThresholdState : ExpiringState {
+            internal ThresholdState(StateKey key) : base(key) { }
+            internal List<EventObservation> Observations { get; } = new();
+        }
+
+        private sealed class TemporalState : ExpiringState {
+            internal TemporalState(StateKey key) : base(key) { }
             internal List<UnorderedTemporalCandidate> UnorderedEvidence { get; } = new();
             internal List<OrderedTemporalPrefix?> OrderedPrefixes { get; } = new();
             internal long UnorderedMatchingWork { get; set; }
             internal bool UnorderedSafetyLimitReached { get; set; }
-            internal DateTime ExpiresUtc { get; set; }
         }
 
     }

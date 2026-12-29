@@ -31,7 +31,7 @@ public class KerberosTicketFailure : EventRuleBase
     public string IpAddress;
     /// <summary>Source port.</summary>
     public string IpPort;
-    /// <summary>Encryption type requested/used.</summary>
+    /// <summary>Encryption type requested/used. Windows doesn't record one in 4771 and 4772, so it is usually empty.</summary>
     public TicketEncryptionType? EncryptionType;
     /// <summary>True when a weak encryption algorithm was involved.</summary>
     public bool WeakEncryptionAlgorithm;
@@ -46,8 +46,11 @@ public class KerberosTicketFailure : EventRuleBase
         Computer = SourceEvent.ComputerName;
         Action = SourceEvent.MessageSubject;
         AccountName = SourceEvent.GetTargetAccountOrEmpty();
-        FailureCode = SourceEvent.GetDataValueOrEmpty(KnownEventField.Status);
-        IpAddress = SourceEvent.GetDataValueOrEmpty(KnownEventField.IpAddress);
+        // 4771 calls it Status, 4772 FailureCode.
+        FailureCode = SourceEvent.TryGetDataValue("FailureCode", out string failureCode)
+            ? failureCode
+            : SourceEvent.GetDataValueOrEmpty(KnownEventField.Status);
+        IpAddress = RuleHelpers.NormalizeIp(SourceEvent.GetDataValueOrEmpty(KnownEventField.IpAddress));
         IpPort = SourceEvent.GetDataValueOrEmpty(KnownEventField.IpPort);
         EncryptionType = EventsHelper.GetTicketEncryptionType(SourceEvent.GetDataValueOrEmpty(KnownEventField.TicketEncryptionType));
         When = SourceEvent.TimeCreated;

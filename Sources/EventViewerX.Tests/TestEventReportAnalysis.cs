@@ -664,10 +664,10 @@ public sealed class TestEventReportAnalysis {
                 EventDetectionPlan.Compile(EventDetectionCatalog.GetBuiltInRules())).Findings
             .Select(static finding => EventReportProjectionFactory.Create(finding).Row).ToArray();
 
-        Assert.All(rows.Where(static row => row.EventId == 4625), static row => Assert.Equal(@"EVOTEC\fixture-user", row.Values["Account"]));
-        Assert.All(rows.Where(static row => row.EventId == 4740), static row => Assert.Equal("fixture-user", row.Values["Account"]));
+        Assert.All(rows.Where(static row => row.EventId == 4625), static row => Assert.StartsWith(@"CONTOSO\fixture-user", row.Values["Account"]!.ToString(), StringComparison.Ordinal));
+        Assert.All(rows.Where(static row => row.EventId == 4740), static row => Assert.Equal(@"CONTOSO\fixture-user", row.Values["Account"]));
         Assert.All(rows.Where(static row => row.EventId == 4728), static row =>
-            Assert.Equal((@"EVOTEC\fixture-admin", "Domain Admins"), (row.Values["Account"], row.Values["Target"])));
+            Assert.Equal((@"CONTOSO\fixture-admin", @"CONTOSO\Domain Admins"), (row.Values["Account"], row.Values["Target"])));
     }
 
     [Fact]

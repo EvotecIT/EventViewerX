@@ -42,13 +42,7 @@ public class OSUncleanShutdown : EventRuleBase {
         Action = "System Dirty Reboot";
         ObjectAffected = SourceEvent.MachineName;
         ActionDetails = SourceEvent.MessageSubject;
-        var rawStartText = SourceEvent.GetValueFromDataDictionary("StartTime") ??
-                           SourceEvent.GetValueFromDataDictionary("#text") ??
-                           SourceEvent.GetValueFromDataDictionary("ActionDetailsDateTime");
-
-        ActionTimestampUtc = RuleHelpers.ParseUnlabeledOsTimestamp(SourceEvent)
-                            ?? RuleHelpers.ParseDateTimeLoose(rawStartText)
-                            ?? SourceEvent.TimeCreated.ToUniversalTime();
+        ActionTimestampUtc = RuleHelpers.ReadOsTimestamp(SourceEvent);
 
         When = ActionTimestampUtc ?? SourceEvent.TimeCreated;
     }

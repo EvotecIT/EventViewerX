@@ -107,8 +107,9 @@ public sealed class EventDetectionRuleDefinition {
         if (Kind == EventDetectionRuleKind.Stateless) {
             Threshold = 1;
         } else if (Kind is EventDetectionRuleKind.Threshold or EventDetectionRuleKind.DistinctValue) {
-            if (Threshold < 2) {
-                throw new InvalidDataException("Threshold and distinct-value rules require Threshold of at least two.");
+            // One value is enough when the cooldown is what combines the events.
+            if (Threshold < (Cooldown.HasValue ? 1 : 2)) {
+                throw new InvalidDataException("Threshold and distinct-value rules require Threshold of at least two, or one with a Cooldown.");
             }
         } else {
             Threshold = 1;

@@ -115,7 +115,13 @@ public class NetworkAccessAuthenticationPolicy : EventRuleBase {
     public AuthenticationType AuthenticationType;
 
     internal static AuthenticationType ParseAuthenticationType(string value) {
-        return Enum.TryParse<AuthenticationType>(value, true, out var parsed) ? parsed : AuthenticationType.Unknown;
+        // NPS writes names such as MS-CHAPv2 and MD5-CHAP.
+        string name = value.Replace("-", string.Empty).Replace(" ", string.Empty);
+        return name.ToUpperInvariant() switch {
+            "MD5CHAP" => AuthenticationType.CHAP,
+            "MSCHAPV1" => AuthenticationType.MSCHAP,
+            _ => Enum.TryParse<AuthenticationType>(name, true, out var parsed) ? parsed : AuthenticationType.Unknown
+        };
     }
 
     /// <summary>

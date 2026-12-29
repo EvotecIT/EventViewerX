@@ -22,7 +22,7 @@ public static partial class EventDetectionEngine {
                 if (!CanCreateState(observation, findings)) {
                     return;
                 }
-                state = new DistinctState();
+                state = new DistinctState(key);
                 _distinctStates.Add(key, state);
             }
             if (state.QuietUntilUtc is { } quietUntil) {
@@ -33,7 +33,7 @@ public static partial class EventDetectionEngine {
             }
             state.LatestEventUtc = Later(state.LatestEventUtc, observation.EventTimeUtc);
             state.ExpiresUtc = state.LatestEventUtc + rule.Definition.Window;
-            TrackStateExpiry(state.ExpiresUtc);
+            TrackStateExpiry(state);
             DateTime minimum = state.LatestEventUtc - rule.Definition.Window;
             while (state.Chronological.First is { } expired && expired.Value.Observation.EventTimeUtc < minimum) {
                 RemoveDistinctEntry(state, expired);
@@ -74,9 +74,10 @@ public static partial class EventDetectionEngine {
             if (rule.Definition.Cooldown is { } cooldown) {
                 state.QuietUntilUtc = state.LatestEventUtc + cooldown;
                 state.ExpiresUtc = state.QuietUntilUtc.Value;
-                TrackStateExpiry(state.ExpiresUtc);
+                TrackStateExpiry(state);
             } else {
                 _distinctStates.Remove(key);
+                _stateExpiry.Remove(state);
             }
         }
 
@@ -94,11 +95,11 @@ public static partial class EventDetectionEngine {
             state.ByValue.Clear();
         }
 
-        private sealed class DistinctState {
+        private sealed class DistinctState : ExpiringState {
+            internal DistinctState(StateKey key) : base(key) { }
             internal Dictionary<string, LinkedListNode<DistinctEntry>> ByValue { get; } = new(StringComparer.OrdinalIgnoreCase);
             internal LinkedList<DistinctEntry> Chronological { get; } = new();
             internal DateTime LatestEventUtc { get; set; }
-            internal DateTime ExpiresUtc { get; set; }
             /// <summary>Set after a finding of a rule with a cooldown. The state holds no evidence until then.</summary>
             internal DateTime? QuietUntilUtc { get; set; }
         }

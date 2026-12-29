@@ -1,3 +1,5 @@
+using System.Text.RegularExpressions;
+
 namespace EventViewerX.Sigma;
 
 internal static class SigmaConditionCompiler {
@@ -107,12 +109,12 @@ internal static class SigmaConditionCompiler {
             }
             IEnumerable<KeyValuePair<string, EventPredicate>> matches;
             if (string.Equals(pattern, "them", StringComparison.OrdinalIgnoreCase)) {
-                matches = _selections;
-            } else if (pattern.EndsWith("*", StringComparison.Ordinal)) {
-                string prefix = pattern.Substring(0, pattern.Length - 1);
-                matches = _selections.Where(item => item.Key.StartsWith(prefix, StringComparison.OrdinalIgnoreCase));
+                // Sigma leaves out selections that start with an underscore. A rule can still name them.
+                matches = _selections.Where(static item => !item.Key.StartsWith("_", StringComparison.Ordinal));
             } else {
-                matches = _selections.Where(item => string.Equals(item.Key, pattern, StringComparison.OrdinalIgnoreCase));
+                string expression = "^" + Regex.Escape(pattern).Replace("\\*", ".*") + "$";
+                matches = _selections.Where(item =>
+                    Regex.IsMatch(item.Key, expression, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant));
             }
             EventPredicate[] predicates = matches.Select(static item => item.Value.Clone()).ToArray();
             if (predicates.Length == 0) {

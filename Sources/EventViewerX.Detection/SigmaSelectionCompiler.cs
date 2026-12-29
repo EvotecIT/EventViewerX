@@ -12,10 +12,13 @@ internal static class SigmaSelectionCompiler {
             ["Channel"] = "SourceLog",
             ["Provider_Name"] = "ProviderName",
             ["ProviderName"] = "ProviderName",
-            ["User"] = "Who",
+            // The event's own field comes first. See EventObservationFields for the common field that replaces a missing one.
+            ["User"] = "EventData.User",
             ["TargetUserName"] = "TargetUserName",
             ["IpAddress"] = "IpAddress",
-            ["SourceIp"] = "IpAddress"
+            ["SourceIp"] = "EventData.SourceIp",
+            ["ProcessId"] = "EventData.ProcessId",
+            ["Type"] = "EventData.Type"
         };
 
     internal static EventPredicate Compile(YamlNode source) => Compile(source, null);
@@ -196,7 +199,7 @@ internal static class SigmaSelectionCompiler {
         return eventIds.Count > 0;
     }
 
-    private static string MapField(string value) {
+    internal static string MapField(string value) {
         string field = value.Trim();
         if (field.Length == 0) {
             throw new SigmaConditionException("EVXSIGMA124", "Sigma selection field cannot be empty.");

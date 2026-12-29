@@ -20,7 +20,11 @@ public static partial class EventDetectionEngine {
         private bool _observationBoundReported;
         private bool _groupBoundReported;
         private bool _stateBoundReported;
-        private DateTime _nextStateExpiryUtc = DateTime.MaxValue;
+        private readonly SortedSet<ExpiringState> _stateExpiry = new(Comparer<ExpiringState>.Create(static (left, right) => {
+            int result = left.QueuedUtc.CompareTo(right.QueuedUtc);
+            return result != 0 ? result : left.Order.CompareTo(right.Order);
+        }));
+        private long _stateOrder;
         private readonly HashSet<string> _missingDistinctFieldsReported = new(StringComparer.OrdinalIgnoreCase);
         private readonly HashSet<string> _missingGroupFieldsReported = new(StringComparer.OrdinalIgnoreCase);
 
@@ -102,11 +106,11 @@ public static partial class EventDetectionEngine {
                 if (!CanCreateState(observation, findings)) {
                     return;
                 }
-                state = new ThresholdState();
+                state = new ThresholdState(key);
                 _thresholdStates.Add(key, state);
             }
             state.ExpiresUtc = Later(state.ExpiresUtc, observation.EventTimeUtc + rule.Definition.Window);
-            TrackStateExpiry(state.ExpiresUtc);
+            TrackStateExpiry(state);
 
             PruneWindow(state.Observations, observation.EventTimeUtc, rule.Definition.Window);
             if (!CanRetainObservation(observation, findings)) {
@@ -129,6 +133,7 @@ public static partial class EventDetectionEngine {
             Release(state.Observations);
             state.Observations.Clear();
             _thresholdStates.Remove(key);
+            _stateExpiry.Remove(state);
         }
 
         private void ProcessTemporal(
@@ -148,11 +153,11 @@ public static partial class EventDetectionEngine {
                 if (!CanCreateState(observation, findings)) {
                     return;
                 }
-                state = new TemporalState();
+                state = new TemporalState(key);
                 _temporalStates.Add(key, state);
             }
             state.ExpiresUtc = Later(state.ExpiresUtc, observation.EventTimeUtc + rule.Definition.Window);
-            TrackStateExpiry(state.ExpiresUtc);
+            TrackStateExpiry(state);
             if (state.UnorderedSafetyLimitReached) {
                 return;
             }
@@ -237,6 +242,7 @@ public static partial class EventDetectionEngine {
             ReleaseUnorderedCandidates(state.UnorderedEvidence);
             state.UnorderedEvidence.Clear();
             _temporalStates.Remove(key);
+            _stateExpiry.Remove(state);
         }
 
         private static bool ContainsIndex(int[] values, int count, int expected) {

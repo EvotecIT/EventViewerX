@@ -171,10 +171,10 @@ public class ADUserLogonFailed : EventRuleBase {
         var description = new System.Text.StringBuilder();
 
         if (Status.HasValue)
-            description.AppendLine($"Status: {Status} (0x{(uint)Status:X8})");
+            description.AppendLine($"Status: {EventsHelper.NameOrCode(Status)} (0x{(uint)Status:X8})");
 
         if (SubStatus.HasValue)
-            description.AppendLine($"SubStatus: {SubStatus} (0x{(uint)SubStatus:X8})");
+            description.AppendLine($"SubStatus: {EventsHelper.NameOrCode(SubStatus)} (0x{(uint)SubStatus:X8})");
 
         if (FailureReason.HasValue)
             description.AppendLine($"Reason: {FailureReason}");

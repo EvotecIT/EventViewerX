@@ -245,6 +245,13 @@ internal static class EventsHelper {
         return rawValue ?? string.Empty;
     }
 
+    /// <summary>Returns a status without a name the way Windows writes it, instead of as a decimal number.</summary>
+    internal static object? NameOrCode(object? value) => value switch {
+        StatusCode status when !Enum.IsDefined(typeof(StatusCode), status) => $"0x{(uint)status:X8}",
+        SubStatusCode status when !Enum.IsDefined(typeof(SubStatusCode), status) => $"0x{(uint)status:X8}",
+        _ => value
+    };
+
     public static string DescribeStatus(StatusCode? status, string rawValue)
     {
         if (status.HasValue) {

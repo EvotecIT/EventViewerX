@@ -20,5 +20,8 @@ public enum AuthenticationType {
     MSCHAPv2,
 
     /// <summary>Extensible Authentication Protocol.</summary>
-    EAP
+    EAP,
+
+    /// <summary>Protected EAP.</summary>
+    PEAP
 }

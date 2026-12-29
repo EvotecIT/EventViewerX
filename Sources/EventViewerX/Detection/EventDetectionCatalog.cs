@@ -62,15 +62,13 @@ public static partial class EventDetectionCatalog {
         new[] {
             new EventDetectionRuleDefinition {
                 RuleId = "EVX-IDENTITY-0001",
+                Version = "1.0.1",
                 Title = "Privileged group membership changed",
-                Description = "Detects membership changes involving commonly privileged Active Directory groups.",
+                Description = "Detects membership changes of administrator and operator groups by their well-known SID.",
                 Severity = EventDetectionSeverity.High,
                 Confidence = 80,
                 EventTypes = new[] { EventType.ADGroupMembershipChange },
-                Predicate = EventPredicate.Compare(
-                    "GroupName",
-                    EventPredicateOperator.In,
-                    "Domain Admins", "Enterprise Admins", "Schema Admins", "Administrators"),
+                Predicate = EventPrivilegedGroups.CreatePredicate("TargetSid"),
                 Tags = new[] { "active-directory", "privilege", "attack.t1098" },
                 FalsePositives = new[] { "Approved privileged access administration." }
             },
@@ -78,7 +76,9 @@ public static partial class EventDetectionCatalog {
                 EventType.ADUserCreateChange, 75, "active-directory", "sid-history", "attack.t1134.005",
                 EventPredicate.AllOf(
                     EventPredicate.Compare("SidHistory", EventPredicateOperator.IsNotNull),
-                    EventPredicate.Compare("SidHistory", EventPredicateOperator.NotEqual, string.Empty))),
+                    // Windows writes these when the change left the SID history alone or empty.
+                    EventPredicate.Compare("SidHistory", EventPredicateOperator.NotIn, string.Empty, "-", "%%1793", "<value not set>")),
+                version: "1.0.1"),
             Definition("EVX-IDENTITY-0003", "User account lifecycle state changed", EventDetectionSeverity.Low,
                 EventType.ADUserStatus, 90, "active-directory", "identity-lifecycle"),
             Definition("EVX-IDENTITY-0004", "User right assignment changed", EventDetectionSeverity.High,
@@ -100,7 +100,7 @@ public static partial class EventDetectionCatalog {
                 window: TimeSpan.FromMinutes(15),
                 groupBy: "ObjectAffected",
                 "active-directory", "lockout", "attack.t1110")
-        });
+        }, version: "1.0.1");
 
     private static EventDetectionPack CreateAuthenticationPack() => Pack(
         "eventviewerx.authentication-modernization",
@@ -207,8 +207,23 @@ public static partial class EventDetectionCatalog {
         new[] {
             Definition("EVX-GOVERNANCE-0001", "Group Policy Object deleted", EventDetectionSeverity.High,
                 EventType.GpoDeleted, 90, "group-policy", "governance"),
-            Definition("EVX-GOVERNANCE-0002", "Group Policy link changed", EventDetectionSeverity.Medium,
-                EventType.ADGroupPolicyLinks, 80, "group-policy", "governance"),
+            new EventDetectionRuleDefinition {
+                RuleId = "EVX-GOVERNANCE-0002",
+                Version = "1.0.1",
+                Title = "Group Policy link changed",
+                Description = "Detects a change of the Group Policy links of a domain, site or organizational unit.",
+                Severity = EventDetectionSeverity.Medium,
+                Confidence = 80,
+                // Windows records the old and the new list of links as two events with the same operation ID.
+                Kind = EventDetectionRuleKind.DistinctValue,
+                EventTypes = new[] { EventType.ADGroupPolicyLinks },
+                Threshold = 1,
+                Window = TimeSpan.FromMinutes(1),
+                Cooldown = TimeSpan.FromMinutes(1),
+                GroupBy = "OpCorrelationID",
+                DistinctBy = "LinkedTo",
+                Tags = new[] { "group-policy", "governance" }
+            },
             Definition("EVX-GOVERNANCE-0003", "Certificate issued", EventDetectionSeverity.Informational,
                 EventType.CertificateIssued, 95, "adcs", "certificate-services"),
             Definition("EVX-GOVERNANCE-0004", "Group Policy Object created", EventDetectionSeverity.Low,
@@ -221,7 +236,7 @@ public static partial class EventDetectionCatalog {
                 EventType.BitLockerSuspended, 90, "bitlocker", "security-control", "attack.t1562.001"),
             Definition("EVX-GOVERNANCE-0008", "BitLocker recovery material changed", EventDetectionSeverity.Medium,
                 EventType.BitLockerKeyChange, 90, "bitlocker", "key-governance")
-        });
+        }, version: "1.0.1");
 
     private static EventDetectionPack CreateEndpointProtectionPack() => Pack(
         "eventviewerx.endpoint-protection",

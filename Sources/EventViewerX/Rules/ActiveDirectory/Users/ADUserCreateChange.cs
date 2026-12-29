@@ -71,7 +71,7 @@ public class ADUserCreateChange : EventRuleBase {
         // main object initialization
         SourceEvent = eventObject;
         // dedicated properties initialization
-        TypeName = "ADUserChange";
+        TypeName = "ADUserCreateChange";
         Computer = SourceEvent.ComputerName;
         Action = SourceEvent.MessageSubject;
         UserAffected = SourceEvent.GetTargetAccountOrEmpty();
