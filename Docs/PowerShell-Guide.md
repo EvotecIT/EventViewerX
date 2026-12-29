@@ -406,8 +406,18 @@ console. One event shows its whole message and every value, and a
 typed record shows every field. A long result is listed while it arrives, and its summary
 follows at the end.
 
-Only the display changes. Variables, the pipeline, files, remote sessions and scheduled tasks get the same objects and
-text as before.
+Variables and the pipeline get the same objects as before. Files, remote sessions and scheduled tasks get PowerShell's
+standard formatting. Typed records have a table there too: the time, the computer and the properties that say most about
+their event type.
+
+```text
+When                ObjectAffected  IpAddress     Who  LogonType  Computer
+----                --------------  ---------     ---  ---------  --------
+29.12.2026 08:27:14 CORP\alice      192.0.2.10    -\-  Network    DC01.corp.example
+```
+
+The column names are property names, so you can use them in `Select-Object`, `Where-Object` or `Group-Object`. PowerShell
+uses one table for a result. When a result has several event types, records of the other types appear as short lists.
 
 ```powershell
 # Summary and table.
@@ -416,6 +426,7 @@ Get-EVXEvent -Type ADUserLogonFailed -MachineName DC01 -MaxEvents 200
 # Every row, or every property, with the standard formatting.
 Get-EVXEvent -LogName System -MaxEvents 200 | Format-Table TimeCreated, Id, Message
 Get-EVXEvent -LogName System -MaxEvents 1 | Format-List *
+Get-EVXEvent -Type ADUserLogonFailed -MachineName DC01 -MaxEvents 1 | Format-List *
 
 # Turn the views off for this session.
 $env:CONSOLEMONSTER_DEFAULT_VIEWS = '0'

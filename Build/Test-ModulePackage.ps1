@@ -17,6 +17,8 @@ Invoke-ReleaseValidation -Version $Version -ProjectRoot (Split-Path -Parent $PSS
         ProcessorArchitecture = 'None'
         RequiredFiles = @(
             'PSEventViewer.psm1'
+            'PSEventViewer.Format.ps1xml'
+            'PSEventViewer.Types.ps1xml'
             'Lib/Default/PSEventViewer.dll'
             'Lib/Core/PSEventViewer.dll'
             'Lib/Core/runtimes/win-x64/native/e_sqlite3.dll'
