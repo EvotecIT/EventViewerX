@@ -1,7 +1,7 @@
 ---
 external help file: PSEventViewer-help.xml
 Module Name: PSEventViewer
-online version: https://github.com/EvotecIT/EventViewerX
+online version: https://testimox.com/eventviewerx/
 schema: 2.0.0
 ---
 # New-EVXLog
