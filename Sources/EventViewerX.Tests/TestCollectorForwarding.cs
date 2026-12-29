@@ -1,0 +1,221 @@
+using System.Security.Principal;
+using System.Xml.Linq;
+using Xunit;
+
+namespace EventViewerX.Tests;
+
+public class TestCollectorForwarding {
+    private const string Collector = "wec01.contoso.com";
+    private const string NoForwarder = "O:BAG:SYD:(A;;0xf0005;;;SY)(A;;0x5;;;BA)(A;;0x1;;;S-1-5-32-573)";
+    private static readonly string Policy = CollectorSourcePolicy.BuildSubscriptionManagerValue(Collector);
+
+    [Fact]
+    public void DisablingRestoresWhatTheComputerHadBefore() {
+        var host = new FakeHost { StartMode = "Manual", Running = false };
+        host.Policy["1"] = "Server=http://other.contoso.com:5985/wsman/SubscriptionManager/WEC,Refresh=60";
+        string access = host.Access["Security"];
+
+        Enable(host).Apply();
+
+        Assert.Equal(("Automatic", true), (host.StartMode, host.Running));
+        Assert.Equal(Policy, host.Policy["2"]);
+        Assert.True(EventForwardingSourceManager.CanForward(host.Access["Security"]));
+        Assert.False(Enable(host).HasChanges);
+
+        Disable(host, "WEC01").Apply();
+        Assert.Equal(new[] { "1" }, host.Policy.Keys);
+        Assert.True(host.Running);
+
+        Disable(host, null).Apply();
+        Assert.Empty(host.Policy);
+        Assert.Empty(host.Record);
+        Assert.Equal(("Manual", false), (host.StartMode, host.Running));
+        Assert.Equal(access, host.Access["Security"]);
+    }
+
+    [Fact]
+    public void DisablingLeavesSettingsAloneThatWereNotMadeHere() {
+        var host = new FakeHost();
+        host.Access["Security"] = EventForwardingSourceManager.AddForwarder(NoForwarder);
+        host.Policy["1"] = Policy;
+        string access = host.Access["Security"];
+
+        Assert.False(Enable(host).HasChanges);
+        Disable(host, Collector).Apply();
+
+        Assert.Equal(access, host.Access["Security"]);
+        Assert.Equal(("Automatic", true), (host.StartMode, host.Running));
+    }
+
+    [Fact]
+    public void RunningForwarderReadsTheSettingAfterItIsWritten() {
+        var host = new FakeHost();
+
+        Enable(host).Apply();
+
+        Assert.Equal(1, host.PoliciesAtRefresh);
+    }
+
+    [Fact]
+    public void FailureNamesTheChangeAndWhatWasAlreadyDone() {
+        var host = new FakeHost { FailPolicy = true };
+
+        var exception = Assert.Throws<InvalidOperationException>(() => Enable(host).Apply());
+
+        Assert.StartsWith($"Could not send events to {Collector}. No access. Already done: Let the forwarding service read the Security log.", exception.Message);
+    }
+
+    [Theory]
+    [InlineData("O:BAG:SYD:(A;;0x1;;;NS)", true)]
+    [InlineData("O:BAG:SYD:(A;;0x3;;;AU)", true)]
+    [InlineData("O:BAG:SYD:(D;;0x1;;;NS)(A;;0x1;;;AU)", false)]
+    [InlineData("O:BAG:SYD:(A;;0x2;;;NS)", false)]
+    [InlineData(NoForwarder, false)]
+    [InlineData(null, true)]
+    public void ForwarderAccessFollowsTheLogRights(string? access, bool expected) =>
+        Assert.Equal(expected, EventForwardingSourceManager.CanForward(access));
+
+    [Fact]
+    public void ComputersAreAddedAndRemovedWithoutTouchingTheOthers() {
+        const string first = "S-1-5-21-1-2-3-1001", second = "S-1-5-21-1-2-3-1002";
+        var wec = new FakeCollector(SourceInitiated(CollectorSourcePolicy.BuildAllowedSourceSddl(new[] { first })));
+
+        wec.Change(add: "DC02", sid: second).Apply();
+        Assert.Equal(new[] { first, second }, wec.Sids());
+        Assert.False(wec.Change(add: "DC02", sid: second).HasChanges);
+
+        wec.Change(remove: "DC02", sid: second).Apply();
+        wec.Change(remove: "DC01", sid: first).Apply();
+        Assert.Empty(wec.Sids());
+
+        // Windows refuses an update that names the type.
+        Assert.All(wec.Updates, static xml => Assert.DoesNotContain("SubscriptionType", xml));
+        var missing = Assert.Throws<InvalidOperationException>(() => wec.Change(remove: "DC02", sid: second));
+        Assert.Contains("DC02 is not listed", missing.Message);
+    }
+
+    [Fact]
+    public void ExistingSubscriptionKeepsItsType() {
+        var wec = new FakeCollector(SourceInitiated(CollectorSourcePolicy.BuildAllowedSourceSddl(new[] { "S-1-5-21-1-2-3-1001" })));
+        var pull = new CollectorSubscriptionDefinition {
+            SubscriptionId = "Lab", SubscriptionType = CollectorSubscriptionType.CollectorInitiated,
+            QueryXml = "<QueryList><Query Id=\"0\"><Select Path=\"System\">*</Select></Query></QueryList>", Sources = new[] { new CollectorSubscriptionSource("DC01") }
+        };
+
+        Assert.Throws<NotSupportedException>(() =>
+            CollectorSubscriptionManager.ApplyCollectorSubscription(pull, static _ => new CollectorSubscriptionSnapshot(), wec.Run, default));
+        Assert.Empty(wec.Updates);
+    }
+
+    [Theory]
+    [InlineData("D:(A;;GX;;;S-1-5-80-569256582-2953403351-2909559716-1301513147-412116970)", true)]
+    [InlineData("D:(A;;GX;;;S-1-5-80-4059739203-877974739-1245631912-527174227-2996563517)", false)]
+    public void CollectorAddressIsBlockedUntilItsServiceIsAllowed(string access, bool blocked) =>
+        Assert.Equal(blocked ? access : null, CollectorSubscriptionManager.BlockingAccess($"  User: x\r\n      SDDL: {access}\r\n"));
+
+    [Fact]
+    public void ServiceStateIsReadByItsNumber() {
+        const string output = "SERVICE_NAME: winrm\r\n        TYPE               : 30  WIN32\r\n        STATE              : 4  RUNNING\r\n        PID                : 1234\r\n";
+        Assert.Equal("4", CollectorSubscriptionManager.ServiceValue(output, "STATE"));
+        Assert.Equal("1234", CollectorSubscriptionManager.ServiceValue(output, "PID"));
+    }
+
+    [Fact]
+    public void CheckExplainsWhyAComputerIsSilent() {
+        var ready = new EventForwardingSourceStatus { Collectors = new[] { "WEC01" }, WinRmRunning = true };
+        var active = new CollectorSubscriptionSourceRuntimeStatus { Address = "DC01", Status = "Active", LastErrorCode = 0 };
+
+        Assert.Equal(EventForwardingState.Working, Check(active, ready).State);
+        Assert.Equal(EventForwardingState.Waiting, Check(null, ready).State);
+        Assert.Equal("The URL was not available", Check(null, ready, "The URL was not available").Problem);
+
+        EventForwardingCheckResult notSet = Check(null, new EventForwardingSourceStatus { WinRmRunning = true });
+        Assert.Contains("not set up", notSet.Problem);
+        Assert.Equal($"Enable-EVXForwarding -ComputerName DC01 -Collector {Collector}", notSet.Fix);
+
+        // It reports, but the events of this log never arrive.
+        ready.UnreadableLogs = new[] { "Security" };
+        Assert.Equal(EventForwardingState.Problem, Check(active, ready).State);
+        Assert.EndsWith("-LogName Security", Check(active, ready).Fix);
+
+        EventForwardingCheckResult unreachable = EventForwardingCheck.Evaluate("Lab", "DC01", Collector, null, static () => throw new IOException("Not found."), static () => null);
+        Assert.Equal(EventForwardingState.Unknown, unreachable.State);
+        Assert.Contains("Not found.", unreachable.Problem);
+    }
+
+    [Fact]
+    public void CheckForgetsRemovedComputersUnlessAGroupAllowsThem() {
+        var dc = new CollectorSubscriptionSourceAccount("DC01", "S-1-5-21-1-2-3-1001", false);
+        var group = new CollectorSubscriptionSourceAccount("Domain Controllers", "S-1-5-21-1-2-3-516", true);
+        string[] reported = { "dc01.contoso.com", "old.contoso.com" };
+
+        Assert.Equal(new[] { "dc01.contoso.com" }, EventForwardingCheck.ExpectedComputers(new[] { dc }, reported));
+        Assert.Equal(reported, EventForwardingCheck.ExpectedComputers(new[] { dc, group }, reported));
+    }
+
+    private static EventForwardingCheckResult Check(CollectorSubscriptionSourceRuntimeStatus? seen, EventForwardingSourceStatus source, string? error = null) =>
+        EventForwardingCheck.Evaluate("Lab", "DC01", Collector, seen, () => source, () => error);
+
+    private static EventForwardingPlan Enable(FakeHost host) => EventForwardingSourceManager.PlanEnable(host, "DC01", Policy, new[] { "Security", "Missing" }, default);
+
+    private static EventForwardingPlan Disable(FakeHost host, string? collector) => EventForwardingSourceManager.PlanDisable(host, "DC01", collector, default);
+
+    private static string SourceInitiated(string access) => new CollectorSubscriptionDefinition {
+        SubscriptionId = "Lab", SubscriptionType = CollectorSubscriptionType.SourceInitiated, DeliveryMode = CollectorSubscriptionDeliveryMode.Push,
+        CollectorHostName = Collector, AllowedSourceDomainComputersSddl = access,
+        QueryXml = "<QueryList><Query Id=\"0\"><Select Path=\"System\">*</Select></Query></QueryList>"
+    }.ToXml();
+
+    private sealed class FakeCollector {
+        private string _xml;
+        internal FakeCollector(string xml) => _xml = xml;
+        internal List<string> Updates { get; } = new();
+
+        internal IEnumerable<string> Sids() => CollectorSubscriptionManager.ReadSources(XDocument.Parse(_xml)).Select(static source => source.Sid!);
+
+        internal EventForwardingPlan Change(string sid, string? add = null, string? remove = null) => CollectorSubscriptionManager.PlanSourceChange(
+            "Lab", add == null ? null : new[] { add }, remove == null ? null : new[] { remove }, static _ => new CollectorSubscriptionSnapshot(), Run, _ => sid, default);
+
+        internal string Run(IReadOnlyList<string> arguments, CancellationToken cancellationToken) {
+            if (arguments[0] == "ss") {
+                string update = File.ReadAllText(arguments[1].Substring(3));
+                Updates.Add(update);
+                XDocument document = XDocument.Parse(update);
+                XElement id = document.Root!.Elements().First(static item => item.Name.LocalName == "SubscriptionId");
+                id.AddAfterSelf(new XElement(id.Name.Namespace + "SubscriptionType", "SourceInitiated"));
+                _xml = document.ToString();
+            }
+            return _xml;
+        }
+    }
+
+    private sealed class FakeHost : IEventForwardingSourceHost {
+        internal SortedDictionary<string, string> Policy { get; } = new();
+        internal Dictionary<string, string> Record { get; } = new();
+        internal Dictionary<string, string> Access { get; } = new() { ["Security"] = new System.Security.AccessControl.RawSecurityDescriptor(NoForwarder).GetSddlForm(System.Security.AccessControl.AccessControlSections.All) };
+        internal string StartMode { get; set; } = "Automatic";
+        internal bool Running { get; set; } = true;
+        internal bool FailPolicy { get; set; }
+        internal int PoliciesAtRefresh { get; private set; } = -1;
+
+        public string RefreshText => "Refresh";
+        public void RefreshForwarder(CancellationToken cancellationToken) => PoliciesAtRefresh = Policy.Count;
+        public IReadOnlyDictionary<string, string> ReadPolicy() => new Dictionary<string, string>(Policy);
+        public IReadOnlyDictionary<string, string> ReadRecord() => new Dictionary<string, string>(Record);
+        public void WritePolicy(string name, string? value) {
+            if (FailPolicy) { throw new UnauthorizedAccessException("No access."); }
+            Write(Policy, name, value);
+        }
+        public void WriteRecord(string name, string? value) => Write(Record, name, value);
+        public (string StartMode, bool Running) ReadWinRm(CancellationToken cancellationToken) => (StartMode, Running);
+        public void SetWinRmStartMode(string startMode, CancellationToken cancellationToken) => StartMode = startMode;
+        public void StartWinRm(CancellationToken cancellationToken) => Running = true;
+        public void StopWinRm(CancellationToken cancellationToken) => Running = false;
+        public string? ReadAccess(string logName) => Access.TryGetValue(logName, out string? access) ? access : null;
+        public void WriteAccess(string logName, string securityDescriptor) => Access[logName] = securityDescriptor;
+
+        private static void Write(IDictionary<string, string> values, string name, string? value) {
+            if (value == null) { values.Remove(name); } else { values[name] = value; }
+        }
+    }
+}

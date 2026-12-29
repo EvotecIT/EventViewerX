@@ -172,6 +172,8 @@ public static partial class CollectorSubscriptionManager {
             RunWinRm(new[] { "quickconfig", "-quiet" }, cancellationToken);
         }
         RunWecUtil(new[] { "qc", "/q" }, cancellationToken);
+        // Whether the services share a process is known only when both run.
+        if (FindBlockingAddressAccess(cancellationToken) is { } access) { AllowAndRecord(access, cancellationToken); }
         CollectorReadinessStatus readiness = GetCollectorReadiness(cancellationToken);
         if (!readiness.IsReady) {
             throw new InvalidOperationException(

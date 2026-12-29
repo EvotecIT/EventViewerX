@@ -1,0 +1,15 @@
+namespace EventViewerX;
+
+/// <summary>How a computer is set up to send its events to a collector.</summary>
+public sealed class EventForwardingSourceStatus {
+    /// <summary>The computer that sends events.</summary>
+    public string MachineName { get; internal set; } = string.Empty;
+    /// <summary>Collectors that the computer sends to.</summary>
+    public IReadOnlyList<string> Collectors { get; internal set; } = Array.Empty<string>();
+    /// <summary>Whether Windows Remote Management, which sends the events, is running.</summary>
+    public bool WinRmRunning { get; internal set; }
+    /// <summary>How Windows Remote Management starts: Automatic, Manual or Disabled.</summary>
+    public string WinRmStartMode { get; internal set; } = string.Empty;
+    /// <summary>Logs that the forwarding service has no permission to read.</summary>
+    public IReadOnlyList<string> UnreadableLogs { get; internal set; } = Array.Empty<string>();
+}
