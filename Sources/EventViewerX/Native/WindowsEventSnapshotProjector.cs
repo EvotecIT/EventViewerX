@@ -10,6 +10,9 @@ internal sealed class WindowsEventSnapshotProjector : IDisposable {
     private readonly WindowsEventPayloadRenderer? _payloadRenderer;
     private readonly WindowsEventXmlRenderer? _xmlRenderer;
     private readonly WindowsEventBookmarkRenderer? _bookmarkRenderer;
+    private readonly WindowsEventBatchRenderer<FullPart>? _fullBatch;
+    private readonly WindowsEventBatchRenderer<MessagePart>? _messageBatch;
+    private bool _batchStarted;
 
     internal WindowsEventSnapshotProjector(
         EventReadMode readMode,
@@ -18,7 +21,9 @@ internal sealed class WindowsEventSnapshotProjector : IDisposable {
         string containerLog,
         int messageLocale,
         int fallbackMessageLocale = 0,
-        bool includeBookmark = true) {
+        bool includeBookmark = true,
+        bool remoteMessageText = false,
+        int maximumConcurrency = 1) {
 
         _readMode = readMode;
         _includeBookmark = includeBookmark;
@@ -38,7 +43,8 @@ internal sealed class WindowsEventSnapshotProjector : IDisposable {
                     session,
                     null,
                     messageLocale,
-                    fallbackMessageLocale);
+                    fallbackMessageLocale,
+                    !remoteMessageText);
             }
             if (readMode == EventReadMode.StructuredData ||
                 readMode == EventReadMode.Full ||
@@ -60,6 +66,18 @@ internal sealed class WindowsEventSnapshotProjector : IDisposable {
             _payloadRenderer = payloadRenderer;
             _xmlRenderer = xmlRenderer;
             _bookmarkRenderer = bookmarkRenderer;
+            int concurrency = WindowsEventRenderingThreads.GetConcurrency(session, maximumConcurrency);
+            if (messageRenderer != null && concurrency > 1) {
+                // Only formatted messages take long enough to gain from several threads.
+                WindowsEventMessageRenderer shared = messageRenderer;
+                if (readMode == EventReadMode.Message) {
+                    _messageBatch = new WindowsEventBatchRenderer<MessagePart>(
+                        concurrency, () => new MessagePartRenderer(shared.CreateForPreparation(), includeBookmark));
+                } else {
+                    _fullBatch = new WindowsEventBatchRenderer<FullPart>(
+                        concurrency, () => new FullPartRenderer(shared.CreateForPreparation(), includeBookmark));
+                }
+            }
         } catch {
             bookmarkRenderer?.Dispose();
             xmlRenderer?.Dispose();
@@ -70,7 +88,41 @@ internal sealed class WindowsEventSnapshotProjector : IDisposable {
         }
     }
 
-    internal EventObject Project(IntPtr eventHandle) {
+    /// <summary>
+    /// Starts to prepare events that arrived together. <see cref="Project(IntPtr, int)"/> then takes them one by one and
+    /// in order. The handles stay open until every event is taken or <see cref="StopBatches"/> returned.
+    /// </summary>
+    internal void StartBatch(IntPtr[] eventHandles, int count) {
+        // A few events, as in a quiet log, are done sooner than another thread could start.
+        _batchStarted = count > WindowsEventBatchRenderer<FullPart>.ChunkSize && (_fullBatch != null || _messageBatch != null);
+        if (_batchStarted) {
+            _fullBatch?.Start(eventHandles, count);
+            _messageBatch?.Start(eventHandles, count);
+        }
+    }
+
+    internal EventObject Project(IntPtr eventHandle, int index) {
+        if (!_batchStarted) { return Project(eventHandle); }
+        if (_messageBatch != null) {
+            MessagePart part = _messageBatch.Take(index);
+            return new EventObject(
+                _messageRenderer!.Render(eventHandle, part.Metadata, _includeBookmark, part.Message),
+                _queriedMachine,
+                _containerLog);
+        }
+        FullPart full = _fullBatch!.Take(index);
+        NativeEventMessage message = _messageRenderer!.Render(
+            eventHandle, full.Message.Metadata, includeBookmark: false, full.Message.Message);
+        return new EventObject(new NativeEventFull(message, full.Structured), _queriedMachine, _containerLog, _readMode);
+    }
+
+    /// <summary>Waits until no other thread uses an event handle. No batch can be started afterwards.</summary>
+    internal void StopBatches() {
+        _fullBatch?.Dispose();
+        _messageBatch?.Dispose();
+    }
+
+    private EventObject Project(IntPtr eventHandle) {
         NativeEventMetadata metadata = _systemRenderer.Render(eventHandle);
         switch (_readMode) {
             case EventReadMode.Metadata:
@@ -129,6 +181,7 @@ internal sealed class WindowsEventSnapshotProjector : IDisposable {
     }
 
     public void Dispose() {
+        StopBatches();
         _bookmarkRenderer?.Dispose();
         _xmlRenderer?.Dispose();
         _payloadRenderer?.Dispose();

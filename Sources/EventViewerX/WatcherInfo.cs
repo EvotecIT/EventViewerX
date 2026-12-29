@@ -529,20 +529,22 @@ namespace EventViewerX {
             if (staging) {
                 ids.Add(350);
             }
-            return new EventLogSubscriptionQuery(logName) {
+            var filter = new EventFilter {
+                EventIds = ids
+                    .OrderBy(static id => id)
+                    .ToArray()
+            };
+            var query = new EventLogSubscriptionQuery(logName) {
                 MachineName = machineName,
-                XPath = EventFilterCompiler.BuildXPath(
-                    new EventFilter {
-                        EventIds = ids
-                            .OrderBy(static id => id)
-                            .ToArray()
-                    }),
+                XPath = EventFilterCompiler.BuildXPath(filter),
                 Start = EventLogSubscriptionStart.Future,
                 ReadMode = EventReadMode.Full,
                 RemoteConnectionTimeoutMilliseconds =
                     Settings.SessionTimeoutMs,
                 BufferCapacity = 256
             };
+            ForwardedEventsQuerySafety.Apply(query, filter);
+            return query;
         }
 
         private static EventLogSubscriptionQuery CloneSubscriptionQuery(
@@ -558,6 +560,7 @@ namespace EventViewerX {
                         source.Credential.Domain),
                 Authentication = source.Authentication,
                 XPath = source.XPath,
+                ManagedPredicate = source.ManagedPredicate,
                 Start = source.Start,
                 BookmarkXml = source.BookmarkXml,
                 StrictBookmark = source.StrictBookmark,
@@ -572,6 +575,8 @@ namespace EventViewerX {
                         ? null
                         : System.Globalization.CultureInfo.GetCultureInfo(
                             source.FallbackMessageCulture.Name),
+                RemoteMessageText = source.RemoteMessageText,
+                MaxConcurrency = source.MaxConcurrency,
                 BufferCapacity = source.BufferCapacity,
                 RemoteConnectionTimeoutMilliseconds =
                     source.RemoteConnectionTimeoutMilliseconds

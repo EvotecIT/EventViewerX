@@ -141,18 +141,19 @@ namespace EventViewerX {
                     nameof(eventId));
             }
 
-            string xpath = EventFilterCompiler.BuildXPath(new EventFilter {
+            var filter = new EventFilter {
                 EventIds = ids.OrderBy(static id => id).ToArray()
-            });
+            };
             var query = new EventLogSubscriptionQuery(logName) {
                 MachineName = machineName,
-                XPath = xpath,
+                XPath = EventFilterCompiler.BuildXPath(filter),
                 Start = EventLogSubscriptionStart.Future,
                 ReadMode = EventReadMode.Full,
                 RemoteConnectionTimeoutMilliseconds =
                     Settings.SessionTimeoutMs,
                 BufferCapacity = 256
             };
+            ForwardedEventsQuerySafety.Apply(query, filter);
             StartSubscription(
                 new[] { query },
                 ids,

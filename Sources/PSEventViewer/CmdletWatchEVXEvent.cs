@@ -199,7 +199,14 @@ public sealed partial class CmdletWatchEVXEvent : AsyncPSCmdlet {
     [ValidateRange(0, int.MaxValue)]
     public int SessionTimeoutMs { get; set; }
 
-    /// <summary>How many logs and computers are opened at the same time.</summary>
+    /// <summary>
+    /// Always asks the other computer to write the messages. By default this computer writes them itself, once a comparison
+    /// has shown that both write the same text for that kind of event.
+    /// </summary>
+    [Parameter]
+    public SwitchParameter RemoteMessageText { get; set; }
+
+    /// <summary>How many logs and computers are opened at the same time, and how many threads write the messages of one log.</summary>
     [Alias("NumberOfThreads")]
     [Parameter]
     [ValidateRange(1, EventLogLimits.MaximumConcurrency)]

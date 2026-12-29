@@ -184,6 +184,21 @@ public sealed class TestEventDefinitionAndReporting {
     }
 
     [Fact]
+    public void AReportWithoutResultsStillSavesCsvAndWhatWasChecked() {
+        var report = new EventReport("Nothing found", DateTime.UtcNow, TimeSpan.Zero, Array.Empty<EventReportRow>(), Array.Empty<EventReportSection>(),
+            Array.Empty<EventReportCoverage>(), 7, false, null);
+        string csv = Path.Combine(Path.GetTempPath(), $"evx-none-{Guid.NewGuid():N}.csv");
+        try {
+            EventReportCsvRenderer.Save(report, csv);
+            Assert.Empty(File.ReadAllText(csv));
+            Assert.Contains("\"EventsScanned\":7", File.ReadAllText(csv + ".metadata.json"), StringComparison.Ordinal);
+        } finally {
+            File.Delete(csv);
+            File.Delete(csv + ".metadata.json");
+        }
+    }
+
+    [Fact]
     public void CustomDefinitionRoundTripsCompilesAndProjects() {
         EventDefinition definition = CreateDefinition();
         string path = Path.Combine(Path.GetTempPath(), $"evx-definition-{Guid.NewGuid():N}.json");

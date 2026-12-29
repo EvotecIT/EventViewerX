@@ -23,6 +23,9 @@ public sealed class EventSubscriptionDefinition {
     /// <summary>Opaque native XPath used instead of Filter.</summary>
     public string? FilterXPath { get; set; }
 
+    /// <summary>With ForwardedEvents and Filter, the log on the source computer that the events come from.</summary>
+    public string? OriginalLogName { get; set; }
+
     /// <summary>Subscription starting position.</summary>
     public EventLogSubscriptionStart Start { get; set; } =
         EventLogSubscriptionStart.Future;
@@ -44,6 +47,9 @@ public sealed class EventSubscriptionDefinition {
 
     /// <summary>Fallback provider-resource culture.</summary>
     public CultureInfo? FallbackMessageCulture { get; set; }
+
+    /// <inheritdoc cref="EventLogSubscriptionQuery.RemoteMessageText"/>
+    public bool RemoteMessageText { get; set; }
 
     /// <summary>Maximum detached event snapshots awaiting delivery.</summary>
     public int BufferCapacity { get; set; } = 256;

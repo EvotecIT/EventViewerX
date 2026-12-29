@@ -444,18 +444,14 @@ namespace PSEventViewer {
                     bool collector = !string.IsNullOrWhiteSpace(Collector);
                     string targetLog = collector ? "ForwardedEvents" : source.LogName;
                     string? targetMachine = collector ? Collector : MachineName;
-                    string xpath = EventDefinitionCompiler.BuildSourceXPath(
-                        source.LogName,
-                        source.EventIds,
-                        source.Providers,
-                        collector);
                     IReadOnlyList<EventLogSubscriptionQuery> queries = EventSubscriptionPlanner.CreateQueries(
                         new EventSubscriptionDefinition {
                             LogName = targetLog,
                             MachineName = targetMachine,
                             Credential = Credential?.GetNetworkCredential(),
                             Authentication = Authentication,
-                            FilterXPath = xpath,
+                            Filter = new EventFilter { EventIds = source.EventIds, ProviderNames = source.Providers },
+                            OriginalLogName = collector ? source.LogName : null,
                             Start = Start,
                             BookmarkXml = BookmarkXml,
                             StrictBookmark = !IgnoreStaleBookmark,

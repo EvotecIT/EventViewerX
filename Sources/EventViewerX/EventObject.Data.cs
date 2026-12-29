@@ -472,6 +472,39 @@ namespace EventViewerX {
             return builder?.ToString() ?? singleValue ?? string.Empty;
         }
 
+        /// <summary>
+        /// Returns the fields that a Windows query can filter on: the Data elements of EventData, empty and repeated ones
+        /// included. The name is empty when the event has none.
+        /// </summary>
+        internal IReadOnlyList<KeyValuePair<string, string>> ReadRecordedFields() {
+            string xml = XMLData;
+            if (string.IsNullOrEmpty(xml)) { return Data.ToArray(); }
+            var fields = new List<KeyValuePair<string, string>>();
+            try {
+                using var text = new StringReader(xml);
+                using XmlReader reader = XmlReader.Create(text, new XmlReaderSettings {
+                    DtdProcessing = DtdProcessing.Prohibit,
+                    IgnoreComments = true,
+                    XmlResolver = null
+                });
+                while (reader.Read()) {
+                    if (reader.NodeType != XmlNodeType.Element) { continue; }
+                    if (reader.LocalName == "UserData") { break; }
+                    if (reader.LocalName != "EventData") { continue; }
+                    if (reader.IsEmptyElement) { break; }
+                    int end = reader.Depth;
+                    while (reader.Read() && reader.Depth > end) {
+                        if (reader.NodeType != XmlNodeType.Element || reader.Depth != end + 1 || reader.LocalName != "Data") { continue; }
+                        fields.Add(new KeyValuePair<string, string>(reader.GetAttribute("Name") ?? string.Empty, ReadElementText(reader)));
+                    }
+                    break;
+                }
+                return fields;
+            } catch (XmlException) {
+                return Data.ToArray();
+            }
+        }
+
         private T ParseXML<T>(string xmlData) where T : IDictionary<string, string>, new() {
             ParseXmlPayload(xmlData, out Dictionary<string, string> parsed, out _, includeAttachments: false);
             if (typeof(T) == typeof(Dictionary<string, string>)) {

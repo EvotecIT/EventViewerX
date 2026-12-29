@@ -434,6 +434,8 @@ namespace EventViewerX {
                    Equals(
                        existing.FallbackMessageCulture,
                        requested.FallbackMessageCulture) &&
+                   existing.RemoteMessageText == requested.RemoteMessageText &&
+                   existing.MaxConcurrency == requested.MaxConcurrency &&
                    existing.BufferCapacity == requested.BufferCapacity &&
                    existing.RemoteConnectionTimeoutMilliseconds ==
                        requested.RemoteConnectionTimeoutMilliseconds &&

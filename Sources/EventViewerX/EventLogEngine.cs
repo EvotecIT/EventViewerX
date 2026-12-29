@@ -699,7 +699,7 @@ public static partial class EventLogEngine {
         }
     }
 
-    private static void EnsureConcurrency(int maxConcurrency, string parameterName) {
+    internal static void EnsureConcurrency(int maxConcurrency, string parameterName) {
         if (maxConcurrency < 1 || maxConcurrency > EventLogLimits.MaximumConcurrency) {
             throw new ArgumentOutOfRangeException(
                 parameterName,

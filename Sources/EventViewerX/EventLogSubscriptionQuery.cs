@@ -30,11 +30,26 @@ public sealed class EventLogSubscriptionQuery {
     /// <summary>
     /// Native XPath or QueryList XML applied by the subscription.
     /// QueryList XML carries its own channel paths.
+    /// For ForwardedEvents subscriptions made by <see cref="EventSubscriptionPlanner"/> it only describes the filter that
+    /// EventViewerX applies itself, and can't be changed.
     /// </summary>
-    public string XPath { get; set; } = "*";
+    /// <exception cref="InvalidOperationException">The filter of a planned ForwardedEvents subscription is changed.</exception>
+    public string XPath {
+        get => _xpath;
+        set {
+            if (ManagedPredicate != null && !string.Equals(_xpath, value, StringComparison.Ordinal)) {
+                throw new InvalidOperationException("EventViewerX applies the filter of this ForwardedEvents subscription itself. Change the filter in EventSubscriptionDefinition and plan it again.");
+            }
+            _xpath = value;
+        }
+    }
+    private string _xpath = "*";
 
     /// <summary>Starting position.</summary>
     public EventLogSubscriptionStart Start { get; set; }
+
+    /// <summary>Applies the filter of a log that Windows must not filter. XPath then only describes the filter.</summary>
+    internal Func<EventObject, bool>? ManagedPredicate { get; set; }
 
     /// <summary>Bookmark XML required by AfterBookmark.</summary>
     public string? BookmarkXml { get; set; }
@@ -53,6 +68,18 @@ public sealed class EventLogSubscriptionQuery {
 
     /// <summary>Fallback culture used when provider resources do not contain MessageCulture.</summary>
     public CultureInfo? FallbackMessageCulture { get; set; }
+
+    /// <summary>
+    /// Always asks the remote computer to write the messages. By default this computer writes the messages of an event kind
+    /// once a comparison has shown that both computers write the same text.
+    /// </summary>
+    public bool RemoteMessageText { get; set; }
+
+    /// <summary>
+    /// Maximum number of threads that format messages when many events arrive together. Events keep their order. A value of
+    /// one formats everything on the thread that receives the events.
+    /// </summary>
+    public int MaxConcurrency { get; set; } = 8;
 
     /// <summary>Maximum queued native handles awaiting projection.</summary>
     public int BufferCapacity { get; set; } = 256;

@@ -17,42 +17,42 @@ Every log of every computer is watched on its own. One that can't be opened or s
 ## SYNTAX
 ### TypedFilter (Default)
 ```powershell
-Watch-EVXEvent -Filter <Object> [-MachineName <List[string]>] [-Collector <List[string]>] [-StartTime <DateTime>] [-TimePeriod <TimePeriod>] [-MessageRegex <regex>] [-MaxEvents <long>] [-TimeOut <TimeSpan>] [-ExpandData] [-ReadMode <EventReadMode>] [-MessageCulture <cultureinfo>] [-FallbackMessageCulture <cultureinfo>] [-Credential <pscredential>] [-Authentication <EventLogAuthentication>] [-SessionTimeoutMs <int>] [-MaxConcurrency <int>] [<CommonParameters>]
+Watch-EVXEvent -Filter <Object> [-MachineName <List[string]>] [-Collector <List[string]>] [-StartTime <DateTime>] [-TimePeriod <TimePeriod>] [-MessageRegex <regex>] [-MaxEvents <long>] [-TimeOut <TimeSpan>] [-ExpandData] [-ReadMode <EventReadMode>] [-MessageCulture <cultureinfo>] [-FallbackMessageCulture <cultureinfo>] [-Credential <pscredential>] [-Authentication <EventLogAuthentication>] [-SessionTimeoutMs <int>] [-RemoteMessageText] [-MaxConcurrency <int>] [<CommonParameters>]
 ```
 
 ### Channel
 ```powershell
-Watch-EVXEvent [-LogName] <string[]> [[-EventId] <int[]>] [-Keywords <long[]>] [-Level <Level[]>] [-UserId <string[]>] [-NamedDataFilter <hashtable>] [-NamedDataExcludeFilter <hashtable>] [-FilterXPath <string>] [-Filter <Object>] [-MachineName <List[string]>] [-StartTime <DateTime>] [-TimePeriod <TimePeriod>] [-MessageRegex <regex>] [-MaxEvents <long>] [-TimeOut <TimeSpan>] [-ExpandData] [-ReadMode <EventReadMode>] [-MessageCulture <cultureinfo>] [-FallbackMessageCulture <cultureinfo>] [-Credential <pscredential>] [-Authentication <EventLogAuthentication>] [-SessionTimeoutMs <int>] [-MaxConcurrency <int>] [<CommonParameters>]
+Watch-EVXEvent [-LogName] <string[]> [[-EventId] <int[]>] [-Keywords <long[]>] [-Level <Level[]>] [-UserId <string[]>] [-NamedDataFilter <hashtable>] [-NamedDataExcludeFilter <hashtable>] [-FilterXPath <string>] [-Filter <Object>] [-MachineName <List[string]>] [-StartTime <DateTime>] [-TimePeriod <TimePeriod>] [-MessageRegex <regex>] [-MaxEvents <long>] [-TimeOut <TimeSpan>] [-ExpandData] [-ReadMode <EventReadMode>] [-MessageCulture <cultureinfo>] [-FallbackMessageCulture <cultureinfo>] [-Credential <pscredential>] [-Authentication <EventLogAuthentication>] [-SessionTimeoutMs <int>] [-RemoteMessageText] [-MaxConcurrency <int>] [<CommonParameters>]
 ```
 
 ### Provider
 ```powershell
-Watch-EVXEvent [[-EventId] <int[]>] -ProviderName <string[]> [-Keywords <long[]>] [-Level <Level[]>] [-UserId <string[]>] [-NamedDataFilter <hashtable>] [-NamedDataExcludeFilter <hashtable>] [-Filter <Object>] [-MachineName <List[string]>] [-StartTime <DateTime>] [-TimePeriod <TimePeriod>] [-MessageRegex <regex>] [-MaxEvents <long>] [-TimeOut <TimeSpan>] [-ExpandData] [-ReadMode <EventReadMode>] [-MessageCulture <cultureinfo>] [-FallbackMessageCulture <cultureinfo>] [-Credential <pscredential>] [-Authentication <EventLogAuthentication>] [-SessionTimeoutMs <int>] [-MaxConcurrency <int>] [<CommonParameters>]
+Watch-EVXEvent [[-EventId] <int[]>] -ProviderName <string[]> [-Keywords <long[]>] [-Level <Level[]>] [-UserId <string[]>] [-NamedDataFilter <hashtable>] [-NamedDataExcludeFilter <hashtable>] [-Filter <Object>] [-MachineName <List[string]>] [-StartTime <DateTime>] [-TimePeriod <TimePeriod>] [-MessageRegex <regex>] [-MaxEvents <long>] [-TimeOut <TimeSpan>] [-ExpandData] [-ReadMode <EventReadMode>] [-MessageCulture <cultureinfo>] [-FallbackMessageCulture <cultureinfo>] [-Credential <pscredential>] [-Authentication <EventLogAuthentication>] [-SessionTimeoutMs <int>] [-RemoteMessageText] [-MaxConcurrency <int>] [<CommonParameters>]
 ```
 
 ### Hashtable
 ```powershell
-Watch-EVXEvent [-FilterHashtable] <hashtable[]> [-MachineName <List[string]>] [-MessageRegex <regex>] [-MaxEvents <long>] [-TimeOut <TimeSpan>] [-ExpandData] [-ReadMode <EventReadMode>] [-MessageCulture <cultureinfo>] [-FallbackMessageCulture <cultureinfo>] [-Credential <pscredential>] [-Authentication <EventLogAuthentication>] [-SessionTimeoutMs <int>] [-MaxConcurrency <int>] [<CommonParameters>]
+Watch-EVXEvent [-FilterHashtable] <hashtable[]> [-MachineName <List[string]>] [-MessageRegex <regex>] [-MaxEvents <long>] [-TimeOut <TimeSpan>] [-ExpandData] [-ReadMode <EventReadMode>] [-MessageCulture <cultureinfo>] [-FallbackMessageCulture <cultureinfo>] [-Credential <pscredential>] [-Authentication <EventLogAuthentication>] [-SessionTimeoutMs <int>] [-RemoteMessageText] [-MaxConcurrency <int>] [<CommonParameters>]
 ```
 
 ### Xml
 ```powershell
-Watch-EVXEvent [-FilterXml] <xml> [-MachineName <List[string]>] [-MessageRegex <regex>] [-MaxEvents <long>] [-TimeOut <TimeSpan>] [-ExpandData] [-ReadMode <EventReadMode>] [-MessageCulture <cultureinfo>] [-FallbackMessageCulture <cultureinfo>] [-Credential <pscredential>] [-Authentication <EventLogAuthentication>] [-SessionTimeoutMs <int>] [-MaxConcurrency <int>] [<CommonParameters>]
+Watch-EVXEvent [-FilterXml] <xml> [-MachineName <List[string]>] [-MessageRegex <regex>] [-MaxEvents <long>] [-TimeOut <TimeSpan>] [-ExpandData] [-ReadMode <EventReadMode>] [-MessageCulture <cultureinfo>] [-FallbackMessageCulture <cultureinfo>] [-Credential <pscredential>] [-Authentication <EventLogAuthentication>] [-SessionTimeoutMs <int>] [-RemoteMessageText] [-MaxConcurrency <int>] [<CommonParameters>]
 ```
 
 ### Type
 ```powershell
-Watch-EVXEvent [-Type] <EventType[]> [-Where <Object>] [-MachineName <List[string]>] [-Collector <List[string]>] [-StartTime <DateTime>] [-TimePeriod <TimePeriod>] [-MessageRegex <regex>] [-MaxEvents <long>] [-TimeOut <TimeSpan>] [-ExpandData] [-ReadMode <EventReadMode>] [-MessageCulture <cultureinfo>] [-FallbackMessageCulture <cultureinfo>] [-Credential <pscredential>] [-Authentication <EventLogAuthentication>] [-SessionTimeoutMs <int>] [-MaxConcurrency <int>] [<CommonParameters>]
+Watch-EVXEvent [-Type] <EventType[]> [-Where <Object>] [-MachineName <List[string]>] [-Collector <List[string]>] [-StartTime <DateTime>] [-TimePeriod <TimePeriod>] [-MessageRegex <regex>] [-MaxEvents <long>] [-TimeOut <TimeSpan>] [-ExpandData] [-ReadMode <EventReadMode>] [-MessageCulture <cultureinfo>] [-FallbackMessageCulture <cultureinfo>] [-Credential <pscredential>] [-Authentication <EventLogAuthentication>] [-SessionTimeoutMs <int>] [-RemoteMessageText] [-MaxConcurrency <int>] [<CommonParameters>]
 ```
 
 ### Preset
 ```powershell
-Watch-EVXEvent [-Preset] <EventMonitoringPreset> [-Where <Object>] [-MachineName <List[string]>] [-Collector <List[string]>] [-StartTime <DateTime>] [-TimePeriod <TimePeriod>] [-MessageRegex <regex>] [-MaxEvents <long>] [-TimeOut <TimeSpan>] [-ExpandData] [-ReadMode <EventReadMode>] [-MessageCulture <cultureinfo>] [-FallbackMessageCulture <cultureinfo>] [-Credential <pscredential>] [-Authentication <EventLogAuthentication>] [-SessionTimeoutMs <int>] [-MaxConcurrency <int>] [<CommonParameters>]
+Watch-EVXEvent [-Preset] <EventMonitoringPreset> [-Where <Object>] [-MachineName <List[string]>] [-Collector <List[string]>] [-StartTime <DateTime>] [-TimePeriod <TimePeriod>] [-MessageRegex <regex>] [-MaxEvents <long>] [-TimeOut <TimeSpan>] [-ExpandData] [-ReadMode <EventReadMode>] [-MessageCulture <cultureinfo>] [-FallbackMessageCulture <cultureinfo>] [-Credential <pscredential>] [-Authentication <EventLogAuthentication>] [-SessionTimeoutMs <int>] [-RemoteMessageText] [-MaxConcurrency <int>] [<CommonParameters>]
 ```
 
 ### Definition
 ```powershell
-Watch-EVXEvent -Definition <Object> [-Where <Object>] [-MachineName <List[string]>] [-Collector <List[string]>] [-StartTime <DateTime>] [-TimePeriod <TimePeriod>] [-MessageRegex <regex>] [-MaxEvents <long>] [-TimeOut <TimeSpan>] [-ExpandData] [-ReadMode <EventReadMode>] [-MessageCulture <cultureinfo>] [-FallbackMessageCulture <cultureinfo>] [-Credential <pscredential>] [-Authentication <EventLogAuthentication>] [-SessionTimeoutMs <int>] [-MaxConcurrency <int>] [<CommonParameters>]
+Watch-EVXEvent -Definition <Object> [-Where <Object>] [-MachineName <List[string]>] [-Collector <List[string]>] [-StartTime <DateTime>] [-TimePeriod <TimePeriod>] [-MessageRegex <regex>] [-MaxEvents <long>] [-TimeOut <TimeSpan>] [-ExpandData] [-ReadMode <EventReadMode>] [-MessageCulture <cultureinfo>] [-FallbackMessageCulture <cultureinfo>] [-Credential <pscredential>] [-Authentication <EventLogAuthentication>] [-SessionTimeoutMs <int>] [-RemoteMessageText] [-MaxConcurrency <int>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -344,7 +344,7 @@ Accept wildcard characters: False
 ```
 
 ### -MaxConcurrency
-How many logs and computers are opened at the same time.
+How many logs and computers are opened at the same time, and how many threads write the messages of one log.
 
 ```yaml
 Type: Int32
@@ -479,6 +479,23 @@ Type: EventReadMode
 Parameter Sets: TypedFilter, Channel, Provider, Hashtable, Xml, Type, Preset, Definition
 Aliases: None
 Possible values: Metadata, Message, StructuredData, RawXml, Full, StructuredDataAndMessage
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -RemoteMessageText
+Always asks the other computer to write the messages. By default this computer writes them itself, once a comparison
+has shown that both write the same text for that kind of event.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: TypedFilter, Channel, Provider, Hashtable, Xml, Type, Preset, Definition
+Aliases: None
+Possible values:
 
 Required: False
 Position: named

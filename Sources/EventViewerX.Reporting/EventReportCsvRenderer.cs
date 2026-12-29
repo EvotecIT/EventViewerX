@@ -24,9 +24,6 @@ public static partial class EventReportCsvRenderer {
             throw new ArgumentException("Output path cannot be empty.", nameof(path));
         }
         options ??= new EventReportCsvOptions();
-        if (report.Sections.Count == 0) {
-            throw new InvalidOperationException("The report does not contain a report section to export.");
-        }
         string fullPath = Path.GetFullPath(path);
         string extension = Path.GetExtension(fullPath);
         bool bundle = string.Equals(extension, ".zip", StringComparison.OrdinalIgnoreCase);
@@ -59,7 +56,8 @@ public static partial class EventReportCsvRenderer {
             using (CsvRowWriter writer = CsvDocument.CreateWriter(
                        temporaryPath,
                        options.CreateWriterOptions())) {
-                WriteSection(writer, report.Sections[0]);
+                // Without results there are no columns either. The metadata file still says what was checked.
+                if (report.Sections.Count > 0) { WriteSection(writer, report.Sections[0]); }
             }
             WriteSingleMetadata(report, temporaryPath, fullPath, temporaryMetadataPath);
             MoveIntoPlace(temporaryPath, fullPath);

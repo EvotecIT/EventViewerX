@@ -211,7 +211,7 @@ public static class EventLogQueryFactory {
         return batch;
     }
 
-    private static EventReadMode UpgradeForStructuredData(
+    internal static EventReadMode UpgradeForStructuredData(
         EventReadMode readMode) {
 
         return readMode switch {

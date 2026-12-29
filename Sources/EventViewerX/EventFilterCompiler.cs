@@ -522,7 +522,7 @@ public static class EventFilterCompiler {
             : null;
     }
 
-    private static string[]? NormalizeStrings(
+    internal static string[]? NormalizeStrings(
         IReadOnlyList<string>? values) {
 
         if (values == null || values.Count == 0) {
@@ -536,7 +536,7 @@ public static class EventFilterCompiler {
         return normalized.Length == 0 ? null : normalized;
     }
 
-    private static string[]? NormalizeLiterals(
+    internal static string[]? NormalizeLiterals(
         IReadOnlyList<string>? values) {
 
         if (values == null || values.Count == 0) {

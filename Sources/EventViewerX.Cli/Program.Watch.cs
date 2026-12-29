@@ -613,7 +613,9 @@ internal static partial class Program {
                 : Array.Empty<string>();
             return (
                 TargetLog: targetLog,
-                XPath: xpath,
+                source.LogName,
+                source.EventIds,
+                source.Providers,
                 CheckpointContainer: checkpointContainer,
                 LegacyCheckpointContainers: legacyCheckpointContainers);
         }).ToArray();
@@ -657,7 +659,8 @@ internal static partial class Program {
                 IReadOnlyList<EventLogSubscriptionQuery> queries = EventSubscriptionPlanner.CreateQueries(new EventSubscriptionDefinition {
                     LogName = plan.TargetLog,
                     MachineName = machine,
-                    FilterXPath = plan.XPath,
+                    Filter = new EventFilter { EventIds = plan.EventIds, ProviderNames = plan.Providers },
+                    OriginalLogName = collector ? plan.LogName : null,
                     ReadMode = EventReadMode.StructuredDataAndMessage,
                     Start = savedCheckpoint?.BookmarkXml == null
                         ? EventLogSubscriptionStart.Future
