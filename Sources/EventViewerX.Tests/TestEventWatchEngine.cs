@@ -102,7 +102,13 @@ public sealed class TestEventWatchEngine {
         // The stream ends with the first event. It doesn't wait for another one.
         logs.Started += log => log.Received(Event(1));
 
-        Assert.Empty(await Read(EventWatchEngine.WatchAsync(query, null, logs.Subscribe, Timeout())));
+        IAsyncEnumerable<EventObject> watch = EventWatchEngine.WatchAsync(query, null, logs.Subscribe, Timeout());
+        Assert.Empty(await Read(watch));
+        Assert.True(reached);
+
+        // Reading the same watch again starts counting again.
+        reached = false;
+        Assert.Empty(await Read(watch));
         Assert.True(reached);
     }
 
@@ -204,6 +210,23 @@ public sealed class TestEventWatchEngine {
     public async Task FilesAndEndTimesAreRefused() {
         await Assert.ThrowsAsync<ArgumentException>(() => Read(EventWatchEngine.WatchAsync(EventLogBatchQuery.ForFiles(new[] { new EventLogFileQuery("saved.evtx") }))));
         Assert.Throws<ArgumentException>(() => EventWatchEngine.WatchAsync(new EventTypeQuery(new[] { EventType.OSStartup }) { EndTime = DateTime.Now }));
+
+        EventLogBatchQuery ended = Channels("ForwardedEvents");
+        ended.ChannelQueries.Single().ManagedEndTimeUtc = DateTime.UtcNow;
+        Assert.Throws<ArgumentException>(() => EventWatchEngine.WatchAsync(ended));
+    }
+
+    [Fact]
+    public void ALimitOfOneLogIsRefusedUnlessTheWholeWatchEndsFirst() {
+        EventLogBatchQuery query = Channels("System", "Application");
+        EventLogChannelQuery channel = query.ChannelQueries.First();
+        channel.MaxEvents = 5;
+        Assert.Throws<ArgumentException>(() => EventWatchEngine.WatchAsync(query));
+        query.MaxEvents = 5;
+        Assert.NotNull(EventWatchEngine.WatchAsync(query));
+        channel.MaxEvents = 0;
+        query.MaxEvents = -1;
+        Assert.Throws<ArgumentOutOfRangeException>(() => EventWatchEngine.WatchAsync(query));
     }
 
     private static CancellationToken Timeout() => new CancellationTokenSource(Limit).Token;
