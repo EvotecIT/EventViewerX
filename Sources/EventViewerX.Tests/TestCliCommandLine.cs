@@ -62,6 +62,8 @@ public sealed class TestCliCommandLine {
     [InlineData("01:30", "01:30:00")]
     [InlineData("1.12:00:00", "1.12:00:00")]
     [InlineData("30.00:00:00", "30.00:00:00")]
+    [InlineData("0", "00:00:00")]
+    [InlineData("30", null)]
     [InlineData("-01:00:00", null)]
     [InlineData("5 parsecs", null)]
     public void DurationsMeanWhatTheySay(string value, string? expected) {

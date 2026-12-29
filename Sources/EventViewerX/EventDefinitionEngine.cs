@@ -80,8 +80,9 @@ public static partial class EventDefinitionEngine {
         // A watch ends with the last candidate. Waiting for one more could take forever.
         batch.MaxEvents = watch == null ? 0 : query.MaxCandidates;
         batch.MaxConcurrency = query.MaxConcurrency;
-        batch.ContinueOnError = query.ContinueOnRemoteFailure;
-        batch.FailureHandler = failure => HandleFailure(failure, info);
+        bool reportsFiles = query.Paths is { Count: > 0 } && query.FileFailureHandler != null;
+        batch.ContinueOnError = query.ContinueOnRemoteFailure || reportsFiles;
+        batch.FailureHandler = reportsFiles ? query.FileFailureHandler : failure => HandleFailure(failure, info);
         long emitted = 0;
         IAsyncEnumerable<EventObject> candidates = watch == null
             ? EventLogEngine.ReadBatchAsync(batch, cancellationToken)
@@ -543,7 +544,8 @@ public static partial class EventDefinitionEngine {
             BookmarkOffset = query.BookmarkOffset,
             StrictBookmark = query.StrictBookmark,
             CandidateObserver = query.CandidateObserver,
-            ContinueOnRemoteFailure = query.ContinueOnRemoteFailure
+            ContinueOnRemoteFailure = query.ContinueOnRemoteFailure,
+            FileFailureHandler = query.FileFailureHandler
         };
     }
 

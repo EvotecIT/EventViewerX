@@ -11,7 +11,7 @@ namespace EventViewerX.Presentation;
 /// <summary>Readable console views for events, typed records and detection findings.</summary>
 public static partial class EventConsoleViews {
     /// <summary>Most rows that a view lists before it counts the rest.</summary>
-    public const int RowLimit = 25;
+    internal const int RowLimit = 25;
     internal const int StripParts = 24;
 
     /// <summary>Builds one frame per event type: what stands out, then the events.</summary>

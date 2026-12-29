@@ -36,17 +36,17 @@ public sealed class CmdletShowEVXEvent : AsyncPSCmdlet {
     [Parameter(ParameterSetName = "Store")]
     public EventType[] Type { get; set; } = Array.Empty<EventType>();
 
-    /// <summary>Generic event channel. Mutually exclusive with Type.</summary>
+    /// <summary>One or more event logs. A name can have wildcards. Mutually exclusive with Type.</summary>
     [Parameter(Mandatory = true, Position = 0, ParameterSetName = "Log")]
     [Parameter(ParameterSetName = "Store")]
     [ArgumentCompleter(typeof(LogNameCompleter))]
-    public string? LogName { get; set; }
+    public string[] LogName { get; set; } = Array.Empty<string>();
 
     /// <summary>One or more offline EVTX files. Type or Definition may be supplied to apply typed semantics; Path alone creates a generic report.</summary>
     [Alias("PSPath")]
     [Parameter(Mandatory = true, Position = 0, ParameterSetName = "Path", ValueFromPipelineByPropertyName = true)]
-    [Parameter(ParameterSetName = "Type")]
-    [Parameter(ParameterSetName = "Definition")]
+    [Parameter(ParameterSetName = "Type", ValueFromPipelineByPropertyName = true)]
+    [Parameter(ParameterSetName = "Definition", ValueFromPipelineByPropertyName = true)]
     [FileSystemPath(AcceptsPatterns = true)]
     public string[] Path { get; set; } = Array.Empty<string>();
 
@@ -290,6 +290,10 @@ public sealed class CmdletShowEVXEvent : AsyncPSCmdlet {
             // An empty pipeline never reaches the step that collects them.
             _paths.AddRange(Path);
         }
+        if (_paths.Count == 0 && MyInvocation.ExpectingInput && ParameterSetName is "Type" or "Definition") {
+            // Without a file these read the logs of this computer, which is not what was piped.
+            throw new PSArgumentException("The pipeline gave no saved log. Pipe files from Get-ChildItem, or use -Path.", nameof(Path));
+        }
         if (_paths.Count > 0) { Path = PowerShellEventFiles.Expand(SessionState, _paths.ToArray(), nameof(Path)); }
         bool readsPipedFiles = ParameterSetName == "Input" && Path.Length > 0;
         if (readsPipedFiles && _input.Count > 0) {
@@ -378,7 +382,7 @@ public sealed class CmdletShowEVXEvent : AsyncPSCmdlet {
                 EventIds = EventId,
                 RecordIds = EventRecordId,
                 SourceComputers = SourceComputer,
-                SourceLogs = string.IsNullOrWhiteSpace(LogName) ? null : new[] { LogName! },
+                SourceLogs = LogName.Length == 0 ? null : LogName,
                 Providers = ProviderName,
                 Predicate = storedPredicate,
                 MaxEvents = MaxEvents,
@@ -427,7 +431,8 @@ public sealed class CmdletShowEVXEvent : AsyncPSCmdlet {
             } else if (ParameterSetName == "Path" || readsPipedFiles) {
                 request = EventReportRequest.ForFiles(Path);
             } else {
-                request = EventReportRequest.ForLog(LogName!);
+                request = EventReportRequest.ForLog(LogName[0]);
+                if (LogName.Length > 1 || LogName.Any(WildcardPattern.ContainsWildcardCharacters)) { request.LogNames = LogName; }
             }
             request.EventIds = EventId;
             request.RecordIds = EventRecordId;
@@ -457,8 +462,9 @@ public sealed class CmdletShowEVXEvent : AsyncPSCmdlet {
         }
         if (ParameterSetName != "Input" || readsPipedFiles) {
             foreach (EventReportCoverage failed in report.Coverage.Where(static source => !source.Succeeded)) {
-                string computer = string.IsNullOrWhiteSpace(failed.MachineName) ? Environment.MachineName : failed.MachineName;
-                WriteWarning($"{failed.LogName} on {computer} could not be read, so its events are missing. {(failed.Detail.Length > 0 ? failed.Detail : failed.Status)}".TrimEnd());
+                string source = Path.Length > 0 ? failed.LogName
+                    : $"{failed.LogName} on {(string.IsNullOrWhiteSpace(failed.MachineName) ? Environment.MachineName : failed.MachineName)}";
+                WriteWarning($"{source} could not be read, so its events are missing. {(failed.Detail.Length > 0 ? failed.Detail : failed.Status)}".TrimEnd());
             }
         }
 

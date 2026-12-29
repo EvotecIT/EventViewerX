@@ -7,6 +7,13 @@ namespace EventViewerX;
 internal static class DurationText {
     internal const string Forms = "a time such as 30m, 24h, 7d, 1.12:00:00 (days.hours:minutes:seconds) or 01:30:00";
 
+    /// <summary>The longest time that a .NET timer can wait, in whole days.</summary>
+#if NETFRAMEWORK
+    internal const int LongestWaitInDays = 24;
+#else
+    internal const int LongestWaitInDays = 49;
+#endif
+
     private static readonly Regex Units = new(
         @"^(?=\d)((?<w>\d+(\.\d+)?)w)?((?<d>\d+(\.\d+)?)d)?((?<h>\d+(\.\d+)?)h)?((?<m>\d+(\.\d+)?)m)?((?<s>\d+(\.\d+)?)s)?$",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
@@ -33,7 +40,8 @@ internal static class DurationText {
                     TimeSpan.Parse("00:" + clock.Groups["rest"].Value + (clock.Groups["seconds"].Success ? string.Empty : ":00"), CultureInfo.InvariantCulture);
                 return true;
             }
-            return TimeSpan.TryParse(text, CultureInfo.InvariantCulture, out duration) && duration >= TimeSpan.Zero;
+            // .NET reads a bare number as days, which nobody means with 30.
+            return (text == "0" || text.Contains(':')) && TimeSpan.TryParse(text, CultureInfo.InvariantCulture, out duration) && duration >= TimeSpan.Zero;
         } catch (OverflowException) {
             return false;
         }

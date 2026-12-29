@@ -184,9 +184,10 @@ namespace PSEventViewer {
         public string? ActionIdentity { get; set; }
 
         /// <summary>
-        /// Duration after which the watcher stops automatically.
+        /// Duration after which the watcher stops automatically, such as 30s, 15m or 01:30:00.
         /// </summary>
         [Parameter]
+        [Duration]
         public TimeSpan? TimeOut { get; set; }
 
         /// <summary>

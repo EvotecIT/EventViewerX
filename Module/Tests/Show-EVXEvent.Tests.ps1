@@ -51,6 +51,23 @@ Describe 'Show-EVXEvent' {
         ($Files | Show-EVXEvent -MaxEvents 100000 -PassThru).Rows.Count | Should -Be $Expected
     }
 
+    It 'reads piped files with a type and names the one that is damaged' {
+        $Damaged = Join-Path $TestDrive 'damaged.evtx'
+        Set-Content -Path $Damaged -Value 'This is not an event log.'
+        $Files = Get-Item -Path (Join-Path $PSScriptRoot '..\..\Tests\Logs\NamedFilterExamples.evtx'), $Damaged
+
+        $Report = $Files | Show-EVXEvent -Type ServiceFailure -PassThru -WarningVariable Warnings -WarningAction SilentlyContinue
+        $null = $Files | Get-EVXEvent -Type ServiceFailure -ErrorVariable Failed -ErrorAction SilentlyContinue
+
+        ($Report.Coverage | Sort-Object LogName).Status | Should -Be ($Files.FullName | Sort-Object | ForEach-Object { if ($_ -eq $Damaged) { 'Failed' } else { 'Succeeded' } })
+        "$Warnings" | Should -BeLike '*damaged.evtx could not be read*'
+        "$Failed" | Should -BeLike '*damaged.evtx could not be read*'
+    }
+
+    It 'does not read this computer when the pipeline gives no file' {
+        { Get-ChildItem -Path $TestDrive -Filter *.missing | Show-EVXEvent -Type ServiceFailure -PassThru } | Should -Throw '*gave no saved log*'
+    }
+
     It 'rejects context authorization without a persistent context store' {
         $FixturePath = Join-Path $PSScriptRoot '..\..\Tests\Logs\NamedFilterExamples.evtx'
 

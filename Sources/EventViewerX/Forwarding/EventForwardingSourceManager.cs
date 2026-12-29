@@ -35,7 +35,7 @@ public static class EventForwardingSourceManager {
     /// <param name="subscriptionManager">Policy value of the collector, from <see cref="CollectorSourcePolicy.BuildSubscriptionManagerValue"/>. An entry that is already there keeps its other options. It also keeps its refresh time when this value has the default of 60 seconds.</param>
     /// <param name="logNames">Logs that the forwarding service must be able to read.</param>
     /// <param name="cancellationToken">Cancels the inspection.</param>
-    public static EventForwardingPlan PlanEnable(
+    internal static EventForwardingPlan PlanEnable(
         string? machineName,
         string subscriptionManager,
         IEnumerable<string> logNames,
@@ -47,7 +47,7 @@ public static class EventForwardingSourceManager {
         PlanEnable(new EventForwardingSourceHost(machineName), Name(machineName), subscriptionManager, Logs(logNames), standalone: false, cancellationToken);
 
     /// <summary>Plans how a computer stops sending events to a collector. Without a collector, it stops for all of them.</summary>
-    public static EventForwardingPlan PlanDisable(
+    internal static EventForwardingPlan PlanDisable(
         string? machineName,
         string? collectorHostName,
         CancellationToken cancellationToken = default) =>

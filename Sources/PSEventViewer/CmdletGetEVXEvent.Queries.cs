@@ -26,7 +26,7 @@ public sealed partial class CmdletGetEVXEvent {
             new EventTypeQuery(typeList) {
                 Paths = Path.Length == 0
                     ? null
-                    : Path,
+                    : ExpandFilePaths(Path, nameof(Path)),
                 SavedEventReader = _resolvedSavedEventReader,
                 SavedEventDiagnosticHandler = _resolvedSavedEventReader != null
                     ? WriteSavedEventDiagnostic
@@ -77,6 +77,7 @@ public sealed partial class CmdletGetEVXEvent {
                     BufferCapacity > 0
                         ? BufferCapacity
                         : 64,
+                FileFailureHandler = FileFailureHandler,
                 ContinueOnRemoteFailure =
                     ContinueOnError.IsPresent ||
                     ((Collector ?? MachineName)?.Count ?? 0) > 1,
@@ -116,7 +117,7 @@ public sealed partial class CmdletGetEVXEvent {
                 "-Collector and -MachineName cannot be used together. Use -Collector for ForwardedEvents or -MachineName for direct source queries.");
         }
         var query = new EventDefinitionQuery(definition) {
-            Paths = Path.Length == 0 ? null : Path,
+            Paths = Path.Length == 0 ? null : ExpandFilePaths(Path, nameof(Path)),
             SavedEventReader = _resolvedSavedEventReader,
             SavedEventDiagnosticHandler = _resolvedSavedEventReader != null ? WriteSavedEventDiagnostic : null,
             MachineNames = Collector ?? MachineName,
@@ -143,6 +144,7 @@ public sealed partial class CmdletGetEVXEvent {
             ResultPredicate = MessageRegex == null ? null : record => MessageMatches(record.SourceEvent),
             MinimumRecordIdExclusiveResolver = GetCheckpointLowerBound,
             CandidateObserver = candidate => TrackCheckpointProgress(candidate),
+            FileFailureHandler = FileFailureHandler,
             ContinueOnRemoteFailure = ContinueOnError.IsPresent || ((Collector ?? MachineName)?.Count ?? 0) > 1
         };
         var info = new EventDefinitionQueryExecutionInfo();

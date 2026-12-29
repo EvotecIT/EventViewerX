@@ -19,7 +19,7 @@ internal static partial class Program {
         }
         foreach (EventReportCoverage source in summary.Coverage) {
             if (!source.Succeeded) {
-                Console.Error.WriteLine($"{source.MachineName}/{source.LogName}: {source.Status} {source.Detail}");
+                Console.Error.WriteLine($"{source.MachineName}/{source.LogName}: {source.Status}. {source.Detail}");
             }
         }
         if (options.Get("summary-file") is string summaryPath) {

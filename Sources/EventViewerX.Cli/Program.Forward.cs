@@ -104,6 +104,7 @@ internal static partial class Program {
 
         bool complete = true;
         long sent = 0;
+        var failures = new List<Exception>();
         foreach (string path in paths) {
             long remaining = Remaining(maximum, sent);
             if (maximum > 0 && remaining == 0) {
@@ -115,7 +116,12 @@ internal static partial class Program {
                     WriteSavedEventDiagnostic(diagnostic);
                     complete &= !diagnostic.AffectsCompleteness;
                 }, filter, remaining, readMode);
-            foreach (EventObject source in EventLogBatchEngine.Read(query, token)) {
+            // A damaged file must not cost the others. A target that fails ends the run.
+            foreach (EventObject source in ReadUntilFailure(EventLogBatchEngine.Read(query, token), exception => {
+                failures.Add(exception);
+                complete = false;
+                Console.Error.WriteLine($"'{path}' was not read completely: {exception.Message}");
+            })) {
                 if (!await TrySendAsync(forwarder, source, token).ConfigureAwait(false)) {
                     await WriteTooLargeAsync($"'{path}'", source.Id, source.RecordId).ConfigureAwait(false);
                 }
@@ -123,7 +129,23 @@ internal static partial class Program {
             }
         }
         await forwarder.FlushAsync(token).ConfigureAwait(false);
+        if (sent == 0 && failures.Count > 0 && failures.Count == paths.Length) {
+            throw failures[0];
+        }
         return complete;
+    }
+
+    private static IEnumerable<EventObject> ReadUntilFailure(IEnumerable<EventObject> events, Action<Exception> failed) {
+        using IEnumerator<EventObject> reader = events.GetEnumerator();
+        while (true) {
+            try {
+                if (!reader.MoveNext()) { yield break; }
+            } catch (Exception exception) when (exception is not OperationCanceledException) {
+                failed(exception);
+                yield break;
+            }
+            yield return reader.Current;
+        }
     }
 
     /// <summary>Sends an event and returns false when it is too large for the target.</summary>

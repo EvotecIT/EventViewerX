@@ -15,12 +15,17 @@ public sealed partial class CmdletGetEVXEvent {
 
     /// <summary>
     /// A log that nobody named, but that a pattern or a provider brought in, must not keep the others from being read.
-    /// Neither must one of several computers.
+    /// Neither must one of several computers or files, also when the pipeline gives the files one by one.
     /// </summary>
-    private bool ReportsUnreadableLogs => ContinueOnError.IsPresent || _findsLogs || (MachineName?.Count ?? 0) > 1 ||
+    private bool ReportsUnreadableLogs => ContinueOnError.IsPresent || _findsLogs || _readsSeveralFiles || (MachineName?.Count ?? 0) > 1 ||
         ParameterSetName == "Provider" || (ParameterSetName == "Channel" && ContainsWildcard(LogName));
 
+    private Action<EventLogQueryFailure>? FileFailureHandler => ContinueOnError.IsPresent || _readsSeveralFiles
+        ? failure => WriteError(EventReadError.ForSource(failure.Exception, "EVXEventQuerySourceFailed", failure.Source, failure.MachineName))
+        : null;
+
     private bool _findsLogs;
+    private bool _readsSeveralFiles;
 
     private EventFilter CreateCommandFilter() {
         EventFilter? nativeFilter = ResolveNativeFilter();
@@ -150,8 +155,11 @@ public sealed partial class CmdletGetEVXEvent {
         return normalized;
     }
 
-    private IReadOnlyList<string> ExpandFilePaths(IEnumerable<string> values, string parameterName) =>
-        PowerShellEventFiles.Expand(SessionState, values, parameterName);
+    private IReadOnlyList<string> ExpandFilePaths(IEnumerable<string> values, string parameterName) {
+        string[] files = PowerShellEventFiles.Expand(SessionState, values, parameterName);
+        _readsSeveralFiles = files.Length > 1 || MyInvocation.ExpectingInput;
+        return files;
+    }
 
     private IReadOnlyList<string> ExpandChannelPatterns(
         IReadOnlyList<string> values,

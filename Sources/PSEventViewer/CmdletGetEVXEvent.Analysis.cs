@@ -43,7 +43,7 @@ public sealed partial class CmdletGetEVXEvent {
         var query = new GroupPolicyAuditQuery {
             ContextStore = new SqliteEventContextStore(ContextStorePath!),
             AuthorizationContext = ContextAuthorization,
-            Paths = Path.Length == 0 ? null : Path,
+            Paths = Path.Length == 0 ? null : ExpandFilePaths(Path, nameof(Path)),
             MachineNames = targets,
             CollectorLogName = Collector == null ? null : "ForwardedEvents",
             StartTime = StartTime,

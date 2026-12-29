@@ -155,7 +155,7 @@ internal static partial class Program {
         if (storedSource) {
             // Historical rows are loaded below together with the plan's stateful lookback window.
         } else if (types.Length > 0) {
-            IAsyncEnumerable<EventTypeRecord> ReadTypes(string[]? files, long limit) {
+            IAsyncEnumerable<EventTypeRecord> ReadTypes(string[]? files, long limit, int readAhead = 64) {
                 var execution = new EventTypeQueryExecutionInfo();
                 typedExecutions.Add(execution);
                 var query = new EventTypeQuery(types) {
@@ -167,6 +167,7 @@ internal static partial class Program {
                     StartTime = start,
                     EndTime = end,
                     MaxEvents = limit,
+                    BufferCapacity = readAhead,
                     MaxCandidates = limit == 0 ? 0 : Math.Max(limit, 100000),
                     Oldest = true,
                     ReadMode = EventReadMode.StructuredDataAndMessage
@@ -196,8 +197,10 @@ internal static partial class Program {
                 }
             } else {
                 // The limit counts the oldest events of all files, and not those of the file that was named first.
+                // Every file is open at the same time, so together they read no more ahead than a few files would.
+                int readAhead = Math.Clamp(256 / paths.Length, 4, 64);
                 await foreach (EventTypeRecord record in MergeByTimeAsync(
-                                   paths, path => ReadTypes([path], max), AddFailedPath, token)) {
+                                   paths, path => ReadTypes([path], max, readAhead), AddFailedPath, token)) {
                     if (!HasRoom("all files", 1)) {
                         break;
                     }

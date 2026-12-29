@@ -393,6 +393,38 @@ public sealed class TestEventForwarding {
     }
 
     [Fact]
+    public async Task APositionBelongsToTheLogHoweverItsNameIsTyped() {
+        string folder = Directory.CreateTempSubdirectory("evx-forward-").FullName;
+        try {
+            var store = new EventViewerX.Storage.EventStore(Path.Combine(folder, "positions.db"));
+            EventViewerX.Cli.LogForwarder Create(string log) => new(
+                log, null, new EventFilter(), EventReadMode.StructuredData, store, "test", acceptGap: false);
+            Assert.Equal(Create("Application").Container, Create("application").Container);
+
+            // Version 5.0.0 kept the name the way it was typed.
+            EventObject saved = EventLogEngine.ReadChannel(new EventLogChannelQuery("Application") {
+                ReadMode = EventReadMode.Metadata, IncludeBookmark = true, MaxEvents = 5
+            }).Last();
+            string released = EventViewerX.Cli.Program.CreateWatchCheckpointContainer("Application", "forward:;");
+            await store.AdvanceCheckpointAsync(new EventViewerX.Storage.EventStoreCheckpoint {
+                Consumer = "test", Computer = Environment.MachineName, Container = released,
+                RecordId = saved.RecordId, BookmarkXml = saved.BookmarkXml
+            }, null);
+            using var server = new LoopbackHttpServer(static _ => (200, "{}"));
+            using var forwarder = new EventForwarder(new SplunkForwardTarget(server.Address, "token", allowUnencrypted: true), Fast);
+
+            await Create("application").ForwardAsync(forwarder, maximumEvents: 1, CancellationToken.None);
+
+            JsonElement sent = Assert.Single(server.Requests.SelectMany(static request => ReadLines(request.Body)));
+            Assert.Equal(saved.RecordId + 1, sent.GetProperty("event").GetProperty("recordId").GetInt64());
+            // The old name is gone, so forgetting the new one starts from the beginning.
+            Assert.Equal(Create("Application").Container, Assert.Single(await store.GetCheckpointsAsync()).Container);
+        } finally {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [Fact]
     public async Task EachSelectionOfLevelsHasItsOwnPositionAndContinuesAPositionOfVersion500() {
         const string log = "Application";
         string folder = Directory.CreateTempSubdirectory("evx-forward-").FullName;
@@ -401,7 +433,6 @@ public sealed class TestEventForwarding {
             EventViewerX.Cli.LogForwarder Create(params byte[] levels) => new(
                 log, null, new EventFilter { Levels = levels }, EventReadMode.StructuredData, store, "test", acceptGap: false);
             string released = EventViewerX.Cli.Program.CreateWatchCheckpointContainer(log, "forward:;");
-            Assert.Equal(released, Create().Container);
             Assert.Equal(3, new[] { Create(), Create(2), Create(2, 3) }.Select(static source => source.Container).Distinct().Count());
 
             EventObject newest = EventLogEngine.ReadChannel(new EventLogChannelQuery(log) {

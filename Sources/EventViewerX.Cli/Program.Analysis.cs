@@ -180,19 +180,14 @@ internal static partial class Program {
     }
 
     private static EventAggregationMeasure ParseAggregationMeasure(string value) {
-        string[] parts = value.Split(new[] { ':' }, 4);
-        if (!Enum.TryParse(parts[0], ignoreCase: true, out EventAggregationOperation operation) || !Enum.IsDefined(operation)) {
-            string[] operations = Enum.GetNames<EventAggregationOperation>();
-            throw new CliUsageException($"--measure starts with {CliValues.Join(operations)}, not '{parts[0]}'." +
-                (CliValues.Closest(parts[0], operations) is string closest ? $" Did you mean {closest}?" : string.Empty), "measure");
+        if (EventAggregationMeasure.TryParse(value, out EventAggregationMeasure? measure, out string? wrongOperation, out string? wrongUnit)) {
+            return measure!;
         }
-        return new EventAggregationMeasure {
-            Operation = operation,
-            Field = parts.Length > 1 && parts[1].Length > 0 ? parts[1] : null,
-            OutputName = parts.Length > 2 && parts[2].Length > 0 ? parts[2] : null,
-            RateUnit = parts.Length > 3 && parts[3].Length > 0
-                ? CliValues.ParseDuration(parts[3], "The time in --measure")
-                : operation == EventAggregationOperation.Rate ? TimeSpan.FromHours(1) : null
-        };
+        if (wrongUnit != null) {
+            throw new CliUsageException($"The time in --measure accepts {DurationText.Forms}, not '{wrongUnit}'.", "measure");
+        }
+        string[] operations = Enum.GetNames<EventAggregationOperation>();
+        throw new CliUsageException($"--measure starts with {CliValues.Join(operations)}, not '{wrongOperation}'." +
+            (CliValues.Closest(wrongOperation!, operations) is string closest ? $" Did you mean {closest}?" : string.Empty), "measure");
     }
 }

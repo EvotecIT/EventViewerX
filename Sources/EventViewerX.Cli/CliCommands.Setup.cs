@@ -46,6 +46,7 @@ internal static partial class CliCommands {
             Usage = ["--path FILE --consumer NAME --computer HOST --container LOG"],
             Notes = [
                 "The events in the store stay. The next run starts as if it was the first one.",
+                "A forward position with --level first continues from the one without --level, so remove that one too or name only the log.",
                 "'evx store checkpoints' lists the positions. The exit code is 1 when none matches."
             ],
             Options = [

@@ -65,7 +65,8 @@ Describe 'Watch-EVXEvent' {
     }
 
     It 'ends quietly at its time limit' {
-        Watch-EVXEvent -LogName System -EventId 65000 -TimeOut 00:00:01 -ErrorAction Stop | Should -BeNullOrEmpty
+        Watch-EVXEvent -LogName System -EventId 65000 -TimeOut 1s -ErrorAction Stop | Should -BeNullOrEmpty
+        { Watch-EVXEvent -LogName System -EventId 65000 -TimeOut 1 -ErrorAction Stop } | Should -Throw '*such as 30m*'
     }
 
     It 'does not accept what cannot be watched' {

@@ -111,9 +111,9 @@ public sealed partial class CmdletGetEVXEvent : AsyncPSCmdlet {
         Mandatory = true,
         ValueFromPipelineByPropertyName = true,
         ParameterSetName = "Path")]
-    [Parameter(Mandatory = false, ParameterSetName = "Type")]
-    [Parameter(Mandatory = false, ParameterSetName = "Preset")]
-    [Parameter(Mandatory = false, ParameterSetName = "Definition")]
+    [Parameter(Mandatory = false, ValueFromPipelineByPropertyName = true, ParameterSetName = "Type")]
+    [Parameter(Mandatory = false, ValueFromPipelineByPropertyName = true, ParameterSetName = "Preset")]
+    [Parameter(Mandatory = false, ValueFromPipelineByPropertyName = true, ParameterSetName = "Definition")]
     [FileSystemPath(AcceptsPatterns = true)]
     public string[] Path { get; set; } = Array.Empty<string>();
 

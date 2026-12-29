@@ -115,7 +115,7 @@ public static partial class CollectorSubscriptionManager {
     }
 
     /// <summary>Plans turning a subscription of this computer on or off.</summary>
-    public static EventForwardingPlan PlanState(string name, bool enabled) => EventForwardingPlan.Create(() => {
+    internal static EventForwardingPlan PlanState(string name, bool enabled) => EventForwardingPlan.Create(() => {
         CollectorSubscriptionSnapshot current = Require(name);
         var plan = new EventForwardingPlan(current.SubscriptionName);
         if (current.IsEnabled != enabled) {
@@ -125,7 +125,7 @@ public static partial class CollectorSubscriptionManager {
     });
 
     /// <summary>Plans deleting a subscription of this computer.</summary>
-    public static EventForwardingPlan PlanRemove(string name) => EventForwardingPlan.Create(() => {
+    internal static EventForwardingPlan PlanRemove(string name) => EventForwardingPlan.Create(() => {
         CollectorSubscriptionSnapshot current = Require(name);
         var plan = new EventForwardingPlan(current.SubscriptionName);
         plan.Add("Delete the subscription", token => RemoveCollectorSubscription(current.SubscriptionName, token));

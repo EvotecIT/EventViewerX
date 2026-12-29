@@ -104,7 +104,7 @@ internal static partial class Program {
                     ? $"No file matches --path '{path}'."
                     : $"The folder '{path}' has no .evtx files.");
             })
-            .Distinct(OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal)
+            .DistinctBy(static path => Path.GetFullPath(path), OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal)
             .ToArray());
     }
 

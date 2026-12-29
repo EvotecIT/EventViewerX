@@ -37,6 +37,9 @@ internal static partial class Program {
         if (timeout.HasValue && timeout.Value <= TimeSpan.Zero) {
             throw new ArgumentOutOfRangeException("timeout", "Timeout must be greater than zero.");
         }
+        if (timeout > TimeSpan.FromDays(DurationText.LongestWaitInDays)) {
+            throw new CliUsageException($"--timeout can be up to {DurationText.LongestWaitInDays} days. Without it, the command watches until you stop it.", "watch");
+        }
         if (interval.HasValue && interval.Value <= TimeSpan.Zero) {
             throw new ArgumentOutOfRangeException("interval", "Flush interval must be greater than zero.");
         }
