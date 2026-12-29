@@ -670,6 +670,7 @@ $restart = Watch-EVXEvent -LogName System -EventId 1074 -MaxEvents 1 -TimeOut 01
 
 Every log of every computer is watched on its own. One that can't be opened or stops answering is reported, on the
 dashboard or as an error, and the others go on. A computer that was lost isn't connected again until the next watch.
+Windows can't send the events of analytic and debug logs live, so a watch of a provider leaves those out.
 
 ### Watchers in the background
 

@@ -16,10 +16,25 @@ Describe 'Watch-EVXEvent' {
         @{ Name = 'a hashtable'; Parameters = { @{ FilterHashtable = @{ LogName = 'System'; Id = $Newest.Id; StartTime = $Since } } } }
         @{ Name = 'a hashtable with exclusions'; Parameters = { @{ FilterHashtable = @{ LogName = 'System'; StartTime = $Since; SuppressHashFilter = @{ Id = 65000 } } } } }
         @{ Name = 'a filter object'; Parameters = { @{ LogName = 'System'; Filter = New-EVXFilter -EventId $Newest.Id -StartTime $Since } } }
-        @{ Name = 'a provider'; Parameters = { @{ ProviderName = $Newest.ProviderName; StartTime = $Since } } }
     ) {
         $Splat = & $Parameters
-        (Watch-EVXEvent @Splat -MaxEvents 1 -TimeOut 00:00:20).LogName | Should -Not -BeNullOrEmpty
+        $Watched = Watch-EVXEvent @Splat -MaxEvents 1 -TimeOut 00:00:20
+        # An event that is already in the log, not one that arrived during the test.
+        $Watched.RecordId | Should -BeGreaterThan 0
+        $Watched.RecordId | Should -BeLessOrEqual $Newest.RecordId
+    }
+
+    It 'follows a provider and leaves out its analytic and debug logs' {
+        # Windows refuses subscriptions to them. The Security log may also be refused, because it needs more rights.
+        $null = Watch-EVXEvent -ProviderName Microsoft-Windows-Eventlog -EventId 65000 -TimeOut 00:00:02 -ErrorVariable Failed -ErrorAction SilentlyContinue
+
+        "$Failed" | Should -Not -Match '/(Analytic|Debug)'
+    }
+
+    It 'says that a debug log cannot be watched when it is asked for' {
+        $null = Watch-EVXEvent -LogName Microsoft-Windows-EventLog/Debug -TimeOut 00:00:20 -ErrorVariable Failed -ErrorAction SilentlyContinue
+
+        "$Failed" | Should -BeLike '*Microsoft-Windows-EventLog/Debug on * is not watched: Windows can*'
     }
 
     It 'reports a log it cannot open and goes on with the others' {

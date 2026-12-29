@@ -22,7 +22,7 @@ Watch-EVXEvent -Filter <Object> [-MachineName <List[string]>] [-Collector <List[
 
 ### Channel
 ```powershell
-Watch-EVXEvent [-LogName] <string[]> [[-EventId] <int[]>] [-Keywords <long[]>] [-Level <Level[]>] [-UserId <string[]>] [-NamedDataFilter <hashtable>] [-NamedDataExcludeFilter <hashtable>] [-FilterXPath <string>] [-Filter <Object>] [-MachineName <List[string]>] [-StartTime <DateTime>] [-TimePeriod <TimePeriod>] [-MessageRegex <regex>] [-MaxEvents <long>] [-TimeOut <TimeSpan>] [-ExpandData] [-ReadMode <EventReadMode>] [-MessageCulture <cultureinfo>] [-FallbackMessageCulture <cultureinfo>] [-Credential <pscredential>] [-Authentication <EventLogAuthentication>] [-SessionTimeoutMs <int>] [-MaxConcurrency <int>] [-Force] [<CommonParameters>]
+Watch-EVXEvent [-LogName] <string[]> [[-EventId] <int[]>] [-Keywords <long[]>] [-Level <Level[]>] [-UserId <string[]>] [-NamedDataFilter <hashtable>] [-NamedDataExcludeFilter <hashtable>] [-FilterXPath <string>] [-Filter <Object>] [-MachineName <List[string]>] [-StartTime <DateTime>] [-TimePeriod <TimePeriod>] [-MessageRegex <regex>] [-MaxEvents <long>] [-TimeOut <TimeSpan>] [-ExpandData] [-ReadMode <EventReadMode>] [-MessageCulture <cultureinfo>] [-FallbackMessageCulture <cultureinfo>] [-Credential <pscredential>] [-Authentication <EventLogAuthentication>] [-SessionTimeoutMs <int>] [-MaxConcurrency <int>] [<CommonParameters>]
 ```
 
 ### Provider
@@ -268,22 +268,6 @@ A Windows Event Log XPath expression for every LogName. It can't be combined wit
 
 ```yaml
 Type: String
-Parameter Sets: Channel
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -Force
-Also watches analytic and debug logs that match a wildcard. A log with its full name never needs this.
-
-```yaml
-Type: SwitchParameter
 Parameter Sets: Channel
 Aliases: None
 Possible values:

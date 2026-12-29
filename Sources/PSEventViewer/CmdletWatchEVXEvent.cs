@@ -205,10 +205,6 @@ public sealed partial class CmdletWatchEVXEvent : AsyncPSCmdlet {
     [ValidateRange(1, EventLogLimits.MaximumConcurrency)]
     public int MaxConcurrency { get; set; } = 8;
 
-    /// <summary>Also watches analytic and debug logs that match a wildcard. A log with its full name never needs this.</summary>
-    [Parameter(ParameterSetName = "Channel")]
-    public SwitchParameter Force { get; set; }
-
     private EventWatchScreen? _screen;
 
     /// <inheritdoc/>
@@ -282,8 +278,12 @@ public sealed partial class CmdletWatchEVXEvent : AsyncPSCmdlet {
 
     private static int? WindowsError(Exception exception) => (exception as System.ComponentModel.Win32Exception)?.NativeErrorCode;
 
+    /// <summary>Windows answers with ERROR_EVT_SUBSCRIPTION_TO_DIRECT_CHANNEL or ERROR_NOT_SUPPORTED for analytic and debug logs.</summary>
+    private static bool CannotSubscribe(Exception exception) => WindowsError(exception) is 15009 or 50;
+
     private static string Reason(EventLogSubscriptionFailure failure) => WindowsError(failure.Exception) switch {
         5 => "access is denied. Reading it needs administrator rights or membership in Event Log Readers.",
+        15009 or 50 => "Windows can't send its events live, as with every analytic and debug log. Get-EVXEvent can read it.",
         int code => new System.ComponentModel.Win32Exception(code).Message,
         _ => failure.Exception.Message
     };
@@ -293,6 +293,7 @@ public sealed partial class CmdletWatchEVXEvent : AsyncPSCmdlet {
         ErrorCategory category = WindowsError(failure.Exception) switch {
             5 => ErrorCategory.PermissionDenied,
             15007 => ErrorCategory.ObjectNotFound,
+            15009 or 50 => ErrorCategory.InvalidOperation,
             _ => failure.Exception is TimeoutException ? ErrorCategory.OperationTimeout : ErrorCategory.ResourceUnavailable
         };
         return new ErrorRecord(failure.Exception, "EVXWatchSourceLost", category, source) {

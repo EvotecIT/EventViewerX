@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Runtime.CompilerServices;
 
 namespace PSEventViewer;
@@ -73,12 +74,21 @@ public sealed partial class CmdletWatchEVXEvent {
         } else {
             EventQueryDefinition[] queries = CreateNativeQueries(start, out bool includeExisting);
             options.IncludeExisting = includeExisting;
+            // Windows never lets anyone subscribe to an analytic or debug log. Many providers have one beside their other logs.
+            var unsupported = new ConcurrentQueue<EventLogSubscriptionFailure>();
+            if (queries.All(static query => query.LogNames == null && query.QueryXml == null)) {
+                options.FailureHandler = failure => {
+                    if (CannotSubscribe(failure.Exception)) { unsupported.Enqueue(failure); } else { lost(failure); }
+                };
+            }
             EventLogBatchQuery? batch = await PlanAsync(queries, lost, token);
             if (batch == null) { yield break; }
             batch.MaxConcurrency = MaxConcurrency;
             await foreach (EventObject record in EventWatchEngine.WatchAsync(batch, options, token)) {
                 if (Matches(record)) { yield return (record, record); }
             }
+            // The watch ended by itself, so nothing else is left that could explain it.
+            foreach (EventLogSubscriptionFailure failure in unsupported) { lost(failure); }
         }
     }
 
@@ -112,7 +122,6 @@ public sealed partial class CmdletWatchEVXEvent {
             MachineNames = new[] { machine },
             Filter = query.Filter,
             FilterXPath = query.FilterXPath,
-            IncludeAnalyticAndDebugChannels = Force.IsPresent,
             Options = new EventLogQueryOptions {
                 ReadMode = ReadMode,
                 MessageCulture = MessageCulture,
@@ -125,7 +134,6 @@ public sealed partial class CmdletWatchEVXEvent {
     }
 
     private EventQueryDefinition[] CreateNativeQueries(DateTime? start, out bool includeExisting) {
-        includeExisting = start.HasValue;
         switch (ParameterSetName) {
             case "Hashtable":
                 PowerShellEventFilterBinding[] bindings = FilterHashtable!.Select(PowerShellEventFilterAdapter.Bind).ToArray();
@@ -150,10 +158,12 @@ public sealed partial class CmdletWatchEVXEvent {
                 includeExisting = false;
                 return new[] { new EventQueryDefinition { QueryXml = FilterXml!.OuterXml } };
             default:
+                EventFilter filter = CreateFilter(start);
+                includeExisting = filter.StartTime.HasValue;
                 return new[] { new EventQueryDefinition {
                     LogNames = ParameterSetName == "Channel" ? LogName : null,
                     ProviderNames = ParameterSetName == "Provider" ? ProviderName : null,
-                    Filter = CreateFilter(start),
+                    Filter = filter,
                     FilterXPath = FilterXPath
                 } };
         }
