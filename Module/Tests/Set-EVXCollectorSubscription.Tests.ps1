@@ -28,7 +28,7 @@ Describe 'Set-EVXCollectorSubscription' {
                 -Confirm:$false `
                 -ErrorAction Stop
         } | Should -Throw
-        Get-EVXCollectorSubscription -Name $Name |
+        Get-EVXCollectorSubscription -Name $Name -ErrorAction SilentlyContinue |
             Should -BeNullOrEmpty
     }
 

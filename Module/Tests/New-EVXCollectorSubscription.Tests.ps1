@@ -55,7 +55,7 @@ Describe 'New-EVXCollectorSubscription' {
         $Result = $Definition | Set-EVXCollectorSubscription -WhatIf
 
         $Result | Should -BeNullOrEmpty
-        Get-EVXCollectorSubscription -Name $Definition.SubscriptionId |
+        Get-EVXCollectorSubscription -Name $Definition.SubscriptionId -ErrorAction SilentlyContinue |
             Should -BeNullOrEmpty
     }
 

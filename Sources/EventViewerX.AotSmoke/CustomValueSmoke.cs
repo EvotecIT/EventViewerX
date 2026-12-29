@@ -18,6 +18,7 @@ internal static class CustomValueSmoke {
             };
             var store = new EventStore(Path.Combine(directory, "generated-schemas.db"),
                 new[] { ConsumerJsonContext.Default.ConsumerDetails });
+            store.Initialize();
             EventReport restored = await store.ReadReportAsync(new EventStoreQuery {
                 DefinitionNames = new[] { schema.Name }, DefinitionSchemas = new[] { schema }
             });
