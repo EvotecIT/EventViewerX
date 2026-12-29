@@ -25,7 +25,7 @@ Prunes source events and durable findings independently and can compact free SQL
 
 ### EXAMPLE 1
 ```powershell
-Invoke-EVXStoreRetention -Path C:\Data\events.db -EventRetention 30.00:00:00 -FindingRetention 90.00:00:00 -Vacuum
+Invoke-EVXStoreRetention -Path C:\Data\events.db -EventRetention 30 -FindingRetention 90 -Vacuum
 ```
 
 Returns deleted row counts and database sizes before and after maintenance.
@@ -33,7 +33,7 @@ Returns deleted row counts and database sizes before and after maintenance.
 ## PARAMETERS
 
 ### -EventRetention
-Maximum source-event age.
+Maximum age of events. A number means days. A shorter time can be given as hh:mm:ss.
 
 ```yaml
 Type: TimeSpan
@@ -49,7 +49,7 @@ Accept wildcard characters: False
 ```
 
 ### -FindingRetention
-Maximum durable-finding age.
+Maximum age of findings. A number means days. A shorter time can be given as hh:mm:ss.
 
 ```yaml
 Type: TimeSpan

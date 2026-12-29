@@ -36,14 +36,14 @@ Evaluates the built-in native packs and emits findings as typed objects. Materia
 
 ### EXAMPLE 2
 ```powershell
-Invoke-EVXDetection -FromStore C:\Data\events.db -StartTime (Get-Date).AddHours(-1) -Coverage $coverage
+Invoke-EVXDetection -FromStore C:\Data\events.db -StartTime (Get-Date).AddHours(-1)
 ```
 
 Replays the selected retained history from its beginning for stateful rules, preserving evidence consumed by earlier findings. Emits matched findings ending in the requested window and retains incomplete diagnostics. Candidate and observation bounds apply to the whole replay.
 
 ### EXAMPLE 3
 ```powershell
-$tuning = [EventViewerX.EventDetectionTuning]::new(); $tuning.DisabledRuleIds = 'EVX-AUTH-0003'; Get-EVXEvent -Type ActiveDirectoryAuthentication -Oldest | Invoke-EVXDetection -Tuning $tuning
+$tuning = [EventViewerX.EventDetectionTuningBuilder]::new().Disable('EVX-AUTH-0003').Build(); Get-EVXEvent -Type ActiveDirectoryAuthentication -Oldest | Invoke-EVXDetection -Tuning $tuning
 ```
 
 Disables a rule without changing the versioned pack content.
@@ -122,7 +122,7 @@ Accept wildcard characters: False
 ```
 
 ### -EndTime
-UTC or local upper boundary for historical findings.
+UTC or local upper boundary for the events.
 
 ```yaml
 Type: DateTime
@@ -362,7 +362,7 @@ Accept wildcard characters: False
 ```
 
 ### -StartTime
-UTC or local lower boundary for historical findings. Stateful rules replay earlier retained history automatically.
+UTC or local lower boundary for findings. Rules that count or connect events still use the earlier ones.
 
 ```yaml
 Type: DateTime

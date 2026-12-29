@@ -25,7 +25,7 @@ Removes the active manifest registration. Package and schema files are retained 
 
 ### EXAMPLE 1
 ```powershell
-Uninstall-EVXProviderPackage -ProviderName 'Name'
+Uninstall-EVXProviderPackage -ProviderName Contoso-Orders
 ```
 
 

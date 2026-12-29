@@ -13,7 +13,7 @@ Emits each normalized row as it is read, keeping memory bounded for large histor
 ## SYNTAX
 ### __AllParameterSets
 ```powershell
-Get-EVXStoredEvent [-Path] <string> [-Type <EventType[]>] [-DefinitionName <string[]>] [-StartTime <DateTime>] [-EndTime <DateTime>] [-EventId <int[]>] [-LogName <string[]>] [-Where <EventPredicate>] [-MaxEvents <long>] [-MaxCandidates <long>] [-Oldest] [<CommonParameters>]
+Get-EVXStoredEvent [-Path] <string> [-Type <EventType[]>] [-DefinitionName <string[]>] [-StartTime <DateTime>] [-EndTime <DateTime>] [-TimePeriod <TimePeriod>] [-EventId <int[]>] [-EventRecordId <long[]>] [-ProviderName <string[]>] [-SourceComputer <string[]>] [-LogName <string[]>] [-Where <Object>] [-MaxEvents <long>] [-MaxCandidates <long>] [-Oldest] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -53,7 +53,7 @@ Inclusive upper event-time boundary.
 ```yaml
 Type: DateTime
 Parameter Sets: __AllParameterSets
-Aliases: None
+Aliases: DateTo
 Possible values:
 
 Required: False
@@ -69,7 +69,23 @@ Exact event identifiers.
 ```yaml
 Type: Int32[]
 Parameter Sets: __AllParameterSets
-Aliases: None
+Aliases: Id
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -EventRecordId
+Record identifiers on the source computer.
+
+```yaml
+Type: Int64[]
+Parameter Sets: __AllParameterSets
+Aliases: RecordId
 Possible values:
 
 Required: False
@@ -101,7 +117,7 @@ Maximum candidate rows evaluated when managed filtering is needed.
 ```yaml
 Type: Int64
 Parameter Sets: __AllParameterSets
-Aliases: None
+Aliases: MaxEventsScanned
 Possible values:
 
 Required: False
@@ -149,11 +165,43 @@ EventStore SQLite database path.
 ```yaml
 Type: String
 Parameter Sets: __AllParameterSets
-Aliases: None
+Aliases: FromStore
 Possible values:
 
 Required: True
 Position: 0
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -ProviderName
+Provider names.
+
+```yaml
+Type: String[]
+Parameter Sets: __AllParameterSets
+Aliases: Source, Provider
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -SourceComputer
+Computers that wrote the events.
+
+```yaml
+Type: String[]
+Parameter Sets: __AllParameterSets
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False
@@ -165,8 +213,24 @@ Inclusive lower event-time boundary.
 ```yaml
 Type: DateTime
 Parameter Sets: __AllParameterSets
-Aliases: None
+Aliases: DateFrom
 Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -TimePeriod
+Named relative time range, such as Last24Hours.
+
+```yaml
+Type: TimePeriod
+Parameter Sets: __AllParameterSets
+Aliases: None
+Possible values: PastHour, CurrentHour, PastDay, CurrentDay, PastMonth, CurrentMonth, PastQuarter, CurrentQuarter, Last3Days, Last7Days, Last14Days, Last1Hour, Last2Hours, Last3Hours, Last6Hours, Last12Hours, Last16Hours, Last24Hours, Today, Yesterday, Everything, TillLastMonday, TillLastTuesday, TillLastWednesday, TillLastThursday, TillLastFriday, TillLastSaturday, TillLastSunday, Last15Minutes, Last30Minutes
 
 Required: False
 Position: named
@@ -192,10 +256,10 @@ Accept wildcard characters: False
 ```
 
 ### -Where
-Exact typed or provider payload predicate.
+Filter on the fields of the events: a simple script block, an EventPredicate, or JSON.
 
 ```yaml
-Type: EventPredicate
+Type: Object
 Parameter Sets: __AllParameterSets
 Aliases: None
 Possible values:

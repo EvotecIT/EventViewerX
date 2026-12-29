@@ -13,7 +13,7 @@ Applies explicit desired state through ClassicEventLogManager and reports exactl
 ## SYNTAX
 ### __AllParameterSets
 ```powershell
-New-EVXLog [-LogName] <string> [[-ProviderName] <string>] [-MachineName <string>] [-MaximumKilobytes <Int64>] [-OverflowAction <OverflowAction>] [-RetentionDays <Int32>] [-WhatIf] [-Confirm] [<CommonParameters>]
+New-EVXLog [-LogName] <string> [[-ProviderName] <string>] [-MachineName <string[]>] [-MaximumKilobytes <Int64>] [-OverflowAction <OverflowAction>] [-RetentionDays <Int32>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -63,11 +63,11 @@ Accept wildcard characters: False
 ```
 
 ### -MachineName
-Target machine on which to create the log. You need access to its registry and to its Event Log service, even for
+Target computers. Omit for the local computer. You need access to the registry and the Event Log service of each one, even for
 an existing log.
 
 ```yaml
-Type: String
+Type: String[]
 Parameter Sets: __AllParameterSets
 Aliases: ComputerName, ServerName
 Possible values:
