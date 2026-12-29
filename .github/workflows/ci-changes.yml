@@ -38,9 +38,9 @@ jobs:
           def prose_only(path):
               lower = path.lower()
               # These paths are compiled, tested, packed or generated help.
-              # README.md is embedded in the NuGet packages; Docs is module input.
+              # README.md is embedded in the NuGet packages.
               if lower == 'readme.md' or lower.startswith((
-                  'sources/', 'tests/', 'build/', 'benchmarks/', 'docs/', 'en-us/'
+                  'sources/', 'tests/', 'build/', 'benchmarks/', 'module/'
               )):
                   return False
               if any(part in ('schema', 'schemas') for part in lower.split('/')):

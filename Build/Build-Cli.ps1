@@ -16,7 +16,7 @@ Import-Module PSPublishModule -Force -ErrorAction Stop
 
 $repositoryRoot = Split-Path -Parent $PSScriptRoot
 if ([string]::IsNullOrWhiteSpace($Version)) {
-    $Version = (Import-PowerShellDataFile (Join-Path $repositoryRoot 'PSEventViewer.psd1')).ModuleVersion
+    $Version = (Import-PowerShellDataFile (Join-Path $repositoryRoot 'Module\PSEventViewer.psd1')).ModuleVersion
 }
 $invokeSplat = @{
     ConfigPath = Join-Path $PSScriptRoot 'release.json'

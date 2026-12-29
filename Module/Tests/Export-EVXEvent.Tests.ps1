@@ -1,8 +1,7 @@
 Describe 'Export-EVXEvent direct streaming contract' {
     BeforeAll {
         $SourcePath = [System.IO.Path]::Combine(
-            $PSScriptRoot,
-            'Logs',
+            (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..\..\Tests')).Path, 'Logs',
             'NamedFilterExamples.evtx'
         )
         $OutputDirectory = [System.IO.Path]::Combine(
@@ -195,8 +194,7 @@ Describe 'Export-EVXEvent direct streaming contract' {
             $OutputDirectory,
             'batch.jsonl')
         $SecondSource = [System.IO.Path]::Combine(
-            $PSScriptRoot,
-            'Logs',
+            (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..\..\Tests')).Path, 'Logs',
             'Active Directory Web Services.evtx')
 
         $Result = Export-EVXEvent `

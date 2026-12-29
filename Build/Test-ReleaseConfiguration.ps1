@@ -103,7 +103,7 @@ if ($cliValidation.CliArtifacts.Target -cne 'EventViewerX.Cli' -or
 }
 
 $projectBuild = Get-Content -LiteralPath `
-    (Join-Path $RepositoryRoot 'Sources\Build\project.build.json') -Raw |
+    (Join-Path $RepositoryRoot 'Build\project.build.json') -Raw |
     ConvertFrom-Json
 if ($null -ne $projectBuild.ExpectedVersionMap.PSObject.Properties['EventViewerX.Cli']) {
     throw 'The EventViewerX.Cli .NET tool package must remain outside the library/module release.'
@@ -131,7 +131,7 @@ foreach ($path in @('EventViewerX.Cli/EventViewerX.Cli.csproj', 'PSEventViewer/P
 $nuGetKeyPath = [string] $projectBuild.PublishApiKeyFilePath
 if ([string] $projectBuild.PublishApiKeyEnvName -ne 'NUGET_API_KEY' -or
     [System.IO.Path]::IsPathRooted($nuGetKeyPath) -or
-    $nuGetKeyPath -ne '../../.secrets/NugetOrgEvotec.txt') {
+    $nuGetKeyPath -ne '../.secrets/NugetOrgEvotec.txt') {
     throw 'NuGet publication must use the ignored repo-local key path with NUGET_API_KEY as fallback.'
 }
 if ([string] $projectBuild.GitHubAccessTokenEnvName -ne 'GITHUB_TOKEN' -or
@@ -167,7 +167,7 @@ if ($gallerySegments.Count -ne 1) {
 }
 $galleryKeyPath = [string] $gallerySegments[0].Configuration.ApiKeyFilePath
 if ([System.IO.Path]::IsPathRooted($galleryKeyPath) -or
-    $galleryKeyPath -ne '.secrets/PowerShellGalleryAPI.txt') {
+    $galleryKeyPath -ne '../.secrets/PowerShellGalleryAPI.txt') {
     throw 'PowerShell Gallery publication must use the ignored repo-local .secrets key path.'
 }
 

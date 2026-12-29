@@ -3,8 +3,8 @@ Describe 'Relative paths' {
         # The process keeps its own folder when the location changes, so the two differ here.
         $script:Folder = Join-Path $TestDrive 'logs[1]'
         $null = [System.IO.Directory]::CreateDirectory($script:Folder)
-        [System.IO.File]::Copy((Join-Path $PSScriptRoot 'Logs\NamedFilterExamples.evtx'), (Join-Path $script:Folder 'sample.evtx'))
-        [System.IO.File]::Copy((Join-Path $PSScriptRoot 'Logs\NamedFilterExamples.evtx'), (Join-Path $TestDrive 'drive.evtx'))
+        [System.IO.File]::Copy((Join-Path $PSScriptRoot '..\..\Tests\Logs\NamedFilterExamples.evtx'), (Join-Path $script:Folder 'sample.evtx'))
+        [System.IO.File]::Copy((Join-Path $PSScriptRoot '..\..\Tests\Logs\NamedFilterExamples.evtx'), (Join-Path $TestDrive 'drive.evtx'))
     }
 
     BeforeEach { Push-Location -LiteralPath $script:Folder }

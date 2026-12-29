@@ -2,15 +2,15 @@ Describe 'evx privacy and evidence export contracts' {
     BeforeAll {
         $script:EvidenceCliPath = $null
         foreach ($Candidate in @($env:EVX_CLI_PATH,
-                (Join-Path $PSScriptRoot '..\Sources\EventViewerX.Cli\bin\Release\net10.0\evx.exe'),
-                (Join-Path $PSScriptRoot '..\Sources\EventViewerX.Cli\bin\Debug\net10.0\evx.exe'))) {
+                (Join-Path $PSScriptRoot '..\..\Sources\EventViewerX.Cli\bin\Release\net10.0\evx.exe'),
+                (Join-Path $PSScriptRoot '..\..\Sources\EventViewerX.Cli\bin\Debug\net10.0\evx.exe'))) {
             if (-not [string]::IsNullOrWhiteSpace($Candidate) -and (Test-Path -LiteralPath $Candidate)) {
                 $script:EvidenceCliPath = $Candidate
                 break
             }
         }
         if (-not $script:EvidenceCliPath) { throw 'Build EventViewerX.Cli for net10.0 or set EVX_CLI_PATH.' }
-        $script:EvidenceFixture = Join-Path $PSScriptRoot 'Logs\NamedFilterExamples.evtx'
+        $script:EvidenceFixture = Join-Path $PSScriptRoot '..\..\Tests\Logs\NamedFilterExamples.evtx'
         Add-Type -AssemblyName System.IO.Compression.FileSystem
     }
 

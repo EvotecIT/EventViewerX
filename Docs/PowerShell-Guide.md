@@ -273,7 +273,7 @@ retry classification, stable result status, and testable resolver behavior.
 not provide that complete operational contract. DNS failure annotates the
 typed event and never removes it from the result stream.
 
-See [`Query-EventTypes.ps1`](../Examples/Query-EventTypes.ps1).
+See [`Query-EventTypes.ps1`](../Module/Examples/Query-EventTypes.ps1).
 
 Use `-Definition` when the desired type is not built in. The same JSON can be
 queried, reported, watched, or compiled into a WEC subscription without adding
@@ -288,7 +288,7 @@ Start-EVXWatcher -Definition .\ServiceChanges.json `
 ```
 
 See [custom event definitions](Event-Definitions.md) and
-[`Query-CustomDefinition.ps1`](../Examples/Query-CustomDefinition.ps1).
+[`Query-CustomDefinition.ps1`](../Module/Examples/Query-CustomDefinition.ps1).
 
 ### Create HTML, Excel, and email output
 
@@ -582,7 +582,7 @@ Native EVTX export is local-only because Windows creates the file in the target
 session. `-ArchiveResources` can retain provider resources needed to render the
 archive later.
 
-See [`Export-LargeLog.ps1`](../Examples/Export-LargeLog.ps1).
+See [`Export-LargeLog.ps1`](../Module/Examples/Export-LargeLog.ps1).
 
 ## Resume and watch
 
@@ -666,7 +666,7 @@ Stop-EVXWatcher -Id $watcher.Id -Confirm:$false
 Watcher buffers are bounded. Keep the action fast; hand expensive downstream
 work to another bounded queue when event arrival can be sustained.
 
-See [`Watch-Events.ps1`](../Examples/Watch-Events.ps1).
+See [`Watch-Events.ps1`](../Module/Examples/Watch-Events.ps1).
 
 ## Inspect and administer Windows Event Log
 
@@ -685,7 +685,7 @@ Test-EVXLog -LogName System -MaxEventsToScan 10
 
 `Get-EVXProvider -NameOnly` avoids materializing provider metadata when only
 discovery is needed. `-IncludeEvents` is the expensive, explicit template
-inventory. See [`Inspect-Catalog.ps1`](../Examples/Inspect-Catalog.ps1).
+inventory. See [`Inspect-Catalog.ps1`](../Module/Examples/Inspect-Catalog.ps1).
 
 ### Manifest channel policy
 
@@ -727,7 +727,7 @@ Remove-EVXLog -LogName Contoso-App -Confirm:$false
 ```
 
 Creating/removing sources and logs changes machine-wide registry state and
-normally requires elevation. See [`Manage-Logs.ps1`](../Examples/Manage-Logs.ps1).
+normally requires elevation. See [`Manage-Logs.ps1`](../Module/Examples/Manage-Logs.ps1).
 
 ### Windows Event Collector
 
@@ -799,7 +799,7 @@ EVTX files retain their selective native-query fast path. Raw filtered
 rejected before Windows can execute them; use the normal typed/filter
 parameters and bound wide collector scans with checkpoints, `-MaxEvents`, or
 `-MaxEventsScanned`.
-See [`Manage-Collector.ps1`](../Examples/Manage-Collector.ps1).
+See [`Manage-Collector.ps1`](../Module/Examples/Manage-Collector.ps1).
 
 ## Recover PowerShell script blocks
 
@@ -844,7 +844,7 @@ Get-EVXPowerShellScript `
 The scan limits are intentional resource bounds, not result counts. The engine
 uses a one-record lookahead so hitting a limit is reported as truncation only
 when another matching record actually exists. See
-[`Restore-PowerShellScripts.ps1`](../Examples/Restore-PowerShellScripts.ps1).
+[`Restore-PowerShellScripts.ps1`](../Module/Examples/Restore-PowerShellScripts.ps1).
 
 ## Write events
 
@@ -893,7 +893,7 @@ Write-EVXEvent `
 The engine resolves the exact event version, orders named fields according to
 the registered schema, converts declared native types, and enforces ETW size
 limits. See [Custom providers](Custom-Providers.md) and
-[`Write-Events.ps1`](../Examples/Write-Events.ps1).
+[`Write-Events.ps1`](../Module/Examples/Write-Events.ps1).
 
 ## Command map
 

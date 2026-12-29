@@ -67,7 +67,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: psd1
-          path: PSEventViewer.psd1
+          path: Module/PSEventViewer.psd1
 
   test-windows-ps5:
     needs: [changes, refresh-psd1]
@@ -82,7 +82,7 @@ jobs:
         uses: actions/download-artifact@v8
         with:
           name: psd1
-          path: .
+          path: Module
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
@@ -104,7 +104,7 @@ jobs:
 
       - name: Run PowerShell tests
         shell: powershell
-        run: .\PSEventViewer.Tests.ps1
+        run: .\Module\PSEventViewer.Tests.ps1
 
   test-windows-ps7:
     needs: [changes, refresh-psd1]
@@ -119,7 +119,7 @@ jobs:
         uses: actions/download-artifact@v8
         with:
           name: psd1
-          path: .
+          path: Module
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
@@ -150,7 +150,7 @@ jobs:
 
       - name: Run PowerShell tests
         shell: pwsh
-        run: .\PSEventViewer.Tests.ps1
+        run: .\Module\PSEventViewer.Tests.ps1
 
   result:
     name: Test PowerShell Module result

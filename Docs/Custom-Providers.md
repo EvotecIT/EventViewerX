@@ -60,8 +60,8 @@ New-EVXProviderPackage `
 ```
 
 The runnable version is
-[`Build-CustomProvider.ps1`](../Examples/Build-CustomProvider.ps1). Its
-[`CustomProvider.definition.json`](../Examples/CustomProvider.definition.json)
+[`Build-CustomProvider.ps1`](../Module/Examples/Build-CustomProvider.ps1). Its
+[`CustomProvider.definition.json`](../Module/Examples/CustomProvider.definition.json)
 is a source-controlled JSON equivalent.
 
 ## Build requirements

@@ -2,8 +2,8 @@ Describe 'evx portable host' {
     BeforeAll {
         $cliCandidates = @(
             $env:EVX_CLI_PATH
-            (Join-Path $PSScriptRoot '..\Sources\EventViewerX.Cli\bin\Release\net10.0\evx.exe')
-            (Join-Path $PSScriptRoot '..\Sources\EventViewerX.Cli\bin\Debug\net10.0\evx.exe')
+            (Join-Path $PSScriptRoot '..\..\Sources\EventViewerX.Cli\bin\Release\net10.0\evx.exe')
+            (Join-Path $PSScriptRoot '..\..\Sources\EventViewerX.Cli\bin\Debug\net10.0\evx.exe')
         ) | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }
         $script:CliPath = $cliCandidates | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
         if (-not $script:CliPath) {
@@ -19,9 +19,9 @@ Describe 'evx portable host' {
         if (-not ('EventViewerX.Storage.EventStore' -as [type])) {
             Add-Type -Path (Join-Path $cliDirectory 'EventViewerX.Storage.dll')
         }
-        $script:FixturePath = Join-Path $PSScriptRoot 'Logs\NamedFilterExamples.evtx'
-        $script:TruncatedFixturePath = Join-Path $PSScriptRoot 'Logs\NamedFilterExamples-Truncated.evtx'
-        $script:MailProfilesPath = Join-Path $PSScriptRoot 'Fixtures\MailProfiles.json'
+        $script:FixturePath = Join-Path $PSScriptRoot '..\..\Tests\Logs\NamedFilterExamples.evtx'
+        $script:TruncatedFixturePath = Join-Path $PSScriptRoot '..\..\Tests\Logs\NamedFilterExamples-Truncated.evtx'
+        $script:MailProfilesPath = Join-Path $PSScriptRoot '..\..\Tests\Fixtures\MailProfiles.json'
     }
 
     It 'preserves diagnostic input when the checkpoint is its <Alias> alias' -TestCases @(

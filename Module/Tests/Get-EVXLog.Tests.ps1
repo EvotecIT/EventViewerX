@@ -12,7 +12,7 @@ Describe 'Get-EVXLog canonical metadata surface' {
     }
 
     It 'reads native offline archive metadata without enumerating records' {
-        $filePath = [io.path]::Combine($PSScriptRoot, 'Logs', 'Active Directory Web Services.evtx')
+        $filePath = [io.path]::Combine((Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..\..\Tests')).Path, 'Logs', 'Active Directory Web Services.evtx')
         $info1 = Get-EVXLog -Path $filePath
         Test-Path $filePath | Should -Be $true
         $info1 | Should -BeNullOrEmpty -Not

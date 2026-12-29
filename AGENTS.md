@@ -16,11 +16,12 @@ investigations and reports. Ships with the `PSEventViewer` PowerShell module
   - `EventViewerX.Cli/`: the CLI. `EventViewerX.SigmaAudit/`: Sigma rule audit tool.
   - Tests: `EventViewerX.Tests/` (Windows), `EventViewerX.Portability.Tests/`
     (cross-platform), `EventViewerX.AotSmoke/`.
-- Module root: `PSEventViewer.psd1`, `PSEventViewer.psm1`, `PSEventViewer.Tests.ps1`,
-  Pester tests in `Tests/`, `en-US/` help, `Examples/`.
+- `Module/`: everything of the PowerShell module except the compiled cmdlets: manifest, `.psm1`, `en-US/` help,
+  `Docs/` cmdlet reference, `Examples/`, and Pester tests in `Tests/`, started by `PSEventViewer.Tests.ps1`.
+- `Tests/`: sample logs and fixtures that the C# and Pester tests share.
 - `Build/`: PowerForge build and release scripts and their JSON configs
-  (`module.json`, `release.json`, `release-validation*.json`).
-- `Docs/`: cmdlet reference (generated) and guides. `Benchmarks/`: benchmark fixtures.
+  (`module.json`, `project.build.json`, `release.json`, `release-validation*.json`).
+- `Docs/`: guides. `Benchmarks/`: benchmark fixtures.
 
 ## Build and test
 
@@ -28,7 +29,7 @@ investigations and reports. Ships with the `PSEventViewer` PowerShell module
 dotnet build Sources/EventViewerX.sln -c Debug
 dotnet test Sources/EventViewerX.sln -c Debug --no-build
 dotnet test Sources/EventViewerX.Portability.Tests/EventViewerX.Portability.Tests.csproj
-./PSEventViewer.Tests.ps1                             # Pester; loads Sources/PSEventViewer/bin/Debug
+./Module/PSEventViewer.Tests.ps1                      # Pester; loads Sources/PSEventViewer/bin/Debug
 ./Build/Build-All.ps1 -RunMode Plan                   # preview module, packages and CLI release
 ./Build/Build-Module.ps1 -RunMode Build               # module and NuGet packages
 ./Build/Build-Cli.ps1 -RunMode Build -Runtimes win-x64
@@ -45,10 +46,9 @@ dotnet test Sources/EventViewerX.Portability.Tests/EventViewerX.Portability.Test
 
 ## Generated files
 
-- `Docs/<Verb>-EVX<Noun>.md`, `Docs/README.md` and `en-US/PSEventViewer-help.xml`
-  come from the cmdlet XML docs. Regenerate with
+- `Module/Docs/` and `Module/en-US/PSEventViewer-help.xml` come from the cmdlet XML docs. Regenerate with
   `./Build/Build-Module.ps1 -RunMode Documentation`.
-- Refresh `PSEventViewer.psd1` with `./Build/Build-Module.ps1 -RunMode Manifest`
+- Refresh `Module/PSEventViewer.psd1` with `./Build/Build-Module.ps1 -RunMode Manifest`
   rather than editing it.
 
 ## Conventions
@@ -59,7 +59,7 @@ dotnet test Sources/EventViewerX.Portability.Tests/EventViewerX.Portability.Test
 - PowerShell: support Windows PowerShell 5.1 (64-bit only) and PowerShell 7,
   K&R/OTBS braces, full parameter names, no `+=` array building.
 - Investigations keep collection evidence, detection state and derived results
-  separate (see `INVESTIGATIONS.md`).
+  separate (see `Docs/Investigations.md`).
 - Commit and PR titles use Conventional Commits with Gitmoji:
   `fix(rules): 🐛 Correct audited Windows rules and report output`.
 

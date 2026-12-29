@@ -2,7 +2,7 @@
   "SchemaVersion": 1,
   "Build": {
     "Name": "PSEventViewer",
-    "SourcePath": "..",
+    "SourcePath": "../Module",
     "SkipDotNetBuild": false,
     "Version": "5.0.X",
     "Configuration": "Release",
@@ -328,7 +328,7 @@
           "ConsoleMonster"
         ],
         "HandleAssemblyWithSameName": true,
-        "NETProjectPath": "Sources/PSEventViewer/PSEventViewer.csproj",
+        "NETProjectPath": "../Sources/PSEventViewer/PSEventViewer.csproj",
         "SearchClass": "PSEventViewer.CmdletGetEVXEvent",
         "NETBinaryModuleDocumentation": true,
         "HandleRuntimes": true,
@@ -347,7 +347,7 @@
       "Type": "ProjectBuild",
       "Configuration": {
         "Name": "EventViewerX",
-        "ConfigPath": "Sources/Build/project.build.json",
+        "ConfigPath": "../Build/project.build.json",
         "Enabled": true,
         "BuildBeforeModule": true,
         "UseAsReleaseVersionSource": true,
@@ -358,7 +358,7 @@
     {
       "Type": "Release",
       "Configuration": {
-        "StageRoot": "Artefacts/UploadReady",
+        "StageRoot": "../Artefacts/UploadReady",
         "VersionSource": "ProjectBuild",
         "PrimaryProject": "EventViewerX",
         "SynchronizeModuleVersion": true,
@@ -378,7 +378,7 @@
       "Type": "Unpacked",
       "Configuration": {
         "Enabled": true,
-        "Path": "Artefacts/Unpacked",
+        "Path": "../Artefacts/Unpacked",
         "RequiredModules": {
           "Path": "Modules",
           "ModulesPath": "Modules",
@@ -392,7 +392,7 @@
       "Configuration": {
         "Enabled": true,
         "IncludeTagName": true,
-        "Path": "Artefacts/Packed",
+        "Path": "../Artefacts/Packed",
         "RequiredModules": {
           "ExcludeModuleName": []
         }
@@ -403,7 +403,7 @@
         "Destination": "PowerShellGallery",
         "Tool": "Auto",
         "ApiKey": "",
-        "ApiKeyFilePath": ".secrets/PowerShellGalleryAPI.txt",
+        "ApiKeyFilePath": "../.secrets/PowerShellGalleryAPI.txt",
         "Enabled": true,
         "Force": false,
         "DoNotMarkAsPreRelease": false,

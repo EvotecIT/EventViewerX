@@ -80,5 +80,5 @@ public class TestPowerShellTables {
     private static string[] Lines(string text) => text.TrimStart('\uFEFF').Replace("\r\n", "\n").Split('\n');
 
     private static string ModuleFile(string name, [CallerFilePath] string source = "") =>
-        Path.GetFullPath(Path.Combine(Path.GetDirectoryName(source)!, "..", "..", name));
+        Path.GetFullPath(Path.Combine(Path.GetDirectoryName(source)!, "..", "..", "Module", name));
 }

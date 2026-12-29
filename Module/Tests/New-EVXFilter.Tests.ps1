@@ -47,7 +47,7 @@ Describe 'New-EVXFilter' {
     }
 
     It 'emits file QueryList XML without a channel dependency' {
-        $FilePath = Join-Path $PSScriptRoot 'Logs\NamedFilterExamples.evtx'
+        $FilePath = Join-Path $PSScriptRoot '..\..\Tests\Logs\NamedFilterExamples.evtx'
         [xml] $FilterXml = New-EVXFilter `
             -Path $FilePath `
             -EventId 7040 `
@@ -65,7 +65,7 @@ Describe 'New-EVXFilter' {
     }
 
     It 'reuses the typed filter directly in Get-EVXEvent' {
-        $FilePath = Join-Path $PSScriptRoot 'Logs\NamedFilterExamples.evtx'
+        $FilePath = Join-Path $PSScriptRoot '..\..\Tests\Logs\NamedFilterExamples.evtx'
         $Filter = New-EVXFilter `
             -EventId 7040 `
             -NamedDataFilter @{ param4 = 'BITS' }
@@ -121,7 +121,7 @@ Describe 'New-EVXFilter' {
     }
 
     It 'reuses a typed filter for offline EVTX paths' {
-        $FilePath = Join-Path $PSScriptRoot 'Logs\NamedFilterExamples.evtx'
+        $FilePath = Join-Path $PSScriptRoot '..\..\Tests\Logs\NamedFilterExamples.evtx'
         $DefinitionPath = Join-Path $TestDrive 'offline-service-change.json'
         @{
             Name = 'OfflineServiceStartTypeChange'
@@ -165,7 +165,7 @@ Describe 'New-EVXFilter' {
     }
 
     It 'rejects native-only Path selectors instead of silently ignoring them for a typed filter' {
-        $FilePath = Join-Path $PSScriptRoot 'Logs\NamedFilterExamples.evtx'
+        $FilePath = Join-Path $PSScriptRoot '..\..\Tests\Logs\NamedFilterExamples.evtx'
         $Filter = New-EVXFilter -Type ADUserLogonFailed
 
         {
@@ -447,7 +447,7 @@ Describe 'New-EVXFilter' {
     }
 
     It 'isolates default checkpoints for different inline typed predicates' {
-        $FilePath = Join-Path $PSScriptRoot 'Logs\NamedFilterExamples.evtx'
+        $FilePath = Join-Path $PSScriptRoot '..\..\Tests\Logs\NamedFilterExamples.evtx'
         $DefinitionPath = Join-Path $TestDrive 'inline-checkpoint-definition.json'
         $CheckpointPath = Join-Path $TestDrive 'inline-checkpoints.json'
         @{

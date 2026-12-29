@@ -37,7 +37,7 @@ Describe 'Get-EVXEvent - Type' {
     }
 
     It 'accepts an offline container override while the type keeps event semantics' {
-        $Fixture = Join-Path $PSScriptRoot 'Logs\NamedFilterExamples.evtx'
+        $Fixture = Join-Path $PSScriptRoot '..\..\Tests\Logs\NamedFilterExamples.evtx'
 
         {
             $null = @(Get-EVXEvent -Type OSStartup -Path $Fixture -MaxEvents 1 -ErrorAction Stop)
@@ -45,7 +45,7 @@ Describe 'Get-EVXEvent - Type' {
     }
 
     It 'rejects message filtering before opening persistent Group Policy context' {
-        $Fixture = Join-Path $PSScriptRoot 'Logs\NamedFilterExamples.evtx'
+        $Fixture = Join-Path $PSScriptRoot '..\..\Tests\Logs\NamedFilterExamples.evtx'
         $ContextPath = Join-Path $TestDrive 'message-filter-context.db'
 
         {
@@ -60,7 +60,7 @@ Describe 'Get-EVXEvent - Type' {
     }
 
     It 'rejects context authorization without a persistent context store' {
-        $Fixture = Join-Path $PSScriptRoot 'Logs\NamedFilterExamples.evtx'
+        $Fixture = Join-Path $PSScriptRoot '..\..\Tests\Logs\NamedFilterExamples.evtx'
 
         {
             Get-EVXEvent `
@@ -72,7 +72,7 @@ Describe 'Get-EVXEvent - Type' {
     }
 
     It 'rejects contextual explain before opening the persistent store' {
-        $Fixture = Join-Path $PSScriptRoot 'Logs\NamedFilterExamples.evtx'
+        $Fixture = Join-Path $PSScriptRoot '..\..\Tests\Logs\NamedFilterExamples.evtx'
         $ContextPath = Join-Path $TestDrive 'explain-context.db'
 
         {
@@ -229,7 +229,7 @@ Describe 'Get-EVXEvent - Definition' {
                     SourceName = 'param1'
                 })
         } | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $DefinitionPath -Encoding UTF8
-        $Fixture = Join-Path $PSScriptRoot 'Logs\NamedFilterExamples.evtx'
+        $Fixture = Join-Path $PSScriptRoot '..\..\Tests\Logs\NamedFilterExamples.evtx'
 
         $Rows = @(Get-EVXEvent -Definition $DefinitionPath -Path $Fixture -MaxEvents 2 -ErrorAction Stop)
 

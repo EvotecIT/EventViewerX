@@ -126,7 +126,7 @@ Describe 'PSEventViewer v4 command surface' {
     }
 
     It 'accumulates piped Sigma files into one versioned detection pack' {
-        $FirstPath = Join-Path $PSScriptRoot 'Fixtures\Sigma\NtlmV1.yml'
+        $FirstPath = Join-Path $PSScriptRoot '..\..\Tests\Fixtures\Sigma\NtlmV1.yml'
         $SecondPath = Join-Path $TestDrive 'NtlmV1-Second.yml'
         $SecondRule = (Get-Content -LiteralPath $FirstPath -Raw).Replace(
             'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
@@ -222,7 +222,7 @@ level: high
     }
 
     It 'expands wildcard Sigma paths into one versioned detection pack' {
-        $Template = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'Fixtures\Sigma\NtlmV1.yml') -Raw
+        $Template = Get-Content -LiteralPath (Join-Path $PSScriptRoot '..\..\Tests\Fixtures\Sigma\NtlmV1.yml') -Raw
         $FirstPath = Join-Path $TestDrive 'Wildcard-First.yml'
         $SecondPath = Join-Path $TestDrive 'Wildcard-Second.yml'
         Set-Content -LiteralPath $FirstPath -Value $Template -Encoding UTF8

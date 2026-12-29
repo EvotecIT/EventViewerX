@@ -15,7 +15,7 @@ Describe 'Get-EVXPowerShellScript bounded query contract' {
     }
 
     It 'Rejects machine fan-out for a local offline event log' {
-        $EventLogPath = Join-Path $PSScriptRoot 'Logs\NamedFilterExamples.evtx'
+        $EventLogPath = Join-Path $PSScriptRoot '..\..\Tests\Logs\NamedFilterExamples.evtx'
 
         {
             Get-EVXPowerShellScript -Edition WindowsPowerShell -EventLogPath $EventLogPath -MachineName 'server-1', 'server-2'

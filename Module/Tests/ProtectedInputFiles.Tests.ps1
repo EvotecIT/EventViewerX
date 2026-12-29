@@ -1,8 +1,8 @@
 Describe 'Commands never write over their input files' {
     BeforeAll {
         $script:ProtectCliPath = @($env:EVX_CLI_PATH,
-            (Join-Path $PSScriptRoot '..\Sources\EventViewerX.Cli\bin\Release\net10.0\evx.exe'),
-            (Join-Path $PSScriptRoot '..\Sources\EventViewerX.Cli\bin\Debug\net10.0\evx.exe')) |
+            (Join-Path $PSScriptRoot '..\..\Sources\EventViewerX.Cli\bin\Release\net10.0\evx.exe'),
+            (Join-Path $PSScriptRoot '..\..\Sources\EventViewerX.Cli\bin\Debug\net10.0\evx.exe')) |
             Where-Object { $_ -and (Test-Path -LiteralPath $_) } | Select-Object -First 1
         if (-not $script:ProtectCliPath) { throw 'Build EventViewerX.Cli for net10.0 or set EVX_CLI_PATH.' }
     }
