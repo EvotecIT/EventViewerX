@@ -64,7 +64,7 @@ Accept wildcard characters: False
 ```
 
 ### -SubscriptionOnly
-Changes only the subscription. Use it for computers that are gone, or that a group policy sets up. When the account of a computer was deleted too, give its security identifier, which Test-EVXCollector shows.
+Changes only the subscription. Use it for computers that are gone, or that a group policy sets up. When the account of a computer was deleted too, use the name that Test-EVXCollector shows. That is its security identifier when the computer was not set up from here.
 
 ```yaml
 Type: SwitchParameter

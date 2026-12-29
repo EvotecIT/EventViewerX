@@ -20671,7 +20671,7 @@ overwrite older events.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>SubscriptionOnly</maml:name>
           <maml:description>
-            <maml:para>Changes only the subscription. Use it for computers that are gone, or that a group policy sets up. When the account of a computer was deleted too, give its security identifier, which Test-EVXCollector shows.</maml:para>
+            <maml:para>Changes only the subscription. Use it for computers that are gone, or that a group policy sets up. When the account of a computer was deleted too, use the name that Test-EVXCollector shows. That is its security identifier when the computer was not set up from here.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -20732,7 +20732,7 @@ overwrite older events.</maml:para>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>SubscriptionOnly</maml:name>
         <maml:description>
-          <maml:para>Changes only the subscription. Use it for computers that are gone, or that a group policy sets up. When the account of a computer was deleted too, give its security identifier, which Test-EVXCollector shows.</maml:para>
+          <maml:para>Changes only the subscription. Use it for computers that are gone, or that a group policy sets up. When the account of a computer was deleted too, use the name that Test-EVXCollector shows. That is its security identifier when the computer was not set up from here.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
@@ -30318,7 +30318,7 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Force</maml:name>
           <maml:description>
-            <maml:para>Removes the subscription even when a computer can not be reached, or when Install-EVXCollector did not create it. The collector remembers such a computer, and the next uninstall tries again.</maml:para>
+            <maml:para>Removes the subscription even when a computer can not be reached, or when Install-EVXCollector did not create it or its query was changed. The collector remembers such a computer, and the next uninstall tries again.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -30367,7 +30367,7 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Force</maml:name>
         <maml:description>
-          <maml:para>Removes the subscription even when a computer can not be reached, or when Install-EVXCollector did not create it. The collector remembers such a computer, and the next uninstall tries again.</maml:para>
+          <maml:para>Removes the subscription even when a computer can not be reached, or when Install-EVXCollector did not create it or its query was changed. The collector remembers such a computer, and the next uninstall tries again.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>

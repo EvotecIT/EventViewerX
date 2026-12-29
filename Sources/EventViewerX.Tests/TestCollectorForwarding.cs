@@ -114,6 +114,87 @@ public class TestCollectorForwarding {
         Assert.True(EventForwardingSourceManager.CanForward(host.Access["Security"]));
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void SubscriptionLeavesWhatWasSetUpWithoutIt(bool standaloneFirst) {
+        var host = new FakeHost();
+        Enable(host, standalone: standaloneFirst).Apply();
+        Enable(host, standalone: !standaloneFirst).Apply();
+
+        Undo(host).Apply();
+
+        Assert.Equal(new[] { Policy }, host.Policy.Values);
+        Assert.True(EventForwardingSourceManager.CanForward(host.Access["Security"]));
+
+        Disable(host, Collector).Apply();
+        Assert.Empty(host.Policy);
+        Assert.Empty(host.Record);
+        Assert.False(EventForwardingSourceManager.CanForward(host.Access["Security"]));
+    }
+
+    [Fact]
+    public void EntryThatASubscriptionReplacedComesBackWithItsSettings() {
+        var host = new FakeHost();
+        Enable(host, standalone: true).Apply();
+        Enable(host, CollectorSourcePolicy.BuildSubscriptionManagerValue(Collector, "HTTPS")).Apply();
+
+        Undo(host).Apply();
+
+        Assert.Equal(new[] { Policy }, host.Policy.Values);
+        Assert.True(EventForwardingSourceManager.CanForward(host.Access["Security"]));
+        Disable(host, Collector).Apply();
+        Assert.Empty(host.Record);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void FailedReplacementStillKnowsTheFirstValue(bool retry) {
+        string first = CollectorSourcePolicy.BuildSubscriptionManagerValue(Collector, "HTTP", 80), https = CollectorSourcePolicy.BuildSubscriptionManagerValue(Collector, "HTTPS");
+        var host = new FakeHost();
+        host.Policy["1"] = first;
+        Enable(host).Apply();
+        host.FailPolicy = true;
+        Assert.Throws<InvalidOperationException>(() => Enable(host, https).Apply());
+        host.FailPolicy = false;
+        if (retry) { Enable(host, https).Apply(); }
+
+        Undo(host).Apply();
+
+        Assert.Equal(first, host.Policy["1"]);
+        Assert.Empty(host.Record);
+    }
+
+    [Fact]
+    public void EntryTakenDuringAnEarlierStepIsNotOverwritten() {
+        var host = new FakeHost();
+        string other = CollectorSourcePolicy.BuildSubscriptionManagerValue("wec02.contoso.com");
+        host.OnAccessWritten = () => host.Policy["1"] = other;
+
+        Assert.Throws<InvalidOperationException>(() => Enable(host).Apply());
+
+        Assert.Equal(new[] { other }, host.Policy.Values);
+    }
+
+    [Fact]
+    public void AnotherSubscriptionWithTheSameNameIsNotOurs() {
+        string ours = SourceInitiated("O:NSG:BAD:(A;;GA;;;DC)S:");
+
+        Assert.Equal(CollectorSubscriptionManager.ContentOf(ours), CollectorSubscriptionManager.ContentOf(SourceInitiated("O:NSG:BAD:(A;;GA;;;DD)S:")));
+        Assert.NotEqual(CollectorSubscriptionManager.ContentOf(ours), CollectorSubscriptionManager.ContentOf(ours.Replace("System", "Application")));
+    }
+
+    [Fact]
+    public void CreatingNeverUpdatesASubscriptionThatAppearedMeanwhile() {
+        var wec = new FakeCollector(SourceInitiated("O:NSG:BAD:(A;;GA;;;DC)S:"));
+
+        Assert.Throws<InvalidOperationException>(() => CollectorSubscriptionManager.ApplyCollectorSubscriptionXmlCore(
+            "Lab", SourceInitiated("O:NSG:BAD:(A;;GA;;;DD)S:"), static _ => new CollectorSubscriptionSnapshot(), wec.Run, default, createOnly: true));
+
+        Assert.Empty(wec.Updates);
+    }
+
     [Fact]
     public void EmptyCollectorNameDoesNotMeanAll() =>
         Assert.Throws<ArgumentException>(() => EventForwardingSourceManager.PlanDisable(null, "  "));
@@ -297,6 +378,8 @@ public class TestCollectorForwarding {
         Assert.False(CollectorSubscriptionManager.AllowsCollector(left!));
         Assert.Contains("NS)", left);
         Assert.Null(CollectorSubscriptionManager.WithoutCollector("D:" + other));
+        // Someone replaced it with more access.
+        Assert.Null(CollectorSubscriptionManager.WithoutCollector("D:" + service.Replace("GX", "GA")));
     }
 
     [Fact]
@@ -397,7 +480,7 @@ public class TestCollectorForwarding {
     private static EventForwardingCheckResult Check(CollectorSubscriptionSourceRuntimeStatus? seen, EventForwardingSourceStatus source, string? error = null) =>
         EventForwardingCheck.Evaluate("Lab", "DC01", new[] { Collector }, string.Empty, listed: false, seen, () => source, () => error);
 
-    private static EventForwardingPlan Enable(FakeHost host, string? policy = null) => EventForwardingSourceManager.PlanEnable(host, "DC01", policy ?? Policy, new[] { "Security", "Missing" }, default);
+    private static EventForwardingPlan Enable(FakeHost host, string? policy = null, bool standalone = false) => EventForwardingSourceManager.PlanEnable(host, "DC01", policy ?? Policy, new[] { "Security", "Missing" }, standalone, default);
 
     private static EventForwardingPlan Disable(FakeHost host, string? collector) => EventForwardingSourceManager.PlanDisable(
         host, "DC01", collector == null ? Array.Empty<string>() : new[] { collector }, restore: false, default);
@@ -440,6 +523,7 @@ public class TestCollectorForwarding {
         internal string StartMode { get; set; } = "Automatic";
         internal bool Running { get; set; } = true;
         internal bool FailPolicy { get; set; }
+        internal Action? OnAccessWritten { get; set; }
         internal bool FailRestart { get; set; }
         internal int PoliciesAtRefresh { get; private set; } = -1;
 
@@ -464,7 +548,10 @@ public class TestCollectorForwarding {
         }
         public void StopWinRm(CancellationToken cancellationToken) => Running = false;
         public string? ReadAccess(string logName) => Access.TryGetValue(logName, out string? access) ? access : null;
-        public void WriteAccess(string logName, string securityDescriptor) => Access[logName] = securityDescriptor;
+        public void WriteAccess(string logName, string securityDescriptor) {
+            Access[logName] = securityDescriptor;
+            OnAccessWritten?.Invoke();
+        }
 
         private static void Write(IDictionary<string, string> values, string name, string? value) {
             if (value == null) { values.Remove(name); } else { values[name] = value; }

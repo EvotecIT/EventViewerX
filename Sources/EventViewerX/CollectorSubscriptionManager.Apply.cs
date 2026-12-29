@@ -74,14 +74,18 @@ public static partial class CollectorSubscriptionManager {
             cancellationToken);
     }
 
-    private static CollectorSubscriptionSnapshot ApplyCollectorSubscriptionXmlCore(
+    internal static CollectorSubscriptionSnapshot ApplyCollectorSubscriptionXmlCore(
         string name,
         string xml,
         Func<string, CollectorSubscriptionSnapshot?> snapshotResolver,
         Func<IReadOnlyList<string>, CancellationToken, string> wecUtilRunner,
-        CancellationToken cancellationToken) {
+        CancellationToken cancellationToken,
+        bool createOnly = false) {
 
         bool exists = snapshotResolver(name) != null;
+        if (exists && createOnly) {
+            throw new InvalidOperationException($"Someone else has just created a subscription named '{name}'. Run the command again.");
+        }
         string? previousXml = exists
             ? wecUtilRunner(new[] { "gs", name, "/f:xml" }, cancellationToken)
             : null;

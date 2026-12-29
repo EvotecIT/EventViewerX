@@ -41,7 +41,19 @@ public static partial class CollectorSubscriptionManager {
         IEnumerable<string>? add = null,
         IEnumerable<string>? remove = null,
         CancellationToken cancellationToken = default) =>
-        PlanSourceChange(subscriptionName, add, remove, static name => GetCollectorSubscriptionSnapshot(name), RunWecUtil, static name => ResolveSourceSid(name), cancellationToken);
+        PlanSourceChange(subscriptionName, add, remove, static name => GetCollectorSubscriptionSnapshot(name), RunWecUtil, name => add == null ? ResolveListedSid(name) : ResolveSourceSid(name), cancellationToken);
+
+    /// <summary>Finds the account of a computer, also when it was deleted after the computer was set up from here.</summary>
+    private static string ResolveListedSid(string name) {
+        try {
+            return ResolveSourceSid(name);
+        } catch (ArgumentException) when (Remembered(name) is not null) {
+            return Remembered(name)!.Sid;
+        }
+    }
+
+    private static EventForwardingComputer? Remembered(string name) =>
+        EventForwardingComputer.Read(new EventForwardingSourceHost(null).ReadRecord()).FirstOrDefault(item => EventLogTarget.IsSameHost(item.Name, name));
 
     internal static EventForwardingPlan PlanSourceChange(
         string subscriptionName,
@@ -88,7 +100,7 @@ public static partial class CollectorSubscriptionManager {
         IReadOnlyList<CollectorSubscriptionSourceAccount> sources = ReadSources(document);
         var listed = new List<string>();
         foreach (string computer in computers) {
-            string? sid = accounts ? ResolveSourceSid(computer) : null;
+            string? sid = accounts ? ResolveListedSid(computer) : null;
             if (!sources.Any(source => sid != null ? source.Sid == sid : EventLogTarget.IsSameHost(source.Name, computer))) { continue; }
             listed.Add(computer);
             if (sid != null) { sids[computer] = sid; }

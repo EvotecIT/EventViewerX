@@ -21,14 +21,21 @@ internal sealed class EventForwardingWorkflow {
     internal bool Install(CollectorSubscriptionDefinition definition, IReadOnlyList<string> computers, IReadOnlyList<string> groups, bool force) {
         string name = definition.SubscriptionId.Trim();
         XDocument xml = XDocument.Parse(definition.ToXml());
+        // A replaced subscription may have had other computers.
+        CollectorSubscriptionSourceAccount[] previous = Array.Empty<CollectorSubscriptionSourceAccount>();
+        if (force && !Check(name, () => {
+                if (CollectorSubscriptionManager.GetCollectorSubscriptionSnapshot(name) != null) { previous = CollectorSubscriptionManager.ReadSources(Definition(name)).ToArray(); }
+            })) { return false; }
         if (!_run(Environment.MachineName, () => CollectorSubscriptionManager.PlanCollectorSetup(_token)) ||
             !_run(name, () => CollectorSubscriptionManager.PlanInstall(definition, force, _token))) {
             return false;
         }
         Enable(computers, definition.SourceSubscriptionManagerValue!, EventForwardingCheck.LogsOf(xml));
-        // A replaced subscription may have had other computers.
-        EventForwardingComputer[] left = Known().Where(computer => !computer.IsNeeded(Others(name).Concat(CollectorSubscriptionManager.ReadSources(xml)))).ToArray();
-        Undo(left);
+        if (previous.Length > 0) {
+            CollectorSubscriptionSourceAccount[] now = CollectorSubscriptionManager.ReadSources(xml).ToArray();
+            CollectorSubscriptionSourceAccount[] Needed() => Others(name).Concat(now).ToArray();
+            Undo(Known().Where(computer => computer.IsNeeded(previous) && !computer.IsNeeded(Needed())).ToArray(), Needed);
+        }
         if (groups.Count > 0) { _warn(EventForwardingSetup.DescribeGroupPolicy(definition, groups)); }
         return true;
     }
@@ -58,21 +65,32 @@ internal sealed class EventForwardingWorkflow {
             })) { return; }
         if (!subscriptionOnly) {
             // A computer whose settings could not be undone stays listed, so that the command can be repeated.
-            string[] failed = Undo(known, Others(name));
+            string[] failed = Undo(known, () => Others(name));
             listed = listed.Where(computer => !(sids.TryGetValue(computer, out string? sid) && failed.Contains(sid))).ToArray();
         }
-        if (listed.Length > 0) { _run(name, () => CollectorSubscriptionManager.PlanSourceChange(name, remove: listed, cancellationToken: _token)); }
+        if (listed.Length == 0) { return; }
+        _run(name, () => EventForwardingPlan.Create(() => {
+            EventForwardingPlan plan = CollectorSubscriptionManager.PlanSourceChange(name, remove: listed, cancellationToken: _token);
+            if (subscriptionOnly) {
+                // Its settings were left on purpose, so nothing later may undo them.
+                CollectorSubscriptionSourceAccount[] others = Others(name);
+                foreach (EventForwardingComputer computer in known.Where(computer => !computer.IsNeeded(others))) {
+                    plan.AddNote(() => EventForwardingComputer.Forget(_collector, computer.Sid));
+                }
+            }
+            return plan;
+        }));
     }
 
     internal void Uninstall(string name, bool force) {
         bool exists = false, created = false;
         EventForwardingComputer[] known = Array.Empty<EventForwardingComputer>();
-        CollectorSubscriptionSourceAccount[] others = Array.Empty<CollectorSubscriptionSourceAccount>();
+        CollectorSubscriptionSourceAccount[] own = Array.Empty<CollectorSubscriptionSourceAccount>();
         if (!Check(name, () => {
                 exists = CollectorSubscriptionManager.GetCollectorSubscriptionSnapshot(name) != null;
                 created = CollectorSubscriptionManager.WasCreatedHere(name);
-                others = Others(name);
-                CollectorSubscriptionSourceAccount[] own = exists ? CollectorSubscriptionManager.ReadSources(Definition(name)).ToArray() : Array.Empty<CollectorSubscriptionSourceAccount>();
+                CollectorSubscriptionSourceAccount[] others = Others(name);
+                if (exists) { own = CollectorSubscriptionManager.ReadSources(Definition(name)).ToArray(); }
                 // Computers that an earlier attempt or another subscription left behind are finished here too.
                 known = Known().Where(computer => computer.IsNeeded(own.Where(static account => !account.IsGroup)) || !computer.IsNeeded(others)).ToArray();
                 if (!exists && known.Length == 0 && !CollectorSubscriptionManager.PlanCollectorRemoval(cancellationToken: _token).HasChanges) {
@@ -80,14 +98,15 @@ internal sealed class EventForwardingWorkflow {
                 }
             })) { return; }
 
-        string[] failed = Undo(known, others);
+        string[] failed = Undo(known, () => Others(name));
         if (exists) {
             if (!created && !force) {
-                _warn($"The subscription '{name}' stays, because it was not created by this command. Use Force to remove it, or Remove-EVXCollectorSubscription.");
+                _warn($"The subscription '{name}' stays, because this command did not create it, or it reads other events now. Use Force to remove it, or Remove-EVXCollectorSubscription.");
                 return;
             }
-            if (failed.Length > 0 && !force) {
-                string names = string.Join(", ", known.Where(computer => failed.Contains(computer.Sid)).Select(static computer => computer.Name));
+            // A computer that is left from another subscription must not keep this one.
+            string names = string.Join(", ", known.Where(computer => failed.Contains(computer.Sid) && computer.IsNeeded(own)).Select(static computer => computer.Name));
+            if (names.Length > 0 && !force) {
                 _warn($"The subscription '{name}' stays, because {names} could not be changed. Run the command again when that is solved, or use Force to remove it anyway.");
                 return;
             }
@@ -104,7 +123,7 @@ internal sealed class EventForwardingWorkflow {
         string collector = EventForwardingSourceManager.CollectorOf(policy)!;
         foreach (string computer in computers) {
             _run(computer, () => EventForwardingPlan.Create(() => {
-                EventForwardingPlan plan = EventForwardingSourceManager.PlanEnable(computer, policy, logs, _token);
+                EventForwardingPlan plan = EventForwardingSourceManager.PlanSubscriptionSource(computer, policy, logs, _token);
                 if (plan.HasChanges) {
                     string sid = CollectorSubscriptionManager.ResolveSourceSid(computer);
                     plan.AddNote(() => EventForwardingComputer.Remember(_collector, computer, sid, collector), first: true);
@@ -115,13 +134,17 @@ internal sealed class EventForwardingWorkflow {
     }
 
     /// <summary>Undoes what was set up on the computers that nobody needs any more. Returns those that failed.</summary>
-    private string[] Undo(IReadOnlyList<EventForwardingComputer> computers, IReadOnlyList<CollectorSubscriptionSourceAccount>? others = null) {
+    private string[] Undo(IReadOnlyList<EventForwardingComputer> computers, Func<IReadOnlyList<CollectorSubscriptionSourceAccount>> others) {
         var failed = new List<string>();
+        IReadOnlyList<CollectorSubscriptionSourceAccount> now = computers.Count == 0 ? Array.Empty<CollectorSubscriptionSourceAccount>() : others();
         foreach (EventForwardingComputer computer in computers) {
-            if (others != null && computer.IsNeeded(others)) {
+            if (computer.IsNeeded(now)) {
                 _warn($"{computer.Name} may still send events for another subscription, so its settings stay until that one is gone.");
             } else if (!_run(computer.Name, () => EventForwardingPlan.Create(() => {
-                           EventForwardingPlan plan = EventForwardingSourceManager.PlanUndo(computer.Name, computer.Collectors, _token);
+                           // Someone may have added the computer to another subscription since the question was asked.
+                           if (computer.IsNeeded(others())) { throw new InvalidOperationException("Another subscription needs this computer now, so its settings stay. Run the command again."); }
+                           IReadOnlyList<string> collectors = Known().FirstOrDefault(item => item.Sid == computer.Sid)?.Collectors ?? computer.Collectors;
+                           EventForwardingPlan plan = EventForwardingSourceManager.PlanUndo(computer.Name, collectors, _token);
                            plan.AddNote(() => EventForwardingComputer.Forget(_collector, computer.Sid));
                            return plan;
                        }))) {

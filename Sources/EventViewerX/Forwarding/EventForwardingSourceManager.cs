@@ -12,6 +12,7 @@ public static class EventForwardingSourceManager {
     private const string StartedRecord = "WinRmWasStopped";
     private const string AccessRecordPrefix = "Access:";
     private const string PolicyRecordPrefix = "Policy:";
+    private const string StandaloneRecordPrefix = "Standalone:";
     private const string RefreshRecord = "RefreshPending";
     private static readonly SecurityIdentifier NetworkService = new(WellKnownSidType.NetworkServiceSid, null);
 
@@ -37,7 +38,11 @@ public static class EventForwardingSourceManager {
         string subscriptionManager,
         IEnumerable<string> logNames,
         CancellationToken cancellationToken = default) =>
-        PlanEnable(new EventForwardingSourceHost(machineName), Name(machineName), subscriptionManager, Logs(logNames), cancellationToken);
+        PlanEnable(new EventForwardingSourceHost(machineName), Name(machineName), subscriptionManager, Logs(logNames), standalone: true, cancellationToken);
+
+    /// <summary>Plans the same for a subscription. Removing the subscription undoes only this, and not what <see cref="PlanEnable(string, string, IEnumerable{string}, CancellationToken)"/> set up.</summary>
+    internal static EventForwardingPlan PlanSubscriptionSource(string machineName, string subscriptionManager, IEnumerable<string> logNames, CancellationToken cancellationToken) =>
+        PlanEnable(new EventForwardingSourceHost(machineName), Name(machineName), subscriptionManager, Logs(logNames), standalone: false, cancellationToken);
 
     /// <summary>Plans how a computer stops sending events to a collector. Without a collector, it stops for all of them.</summary>
     public static EventForwardingPlan PlanDisable(
@@ -78,11 +83,11 @@ public static class EventForwardingSourceManager {
     }
 
     internal static EventForwardingPlan PlanEnable(
-        IEventForwardingSourceHost host, string machineName, string subscriptionManager, IReadOnlyList<string> logNames, CancellationToken cancellationToken) =>
-        EventForwardingPlan.Create(() => BuildEnable(host, machineName, subscriptionManager, logNames, cancellationToken));
+        IEventForwardingSourceHost host, string machineName, string subscriptionManager, IReadOnlyList<string> logNames, bool standalone, CancellationToken cancellationToken) =>
+        EventForwardingPlan.Create(() => BuildEnable(host, machineName, subscriptionManager, logNames, standalone, cancellationToken));
 
     private static EventForwardingPlan BuildEnable(
-        IEventForwardingSourceHost host, string machineName, string subscriptionManager, IReadOnlyList<string> logNames, CancellationToken cancellationToken) {
+        IEventForwardingSourceHost host, string machineName, string subscriptionManager, IReadOnlyList<string> logNames, bool standalone, CancellationToken cancellationToken) {
 
         string collector = CollectorOf(subscriptionManager)
             ?? throw new ArgumentException("The policy value must name a collector, such as Server=http://collector:5985/wsman/SubscriptionManager/WEC,Refresh=60.", nameof(subscriptionManager));
@@ -91,13 +96,15 @@ public static class EventForwardingSourceManager {
         foreach (string log in logNames) {
             string? access = host.ReadAccess(log);
             if (CanForward(access)) { continue; }
-            string allowed = AddForwarder(access!);
-            if (!CanForward(allowed)) {
+            if (!CanForward(AddForwarder(access!))) {
                 throw new InvalidOperationException($"The access rights of the {log} log deny reading to the forwarding service. Remove that entry first.");
             }
             plan.Add($"Let the forwarding service read the {log} log", _ => {
+                // Earlier steps take time, so the access rights are read again.
+                string? current = host.ReadAccess(log);
+                if (CanForward(current)) { return; }
                 host.WriteRecord(AccessRecordPrefix + log, "added");
-                host.WriteAccess(log, allowed);
+                host.WriteAccess(log, AddForwarder(current!));
             });
         }
         IReadOnlyDictionary<string, string> record = host.ReadRecord();
@@ -117,11 +124,20 @@ public static class EventForwardingSourceManager {
                 ? existing[0].Key
                 : Enumerable.Range(1, int.MaxValue).Select(static number => number.ToString(System.Globalization.CultureInfo.InvariantCulture)).First(number => !policy.ContainsKey(number));
             // The first note says what was there before EventViewerX.
-            string? before = existing.Length == 0 ? null : NoteOf(record, name, existing[0].Value) is { } known ? known.Before : existing[0].Value;
+            string? replaced = existing.Length == 0 ? null : existing[0].Value;
+            // What someone set up without a subscription comes back when the subscription is gone.
+            string? before = replaced == null ? null
+                : (standalone || !IsStandalone(record, name, replaced)) && NoteOf(record, name, replaced) is { } known ? known.Before : replaced;
             plan.Add($"Send events to {collector}", _ => {
-                WriteNote(host, name, subscriptionManager, before);
+                RequireUnchanged(host, name, replaced);
+                // Until the entry is written, the note knows both values, so that a failure does not lose the first one.
+                if (replaced != null) { WriteNote(host, name, subscriptionManager, before, replaced); } else { WriteNote(host, name, subscriptionManager, before); }
                 WritePolicy(host, name, subscriptionManager, running);
+                if (replaced != null) { WriteNote(host, name, subscriptionManager, before); }
+                if (standalone) { host.WriteRecord(StandaloneRecordPrefix + name, subscriptionManager); }
             });
+        } else if (standalone && record.ContainsKey(PolicyRecordPrefix + matching[0].Key) && !IsStandalone(record, matching[0].Key, matching[0].Value)) {
+            plan.AddNote(() => host.WriteRecord(StandaloneRecordPrefix + matching[0].Key, matching[0].Value));
         }
         AddRefresh(plan, host, running, matching.Length == 0, pending);
         if (!running && !pending) {
@@ -148,13 +164,26 @@ public static class EventForwardingSourceManager {
     /// <summary>Returns the note about an entry, or null when it was not set up here or someone has changed it since.</summary>
     private static PolicyNote? NoteOf(IReadOnlyDictionary<string, string> record, string entry, string value) {
         if (!record.TryGetValue(PolicyRecordPrefix + entry, out string? note)) { return null; }
-        int separator = note.IndexOf('|');
-        if (separator < 0 || !string.Equals(note.Substring(0, separator), value, StringComparison.OrdinalIgnoreCase)) { return null; }
-        return new PolicyNote(separator == note.Length - 1 ? null : note.Substring(separator + 1));
+        // The value, what was there before, and the value that is being replaced.
+        string[] parts = note.Split('|');
+        if (parts.Length < 2 || !(Same(parts[0], value) || (parts.Length > 2 && Same(parts[2], value)))) { return null; }
+        return new PolicyNote(parts[1].Length == 0 ? null : parts[1]);
     }
 
-    private static void WriteNote(IEventForwardingSourceHost host, string entry, string value, string? before) =>
-        host.WriteRecord(PolicyRecordPrefix + entry, $"{value}|{before}");
+    private static void WriteNote(IEventForwardingSourceHost host, string entry, string value, string? before, string? replacing = null) =>
+        host.WriteRecord(PolicyRecordPrefix + entry, $"{value}|{before}" + (replacing == null ? string.Empty : "|" + replacing));
+
+    /// <summary>Whether an entry was set up without a subscription, so that removing a subscription must leave it.</summary>
+    private static bool IsStandalone(IReadOnlyDictionary<string, string> record, string entry, string value) =>
+        record.TryGetValue(StandaloneRecordPrefix + entry, out string? standalone) && Same(standalone, value);
+
+    private static bool Same(string left, string right) => string.Equals(left, right, StringComparison.OrdinalIgnoreCase);
+
+    private static void RequireUnchanged(IEventForwardingSourceHost host, string entry, string? expected) {
+        if ((host.ReadPolicy().TryGetValue(entry, out string? current) ? current : null) != expected) {
+            throw new InvalidOperationException("Someone else has just changed this entry. Run the command again");
+        }
+    }
 
     // The note stays until the service has read the setting, so that the next attempt finishes what this one could not.
     private static void WritePolicy(IEventForwardingSourceHost host, string name, string? value, bool running) {
@@ -192,10 +221,12 @@ public static class EventForwardingSourceManager {
         KeyValuePair<string, string>[] leaving = collectorHostNames.Count == 0
             ? policy
             : collectorHostNames.SelectMany(name => FindCollector(policy, name)).GroupBy(static item => item.Key).Select(static group => group.First()).ToArray();
-        if (restore) { leaving = leaving.Where(item => NoteOf(record, item.Key, item.Value) != null).ToArray(); }
+        if (restore) { leaving = leaving.Where(item => NoteOf(record, item.Key, item.Value) != null && !IsStandalone(record, item.Key, item.Value)).ToArray(); }
         // When undoing, entries that were there before do not count: the computer goes back to how it was with them. One
         // that someone changed later does count, because it may need the settings by now.
         bool last = !policy.Except(leaving).Any(item => !restore || record.ContainsKey(PolicyRecordPrefix + item.Key));
+        // Neither does one that comes back and was set up without a subscription.
+        last &= !restore || !leaving.Any(item => NoteOf(record, item.Key, item.Value)!.Before is { } value && IsStandalone(record, item.Key, value));
         bool changes = false;
         foreach (KeyValuePair<string, string> item in leaving) {
             string collector = CollectorOf(item.Value)!;
@@ -206,8 +237,14 @@ public static class EventForwardingSourceManager {
             }
             changes = true;
             plan.Add(before == null ? $"Stop sending events to {collector}" : $"Set the entry for {collector} back to what it was", _ => {
+                RequireUnchanged(host, item.Key, item.Value);
                 WritePolicy(host, item.Key, before, running);
+                if (before != null && IsStandalone(record, item.Key, before)) {
+                    WriteNote(host, item.Key, before, null);
+                    return;
+                }
                 host.WriteRecord(PolicyRecordPrefix + item.Key, null);
+                host.WriteRecord(StandaloneRecordPrefix + item.Key, null);
             });
         }
         if (!(last && record.ContainsKey(StartedRecord))) {
@@ -237,8 +274,8 @@ public static class EventForwardingSourceManager {
             });
         }
         // Notes about entries that are gone have no use any more.
-        foreach (string entry in record.Keys.Where(key => key.StartsWith(PolicyRecordPrefix, StringComparison.OrdinalIgnoreCase) &&
-                     !policy.Any(item => PolicyRecordPrefix + item.Key == key)).ToArray()) {
+        foreach (string entry in record.Keys.Where(key => (key.StartsWith(PolicyRecordPrefix, StringComparison.OrdinalIgnoreCase) || key.StartsWith(StandaloneRecordPrefix, StringComparison.OrdinalIgnoreCase)) &&
+                     !policy.Any(item => key.EndsWith(":" + item.Key, StringComparison.OrdinalIgnoreCase))).ToArray()) {
             plan.AddNote(() => host.WriteRecord(entry, null));
         }
         return plan;

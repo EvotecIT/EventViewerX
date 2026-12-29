@@ -1,3 +1,5 @@
+using System.Xml.Linq;
+
 namespace EventViewerX;
 
 public static partial class CollectorSubscriptionManager {
@@ -43,23 +45,34 @@ public static partial class CollectorSubscriptionManager {
     }
 
     /// <summary>Plans creating a subscription on this computer. An existing one with another definition is replaced only when asked to.</summary>
-    public static EventForwardingPlan PlanInstall(CollectorSubscriptionDefinition definition, bool replace = false, CancellationToken cancellationToken = default) =>
-        EventForwardingPlan.Create(() => BuildInstall(definition, replace, cancellationToken));
+    public static EventForwardingPlan PlanInstall(CollectorSubscriptionDefinition definition, bool replace = false, CancellationToken cancellationToken = default) {
+        // The caller may change the definition before the plan is applied.
+        definition.Validate();
+        string name = definition.SubscriptionId.Trim(), xml = definition.ToXml(), collector = EventForwardingSetup.CollectorName(definition.CollectorHostName);
+        return EventForwardingPlan.Create(() => BuildInstall(name, xml, collector, replace, cancellationToken));
+    }
 
-    private static EventForwardingPlan BuildInstall(CollectorSubscriptionDefinition definition, bool replace, CancellationToken cancellationToken) {
-        string name = definition.SubscriptionId.Trim();
+    private static EventForwardingPlan BuildInstall(string name, string xml, string collector, bool replace, CancellationToken cancellationToken) {
         var plan = new EventForwardingPlan(name);
         bool exists = GetCollectorSubscriptionSnapshot(name) != null;
-        bool same = exists && CollectorSubscriptionXml.AreEquivalent(RunWecUtil(new[] { "gs", name, "/f:xml" }, cancellationToken), definition.ToXml());
+        bool same = exists && CollectorSubscriptionXml.AreEquivalent(RunWecUtil(new[] { "gs", name, "/f:xml" }, cancellationToken), xml);
         if (exists && !same && !replace) {
             throw new InvalidOperationException($"A subscription named '{name}' exists already. Add computers with Add-EVXCollectorSource, or replace it with -Force.");
         }
         var host = new EventForwardingSourceHost(null);
         if (!same) {
-            plan.Add($"{(exists ? "Replace" : "Create")} the subscription", token => ApplyCollectorSubscription(definition, token));
-            plan.AddNote(() => host.WriteRecord(CreatedRecordPrefix + name, "true"));
+            plan.Add($"{(exists ? "Replace" : "Create")} the subscription", token => {
+                // The note comes first. Otherwise a subscription whose note failed would look like someone else's.
+                string? note = host.ReadRecord().TryGetValue(CreatedRecordPrefix + name, out string? known) ? known : null;
+                host.WriteRecord(CreatedRecordPrefix + name, ContentOf(xml));
+                try {
+                    ApplyCollectorSubscriptionXmlCore(name, xml, static value => GetCollectorSubscriptionSnapshot(value), RunWecUtil, token, createOnly: !exists);
+                } catch {
+                    host.WriteRecord(CreatedRecordPrefix + name, note);
+                    throw;
+                }
+            });
         }
-        string collector = EventForwardingSetup.CollectorName(definition.CollectorHostName);
         if (!string.Equals(GetCollectorHostName(name), collector, StringComparison.OrdinalIgnoreCase)) {
             plan.Add($"Remember that computers reach this collector as {collector}", _ => host.WriteRecord(HostRecordPrefix + name, collector));
         }
@@ -75,7 +88,22 @@ public static partial class CollectorSubscriptionManager {
 
     /// <summary>Whether <see cref="PlanInstall"/> created or replaced the subscription, so that uninstalling may delete it.</summary>
     internal static bool WasCreatedHere(string subscriptionName) =>
-        new EventForwardingSourceHost(null).ReadRecord().ContainsKey(CreatedRecordPrefix + subscriptionName.Trim());
+        new EventForwardingSourceHost(null).ReadRecord().TryGetValue(CreatedRecordPrefix + subscriptionName.Trim(), out string? content) &&
+        content == ContentOf(RunWecUtil(new[] { "gs", subscriptionName.Trim(), "/f:xml" }, CancellationToken.None));
+
+    /// <summary>
+    /// Identifies a subscription by what it collects. Someone can delete one and create another with the same name, but
+    /// adding computers or turning it off does not make it a different one.
+    /// </summary>
+    internal static string ContentOf(string xml) {
+        string[] parts = XDocument.Parse(xml).Root!.Elements()
+            .Where(static item => item.Name.LocalName is "SubscriptionType" or "Description" or "LogFile" or "Query")
+            .Select(static item => item.Name.LocalName + "=" + (item.Name.LocalName == "Query" ? CollectorSubscriptionDefinition.NormalizeQueryXml(item.Value.Trim()) : item.Value.Trim()))
+            .OrderBy(static item => item, StringComparer.Ordinal).ToArray();
+        string content = string.Join("\n", parts);
+        using var hash = System.Security.Cryptography.SHA256.Create();
+        return BitConverter.ToString(hash.ComputeHash(System.Text.Encoding.UTF8.GetBytes(content))).Replace("-", string.Empty);
+    }
 
     private static void ForgetSubscription(string name) {
         var host = new EventForwardingSourceHost(null);

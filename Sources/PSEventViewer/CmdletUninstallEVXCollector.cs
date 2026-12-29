@@ -22,7 +22,7 @@ public sealed class CmdletUninstallEVXCollector : EventForwardingCmdlet {
     [ArgumentCompleter(typeof(SubscriptionNameCompleter))]
     public string[] Name { get; set; } = Array.Empty<string>();
 
-    /// <summary>Removes the subscription even when a computer can not be reached, or when Install-EVXCollector did not create it. The collector remembers such a computer, and the next uninstall tries again.</summary>
+    /// <summary>Removes the subscription even when a computer can not be reached, or when Install-EVXCollector did not create it or its query was changed. The collector remembers such a computer, and the next uninstall tries again.</summary>
     [Parameter]
     public SwitchParameter Force { get; set; }
 

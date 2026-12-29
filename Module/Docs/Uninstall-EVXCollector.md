@@ -42,7 +42,7 @@ Uninstall-EVXCollector -Name DomainControllers
 ## PARAMETERS
 
 ### -Force
-Removes the subscription even when a computer can not be reached, or when Install-EVXCollector did not create it. The collector remembers such a computer, and the next uninstall tries again.
+Removes the subscription even when a computer can not be reached, or when Install-EVXCollector did not create it or its query was changed. The collector remembers such a computer, and the next uninstall tries again.
 
 ```yaml
 Type: SwitchParameter

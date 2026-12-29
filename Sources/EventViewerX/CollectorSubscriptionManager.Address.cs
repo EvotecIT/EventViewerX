@@ -46,7 +46,7 @@ public static partial class CollectorSubscriptionManager {
         var descriptor = new RawSecurityDescriptor(access);
         RawAcl? acl = descriptor.DiscretionaryAcl;
         for (int index = (acl?.Count ?? 0) - 1; index >= 0; index--) {
-            if (acl![index] is CommonAce { AceQualifier: AceQualifier.AccessAllowed } ace && ace.SecurityIdentifier.Value == CollectorServiceSid) {
+            if (acl![index] is CommonAce { AceQualifier: AceQualifier.AccessAllowed, AccessMask: GenericExecute, AceFlags: AceFlags.None } ace && ace.SecurityIdentifier.Value == CollectorServiceSid) {
                 acl.RemoveAce(index);
                 return descriptor.GetSddlForm(AccessControlSections.Access);
             }
