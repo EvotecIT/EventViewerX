@@ -214,6 +214,34 @@ public class TestEventConsoleViews {
     }
 
     [Fact]
+    public void LiveViewSortsByTimeWhenAComputerDeliversLate() {
+        var live = new EventLiveView("ServiceChanges", "DC01, DC02");
+        EventObject At(int minute, string message) => new SavedEventRecord {
+            ProviderName = "Contoso", Channel = "Application", EventId = 1, RecordId = minute, Computer = "DC01", Message = message,
+            TimeCreatedUtc = new DateTime(2026, 8, 16, 10, minute, 0, DateTimeKind.Utc)
+        }.ToEventObject("Application", EventReadMode.Message);
+        live.Add(At(2, "Later."));
+        live.Add(At(1, "Earlier."));
+
+        foreach (string text in new[] { Render(live.Screen(160, 60)), Render(live.Summary(5)) }) {
+            Assert.InRange(text.IndexOf("Later.", StringComparison.Ordinal), 0, text.IndexOf("Earlier.", StringComparison.Ordinal));
+        }
+    }
+
+    [Fact]
+    public void LiveViewSaysWhichComputersAreNotWatched() {
+        var live = new EventLiveView("ServiceChanges", "DC01, DC02");
+        live.Lost("System on DC02", "The RPC server is unavailable.");
+        const string notice = "System on DC02 is not watched: The RPC server is unavailable.";
+
+        Assert.Contains(notice, Render(live.Screen(160, 60)));
+        Assert.Contains(notice, Render(live.Summary(3)));
+        live.Add(Event(1, "First.", "DC01"));
+        Assert.Contains(notice, Render(live.Screen(160, 60)));
+        Assert.Contains(notice, Render(live.Summary(3)));
+    }
+
+    [Fact]
     public void LiveViewNamesTheComputerBehindACollector() {
         var live = new EventLiveView("ServiceChanges", "COLLECTOR");
         live.Add(Event(1, "Forwarded.", "DC01"));

@@ -29,6 +29,9 @@ public sealed class EventQueryDefinition {
     /// <summary>Projection, ordering, remote-session, and batch controls.</summary>
     public EventLogQueryOptions Options { get; set; } = new();
 
+    /// <summary>Events to leave out of the channels. Provider patterns are resolved on each computer.</summary>
+    internal EventFilter? Suppress { get; set; }
+
     /// <summary>Includes wildcard-matched analytic and debug channels.</summary>
     public bool IncludeAnalyticAndDebugChannels { get; set; }
 

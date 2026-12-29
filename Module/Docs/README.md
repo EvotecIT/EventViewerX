@@ -1,13 +1,13 @@
 ---
 Module Name: PSEventViewer
 Module Guid: 5df72a79-cdf6-4add-b38d-bcacf26fb7bc
-Download Help Link: https://github.com/EvotecIT/EventViewerX
+Download Help Link: https://testimox.com/eventviewerx/
 Help Version: 5.0.0
 Locale: en-US
 ---
 # PSEventViewer Module
 ## Description
-High-performance typed Windows Event Log queries, reports, exports, watchers, WEC, custom providers, diagnostics, and administration for PowerShell.
+Windows event logs for PowerShell: ask who failed to sign in, who was locked out and by which computer, or who changed a group, and get readable results in the console, objects for scripts, or HTML, Excel and email reports. About 100 built-in event types, fast local and remote queries, saved EVTX files, forwarded events, live watching, Sigma and built-in detections, event writing and custom providers. A faster alternative to Get-WinEvent and Get-EventLog.
 
 ## PSEventViewer Cmdlets
 ### [Backup-EVXStore](Backup-EVXStore.md)
@@ -256,6 +256,15 @@ Removes the active manifest registration. Package and schema files are retained 
 Archives provider resources beside exported EVTX files.
 
 Creates localized message resources in the adjacent LocaleMetaData directory. Keep that directory alongside the EVTX when copying the archive to computers that do not have the source provider installed.
+
+### [Watch-EVXEvent](Watch-EVXEvent.md)
+Shows events while they happen, until you press Ctrl+C.
+
+Takes the logs, event types, presets, definitions and filters of Get-EVXEvent, but no saved files and no end time. At the prompt it fills the screen with a live view: how many events arrive, the newest ones, and who and what appears most. Ctrl+C closes the view and leaves a summary.
+
+In a pipeline, a variable or a script it returns the same objects as Get-EVXEvent, one by one as they arrive. Use MaxEvents or TimeOut to end it there.
+
+Every log of every computer is watched on its own. One that can't be opened or stops answering is reported, and the others go on.
 
 ### [Write-EVXEvent](Write-EVXEvent.md)
 Writes classic Event Log entries or registered manifest/ETW events.

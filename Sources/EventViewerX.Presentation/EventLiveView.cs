@@ -12,9 +12,11 @@ namespace EventViewerX.Presentation;
 public sealed class EventLiveView {
     private const int Kept = 100;
     private const int SideWidth = 44;
+    private const int LostShown = 3;
     private readonly object _gate = new();
     private readonly List<Part> _parts = new();
     private readonly List<(EventReportSection Layout, EventReportRow Row)> _newest = new();
+    private readonly List<string> _lost = new();
     private readonly EventActivity _activity = new();
     private readonly EventValueCounts _types = new();
     private readonly EventValueCounts _computers = new();
@@ -46,14 +48,21 @@ public sealed class EventLiveView {
             _parts.Insert(0, part);
             part.Summary.Add(section);
             part.Actions.Add(EventViewFeed.Action(row));
-            Keep(part.Newest, row);
-            Keep(_newest, (section, row));
+            Keep(part.Newest, row, static item => item.TimeCreated);
+            Keep(_newest, (section, row), static item => item.Item2.TimeCreated);
             EventWeight weight = EventSummary.Weight(row);
             _activity.Add(row.TimeCreated, weight);
             _types.Add(EventViewFeed.Name(section, row), weight);
             _computers.Add(row.SourceComputer, weight);
             _count++;
         }
+    }
+
+    /// <summary>Shows that a computer or log is no longer watched, so its silence isn't read as nothing happening.</summary>
+    /// <param name="source">Computer or log.</param>
+    /// <param name="reason">Why it isn't watched.</param>
+    public void Lost(string source, string reason) {
+        lock (_gate) { _lost.Add($"{source} is not watched: {reason}"); }
     }
 
     /// <summary>Builds the full-screen view for one moment.</summary>
@@ -67,20 +76,24 @@ public sealed class EventLiveView {
             var dashboard = new Dashboard(Escape(_what)) {
                 Subtitle = "[muted]" + Escape(_computer) + "[/]",
                 Detail = _count == 0 ? "waiting for the first event" : Escape(DisplayText.Count(_count, "event") + Rate(end)),
-                Status = StatusKind.Running
+                Status = _lost.Count == 0 ? StatusKind.Running : StatusKind.Warn
             };
+            Rows? lost = Lost();
+            int lines = lost == null ? 0 : Math.Min(_lost.Count, LostShown + 1);
             if (_count == 0) {
-                dashboard.Content = new Padding(TextBlock.Plain($"Nothing has happened since {EventViewText.Time(_started)}. New events appear here.", ThemeToken.Muted), 2, 1, 2, 1);
+                var waiting = new Padding(TextBlock.Plain($"Nothing has happened since {EventViewText.Time(_started)}. New events appear here.", ThemeToken.Muted), 2, 1, 2, 1);
+                dashboard.Content = lost == null ? waiting : new Rows().Add(lost, LayoutSize.Fixed(lines)).Add(waiting, LayoutSize.Fraction());
                 return dashboard;
             }
             bool side = width >= 120;
             int chart = height >= 40 ? 6 : height >= 26 ? 4 : 0;
             var body = new Rows();
+            if (lost != null) { body.Add(lost, LayoutSize.Fixed(lines)); }
             if (chart > 0) {
                 string[] names = { "errors and failed", "warnings", "other events" };
                 body.Add(new Panel(new EventTimeline(_activity.Snapshot(), names, chart, _started, end), "Activity"), LayoutSize.Fixed(chart + 5));
             }
-            int rows = Math.Max(3, height - (chart > 0 ? chart + 5 : 0) - 6);
+            int rows = Math.Max(3, height - (chart > 0 ? chart + 5 : 0) - lines - 6);
             var feed = new Panel(Feed(rows), "Newest events");
             body.Add(side ? new Columns { CollapseBelow = 0 }.Add(feed, LayoutSize.Fraction()).Add(Side(rows), LayoutSize.Fixed(SideWidth)) : feed, LayoutSize.Fraction());
             dashboard.Content = body;
@@ -93,16 +106,27 @@ public sealed class EventLiveView {
     /// <returns>The view.</returns>
     public IWidget Summary(int rows) {
         lock (_gate) {
-            if (_parts.Count == 0) { return TextBlock.Plain($"No events from {_computer} since {EventViewText.Time(_started)}.", ThemeToken.Muted); }
             var frames = new Rows { Gap = 1 };
+            if (_parts.Count == 0) { frames.Add(TextBlock.Plain($"No events from {_computer} since {EventViewText.Time(_started)}.", ThemeToken.Muted)); }
             for (int index = 0; index < _parts.Count; index++) {
                 Part part = _parts[index];
                 int count = Math.Max(1, rows / _parts.Count + (index < rows % _parts.Count ? 1 : 0));
                 frames.Add(EventConsoleViews.Latest(part.Summary, part.Layout, part.Newest.Take(count).ToArray()));
             }
+            if (Lost() is Rows lost) { frames.Add(lost); }
             return frames;
         }
     }
+
+    private Rows? Lost() {
+        if (_lost.Count == 0) { return null; }
+        var lines = new Rows();
+        foreach (string text in _lost.Take(LostShown)) { lines.Add(Notice(text)); }
+        if (_lost.Count > LostShown) { lines.Add(Notice($"and {_lost.Count - LostShown} more")); }
+        return lines;
+    }
+
+    private static TextBlock Notice(string text) => new(text) { Role = ThemeToken.Warn, Overflow = TextOverflow.Ellipsis };
 
     private Table Feed(int rows) {
         var table = new Table { Border = TableBorder.None, RecordViewRows = 0, CardsBelow = 0, ShowCardCount = false };
@@ -168,8 +192,10 @@ public sealed class EventLiveView {
         return minutes < 1 ? string.Empty : ", " + (_count / minutes).ToString(_count / minutes < 10 ? "0.#" : "N0", CultureInfo.CurrentCulture) + " a minute";
     }
 
-    private static void Keep<T>(List<T> newest, T item) {
-        newest.Insert(0, item);
+    /// <summary>Computers deliver at different speeds, so the latest arrival isn't always the latest event.</summary>
+    private static void Keep<T>(List<T> newest, T item, Func<T, DateTime> time) {
+        int place = newest.FindIndex(other => time(other) <= time(item));
+        newest.Insert(place < 0 ? newest.Count : place, item);
         if (newest.Count > Kept) { newest.RemoveAt(Kept); }
     }
 

@@ -229,6 +229,26 @@ temporary destination and atomically publish the completed file. CSV, JSON
 Lines, XML, and native EVTX are supported where the underlying Windows API
 supports that source/format combination.
 
+### Watch events live
+
+`EventWatchEngine` streams new events from the same queries that read finished logs. It works with event types,
+definitions and channel queries, for several computers at once:
+
+```csharp
+var query = new EventTypeQuery(new[] { EventType.ADUserLockouts }) {
+    MachineNames = new[] { "DC01", "DC02" }
+};
+var options = new EventWatchOptions {
+    FailureHandler = failure => Console.Error.WriteLine($"{failure.LogName} on {failure.MachineName}: {failure.Exception.Message}")
+};
+await foreach (EventTypeRecord item in EventWatchEngine.WatchAsync(query, options, cancellationToken)) {
+    Console.WriteLine(item);
+}
+```
+
+A `StartTime` or `TimePeriod` first returns the matching events that are already in the logs. Without a failure handler,
+the first log that can't be watched ends the stream with its exception.
+
 ## Subscribe to new events
 
 ```csharp

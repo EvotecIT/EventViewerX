@@ -50,6 +50,7 @@ Describe 'PSEventViewer v4 command surface' {
             'Test-EVXStore'
             'Uninstall-EVXProviderPackage'
             'Update-EVXLogArchive'
+            'Watch-EVXEvent'
             'Write-EVXEvent'
         )
     }

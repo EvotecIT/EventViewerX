@@ -11933,7 +11933,7 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
     <command:examples>
       <command:example>
         <maml:title>Run imported Sigma rules over queried events</maml:title>
-        <dev:code>$rules = Import-EVXSigmaRule -Path .\rules\*.yml; Get-EVXEvent -LogName Security | Invoke-EVXDetection -Rule $rules</dev:code>
+        <dev:code>$rules = Import-EVXSigmaRule -Path .\rules\*.yml; Get-EVXEvent -LogName Security -ReadMode StructuredDataAndMessage | Invoke-EVXDetection -Rule $rules</dev:code>
         <dev:remarks>
           <maml:para>Compiles each file once and evaluates it with the shared EventViewerX detection engine.</maml:para>
         </dev:remarks>
@@ -28642,6 +28642,2774 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
         <dev:code>Update-EVXLogArchive -Path C:\Exports\Security.evtx -Culture en-US</dev:code>
         <dev:remarks>
           <maml:para>Archives message resources through EvtArchiveExportedLog while preserving the exported log.</maml:para>
+        </dev:remarks>
+      </command:example>
+    </command:examples>
+    <command:relatedLinks />
+  </command:command>
+  <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10">
+    <command:details>
+      <command:name>Watch-EVXEvent</command:name>
+      <command:verb>Watch</command:verb>
+      <command:noun>EVXEvent</command:noun>
+      <maml:description>
+        <maml:para>Shows events while they happen, until you press Ctrl+C.</maml:para>
+        <maml:para>Takes the logs, event types, presets, definitions and filters of Get-EVXEvent, but no saved files and no end time. At the prompt it fills the screen with a live view: how many events arrive, the newest ones, and who and what appears most. Ctrl+C closes the view and leaves a summary.</maml:para>
+        <maml:para>In a pipeline, a variable or a script it returns the same objects as Get-EVXEvent, one by one as they arrive. Use MaxEvents or TimeOut to end it there.</maml:para>
+        <maml:para>Every log of every computer is watched on its own. One that can't be opened or stops answering is reported, and the others go on.</maml:para>
+      </maml:description>
+    </command:details>
+    <maml:description>
+      <maml:para>Shows events while they happen, until you press Ctrl+C.</maml:para>
+      <maml:para>Takes the same sources and filters as Get-EVXEvent. At the prompt it fills the screen with a live view: how many events arrive, the newest ones, and who and what appears most. Ctrl+C closes the view and leaves a summary.</maml:para>
+      <maml:para>In a pipeline, a variable or a script it returns the same objects as Get-EVXEvent, one by one as they arrive. Use MaxEvents or TimeOut to end it there.</maml:para>
+      <maml:para>Every log of every computer is watched on its own. One that can't be opened or stops answering is reported, and the others go on.</maml:para>
+    </maml:description>
+    <command:syntax>
+      <command:syntaxItem parameterSetName="TypedFilter">
+        <maml:name>Watch-EVXEvent</maml:name>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Authentication</maml:name>
+          <maml:description>
+            <maml:para>How to sign in to the other computers.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">EventLogAuthentication</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Default</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Negotiate</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Kerberos</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Ntlm</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>EventLogAuthentication</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Collector</maml:name>
+          <maml:description>
+            <maml:para>Windows Event Collector computers whose ForwardedEvents log holds the events of other computers.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">List`1</command:parameterValue>
+          <dev:type>
+            <maml:name>List`1</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Credential</maml:name>
+          <maml:description>
+            <maml:para>Account for the other computers.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">PSCredential</command:parameterValue>
+          <dev:type>
+            <maml:name>PSCredential</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="Expand">
+          <maml:name>ExpandData</maml:name>
+          <maml:description>
+            <maml:para>Adds the event data as separate properties to the returned objects.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>FallbackMessageCulture</maml:name>
+          <maml:description>
+            <maml:para>Language of messages that don't exist in MessageCulture.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">CultureInfo</command:parameterValue>
+          <dev:type>
+            <maml:name>CultureInfo</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Filter</maml:name>
+          <maml:description>
+            <maml:para>A filter from New-EVXFilter.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">Object</command:parameterValue>
+          <dev:type>
+            <maml:name>Object</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,ServerName">
+          <maml:name>MachineName</maml:name>
+          <maml:description>
+            <maml:para>Computers to watch. Without it this computer is watched.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">List`1</command:parameterValue>
+          <dev:type>
+            <maml:name>List`1</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="NumberOfThreads">
+          <maml:name>MaxConcurrency</maml:name>
+          <maml:description>
+            <maml:para>How many logs and computers are opened at the same time.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+          <dev:type>
+            <maml:name>Int32</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>MaxEvents</maml:name>
+          <maml:description>
+            <maml:para>Ends after this many events. Zero has no limit.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int64</command:parameterValue>
+          <dev:type>
+            <maml:name>Int64</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>MessageCulture</maml:name>
+          <maml:description>
+            <maml:para>Language of the messages. The default is en-US.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">CultureInfo</command:parameterValue>
+          <dev:type>
+            <maml:name>CultureInfo</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>MessageRegex</maml:name>
+          <maml:description>
+            <maml:para>Shows only events whose message matches this regular expression.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Regex</command:parameterValue>
+          <dev:type>
+            <maml:name>Regex</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>ReadMode</maml:name>
+          <maml:description>
+            <maml:para>What is read of every event. Types, presets and definitions default to StructuredDataAndMessage, the others to Message.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">EventReadMode</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Metadata</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Message</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">StructuredData</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">RawXml</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Full</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">StructuredDataAndMessage</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>EventReadMode</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>SessionTimeoutMs</maml:name>
+          <maml:description>
+            <maml:para>How long to wait for a computer that doesn't answer, in milliseconds. Zero takes the module's setting.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+          <dev:type>
+            <maml:name>Int32</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="DateFrom">
+          <maml:name>StartTime</maml:name>
+          <maml:description>
+            <maml:para>Also shows the events since this time that are already in the logs.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">DateTime</command:parameterValue>
+          <dev:type>
+            <maml:name>DateTime</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>TimeOut</maml:name>
+          <maml:description>
+            <maml:para>Ends after this time.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">TimeSpan</command:parameterValue>
+          <dev:type>
+            <maml:name>TimeSpan</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>TimePeriod</maml:name>
+          <maml:description>
+            <maml:para>Also shows the events since the start of this period that are already in the logs.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">TimePeriod</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">PastHour</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CurrentHour</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">PastDay</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CurrentDay</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">PastMonth</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CurrentMonth</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">PastQuarter</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CurrentQuarter</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last3Days</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last7Days</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last14Days</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last1Hour</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last2Hours</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last3Hours</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last6Hours</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last12Hours</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last16Hours</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last24Hours</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Today</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Yesterday</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Everything</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">TillLastMonday</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">TillLastTuesday</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">TillLastWednesday</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">TillLastThursday</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">TillLastFriday</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">TillLastSaturday</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">TillLastSunday</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last15Minutes</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last30Minutes</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>TimePeriod</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+      <command:syntaxItem parameterSetName="Channel">
+        <maml:name>Watch-EVXEvent</maml:name>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Authentication</maml:name>
+          <maml:description>
+            <maml:para>How to sign in to the other computers.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">EventLogAuthentication</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Default</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Negotiate</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Kerberos</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Ntlm</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>EventLogAuthentication</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Credential</maml:name>
+          <maml:description>
+            <maml:para>Account for the other computers.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">PSCredential</command:parameterValue>
+          <dev:type>
+            <maml:name>PSCredential</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="1" aliases="Id">
+          <maml:name>EventId</maml:name>
+          <maml:description>
+            <maml:para>Event identifiers to watch.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int32[]</command:parameterValue>
+          <dev:type>
+            <maml:name>Int32[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="Expand">
+          <maml:name>ExpandData</maml:name>
+          <maml:description>
+            <maml:para>Adds the event data as separate properties to the returned objects.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>FallbackMessageCulture</maml:name>
+          <maml:description>
+            <maml:para>Language of messages that don't exist in MessageCulture.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">CultureInfo</command:parameterValue>
+          <dev:type>
+            <maml:name>CultureInfo</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Filter</maml:name>
+          <maml:description>
+            <maml:para>A filter from New-EVXFilter.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Object</command:parameterValue>
+          <dev:type>
+            <maml:name>Object</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>FilterXPath</maml:name>
+          <maml:description>
+            <maml:para>A Windows Event Log XPath expression for every LogName. It can't be combined with the other filters.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Keywords</maml:name>
+          <maml:description>
+            <maml:para>Event keywords to watch.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int64[]</command:parameterValue>
+          <dev:type>
+            <maml:name>Int64[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Level</maml:name>
+          <maml:description>
+            <maml:para>Event levels to watch, such as Error and Warning.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Level[]</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">LogAlways</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Critical</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Error</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Warning</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Informational</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Verbose</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>Level[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="0" aliases="none">
+          <maml:name>LogName</maml:name>
+          <maml:description>
+            <maml:para>Logs to watch. Wildcards select several.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String[]</command:parameterValue>
+          <dev:type>
+            <maml:name>String[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,ServerName">
+          <maml:name>MachineName</maml:name>
+          <maml:description>
+            <maml:para>Computers to watch. Without it this computer is watched.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">List`1</command:parameterValue>
+          <dev:type>
+            <maml:name>List`1</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="NumberOfThreads">
+          <maml:name>MaxConcurrency</maml:name>
+          <maml:description>
+            <maml:para>How many logs and computers are opened at the same time.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+          <dev:type>
+            <maml:name>Int32</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>MaxEvents</maml:name>
+          <maml:description>
+            <maml:para>Ends after this many events. Zero has no limit.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int64</command:parameterValue>
+          <dev:type>
+            <maml:name>Int64</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>MessageCulture</maml:name>
+          <maml:description>
+            <maml:para>Language of the messages. The default is en-US.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">CultureInfo</command:parameterValue>
+          <dev:type>
+            <maml:name>CultureInfo</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>MessageRegex</maml:name>
+          <maml:description>
+            <maml:para>Shows only events whose message matches this regular expression.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Regex</command:parameterValue>
+          <dev:type>
+            <maml:name>Regex</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>NamedDataExcludeFilter</maml:name>
+          <maml:description>
+            <maml:para>Values that named EventData fields must not have.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Hashtable</command:parameterValue>
+          <dev:type>
+            <maml:name>Hashtable</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>NamedDataFilter</maml:name>
+          <maml:description>
+            <maml:para>Values that named EventData fields must have.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Hashtable</command:parameterValue>
+          <dev:type>
+            <maml:name>Hashtable</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>ReadMode</maml:name>
+          <maml:description>
+            <maml:para>What is read of every event. Types, presets and definitions default to StructuredDataAndMessage, the others to Message.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">EventReadMode</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Metadata</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Message</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">StructuredData</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">RawXml</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Full</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">StructuredDataAndMessage</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>EventReadMode</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>SessionTimeoutMs</maml:name>
+          <maml:description>
+            <maml:para>How long to wait for a computer that doesn't answer, in milliseconds. Zero takes the module's setting.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+          <dev:type>
+            <maml:name>Int32</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="DateFrom">
+          <maml:name>StartTime</maml:name>
+          <maml:description>
+            <maml:para>Also shows the events since this time that are already in the logs.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">DateTime</command:parameterValue>
+          <dev:type>
+            <maml:name>DateTime</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>TimeOut</maml:name>
+          <maml:description>
+            <maml:para>Ends after this time.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">TimeSpan</command:parameterValue>
+          <dev:type>
+            <maml:name>TimeSpan</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>TimePeriod</maml:name>
+          <maml:description>
+            <maml:para>Also shows the events since the start of this period that are already in the logs.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">TimePeriod</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">PastHour</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CurrentHour</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">PastDay</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CurrentDay</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">PastMonth</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CurrentMonth</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">PastQuarter</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CurrentQuarter</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last3Days</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last7Days</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last14Days</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last1Hour</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last2Hours</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last3Hours</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last6Hours</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last12Hours</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last16Hours</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last24Hours</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Today</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Yesterday</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Everything</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">TillLastMonday</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">TillLastTuesday</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">TillLastWednesday</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">TillLastThursday</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">TillLastFriday</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">TillLastSaturday</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">TillLastSunday</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last15Minutes</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last30Minutes</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>TimePeriod</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>UserId</maml:name>
+          <maml:description>
+            <maml:para>User identifiers to watch.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
+          <dev:type>
+            <maml:name>String[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+      <command:syntaxItem parameterSetName="Provider">
+        <maml:name>Watch-EVXEvent</maml:name>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Authentication</maml:name>
+          <maml:description>
+            <maml:para>How to sign in to the other computers.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">EventLogAuthentication</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Default</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Negotiate</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Kerberos</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Ntlm</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>EventLogAuthentication</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Credential</maml:name>
+          <maml:description>
+            <maml:para>Account for the other computers.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">PSCredential</command:parameterValue>
+          <dev:type>
+            <maml:name>PSCredential</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="1" aliases="Id">
+          <maml:name>EventId</maml:name>
+          <maml:description>
+            <maml:para>Event identifiers to watch.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int32[]</command:parameterValue>
+          <dev:type>
+            <maml:name>Int32[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="Expand">
+          <maml:name>ExpandData</maml:name>
+          <maml:description>
+            <maml:para>Adds the event data as separate properties to the returned objects.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>FallbackMessageCulture</maml:name>
+          <maml:description>
+            <maml:para>Language of messages that don't exist in MessageCulture.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">CultureInfo</command:parameterValue>
+          <dev:type>
+            <maml:name>CultureInfo</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Filter</maml:name>
+          <maml:description>
+            <maml:para>A filter from New-EVXFilter.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Object</command:parameterValue>
+          <dev:type>
+            <maml:name>Object</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Keywords</maml:name>
+          <maml:description>
+            <maml:para>Event keywords to watch.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int64[]</command:parameterValue>
+          <dev:type>
+            <maml:name>Int64[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Level</maml:name>
+          <maml:description>
+            <maml:para>Event levels to watch, such as Error and Warning.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Level[]</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">LogAlways</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Critical</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Error</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Warning</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Informational</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Verbose</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>Level[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,ServerName">
+          <maml:name>MachineName</maml:name>
+          <maml:description>
+            <maml:para>Computers to watch. Without it this computer is watched.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">List`1</command:parameterValue>
+          <dev:type>
+            <maml:name>List`1</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="NumberOfThreads">
+          <maml:name>MaxConcurrency</maml:name>
+          <maml:description>
+            <maml:para>How many logs and computers are opened at the same time.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+          <dev:type>
+            <maml:name>Int32</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>MaxEvents</maml:name>
+          <maml:description>
+            <maml:para>Ends after this many events. Zero has no limit.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int64</command:parameterValue>
+          <dev:type>
+            <maml:name>Int64</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>MessageCulture</maml:name>
+          <maml:description>
+            <maml:para>Language of the messages. The default is en-US.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">CultureInfo</command:parameterValue>
+          <dev:type>
+            <maml:name>CultureInfo</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>MessageRegex</maml:name>
+          <maml:description>
+            <maml:para>Shows only events whose message matches this regular expression.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Regex</command:parameterValue>
+          <dev:type>
+            <maml:name>Regex</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>NamedDataExcludeFilter</maml:name>
+          <maml:description>
+            <maml:para>Values that named EventData fields must not have.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Hashtable</command:parameterValue>
+          <dev:type>
+            <maml:name>Hashtable</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>NamedDataFilter</maml:name>
+          <maml:description>
+            <maml:para>Values that named EventData fields must have.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Hashtable</command:parameterValue>
+          <dev:type>
+            <maml:name>Hashtable</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="Source,Provider">
+          <maml:name>ProviderName</maml:name>
+          <maml:description>
+            <maml:para>Event providers to watch in every log they write to. Wildcards select several.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String[]</command:parameterValue>
+          <dev:type>
+            <maml:name>String[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>ReadMode</maml:name>
+          <maml:description>
+            <maml:para>What is read of every event. Types, presets and definitions default to StructuredDataAndMessage, the others to Message.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">EventReadMode</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Metadata</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Message</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">StructuredData</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">RawXml</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Full</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">StructuredDataAndMessage</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>EventReadMode</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>SessionTimeoutMs</maml:name>
+          <maml:description>
+            <maml:para>How long to wait for a computer that doesn't answer, in milliseconds. Zero takes the module's setting.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+          <dev:type>
+            <maml:name>Int32</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="DateFrom">
+          <maml:name>StartTime</maml:name>
+          <maml:description>
+            <maml:para>Also shows the events since this time that are already in the logs.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">DateTime</command:parameterValue>
+          <dev:type>
+            <maml:name>DateTime</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>TimeOut</maml:name>
+          <maml:description>
+            <maml:para>Ends after this time.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">TimeSpan</command:parameterValue>
+          <dev:type>
+            <maml:name>TimeSpan</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>TimePeriod</maml:name>
+          <maml:description>
+            <maml:para>Also shows the events since the start of this period that are already in the logs.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">TimePeriod</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">PastHour</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CurrentHour</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">PastDay</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CurrentDay</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">PastMonth</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CurrentMonth</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">PastQuarter</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CurrentQuarter</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last3Days</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last7Days</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last14Days</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last1Hour</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last2Hours</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last3Hours</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last6Hours</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last12Hours</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last16Hours</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last24Hours</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Today</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Yesterday</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Everything</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">TillLastMonday</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">TillLastTuesday</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">TillLastWednesday</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">TillLastThursday</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">TillLastFriday</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">TillLastSaturday</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">TillLastSunday</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last15Minutes</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last30Minutes</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>TimePeriod</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>UserId</maml:name>
+          <maml:description>
+            <maml:para>User identifiers to watch.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
+          <dev:type>
+            <maml:name>String[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+      <command:syntaxItem parameterSetName="Hashtable">
+        <maml:name>Watch-EVXEvent</maml:name>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Authentication</maml:name>
+          <maml:description>
+            <maml:para>How to sign in to the other computers.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">EventLogAuthentication</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Default</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Negotiate</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Kerberos</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Ntlm</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>EventLogAuthentication</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Credential</maml:name>
+          <maml:description>
+            <maml:para>Account for the other computers.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">PSCredential</command:parameterValue>
+          <dev:type>
+            <maml:name>PSCredential</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="Expand">
+          <maml:name>ExpandData</maml:name>
+          <maml:description>
+            <maml:para>Adds the event data as separate properties to the returned objects.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>FallbackMessageCulture</maml:name>
+          <maml:description>
+            <maml:para>Language of messages that don't exist in MessageCulture.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">CultureInfo</command:parameterValue>
+          <dev:type>
+            <maml:name>CultureInfo</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="0" aliases="none">
+          <maml:name>FilterHashtable</maml:name>
+          <maml:description>
+            <maml:para>Hashtables as Get-WinEvent takes them, with LogName or ProviderName and values to match.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">Hashtable[]</command:parameterValue>
+          <dev:type>
+            <maml:name>Hashtable[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,ServerName">
+          <maml:name>MachineName</maml:name>
+          <maml:description>
+            <maml:para>Computers to watch. Without it this computer is watched.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">List`1</command:parameterValue>
+          <dev:type>
+            <maml:name>List`1</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="NumberOfThreads">
+          <maml:name>MaxConcurrency</maml:name>
+          <maml:description>
+            <maml:para>How many logs and computers are opened at the same time.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+          <dev:type>
+            <maml:name>Int32</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>MaxEvents</maml:name>
+          <maml:description>
+            <maml:para>Ends after this many events. Zero has no limit.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int64</command:parameterValue>
+          <dev:type>
+            <maml:name>Int64</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>MessageCulture</maml:name>
+          <maml:description>
+            <maml:para>Language of the messages. The default is en-US.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">CultureInfo</command:parameterValue>
+          <dev:type>
+            <maml:name>CultureInfo</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>MessageRegex</maml:name>
+          <maml:description>
+            <maml:para>Shows only events whose message matches this regular expression.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Regex</command:parameterValue>
+          <dev:type>
+            <maml:name>Regex</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>ReadMode</maml:name>
+          <maml:description>
+            <maml:para>What is read of every event. Types, presets and definitions default to StructuredDataAndMessage, the others to Message.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">EventReadMode</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Metadata</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Message</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">StructuredData</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">RawXml</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Full</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">StructuredDataAndMessage</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>EventReadMode</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>SessionTimeoutMs</maml:name>
+          <maml:description>
+            <maml:para>How long to wait for a computer that doesn't answer, in milliseconds. Zero takes the module's setting.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+          <dev:type>
+            <maml:name>Int32</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>TimeOut</maml:name>
+          <maml:description>
+            <maml:para>Ends after this time.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">TimeSpan</command:parameterValue>
+          <dev:type>
+            <maml:name>TimeSpan</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+      <command:syntaxItem parameterSetName="Xml">
+        <maml:name>Watch-EVXEvent</maml:name>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Authentication</maml:name>
+          <maml:description>
+            <maml:para>How to sign in to the other computers.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">EventLogAuthentication</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Default</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Negotiate</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Kerberos</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Ntlm</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>EventLogAuthentication</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Credential</maml:name>
+          <maml:description>
+            <maml:para>Account for the other computers.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">PSCredential</command:parameterValue>
+          <dev:type>
+            <maml:name>PSCredential</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="Expand">
+          <maml:name>ExpandData</maml:name>
+          <maml:description>
+            <maml:para>Adds the event data as separate properties to the returned objects.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>FallbackMessageCulture</maml:name>
+          <maml:description>
+            <maml:para>Language of messages that don't exist in MessageCulture.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">CultureInfo</command:parameterValue>
+          <dev:type>
+            <maml:name>CultureInfo</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
+          <maml:name>FilterXml</maml:name>
+          <maml:description>
+            <maml:para>A complete Windows Event Log QueryList document.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">XmlDocument</command:parameterValue>
+          <dev:type>
+            <maml:name>XmlDocument</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,ServerName">
+          <maml:name>MachineName</maml:name>
+          <maml:description>
+            <maml:para>Computers to watch. Without it this computer is watched.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">List`1</command:parameterValue>
+          <dev:type>
+            <maml:name>List`1</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="NumberOfThreads">
+          <maml:name>MaxConcurrency</maml:name>
+          <maml:description>
+            <maml:para>How many logs and computers are opened at the same time.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+          <dev:type>
+            <maml:name>Int32</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>MaxEvents</maml:name>
+          <maml:description>
+            <maml:para>Ends after this many events. Zero has no limit.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int64</command:parameterValue>
+          <dev:type>
+            <maml:name>Int64</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>MessageCulture</maml:name>
+          <maml:description>
+            <maml:para>Language of the messages. The default is en-US.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">CultureInfo</command:parameterValue>
+          <dev:type>
+            <maml:name>CultureInfo</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>MessageRegex</maml:name>
+          <maml:description>
+            <maml:para>Shows only events whose message matches this regular expression.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Regex</command:parameterValue>
+          <dev:type>
+            <maml:name>Regex</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>ReadMode</maml:name>
+          <maml:description>
+            <maml:para>What is read of every event. Types, presets and definitions default to StructuredDataAndMessage, the others to Message.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">EventReadMode</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Metadata</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Message</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">StructuredData</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">RawXml</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Full</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">StructuredDataAndMessage</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>EventReadMode</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>SessionTimeoutMs</maml:name>
+          <maml:description>
+            <maml:para>How long to wait for a computer that doesn't answer, in milliseconds. Zero takes the module's setting.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+          <dev:type>
+            <maml:name>Int32</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>TimeOut</maml:name>
+          <maml:description>
+            <maml:para>Ends after this time.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">TimeSpan</command:parameterValue>
+          <dev:type>
+            <maml:name>TimeSpan</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+      <command:syntaxItem parameterSetName="Type">
+        <maml:name>Watch-EVXEvent</maml:name>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Authentication</maml:name>
+          <maml:description>
+            <maml:para>How to sign in to the other computers.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">EventLogAuthentication</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Default</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Negotiate</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Kerberos</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Ntlm</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>EventLogAuthentication</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Collector</maml:name>
+          <maml:description>
+            <maml:para>Windows Event Collector computers whose ForwardedEvents log holds the events of other computers.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">List`1</command:parameterValue>
+          <dev:type>
+            <maml:name>List`1</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Credential</maml:name>
+          <maml:description>
+            <maml:para>Account for the other computers.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">PSCredential</command:parameterValue>
+          <dev:type>
+            <maml:name>PSCredential</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="Expand">
+          <maml:name>ExpandData</maml:name>
+          <maml:description>
+            <maml:para>Adds the event data as separate properties to the returned objects.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>FallbackMessageCulture</maml:name>
+          <maml:description>
+            <maml:para>Language of messages that don't exist in MessageCulture.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">CultureInfo</command:parameterValue>
+          <dev:type>
+            <maml:name>CultureInfo</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,ServerName">
+          <maml:name>MachineName</maml:name>
+          <maml:description>
+            <maml:para>Computers to watch. Without it this computer is watched.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">List`1</command:parameterValue>
+          <dev:type>
+            <maml:name>List`1</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="NumberOfThreads">
+          <maml:name>MaxConcurrency</maml:name>
+          <maml:description>
+            <maml:para>How many logs and computers are opened at the same time.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+          <dev:type>
+            <maml:name>Int32</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>MaxEvents</maml:name>
+          <maml:description>
+            <maml:para>Ends after this many events. Zero has no limit.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int64</command:parameterValue>
+          <dev:type>
+            <maml:name>Int64</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>MessageCulture</maml:name>
+          <maml:description>
+            <maml:para>Language of the messages. The default is en-US.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">CultureInfo</command:parameterValue>
+          <dev:type>
+            <maml:name>CultureInfo</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>MessageRegex</maml:name>
+          <maml:description>
+            <maml:para>Shows only events whose message matches this regular expression.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Regex</command:parameterValue>
+          <dev:type>
+            <maml:name>Regex</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>ReadMode</maml:name>
+          <maml:description>
+            <maml:para>What is read of every event. Types, presets and definitions default to StructuredDataAndMessage, the others to Message.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">EventReadMode</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Metadata</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Message</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">StructuredData</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">RawXml</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Full</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">StructuredDataAndMessage</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>EventReadMode</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>SessionTimeoutMs</maml:name>
+          <maml:description>
+            <maml:para>How long to wait for a computer that doesn't answer, in milliseconds. Zero takes the module's setting.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+          <dev:type>
+            <maml:name>Int32</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="DateFrom">
+          <maml:name>StartTime</maml:name>
+          <maml:description>
+            <maml:para>Also shows the events since this time that are already in the logs.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">DateTime</command:parameterValue>
+          <dev:type>
+            <maml:name>DateTime</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>TimeOut</maml:name>
+          <maml:description>
+            <maml:para>Ends after this time.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">TimeSpan</command:parameterValue>
+          <dev:type>
+            <maml:name>TimeSpan</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>TimePeriod</maml:name>
+          <maml:description>
+            <maml:para>Also shows the events since the start of this period that are already in the logs.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">TimePeriod</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">PastHour</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CurrentHour</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">PastDay</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CurrentDay</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">PastMonth</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CurrentMonth</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">PastQuarter</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CurrentQuarter</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last3Days</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last7Days</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last14Days</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last1Hour</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last2Hours</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last3Hours</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last6Hours</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last12Hours</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last16Hours</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last24Hours</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Today</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Yesterday</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Everything</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">TillLastMonday</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">TillLastTuesday</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">TillLastWednesday</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">TillLastThursday</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">TillLastFriday</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">TillLastSaturday</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">TillLastSunday</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last15Minutes</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last30Minutes</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>TimePeriod</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="0" aliases="NamedEvent,NamedEvents">
+          <maml:name>Type</maml:name>
+          <maml:description>
+            <maml:para>Built-in event types to watch. Each type knows its logs and event identifiers.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">EventType[]</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">ADComputerCreateChange</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ADComputerDeleted</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ADComputerChangeDetailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ADGroupMembershipChange</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ADGroupEnumeration</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ADGroupChange</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ADGroupCreateDelete</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ADGroupChangeDetailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ADGroupPolicyChanges</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ADGroupPolicyEdits</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ADGroupPolicyLinks</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ADGroupPolicyChangesDetailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">GpoCreated</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">GpoDeleted</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">GpoModified</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ADLdapBindingSummary</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ADLdapBindingDetails</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ADUserCreateChange</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ADUserStatus</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ADUserChangeDetailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ADUserLockouts</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ADUserLogon</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ADUserLogonNTLMv1</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ADUserLogonFailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ADUserUnlocked</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ADUserPrivilegeUse</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ADUserRightsAssignment</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">KerberosTGTRequest</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">KerberosServiceTicket</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">KerberosTicketFailure</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">KerberosPolicyChange</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ADOrganizationalUnitChangeDetailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ADOtherChangeDetailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ADSMBServerAuditV1</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LogsClearedSecurity</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LogsClearedOther</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LogsFullSecurity</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">NetworkAccessAuthenticationPolicy</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CertificateIssued</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">AuditPolicyChange</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">FirewallRuleChange</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DhcpLeaseCreated</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">BitLockerKeyChange</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">BitLockerSuspended</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DeviceRecognized</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DeviceDisabled</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ObjectDeletion</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ScheduledTaskDeleted</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ScheduledTaskCreated</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">OSCrash</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">OSBugCheck</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">OSStartup</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">OSShutdown</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">OSUncleanShutdown</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">OSStartupSecurity</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">OSCrashOnAuditFailRecovery</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">OSTimeChange</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">WindowsUpdateFailure</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ClientGroupPoliciesApplication</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ClientGroupPoliciesSystem</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HyperVVirtualMachineShutdown</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HyperVVirtualMachineStarted</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">IISSiteBindingFailure</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HyperVCheckpointCreated</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">IISSiteStopped</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ExchangeDatabaseMounted</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DfsReplicationError</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SqlDatabaseCreated</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SyncCompleted</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">AADConnectStagingEnabled</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">AADConnectStagingDisabled</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">AADConnectPasswordSyncFailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">AADConnectRunProfile</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">AADSyncCycleStage</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">AADSyncProvisionCredentialsPing</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">AADSyncPasswordHashSyncStatus</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">AADSyncImportStatus</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">AADSyncFilterStatus</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">NetworkMonitorDriverLoaded</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">NetworkPromiscuousMode</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ActiveDirectoryAuthentication</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ActiveDirectoryAccountLifecycle</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ActiveDirectoryChanges</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">GroupPolicyActivity</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">KerberosActivity</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">OperatingSystemLifecycle</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">WindowsSecurityChanges</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">EntraConnectHealth</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">NetworkSecurity</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">InfrastructureHealth</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ScheduledTaskEnabled</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ScheduledTaskDisabled</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ScheduledTaskUpdated</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">FirewallRuleAdded</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">FirewallRuleDeleted</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DefenderThreatDetected</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DefenderThreatAction</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DefenderConfigurationChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ScheduledTaskActivity</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">FirewallRuleActivity</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DefenderSecurity</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">AuthenticationHealth</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">GroupPolicyDirectoryAudit</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">KerberosKdcRc4Audit</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ApplicationCrash</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ApplicationHang</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ServiceFailure</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DiskError</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">FileSystemError</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">StorageReset</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HardwareError</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DisplayDriverReset</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">BootPerformance</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ShutdownPerformance</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">StartupDegradation</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ShutdownDegradation</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ProcessCreation</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>EventType[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Where</maml:name>
+          <maml:description>
+            <maml:para>An EventPredicate, its JSON, or the path of its JSON file.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Object</command:parameterValue>
+          <dev:type>
+            <maml:name>Object</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+      <command:syntaxItem parameterSetName="Preset">
+        <maml:name>Watch-EVXEvent</maml:name>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Authentication</maml:name>
+          <maml:description>
+            <maml:para>How to sign in to the other computers.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">EventLogAuthentication</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Default</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Negotiate</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Kerberos</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Ntlm</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>EventLogAuthentication</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Collector</maml:name>
+          <maml:description>
+            <maml:para>Windows Event Collector computers whose ForwardedEvents log holds the events of other computers.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">List`1</command:parameterValue>
+          <dev:type>
+            <maml:name>List`1</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Credential</maml:name>
+          <maml:description>
+            <maml:para>Account for the other computers.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">PSCredential</command:parameterValue>
+          <dev:type>
+            <maml:name>PSCredential</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="Expand">
+          <maml:name>ExpandData</maml:name>
+          <maml:description>
+            <maml:para>Adds the event data as separate properties to the returned objects.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>FallbackMessageCulture</maml:name>
+          <maml:description>
+            <maml:para>Language of messages that don't exist in MessageCulture.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">CultureInfo</command:parameterValue>
+          <dev:type>
+            <maml:name>CultureInfo</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,ServerName">
+          <maml:name>MachineName</maml:name>
+          <maml:description>
+            <maml:para>Computers to watch. Without it this computer is watched.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">List`1</command:parameterValue>
+          <dev:type>
+            <maml:name>List`1</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="NumberOfThreads">
+          <maml:name>MaxConcurrency</maml:name>
+          <maml:description>
+            <maml:para>How many logs and computers are opened at the same time.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+          <dev:type>
+            <maml:name>Int32</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>MaxEvents</maml:name>
+          <maml:description>
+            <maml:para>Ends after this many events. Zero has no limit.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int64</command:parameterValue>
+          <dev:type>
+            <maml:name>Int64</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>MessageCulture</maml:name>
+          <maml:description>
+            <maml:para>Language of the messages. The default is en-US.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">CultureInfo</command:parameterValue>
+          <dev:type>
+            <maml:name>CultureInfo</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>MessageRegex</maml:name>
+          <maml:description>
+            <maml:para>Shows only events whose message matches this regular expression.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Regex</command:parameterValue>
+          <dev:type>
+            <maml:name>Regex</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
+          <maml:name>Preset</maml:name>
+          <maml:description>
+            <maml:para>Built-in preset that combines event types with a filter.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">EventMonitoringPreset</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">AuthenticationHealth</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ScheduledTaskActivity</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">FirewallRuleActivity</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DefenderSecurity</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">AccountLockouts</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>EventMonitoringPreset</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>ReadMode</maml:name>
+          <maml:description>
+            <maml:para>What is read of every event. Types, presets and definitions default to StructuredDataAndMessage, the others to Message.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">EventReadMode</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Metadata</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Message</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">StructuredData</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">RawXml</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Full</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">StructuredDataAndMessage</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>EventReadMode</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>SessionTimeoutMs</maml:name>
+          <maml:description>
+            <maml:para>How long to wait for a computer that doesn't answer, in milliseconds. Zero takes the module's setting.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+          <dev:type>
+            <maml:name>Int32</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="DateFrom">
+          <maml:name>StartTime</maml:name>
+          <maml:description>
+            <maml:para>Also shows the events since this time that are already in the logs.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">DateTime</command:parameterValue>
+          <dev:type>
+            <maml:name>DateTime</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>TimeOut</maml:name>
+          <maml:description>
+            <maml:para>Ends after this time.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">TimeSpan</command:parameterValue>
+          <dev:type>
+            <maml:name>TimeSpan</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>TimePeriod</maml:name>
+          <maml:description>
+            <maml:para>Also shows the events since the start of this period that are already in the logs.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">TimePeriod</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">PastHour</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CurrentHour</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">PastDay</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CurrentDay</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">PastMonth</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CurrentMonth</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">PastQuarter</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CurrentQuarter</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last3Days</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last7Days</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last14Days</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last1Hour</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last2Hours</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last3Hours</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last6Hours</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last12Hours</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last16Hours</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last24Hours</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Today</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Yesterday</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Everything</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">TillLastMonday</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">TillLastTuesday</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">TillLastWednesday</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">TillLastThursday</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">TillLastFriday</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">TillLastSaturday</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">TillLastSunday</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last15Minutes</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last30Minutes</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>TimePeriod</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Where</maml:name>
+          <maml:description>
+            <maml:para>An EventPredicate, its JSON, or the path of its JSON file.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Object</command:parameterValue>
+          <dev:type>
+            <maml:name>Object</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+      <command:syntaxItem parameterSetName="Definition">
+        <maml:name>Watch-EVXEvent</maml:name>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Authentication</maml:name>
+          <maml:description>
+            <maml:para>How to sign in to the other computers.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">EventLogAuthentication</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Default</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Negotiate</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Kerberos</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Ntlm</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>EventLogAuthentication</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Collector</maml:name>
+          <maml:description>
+            <maml:para>Windows Event Collector computers whose ForwardedEvents log holds the events of other computers.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">List`1</command:parameterValue>
+          <dev:type>
+            <maml:name>List`1</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Credential</maml:name>
+          <maml:description>
+            <maml:para>Account for the other computers.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">PSCredential</command:parameterValue>
+          <dev:type>
+            <maml:name>PSCredential</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Definition</maml:name>
+          <maml:description>
+            <maml:para>Custom EventViewerX definition or the path of its JSON file.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">Object</command:parameterValue>
+          <dev:type>
+            <maml:name>Object</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="Expand">
+          <maml:name>ExpandData</maml:name>
+          <maml:description>
+            <maml:para>Adds the event data as separate properties to the returned objects.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>FallbackMessageCulture</maml:name>
+          <maml:description>
+            <maml:para>Language of messages that don't exist in MessageCulture.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">CultureInfo</command:parameterValue>
+          <dev:type>
+            <maml:name>CultureInfo</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,ServerName">
+          <maml:name>MachineName</maml:name>
+          <maml:description>
+            <maml:para>Computers to watch. Without it this computer is watched.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">List`1</command:parameterValue>
+          <dev:type>
+            <maml:name>List`1</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="NumberOfThreads">
+          <maml:name>MaxConcurrency</maml:name>
+          <maml:description>
+            <maml:para>How many logs and computers are opened at the same time.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+          <dev:type>
+            <maml:name>Int32</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>MaxEvents</maml:name>
+          <maml:description>
+            <maml:para>Ends after this many events. Zero has no limit.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int64</command:parameterValue>
+          <dev:type>
+            <maml:name>Int64</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>MessageCulture</maml:name>
+          <maml:description>
+            <maml:para>Language of the messages. The default is en-US.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">CultureInfo</command:parameterValue>
+          <dev:type>
+            <maml:name>CultureInfo</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>MessageRegex</maml:name>
+          <maml:description>
+            <maml:para>Shows only events whose message matches this regular expression.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Regex</command:parameterValue>
+          <dev:type>
+            <maml:name>Regex</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>ReadMode</maml:name>
+          <maml:description>
+            <maml:para>What is read of every event. Types, presets and definitions default to StructuredDataAndMessage, the others to Message.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">EventReadMode</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Metadata</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Message</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">StructuredData</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">RawXml</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Full</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">StructuredDataAndMessage</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>EventReadMode</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>SessionTimeoutMs</maml:name>
+          <maml:description>
+            <maml:para>How long to wait for a computer that doesn't answer, in milliseconds. Zero takes the module's setting.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+          <dev:type>
+            <maml:name>Int32</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="DateFrom">
+          <maml:name>StartTime</maml:name>
+          <maml:description>
+            <maml:para>Also shows the events since this time that are already in the logs.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">DateTime</command:parameterValue>
+          <dev:type>
+            <maml:name>DateTime</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>TimeOut</maml:name>
+          <maml:description>
+            <maml:para>Ends after this time.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">TimeSpan</command:parameterValue>
+          <dev:type>
+            <maml:name>TimeSpan</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>TimePeriod</maml:name>
+          <maml:description>
+            <maml:para>Also shows the events since the start of this period that are already in the logs.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">TimePeriod</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">PastHour</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CurrentHour</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">PastDay</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CurrentDay</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">PastMonth</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CurrentMonth</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">PastQuarter</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CurrentQuarter</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last3Days</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last7Days</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last14Days</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last1Hour</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last2Hours</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last3Hours</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last6Hours</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last12Hours</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last16Hours</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last24Hours</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Today</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Yesterday</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Everything</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">TillLastMonday</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">TillLastTuesday</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">TillLastWednesday</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">TillLastThursday</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">TillLastFriday</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">TillLastSaturday</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">TillLastSunday</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last15Minutes</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last30Minutes</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>TimePeriod</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Where</maml:name>
+          <maml:description>
+            <maml:para>An EventPredicate, its JSON, or the path of its JSON file.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Object</command:parameterValue>
+          <dev:type>
+            <maml:name>Object</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+    </command:syntax>
+    <command:parameters>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Authentication</maml:name>
+        <maml:description>
+          <maml:para>How to sign in to the other computers.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">EventLogAuthentication</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">Default</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Negotiate</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Kerberos</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Ntlm</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>EventLogAuthentication</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Collector</maml:name>
+        <maml:description>
+          <maml:para>Windows Event Collector computers whose ForwardedEvents log holds the events of other computers.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">List`1</command:parameterValue>
+        <dev:type>
+          <maml:name>List`1</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Credential</maml:name>
+        <maml:description>
+          <maml:para>Account for the other computers.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">PSCredential</command:parameterValue>
+        <dev:type>
+          <maml:name>PSCredential</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Definition</maml:name>
+        <maml:description>
+          <maml:para>Custom EventViewerX definition or the path of its JSON file.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">Object</command:parameterValue>
+        <dev:type>
+          <maml:name>Object</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="1" aliases="Id">
+        <maml:name>EventId</maml:name>
+        <maml:description>
+          <maml:para>Event identifiers to watch.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">Int32[]</command:parameterValue>
+        <dev:type>
+          <maml:name>Int32[]</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="Expand">
+        <maml:name>ExpandData</maml:name>
+        <maml:description>
+          <maml:para>Adds the event data as separate properties to the returned objects.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>FallbackMessageCulture</maml:name>
+        <maml:description>
+          <maml:para>Language of messages that don't exist in MessageCulture.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">CultureInfo</command:parameterValue>
+        <dev:type>
+          <maml:name>CultureInfo</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Filter</maml:name>
+        <maml:description>
+          <maml:para>A filter from New-EVXFilter.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">Object</command:parameterValue>
+        <dev:type>
+          <maml:name>Object</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="0" aliases="none">
+        <maml:name>FilterHashtable</maml:name>
+        <maml:description>
+          <maml:para>Hashtables as Get-WinEvent takes them, with LogName or ProviderName and values to match.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">Hashtable[]</command:parameterValue>
+        <dev:type>
+          <maml:name>Hashtable[]</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
+        <maml:name>FilterXml</maml:name>
+        <maml:description>
+          <maml:para>A complete Windows Event Log QueryList document.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">XmlDocument</command:parameterValue>
+        <dev:type>
+          <maml:name>XmlDocument</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>FilterXPath</maml:name>
+        <maml:description>
+          <maml:para>A Windows Event Log XPath expression for every LogName. It can't be combined with the other filters.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Keywords</maml:name>
+        <maml:description>
+          <maml:para>Event keywords to watch.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">Int64[]</command:parameterValue>
+        <dev:type>
+          <maml:name>Int64[]</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Level</maml:name>
+        <maml:description>
+          <maml:para>Event levels to watch, such as Error and Warning.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">Level[]</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">LogAlways</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Critical</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Error</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Warning</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Informational</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Verbose</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>Level[]</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="0" aliases="none">
+        <maml:name>LogName</maml:name>
+        <maml:description>
+          <maml:para>Logs to watch. Wildcards select several.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String[]</command:parameterValue>
+        <dev:type>
+          <maml:name>String[]</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,ServerName">
+        <maml:name>MachineName</maml:name>
+        <maml:description>
+          <maml:para>Computers to watch. Without it this computer is watched.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">List`1</command:parameterValue>
+        <dev:type>
+          <maml:name>List`1</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="NumberOfThreads">
+        <maml:name>MaxConcurrency</maml:name>
+        <maml:description>
+          <maml:para>How many logs and computers are opened at the same time.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+        <dev:type>
+          <maml:name>Int32</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>MaxEvents</maml:name>
+        <maml:description>
+          <maml:para>Ends after this many events. Zero has no limit.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">Int64</command:parameterValue>
+        <dev:type>
+          <maml:name>Int64</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>MessageCulture</maml:name>
+        <maml:description>
+          <maml:para>Language of the messages. The default is en-US.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">CultureInfo</command:parameterValue>
+        <dev:type>
+          <maml:name>CultureInfo</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>MessageRegex</maml:name>
+        <maml:description>
+          <maml:para>Shows only events whose message matches this regular expression.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">Regex</command:parameterValue>
+        <dev:type>
+          <maml:name>Regex</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>NamedDataExcludeFilter</maml:name>
+        <maml:description>
+          <maml:para>Values that named EventData fields must not have.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">Hashtable</command:parameterValue>
+        <dev:type>
+          <maml:name>Hashtable</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>NamedDataFilter</maml:name>
+        <maml:description>
+          <maml:para>Values that named EventData fields must have.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">Hashtable</command:parameterValue>
+        <dev:type>
+          <maml:name>Hashtable</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
+        <maml:name>Preset</maml:name>
+        <maml:description>
+          <maml:para>Built-in preset that combines event types with a filter.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">EventMonitoringPreset</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">AuthenticationHealth</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ScheduledTaskActivity</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">FirewallRuleActivity</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DefenderSecurity</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">AccountLockouts</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>EventMonitoringPreset</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="Source,Provider">
+        <maml:name>ProviderName</maml:name>
+        <maml:description>
+          <maml:para>Event providers to watch in every log they write to. Wildcards select several.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String[]</command:parameterValue>
+        <dev:type>
+          <maml:name>String[]</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>ReadMode</maml:name>
+        <maml:description>
+          <maml:para>What is read of every event. Types, presets and definitions default to StructuredDataAndMessage, the others to Message.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">EventReadMode</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">Metadata</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Message</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">StructuredData</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">RawXml</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Full</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">StructuredDataAndMessage</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>EventReadMode</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>SessionTimeoutMs</maml:name>
+        <maml:description>
+          <maml:para>How long to wait for a computer that doesn't answer, in milliseconds. Zero takes the module's setting.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+        <dev:type>
+          <maml:name>Int32</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="DateFrom">
+        <maml:name>StartTime</maml:name>
+        <maml:description>
+          <maml:para>Also shows the events since this time that are already in the logs.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">DateTime</command:parameterValue>
+        <dev:type>
+          <maml:name>DateTime</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>TimeOut</maml:name>
+        <maml:description>
+          <maml:para>Ends after this time.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">TimeSpan</command:parameterValue>
+        <dev:type>
+          <maml:name>TimeSpan</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>TimePeriod</maml:name>
+        <maml:description>
+          <maml:para>Also shows the events since the start of this period that are already in the logs.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">TimePeriod</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">PastHour</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">CurrentHour</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">PastDay</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">CurrentDay</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">PastMonth</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">CurrentMonth</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">PastQuarter</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">CurrentQuarter</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Last3Days</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Last7Days</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Last14Days</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Last1Hour</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Last2Hours</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Last3Hours</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Last6Hours</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Last12Hours</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Last16Hours</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Last24Hours</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Today</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Yesterday</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Everything</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">TillLastMonday</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">TillLastTuesday</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">TillLastWednesday</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">TillLastThursday</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">TillLastFriday</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">TillLastSaturday</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">TillLastSunday</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Last15Minutes</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Last30Minutes</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>TimePeriod</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="0" aliases="NamedEvent,NamedEvents">
+        <maml:name>Type</maml:name>
+        <maml:description>
+          <maml:para>Built-in event types to watch. Each type knows its logs and event identifiers.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">EventType[]</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">ADComputerCreateChange</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ADComputerDeleted</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ADComputerChangeDetailed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ADGroupMembershipChange</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ADGroupEnumeration</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ADGroupChange</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ADGroupCreateDelete</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ADGroupChangeDetailed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ADGroupPolicyChanges</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ADGroupPolicyEdits</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ADGroupPolicyLinks</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ADGroupPolicyChangesDetailed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">GpoCreated</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">GpoDeleted</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">GpoModified</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ADLdapBindingSummary</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ADLdapBindingDetails</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ADUserCreateChange</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ADUserStatus</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ADUserChangeDetailed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ADUserLockouts</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ADUserLogon</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ADUserLogonNTLMv1</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ADUserLogonFailed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ADUserUnlocked</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ADUserPrivilegeUse</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ADUserRightsAssignment</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">KerberosTGTRequest</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">KerberosServiceTicket</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">KerberosTicketFailure</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">KerberosPolicyChange</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ADOrganizationalUnitChangeDetailed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ADOtherChangeDetailed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ADSMBServerAuditV1</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">LogsClearedSecurity</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">LogsClearedOther</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">LogsFullSecurity</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">NetworkAccessAuthenticationPolicy</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">CertificateIssued</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">AuditPolicyChange</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">FirewallRuleChange</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DhcpLeaseCreated</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">BitLockerKeyChange</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">BitLockerSuspended</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DeviceRecognized</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DeviceDisabled</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ObjectDeletion</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ScheduledTaskDeleted</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ScheduledTaskCreated</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">OSCrash</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">OSBugCheck</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">OSStartup</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">OSShutdown</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">OSUncleanShutdown</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">OSStartupSecurity</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">OSCrashOnAuditFailRecovery</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">OSTimeChange</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">WindowsUpdateFailure</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ClientGroupPoliciesApplication</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ClientGroupPoliciesSystem</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HyperVVirtualMachineShutdown</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HyperVVirtualMachineStarted</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">IISSiteBindingFailure</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HyperVCheckpointCreated</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">IISSiteStopped</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ExchangeDatabaseMounted</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DfsReplicationError</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SqlDatabaseCreated</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SyncCompleted</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">AADConnectStagingEnabled</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">AADConnectStagingDisabled</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">AADConnectPasswordSyncFailed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">AADConnectRunProfile</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">AADSyncCycleStage</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">AADSyncProvisionCredentialsPing</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">AADSyncPasswordHashSyncStatus</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">AADSyncImportStatus</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">AADSyncFilterStatus</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">NetworkMonitorDriverLoaded</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">NetworkPromiscuousMode</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ActiveDirectoryAuthentication</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ActiveDirectoryAccountLifecycle</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ActiveDirectoryChanges</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">GroupPolicyActivity</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">KerberosActivity</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">OperatingSystemLifecycle</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">WindowsSecurityChanges</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">EntraConnectHealth</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">NetworkSecurity</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">InfrastructureHealth</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ScheduledTaskEnabled</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ScheduledTaskDisabled</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ScheduledTaskUpdated</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">FirewallRuleAdded</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">FirewallRuleDeleted</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DefenderThreatDetected</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DefenderThreatAction</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DefenderConfigurationChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ScheduledTaskActivity</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">FirewallRuleActivity</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DefenderSecurity</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">AuthenticationHealth</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">GroupPolicyDirectoryAudit</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">KerberosKdcRc4Audit</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ApplicationCrash</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ApplicationHang</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ServiceFailure</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DiskError</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">FileSystemError</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">StorageReset</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HardwareError</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DisplayDriverReset</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">BootPerformance</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ShutdownPerformance</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">StartupDegradation</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ShutdownDegradation</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ProcessCreation</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>EventType[]</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>UserId</maml:name>
+        <maml:description>
+          <maml:para>User identifiers to watch.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
+        <dev:type>
+          <maml:name>String[]</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Where</maml:name>
+        <maml:description>
+          <maml:para>An EventPredicate, its JSON, or the path of its JSON file.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">Object</command:parameterValue>
+        <dev:type>
+          <maml:name>Object</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+    </command:parameters>
+    <command:inputTypes>
+      <command:inputType>
+        <dev:type>
+          <maml:name>None</maml:name>
+        </dev:type>
+      </command:inputType>
+    </command:inputTypes>
+    <command:returnValues>
+      <command:returnValue>
+        <dev:type>
+          <maml:name>EventViewerX.EventObject</maml:name>
+        </dev:type>
+      </command:returnValue>
+      <command:returnValue>
+        <dev:type>
+          <maml:name>EventViewerX.EventTypeRecord</maml:name>
+        </dev:type>
+      </command:returnValue>
+      <command:returnValue>
+        <dev:type>
+          <maml:name>EventViewerX.CustomEventRecord</maml:name>
+        </dev:type>
+      </command:returnValue>
+    </command:returnValues>
+    <maml:alertSet>
+      <maml:alert>
+        <maml:para></maml:para>
+      </maml:alert>
+    </maml:alertSet>
+    <command:examples>
+      <command:example>
+        <maml:title>Watch failed sign-ins on two domain controllers</maml:title>
+        <dev:code>Watch-EVXEvent -Type ADUserLogonFailed -MachineName DC01, DC02</dev:code>
+        <dev:remarks>
+          <maml:para>Fills the screen with the failed sign-ins of both servers until Ctrl+C.</maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>Watch errors and warnings of two logs</maml:title>
+        <dev:code>Watch-EVXEvent -LogName System, Application -Level Error, Warning</dev:code>
+        <dev:remarks>
+          <maml:para>Shows new errors and warnings of this computer.</maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>Start with what already happened</maml:title>
+        <dev:code>Watch-EVXEvent -Type ADUserLockouts -MachineName DC01 -TimePeriod Last1Hour</dev:code>
+        <dev:remarks>
+          <maml:para>Shows the lockouts of the last hour first and then every new one.</maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>Do something with every event</maml:title>
+        <dev:code>Watch-EVXEvent -Type ADUserLockouts -MachineName DC01 | ForEach-Object { "$($_.UserAffected) was locked out" }</dev:code>
+        <dev:remarks>
+          <maml:para>Runs the script block as soon as an account is locked out.</maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>Wait for one event</maml:title>
+        <dev:code>$shutdown = Watch-EVXEvent -LogName System -EventId 1074 -MaxEvents 1 -TimeOut 01:00:00</dev:code>
+        <dev:remarks>
+          <maml:para>Waits up to an hour for a planned restart or shutdown and returns its event.</maml:para>
         </dev:remarks>
       </command:example>
     </command:examples>

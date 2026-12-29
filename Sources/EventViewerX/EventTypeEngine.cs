@@ -22,12 +22,27 @@ public static partial class EventTypeEngine {
             cancellationToken);
     }
 
+    internal static IAsyncEnumerable<EventTypeRecord> WatchAsync(
+        EventTypeQuery query,
+        EventWatchOptions options,
+        CancellationToken cancellationToken) {
+
+        EventTypeQuery snapshot = EventTypeQuerySnapshot.Copy(query);
+        // TimePeriod.Everything has no start time, but it still asks for what is already there.
+        bool includeExisting = snapshot.StartTime.HasValue || snapshot.TimePeriod.HasValue;
+        snapshot.StartTime = EventWatchEngine.ResolveStart(snapshot.StartTime, snapshot.EndTime, snapshot.TimePeriod);
+        snapshot.TimePeriod = null;
+        Validate(snapshot);
+        return ReadSnapshotAsync(snapshot, null, cancellationToken, options.Copy(includeExisting));
+    }
+
     private static async IAsyncEnumerable<EventTypeRecord>
         ReadSnapshotAsync(
             EventTypeQuery query,
             EventTypeQueryExecutionInfo? executionInfo,
             [EnumeratorCancellation]
-            CancellationToken cancellationToken) {
+            CancellationToken cancellationToken,
+            EventWatchOptions? watch = null) {
 
         EventTypeQueryExecutionInfo info =
             executionInfo ??
@@ -67,6 +82,8 @@ public static partial class EventTypeEngine {
         if (batch == null) {
             yield break;
         }
+        // A watch ends with the last candidate. Waiting for one more could take forever.
+        if (watch != null) { batch.MaxEvents = query.MaxCandidates; }
         var candidateCounter =
             new EventTypeCandidateCounter(
                 query.MaxCandidates,
@@ -75,14 +92,20 @@ public static partial class EventTypeEngine {
 
         await foreach (EventTypeProjection projection in
                        ProjectCandidatesInOrderAsync(
-                           EventLogEngine.ReadBatchAsync(
-                               batch,
-                               cancellationToken),
+                           watch == null
+                               ? EventLogEngine.ReadBatchAsync(
+                                   batch,
+                                   cancellationToken)
+                               : EventWatchEngine.WatchAsync(
+                                   batch,
+                                   watch,
+                                   cancellationToken),
                             projectionPlan,
                             enricher,
                             candidateCounter
                                 .TryRecordCandidate,
-                           cancellationToken)) {
+                           cancellationToken,
+                           oneByOne: watch != null)) {
             EventTypeProjectionDisposition disposition = ClassifyProjectionForEmission(
                 projection,
                 typedPredicate,
@@ -96,8 +119,13 @@ public static partial class EventTypeEngine {
             }
             if (disposition == EventTypeProjectionDisposition.Emit) {
                 yield return projection.Target!;
+                // Reading looks one event ahead to know whether more exist. A watch would wait for it.
+                if (watch != null && emitted == query.MaxEvents) {
+                    yield break;
+                }
             }
         }
+        if (watch != null && query.MaxCandidates > 0 && info.EventsScanned >= query.MaxCandidates) { info.ScanLimitReached = true; }
     }
 
     internal static EventTypeProjectionDisposition ClassifyProjectionForEmission(

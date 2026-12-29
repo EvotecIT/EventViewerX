@@ -38,6 +38,8 @@ Clear-Host
             "Get-EVXEvent -Path '$script:LogPath' -MaxEvents 3"
             "Get-EVXEvent -Path '$script:LogPath' -MaxEvents 3 | Format-List RecordId"
             "Get-EVXEvent -Type ADUserLogonFailed -Path '$script:SignInPath'"
+            'Watch-EVXEvent -LogName System -EventId 65000 -TimeOut 00:00:02'
+            '$Seen = Watch-EVXEvent -LogName System -EventId 65000 -TimeOut 00:00:01; "seen $(@($Seen).Count)"'
             'exit'
         )
         $Session = [ConsoleMonster.Sessions.SessionRecorder]::Start($Options, $null)
@@ -60,6 +62,10 @@ Clear-Host
         $Parts[2] | Should -Match 'RecordId : 4108'
         $Parts[3] | Should -Match 'Reason +Unknown user name or bad password'
         $Parts[3] | Should -Not -Match '(?m)^When +ObjectAffected'
+        # The live screen closes and leaves its summary. A variable gets objects and no screen.
+        $Parts[4] | Should -Match "No events from $env:COMPUTERNAME since"
+        $Parts[5] | Should -Match 'seen 0'
+        $Parts[5] | Should -Not -Match 'No events from'
     }
 
     It 'keeps the standard formatting when the output is redirected' {

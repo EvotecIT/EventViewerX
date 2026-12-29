@@ -47,9 +47,9 @@ internal static class ForwardedEventsQuerySafety {
                          .Where(static element =>
                              string.Equals(element.Name.LocalName, "Select", StringComparison.OrdinalIgnoreCase) ||
                              string.Equals(element.Name.LocalName, "Suppress", StringComparison.OrdinalIgnoreCase))) {
-                string path = selector.Attribute("Path")?.Value ??
-                              query.Attribute("Path")?.Value ??
-                              string.Empty;
+                // An empty path is replaced by the path of the query, just like a missing one.
+                string path = selector.Attribute("Path")?.Value.Trim() ?? string.Empty;
+                if (path.Length == 0) { path = query.Attribute("Path")?.Value ?? string.Empty; }
                 if (string.Equals(
                         path.Trim(),
                         ChannelName,
