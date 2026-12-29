@@ -140,7 +140,8 @@ public class ADGroupPolicyLinks : EventRuleBase {
         if (!string.IsNullOrEmpty(ldapString)) {
             // e.g. [LDAP://cn={E6422062-F0B5-4760-ABCC-4075DA2D4094},cn=policies,...;0]
             var pattern = @"\[LDAP://(?<dn>[^;]+);(?<flag>\d+)\]";
-            var matches = System.Text.RegularExpressions.Regex.Matches(ldapString, pattern);
+            var matches = System.Text.RegularExpressions.Regex.Matches(
+                ldapString, pattern, System.Text.RegularExpressions.RegexOptions.IgnoreCase);
             foreach (System.Text.RegularExpressions.Match match in matches) {
                 if (match.Success) {
                     int options = int.TryParse(
@@ -158,7 +159,8 @@ public class ADGroupPolicyLinks : EventRuleBase {
                     };
                     // parse out the GUID from the DN
                     var guidPattern = @"cn=\{(?<guid>[0-9A-Fa-f-]+)\}";
-                    var guidMatch = System.Text.RegularExpressions.Regex.Match(gpoLink.DistinguishedName, guidPattern);
+                    var guidMatch = System.Text.RegularExpressions.Regex.Match(
+                        gpoLink.DistinguishedName, guidPattern, System.Text.RegularExpressions.RegexOptions.IgnoreCase);
                     if (guidMatch.Success) {
                         gpoLink.Guid = guidMatch.Groups["guid"].Value;
                     }

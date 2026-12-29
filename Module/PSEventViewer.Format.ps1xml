@@ -4650,6 +4650,9 @@
             <Label>TaskName</Label>
           </TableColumnHeader>
           <TableColumnHeader>
+            <Label>Who</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
             <Label>Author</Label>
           </TableColumnHeader>
           <TableColumnHeader>
@@ -4667,6 +4670,9 @@
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>TaskName</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>Who</PropertyName>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>Author</PropertyName>

@@ -292,13 +292,15 @@ public sealed class TestEventTypeDefinitions {
         var snapshot = CreateSecuritySnapshot(5136);
         snapshot.Data["ObjectClass"] = "organizationalUnit";
         snapshot.Data["AttributeLDAPDisplayName"] = "gPLink";
-        snapshot.Data["AttributeValue"] = $"[LDAP://cn={{11111111-2222-3333-4444-555555555555}},cn=policies,cn=system,DC=example,DC=com;{options}]";
+        snapshot.Data["AttributeValue"] =
+            $"[LDAP://{(options > 1 ? "CN" : "cn")}={{11111111-2222-3333-4444-555555555555}},cn=policies,cn=system,DC=example,DC=com;{options}]";
         snapshot.Data["OperationType"] = "%%14674";
 
         var typed = Assert.IsType<Rules.ActiveDirectory.ADGroupPolicyLinks>(
             EventTypeCatalog.CreateEventRule(snapshot, new[] { EventType.ActiveDirectoryChanges }));
         GroupPolicyLinks link = Assert.Single(typed.GroupPolicyLink);
 
+        Assert.Equal("11111111-2222-3333-4444-555555555555", link.Guid);
         Assert.Equal(options, link.Options);
         Assert.Equal(expectedEnabled, link.IsEnabled);
         Assert.Equal(expectedEnforced, link.IsEnforced);

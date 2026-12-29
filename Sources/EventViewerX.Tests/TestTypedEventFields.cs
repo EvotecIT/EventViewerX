@@ -24,11 +24,15 @@ public sealed class TestTypedEventFields {
     [InlineData(EventType.ADUserLogon, 4624, "VirtualAccount", "%%1843", "VirtualAccount", "No")]
     [InlineData(EventType.ADGroupEnumeration, 4798, "TargetUserName", "alex", "UserAffected", @"CONTOSO\alex")]
     [InlineData(EventType.ADGroupEnumeration, 4798, "TargetUserName", "alex", "GroupName", "")]
+    [InlineData(EventType.ADGroupEnumeration, 4798, "TargetSid", "S-1-5-21-1000-2000-3000-1105", "GroupSid", "")]
+    [InlineData(EventType.ADGroupEnumeration, 4799, "TargetSid", "S-1-5-32-544", "GroupSid", "S-1-5-32-544")]
+    [InlineData(EventType.ScheduledTaskCreated, 4698, "SubjectUserName", "alex", "Who", @"CONTOSO\alex")]
     [InlineData(EventType.ADGroupEnumeration, 4799, "TargetUserName", "Administrators", "GroupName", @"CONTOSO\Administrators")]
     [InlineData(EventType.ObjectDeletion, 4660, "HandleId", "0x1a4", "HandleId", "0x1a4")]
     public void TypedRecordsShowWhatWindowsRecorded(EventType type, int eventId, string dataName, string data, string field, string expected) {
         EventObject source = CreateEvent(eventId, "Microsoft-Windows-Security-Auditing", "Security");
         source.Data["TargetDomainName"] = "CONTOSO";
+        source.Data["SubjectDomainName"] = "CONTOSO";
         source.Data[dataName] = data;
 
         EventObservation observation = EventObservation.Create(source, EventTypeCatalog.CreateEventRule(source, new[] { type }));

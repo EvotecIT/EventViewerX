@@ -24,6 +24,8 @@ public class ScheduledTaskCreated : EventRuleBase {
     public string TaskName = string.Empty;
     /// <summary>Author of the task definition.</summary>
     public string Author = string.Empty;
+    /// <summary>Account that created the task. The author is only what the task says about itself.</summary>
+    public string Who = string.Empty;
     /// <summary>Creation timestamp read from the task XML.</summary>
     public DateTime? Created;
     /// <summary>Time the event occurred.</summary>
@@ -35,6 +37,7 @@ public class ScheduledTaskCreated : EventRuleBase {
         TypeName = "ScheduledTaskCreated";
         Computer = SourceEvent.ComputerName;
         TaskName = SourceEvent.GetValueFromDataDictionary("TaskName");
+        Who = SourceEvent.GetSubjectAccountOrEmpty();
         var taskContent = SourceEvent.GetValueFromDataDictionary("TaskContent");
         if (!string.IsNullOrEmpty(taskContent)) {
             try {
