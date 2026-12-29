@@ -31,7 +31,11 @@ public class EventLogDetails {
     /// <summary>Owning provider name.</summary>
     public string OwningProviderName { get; set; } = string.Empty;
     /// <summary>List of providers registered for the log.</summary>
-    public List<string> ProviderNames { get; set; } = new List<string>();
+    public List<string> ProviderNames {
+        get => _providerNames.Value;
+        set => _providerNames = new Lazy<List<string>>(() => value ?? new List<string>());
+    }
+    private Lazy<List<string>> _providerNames = new(static () => new List<string>());
     /// <summary>Provider level mask.</summary>
     public string ProviderLevel { get; set; } = string.Empty;
     /// <summary>Provider keywords mask.</summary>
@@ -104,7 +108,15 @@ public class EventLogDetails {
     /// <param name="machineName">Name of the computer hosting the log.</param>
     /// <param name="logConfig">Event log configuration.</param>
     /// <param name="logInfoObj">Optional log information object.</param>
-    public EventLogDetails(InternalLogger internalLogger, string machineName, EventLogConfiguration logConfig, EventLogInformation? logInfoObj) {
+    public EventLogDetails(InternalLogger internalLogger, string machineName, EventLogConfiguration logConfig, EventLogInformation? logInfoObj)
+        : this(internalLogger, machineName, logConfig, logInfoObj, null) {
+    }
+
+    /// <summary>
+    /// Windows searches every provider for the ones that write to a log, which takes longer than everything else together.
+    /// With <paramref name="readProviderNames"/>, that happens when somebody asks for them.
+    /// </summary>
+    internal EventLogDetails(InternalLogger internalLogger, string machineName, EventLogConfiguration logConfig, EventLogInformation? logInfoObj, Func<IEnumerable<string>>? readProviderNames) {
         if (internalLogger == null) throw new ArgumentNullException(nameof(internalLogger));
         if (logConfig == null) throw new ArgumentNullException(nameof(logConfig));
 
@@ -121,7 +133,16 @@ public class EventLogDetails {
         Capture(EventLogDetailsReadStage.Configuration, nameof(logConfig.LogIsolation), () => logConfig.LogIsolation, value => LogIsolation = value, EventLogDetailsStatus.LogConfigurationUnavailable);
         Capture(EventLogDetailsReadStage.Configuration, nameof(logConfig.LogMode), () => logConfig.LogMode.ToString(), value => LogMode = value, EventLogDetailsStatus.LogConfigurationUnavailable);
         Capture(EventLogDetailsReadStage.Configuration, nameof(logConfig.OwningProviderName), () => logConfig.OwningProviderName ?? string.Empty, value => OwningProviderName = value, EventLogDetailsStatus.LogConfigurationUnavailable);
-        Capture(EventLogDetailsReadStage.Configuration, nameof(logConfig.ProviderNames), () => new List<string>(logConfig.ProviderNames), value => ProviderNames = value, EventLogDetailsStatus.LogConfigurationUnavailable);
+        List<string> ReadProviderNames(Func<IEnumerable<string>> read) {
+            var names = new List<string>();
+            Capture(EventLogDetailsReadStage.Configuration, nameof(logConfig.ProviderNames), () => new List<string>(read()), value => names = value, EventLogDetailsStatus.LogConfigurationUnavailable);
+            return names;
+        }
+        if (readProviderNames == null) {
+            ProviderNames = ReadProviderNames(() => logConfig.ProviderNames);
+        } else {
+            _providerNames = new Lazy<List<string>>(() => ReadProviderNames(readProviderNames));
+        }
         Capture(EventLogDetailsReadStage.Configuration, nameof(logConfig.ProviderBufferSize), () => logConfig.ProviderBufferSize.GetValueOrDefault(), value => ProviderBufferSize = value, EventLogDetailsStatus.LogConfigurationUnavailable);
         Capture(EventLogDetailsReadStage.Configuration, nameof(logConfig.ProviderMinimumNumberOfBuffers), () => logConfig.ProviderMinimumNumberOfBuffers.GetValueOrDefault(), value => ProviderMinimumNumberOfBuffers = value, EventLogDetailsStatus.LogConfigurationUnavailable);
         Capture(EventLogDetailsReadStage.Configuration, nameof(logConfig.ProviderMaximumNumberOfBuffers), () => logConfig.ProviderMaximumNumberOfBuffers.GetValueOrDefault(), value => ProviderMaximumNumberOfBuffers = value, EventLogDetailsStatus.LogConfigurationUnavailable);

@@ -9,21 +9,44 @@ namespace PSEventViewer.ConsoleViews;
 /// <summary>Connects the console views to the objects that the cmdlets return.</summary>
 internal static class EventViewRegistrations {
     private static readonly Version ViewVersion = new(1, 0);
-    private static readonly string[] TypeNames = { typeof(EventObject).FullName!, typeof(EventTypeRecord).FullName!, typeof(EventDetectionFinding).FullName! };
+    private static readonly Type[] Listed = { typeof(EventObject), typeof(EventTypeRecord), typeof(EventDetectionFinding), typeof(EventReportRow) };
+
+    /// <summary>ConsoleMonster measures the objects of a list before it draws them, and gives up on these: a watcher refers to its
+    /// session, and the rules of a pack are nested too deep. The table of the module shows them without an attempt.</summary>
+    private static readonly Type[] TableOnly = { typeof(WatcherInfo), typeof(EventDetectionPack) };
+
+    /// <summary>One result that holds everything there is to show.</summary>
+    private static readonly Dictionary<Type, Func<object, IWidget>> Whole = new() {
+        [typeof(EventReport)] = static value => EventConsoleViews.Report((EventReport)value),
+        [typeof(EventAggregationResult)] = static value => EventConsoleViews.Measures((EventAggregationResult)value),
+        [typeof(KerberosRc4ImpactReport)] = static value => EventConsoleViews.KerberosImpact((KerberosRc4ImpactReport)value),
+        [typeof(EventDetectionExecutionResult)] = static value => EventConsoleViews.Findings(((EventDetectionExecutionResult)value).Findings, ((EventDetectionExecutionResult)value).Coverage),
+        [typeof(EventTypeDefinition)] = EventConsoleViews.Type,
+        [typeof(EventDefinition)] = EventConsoleViews.Type
+    };
 
     [MethodImpl(MethodImplOptions.NoInlining)]
     internal static IDisposable Create() {
-        ModuleLease lease = DefaultDisplay.RegisterModule("PSEventViewer", ViewVersion, TypeNames, minimumFeatureLevel: 5);
+        (Type Type, bool IsAlone, bool IsWhole)[] results = EventConsoleViews.ResultTypes.Where(static item => !Listed.Contains(item.Type) && !TableOnly.Contains(item.Type) && !Whole.ContainsKey(item.Type)).ToArray();
+        ModuleLease lease = DefaultDisplay.RegisterModule("PSEventViewer", ViewVersion,
+            Listed.Concat(Whole.Keys).Concat(results.Select(static item => item.Type)).Select(static type => type.FullName!).ToArray(), minimumFeatureLevel: 5);
         try {
             Events(lease, typeof(EventObject), "PSEventViewer.Events", scope: null);
             // Each event type has its own columns, so records of different types are never put in one table.
             Events(lease, typeof(EventTypeRecord), "PSEventViewer.Records", static value => ((EventTypeRecord)value).TypeName)
                 .IncludeDerivedTypes = true;
             Findings(lease);
-            DefaultDisplayGenericView view = lease.RegisterGenericView("PSEventViewer.Generic", ViewVersion, new[] { "EventViewerX", "PSEventViewer" });
-            view.SeverityMembers.Add("Severity");
-            view.Units["*Bytes"] = DefaultDisplayUnit.Bytes;
-            view.Units["*Milliseconds"] = DefaultDisplayUnit.Milliseconds;
+            Stored(lease);
+            foreach (KeyValuePair<Type, Func<object, IWidget>> view in Whole) {
+                lease.Register(view.Key.FullName!, View(view.Key), ViewVersion, DefaultDisplayBatch.Single, null, (batch, _) => view.Value(batch[0]), runtimeType: view.Key);
+            }
+            foreach ((Type type, bool alone, bool whole) in results) { Results(lease, type, alone, whole); }
+            DefaultDisplayGenericView generic = lease.RegisterGenericView("PSEventViewer.Generic", ViewVersion, new[] { "EventViewerX", "PSEventViewer" });
+            // Verdicts such as IsComplete are computed. The types whose properties cost something have views of their own.
+            generic.ReadComputedProperties = true;
+            generic.SeverityMembers.Add("Severity");
+            generic.Units["*Bytes"] = DefaultDisplayUnit.Bytes;
+            generic.Units["*Milliseconds"] = DefaultDisplayUnit.Milliseconds;
             return lease;
         } catch {
             lease.Dispose();
@@ -58,6 +81,36 @@ internal static class EventViewRegistrations {
             return summary;
         }, static (state, _, _) => ((FindingSummary)state!).Build());
     }
+
+    private static void Stored(ModuleLease lease) {
+        DefaultDisplayRegistration registration = lease.Register(typeof(EventReportRow).FullName!, "PSEventViewer.Stored", ViewVersion,
+            DefaultDisplayBatch.Stream, null, static (batch, _) => EventConsoleViews.StoredRows(batch.Cast<EventReportRow>().ToArray()), runtimeType: typeof(EventReportRow));
+        registration.SingleRecordBuilder = static (value, _) => EventConsoleViews.Stored(new[] { (EventReportRow)value });
+        registration.CollectedBuilder = static (batch, _) => EventConsoleViews.Stored(batch.Cast<EventReportRow>().ToArray());
+        registration.StreamingHeaderBuilder = static (_, _) => Header("Stored events");
+        registration.Streaming = new DefaultDisplayStreaming(static () => new ResultSummary(typeof(EventReportRow)), Count, static (state, _, _) => ((ResultSummary)state!).Build());
+    }
+
+    /// <summary>A verdict waits for the complete result. Everything else is listed while it arrives when it takes longer.</summary>
+    private static void Results(ModuleLease lease, Type type, bool alone, bool whole) {
+        if (alone || whole) {
+            lease.Register(type.FullName!, View(type), ViewVersion, alone ? DefaultDisplayBatch.Single : DefaultDisplayBatch.Collect, null, static (batch, _) => EventConsoleViews.Results(batch), runtimeType: type);
+            return;
+        }
+        DefaultDisplayRegistration registration = lease.Register(type.FullName!, View(type), ViewVersion, DefaultDisplayBatch.Stream, null,
+            static (batch, _) => EventConsoleViews.ResultRows(batch), runtimeType: type);
+        registration.SingleRecordBuilder = static (value, _) => EventConsoleViews.Results(new[] { value });
+        registration.CollectedBuilder = static (batch, _) => EventConsoleViews.Results(batch);
+        registration.StreamingHeaderBuilder = (_, _) => Header(EventConsoleViews.ResultTitle(type));
+        registration.Streaming = new DefaultDisplayStreaming(() => new ResultSummary(type), Count, static (state, _, _) => ((ResultSummary)state!).Build());
+    }
+
+    private static object? Count(object? state, object value) {
+        ((ResultSummary)state!).Add(value);
+        return state;
+    }
+
+    private static string View(Type type) => "PSEventViewer." + type.Name;
 
     private static EventReportSection Section(IReadOnlyList<object> batch) => EventReportEngine.Create(batch).Sections[0];
 

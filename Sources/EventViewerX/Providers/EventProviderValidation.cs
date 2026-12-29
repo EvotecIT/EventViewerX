@@ -18,6 +18,9 @@ public sealed class EventProviderValidationIssue {
     public string Path { get; internal set; } = string.Empty;
     /// <summary>Actionable human-readable explanation.</summary>
     public string Message { get; internal set; } = string.Empty;
+
+    /// <summary>The severity, the place and the message.</summary>
+    public override string ToString() => $"{Severity} at {Path}: {Message}";
 }
 
 /// <summary>Complete validation result for one provider definition.</summary>
