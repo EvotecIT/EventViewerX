@@ -19,7 +19,7 @@ Restore-EVXStore [-Path] <string> [-BackupPath] <string> [-WhatIf] [-Confirm] [<
 ## DESCRIPTION
 Restores an EventViewerX store from a validated backup.
 
-Validates the backup before replacement, uses an atomic recovery file, and restores the original database automatically when post-replacement validation fails. Stop active readers and writers first.
+Validates the backup before replacement, uses an atomic recovery file, and restores the original database automatically when post-replacement validation fails. A damaged store is renamed and kept. Stop active readers and writers first.
 
 ## EXAMPLES
 

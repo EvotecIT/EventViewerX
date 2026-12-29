@@ -14,7 +14,7 @@ public static partial class CollectorSubscriptionManager {
             string name,
             CancellationToken cancellationToken = default) {
 
-        return RemoveCollectorSubscription(
+        CollectorSubscriptionRemovalResult result = RemoveCollectorSubscription(
             name,
             static value =>
                 GetCollectorSubscriptionSnapshot(value),
@@ -22,6 +22,8 @@ public static partial class CollectorSubscriptionManager {
             RemovalVerificationAttempts,
             RemovalVerificationDelay,
             cancellationToken);
+        if (result.Success) { ForgetSubscription(name.Trim()); }
+        return result;
     }
 
     internal static CollectorSubscriptionRemovalResult

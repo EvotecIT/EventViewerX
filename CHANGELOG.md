@@ -73,6 +73,11 @@
 - `Get-EVXLog` lists all logs about ten times faster, on this computer and on others. The names in `ProviderNames` are read when something asks for them.
 - `Invoke-EVXDetection` keeps only events that a rule can use, so a large input is evaluated faster and with less memory.
 - Importing the module in Windows PowerShell 5.1 takes about half the time.
+- `Install-EVXCollector` collects events of other computers with one command. It sets this computer up as a collector, creates the subscription, sets up the computers that send events and waits until they report. Nothing has to be installed on them. `Uninstall-EVXCollector` undoes only what was changed.
+- `Test-EVXCollector` says for each computer whether its events arrive, and if not, why and what to do.
+- `Add-EVXCollectorSource`, `Remove-EVXCollectorSource`, `Enable-EVXForwarding`, `Disable-EVXForwarding` and `Enable-`, `Disable-` and `Remove-EVXCollectorSubscription` change one part. `evx collector` has the same commands, and all of them can show the changes first.
+- Changing an existing collector subscription works. Before, Windows refused every change with "Failed to set SubscriptionType property".
+- `Set-EVXCollectorSubscription -InitializeCollector` lets the collector service use the address on which events arrive. On newer Windows versions, computers could not send events without that and got error 2150859027.
 - `evx --help` is a short list of commands with examples and exit codes. `evx COMMAND --help`, `-h` and `evx help COMMAND` explain every option of a command.
 - **Breaking:** `evx` refuses mistakes instead of guessing, and suggests the closest command, option or value. Before, `--html` without a file wrote `true.html`, and `--json System` ignored the word `System`. An empty value such as `--title ""` is an error too.
 - **Breaking:** switches of `evx` accept `true` and `false`. Before, `--oldest false` turned it on, and `--apply false` applied the change.

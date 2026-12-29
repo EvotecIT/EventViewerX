@@ -18,6 +18,8 @@ public class TestEventResultViews {
         ["ready"] = (ResultSamples.Readiness(true), new[] { "Ready", "ADUserLogonFailed", "Audit Logon records failures." }),
         ["not ready"] = (ResultSamples.Readiness(false), new[] { "Not ready", "Fail", "AuditPolicy", "Turn on failure auditing for Audit Logon." }),
         ["collector"] = (ResultSamples.Collector(), new[] { "Not ready", "Event Collector service", "Not running" }),
+        ["working computer"] = (ResultSamples.ForwardingChecks()[0], new[] { "DC01.contoso.example", "Working" }),
+        ["silent computer"] = (ResultSamples.ForwardingChecks()[1], new[] { "Problem", "may not read the Security log", "Enable-EVXForwarding" }),
         ["targets"] = (ResultSamples.Targets(), new[] { "Incomplete", "branch.contoso.example", "The server is not operational.", "DC02.contoso.example" }),
         ["subscription"] = (ResultSamples.Subscription(), new[] { "Domain controllers", "Active", "ForwardedEvents" }),
         ["watcher"] = (ResultSamples.Watcher(), new[] { "sign-ins", "Running", "Security", "4625, 4740" }),

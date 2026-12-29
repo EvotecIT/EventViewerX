@@ -49,7 +49,84 @@ internal static partial class CliCommands {
         }
     ];
 
+    private static readonly CliOption SubscriptionName = Text("name", "NAME", "Name of the subscription.") with { IsRequired = true };
+    private static readonly CliOption WhatIf = Switch("what-if", "Show the changes without making them.");
+    private static readonly CliOption CollectorHost = Text("collector-host", "HOST", "Name under which the computers reach this collector. Without it, its full name.");
+    private static readonly string[] CollectorExitCode = ["The exit code is 2 when a computer could not be set up or does not report."];
+
     private static CliCommand[] Collector() => [
+        new("collector", "install", "Collect events of other computers on this one.") {
+            Usage = ["--name NAME (--type TYPE[,TYPE] | --log LOG[,LOG] [--event-id ID]) (--source HOST[,HOST] | --source-group GROUP) [options]"],
+            Notes = ["Sets this computer up as a collector, creates the subscription, sets up the computers and waits until they report. Nothing has to be installed on them.", .. CollectorExitCode],
+            Options = [
+                SubscriptionName,
+                EventTypes("Event types to collect. 'evx types' lists them."),
+                List("log", "LOG", "Logs to collect, instead of --type."),
+                List("event-id", "ID", "Event IDs to collect from --log."),
+                List("source", "HOST", "Computers that send their events."),
+                List("source-group", "GROUP", "Groups of computers that may send events. A group policy sets their computers up."),
+                CollectorHost,
+                Text("description", "TEXT", "Description of the subscription."),
+                Switch("read-existing", "Collect events that are already in the logs too."),
+                Number("timeout", "Seconds to wait until the computers report.") with { Default = "120" },
+                Switch("force", "Replace an existing subscription of this name."),
+                WhatIf,
+                Json
+            ],
+            Examples = [
+                ("See what would change", "evx collector install --name Logons --type ADUserLogonFailed --source DC01,DC02 --what-if"),
+                ("Collect failed sign-ins of two domain controllers", "evx collector install --name Logons --type ADUserLogonFailed --source DC01,DC02")
+            ]
+        },
+        new("collector", "check", "Find out why events do not arrive.") {
+            Usage = ["--name NAME"], Notes = CollectorExitCode, Options = [SubscriptionName, Json],
+            Examples = [("Check every computer of a subscription", "evx collector check --name Logons")]
+        },
+        new("collector", "add-source", "Add computers to a subscription.") {
+            Usage = ["--name NAME --source HOST[,HOST] [--collector-host HOST] [--subscription-only] [--what-if] [--json]"],
+            Options = [SubscriptionName, List("source", "HOST", "Computers to add.") with { IsRequired = true }, CollectorHost, Switch("subscription-only", "Leave the computers alone, when a group policy sets them up."), WhatIf, Json],
+            Examples = [("Add a domain controller", "evx collector add-source --name Logons --source DC03")]
+        },
+        new("collector", "remove-source", "Remove computers from a subscription.") {
+            Usage = ["--name NAME --source HOST[,HOST] [--subscription-only] [--what-if] [--json]"],
+            Options = [SubscriptionName, List("source", "HOST", "Computers to remove.") with { IsRequired = true }, Switch("subscription-only", "Leave the computers alone, for those that are gone."), WhatIf, Json],
+            Examples = [("Remove a domain controller", "evx collector remove-source --name Logons --source DC03")]
+        },
+        new("collector", "enable", "Turn a subscription on.") {
+            Usage = ["--name NAME [--what-if] [--json]"], Options = [SubscriptionName, WhatIf, Json], Examples = [("Collect events again", "evx collector enable --name Logons")]
+        },
+        new("collector", "disable", "Turn a subscription off without deleting it.") {
+            Usage = ["--name NAME [--what-if] [--json]"], Options = [SubscriptionName, WhatIf, Json], Examples = [("Stop collecting for a while", "evx collector disable --name Logons")]
+        },
+        new("collector", "uninstall", "Remove a subscription and everything that was set up for it.") {
+            Usage = ["--name NAME [--force] [--what-if] [--json]"],
+            Notes = ["Only changes that install and add-source made are undone. Collected events stay in the log.", "The subscription stays while a computer can not be reached, so that the command can be repeated."],
+            Options = [SubscriptionName, Switch("force", "Remove the subscription even then, or when install did not create it. The next uninstall tries the computer again."), WhatIf, Json],
+            Examples = [("Remove a subscription", "evx collector uninstall --name Logons")]
+        },
+        new("collector", "enable-forwarding", "Set computers up to send their events to a collector.") {
+            Usage = ["--collector-host HOST [--source HOST[,HOST]] [--log LOG[,LOG]] [--transport HTTP|HTTPS] [--port N] [--what-if] [--json]"],
+            Options = [
+                Text("collector-host", "HOST", "Full name of the collector.") with { IsRequired = true },
+                List("source", "HOST", "Computers to set up. Without it, this one."),
+                List("log", "LOG", "Logs that the computers must be able to send.") with { Default = "Security" },
+                Text("transport", "NAME", "HTTP or HTTPS.") with { Default = "HTTP" },
+                Number("port", "Port of the collector, when it is not the usual one."),
+                WhatIf,
+                Json
+            ],
+            Examples = [("Send events of this computer", "evx collector enable-forwarding --collector-host wec01.contoso.com")]
+        },
+        new("collector", "disable-forwarding", "Stop computers from sending events to a collector.") {
+            Usage = ["[--collector-host HOST] [--source HOST[,HOST]] [--what-if] [--json]"],
+            Options = [
+                Text("collector-host", "HOST", "The collector. Without it, all collectors."),
+                List("source", "HOST", "Computers to change. Without it, this one."),
+                WhatIf,
+                Json
+            ],
+            Examples = [("Stop sending events of this computer", "evx collector disable-forwarding --collector-host wec01.contoso.com")]
+        },
         new("collector", "create", "Write or apply a subscription.") {
             Usage = ["--name NAME --type TYPE[,TYPE] --source HOST[,HOST] [options]", "--name NAME --type TYPE[,TYPE] --source-initiated --collector-host HOST [options]"],
             Notes = ["Without --output and --apply, the subscription is only shown as XML."],
@@ -83,8 +160,8 @@ internal static partial class CliCommands {
             Examples = [("Set up the collector", "evx collector initialize")]
         },
         new("collector", "remove", "Delete a subscription from this computer.") {
-            Usage = ["--name NAME"],
-            Options = [Text("name", "NAME", "Name of the subscription.") with { IsRequired = true }],
+            Usage = ["--name NAME [--what-if]"],
+            Options = [Text("name", "NAME", "Name of the subscription.") with { IsRequired = true }, WhatIf],
             Examples = [("Delete a subscription", "evx collector remove --name FailedLogons")]
         }
     ];

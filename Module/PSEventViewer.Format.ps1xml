@@ -34,6 +34,8 @@
         <TypeName>Deserialized.EventViewerX.EventDiagnosticRecord</TypeName>
         <TypeName>Deserialized.EventViewerX.EventEndpointAnalysis</TypeName>
         <TypeName>Deserialized.EventViewerX.EventExportResult</TypeName>
+        <TypeName>Deserialized.EventViewerX.EventForwardingChange</TypeName>
+        <TypeName>Deserialized.EventViewerX.EventForwardingCheckResult</TypeName>
         <TypeName>Deserialized.EventViewerX.EventIntuneApplicationAttempt</TypeName>
         <TypeName>Deserialized.EventViewerX.EventInvestigationArtifact</TypeName>
         <TypeName>Deserialized.EventViewerX.EventInvestigationSession</TypeName>
@@ -6625,6 +6627,96 @@
           </ListEntry>
         </ListEntries>
       </ListControl>
+    </View>
+    <View>
+      <Name>EventViewerX.EventForwardingChange</Name>
+      <ViewSelectedBy>
+        <TypeName>EventViewerX.EventForwardingChange</TypeName>
+      </ViewSelectedBy>
+      <TableControl>
+        <AutoSize />
+        <TableHeaders>
+          <TableColumnHeader>
+            <Label>Target</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Result</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Changes</Label>
+          </TableColumnHeader>
+        </TableHeaders>
+        <TableRowEntries>
+          <TableRowEntry>
+            <Wrap />
+            <TableColumnItems>
+              <TableColumnItem>
+                <PropertyName>Target</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Result')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Changes')</ScriptBlock>
+              </TableColumnItem>
+            </TableColumnItems>
+          </TableRowEntry>
+        </TableRowEntries>
+      </TableControl>
+    </View>
+    <View>
+      <Name>EventViewerX.EventForwardingCheckResult</Name>
+      <ViewSelectedBy>
+        <TypeName>EventViewerX.EventForwardingCheckResult</TypeName>
+      </ViewSelectedBy>
+      <TableControl>
+        <AutoSize />
+        <TableHeaders>
+          <TableColumnHeader>
+            <Label>Computer</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>State</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Last contact</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Problem</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Fix</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Subscription</Label>
+          </TableColumnHeader>
+        </TableHeaders>
+        <TableRowEntries>
+          <TableRowEntry>
+            <Wrap />
+            <TableColumnItems>
+              <TableColumnItem>
+                <PropertyName>Computer</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'State')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Last contact')</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>Problem</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>Fix</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>Subscription</PropertyName>
+              </TableColumnItem>
+            </TableColumnItems>
+          </TableRowEntry>
+        </TableRowEntries>
+      </TableControl>
     </View>
     <View>
       <Name>EventViewerX.EventIntuneApplicationAttempt</Name>

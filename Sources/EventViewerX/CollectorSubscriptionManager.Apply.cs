@@ -1,3 +1,4 @@
+using System.Xml.Linq;
 using System.Diagnostics;
 using System.Runtime.ExceptionServices;
 
@@ -73,14 +74,18 @@ public static partial class CollectorSubscriptionManager {
             cancellationToken);
     }
 
-    private static CollectorSubscriptionSnapshot ApplyCollectorSubscriptionXmlCore(
+    internal static CollectorSubscriptionSnapshot ApplyCollectorSubscriptionXmlCore(
         string name,
         string xml,
         Func<string, CollectorSubscriptionSnapshot?> snapshotResolver,
         Func<IReadOnlyList<string>, CancellationToken, string> wecUtilRunner,
-        CancellationToken cancellationToken) {
+        CancellationToken cancellationToken,
+        bool createOnly = false) {
 
         bool exists = snapshotResolver(name) != null;
+        if (exists && createOnly) {
+            throw new InvalidOperationException($"Someone else has just created a subscription named '{name}'. Run the command again.");
+        }
         string? previousXml = exists
             ? wecUtilRunner(new[] { "gs", name, "/f:xml" }, cancellationToken)
             : null;
@@ -90,7 +95,12 @@ public static partial class CollectorSubscriptionManager {
         string? persistedXml = null;
         bool createCommandCompleted = false;
         try {
-            File.WriteAllText(temporaryPath, xml, new System.Text.UTF8Encoding(false));
+            if (exists && SubscriptionTypeOf(previousXml!) is { } type && SubscriptionTypeOf(xml) is { } requested &&
+                !type.Equals(requested, StringComparison.OrdinalIgnoreCase)) {
+                throw new NotSupportedException(
+                    $"Collector subscription '{name}' is {type} and Windows can't change that. Remove it first, or use another name.");
+            }
+            File.WriteAllText(temporaryPath, exists ? ForUpdate(xml) : xml, new System.Text.UTF8Encoding(false));
             try {
                 wecUtilRunner(
                     exists ? new[] { "ss", $"/c:{temporaryPath}" } : new[] { "cs", temporaryPath },
@@ -130,7 +140,7 @@ public static partial class CollectorSubscriptionManager {
                     wecUtilRunner);
                 if (rollbackException != null) {
                     throw new InvalidOperationException(
-                        $"Collector subscription '{name}' could not be applied and rollback also failed; its persisted state is unknown.",
+                        $"Collector subscription '{name}' could not be applied and rollback also failed; its persisted state is unknown. {applyException.Message}",
                         new AggregateException(
                             applyException,
                             rollbackException));
@@ -205,6 +215,16 @@ public static partial class CollectorSubscriptionManager {
             cancellationToken);
     }
 
+    /// <summary>Windows refuses a change of an existing subscription that names its type, even the same one.</summary>
+    internal static string ForUpdate(string xml) {
+        XDocument document = XDocument.Parse(xml.Substring(Math.Max(0, xml.IndexOf('<'))));
+        document.Root!.Elements().Where(static item => item.Name.LocalName == "SubscriptionType").Remove();
+        return document.ToString(SaveOptions.DisableFormatting);
+    }
+
+    private static string? SubscriptionTypeOf(string xml) =>
+        CollectorSubscriptionXml.TryNormalize(xml, out CollectorSubscriptionXmlDetails? details, out _) ? details!.SubscriptionType : null;
+
     private static Exception? TryRestoreSubscription(
         string name,
         bool existed,
@@ -252,7 +272,7 @@ public static partial class CollectorSubscriptionManager {
             }
             File.WriteAllText(
                 temporaryPath,
-                previousXml,
+                ForUpdate(previousXml!),
                 new System.Text.UTF8Encoding(false));
             wecUtilRunner(
                 new[] { "ss", $"/c:{temporaryPath}" },

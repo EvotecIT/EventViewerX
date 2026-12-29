@@ -33,6 +33,17 @@ public static class EventLogTarget {
                    StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>Whether two names mean the same host. A short name matches a full one, such as DC01 and dc01.contoso.com.</summary>
+    internal static bool IsSameHost(string first, string second) {
+        first = first.Trim().TrimEnd('.');
+        second = second.Trim().TrimEnd('.');
+        if (first.Equals(second, StringComparison.OrdinalIgnoreCase)) { return true; }
+        if (System.Net.IPAddress.TryParse(first, out _) || System.Net.IPAddress.TryParse(second, out _)) { return false; }
+        return (first.IndexOf('.') < 0 || second.IndexOf('.') < 0) && ShortName(first).Equals(ShortName(second), StringComparison.OrdinalIgnoreCase);
+    }
+
+    internal static string ShortName(string host) => host.Split('.')[0];
+
     /// <summary>
     /// Trims and case-insensitively deduplicates targets while representing every
     /// spelling of the local computer as one null target.

@@ -5,7 +5,7 @@ namespace EventViewerX.Cli;
 
 internal static partial class Program {
     private static int Collector(CliArguments options) {
-        if (options.Subcommand == "remove") {
+        if (options.Subcommand == "remove" && !options.Has("what-if")) {
             return WriteJson(CollectorSubscriptionManager.RemoveCollectorSubscription(options.Require("name")));
         }
         if (options.Subcommand == "readiness") {
@@ -17,6 +17,7 @@ internal static partial class Program {
         if (options.Subcommand == "initialize") {
             return WriteJson(CollectorSubscriptionManager.InitializeCollector(!options.Has("skip-winrm")));
         }
+        if (options.Subcommand != "create") { return CollectorSetup(options); }
         EventType[] types = ParseTypes(options.GetMany("type"));
         string[] computers = options.GetMany("source");
         bool sourceInitiated = options.Has("source-initiated");

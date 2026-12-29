@@ -2,6 +2,175 @@
 <helpItems schema="maml" xmlns="http://msh">
   <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10">
     <command:details>
+      <command:name>Add-EVXCollectorSource</command:name>
+      <command:verb>Add</command:verb>
+      <command:noun>EVXCollectorSource</command:noun>
+      <maml:description>
+        <maml:para>Adds computers to a subscription of this collector.</maml:para>
+        <maml:para>Allows the computers to send events and sets them up. The other computers of the subscription stay as they are.</maml:para>
+      </maml:description>
+    </command:details>
+    <maml:description>
+      <maml:para>Adds computers to a subscription of this collector.</maml:para>
+      <maml:para>Allows the computers to send events and sets them up. The other computers of the subscription stay as they are.</maml:para>
+    </maml:description>
+    <command:syntax>
+      <command:syntaxItem parameterSetName="__AllParameterSets">
+        <maml:name>Add-EVXCollectorSource</maml:name>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>CollectorHostName</maml:name>
+          <maml:description>
+            <maml:para>Name under which the computers reach this collector. Without it, the one that the subscription was set up with.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="SubscriptionName">
+          <maml:name>Name</maml:name>
+          <maml:description>
+            <maml:para>Name of the subscription.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByValue, ByPropertyName)" position="1" aliases="ComputerName,MachineName">
+          <maml:name>SourceComputer</maml:name>
+          <maml:description>
+            <maml:para>Computers to add.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String[]</command:parameterValue>
+          <dev:type>
+            <maml:name>String[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>SubscriptionOnly</maml:name>
+          <maml:description>
+            <maml:para>Changes only the subscription. Use it when a group policy sets the computers up.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>WhatIf</maml:name>
+          <maml:description>
+            <maml:para>Shows what would happen if the command runs.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Confirm</maml:name>
+          <maml:description>
+            <maml:para>Prompts for confirmation before running the command.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+    </command:syntax>
+    <command:parameters>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>CollectorHostName</maml:name>
+        <maml:description>
+          <maml:para>Name under which the computers reach this collector. Without it, the one that the subscription was set up with.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="SubscriptionName">
+        <maml:name>Name</maml:name>
+        <maml:description>
+          <maml:para>Name of the subscription.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByValue, ByPropertyName)" position="1" aliases="ComputerName,MachineName">
+        <maml:name>SourceComputer</maml:name>
+        <maml:description>
+          <maml:para>Computers to add.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String[]</command:parameterValue>
+        <dev:type>
+          <maml:name>String[]</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>SubscriptionOnly</maml:name>
+        <maml:description>
+          <maml:para>Changes only the subscription. Use it when a group policy sets the computers up.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+    </command:parameters>
+    <command:inputTypes>
+      <command:inputType>
+        <dev:type>
+          <maml:name>System.String[]</maml:name>
+        </dev:type>
+      </command:inputType>
+    </command:inputTypes>
+    <command:returnValues>
+      <command:returnValue>
+        <dev:type>
+          <maml:name>EventViewerX.EventForwardingChange</maml:name>
+        </dev:type>
+      </command:returnValue>
+    </command:returnValues>
+    <maml:alertSet>
+      <maml:alert>
+        <maml:para></maml:para>
+      </maml:alert>
+    </maml:alertSet>
+    <command:examples>
+      <command:example>
+        <maml:title>Add a domain controller</maml:title>
+        <dev:code>Add-EVXCollectorSource -Name DomainControllers -SourceComputer DC03</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+    </command:examples>
+    <command:relatedLinks />
+  </command:command>
+  <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10">
+    <command:details>
       <command:name>Backup-EVXStore</command:name>
       <command:verb>Backup</command:verb>
       <command:noun>EVXStore</command:noun>
@@ -591,6 +760,525 @@
         <dev:code>Get-EVXEvent -Path .\Security.evtx -ReadMode StructuredDataAndMessage | Compare-EVXDetectionPack -Previous $oldPack -Current $newPack -Historical</dev:code>
         <dev:remarks>
           <maml:para>Runs both packs on the same events.</maml:para>
+        </dev:remarks>
+      </command:example>
+    </command:examples>
+    <command:relatedLinks />
+  </command:command>
+  <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10">
+    <command:details>
+      <command:name>Disable-EVXCollectorSubscription</command:name>
+      <command:verb>Disable</command:verb>
+      <command:noun>EVXCollectorSubscription</command:noun>
+      <maml:description>
+        <maml:para>Turns subscriptions of this collector off without deleting them.</maml:para>
+      </maml:description>
+    </command:details>
+    <maml:description>
+      <maml:para>Turns subscriptions of this collector off without deleting them.</maml:para>
+    </maml:description>
+    <command:syntax>
+      <command:syntaxItem parameterSetName="__AllParameterSets">
+        <maml:name>Disable-EVXCollectorSubscription</maml:name>
+        <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByPropertyName)" position="0" aliases="SubscriptionName">
+          <maml:name>Name</maml:name>
+          <maml:description>
+            <maml:para>Names of the subscriptions.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String[]</command:parameterValue>
+          <dev:type>
+            <maml:name>String[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>WhatIf</maml:name>
+          <maml:description>
+            <maml:para>Shows what would happen if the command runs.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Confirm</maml:name>
+          <maml:description>
+            <maml:para>Prompts for confirmation before running the command.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+    </command:syntax>
+    <command:parameters>
+      <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByPropertyName)" position="0" aliases="SubscriptionName">
+        <maml:name>Name</maml:name>
+        <maml:description>
+          <maml:para>Names of the subscriptions.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String[]</command:parameterValue>
+        <dev:type>
+          <maml:name>String[]</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+    </command:parameters>
+    <command:inputTypes>
+      <command:inputType>
+        <dev:type>
+          <maml:name>System.String[]</maml:name>
+        </dev:type>
+      </command:inputType>
+    </command:inputTypes>
+    <command:returnValues>
+      <command:returnValue>
+        <dev:type>
+          <maml:name>EventViewerX.EventForwardingChange</maml:name>
+        </dev:type>
+      </command:returnValue>
+    </command:returnValues>
+    <maml:alertSet>
+      <maml:alert>
+        <maml:para></maml:para>
+      </maml:alert>
+    </maml:alertSet>
+    <command:examples>
+      <command:example>
+        <maml:title>Stop collecting for a while</maml:title>
+        <dev:code>Disable-EVXCollectorSubscription -Name DomainControllers</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+    </command:examples>
+    <command:relatedLinks />
+  </command:command>
+  <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10">
+    <command:details>
+      <command:name>Disable-EVXForwarding</command:name>
+      <command:verb>Disable</command:verb>
+      <command:noun>EVXForwarding</command:noun>
+      <maml:description>
+        <maml:para>Stops computers from sending their events to a collector.</maml:para>
+        <maml:para>Removes the collector from the event forwarding settings. When no collector is left, the changes that Enable-EVXForwarding made to the service and to log permissions are undone too.</maml:para>
+      </maml:description>
+    </command:details>
+    <maml:description>
+      <maml:para>Stops computers from sending their events to a collector.</maml:para>
+      <maml:para>Removes the collector from the event forwarding settings. When no collector is left, the changes that Enable-EVXForwarding made to the service and to log permissions are undone too.</maml:para>
+    </maml:description>
+    <command:syntax>
+      <command:syntaxItem parameterSetName="__AllParameterSets">
+        <maml:name>Disable-EVXForwarding</maml:name>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
+          <maml:name>Collector</maml:name>
+          <maml:description>
+            <maml:para>The collector. Without it, the computer stops sending to all collectors.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="True (ByValue, ByPropertyName)" position="1" aliases="MachineName,ServerName">
+          <maml:name>ComputerName</maml:name>
+          <maml:description>
+            <maml:para>Computers to change. Without them, this one.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
+          <dev:type>
+            <maml:name>String[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>WhatIf</maml:name>
+          <maml:description>
+            <maml:para>Shows what would happen if the command runs.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Confirm</maml:name>
+          <maml:description>
+            <maml:para>Prompts for confirmation before running the command.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+    </command:syntax>
+    <command:parameters>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
+        <maml:name>Collector</maml:name>
+        <maml:description>
+          <maml:para>The collector. Without it, the computer stops sending to all collectors.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="True (ByValue, ByPropertyName)" position="1" aliases="MachineName,ServerName">
+        <maml:name>ComputerName</maml:name>
+        <maml:description>
+          <maml:para>Computers to change. Without them, this one.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
+        <dev:type>
+          <maml:name>String[]</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+    </command:parameters>
+    <command:inputTypes>
+      <command:inputType>
+        <dev:type>
+          <maml:name>System.String[]</maml:name>
+        </dev:type>
+      </command:inputType>
+    </command:inputTypes>
+    <command:returnValues>
+      <command:returnValue>
+        <dev:type>
+          <maml:name>EventViewerX.EventForwardingChange</maml:name>
+        </dev:type>
+      </command:returnValue>
+    </command:returnValues>
+    <maml:alertSet>
+      <maml:alert>
+        <maml:para></maml:para>
+      </maml:alert>
+    </maml:alertSet>
+    <command:examples>
+      <command:example>
+        <maml:title>Stop sending events of two computers to one collector</maml:title>
+        <dev:code>Disable-EVXForwarding -ComputerName DC01,DC02 -Collector wec01.contoso.com</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+    </command:examples>
+    <command:relatedLinks />
+  </command:command>
+  <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10">
+    <command:details>
+      <command:name>Enable-EVXCollectorSubscription</command:name>
+      <command:verb>Enable</command:verb>
+      <command:noun>EVXCollectorSubscription</command:noun>
+      <maml:description>
+        <maml:para>Turns subscriptions of this collector on.</maml:para>
+      </maml:description>
+    </command:details>
+    <maml:description>
+      <maml:para>Turns subscriptions of this collector on.</maml:para>
+    </maml:description>
+    <command:syntax>
+      <command:syntaxItem parameterSetName="__AllParameterSets">
+        <maml:name>Enable-EVXCollectorSubscription</maml:name>
+        <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByPropertyName)" position="0" aliases="SubscriptionName">
+          <maml:name>Name</maml:name>
+          <maml:description>
+            <maml:para>Names of the subscriptions.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String[]</command:parameterValue>
+          <dev:type>
+            <maml:name>String[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>WhatIf</maml:name>
+          <maml:description>
+            <maml:para>Shows what would happen if the command runs.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Confirm</maml:name>
+          <maml:description>
+            <maml:para>Prompts for confirmation before running the command.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+    </command:syntax>
+    <command:parameters>
+      <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByPropertyName)" position="0" aliases="SubscriptionName">
+        <maml:name>Name</maml:name>
+        <maml:description>
+          <maml:para>Names of the subscriptions.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String[]</command:parameterValue>
+        <dev:type>
+          <maml:name>String[]</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+    </command:parameters>
+    <command:inputTypes>
+      <command:inputType>
+        <dev:type>
+          <maml:name>System.String[]</maml:name>
+        </dev:type>
+      </command:inputType>
+    </command:inputTypes>
+    <command:returnValues>
+      <command:returnValue>
+        <dev:type>
+          <maml:name>EventViewerX.EventForwardingChange</maml:name>
+        </dev:type>
+      </command:returnValue>
+    </command:returnValues>
+    <maml:alertSet>
+      <maml:alert>
+        <maml:para></maml:para>
+      </maml:alert>
+    </maml:alertSet>
+    <command:examples>
+      <command:example>
+        <maml:title>Collect events again</maml:title>
+        <dev:code>Enable-EVXCollectorSubscription -Name DomainControllers</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+    </command:examples>
+    <command:relatedLinks />
+  </command:command>
+  <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10">
+    <command:details>
+      <command:name>Enable-EVXForwarding</command:name>
+      <command:verb>Enable</command:verb>
+      <command:noun>EVXForwarding</command:noun>
+      <maml:description>
+        <maml:para>Sets computers up to send their events to a collector.</maml:para>
+        <maml:para>Adds the collector to the event forwarding settings, starts Windows Remote Management, and lets the forwarding service read the given logs. Works on this computer and, through the Remote Registry service, on others. A group policy that sets the same list replaces it at the next refresh.</maml:para>
+      </maml:description>
+    </command:details>
+    <maml:description>
+      <maml:para>Sets computers up to send their events to a collector.</maml:para>
+      <maml:para>Adds the collector to the event forwarding settings, starts Windows Remote Management, and lets the forwarding service read the given logs. Works on this computer and, through the Remote Registry service, on others. A group policy that sets the same list replaces it at the next refresh.</maml:para>
+    </maml:description>
+    <command:syntax>
+      <command:syntaxItem parameterSetName="__AllParameterSets">
+        <maml:name>Enable-EVXForwarding</maml:name>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
+          <maml:name>Collector</maml:name>
+          <maml:description>
+            <maml:para>Full name of the collector.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="True (ByValue, ByPropertyName)" position="1" aliases="MachineName,ServerName">
+          <maml:name>ComputerName</maml:name>
+          <maml:description>
+            <maml:para>Computers to set up. Without them, this one.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
+          <dev:type>
+            <maml:name>String[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>LogName</maml:name>
+          <maml:description>
+            <maml:para>Logs that the forwarding service must be able to read. The Security log usually needs this.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
+          <dev:type>
+            <maml:name>String[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>TransportName</maml:name>
+          <maml:description>
+            <maml:para>How events are sent: HTTP, which Windows encrypts inside a domain, or HTTPS, which needs a certificate on the collector.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">HTTP</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HTTPS</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>TransportPort</maml:name>
+          <maml:description>
+            <maml:para>Port of the collector. 0 is the usual one.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+          <dev:type>
+            <maml:name>Int32</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>WhatIf</maml:name>
+          <maml:description>
+            <maml:para>Shows what would happen if the command runs.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Confirm</maml:name>
+          <maml:description>
+            <maml:para>Prompts for confirmation before running the command.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+    </command:syntax>
+    <command:parameters>
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
+        <maml:name>Collector</maml:name>
+        <maml:description>
+          <maml:para>Full name of the collector.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="True (ByValue, ByPropertyName)" position="1" aliases="MachineName,ServerName">
+        <maml:name>ComputerName</maml:name>
+        <maml:description>
+          <maml:para>Computers to set up. Without them, this one.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
+        <dev:type>
+          <maml:name>String[]</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>LogName</maml:name>
+        <maml:description>
+          <maml:para>Logs that the forwarding service must be able to read. The Security log usually needs this.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
+        <dev:type>
+          <maml:name>String[]</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>TransportName</maml:name>
+        <maml:description>
+          <maml:para>How events are sent: HTTP, which Windows encrypts inside a domain, or HTTPS, which needs a certificate on the collector.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">HTTP</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HTTPS</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>TransportPort</maml:name>
+        <maml:description>
+          <maml:para>Port of the collector. 0 is the usual one.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+        <dev:type>
+          <maml:name>Int32</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+    </command:parameters>
+    <command:inputTypes>
+      <command:inputType>
+        <dev:type>
+          <maml:name>System.String[]</maml:name>
+        </dev:type>
+      </command:inputType>
+    </command:inputTypes>
+    <command:returnValues>
+      <command:returnValue>
+        <dev:type>
+          <maml:name>EventViewerX.EventForwardingChange</maml:name>
+        </dev:type>
+      </command:returnValue>
+    </command:returnValues>
+    <maml:alertSet>
+      <maml:alert>
+        <maml:para></maml:para>
+      </maml:alert>
+    </maml:alertSet>
+    <command:examples>
+      <command:example>
+        <maml:title>Send events of this computer to a collector</maml:title>
+        <dev:code>Enable-EVXForwarding -Collector wec01.contoso.com</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>Set up two domain controllers, including the Security log</maml:title>
+        <dev:code>Enable-EVXForwarding -ComputerName DC01,DC02 -Collector wec01.contoso.com -LogName Security</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
         </dev:remarks>
       </command:example>
     </command:examples>
@@ -11871,6 +12559,7 @@ A file with other content is never replaced: the command reports an error for th
     <maml:description>
       <maml:para>Imports supported Sigma YAML as native EventViewerX detection rules.</maml:para>
       <maml:para>The YAML adapter is separate from the detection engine because it adds a YAML dependency. Imported rules execute in the same bounded native engine as built-in rules.</maml:para>
+      <maml:para>Rules that EventViewerX does not support, and malformed files, are skipped with a warning that names the file, the rule and the reason. The import fails when no rule can run. Use RequireAll to fail when any rule is skipped, and Test-EVXSigmaRule to get the skipped rules as objects.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem parameterSetName="Rule">
@@ -12130,6 +12819,718 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
         <dev:code>Import-EVXSigmaRule -Path .\rule.yml -AsPack -PackId contoso.windows -Version 1.0.0</dev:code>
         <dev:remarks>
           <maml:para>Wraps supported Sigma rules in an integrity-protected native pack.</maml:para>
+        </dev:remarks>
+      </command:example>
+    </command:examples>
+    <command:relatedLinks />
+  </command:command>
+  <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10">
+    <command:details>
+      <command:name>Install-EVXCollector</command:name>
+      <command:verb>Install</command:verb>
+      <command:noun>EVXCollector</command:noun>
+      <maml:description>
+        <maml:para>Collects events of other computers in the Forwarded Events log of this one.</maml:para>
+        <maml:para>Sets this computer up as a Windows Event Collector, creates a subscription, sets up the computers that send the events, and waits until they report. Run it as administrator on the collector. The other computers need nothing installed, only an account with administrator rights, a running Remote Registry service, and a firewall that lets the collector manage their services and event logs remotely.</maml:para>
+        <maml:para>What was changed is remembered, so Uninstall-EVXCollector undoes these changes and leaves everything else alone. Two things stay: Windows Remote Management keeps accepting connections on the collector, and a subscription that -Force replaced does not come back.</maml:para>
+      </maml:description>
+    </command:details>
+    <maml:description>
+      <maml:para>Collects events of other computers in the Forwarded Events log of this one.</maml:para>
+      <maml:para>Sets this computer up as a Windows Event Collector, creates a subscription, sets up the computers that send the events, and waits until they report. Run it as administrator on the collector. The other computers need nothing installed, only an account with administrator rights, a running Remote Registry service, and a firewall that lets the collector manage their services and event logs remotely.</maml:para>
+      <maml:para>What was changed is remembered, so Uninstall-EVXCollector undoes these changes and leaves everything else alone. Two things stay: Windows Remote Management keeps accepting connections on the collector, and a subscription that -Force replaced does not come back.</maml:para>
+    </maml:description>
+    <command:syntax>
+      <command:syntaxItem parameterSetName="Type">
+        <maml:name>Install-EVXCollector</maml:name>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>CollectorHostName</maml:name>
+          <maml:description>
+            <maml:para>Name under which the computers reach this collector. Without it, the full name of this computer.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Description</maml:name>
+          <maml:description>
+            <maml:para>Description of the subscription.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Force</maml:name>
+          <maml:description>
+            <maml:para>Replaces an existing subscription of this name. The replaced one can not be brought back, so save it first if you still need it.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
+          <maml:name>Name</maml:name>
+          <maml:description>
+            <maml:para>Name of the subscription.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>ReadExistingEvents</maml:name>
+          <maml:description>
+            <maml:para>Collects events that are already in the logs too.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="ComputerName">
+          <maml:name>SourceComputer</maml:name>
+          <maml:description>
+            <maml:para>Computers that send their events.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
+          <dev:type>
+            <maml:name>String[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>SourceGroup</maml:name>
+          <maml:description>
+            <maml:para>Groups of computers that may send events. Their computers are set up with a group policy.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
+          <dev:type>
+            <maml:name>String[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>TimeoutSeconds</maml:name>
+          <maml:description>
+            <maml:para>Longest time to wait until the computers report. 0 does not wait.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+          <dev:type>
+            <maml:name>Int32</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="1" aliases="none">
+          <maml:name>Type</maml:name>
+          <maml:description>
+            <maml:para>Event types to collect.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">EventType[]</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">ADComputerCreateChange</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ADComputerDeleted</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ADComputerChangeDetailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ADGroupMembershipChange</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ADGroupEnumeration</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ADGroupChange</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ADGroupCreateDelete</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ADGroupChangeDetailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ADGroupPolicyChanges</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ADGroupPolicyEdits</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ADGroupPolicyLinks</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ADGroupPolicyChangesDetailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">GpoCreated</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">GpoDeleted</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">GpoModified</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ADLdapBindingSummary</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ADLdapBindingDetails</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ADUserCreateChange</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ADUserStatus</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ADUserChangeDetailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ADUserLockouts</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ADUserLogon</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ADUserLogonNTLMv1</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ADUserLogonFailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ADUserUnlocked</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ADUserPrivilegeUse</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ADUserRightsAssignment</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">KerberosTGTRequest</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">KerberosServiceTicket</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">KerberosTicketFailure</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">KerberosPolicyChange</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ADOrganizationalUnitChangeDetailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ADOtherChangeDetailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ADSMBServerAuditV1</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LogsClearedSecurity</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LogsClearedOther</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LogsFullSecurity</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">NetworkAccessAuthenticationPolicy</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CertificateIssued</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">AuditPolicyChange</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">FirewallRuleChange</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DhcpLeaseCreated</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">BitLockerKeyChange</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">BitLockerSuspended</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DeviceRecognized</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DeviceDisabled</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ObjectDeletion</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ScheduledTaskDeleted</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ScheduledTaskCreated</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">OSCrash</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">OSBugCheck</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">OSStartup</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">OSShutdown</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">OSUncleanShutdown</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">OSStartupSecurity</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">OSCrashOnAuditFailRecovery</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">OSTimeChange</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">WindowsUpdateFailure</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ClientGroupPoliciesApplication</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ClientGroupPoliciesSystem</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HyperVVirtualMachineShutdown</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HyperVVirtualMachineStarted</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">IISSiteBindingFailure</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HyperVCheckpointCreated</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">IISSiteStopped</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ExchangeDatabaseMounted</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DfsReplicationError</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SqlDatabaseCreated</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SyncCompleted</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">AADConnectStagingEnabled</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">AADConnectStagingDisabled</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">AADConnectPasswordSyncFailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">AADConnectRunProfile</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">AADSyncCycleStage</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">AADSyncProvisionCredentialsPing</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">AADSyncPasswordHashSyncStatus</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">AADSyncImportStatus</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">AADSyncFilterStatus</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">NetworkMonitorDriverLoaded</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">NetworkPromiscuousMode</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ActiveDirectoryAuthentication</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ActiveDirectoryAccountLifecycle</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ActiveDirectoryChanges</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">GroupPolicyActivity</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">KerberosActivity</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">OperatingSystemLifecycle</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">WindowsSecurityChanges</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">EntraConnectHealth</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">NetworkSecurity</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">InfrastructureHealth</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ScheduledTaskEnabled</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ScheduledTaskDisabled</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ScheduledTaskUpdated</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">FirewallRuleAdded</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">FirewallRuleDeleted</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DefenderThreatDetected</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DefenderThreatAction</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DefenderConfigurationChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ScheduledTaskActivity</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">FirewallRuleActivity</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DefenderSecurity</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">AuthenticationHealth</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">GroupPolicyDirectoryAudit</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">KerberosKdcRc4Audit</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ApplicationCrash</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ApplicationHang</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ServiceFailure</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DiskError</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">FileSystemError</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">StorageReset</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HardwareError</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DisplayDriverReset</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">BootPerformance</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ShutdownPerformance</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">StartupDegradation</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ShutdownDegradation</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ProcessCreation</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>EventType[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>WhatIf</maml:name>
+          <maml:description>
+            <maml:para>Shows what would happen if the command runs.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Confirm</maml:name>
+          <maml:description>
+            <maml:para>Prompts for confirmation before running the command.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+      <command:syntaxItem parameterSetName="Log">
+        <maml:name>Install-EVXCollector</maml:name>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>CollectorHostName</maml:name>
+          <maml:description>
+            <maml:para>Name under which the computers reach this collector. Without it, the full name of this computer.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Description</maml:name>
+          <maml:description>
+            <maml:para>Description of the subscription.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="Id">
+          <maml:name>EventId</maml:name>
+          <maml:description>
+            <maml:para>Event IDs to collect from LogName. Without them, all events are collected.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int32[]</command:parameterValue>
+          <dev:type>
+            <maml:name>Int32[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Force</maml:name>
+          <maml:description>
+            <maml:para>Replaces an existing subscription of this name. The replaced one can not be brought back, so save it first if you still need it.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>LogName</maml:name>
+          <maml:description>
+            <maml:para>Logs to collect.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String[]</command:parameterValue>
+          <dev:type>
+            <maml:name>String[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
+          <maml:name>Name</maml:name>
+          <maml:description>
+            <maml:para>Name of the subscription.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>ReadExistingEvents</maml:name>
+          <maml:description>
+            <maml:para>Collects events that are already in the logs too.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="ComputerName">
+          <maml:name>SourceComputer</maml:name>
+          <maml:description>
+            <maml:para>Computers that send their events.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
+          <dev:type>
+            <maml:name>String[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>SourceGroup</maml:name>
+          <maml:description>
+            <maml:para>Groups of computers that may send events. Their computers are set up with a group policy.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
+          <dev:type>
+            <maml:name>String[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>TimeoutSeconds</maml:name>
+          <maml:description>
+            <maml:para>Longest time to wait until the computers report. 0 does not wait.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+          <dev:type>
+            <maml:name>Int32</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>WhatIf</maml:name>
+          <maml:description>
+            <maml:para>Shows what would happen if the command runs.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Confirm</maml:name>
+          <maml:description>
+            <maml:para>Prompts for confirmation before running the command.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+    </command:syntax>
+    <command:parameters>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>CollectorHostName</maml:name>
+        <maml:description>
+          <maml:para>Name under which the computers reach this collector. Without it, the full name of this computer.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Description</maml:name>
+        <maml:description>
+          <maml:para>Description of the subscription.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="Id">
+        <maml:name>EventId</maml:name>
+        <maml:description>
+          <maml:para>Event IDs to collect from LogName. Without them, all events are collected.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">Int32[]</command:parameterValue>
+        <dev:type>
+          <maml:name>Int32[]</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Force</maml:name>
+        <maml:description>
+          <maml:para>Replaces an existing subscription of this name. The replaced one can not be brought back, so save it first if you still need it.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>LogName</maml:name>
+        <maml:description>
+          <maml:para>Logs to collect.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String[]</command:parameterValue>
+        <dev:type>
+          <maml:name>String[]</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
+        <maml:name>Name</maml:name>
+        <maml:description>
+          <maml:para>Name of the subscription.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>ReadExistingEvents</maml:name>
+        <maml:description>
+          <maml:para>Collects events that are already in the logs too.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="ComputerName">
+        <maml:name>SourceComputer</maml:name>
+        <maml:description>
+          <maml:para>Computers that send their events.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
+        <dev:type>
+          <maml:name>String[]</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>SourceGroup</maml:name>
+        <maml:description>
+          <maml:para>Groups of computers that may send events. Their computers are set up with a group policy.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
+        <dev:type>
+          <maml:name>String[]</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>TimeoutSeconds</maml:name>
+        <maml:description>
+          <maml:para>Longest time to wait until the computers report. 0 does not wait.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+        <dev:type>
+          <maml:name>Int32</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="1" aliases="none">
+        <maml:name>Type</maml:name>
+        <maml:description>
+          <maml:para>Event types to collect.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">EventType[]</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">ADComputerCreateChange</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ADComputerDeleted</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ADComputerChangeDetailed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ADGroupMembershipChange</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ADGroupEnumeration</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ADGroupChange</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ADGroupCreateDelete</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ADGroupChangeDetailed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ADGroupPolicyChanges</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ADGroupPolicyEdits</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ADGroupPolicyLinks</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ADGroupPolicyChangesDetailed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">GpoCreated</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">GpoDeleted</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">GpoModified</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ADLdapBindingSummary</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ADLdapBindingDetails</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ADUserCreateChange</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ADUserStatus</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ADUserChangeDetailed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ADUserLockouts</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ADUserLogon</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ADUserLogonNTLMv1</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ADUserLogonFailed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ADUserUnlocked</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ADUserPrivilegeUse</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ADUserRightsAssignment</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">KerberosTGTRequest</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">KerberosServiceTicket</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">KerberosTicketFailure</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">KerberosPolicyChange</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ADOrganizationalUnitChangeDetailed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ADOtherChangeDetailed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ADSMBServerAuditV1</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">LogsClearedSecurity</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">LogsClearedOther</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">LogsFullSecurity</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">NetworkAccessAuthenticationPolicy</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">CertificateIssued</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">AuditPolicyChange</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">FirewallRuleChange</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DhcpLeaseCreated</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">BitLockerKeyChange</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">BitLockerSuspended</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DeviceRecognized</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DeviceDisabled</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ObjectDeletion</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ScheduledTaskDeleted</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ScheduledTaskCreated</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">OSCrash</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">OSBugCheck</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">OSStartup</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">OSShutdown</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">OSUncleanShutdown</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">OSStartupSecurity</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">OSCrashOnAuditFailRecovery</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">OSTimeChange</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">WindowsUpdateFailure</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ClientGroupPoliciesApplication</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ClientGroupPoliciesSystem</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HyperVVirtualMachineShutdown</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HyperVVirtualMachineStarted</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">IISSiteBindingFailure</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HyperVCheckpointCreated</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">IISSiteStopped</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ExchangeDatabaseMounted</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DfsReplicationError</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SqlDatabaseCreated</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SyncCompleted</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">AADConnectStagingEnabled</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">AADConnectStagingDisabled</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">AADConnectPasswordSyncFailed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">AADConnectRunProfile</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">AADSyncCycleStage</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">AADSyncProvisionCredentialsPing</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">AADSyncPasswordHashSyncStatus</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">AADSyncImportStatus</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">AADSyncFilterStatus</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">NetworkMonitorDriverLoaded</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">NetworkPromiscuousMode</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ActiveDirectoryAuthentication</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ActiveDirectoryAccountLifecycle</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ActiveDirectoryChanges</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">GroupPolicyActivity</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">KerberosActivity</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">OperatingSystemLifecycle</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">WindowsSecurityChanges</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">EntraConnectHealth</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">NetworkSecurity</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">InfrastructureHealth</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ScheduledTaskEnabled</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ScheduledTaskDisabled</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ScheduledTaskUpdated</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">FirewallRuleAdded</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">FirewallRuleDeleted</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DefenderThreatDetected</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DefenderThreatAction</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DefenderConfigurationChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ScheduledTaskActivity</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">FirewallRuleActivity</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DefenderSecurity</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">AuthenticationHealth</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">GroupPolicyDirectoryAudit</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">KerberosKdcRc4Audit</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ApplicationCrash</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ApplicationHang</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ServiceFailure</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DiskError</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">FileSystemError</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">StorageReset</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HardwareError</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DisplayDriverReset</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">BootPerformance</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ShutdownPerformance</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">StartupDegradation</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ShutdownDegradation</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ProcessCreation</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>EventType[]</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+    </command:parameters>
+    <command:inputTypes>
+      <command:inputType>
+        <dev:type>
+          <maml:name>None</maml:name>
+        </dev:type>
+      </command:inputType>
+    </command:inputTypes>
+    <command:returnValues>
+      <command:returnValue>
+        <dev:type>
+          <maml:name>EventViewerX.EventForwardingCheckResult</maml:name>
+        </dev:type>
+      </command:returnValue>
+    </command:returnValues>
+    <maml:alertSet>
+      <maml:alert>
+        <maml:para></maml:para>
+      </maml:alert>
+    </maml:alertSet>
+    <command:examples>
+      <command:example>
+        <maml:title>See what would change</maml:title>
+        <dev:code>Install-EVXCollector -Name DomainControllers -Type ActiveDirectoryAuthentication -SourceComputer DC01,DC02 -WhatIf</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>Collect sign-in events of two domain controllers</maml:title>
+        <dev:code>Install-EVXCollector -Name DomainControllers -Type ActiveDirectoryAuthentication -SourceComputer DC01,DC02</dev:code>
+        <dev:remarks>
+          <maml:para>Returns one row for each computer that says whether it reports, and if not, what to do.</maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>Collect from all computers of a group</maml:title>
+        <dev:code>Install-EVXCollector -Name Servers -LogName System -EventId 41,6008 -SourceGroup 'Member Servers'</dev:code>
+        <dev:remarks>
+          <maml:para>Allows the group and shows the group policy setting that its computers need.</maml:para>
         </dev:remarks>
       </command:example>
     </command:examples>
@@ -19163,7 +20564,7 @@ overwrite older events.</maml:para>
       </maml:description>
     </command:details>
     <maml:description>
-      <maml:para>Opens an investigation after verifying every retained input and output artifact.</maml:para>
+      <maml:para>Opens an investigation after checking every file that its manifest lists. The manifest itself is not signed, so a change to it is not noticed.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem parameterSetName="__AllParameterSets">
@@ -19228,6 +20629,248 @@ overwrite older events.</maml:para>
   </command:command>
   <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10">
     <command:details>
+      <command:name>Remove-EVXCollectorSource</command:name>
+      <command:verb>Remove</command:verb>
+      <command:noun>EVXCollectorSource</command:noun>
+      <maml:description>
+        <maml:para>Removes computers from a subscription of this collector.</maml:para>
+        <maml:para>The computers may no longer send events for it, and their settings are undone unless another subscription of this collector needs them. A computer whose settings have to be undone, but that can not be reached, stays in the subscription, so that the command can be repeated.</maml:para>
+      </maml:description>
+    </command:details>
+    <maml:description>
+      <maml:para>Removes computers from a subscription of this collector.</maml:para>
+      <maml:para>The computers may no longer send events for it, and their settings are undone unless another subscription of this collector needs them. A computer whose settings have to be undone, but that can not be reached, stays in the subscription, so that the command can be repeated.</maml:para>
+    </maml:description>
+    <command:syntax>
+      <command:syntaxItem parameterSetName="__AllParameterSets">
+        <maml:name>Remove-EVXCollectorSource</maml:name>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="SubscriptionName">
+          <maml:name>Name</maml:name>
+          <maml:description>
+            <maml:para>Name of the subscription.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByValue, ByPropertyName)" position="1" aliases="ComputerName,MachineName">
+          <maml:name>SourceComputer</maml:name>
+          <maml:description>
+            <maml:para>Computers to remove.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String[]</command:parameterValue>
+          <dev:type>
+            <maml:name>String[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>SubscriptionOnly</maml:name>
+          <maml:description>
+            <maml:para>Changes only the subscription. Use it for computers that are gone, or that a group policy sets up. When the account of a computer was deleted too, use the name that Test-EVXCollector shows. That is its security identifier when the computer was not set up from here.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>WhatIf</maml:name>
+          <maml:description>
+            <maml:para>Shows what would happen if the command runs.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Confirm</maml:name>
+          <maml:description>
+            <maml:para>Prompts for confirmation before running the command.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+    </command:syntax>
+    <command:parameters>
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="SubscriptionName">
+        <maml:name>Name</maml:name>
+        <maml:description>
+          <maml:para>Name of the subscription.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByValue, ByPropertyName)" position="1" aliases="ComputerName,MachineName">
+        <maml:name>SourceComputer</maml:name>
+        <maml:description>
+          <maml:para>Computers to remove.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String[]</command:parameterValue>
+        <dev:type>
+          <maml:name>String[]</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>SubscriptionOnly</maml:name>
+        <maml:description>
+          <maml:para>Changes only the subscription. Use it for computers that are gone, or that a group policy sets up. When the account of a computer was deleted too, use the name that Test-EVXCollector shows. That is its security identifier when the computer was not set up from here.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+    </command:parameters>
+    <command:inputTypes>
+      <command:inputType>
+        <dev:type>
+          <maml:name>System.String[]</maml:name>
+        </dev:type>
+      </command:inputType>
+    </command:inputTypes>
+    <command:returnValues>
+      <command:returnValue>
+        <dev:type>
+          <maml:name>EventViewerX.EventForwardingChange</maml:name>
+        </dev:type>
+      </command:returnValue>
+    </command:returnValues>
+    <maml:alertSet>
+      <maml:alert>
+        <maml:para></maml:para>
+      </maml:alert>
+    </maml:alertSet>
+    <command:examples>
+      <command:example>
+        <maml:title>Remove a retired domain controller</maml:title>
+        <dev:code>Remove-EVXCollectorSource -Name DomainControllers -SourceComputer DC01</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+    </command:examples>
+    <command:relatedLinks />
+  </command:command>
+  <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10">
+    <command:details>
+      <command:name>Remove-EVXCollectorSubscription</command:name>
+      <command:verb>Remove</command:verb>
+      <command:noun>EVXCollectorSubscription</command:noun>
+      <maml:description>
+        <maml:para>Deletes subscriptions of this collector.</maml:para>
+        <maml:para>Changes only the collector. Uninstall-EVXCollector also undoes the settings of the computers that send events.</maml:para>
+      </maml:description>
+    </command:details>
+    <maml:description>
+      <maml:para>Deletes subscriptions of this collector.</maml:para>
+      <maml:para>Changes only the collector. Uninstall-EVXCollector also undoes the settings of the computers that send events.</maml:para>
+    </maml:description>
+    <command:syntax>
+      <command:syntaxItem parameterSetName="__AllParameterSets">
+        <maml:name>Remove-EVXCollectorSubscription</maml:name>
+        <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByPropertyName)" position="0" aliases="SubscriptionName">
+          <maml:name>Name</maml:name>
+          <maml:description>
+            <maml:para>Names of the subscriptions.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String[]</command:parameterValue>
+          <dev:type>
+            <maml:name>String[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>WhatIf</maml:name>
+          <maml:description>
+            <maml:para>Shows what would happen if the command runs.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Confirm</maml:name>
+          <maml:description>
+            <maml:para>Prompts for confirmation before running the command.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+    </command:syntax>
+    <command:parameters>
+      <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByPropertyName)" position="0" aliases="SubscriptionName">
+        <maml:name>Name</maml:name>
+        <maml:description>
+          <maml:para>Names of the subscriptions.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String[]</command:parameterValue>
+        <dev:type>
+          <maml:name>String[]</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+    </command:parameters>
+    <command:inputTypes>
+      <command:inputType>
+        <dev:type>
+          <maml:name>System.String[]</maml:name>
+        </dev:type>
+      </command:inputType>
+    </command:inputTypes>
+    <command:returnValues>
+      <command:returnValue>
+        <dev:type>
+          <maml:name>EventViewerX.EventForwardingChange</maml:name>
+        </dev:type>
+      </command:returnValue>
+    </command:returnValues>
+    <maml:alertSet>
+      <maml:alert>
+        <maml:para></maml:para>
+      </maml:alert>
+    </maml:alertSet>
+    <command:examples>
+      <command:example>
+        <maml:title>Delete a subscription</maml:title>
+        <dev:code>Remove-EVXCollectorSubscription -Name DomainControllers</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+    </command:examples>
+    <command:relatedLinks />
+  </command:command>
+  <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10">
+    <command:details>
       <command:name>Remove-EVXLog</command:name>
       <command:verb>Remove</command:verb>
       <command:noun>EVXLog</command:noun>
@@ -19238,7 +20881,7 @@ overwrite older events.</maml:para>
     </command:details>
     <maml:description>
       <maml:para>Removes an event log from the system.</maml:para>
-      <maml:para>Supports local or remote removal with ShouldProcess confirmation; useful for cleanup of custom logs.</maml:para>
+      <maml:para>Supports local or remote removal with ShouldProcess confirmation; useful for cleanup of custom logs. Application, System, Security, Setup, ForwardedEvents, HardwareEvents and Windows PowerShell belong to Windows and are refused.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem parameterSetName="__AllParameterSets">
@@ -19684,7 +21327,7 @@ overwrite older events.</maml:para>
     </command:details>
     <maml:description>
       <maml:para>Restores an EventViewerX store from a validated backup.</maml:para>
-      <maml:para>Validates the backup before replacement, uses an atomic recovery file, and restores the original database automatically when post-replacement validation fails. Stop active readers and writers first.</maml:para>
+      <maml:para>Validates the backup before replacement, uses an atomic recovery file, and restores the original database automatically when post-replacement validation fails. A damaged store is renamed and kept. Stop active readers and writers first.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem parameterSetName="__AllParameterSets">
@@ -27006,6 +28649,88 @@ LogName and Path are not included because this watcher targets one LogName.</mam
   </command:command>
   <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10">
     <command:details>
+      <command:name>Test-EVXCollector</command:name>
+      <command:verb>Test</command:verb>
+      <command:noun>EVXCollector</command:noun>
+      <maml:description>
+        <maml:para>Checks whether computers send their events to this collector, and says what is wrong when they do not.</maml:para>
+        <maml:para>Returns a row for each computer of the subscription, with the problem and what to do about it. A problem of the collector itself has its own row. Nothing is changed.</maml:para>
+      </maml:description>
+    </command:details>
+    <maml:description>
+      <maml:para>Checks whether computers send their events to this collector, and says what is wrong when they do not.</maml:para>
+      <maml:para>Returns a row for each computer of the subscription, with the problem and what to do about it. A problem of the collector itself has its own row. Nothing is changed.</maml:para>
+    </maml:description>
+    <command:syntax>
+      <command:syntaxItem parameterSetName="__AllParameterSets">
+        <maml:name>Test-EVXCollector</maml:name>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="True (ByPropertyName)" position="0" aliases="SubscriptionName">
+          <maml:name>Name</maml:name>
+          <maml:description>
+            <maml:para>Names of the subscriptions. Without them, all are checked.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
+          <dev:type>
+            <maml:name>String[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+    </command:syntax>
+    <command:parameters>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="True (ByPropertyName)" position="0" aliases="SubscriptionName">
+        <maml:name>Name</maml:name>
+        <maml:description>
+          <maml:para>Names of the subscriptions. Without them, all are checked.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
+        <dev:type>
+          <maml:name>String[]</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+    </command:parameters>
+    <command:inputTypes>
+      <command:inputType>
+        <dev:type>
+          <maml:name>System.String[]</maml:name>
+        </dev:type>
+      </command:inputType>
+    </command:inputTypes>
+    <command:returnValues>
+      <command:returnValue>
+        <dev:type>
+          <maml:name>EventViewerX.EventForwardingCheckResult</maml:name>
+        </dev:type>
+      </command:returnValue>
+    </command:returnValues>
+    <maml:alertSet>
+      <maml:alert>
+        <maml:para></maml:para>
+      </maml:alert>
+    </maml:alertSet>
+    <command:examples>
+      <command:example>
+        <maml:title>Check all subscriptions</maml:title>
+        <dev:code>Test-EVXCollector</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>Show only computers with a problem</maml:title>
+        <dev:code>Test-EVXCollector -Name DomainControllers | Where-Object State -ne Working | Format-List</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+    </command:examples>
+    <command:relatedLinks />
+  </command:command>
+  <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10">
+    <command:details>
       <command:name>Test-EVXDetectionPack</command:name>
       <command:verb>Test</command:verb>
       <command:noun>EVXDetectionPack</command:noun>
@@ -28573,6 +30298,136 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
   </command:command>
   <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10">
     <command:details>
+      <command:name>Uninstall-EVXCollector</command:name>
+      <command:verb>Uninstall</command:verb>
+      <command:noun>EVXCollector</command:noun>
+      <maml:description>
+        <maml:para>Removes a subscription and everything that was set up for it.</maml:para>
+        <maml:para>The computers stop sending events to this collector, the subscription is deleted, and with the last subscription this computer stops being a collector. Only changes that Install-EVXCollector and Add-EVXCollectorSource made are undone. A subscription that existed before stays, unless Install-EVXCollector -Force replaced it, and a computer that was set up with Enable-EVXForwarding needs Disable-EVXForwarding. Events that were already collected stay in the log, and Windows Remote Management keeps accepting connections on the collector.</maml:para>
+        <maml:para>When the settings of a computer have to be undone and it can not be reached, the subscription stays, so that the command can be repeated.</maml:para>
+      </maml:description>
+    </command:details>
+    <maml:description>
+      <maml:para>Removes a subscription and everything that was set up for it.</maml:para>
+      <maml:para>The computers stop sending events to this collector, the subscription is deleted, and with the last subscription this computer stops being a collector. Only changes that Install-EVXCollector and Add-EVXCollectorSource made are undone. A subscription that existed before stays, unless Install-EVXCollector -Force replaced it, and a computer that was set up with Enable-EVXForwarding needs Disable-EVXForwarding. Events that were already collected stay in the log, and Windows Remote Management keeps accepting connections on the collector.</maml:para>
+      <maml:para>When the settings of a computer have to be undone and it can not be reached, the subscription stays, so that the command can be repeated.</maml:para>
+    </maml:description>
+    <command:syntax>
+      <command:syntaxItem parameterSetName="__AllParameterSets">
+        <maml:name>Uninstall-EVXCollector</maml:name>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Force</maml:name>
+          <maml:description>
+            <maml:para>Removes the subscription even when a computer can not be reached, or when Install-EVXCollector did not create it or its query was changed. The collector remembers such a computer, and the next uninstall tries again.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByPropertyName)" position="0" aliases="SubscriptionName">
+          <maml:name>Name</maml:name>
+          <maml:description>
+            <maml:para>Name of the subscription.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String[]</command:parameterValue>
+          <dev:type>
+            <maml:name>String[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>WhatIf</maml:name>
+          <maml:description>
+            <maml:para>Shows what would happen if the command runs.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Confirm</maml:name>
+          <maml:description>
+            <maml:para>Prompts for confirmation before running the command.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+    </command:syntax>
+    <command:parameters>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Force</maml:name>
+        <maml:description>
+          <maml:para>Removes the subscription even when a computer can not be reached, or when Install-EVXCollector did not create it or its query was changed. The collector remembers such a computer, and the next uninstall tries again.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByPropertyName)" position="0" aliases="SubscriptionName">
+        <maml:name>Name</maml:name>
+        <maml:description>
+          <maml:para>Name of the subscription.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String[]</command:parameterValue>
+        <dev:type>
+          <maml:name>String[]</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+    </command:parameters>
+    <command:inputTypes>
+      <command:inputType>
+        <dev:type>
+          <maml:name>System.String[]</maml:name>
+        </dev:type>
+      </command:inputType>
+    </command:inputTypes>
+    <command:returnValues>
+      <command:returnValue>
+        <dev:type>
+          <maml:name>EventViewerX.EventForwardingChange</maml:name>
+        </dev:type>
+      </command:returnValue>
+    </command:returnValues>
+    <maml:alertSet>
+      <maml:alert>
+        <maml:para></maml:para>
+      </maml:alert>
+    </maml:alertSet>
+    <command:examples>
+      <command:example>
+        <maml:title>See what would be removed</maml:title>
+        <dev:code>Uninstall-EVXCollector -Name DomainControllers -WhatIf</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>Remove a subscription and its settings on every computer</maml:title>
+        <dev:code>Uninstall-EVXCollector -Name DomainControllers</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+    </command:examples>
+    <command:relatedLinks />
+  </command:command>
+  <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10">
+    <command:details>
       <command:name>Uninstall-EVXProviderPackage</command:name>
       <command:verb>Uninstall</command:verb>
       <command:noun>EVXProviderPackage</command:noun>
@@ -28827,7 +30682,7 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
     </command:details>
     <maml:description>
       <maml:para>Shows events while they happen, until you press Ctrl+C.</maml:para>
-      <maml:para>Takes the same sources and filters as Get-EVXEvent. At the prompt it fills the screen with a live view: how many events arrive, the newest ones, and who and what appears most. Ctrl+C closes the view and leaves a summary.</maml:para>
+      <maml:para>Takes the logs, event types, presets, definitions and filters of Get-EVXEvent, but no saved files and no end time. At the prompt it fills the screen with a live view: how many events arrive, the newest ones, and who and what appears most. Ctrl+C closes the view and leaves a summary.</maml:para>
       <maml:para>In a pipeline, a variable or a script it returns the same objects as Get-EVXEvent, one by one as they arrive. Use MaxEvents or TimeOut to end it there.</maml:para>
       <maml:para>Every log of every computer is watched on its own. One that can't be opened or stops answering is reported, and the others go on.</maml:para>
     </maml:description>
@@ -31710,7 +33565,7 @@ has shown that both write the same text for that kind of event.</maml:para>
     </command:details>
     <maml:description>
       <maml:para>Writes classic Event Log entries or registered manifest/ETW events.</maml:para>
-      <maml:para>The Classic parameter set writes through a registered classic source. Manifest parameter sets resolve the registered event schema, validate native values, and write positional, named, or typed payloads.</maml:para>
+      <maml:para>The Classic parameter set writes through a registered classic source. Manifest parameter sets resolve the registered event schema, validate native values, and write positional, named, or typed payloads. Classic messages and -Data values can be piped, and all piped events reuse one connection.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem parameterSetName="ByIdPayload">

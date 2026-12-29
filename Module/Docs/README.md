@@ -10,6 +10,11 @@ Locale: en-US
 Windows event logs for PowerShell: ask who failed to sign in, who was locked out and by which computer, or who changed a group, and get readable results in the console, objects for scripts, or HTML, Excel and email reports. About 100 built-in event types, fast local and remote queries, saved EVTX files, forwarded events, live watching, Sigma and built-in detections, event writing and custom providers. A faster alternative to Get-WinEvent and Get-EventLog.
 
 ## PSEventViewer Cmdlets
+### [Add-EVXCollectorSource](Add-EVXCollectorSource.md)
+Adds computers to a subscription of this collector.
+
+Allows the computers to send events and sets them up. The other computers of the subscription stay as they are.
+
 ### [Backup-EVXStore](Backup-EVXStore.md)
 Creates a consistent validated EventViewerX store backup.
 
@@ -22,6 +27,22 @@ Supports local or remote channels, explicit credentials, and an optional native 
 
 ### [Compare-EVXDetectionPack](Compare-EVXDetectionPack.md)
 Compares detection pack content or previews changes against bounded historical observations.
+
+### [Disable-EVXCollectorSubscription](Disable-EVXCollectorSubscription.md)
+Turns subscriptions of this collector off without deleting them.
+
+### [Disable-EVXForwarding](Disable-EVXForwarding.md)
+Stops computers from sending their events to a collector.
+
+Removes the collector from the event forwarding settings. When no collector is left, the changes that Enable-EVXForwarding made to the service and to log permissions are undone too.
+
+### [Enable-EVXCollectorSubscription](Enable-EVXCollectorSubscription.md)
+Turns subscriptions of this collector on.
+
+### [Enable-EVXForwarding](Enable-EVXForwarding.md)
+Sets computers up to send their events to a collector.
+
+Adds the collector to the event forwarding settings, starts Windows Remote Management, and lets the forwarding service read the given logs. Works on this computer and, through the Remote Registry service, on others. A group policy that sets the same list replaces it at the next refresh.
 
 ### [Export-EVXEvent](Export-EVXEvent.md)
 Streams Windows events directly to CSV, JSON Lines, XML, or native EVTX.
@@ -104,6 +125,13 @@ The YAML adapter is separate from the detection engine because it adds a YAML de
 
 Rules that EventViewerX does not support, and malformed files, are skipped with a warning that names the file, the rule and the reason. The import fails when no rule can run. Use RequireAll to fail when any rule is skipped, and Test-EVXSigmaRule to get the skipped rules as objects.
 
+### [Install-EVXCollector](Install-EVXCollector.md)
+Collects events of other computers in the Forwarded Events log of this one.
+
+Sets this computer up as a Windows Event Collector, creates a subscription, sets up the computers that send the events, and waits until they report. Run it as administrator on the collector. The other computers need nothing installed, only an account with administrator rights, a running Remote Registry service, and a firewall that lets the collector manage their services and event logs remotely.
+
+What was changed is remembered, so Uninstall-EVXCollector undoes these changes and leaves everything else alone. Two things stay: Windows Remote Management keeps accepting connections on the collector, and a subscription that -Force replaced does not come back.
+
 ### [Install-EVXProviderPackage](Install-EVXProviderPackage.md)
 Installs or upgrades a portable custom Windows event provider package.
 
@@ -163,6 +191,16 @@ Creates only the requested source registration and supports provider message, pa
 ### [Open-EVXInvestigation](Open-EVXInvestigation.md)
 Opens an investigation after checking every file that its manifest lists. The manifest itself is not signed, so a change to it is not noticed.
 
+### [Remove-EVXCollectorSource](Remove-EVXCollectorSource.md)
+Removes computers from a subscription of this collector.
+
+The computers may no longer send events for it, and their settings are undone unless another subscription of this collector needs them. A computer whose settings have to be undone, but that can not be reached, stays in the subscription, so that the command can be repeated.
+
+### [Remove-EVXCollectorSubscription](Remove-EVXCollectorSubscription.md)
+Deletes subscriptions of this collector.
+
+Changes only the collector. Uninstall-EVXCollector also undoes the settings of the computers that send events.
+
 ### [Remove-EVXLog](Remove-EVXLog.md)
 Removes an event log from the system.
 
@@ -217,6 +255,11 @@ Stops running EVX watchers by identifier, name, or en masse.
 
 Requires exactly one selector and reports missing identifiers or names instead of silently doing nothing. Use PassThru to return each watcher that was stopped.
 
+### [Test-EVXCollector](Test-EVXCollector.md)
+Checks whether computers send their events to this collector, and says what is wrong when they do not.
+
+Returns a row for each computer of the subscription, with the problem and what to do about it. A problem of the collector itself has its own row. Nothing is changed.
+
 ### [Test-EVXDetectionPack](Test-EVXDetectionPack.md)
 Runs the executable fixture contracts shipped with built-in EventViewerX detection packs.
 
@@ -246,6 +289,13 @@ Returns structured diagnostics and native rules without executing them. Unsuppor
 Validates an EventViewerX history store.
 
 Runs SQLite integrity checks and verifies the supported base, identity, and finding schema contracts.
+
+### [Uninstall-EVXCollector](Uninstall-EVXCollector.md)
+Removes a subscription and everything that was set up for it.
+
+The computers stop sending events to this collector, the subscription is deleted, and with the last subscription this computer stops being a collector. Only changes that Install-EVXCollector and Add-EVXCollectorSource made are undone. A subscription that existed before stays, unless Install-EVXCollector -Force replaced it, and a computer that was set up with Enable-EVXForwarding needs Disable-EVXForwarding. Events that were already collected stay in the log, and Windows Remote Management keeps accepting connections on the collector.
+
+When the settings of a computer have to be undone and it can not be reached, the subscription stays, so that the command can be repeated.
 
 ### [Uninstall-EVXProviderPackage](Uninstall-EVXProviderPackage.md)
 Unregisters an EventViewerX-managed custom event provider.

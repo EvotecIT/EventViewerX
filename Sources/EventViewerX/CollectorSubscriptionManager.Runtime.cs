@@ -172,6 +172,8 @@ public static partial class CollectorSubscriptionManager {
             RunWinRm(new[] { "quickconfig", "-quiet" }, cancellationToken);
         }
         RunWecUtil(new[] { "qc", "/q" }, cancellationToken);
+        // Whether the services share a process is known only when both run.
+        if (FindBlockingAddressAccess(cancellationToken) is { } access) { AllowAndRecord(access, cancellationToken); }
         CollectorReadinessStatus readiness = GetCollectorReadiness(cancellationToken);
         if (!readiness.IsReady) {
             throw new InvalidOperationException(
@@ -264,13 +266,9 @@ public static partial class CollectorSubscriptionManager {
         string serviceName,
         CancellationToken cancellationToken) {
 
-        try {
-            string output = RunSystemTool("sc.exe", new[] { "query", serviceName }, cancellationToken);
-            return (true, output.IndexOf("RUNNING", StringComparison.OrdinalIgnoreCase) >= 0);
-        } catch (InvalidOperationException exception) when (
-            exception.Message.IndexOf("1060", StringComparison.OrdinalIgnoreCase) >= 0) {
-            return (false, false);
-        }
+        cancellationToken.ThrowIfCancellationRequested();
+        WindowsServiceInfo? service = WindowsServiceControl.Read(serviceName, null);
+        return (service != null, service?.State == WindowsServiceState.Running);
     }
 
     private static string ReadServiceStartMode(string serviceName) {
