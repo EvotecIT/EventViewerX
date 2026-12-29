@@ -32,7 +32,7 @@ Add-EVXCollectorSource -Name DomainControllers -SourceComputer DC03
 ## PARAMETERS
 
 ### -CollectorHostName
-Name under which the computers reach this collector. Without it, the full name of this computer.
+Name under which the computers reach this collector. Without it, the one that the subscription was set up with.
 
 ```yaml
 Type: String

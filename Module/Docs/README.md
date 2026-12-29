@@ -128,9 +128,9 @@ Rules that EventViewerX does not support, and malformed files, are skipped with 
 ### [Install-EVXCollector](Install-EVXCollector.md)
 Collects events of other computers in the Forwarded Events log of this one.
 
-Sets this computer up as a Windows Event Collector, creates a subscription, sets up the computers that send the events, and waits until they report. Run it as administrator on the collector. The other computers need nothing installed, only an account with administrator rights and access to their Remote Registry service.
+Sets this computer up as a Windows Event Collector, creates a subscription, sets up the computers that send the events, and waits until they report. Run it as administrator on the collector. The other computers need nothing installed, only an account with administrator rights, a running Remote Registry service, and a firewall that lets the collector manage their services and event logs remotely.
 
-What was changed is remembered, so Uninstall-EVXCollector undoes these changes and leaves everything else alone.
+What was changed is remembered, so Uninstall-EVXCollector undoes these changes and leaves everything else alone. Two things stay: Windows Remote Management keeps accepting connections on the collector, and a subscription that -Force replaced does not come back.
 
 ### [Install-EVXProviderPackage](Install-EVXProviderPackage.md)
 Installs or upgrades a portable custom Windows event provider package.
@@ -194,7 +194,7 @@ Opens an investigation after checking every file that its manifest lists. The ma
 ### [Remove-EVXCollectorSource](Remove-EVXCollectorSource.md)
 Removes computers from a subscription of this collector.
 
-The computers may no longer send events for it, and their settings are undone unless another subscription of this collector needs them.
+The computers may no longer send events for it, and their settings are undone unless another subscription of this collector needs them. A computer that can not be reached stays in the subscription, so that the command can be repeated.
 
 ### [Remove-EVXCollectorSubscription](Remove-EVXCollectorSubscription.md)
 Deletes subscriptions of this collector.
@@ -293,7 +293,9 @@ Runs SQLite integrity checks and verifies the supported base, identity, and find
 ### [Uninstall-EVXCollector](Uninstall-EVXCollector.md)
 Removes a subscription and everything that was set up for it.
 
-The computers stop sending events to this collector, the subscription is deleted, and with the last subscription this computer stops being a collector. Only changes that EventViewerX made are undone. Events that were already collected stay in the log.
+The computers stop sending events to this collector, the subscription is deleted, and with the last subscription this computer stops being a collector. Only changes that EventViewerX made are undone. Events that were already collected stay in the log, and Windows Remote Management keeps accepting connections on the collector.
+
+When a computer can not be reached, the subscription stays, so that the command can be repeated.
 
 ### [Uninstall-EVXProviderPackage](Uninstall-EVXProviderPackage.md)
 Unregisters an EventViewerX-managed custom event provider.

@@ -8,9 +8,9 @@ schema: 2.0.0
 ## SYNOPSIS
 Collects events of other computers in the Forwarded Events log of this one.
 
-Sets this computer up as a Windows Event Collector, creates a subscription, sets up the computers that send the events, and waits until they report. Run it as administrator on the collector. The other computers need nothing installed, only an account with administrator rights and access to their Remote Registry service.
+Sets this computer up as a Windows Event Collector, creates a subscription, sets up the computers that send the events, and waits until they report. Run it as administrator on the collector. The other computers need nothing installed, only an account with administrator rights, a running Remote Registry service, and a firewall that lets the collector manage their services and event logs remotely.
 
-What was changed is remembered, so Uninstall-EVXCollector undoes these changes and leaves everything else alone.
+What was changed is remembered, so Uninstall-EVXCollector undoes these changes and leaves everything else alone. Two things stay: Windows Remote Management keeps accepting connections on the collector, and a subscription that -Force replaced does not come back.
 
 ## SYNTAX
 ### Type (Default)
@@ -103,7 +103,7 @@ Accept wildcard characters: False
 ```
 
 ### -Force
-Replaces an existing subscription of this name.
+Replaces an existing subscription of this name. The replaced one can not be brought back, so save it first if you still need it.
 
 ```yaml
 Type: SwitchParameter

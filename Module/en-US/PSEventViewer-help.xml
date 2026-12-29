@@ -20,7 +20,7 @@
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>CollectorHostName</maml:name>
           <maml:description>
-            <maml:para>Name under which the computers reach this collector. Without it, the full name of this computer.</maml:para>
+            <maml:para>Name under which the computers reach this collector. Without it, the one that the subscription was set up with.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -93,7 +93,7 @@
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>CollectorHostName</maml:name>
         <maml:description>
-          <maml:para>Name under which the computers reach this collector. Without it, the full name of this computer.</maml:para>
+          <maml:para>Name under which the computers reach this collector. Without it, the one that the subscription was set up with.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
         <dev:type>
@@ -1130,6 +1130,34 @@
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>TransportName</maml:name>
+          <maml:description>
+            <maml:para>How events are sent: HTTP, which Windows encrypts inside a domain, or HTTPS, which needs a certificate on the collector.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">HTTP</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HTTPS</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>TransportPort</maml:name>
+          <maml:description>
+            <maml:para>Port of the collector. 0 is the usual one.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+          <dev:type>
+            <maml:name>Int32</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>WhatIf</maml:name>
           <maml:description>
             <maml:para>Shows what would happen if the command runs.</maml:para>
@@ -1186,6 +1214,34 @@
         <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
         <dev:type>
           <maml:name>String[]</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>TransportName</maml:name>
+        <maml:description>
+          <maml:para>How events are sent: HTTP, which Windows encrypts inside a domain, or HTTPS, which needs a certificate on the collector.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">HTTP</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HTTPS</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>TransportPort</maml:name>
+        <maml:description>
+          <maml:para>Port of the collector. 0 is the usual one.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+        <dev:type>
+          <maml:name>Int32</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -12774,8 +12830,8 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
       <command:noun>EVXCollector</command:noun>
       <maml:description>
         <maml:para>Collects events of other computers in the Forwarded Events log of this one.</maml:para>
-        <maml:para>Sets this computer up as a Windows Event Collector, creates a subscription, sets up the computers that send the events, and waits until they report. Run it as administrator on the collector. The other computers need nothing installed, only an account with administrator rights and access to their Remote Registry service.</maml:para>
-        <maml:para>What was changed is remembered, so Uninstall-EVXCollector undoes these changes and leaves everything else alone.</maml:para>
+        <maml:para>Sets this computer up as a Windows Event Collector, creates a subscription, sets up the computers that send the events, and waits until they report. Run it as administrator on the collector. The other computers need nothing installed, only an account with administrator rights, a running Remote Registry service, and a firewall that lets the collector manage their services and event logs remotely.</maml:para>
+        <maml:para>What was changed is remembered, so Uninstall-EVXCollector undoes these changes and leaves everything else alone. Two things stay: Windows Remote Management keeps accepting connections on the collector, and a subscription that -Force replaced does not come back.</maml:para>
       </maml:description>
     </command:details>
     <maml:description>
@@ -12813,7 +12869,7 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Force</maml:name>
           <maml:description>
-            <maml:para>Replaces an existing subscription of this name.</maml:para>
+            <maml:para>Replaces an existing subscription of this name. The replaced one can not be brought back, so save it first if you still need it.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -13077,7 +13133,7 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Force</maml:name>
           <maml:description>
-            <maml:para>Replaces an existing subscription of this name.</maml:para>
+            <maml:para>Replaces an existing subscription of this name. The replaced one can not be brought back, so save it first if you still need it.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -13222,7 +13278,7 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Force</maml:name>
         <maml:description>
-          <maml:para>Replaces an existing subscription of this name.</maml:para>
+          <maml:para>Replaces an existing subscription of this name. The replaced one can not be brought back, so save it first if you still need it.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
@@ -20577,7 +20633,7 @@ overwrite older events.</maml:para>
       <command:noun>EVXCollectorSource</command:noun>
       <maml:description>
         <maml:para>Removes computers from a subscription of this collector.</maml:para>
-        <maml:para>The computers may no longer send events for it, and their settings are undone unless another subscription of this collector needs them.</maml:para>
+        <maml:para>The computers may no longer send events for it, and their settings are undone unless another subscription of this collector needs them. A computer that can not be reached stays in the subscription, so that the command can be repeated.</maml:para>
       </maml:description>
     </command:details>
     <maml:description>
@@ -20614,7 +20670,7 @@ overwrite older events.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>SubscriptionOnly</maml:name>
           <maml:description>
-            <maml:para>Changes only the subscription. Use it for computers that no longer exist, or that a group policy sets up.</maml:para>
+            <maml:para>Changes only the subscription. Use it for computers that are gone, or that a group policy sets up. When the account of a computer was deleted too, give its security identifier, which Test-EVXCollector shows.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -20675,7 +20731,7 @@ overwrite older events.</maml:para>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>SubscriptionOnly</maml:name>
         <maml:description>
-          <maml:para>Changes only the subscription. Use it for computers that no longer exist, or that a group policy sets up.</maml:para>
+          <maml:para>Changes only the subscription. Use it for computers that are gone, or that a group policy sets up. When the account of a computer was deleted too, give its security identifier, which Test-EVXCollector shows.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
@@ -30246,7 +30302,8 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
       <command:noun>EVXCollector</command:noun>
       <maml:description>
         <maml:para>Removes a subscription and everything that was set up for it.</maml:para>
-        <maml:para>The computers stop sending events to this collector, the subscription is deleted, and with the last subscription this computer stops being a collector. Only changes that EventViewerX made are undone. Events that were already collected stay in the log.</maml:para>
+        <maml:para>The computers stop sending events to this collector, the subscription is deleted, and with the last subscription this computer stops being a collector. Only changes that EventViewerX made are undone. Events that were already collected stay in the log, and Windows Remote Management keeps accepting connections on the collector.</maml:para>
+        <maml:para>When a computer can not be reached, the subscription stays, so that the command can be repeated.</maml:para>
       </maml:description>
     </command:details>
     <maml:description>
@@ -30256,6 +30313,18 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
     <command:syntax>
       <command:syntaxItem parameterSetName="__AllParameterSets">
         <maml:name>Uninstall-EVXCollector</maml:name>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Force</maml:name>
+          <maml:description>
+            <maml:para>Removes the subscription even when a computer can not be reached. Such a computer keeps its settings.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
         <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByPropertyName)" position="0" aliases="SubscriptionName">
           <maml:name>Name</maml:name>
           <maml:description>
@@ -30293,6 +30362,18 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
       </command:syntaxItem>
     </command:syntax>
     <command:parameters>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Force</maml:name>
+        <maml:description>
+          <maml:para>Removes the subscription even when a computer can not be reached. Such a computer keeps its settings.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
       <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByPropertyName)" position="0" aliases="SubscriptionName">
         <maml:name>Name</maml:name>
         <maml:description>

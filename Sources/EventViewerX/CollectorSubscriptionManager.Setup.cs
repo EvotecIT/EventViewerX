@@ -3,6 +3,7 @@ namespace EventViewerX;
 public static partial class CollectorSubscriptionManager {
     private const string CollectorRecord = "Collector";
     private const string AddressRecord = "CollectorAddress";
+    private const string HostRecordPrefix = "Host:";
 
     /// <summary>Plans what this computer needs to collect events. The plan is empty when it is ready.</summary>
     public static EventForwardingPlan PlanCollectorSetup(CancellationToken cancellationToken = default) {
@@ -41,13 +42,38 @@ public static partial class CollectorSubscriptionManager {
         var plan = new EventForwardingPlan(name);
         bool exists = GetCollectorSubscriptionSnapshot(name) != null;
         if (exists) {
-            if (CollectorSubscriptionXml.AreEquivalent(RunWecUtil(new[] { "gs", name, "/f:xml" }, cancellationToken), definition.ToXml())) { return plan; }
+            if (CollectorSubscriptionXml.AreEquivalent(RunWecUtil(new[] { "gs", name, "/f:xml" }, cancellationToken), definition.ToXml())) {
+                AddHostName(plan, name, definition.CollectorHostName, usual: true);
+                return plan;
+            }
             if (!replace) {
                 throw new InvalidOperationException($"A subscription named '{name}' exists already. Add computers with Add-EVXCollectorSource, or replace it with -Force.");
             }
         }
         plan.Add($"{(exists ? "Replace" : "Create")} the subscription", token => ApplyCollectorSubscription(definition, token));
+        AddHostName(plan, name, definition.CollectorHostName, usual: true, isNew: !exists);
         return plan;
+    }
+
+    /// <summary>
+    /// Returns the names under which the computers of a subscription reach this collector. Windows does not store them with
+    /// the subscription, so names other than the full name of this computer are remembered separately.
+    /// </summary>
+    public static IReadOnlyList<string> GetCollectorHostNames(string subscriptionName) =>
+        new EventForwardingSourceHost(null).ReadRecord().TryGetValue(HostRecordPrefix + subscriptionName.Trim(), out string? names)
+            ? names.Split(';') : new[] { EventLogTarget.LocalMachineName };
+
+    /// <summary>Remembers a name under which computers reach this collector. The usual one of the subscription comes first.</summary>
+    internal static void AddHostName(EventForwardingPlan plan, string subscriptionName, string? hostName, bool usual = false, bool isNew = false) {
+        if (string.IsNullOrWhiteSpace(hostName)) { return; }
+        IReadOnlyList<string> known = GetCollectorHostNames(subscriptionName);
+        int position = known.ToList().FindIndex(name => name.Equals(hostName!.Trim(), StringComparison.OrdinalIgnoreCase));
+        if (usual ? position == 0 : position >= 0) { return; }
+        string[] added = { hostName!.Trim() };
+        string[] others = isNew ? Array.Empty<string>() : known.Where((_, index) => index != position).ToArray();
+        string names = string.Join(";", usual ? added.Concat(others) : others.Concat(added));
+        plan.Add($"Remember that computers reach this collector as {hostName.Trim()}", _ =>
+            new EventForwardingSourceHost(null).WriteRecord(HostRecordPrefix + subscriptionName.Trim(), names));
     }
 
     /// <summary>Plans turning a subscription of this computer on or off.</summary>
@@ -64,7 +90,10 @@ public static partial class CollectorSubscriptionManager {
     public static EventForwardingPlan PlanRemove(string name) {
         CollectorSubscriptionSnapshot current = Require(name);
         var plan = new EventForwardingPlan(current.SubscriptionName);
-        plan.Add("Delete the subscription", token => RemoveCollectorSubscription(current.SubscriptionName, token));
+        plan.Add("Delete the subscription", token => {
+            RemoveCollectorSubscription(current.SubscriptionName, token);
+            new EventForwardingSourceHost(null).WriteRecord(HostRecordPrefix + current.SubscriptionName, null);
+        });
         return plan;
     }
 
@@ -90,7 +119,7 @@ public static partial class CollectorSubscriptionManager {
         }
         if (hasAddress) {
             plan.Add("Set the access rights of the address on which events arrive back", token => {
-                SetAddressAccess(address!, null, token);
+                SetAddressAccess(address!, ReadAddressAccess(token), token);
                 host.WriteRecord(AddressRecord, null);
             });
         }

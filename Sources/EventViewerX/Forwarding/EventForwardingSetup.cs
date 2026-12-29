@@ -20,6 +20,8 @@ public sealed class EventForwardingChange {
 
 /// <summary>The steps that PowerShell and evx share when they set a collector up. They run on the collector.</summary>
 public static class EventForwardingSetup {
+    private static readonly TimeSpan Interval = TimeSpan.FromSeconds(3);
+
     /// <summary>Creates a subscription to which the computers send their events themselves.</summary>
     /// <param name="name">Name of the subscription.</param>
     /// <param name="queryXml">The events to collect.</param>
@@ -51,6 +53,17 @@ public static class EventForwardingSetup {
     public static IReadOnlyList<string> GetLogs(string subscriptionName, CancellationToken cancellationToken = default) =>
         EventForwardingCheck.LogsOf(CollectorSubscriptionManager.ReadXml(subscriptionName, CollectorSubscriptionManager.RunCollectorUtility, cancellationToken));
 
+    /// <summary>Returns the policy value that computers need to send events to a subscription of this computer, with its transport and port.</summary>
+    /// <param name="subscriptionName">The subscription.</param>
+    /// <param name="collectorHostName">Name under which the computers reach the collector. Null means the one that the subscription was set up with.</param>
+    /// <param name="cancellationToken">Cancels the inspection.</param>
+    public static string GetPolicyValue(string subscriptionName, string? collectorHostName = null, CancellationToken cancellationToken = default) {
+        (string transport, int port) = CollectorSubscriptionManager.TransportOf(
+            CollectorSubscriptionManager.ReadXml(subscriptionName, CollectorSubscriptionManager.RunCollectorUtility, cancellationToken));
+        return CollectorSourcePolicy.BuildSubscriptionManagerValue(
+            string.IsNullOrWhiteSpace(collectorHostName) ? CollectorSubscriptionManager.GetCollectorHostNames(subscriptionName)[0] : collectorHostName!, transport, port);
+    }
+
     /// <summary>Returns the computers that another subscription of this collector still needs.</summary>
     public static IReadOnlyList<string> FindStillNeeded(string subscriptionName, IEnumerable<string> computers, CancellationToken cancellationToken = default) {
         CollectorSubscriptionSourceAccount[] others = CollectorSubscriptionManager.GetCollectorSubscriptionSnapshots()
@@ -72,7 +85,8 @@ public static class EventForwardingSetup {
             IReadOnlyList<EventForwardingCheckResult> results = EventForwardingCheck.Run(subscriptionName, cancellationToken);
             if (results.All(static result => result.State == EventForwardingState.Working) || elapsed.Elapsed >= timeout) { return results; }
             progress?.Invoke(results, elapsed.Elapsed);
-            cancellationToken.WaitHandle.WaitOne(3000);
+            TimeSpan left = timeout - elapsed.Elapsed;
+            cancellationToken.WaitHandle.WaitOne(left <= TimeSpan.Zero ? TimeSpan.Zero : left < Interval ? left : Interval);
             cancellationToken.ThrowIfCancellationRequested();
         }
     }
