@@ -9,6 +9,7 @@ internal static class EventSignInSource {
     // that is off or a missing right, also hit many accounts at once but say nothing about guessing.
     private const string GuessedPassword =
         "^(?:(?:0x)?(?:c0000064|c000006a|c000006d|c0000072|c0000234|0*(?:6|18))$" +
+        "|3221225581$" + // c000006d has no name as a sub status, so typed records hold it as a decimal number.
         "|StatusNoSuchUser|StatusWrongPassword|StatusLogonFailure|StatusAccountDisabled|StatusAccountLockedOut|KdcErrCPrincipalUnknown|KdcErrPreauthFailed)";
 
     private const string NoCode = @"^(?:-*|(?:0x)?0+|None(?:\s*\(.*\))?)$";

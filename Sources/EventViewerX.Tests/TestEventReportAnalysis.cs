@@ -83,6 +83,12 @@ public sealed class TestEventReportAnalysis {
             .Problems.Any(static issue => issue.RuleId == "password-spray"));
 
     [Fact]
+    public void Analyze_FailuresWithoutAnAddress_AreGroupedByWorkstation() =>
+        Assert.DoesNotContain(Analyze(Enumerable.Range(0, 10).Select(index => Row(Security, 4625, index, ("TargetUserName", "user" + index),
+            ("SubStatus", "0xc000006a"), ("IpAddress", "-"), ("SourceNetworkAddress", "10.20.4.17"), ("WorkstationName", "PC" + index)))).Problems,
+            static issue => issue.RuleId == "password-spray");
+
+    [Fact]
     public void Analyze_PasswordSpray_TellsAccountsOfTwoDomainsApart() =>
         Assert.Contains(Analyze(Enumerable.Range(0, 10).Select(static index => Row(Security, 4625, index, ("TargetUserName", "user" + index / 2),
             ("TargetDomainName", index % 2 == 0 ? "CORP" : "LAB"), ("SubStatus", "0xc000006a"), ("IpAddress", "10.20.4.17")))).Problems,
