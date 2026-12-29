@@ -14,7 +14,7 @@ public class ExchangeDatabaseMounted : EventRuleBase {
 
     /// <summary>Accepts Exchange Information Store database mount success events.</summary>
     public override bool CanHandle(EventObject eventObject) {
-        return true;
+        return eventObject.ProviderName.StartsWith("MSExchangeIS", StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>Exchange server name.</summary>

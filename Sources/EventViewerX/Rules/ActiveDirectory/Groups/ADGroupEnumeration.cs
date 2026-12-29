@@ -28,8 +28,11 @@ public class ADGroupEnumeration : EventRuleBase {
     /// <summary>Short description of the enumeration action.</summary>
     public string Action;
 
-    /// <summary>Group being enumerated.</summary>
+    /// <summary>Group whose members were listed (4799).</summary>
     public string GroupName;
+
+    /// <summary>User whose groups were listed (4798).</summary>
+    public string UserAffected;
 
     /// <summary>Program that asked for the membership.</summary>
     public string ProcessName;
@@ -48,7 +51,9 @@ public class ADGroupEnumeration : EventRuleBase {
         Computer = SourceEvent.ComputerName;
         Action = SourceEvent.MessageSubject;
 
-        GroupName = SourceEvent.GetTargetAccountOrEmpty();
+        string target = SourceEvent.GetTargetAccountOrEmpty();
+        GroupName = SourceEvent.Id == 4799 ? target : string.Empty;
+        UserAffected = SourceEvent.Id == 4799 ? string.Empty : target;
 
         ProcessName = SourceEvent.GetDataValueOrEmpty("CallerProcessName");
 

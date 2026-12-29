@@ -77,7 +77,7 @@ public class KerberosServiceTicket : EventRuleBase
     public bool WeakEncryptionAlgorithm;
     /// <summary>True when the ticket session key uses DES or RC4.</summary>
     public bool WeakSessionKeyEncryptionAlgorithm;
-    /// <summary>True when ticket options differ from the common default.</summary>
+    /// <summary>True when the event has ticket options that differ from the ones clients commonly ask for.</summary>
     public bool UnusualTicketOptions;
     /// <summary>Event timestamp.</summary>
     public DateTime When;
@@ -89,7 +89,9 @@ public class KerberosServiceTicket : EventRuleBase
         TypeName = "KerberosServiceTicket";
         Computer = SourceEvent.ComputerName;
         Action = SourceEvent.MessageSubject;
-        AccountName = SourceEvent.GetTargetAccountOrEmpty();
+        // The name already holds the realm here: alex@CONTOSO.COM.
+        string accountName = SourceEvent.GetDataValueOrEmpty(KnownEventField.TargetUserName);
+        AccountName = accountName.IndexOf('@') >= 0 ? accountName : SourceEvent.GetTargetAccountOrEmpty();
         AccountDomain = SourceEvent.GetDataValueOrEmpty(KnownEventField.TargetDomainName);
         LogonGuid = SourceEvent.GetDataValueOrEmpty("LogonGuid");
         AccountSupportedEncryptionTypes = SourceEvent.GetDataValueOrEmpty("AccountSupportedEncryptionTypes");
@@ -124,7 +126,9 @@ public class KerberosServiceTicket : EventRuleBase
         WeakEncryptionAlgorithm = EventsHelper.IsWeakKerberosEncryption(EncryptionType);
         WeakSessionKeyEncryptionAlgorithm = EventsHelper.IsWeakKerberosEncryption(SessionKeyEncryptionType);
 
-        UnusualTicketOptions = !(TicketOptions?.Equals("0x40810010", StringComparison.OrdinalIgnoreCase) ?? false);
+        // Clients normally ask for a forwardable, renewable ticket, with or without canonicalize and renewable-ok.
+        const uint common = 0x40800000, optional = 0x00010010;
+        UnusualTicketOptions = EventsHelper.GetTicketOptions(TicketOptions) is { } options && ((uint)options & ~optional) != common;
     }
 }
 

@@ -20,8 +20,15 @@ public class ObjectDeletion : EventRuleBase {
     }
     /// <summary>Machine where the object was deleted.</summary>
     public string Computer;
-    /// <summary>Path of the deleted object.</summary>
+    /// <summary>
+    /// Path of the deleted object. Windows doesn't record it in 4660, so it is usually empty. Event 4663 with the same
+    /// <see cref="HandleId"/> and computer has it.
+    /// </summary>
     public string Path;
+    /// <summary>Handle through which the object was deleted.</summary>
+    public string HandleId;
+    /// <summary>Program that deleted the object.</summary>
+    public string ProcessName;
     /// <summary>Account that performed the deletion.</summary>
     public string Who;
     /// <summary>Event timestamp.</summary>
@@ -33,6 +40,8 @@ public class ObjectDeletion : EventRuleBase {
         TypeName = "ObjectDeletion";
         Computer = SourceEvent.ComputerName;
         Path = SourceEvent.GetValueFromDataDictionary("ObjectName");
+        HandleId = SourceEvent.GetDataValueOrEmpty("HandleId");
+        ProcessName = SourceEvent.GetDataValueOrEmpty(KnownEventField.ProcessName);
         Who = SourceEvent.GetSubjectAccountOrEmpty();
         When = SourceEvent.TimeCreated;
     }

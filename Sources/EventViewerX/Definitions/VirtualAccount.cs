@@ -5,7 +5,7 @@ namespace EventViewerX;
 /// </summary>
 public enum VirtualAccount {
     /// <summary>Logon used a virtual account.</summary>
-    Yes = 1843,
+    Yes = 1842,
     /// <summary>Logon did not use a virtual account.</summary>
-    No = 1844
+    No = 1843
 }

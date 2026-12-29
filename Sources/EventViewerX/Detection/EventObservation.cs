@@ -204,7 +204,7 @@ public sealed class EventObservation {
             typedRecord.GetType(),
             _ => CreateTypedMemberAccessors(typedRecord.GetType()));
         foreach (TypedMemberAccessor accessor in accessors) {
-            fields[accessor.Name] = accessor.GetValue(typedRecord);
+            fields[accessor.Name] = EventsHelper.NameOrCode(accessor.GetValue(typedRecord));
         }
     }
 

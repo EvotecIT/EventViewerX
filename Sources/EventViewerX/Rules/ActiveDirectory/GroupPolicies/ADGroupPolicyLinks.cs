@@ -52,7 +52,10 @@ public class ADGroupPolicyLinks : EventRuleBase {
 
     /// <summary>Computer where the change occurred.</summary>
     public string Computer;
-    /// <summary>Description of the operation (linked/unlinked).</summary>
+    /// <summary>
+    /// Description of the operation (linked/unlinked). Windows records a change as two events with the same OpCorrelationID:
+    /// the complete old list as unlinked and the complete new list as linked.
+    /// </summary>
     public string Action { get; set; } = string.Empty;
     /// <summary>Type of operation.</summary>
     public string OperationType;

@@ -61,16 +61,41 @@ public enum StatusCode : uint
     KdcErrPreauthRequired = 0x00000019,
     /// <summary>Requested server principal could not be matched for referral.</summary>
     KdcErrServerNOMatch = 0x0000001A,
-    /// <summary>Server key has expired.</summary>
-    KdcErrSKeyExpired = 0x0000001B,
-    /// <summary>Authorization data or ticket lifetime has expired.</summary>
-    KdcErrAuthExp = 0x0000001C,
-    /// <summary>Pre-authentication data failed integrity verification.</summary>
-    KdcErrPreauthBadIntegrity = 0x0000001D,
-    /// <summary>Additional tickets were requested but cannot be issued.</summary>
-    KdcErrAdditionalTickets = 0x0000001F,
+    /// <summary>The service accepts only user-to-user authentication.</summary>
+    KdcErrMustUseUser2User = 0x0000001B,
+    /// <summary>The path of realms in the ticket is not accepted.</summary>
+    KdcErrPathNotAccepted = 0x0000001C,
+    /// <summary>The service is not available.</summary>
+    KdcErrSvcUnavailable = 0x0000001D,
+    /// <summary>The integrity check of a decrypted field failed, often because of a wrong service key.</summary>
+    KrbApErrBadIntegrity = 0x0000001F,
+    /// <summary>The ticket has expired.</summary>
+    KrbApErrTktExpired = 0x00000020,
+    /// <summary>The clocks are too far apart.</summary>
+    KrbApErrSkew = 0x00000025,
+
+    // Version 5.0.0 gave these names to codes that mean something else. A name with the same number as another could
+    // still be the one that gets printed, so they have numbers that Windows never writes.
+    /// <summary>Not a Kerberos status.</summary>
+    [Obsolete("Code 0x1B is KdcErrMustUseUser2User.")]
+    KdcErrSKeyExpired = 0xFFFFFF1B,
+    /// <summary>Not a Kerberos status.</summary>
+    [Obsolete("Code 0x1C is KdcErrPathNotAccepted. An expired ticket is KrbApErrTktExpired.")]
+    KdcErrAuthExp = 0xFFFFFF1C,
+    /// <summary>Not a Kerberos status.</summary>
+    [Obsolete("Code 0x1D is KdcErrSvcUnavailable. A failed integrity check is KrbApErrBadIntegrity.")]
+    KdcErrPreauthBadIntegrity = 0xFFFFFF1D,
+    /// <summary>Not a Kerberos status.</summary>
+    [Obsolete("Code 0x1F is KrbApErrBadIntegrity.")]
+    KdcErrAdditionalTickets = 0xFFFFFF1F,
 
     // NTSTATUS codes for logon failures
+    /// <summary>No domain controller was available.</summary>
+    StatusNoLogonServers = 0xC000005E,
+    /// <summary>The account name does not exist.</summary>
+    StatusNoSuchUser = 0xC0000064,
+    /// <summary>The account exists but the password was wrong.</summary>
+    StatusWrongPassword = 0xC000006A,
     /// <summary>Unknown username or bad password.</summary>
     StatusLogonFailure = 0xC000006D,
     /// <summary>User account restrictions.</summary>
@@ -89,6 +114,18 @@ public enum StatusCode : uint
     StatusAccountExpired = 0xC0000193,
     /// <summary>Logon type not granted.</summary>
     StatusLogonTypeNotGranted = 0xC000015B,
-    /// <summary>No trust SAM account.</summary>
-    StatusNoTrust = 0xC000005E
+    /// <summary>The domain has no account for the computer.</summary>
+    StatusNoTrust = 0xC000018B,
+    /// <summary>The server is in the wrong state for the request.</summary>
+    StatusInvalidServerState = 0xC00000DC,
+    /// <summary>The computer's clock differs too much from the domain controller's.</summary>
+    StatusTimeDifferenceAtDomainController = 0xC0000133,
+    /// <summary>The trust with the other domain failed.</summary>
+    StatusTrustedDomainFailure = 0xC000018C,
+    /// <summary>The Netlogon service is not running.</summary>
+    StatusNetlogonNotStarted = 0xC0000192,
+    /// <summary>The password has to be changed before signing in.</summary>
+    StatusPasswordMustChange = 0xC0000224,
+    /// <summary>The authentication firewall of a trust doesn't let the account sign in to this computer.</summary>
+    StatusAuthenticationFirewallFailed = 0xC0000413
 }

@@ -17,10 +17,10 @@ public enum TicketEncryptionType : uint
     RC4_HMAC = 0x17,
     /// <summary>Export-strength RC4 with HMAC.</summary>
     RC4_HMAC_EXP = 0x18,
-    /// <summary>AES-128 with HMAC-SHA256 (Windows 10+).</summary>
-    AES128_CTS_HMAC_SHA256_128 = 0x2C,
-    /// <summary>AES-256 with HMAC-SHA384 (Windows 10+).</summary>
-    AES256_CTS_HMAC_SHA384_192 = 0x2D,
+    /// <summary>AES-128 with HMAC-SHA256 (RFC 8009).</summary>
+    AES128_CTS_HMAC_SHA256_128 = 0x13,
+    /// <summary>AES-256 with HMAC-SHA384 (RFC 8009).</summary>
+    AES256_CTS_HMAC_SHA384_192 = 0x14,
     /// <summary>Indicates audit failure / unknown type.</summary>
     AuditFailure = 0xFFFFFFFF,
 

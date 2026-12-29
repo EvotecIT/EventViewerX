@@ -97,7 +97,7 @@ internal static partial class EventActivityBuilder {
     /// <summary>Who listed the members of which group, or the groups of which user.</summary>
     internal static EventReportGroupLookup[] BuildGroupLookups(IReadOnlyList<EventReportRow> rows) => rows
         .Where(static row => row.EventId is 4798 or 4799 && row.Provider.Equals(EventIssueCatalog.Security, StringComparison.OrdinalIgnoreCase))
-        .Select(static row => (Actor: EventIssueCatalog.Actor(row) ?? "Not recorded", Target: Name(Field(row, "GroupName", "TargetUserName")) ?? "Not recorded",
+        .Select(static row => (Actor: EventIssueCatalog.Actor(row) ?? "Not recorded", Target: Name(Field(row, "GroupName", "UserAffected", "TargetUserName")) ?? "Not recorded",
             IsGroup: row.EventId == 4799, Row: row))
         .GroupBy(static item => string.Join("\0", item.Actor, item.Target, item.IsGroup), StringComparer.OrdinalIgnoreCase)
         .Select(static group => new EventReportGroupLookup(group.First().Actor, group.First().Target, group.First().IsGroup,
