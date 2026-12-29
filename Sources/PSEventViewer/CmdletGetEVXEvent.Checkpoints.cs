@@ -76,10 +76,10 @@ public sealed partial class CmdletGetEVXEvent {
             _recordIdKey = string.Empty;
             return;
         }
-        _recordIdKey = !string.IsNullOrEmpty(RecordIdKey)
-            ? RecordIdKey!
+        _recordIdKey = !string.IsNullOrWhiteSpace(RecordIdKey)
+            ? RecordIdKey!.Trim()
             : BuildDefaultCheckpointKey(typedPredicate);
-        if (!string.IsNullOrEmpty(RecordIdKey) || _typedFilter != null ||
+        if (!string.IsNullOrWhiteSpace(RecordIdKey) || _typedFilter != null ||
             typedPredicate != null && (UsesBuiltInTypeQuery || UsesCustomDefinitionQuery)) {
             return;
         }
