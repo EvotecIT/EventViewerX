@@ -8,9 +8,9 @@ Get-EVXEvent `
     -MachineName DC01, DC02 `
     -TimePeriod Last24Hours `
     -ReadMode StructuredDataAndMessage `
-    -Where { $_.Who -notlike 'NT AUTHORITY\*' } `
+    -Where { $_.ObjectAffected -notlike 'NT AUTHORITY\*' } `
     -MaxEvents 500 |
-    Select-Object TimeCreated, TypeName, MachineName, UserName, IpAddress
+    Select-Object TimeCreated, TypeName, MachineName, ObjectAffected, IpAddress
 
 Get-EVXEvent `
     -Type ADSMBServerAuditV1 `

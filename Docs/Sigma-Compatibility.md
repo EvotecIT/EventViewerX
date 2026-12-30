@@ -59,7 +59,7 @@ $coverage = [EventViewerX.EventDetectionCoverage]::FromJson('{
 if ($sigma.SkippedRules.Count -gt 0) {
     $coverage = $coverage.WithFailures([string[]]$sigma.Summary)
 }
-Get-EVXEvent -LogName Security -Oldest |
+Get-EVXEvent -LogName Security -ReadMode StructuredDataAndMessage -Oldest |
     Invoke-EVXDetection -Rule $sigma.Rules -Coverage $coverage
 ```
 

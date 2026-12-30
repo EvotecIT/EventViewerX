@@ -64,6 +64,10 @@ type needs. The ones that are often missing:
 - **Active Directory changes**: the audit policies "Audit Authentication Policy Change" and "Audit User Account Management".
 - **Services in the Security log**: the audit policy "Audit Security System Extension".
 - **NTLM sign-ins that a computer checked**: the audit policy "Audit Credential Validation".
+- **Programs that use NTLM** (`NtlmUsage`, `NtlmDomainUsage`): Windows 11 24H2 or Windows Server 2025, or Windows Server 2019
+  or 2022 with an update that adds these events. An older computer without them may still use NTLM.
+- **NTLM that a restriction would block** (`NtlmRestriction`): the security options "Network security: Restrict NTLM", set to
+  audit or to block.
 - **LDAP channel binding**: the diagnostic value `16 LDAP Interface Events` at level 2, and channel binding that is audited or
   enforced.
 - **Certification authority**: "Audit Certification Services" and the audit filter of the authority. Changed templates also
