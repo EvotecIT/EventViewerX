@@ -63,6 +63,7 @@ internal static partial class CliCommands {
     private static readonly CliOption End = Time("end", "Only events up to this date.") with { Aliases = ["end-time"] };
     private static readonly CliOption Portable = Switch("portable-evtx", "Read --path without the Windows event log. Used on Linux and macOS.");
     private static readonly CliOption PortableExecutable = File("portable-evtx-executable", "Read --path with this evtx_dump program.");
+    private static readonly CliOption MessageTexts = File("messages", "Message texts from 'evx provider messages', for logs of other computers.");
     private static readonly CliOption Json = Switch("json", "Write JSON in a terminal too.");
     private static readonly CliOption Browse = Switch("browse", "Open the results in a full-screen list.");
     private static readonly CliOption Title = Text("title", "TEXT", "Title of the result.");
@@ -93,7 +94,7 @@ internal static partial class CliCommands {
             Text("language", "LANGUAGE", "Language of the messages, such as de-DE. It has to be installed where they are written.") with { Aliases = ["message-culture"] },
             Switch("remote-message-text", "Take messages as the other computer writes them."),
             Switch("resolve-dns", "Look up the names of IP addresses.")),
-        .. In(SavedFiles, Portable, PortableExecutable),
+        .. In(SavedFiles, Portable, PortableExecutable, MessageTexts),
         .. In(Repeats,
             Choice<EventDuplicateMode>("duplicates", "MODE", "Show copies of an event once.") with { Aliases = ["duplicate-mode"], Default = nameof(EventDuplicateMode.None) },
             Duration("occurrence-window", "Longest time between copies.") with { Default = "10s" },

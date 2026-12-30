@@ -116,6 +116,7 @@ internal static partial class Program {
             MaxConcurrency = options.GetInt("concurrency", 8),
             RemoteMessageText = options.Has("remote-message-text"),
             MessageCulture = ParseLanguage(options.Get("language")).Language,
+            MessageFile = OpenMessages(options.Get("messages")),
             FallbackMessageCulture = ParseLanguage(options.Get("language")).Fallback,
             Oldest = true
         };

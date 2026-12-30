@@ -68,6 +68,9 @@ public sealed class EventDefinitionQuery {
 
     /// <summary>Fallback provider-resource culture.</summary>
     public CultureInfo? FallbackMessageCulture { get; set; }
+
+    /// <summary>Saved message texts of providers, see <see cref="EventMessageFile"/>. They are used for messages that Windows does not have here, or not in the requested language. The portable reader has no other messages.</summary>
+    public EventMessageFile? MessageFile { get; set; }
     /// <summary>Optional serializable predicate evaluated against projected custom fields.</summary>
     public EventPredicate? Predicate { get; set; }
     /// <summary>Optional predicate applied after custom projection.</summary>

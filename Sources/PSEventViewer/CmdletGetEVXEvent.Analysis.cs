@@ -60,6 +60,7 @@ public sealed partial class CmdletGetEVXEvent {
             BufferCapacity = BufferCapacity > 0 ? BufferCapacity : 64,
             MessageCulture = MessageCulture,
             RemoteMessageText = RemoteMessageText,
+            MessageFile = OpenMessageFile(),
             FallbackMessageCulture = FallbackMessageCulture,
             ContinueOnRemoteFailure = ContinueOnError.IsPresent || (targets?.Count ?? 0) > 1
         };

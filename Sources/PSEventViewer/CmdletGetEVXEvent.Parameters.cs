@@ -24,6 +24,23 @@ public sealed partial class CmdletGetEVXEvent {
     [Parameter(Mandatory = false, ParameterSetName = "Provider")]
     public SwitchParameter RemoteMessageText { get; set; }
 
+    /// <summary>File with message texts from Export-EVXProviderMessage. It is used for messages that Windows does not have here, or not in the language of MessageCulture. The portable reader has no other messages.</summary>
+    [Parameter(Mandatory = false, ParameterSetName = "Channel")]
+    [Parameter(Mandatory = false, ParameterSetName = "Type")]
+    [Parameter(Mandatory = false, ParameterSetName = "Preset")]
+    [Parameter(Mandatory = false, ParameterSetName = "Definition")]
+    [Parameter(Mandatory = false, ParameterSetName = "TypedFilter")]
+    [Parameter(Mandatory = false, ParameterSetName = "Path")]
+    [Parameter(Mandatory = false, ParameterSetName = "Hashtable")]
+    [Parameter(Mandatory = false, ParameterSetName = "Xml")]
+    [Parameter(Mandatory = false, ParameterSetName = "Provider")]
+    [FileSystemPath]
+    public string? MessageFile { get; set; }
+
+    private EventMessageFile? _messageFile;
+
+    private EventMessageFile? OpenMessageFile() => MessageFile == null ? null : _messageFile ??= EventMessageFile.Open(MessageFile);
+
     /// <summary>
     /// Language to use when a provider has no texts in MessageCulture. Get-EVXEvent asks for en-US first and then for the language of the current user.
     /// </summary>

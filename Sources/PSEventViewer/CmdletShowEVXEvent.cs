@@ -171,6 +171,19 @@ public sealed class CmdletShowEVXEvent : AsyncPSCmdlet {
     [Parameter(ParameterSetName = "Definition")]
     public CultureInfo? MessageCulture { get; set; }
 
+    /// <summary>File with message texts from Export-EVXProviderMessage. It is used for messages that Windows does not have here, or not in the language of MessageCulture. The portable reader has no other messages.</summary>
+    [Parameter(ParameterSetName = "Type")]
+    [Parameter(ParameterSetName = "Log")]
+    [Parameter(ParameterSetName = "Path")]
+    [Parameter(ParameterSetName = "Definition")]
+    [Parameter(ParameterSetName = "Input")]
+    [FileSystemPath]
+    public string? MessageFile { get; set; }
+
+    private EventMessageFile? _messageFile;
+
+    private EventMessageFile? OpenMessageFile() => MessageFile == null ? null : _messageFile ??= EventMessageFile.Open(MessageFile);
+
     /// <summary>Language of messages that don't exist in MessageCulture. By default, the language of PowerShell.</summary>
     [Parameter(ParameterSetName = "Type")]
     [Parameter(ParameterSetName = "Log")]
@@ -318,10 +331,14 @@ public sealed class CmdletShowEVXEvent : AsyncPSCmdlet {
         if (readsPipedFiles && _input.Count > 0) {
             throw new PSArgumentException("Pipe either files or events, not both.", nameof(InputObject));
         }
+        if (MessageFile != null && _input.Count > 0) {
+            throw new PSArgumentException("The piped events already have their messages. Use -MessageFile with files, or with Get-EVXEvent.", nameof(MessageFile));
+        }
         new OutputFileGuard()
             .Input("-Path", Path)
             .Input("-Definition", PowerShellEventPredicateAdapter.GetFile(Definition))
             .Input("-Where", PowerShellEventPredicateAdapter.GetFile(Where))
+            .Input("-MessageFile", MessageFile)
             .Store("-FromStore", FromStore)
             .Store("-ContextStorePath", ContextStorePath)
             .Store("-StorePath", StorePath)
@@ -428,6 +445,7 @@ public sealed class CmdletShowEVXEvent : AsyncPSCmdlet {
                 MaxCandidates = MaxEventsScanned,
                 MaxConcurrency = MaxConcurrency,
                 MessageCulture = MessageCulture,
+                MessageFile = OpenMessageFile(),
                 FallbackMessageCulture = FallbackMessageCulture,
                 Oldest = true,
                 Credential = Credential?.GetNetworkCredential(),
@@ -466,6 +484,7 @@ public sealed class CmdletShowEVXEvent : AsyncPSCmdlet {
             request.MaxCandidates = MaxEventsScanned;
             request.MaxConcurrency = MaxConcurrency;
             request.MessageCulture = MessageCulture;
+            request.MessageFile = OpenMessageFile();
             request.FallbackMessageCulture = FallbackMessageCulture;
             request.Oldest = Oldest.IsPresent;
             request.ResolveDns = ResolveDns.IsPresent;

@@ -61,8 +61,45 @@ internal static partial class Program {
         return options.Subcommand switch {
             "build" => ProviderBuild(options),
             "install" => WriteJson(EventProviderPackageManager.Install(options.Require("package"))),
+            "messages" => SaveMessages(options),
+            "compare-messages" => CompareMessages(options),
             _ => WriteJson(EventProviderPackageManager.Uninstall(options.Require("name"), options.Has("remove-files")))
         };
+    }
+
+    private static int SaveMessages(CliArguments options) {
+        if (!OperatingSystem.IsWindows()) { throw new PlatformNotSupportedException("Message texts can only be saved on Windows. The file can be used everywhere."); }
+        string output = options.Require("output");
+        EventMessageFile file = File.Exists(output) ? EventMessageFile.Open(output) : new EventMessageFile();
+        string[] machines = options.GetMany("machine");
+        System.Globalization.CultureInfo? language = ParseLanguage(options.Get("language")).Language;
+        int saved = 0;
+        bool failed = false;
+        foreach (string? machine in machines.Length == 0 ? new string?[] { null } : machines) {
+            try {
+                foreach (EventProviderMessages messages in EventMessageCapture.Read(options.GetMany("name"), new EventLogCatalogQuery { MachineName = machine, Culture = language })) {
+                    foreach (string problem in messages.Diagnostics) { Console.Error.WriteLine($"{messages.ProviderName} on {messages.Computers[0]}: {problem}"); }
+                    failed |= messages.Diagnostics.Count > 0;
+                    if (messages.Events.Count == 0) { continue; }
+                    Console.WriteLine($"{messages.ProviderName} on {messages.Computers[0]}: {messages.Events.Count} texts");
+                    file.Add(messages);
+                    saved++;
+                }
+            } catch (Exception exception) when (exception is EventLogSessionException or System.Diagnostics.Eventing.Reader.EventLogException or UnauthorizedAccessException or TimeoutException) {
+                // The texts of the other computers are still saved.
+                Console.Error.WriteLine($"{machine ?? Environment.MachineName}: {exception.Message}");
+                failed = true;
+            }
+        }
+        if (saved > 0) { file.Save(output); }
+        return failed || saved == 0 ? 2 : 0;
+    }
+
+    private static int CompareMessages(CliArguments options) {
+        IReadOnlyList<EventMessageChange> changes = EventMessageChange.Compare(
+            EventMessageFile.Open(options.Require("previous")), EventMessageFile.Open(options.Require("current")), options.Get("previous-computer"), options.Get("current-computer"));
+        WriteJson(changes);
+        return changes.Count == 0 ? 0 : 1;
     }
 
     private static int ProviderBuild(CliArguments options) {

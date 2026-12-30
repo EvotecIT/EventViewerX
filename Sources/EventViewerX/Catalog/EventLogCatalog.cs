@@ -77,7 +77,7 @@ public static partial class EventLogCatalog {
                         return ReadDetails(metadata, query.IncludeEvents);
                     },
                     names[index],
-                    query.ConnectionTimeoutMilliseconds,
+                    query.ProviderTimeoutMilliseconds,
                     CancellationToken.None,
                     session);
             } catch (Exception exception) when (exception is not OutOfMemoryException) {
@@ -152,7 +152,7 @@ public static partial class EventLogCatalog {
                             return read(metadata);
                         },
                         providerName,
-                        snapshot.ConnectionTimeoutMilliseconds,
+                        snapshot.ProviderTimeoutMilliseconds,
                         cancellationToken,
                         sessionLifetime.Retain()),
                     null);
@@ -518,6 +518,11 @@ public static partial class EventLogCatalog {
                 nameof(query),
                 "Catalog connection timeout must be greater than zero.");
         }
+        if (query.EventReadTimeoutMilliseconds <= 0) {
+            throw new ArgumentOutOfRangeException(
+                nameof(query),
+                "The time limit for reading one provider must be greater than zero.");
+        }
         string machineName = query.MachineName?.Trim() ?? string.Empty;
         if (EventLogTarget.IsLocalMachine(machineName) &&
             query.Credential != null) {
@@ -543,6 +548,8 @@ public static partial class EventLogCatalog {
             Authentication = query.Authentication,
             ConnectionTimeoutMilliseconds =
                 query.ConnectionTimeoutMilliseconds,
+            EventReadTimeoutMilliseconds =
+                query.EventReadTimeoutMilliseconds,
             Culture = query.Culture == null
                 ? null
                 : CultureInfo.GetCultureInfo(

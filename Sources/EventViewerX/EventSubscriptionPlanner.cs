@@ -65,6 +65,7 @@ public static class EventSubscriptionPlanner {
             TolerateQueryErrors = definition.TolerateQueryErrors,
             ReadMode = definition.ReadMode,
             MessageCulture = definition.MessageCulture,
+            MessageFile = definition.MessageFile,
             FallbackMessageCulture = definition.FallbackMessageCulture,
             RemoteMessageText = definition.RemoteMessageText,
             BufferCapacity = definition.BufferCapacity,

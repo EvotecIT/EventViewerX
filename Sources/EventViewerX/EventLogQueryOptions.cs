@@ -31,6 +31,9 @@ public sealed class EventLogQueryOptions {
         set;
     }
 
+    /// <summary>Saved message texts of providers, see <see cref="EventMessageFile"/>. They are used for messages that Windows does not have here, or not in the requested language. The portable reader has no other messages.</summary>
+    public EventMessageFile? MessageFile { get; set; }
+
     /// <summary>Maximum merged records. Zero streams every match.</summary>
     public long MaxEvents { get; set; }
 

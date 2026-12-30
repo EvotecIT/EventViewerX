@@ -2,6 +2,9 @@
 
 ## 5.1.0
 
+- `Export-EVXProviderMessage` and `evx provider messages` save the message texts of providers from one or more computers in one file. `Get-EVXEvent`, `Show-EVXEvent` and `Export-EVXEvent` with `-MessageFile`, and `evx` with `--messages`, then show the messages of saved logs on any computer. The portable reader shows messages with such a file too. `Compare-EVXProviderMessage` and `evx provider compare-messages` list texts that are new, gone or different.
+- `Get-EVXProvider -IncludeEvents` can read large providers of another computer. Before, it gave up after five seconds. `EventLogCatalogQuery.EventReadTimeoutMilliseconds` sets the limit, two minutes by default.
+- `evx query`, `report` and `measure` with `--path` alone now use `--language`. Before, it was ignored for saved files.
 - 60 new event types for servers and their roles. They say who restarted a server, which services and scheduled tasks failed, who connected with Remote Desktop, and what changed or failed in Active Directory, DNS, the certification authority, Windows LAPS, managed service accounts, SQL Server, Hyper-V and failover clusters. See `Docs/Server-Roles.md`.
 - `NtlmUsage`, `NtlmDomainUsage`, `NtlmRestriction` and `NtlmCredentialValidation` show which program, account and computer still uses NTLM, and whether the session was signed.
 - New presets for common questions: `RestartHistory`, `NtlmRetirement`, `TierZeroChanges`, `DirectoryHealth`, `CertificateAuthority`, `RemoteAccess`, `SqlServerHealth`, `HyperVHealth` and `ClusterHealth`.

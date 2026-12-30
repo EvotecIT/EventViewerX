@@ -76,7 +76,7 @@ public sealed class SavedEventRecord {
     /// <summary>Set by our own reader when a rule filter accepted this event.</summary>
     internal bool IsAcceptedByRule { get; set; }
 
-    internal EventObject ToEventObject(string sourcePath, EventReadMode readMode) {
+    internal EventObject ToEventObject(string sourcePath, EventReadMode readMode, EventMessageFile? messageFile = null, System.Globalization.CultureInfo? language = null, System.Globalization.CultureInfo? fallbackLanguage = null) {
         if (RejectedEvent != null) {
             return RejectedEvent;
         }
@@ -103,17 +103,30 @@ public sealed class SavedEventRecord {
                 : null,
             Version,
             userIdText: UserId);
+        EventProviderMessages? texts = Message.Length == 0 && readMode is EventReadMode.Message or EventReadMode.StructuredDataAndMessage or EventReadMode.Full
+            ? messageFile?.Find(ProviderName, ProviderId, Computer, (language ?? System.Globalization.CultureInfo.CurrentUICulture).Name, fallbackLanguage?.Name, EventId, Version, Qualifiers) : null;
+        // A reader can return this record again for a query with another file or language, so it stays as it is.
+        (string messageText, string? messageCulture, EventMessageRenderStatus status, int errorCode) = (Message, MessageCulture, MessageRenderStatus, MessageRenderErrorCode);
+        if (texts?.Format(EventId, Version, Qualifiers, texts.Has(EventId, Version, Qualifiers) ? EventMessageFile.ReadValues(RawXml) : Array.Empty<string>()) is { } text) {
+            messageText = text;
+            messageCulture = texts.Culture;
+            // Without the XML, the places in the text have no values, and the event is not shown completely.
+            if (!string.IsNullOrEmpty(RawXml) || !texts.NeedsValues(EventId, Version, Qualifiers)) {
+                (status, errorCode) = (EventMessageRenderStatus.Rendered, 0);
+            }
+        }
         var message = new NativeEventMessage(
             metadata,
-            Message,
-            levelDisplayName: string.Empty,
-            taskDisplayName: string.Empty,
-            opcodeDisplayName: string.Empty,
-            keywordDisplayNames: Array.Empty<string>(),
+            messageText,
+            levelDisplayName: Name(texts?.Levels, Level),
+            taskDisplayName: Name(texts?.Tasks, Task),
+            opcodeDisplayName: Name(texts?.Opcodes, Opcode),
+            keywordDisplayNames: texts == null || Keywords is not { } keywords ? Array.Empty<string>()
+                : texts.Keywords.Where(pair => pair.Key != 0 && (keywords & pair.Key) == pair.Key).Select(static pair => pair.Value).ToArray(),
             bookmark: null,
-            MessageCulture,
-            MessageRenderStatus,
-            MessageRenderErrorCode);
+            messageCulture,
+            status,
+            errorCode);
         var structured = new NativeEventStructured(
             metadata,
             RawXml,
@@ -144,6 +157,9 @@ public sealed class SavedEventRecord {
         result.IsUsedByRule = IsAcceptedByRule ? true : null;
         return result;
     }
+
+    private static string Name(Dictionary<long, string>? names, long? value) =>
+        names != null && value is { } number && names.TryGetValue(number, out string? name) ? name : string.Empty;
 
     // Neighboring events mostly have the same user, and Windows has to parse the text.
     private static SecurityIdentifier? _lastUserId;

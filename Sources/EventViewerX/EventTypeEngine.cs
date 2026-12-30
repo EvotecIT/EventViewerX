@@ -332,6 +332,7 @@ public static partial class EventTypeEngine {
                             MessageCulture =
                                 query.MessageCulture,
                             RemoteMessageText = query.RemoteMessageText,
+                            MessageFile = query.MessageFile,
                             FallbackMessageCulture =
                                 query.FallbackMessageCulture,
                             RemoteConnectionTimeoutMilliseconds =
@@ -418,6 +419,7 @@ public static partial class EventTypeEngine {
                 StrictBookmark = query.StrictBookmark,
                 MessageCulture = query.MessageCulture,
                 RemoteMessageText = query.RemoteMessageText,
+                MessageFile = query.MessageFile,
                 FallbackMessageCulture = query.FallbackMessageCulture,
                 RemoteConnectionTimeoutMilliseconds =
                     query.RemoteConnectionTimeoutMilliseconds,
@@ -512,6 +514,7 @@ public static partial class EventTypeEngine {
                         BookmarkOffset = query.BookmarkOffset,
                         StrictBookmark = query.StrictBookmark,
                         MessageCulture = query.MessageCulture,
+                        MessageFile = query.MessageFile,
                         FallbackMessageCulture = query.FallbackMessageCulture
                     });
                 }

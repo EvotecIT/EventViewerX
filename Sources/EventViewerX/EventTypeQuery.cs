@@ -155,6 +155,9 @@ public sealed class EventTypeQuery {
         set;
     }
 
+    /// <summary>Saved message texts of providers, see <see cref="EventMessageFile"/>. They are used for messages that Windows does not have here, or not in the requested language. The portable reader has no other messages.</summary>
+    public EventMessageFile? MessageFile { get; set; }
+
     /// <summary>Optional ordered post-projection enrichment.</summary>
     public EventEnrichmentOptions? Enrichment {
         get;

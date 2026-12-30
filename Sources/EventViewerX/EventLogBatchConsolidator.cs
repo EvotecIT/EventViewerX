@@ -216,6 +216,7 @@ public static class EventLogBatchConsolidator {
                 ReadMode = profile.ReadMode,
                 MessageCulture = profile.MessageCulture,
                 RemoteMessageText = profile.RemoteMessageText,
+                MessageFile = profile.MessageFile,
                 FallbackMessageCulture =
                     profile.FallbackMessageCulture,
                 MaxEvents = profile.MaxEvents,
@@ -418,6 +419,7 @@ public static class EventLogBatchConsolidator {
             get;
             set;
         }
+        internal EventMessageFile? MessageFile { get; set; }
         internal long MaxEvents { get; set; }
         internal string? BatchSourceIdentity { get; set; }
         internal DateTime? ManagedStartTimeUtc { get; set; }
@@ -451,6 +453,7 @@ public static class EventLogBatchConsolidator {
                 ReadMode = query.ReadMode,
                 MessageCulture = query.MessageCulture,
                 RemoteMessageText = query.RemoteMessageText,
+                MessageFile = query.MessageFile,
                 FallbackMessageCulture =
                     query.FallbackMessageCulture,
                 MaxEvents = query.MaxEvents,
@@ -479,6 +482,7 @@ public static class EventLogBatchConsolidator {
                 Oldest = query.Oldest,
                 ReadMode = query.ReadMode,
                 MessageCulture = query.MessageCulture,
+                MessageFile = query.MessageFile,
                 FallbackMessageCulture =
                     query.FallbackMessageCulture,
                 MaxEvents = query.MaxEvents,
@@ -505,6 +509,7 @@ public static class EventLogBatchConsolidator {
                 ReadMode = query.ReadMode,
                 MessageCulture = query.MessageCulture,
                 RemoteMessageText = query.RemoteMessageText,
+                MessageFile = query.MessageFile,
                 FallbackMessageCulture =
                     query.FallbackMessageCulture,
                 MaxEvents = query.MaxEvents,
@@ -541,6 +546,7 @@ public static class EventLogBatchConsolidator {
                     MessageCulture?.Name,
                     other.MessageCulture?.Name,
                     StringComparison.OrdinalIgnoreCase) ||
+                !ReferenceEquals(MessageFile, other.MessageFile) ||
                 !string.Equals(
                     FallbackMessageCulture?.Name,
                     other.FallbackMessageCulture?.Name,

@@ -156,6 +156,7 @@ public static partial class EventDefinitionEngine {
                         StrictBookmark = query.StrictBookmark,
                         MessageCulture = query.MessageCulture,
                         RemoteMessageText = query.RemoteMessageText,
+                        MessageFile = query.MessageFile,
                         FallbackMessageCulture = query.FallbackMessageCulture,
                         RemoteConnectionTimeoutMilliseconds = query.RemoteConnectionTimeoutMilliseconds,
                         RemoteReadTimeoutMilliseconds = query.RemoteReadTimeoutMilliseconds,
@@ -224,6 +225,7 @@ public static partial class EventDefinitionEngine {
                 StrictBookmark = query.StrictBookmark,
                 MessageCulture = query.MessageCulture,
                 RemoteMessageText = query.RemoteMessageText,
+                MessageFile = query.MessageFile,
                 FallbackMessageCulture = query.FallbackMessageCulture,
                 RemoteConnectionTimeoutMilliseconds =
                     query.RemoteConnectionTimeoutMilliseconds,
@@ -284,6 +286,7 @@ public static partial class EventDefinitionEngine {
                         BookmarkOffset = query.BookmarkOffset,
                         StrictBookmark = query.StrictBookmark,
                         MessageCulture = query.MessageCulture,
+                        MessageFile = query.MessageFile,
                         FallbackMessageCulture = query.FallbackMessageCulture
                     });
                 }
@@ -536,6 +539,7 @@ public static partial class EventDefinitionEngine {
             BufferCapacity = query.BufferCapacity,
             MessageCulture = query.MessageCulture,
             RemoteMessageText = query.RemoteMessageText,
+            MessageFile = query.MessageFile,
             FallbackMessageCulture = query.FallbackMessageCulture,
             Predicate = query.Predicate?.Clone(),
             ResultPredicate = query.ResultPredicate,

@@ -75,6 +75,7 @@ public static partial class EventLogEngine {
         bool oldest = query.Oldest;
         EventReadMode readMode = query.ReadMode;
         int messageLocale = WindowsMessageLanguage.Number(query.MessageCulture);
+        EventMessageFile? messageFile = query.MessageFile;
         int fallbackMessageLocale =
             WindowsMessageLanguage.Number(query.FallbackMessageCulture);
         bool remoteMessageText = query.RemoteMessageText;
@@ -112,6 +113,7 @@ public static partial class EventLogEngine {
             readMode,
             messageLocale,
             fallbackMessageLocale,
+            messageFile,
             remoteMessageText,
             includeBookmark,
             maxEvents,
@@ -248,6 +250,7 @@ public static partial class EventLogEngine {
             query.ReadMode,
             WindowsMessageLanguage.Number(query.MessageCulture),
             WindowsMessageLanguage.Number(query.FallbackMessageCulture),
+            query.MessageFile,
             query.RemoteMessageText,
             query.IncludeBookmark,
             query.MaxEvents,
@@ -315,7 +318,7 @@ public static partial class EventLogEngine {
             if (record == null) {
                 throw new InvalidDataException("A saved-event reader returned a null record.");
             }
-            yield return record.ToEventObject(query.Path, query.ReadMode);
+            yield return record.ToEventObject(query.Path, query.ReadMode, query.MessageFile, query.MessageCulture, query.FallbackMessageCulture);
             returned++;
             if (query.MaxEvents > 0 && returned >= query.MaxEvents) {
                 yield break;
@@ -474,7 +477,8 @@ public static partial class EventLogEngine {
             bookmarkOffset: query.BookmarkOffset,
             strictBookmark: query.StrictBookmark,
             maximumEvents: query.MaxEvents,
-            maximumConcurrency: query.MaxConcurrency);
+            maximumConcurrency: query.MaxConcurrency,
+            messageFile: query.MessageFile);
     }
 
     /// <summary>
@@ -517,6 +521,7 @@ public static partial class EventLogEngine {
         EventReadMode readMode,
         int messageLocale,
         int fallbackMessageLocale,
+        EventMessageFile? messageFile,
         bool remoteMessageText,
         bool includeBookmark,
         long maxEvents,
@@ -554,6 +559,7 @@ public static partial class EventLogEngine {
             readMode,
             messageLocale,
             fallbackMessageLocale,
+            messageFile,
             remoteMessageText,
             includeBookmark,
             maxEvents,
@@ -588,6 +594,7 @@ public static partial class EventLogEngine {
         EventReadMode readMode,
         int messageLocale,
         int fallbackMessageLocale,
+        EventMessageFile? messageFile,
         bool remoteMessageText,
         bool includeBookmark,
         long maxEvents,
@@ -629,6 +636,7 @@ public static partial class EventLogEngine {
                 readMode,
                 messageLocale,
                 fallbackMessageLocale,
+                messageFile,
                 remoteMessageText,
                 includeBookmark,
                 nativeMaxEvents,
@@ -655,6 +663,7 @@ public static partial class EventLogEngine {
                     publisherMetadataPath,
                 messageLocale: messageLocale,
                 fallbackMessageLocale: fallbackMessageLocale,
+                messageFile: messageFile,
                 remoteMessageText: remoteMessageText,
                 includeBookmark: includeBookmark,
                 bookmarkXml: bookmarkXml,

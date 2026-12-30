@@ -29,7 +29,7 @@ overview, start with the [README](../README.md).
 Get-EVXEvent -LogName Security -EventId 4624, 4625 `
     -TimePeriod Last24Hours -ReadMode Metadata -MaxEvents 1000
 
-# Deterministic English messages.
+# English messages, where the provider has them.
 Get-EVXEvent -LogName System -Level 1, 2 `
     -ReadMode Message -MessageCulture en-US -MaxEvents 100
 
@@ -160,10 +160,11 @@ feeds the same typed projection, detection, reporting, and storage pipeline.
 It parses the file itself and adds no third-party packages. There is no
 `EventViewerX.Offline` package.
 
-Both portable adapters omit provider-formatted messages and support standard
+Both portable adapters show messages only with a file from
+`Export-EVXProviderMessage` (`-MessageFile`, or `MessageFile` in .NET), and support standard
 XPath 1.0 rather than every Windows Event Log XPath extension. The managed
 `EvtxSavedEventReader` requires no external executable. It is opt-in on Windows
-because it can't add the provider's formatted messages. It keeps reading files that Windows rejects as
+because it can't read the messages of the providers itself. It keeps reading files that Windows rejects as
 damaged and reports each damaged header, chunk, or record as a diagnostic.
 Pass a diagnostic handler, because skipped data is not visible without one.
 Files recognized as rendered forwarded events (`EVXEVTX005`) are stricter: a

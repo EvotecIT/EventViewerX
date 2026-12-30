@@ -21,7 +21,8 @@ internal readonly struct NativeEventQuery {
         string? machineName = null,
         Action<EventLogQueryFailure>? failureHandler = null,
         long maximumEvents = 0,
-        int maximumConcurrency = 1) {
+        int maximumConcurrency = 1,
+        EventMessageFile? messageFile = null) {
 
         Session = session;
         Path = path;
@@ -41,6 +42,7 @@ internal readonly struct NativeEventQuery {
         FailureHandler = failureHandler;
         MaximumEvents = maximumEvents;
         MaximumConcurrency = maximumConcurrency;
+        MessageFile = messageFile;
     }
 
     internal IntPtr Session { get; }
@@ -63,6 +65,7 @@ internal readonly struct NativeEventQuery {
     internal long MaximumEvents { get; }
     /// <summary>Threads that may render the events, and parts that may read a remote log. One does everything on the reading thread.</summary>
     internal int MaximumConcurrency { get; }
+    internal EventMessageFile? MessageFile { get; }
 
     internal NativeEventQuery WithFileSource(
         string nativePath,
@@ -86,6 +89,7 @@ internal readonly struct NativeEventQuery {
             MachineName,
             FailureHandler,
             MaximumEvents,
-            MaximumConcurrency);
+            MaximumConcurrency,
+            MessageFile);
     }
 }
