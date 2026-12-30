@@ -48,10 +48,31 @@ public class TestMessageLanguages {
                 language == null ? null : CultureInfo.GetCultureInfo(language), fallback == null ? null : CultureInfo.GetCultureInfo(fallback))
                 .ToDictionary(static item => item.RecordId!.Value, static item => item.Message);
             // Without the chosen languages, the text comes in one of this computer, whichever that is.
-            Assert.All(expected.Where(static item => item.Message.Length > 0), item => {
+            // The log may drop its oldest events between both reads.
+            EventObject[] both = expected.Where(item => item.Message.Length > 0 && actual.ContainsKey(item.RecordId!.Value)).ToArray();
+            Assert.NotEmpty(both);
+            Assert.All(both, item => {
                 string message = actual[item.RecordId!.Value];
                 Assert.True(fallback == "en-US" ? message == item.Message : message.Length > 0);
             });
+        } finally {
+            CultureInfo.CurrentUICulture = before;
+        }
+    }
+
+    [Theory]
+    [InlineData("en-DE", 0x409)]
+    [InlineData("de-DE", 0x407)]
+    [InlineData(null, 0)]
+    public void ALanguageWithoutANumberUsesTheTextsOfItsParent(string? name, int expected) =>
+        Assert.Equal(expected, WindowsMessageLanguage.Find(name == null ? null : CultureInfo.GetCultureInfo(name)));
+
+    [Fact]
+    public void AMixedLanguageOfTheProgramStillReadsEvents() {
+        CultureInfo before = CultureInfo.CurrentUICulture;
+        try {
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en-DE");
+            Assert.Contains(Read(null, CultureInfo.CurrentUICulture), static item => item.Message.Length > 0);
         } finally {
             CultureInfo.CurrentUICulture = before;
         }

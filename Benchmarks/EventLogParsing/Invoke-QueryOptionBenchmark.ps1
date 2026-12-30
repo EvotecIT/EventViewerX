@@ -2,8 +2,8 @@
 .SYNOPSIS
 Measures how the options of Get-EVXEvent change the time of one query.
 .DESCRIPTION
-Every row reads the same events of one log and changes one option. The order rotates in each iteration, one unmeasured
-round comes first, and a row that returns an unexpected number of events stops the run. The result is the median.
+Every row except the one for an event ID reads the same events of one log, and changes one option. The order rotates in each iteration, one unmeasured
+round comes first, and a row that reads other events stops the run. The result is the median.
 .EXAMPLE
 ./Invoke-QueryOptionBenchmark.ps1 -ModulePath ./Module/PSEventViewer.psd1 -LogName System -MaxEvents 5000 -MarkdownPath ./options.md
 .EXAMPLE
@@ -30,7 +30,12 @@ if ($MachineName) { $Common.MachineName = $MachineName }
 $Newest = @{ LogName = $LogName; MaxEvents = 1; ReadMode = 'Metadata' }
 if ($MachineName) { $Newest.MachineName = $MachineName }
 $Common.EndTime = (Get-EVXEvent @Newest).TimeCreated
+# Oldest has to read the same events, so every row also starts with the oldest event of the sample.
+$Common.StartTime = (Get-EVXEvent @Common -ReadMode Metadata | Measure-Object TimeCreated -Minimum).Minimum
+$Common.Remove('MaxEvents')
 $Sample = @(Get-EVXEvent @Common -ReadMode Metadata)
+$Common.MaxEvents = $Sample.Count
+$SampleIds = ($Sample.RecordId | Sort-Object) -join ','
 $Id = ($Sample | Group-Object Id | Sort-Object Count -Descending | Select-Object -First 1).Name -as [int]
 
 $Rows = [ordered]@{
@@ -44,9 +49,9 @@ $Rows = [ordered]@{
     'DisableParallel'                             = @{ DisableParallel = $true }
     'Oldest'                                      = @{ Oldest = $true }
     'IncludeBookmark'                             = @{ IncludeBookmark = $true }
-    # The most frequent event, so this row reads other and more similar events than the rest.
+    # The most frequent event, so this row reads fewer and more similar events than the rest.
     'EventId, most frequent event'                = @{ EventId = $Id }
-    'MessageRegex that matches every message'     = @{ MessageRegex = '.' }
+    'MessageRegex that matches every message'     = @{ MessageRegex = '(?s).*' }
 }
 if ($MachineName) { $Rows['RemoteMessageText'] = @{ RemoteMessageText = $true } }
 
@@ -64,7 +69,7 @@ for ($Iteration = 0; $Iteration -le $Iterations; $Iteration++) {
         if ($Iteration -eq 0) {
             $Counts[$Name] = $Events.Count
             $Texts[$Name] = @($Events | Where-Object Message).Count
-            if ($Events.Count -eq 0) { throw "'$Name' returned no events." }
+            if (-not $Options.EventId -and (($Events.RecordId | Sort-Object) -join ',') -ne $SampleIds) { throw "'$Name' read other events than the sample." }
         } else {
             if ($Events.Count -ne $Counts[$Name]) { throw "'$Name' returned $($Events.Count) events instead of $($Counts[$Name])." }
             $Times[$Name].Add($Clock.Elapsed.TotalMilliseconds)
@@ -74,7 +79,10 @@ for ($Iteration = 0; $Iteration -le $Iterations; $Iteration++) {
 $Name = 'MessageCulture not installed, with fallback'
 if ($Texts[$Name] -ne $Texts[$Names[0]]) { throw "'$Name' has $($Texts[$Name]) messages instead of $($Texts[$Names[0]])." }
 
-function Get-Median([double[]] $Values) { $Sorted = $Values | Sort-Object; $Sorted[[int][math]::Floor($Sorted.Count / 2)] }
+function Get-Median([double[]] $Values) { 
+    $Sorted = @($Values | Sort-Object)
+    ($Sorted[[int][math]::Floor(($Sorted.Count - 1) / 2)] + $Sorted[[int][math]::Floor($Sorted.Count / 2)]) / 2
+}
 $Reference = (Get-Median $Times[$Names[0]]) / $Counts[$Names[0]]
 $Result = foreach ($Name in $Names) {
     $Median = Get-Median $Times[$Name]

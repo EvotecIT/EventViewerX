@@ -1,5 +1,6 @@
 using System.Globalization;
 using EventViewerX.Evtx;
+using EventViewerX.Native;
 using EventViewerX.Reporting;
 
 namespace EventViewerX.Cli;
@@ -184,7 +185,7 @@ internal static partial class Program {
         if (value == null) { return default; }
         try {
             CultureInfo language = CultureInfo.GetCultureInfo(value.Trim(), predefinedOnly: true);
-            if (language.Name.Length > 0) {
+            if (language.Name.Length > 0 && WindowsMessageLanguage.Find(language) != null) {
                 CultureInfo own = CultureInfo.CurrentUICulture;
                 return (language, own.Name.Length == 0 || own.Name == language.Name ? CultureInfo.GetCultureInfo("en-US") : own);
             }

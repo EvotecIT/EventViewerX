@@ -171,7 +171,7 @@ public sealed class CmdletShowEVXEvent : AsyncPSCmdlet {
     [Parameter(ParameterSetName = "Definition")]
     public CultureInfo? MessageCulture { get; set; }
 
-    /// <summary>Language of messages that don't exist in MessageCulture.</summary>
+    /// <summary>Language of messages that don't exist in MessageCulture. By default, the language of PowerShell.</summary>
     [Parameter(ParameterSetName = "Type")]
     [Parameter(ParameterSetName = "Log")]
     [Parameter(ParameterSetName = "Path")]
@@ -428,7 +428,7 @@ public sealed class CmdletShowEVXEvent : AsyncPSCmdlet {
                 MaxCandidates = MaxEventsScanned,
                 MaxConcurrency = MaxConcurrency,
                 MessageCulture = MessageCulture,
-                FallbackMessageCulture = MessageCulture == null ? null : FallbackMessageCulture,
+                FallbackMessageCulture = FallbackMessageCulture,
                 Oldest = true,
                 Credential = Credential?.GetNetworkCredential(),
                 Authentication = Authentication
@@ -466,7 +466,7 @@ public sealed class CmdletShowEVXEvent : AsyncPSCmdlet {
             request.MaxCandidates = MaxEventsScanned;
             request.MaxConcurrency = MaxConcurrency;
             request.MessageCulture = MessageCulture;
-            request.FallbackMessageCulture = MessageCulture == null ? null : FallbackMessageCulture;
+            request.FallbackMessageCulture = FallbackMessageCulture;
             request.Oldest = Oldest.IsPresent;
             request.ResolveDns = ResolveDns.IsPresent;
             request.Credential = Credential?.GetNetworkCredential();

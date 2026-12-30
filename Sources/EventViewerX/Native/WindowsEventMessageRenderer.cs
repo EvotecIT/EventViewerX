@@ -41,7 +41,7 @@ internal sealed class WindowsEventMessageRenderer : IDisposable {
             session,
             filePath,
             locale == 0
-                ? CultureInfo.CurrentUICulture.LCID
+                ? WindowsMessageLanguage.Fallback(CultureInfo.CurrentUICulture)
                 : CultureInfo.GetCultureInfo(locale).LCID,
             // Without any choice, take what the computer has. A language chosen without a fallback never returns another one.
             fallbackLocale != 0

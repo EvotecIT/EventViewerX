@@ -74,9 +74,9 @@ public static partial class EventLogEngine {
             xpath);
         bool oldest = query.Oldest;
         EventReadMode readMode = query.ReadMode;
-        int messageLocale = query.MessageCulture?.LCID ?? 0;
+        int messageLocale = WindowsMessageLanguage.Choice(query.MessageCulture);
         int fallbackMessageLocale =
-            query.FallbackMessageCulture?.LCID ?? 0;
+            WindowsMessageLanguage.Fallback(query.FallbackMessageCulture);
         bool remoteMessageText = query.RemoteMessageText;
         bool includeBookmark = query.IncludeBookmark;
         long maxEvents = query.MaxEvents;
@@ -246,8 +246,8 @@ public static partial class EventLogEngine {
                 string.Empty,
             flags,
             query.ReadMode,
-            query.MessageCulture?.LCID ?? 0,
-            query.FallbackMessageCulture?.LCID ?? 0,
+            WindowsMessageLanguage.Choice(query.MessageCulture),
+            WindowsMessageLanguage.Fallback(query.FallbackMessageCulture),
             query.RemoteMessageText,
             query.IncludeBookmark,
             query.MaxEvents,
@@ -465,8 +465,8 @@ public static partial class EventLogEngine {
             flags,
             path,
             path,
-            query.MessageCulture?.LCID ?? 0,
-            query.FallbackMessageCulture?.LCID ?? 0,
+            WindowsMessageLanguage.Choice(query.MessageCulture),
+            WindowsMessageLanguage.Fallback(query.FallbackMessageCulture),
             includeBookmark: query.IncludeBookmark,
             bookmarkXml: string.IsNullOrWhiteSpace(query.BookmarkXml)
                 ? null

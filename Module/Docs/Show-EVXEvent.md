@@ -279,7 +279,7 @@ Accept wildcard characters: False
 ```
 
 ### -FallbackMessageCulture
-Language of messages that don't exist in MessageCulture.
+Language of messages that don't exist in MessageCulture. By default, the language of PowerShell.
 
 ```yaml
 Type: CultureInfo

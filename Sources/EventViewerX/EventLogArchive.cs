@@ -28,7 +28,7 @@ public static class EventLogArchive {
         }
         WindowsEventArchive.ArchiveFileResources(
             path,
-            culture?.LCID ?? 0,
+            WindowsMessageLanguage.Choice(culture),
             cancellationToken);
     }
 }
