@@ -115,6 +115,8 @@ internal static partial class Program {
             MaxCandidates = options.GetLong("max-candidates"),
             MaxConcurrency = options.GetInt("concurrency", 8),
             RemoteMessageText = options.Has("remote-message-text"),
+            MessageCulture = ParseLanguage(options.Get("language")).Language,
+            FallbackMessageCulture = ParseLanguage(options.Get("language")).Fallback,
             Oldest = true
         };
         return GroupPolicyAuditReportEngine.QueryAsync(query, options.Get("title"), cancellationToken);

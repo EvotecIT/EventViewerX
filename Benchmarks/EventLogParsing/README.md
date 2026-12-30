@@ -283,6 +283,13 @@ diagnostic artifacts and leave the last validated table unchanged. Artifacts are
 `Ignore\Benchmarks\EventLogParsing\Runs` unless `-OutputRoot` is supplied. Keep the small summary and provenance needed
 for review, then delete large fixtures and generated CSV, JSON, and XML files.
 
+`Invoke-QueryOptionBenchmark.ps1` shows how the options of `Get-EVXEvent`, such as the read mode, the message language
+and parallel work, change the time of one query:
+
+```powershell
+.\Benchmarks\EventLogParsing\Invoke-QueryOptionBenchmark.ps1 -ModulePath .\Module\PSEventViewer.psd1 -LogName System
+```
+
 Use [the event-source benchmark](../EventSources/README.md) for same-boundary
 remote `EventViewerX`/`Get-EVXEvent`/`Get-WinEvent` comparisons and
 [the local history benchmark](../EventStore/README.md) for transactional write,

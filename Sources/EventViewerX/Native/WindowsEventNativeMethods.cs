@@ -13,6 +13,9 @@ internal static class WindowsEventNativeMethods {
     internal const int ErrorEvtMessageNotFound = 15027;
     internal const int ErrorEvtMessageIdNotFound = 15028;
     internal const int ErrorEvtMessageLocaleNotFound = 15033;
+    internal const int ErrorResourceLanguageNotFound = 1815;
+    internal const int ErrorMuiFileNotFound = 15100;
+    internal const int ErrorMuiFileNotLoaded = 15105;
     internal const int SystemPropertyCount = 18;
 
     [Flags]

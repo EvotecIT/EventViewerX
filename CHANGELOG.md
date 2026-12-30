@@ -175,6 +175,9 @@
 - `evx` can be installed with `dotnet tool install -g EventViewerX.Cli`.
 - `Get-EVXEvent -Path` uses the reader that `-PortableEvtx` or `-PortableEvtxExecutable` asks for. Before, it read the files with Windows unless a hashtable or a saved position was used.
 - `evx watch --type` works for `ActiveDirectoryChanges`, `ActiveDirectoryAccountLifecycle`, `GroupPolicyActivity` and `ClientGroupPoliciesApplication`. Before, it stopped with an error about too many XPath expressions.
+- `-FallbackMessageCulture` works for providers that lack the first language. Before, most events then had an empty message instead of one in the fallback language.
+- Events have their message also when the computer has none of the requested languages, for example a German server read from an English computer. The message then comes in a language that the computer has.
+- `Show-EVXEvent` has `-MessageCulture` and `-FallbackMessageCulture`, `evx query` and `evx measure` have `--language`, and `EventReportRequest` has the same two properties.
 
 ## 5.0.0
 

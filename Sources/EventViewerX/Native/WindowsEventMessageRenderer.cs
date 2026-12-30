@@ -8,10 +8,11 @@ namespace EventViewerX.Native;
 
 internal sealed class WindowsEventMessageRenderer : IDisposable {
     private const int MaximumProviderCacheEntries = 256;
+    private const int SystemChoice = 0;
     private readonly string? _filePath;
     private readonly IntPtr _session;
     private readonly int _locale;
-    private readonly int _fallbackLocale;
+    private readonly int? _fallbackLocale;
     private readonly NativeEventBuffer _messageBuffer;
     private readonly WindowsEventBookmarkRenderer _bookmarkRenderer;
     private readonly WindowsEventLocalMessageText? _localText;
@@ -42,9 +43,10 @@ internal sealed class WindowsEventMessageRenderer : IDisposable {
             locale == 0
                 ? CultureInfo.CurrentUICulture.LCID
                 : CultureInfo.GetCultureInfo(locale).LCID,
-            fallbackLocale == 0
-                ? 0
-                : CultureInfo.GetCultureInfo(fallbackLocale).LCID,
+            // Without any choice, take what the computer has. A language chosen without a fallback never returns another one.
+            fallbackLocale != 0
+                ? CultureInfo.GetCultureInfo(fallbackLocale).LCID
+                : locale == 0 ? SystemChoice : null,
             preferLocalText && session != IntPtr.Zero && filePath == null
                 ? new WindowsEventLocalMessageText()
                 : null,
@@ -55,7 +57,7 @@ internal sealed class WindowsEventMessageRenderer : IDisposable {
         IntPtr session,
         string? filePath,
         int locale,
-        int fallbackLocale,
+        int? fallbackLocale,
         WindowsEventLocalMessageText? localText,
         WindowsEventMessageRenderer? sharedWith) {
 
@@ -103,7 +105,7 @@ internal sealed class WindowsEventMessageRenderer : IDisposable {
             ? GetLocalProvider(metadata.ProviderName)
             : GetProvider(metadata.ProviderName);
         return new PreparedMessage(
-            Format(provider, eventHandle, WindowsEventNativeMethods.FormatMessageFlags.Event),
+            FormatEvent(provider, eventHandle, metadata),
             local,
             includeBookmark ? _bookmarkRenderer.Render(eventHandle) : null);
     }
@@ -172,20 +174,19 @@ internal sealed class WindowsEventMessageRenderer : IDisposable {
         NativeEventMetadata metadata,
         PreparedMessage prepared) {
 
-        const WindowsEventNativeMethods.FormatMessageFlags flags = WindowsEventNativeMethods.FormatMessageFlags.Event;
         if (_localText == null || !_localText.MayUse(metadata)) {
             return prepared.TryGet(local: false, out FormatResult known)
                 ? known
-                : Format(provider, eventHandle, flags);
+                : FormatEvent(provider, eventHandle, metadata);
         }
 
         if (!prepared.TryGet(local: true, out FormatResult local)) {
-            local = Format(GetLocalProvider(metadata.ProviderName), eventHandle, flags);
+            local = FormatEvent(GetLocalProvider(metadata.ProviderName), eventHandle, metadata);
         }
         if (!_localText.NeedsComparison(metadata) && WindowsEventLocalMessageText.IsComplete(local.Text)) {
             return local;
         }
-        FormatResult remote = Format(provider, eventHandle, flags);
+        FormatResult remote = FormatEvent(provider, eventHandle, metadata);
         return _localText.Compare(metadata, local.Text, remote.Text) ? local : remote;
     }
 
@@ -222,36 +223,24 @@ internal sealed class WindowsEventMessageRenderer : IDisposable {
         string providerName,
         IntPtr session) {
 
-        WindowsEventNativeMethods.EventHandle primary =
-            OpenProvider(providerName, _locale, session);
-        int primaryError =
-            primary.IsInvalid
-                ? Marshal.GetLastWin32Error()
-                : 0;
-        WindowsEventNativeMethods.EventHandle? fallback = null;
-        int fallbackError = 0;
-        string fallbackCultureName = string.Empty;
-        if (_fallbackLocale != 0 &&
-            _fallbackLocale != _locale) {
-            fallback = OpenProvider(
-                providerName,
-                _fallbackLocale,
-                session);
-            fallbackError = fallback.IsInvalid
-                ? Marshal.GetLastWin32Error()
-                : 0;
-            fallbackCultureName =
-                CultureInfo.GetCultureInfo(
-                    _fallbackLocale).Name;
-        }
+        return Open(_locale, _fallbackLocale switch {
+            null => null,
+            SystemChoice => OpenSystemChoice,
+            // A message in any language is better than none.
+            { } fallback => fallback == _locale ? OpenSystemChoice : () => Open(fallback, OpenSystemChoice)
+        });
 
-        return new WindowsEventProviderHandles(
-            primary,
-            primaryError,
-            CultureInfo.GetCultureInfo(_locale).Name,
-            fallback,
-            fallbackError,
-            fallbackCultureName);
+        WindowsEventProviderHandles OpenSystemChoice() => Open(SystemChoice, null);
+
+        WindowsEventProviderHandles Open(int locale, Func<WindowsEventProviderHandles>? openFallback) {
+            WindowsEventNativeMethods.EventHandle handle = OpenProvider(providerName, locale, session);
+            return new WindowsEventProviderHandles(
+                handle,
+                handle.IsInvalid ? Marshal.GetLastWin32Error() : 0,
+                // Windows doesn't say which language it chose.
+                locale == SystemChoice ? string.Empty : CultureInfo.GetCultureInfo(locale).Name,
+                openFallback);
+        }
     }
 
     private WindowsEventNativeMethods.EventHandle OpenProvider(
@@ -278,41 +267,46 @@ internal sealed class WindowsEventMessageRenderer : IDisposable {
             0);
     }
 
-    private unsafe FormatResult Format(
-        ProviderContext provider,
+    /// <summary>Formats the message, starting with the language that had the text of the same event before.</summary>
+    private FormatResult FormatEvent(ProviderContext provider, IntPtr eventHandle, NativeEventMetadata metadata) {
+        const WindowsEventNativeMethods.FormatMessageFlags flags = WindowsEventNativeMethods.FormatMessageFlags.Event;
+        var key = (metadata.Id, metadata.Qualifiers, metadata.Version);
+        if (!provider.EventHandles.TryGetValue(key, out WindowsEventProviderHandles? first)) { first = provider.Handles; }
+        FormatResult result = Format(first, eventHandle, flags, out WindowsEventProviderHandles used);
+        if (result.ErrorCode == 0 && !ReferenceEquals(used, first)) { provider.EventHandles[key] = used; }
+        return result;
+    }
+
+    private FormatResult Format(ProviderContext provider, IntPtr eventHandle, WindowsEventNativeMethods.FormatMessageFlags flags) =>
+        Format(provider.Handles, eventHandle, flags, out _);
+
+    /// <summary>Tries the languages in their order until one has the text.</summary>
+    private FormatResult Format(
+        WindowsEventProviderHandles handles,
         IntPtr eventHandle,
-        WindowsEventNativeMethods.FormatMessageFlags flags) {
+        WindowsEventNativeMethods.FormatMessageFlags flags,
+        out WindowsEventProviderHandles used) {
 
-        FormatResult result = FormatHandle(
-            provider.Handles.Handle,
-            provider.Handles.OpenErrorCode,
-            provider.Handles.CultureName,
-            eventHandle,
-            flags);
-        if (!ShouldTryFallback(result.ErrorCode) ||
-            provider.Handles.FallbackHandle == null) {
-            return result;
+        used = handles;
+        FormatResult result = FormatHandle(used, eventHandle, flags);
+        while (ShouldTryFallback(result.ErrorCode) && used.Fallback is { } next) {
+            used = next;
+            result = FormatHandle(used, eventHandle, flags);
         }
-
-        return FormatHandle(
-            provider.Handles.FallbackHandle,
-            provider.Handles.FallbackOpenErrorCode,
-            provider.Handles.FallbackCultureName,
-            eventHandle,
-            flags);
+        return result;
     }
 
     private unsafe FormatResult FormatHandle(
-        WindowsEventNativeMethods.EventHandle handle,
-        int openErrorCode,
-        string cultureName,
+        WindowsEventProviderHandles provider,
         IntPtr eventHandle,
         WindowsEventNativeMethods.FormatMessageFlags flags) {
 
+        WindowsEventNativeMethods.EventHandle handle = provider.Handle;
+        string cultureName = provider.CultureName;
         if (handle.IsInvalid) {
             return new FormatResult(
                 string.Empty,
-                openErrorCode,
+                Win32Code(provider.OpenErrorCode),
                 cultureName);
         }
 
@@ -328,7 +322,7 @@ internal sealed class WindowsEventMessageRenderer : IDisposable {
                 _messageBuffer.Pointer,
                 out int bufferUsed)) {
 
-            int error = Marshal.GetLastWin32Error();
+            int error = Win32Code(Marshal.GetLastWin32Error());
             if (error != WindowsEventNativeMethods.ErrorInsufficientBuffer) {
                 return new FormatResult(
                     string.Empty,
@@ -349,7 +343,7 @@ internal sealed class WindowsEventMessageRenderer : IDisposable {
                     out bufferUsed)) {
                 return new FormatResult(
                     string.Empty,
-                    Marshal.GetLastWin32Error(),
+                    Win32Code(Marshal.GetLastWin32Error()),
                     cultureName);
             }
         }
@@ -374,20 +368,20 @@ internal sealed class WindowsEventMessageRenderer : IDisposable {
             cultureName);
     }
 
-    private static bool ShouldTryFallback(int errorCode) {
-        return errorCode ==
-                   WindowsEventNativeMethods
-                       .ErrorEvtPublisherMetadataNotFound ||
-               errorCode ==
-                   WindowsEventNativeMethods
-                       .ErrorEvtMessageNotFound ||
-               errorCode ==
-                   WindowsEventNativeMethods
-                       .ErrorEvtMessageIdNotFound ||
-               errorCode ==
-                   WindowsEventNativeMethods
-                       .ErrorEvtMessageLocaleNotFound;
-    }
+    private static bool ShouldTryFallback(int errorCode) =>
+        errorCode == WindowsEventNativeMethods.ErrorEvtPublisherMetadataNotFound || IsMissingText(errorCode);
+
+    /// <summary>Whether the provider has no text for the event, or none in the language.</summary>
+    internal static bool IsMissingText(int errorCode) => errorCode is
+        WindowsEventNativeMethods.ErrorEvtMessageNotFound or
+        WindowsEventNativeMethods.ErrorEvtMessageIdNotFound or
+        WindowsEventNativeMethods.ErrorEvtMessageLocaleNotFound or
+        WindowsEventNativeMethods.ErrorResourceLanguageNotFound or
+        WindowsEventNativeMethods.ErrorMuiFileNotFound or
+        WindowsEventNativeMethods.ErrorMuiFileNotLoaded;
+
+    /// <summary>Windows returns some errors, such as those about languages, as 0x8007 followed by the code.</summary>
+    internal static int Win32Code(int error) => (error & unchecked((int)0xFFFF0000)) == unchecked((int)0x80070000) ? error & 0xFFFF : error;
 
     private static EventMessageRenderStatus GetRenderStatus(
         ProviderContext provider,
@@ -396,19 +390,18 @@ internal sealed class WindowsEventMessageRenderer : IDisposable {
         if (errorCode == 0) {
             return EventMessageRenderStatus.Rendered;
         }
-        if ((provider.Handles.Handle.IsInvalid &&
-             (provider.Handles.FallbackHandle == null ||
-              provider.Handles.FallbackHandle.IsInvalid)) ||
+        if (!HasMetadata(provider.Handles) ||
             errorCode == WindowsEventNativeMethods.ErrorEvtPublisherMetadataNotFound) {
             return EventMessageRenderStatus.ProviderMetadataUnavailable;
         }
-        if (errorCode == WindowsEventNativeMethods.ErrorEvtMessageNotFound ||
-            errorCode == WindowsEventNativeMethods.ErrorEvtMessageIdNotFound ||
-            errorCode == WindowsEventNativeMethods.ErrorEvtMessageLocaleNotFound) {
+        if (IsMissingText(errorCode)) {
             return EventMessageRenderStatus.MessageResourceUnavailable;
         }
         return EventMessageRenderStatus.Failed;
     }
+
+    private static bool HasMetadata(WindowsEventProviderHandles handles) =>
+        !handles.Handle.IsInvalid || handles.Fallback is { } fallback && HasMetadata(fallback);
 
     private static IReadOnlyList<string> SplitKeywords(string formattedKeywords) {
         if (string.IsNullOrEmpty(formattedKeywords)) {
@@ -479,6 +472,9 @@ internal sealed class WindowsEventMessageRenderer : IDisposable {
         }
 
         internal WindowsEventProviderHandles Handles { get; }
+
+        /// <summary>The handles for events that have no text in the first language.</summary>
+        internal Dictionary<(int Id, ushort? Qualifiers, byte? Version), WindowsEventProviderHandles> EventHandles { get; } = new();
 
         internal string GetLevel(byte? value, Func<string> factory) {
             return value.HasValue ? GetOrAdd(_levels, value.Value, factory) : string.Empty;

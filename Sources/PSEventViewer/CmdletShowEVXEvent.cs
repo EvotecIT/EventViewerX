@@ -1,3 +1,4 @@
+using System.Globalization;
 
 namespace PSEventViewer;
 
@@ -162,6 +163,20 @@ public sealed class CmdletShowEVXEvent : AsyncPSCmdlet {
     [Parameter(ParameterSetName = "Path")]
     [Parameter(ParameterSetName = "Definition")]
     public int MaxConcurrency { get; set; } = 8;
+
+    /// <summary>Language of the messages, such as de-DE. It has to be installed where the messages are written.</summary>
+    [Parameter(ParameterSetName = "Type")]
+    [Parameter(ParameterSetName = "Log")]
+    [Parameter(ParameterSetName = "Path")]
+    [Parameter(ParameterSetName = "Definition")]
+    public CultureInfo? MessageCulture { get; set; }
+
+    /// <summary>Language of messages that don't exist in MessageCulture.</summary>
+    [Parameter(ParameterSetName = "Type")]
+    [Parameter(ParameterSetName = "Log")]
+    [Parameter(ParameterSetName = "Path")]
+    [Parameter(ParameterSetName = "Definition")]
+    public CultureInfo? FallbackMessageCulture { get; set; } = CultureInfo.CurrentUICulture;
 
     /// <summary>Reads oldest matches first.</summary>
     [Parameter(ParameterSetName = "Type")]
@@ -412,6 +427,8 @@ public sealed class CmdletShowEVXEvent : AsyncPSCmdlet {
                 MaxEvents = MaxEvents,
                 MaxCandidates = MaxEventsScanned,
                 MaxConcurrency = MaxConcurrency,
+                MessageCulture = MessageCulture,
+                FallbackMessageCulture = MessageCulture == null ? null : FallbackMessageCulture,
                 Oldest = true,
                 Credential = Credential?.GetNetworkCredential(),
                 Authentication = Authentication
@@ -448,6 +465,8 @@ public sealed class CmdletShowEVXEvent : AsyncPSCmdlet {
             request.MaxEvents = MaxEvents;
             request.MaxCandidates = MaxEventsScanned;
             request.MaxConcurrency = MaxConcurrency;
+            request.MessageCulture = MessageCulture;
+            request.FallbackMessageCulture = MessageCulture == null ? null : FallbackMessageCulture;
             request.Oldest = Oldest.IsPresent;
             request.ResolveDns = ResolveDns.IsPresent;
             request.Credential = Credential?.GetNetworkCredential();
