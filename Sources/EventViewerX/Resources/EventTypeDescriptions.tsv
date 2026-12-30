@@ -1,0 +1,1279 @@
+EventType.AADConnectPasswordSyncFailed	Azure AD Connect password synchronization failed.
+EventType.AADConnectRunProfile	Azure AD Connect run profile completed.
+EventType.AADConnectStagingDisabled	Azure AD Connect staging mode disabled.
+EventType.AADConnectStagingEnabled	Azure AD Connect staging mode enabled.
+EventType.AADSyncCycleStage	Azure AD Connect cycle stage (Directory Synchronization 904).
+EventType.AADSyncFilterStatus	ADSync connector filter status (ADSync 6952).
+EventType.AADSyncImportStatus	Azure AD Connect import/sync status (Directory Synchronization 105/132/133/134).
+EventType.AADSyncPasswordHashSyncStatus	Password hash sync status heartbeat (Directory Synchronization 663).
+EventType.AADSyncProvisionCredentialsPing	Azure AD Connect provision credentials ping (Directory Synchronization 653/654).
+EventType.ADComputerChangeDetailed	Detailed changes for computer accounts.
+EventType.ADComputerCreateChange	Active Directory computer account created or modified.
+EventType.ADComputerDeleted	Active Directory computer account deleted.
+EventType.ADDatabaseNotBackedUp	A directory partition wasn't backed up for too long. (2089).
+EventType.ADGroupChange	Active Directory group created, changed or deleted.
+EventType.ADGroupChangeDetailed	Detailed changes for group objects.
+EventType.ADGroupCreateDelete	Group creation or deletion events.
+EventType.ADGroupEnumeration	Group membership enumeration events.
+EventType.ADGroupMembershipChange	Modifications to group membership.
+EventType.ADGroupPolicyChanges	Changes to Group Policy Objects.
+EventType.ADGroupPolicyChangesDetailed	Detailed audit information for group policy changes.
+EventType.ADGroupPolicyEdits	Edits to Group Policy Objects.
+EventType.ADGroupPolicyLinks	Links or unlinks of Group Policy Objects.
+EventType.ADLdapBindingDetails	Detailed LDAP binding information.
+EventType.ADLdapBindingSummary	Summary of LDAP binding activity.
+EventType.ADOrganizationalUnitChangeDetailed	Organizational unit created, deleted or moved.
+EventType.ADOtherChangeDetailed	Detailed changes for other directory objects.
+EventType.ADReplicationProblem	Active Directory replication failed, was late or was stopped to protect the directory. (1311, 1388, 1864, 1925, 1988, 2042, 2087, 2088, 2095).
+EventType.ADSMBServerAuditV1	SMB1 access audit information.
+EventType.ADUserChangeDetailed	Detailed changes for user accounts.
+EventType.ADUserCreateChange	Active Directory user account created or changed.
+EventType.ADUserLockouts	User account lockout events.
+EventType.ADUserLogon	Successful user logon.
+EventType.ADUserLogonFailed	Failed user logon attempts.
+EventType.ADUserLogonNTLMv1	NTLMv1 logon tracking.
+EventType.ADUserPrivilegeUse	Special privileges assigned to new logon.
+EventType.ADUserRightsAssignment	User rights assigned or removed.
+EventType.ADUserStatus	User account enabled, disabled, unlocked or deleted.
+EventType.ADUserUnlocked	User account unlocked.
+EventType.ActiveDirectoryAccountLifecycle	Composite view of Active Directory account and object lifecycle activity.
+EventType.ActiveDirectoryAuthentication	Composite view of Active Directory authentication activity.
+EventType.ActiveDirectoryChanges	Composite view of Active Directory changes, including accounts, objects, and Group Policy.
+EventType.ApplicationCrash	Application Error reported a faulting application (1000).
+EventType.ApplicationHang	Application Hang reported an unresponsive application (1002).
+EventType.AuditPolicyChange	System audit policy was changed.
+EventType.AuthenticationHealth	Composite NTLMv1, weak Kerberos encryption, and unsigned LDAP bind view.
+EventType.AuthenticationPolicyFailure	A sign-in was refused by an authentication policy or because the account is a protected user. (4820, 4821, 4822, 4823, 4824).
+EventType.BitLockerKeyChange	BitLocker protection key changed or backed up.
+EventType.BitLockerSuspended	BitLocker protection was suspended.
+EventType.BootPerformance	Windows measured boot duration and its main path (100).
+EventType.CertificateAuthorityChanged	Permissions, auditing or settings of a certification authority were changed, or its records deleted. (4882, 4885, 4890, 4891, 4892, 4896).
+EventType.CertificateAuthorityProblem	A certification authority couldn't start or publish its revocation list. (58, 65, 66, 74, 75, 100, 130).
+EventType.CertificateIssued	Certificate issued by Certificate Authority.
+EventType.CertificateRequested	A certificate was requested, or the request was denied. CertificateIssued has the issued ones. (4886, 4888).
+EventType.CertificateRevoked	A certificate was revoked. (4870).
+EventType.CertificateTemplateChanged	A certificate template or its permissions changed. The event doesn't name the account; the directory change does. (4899, 4900).
+EventType.ClientGroupPoliciesApplication	Group Policy client-side processing events from Application log.
+EventType.ClientGroupPoliciesSystem	Group Policy client-side processing events from System log.
+EventType.ClusterNetworkProblem	A network of a failover cluster is down or split, or a node lost its connection to it. (1126, 1127, 1129, 1130).
+EventType.ClusterNodeLost	A node left a failover cluster or couldn't join it, or the cluster lost its quorum. (1135, 1177, 1561, 1564, 1573, 1653, 1672, 1673).
+EventType.ClusterResourceFailed	A resource or role of a failover cluster failed or didn't answer. (1069, 1146, 1205, 1230, 1254).
+EventType.ClusterRoleMoved	A clustered role moved to another node. (1641).
+EventType.ClusterStorageProblem	A disk or shared volume of a failover cluster is unavailable, paused or reached through another node. (1792, 5120, 5121, 5142).
+EventType.DefenderConfigurationChanged	Microsoft Defender configuration changed (5007).
+EventType.DefenderProtectionChanged	A part of Microsoft Defender was switched off, or tamper protection handled a change. (5001, 5010, 5012, 5013).
+EventType.DefenderRuleTriggered	An attack surface reduction rule, controlled folder access or network protection blocked something, or would have. (1121, 1122, 1123, 1124, 1125, 1126, 1127, 1128).
+EventType.DefenderSecurity	Composite Microsoft Defender security view.
+EventType.DefenderThreatAction	Microsoft Defender took action on a threat (1117).
+EventType.DefenderThreatDetected	Microsoft Defender detected a threat (1116).
+EventType.DeviceDisabled	Device was disabled.
+EventType.DeviceRecognized	External device recognized by the system.
+EventType.DfsReplicationError	DFS Replication partner error.
+EventType.DhcpLeaseCreated	DHCP lease creation event.
+EventType.DiskError	Disk reported a bad block (7), paging I/O error (51) or retried I/O (153).
+EventType.DisplayDriverReset	Windows recovered a display driver that stopped responding (4101).
+EventType.DnsDynamicUpdate	A computer created or deleted a DNS record itself. There can be thousands of these. (519, 520).
+EventType.DnsRecordChanged	A person or the DNS server created or deleted a DNS record. (515, 516, 517, 518, 521).
+EventType.DnsServerSettingChanged	Forwarders, root hints or another setting of the DNS server were changed. (537, 540, 541).
+EventType.DnsZoneChanged	A DNS zone or delegation was created, changed or deleted. (512, 513, 514, 573).
+EventType.DomainPolicyChanged	The password, lockout or another policy of the domain was changed. (4739).
+EventType.DsrmPasswordChanged	Somebody tried to set the recovery (DSRM) password of a domain controller. (4794).
+EventType.EntraConnectHealth	Composite view of Microsoft Entra Connect and directory synchronization health.
+EventType.ExchangeDatabaseMounted	Exchange mailbox database mounted successfully.
+EventType.FileSystemError	NTFS reported file-system corruption (55) or a volume requiring action (98).
+EventType.FirewallRuleActivity	Composite Windows Firewall rule lifecycle view.
+EventType.FirewallRuleAdded	A Windows Firewall rule was added (4946).
+EventType.FirewallRuleChange	Windows Firewall rule modified.
+EventType.FirewallRuleDeleted	A Windows Firewall rule was deleted (4948).
+EventType.GpoCreated	Group Policy Object created.
+EventType.GpoDeleted	Group Policy Object deleted.
+EventType.GpoModified	Group Policy Object modified.
+EventType.GroupPolicyActivity	Composite view of Group Policy changes and client processing.
+EventType.GroupPolicyDirectoryAudit	Group Policy object, link, inheritance, and WMI-filter directory audit events.
+EventType.GroupPolicyFailed	Windows couldn't apply Group Policy. (1006, 1030, 1053, 1054, 1055, 1058, 1129).
+EventType.HardwareError	WHEA reported corrected PCI Express, processor or memory errors, or a fatal processor error.
+EventType.HyperVCheckpointCreated	Hyper-V checkpoint created.
+EventType.HyperVMigration	A virtual machine was moved to another host, or the move failed. (20415, 20416, 20417, 20418, 21008, 21014, 21024, 21026).
+EventType.HyperVOperationFailed	Hyper-V couldn't start a virtual machine, create a checkpoint or merge a disk, or a virtual machine ran out of disk space. (15130, 16050, 16060, 18012, 19100).
+EventType.HyperVReplicationProblem	Hyper-V Replica couldn't copy the changes of a virtual machine, or stopped trying. (32022, 32026, 32086, 32088, 32315, 32544, 32552, 33676, 33680).
+EventType.HyperVVirtualMachineFailure	A virtual machine crashed, couldn't start or was paused because of an error. (3122, 3450, 12030, 18524, 18539, 18560, 18590, 18602, 18604, 18606, 18610, 18617).
+EventType.HyperVVirtualMachineLifecycle	A virtual machine was created or deleted. (13002, 13003).
+EventType.HyperVVirtualMachineShutdown	Hyper-V virtual machine was shut down.
+EventType.HyperVVirtualMachineStarted	Hyper-V virtual machine started.
+EventType.HyperVVirtualMachineStateChanged	A virtual machine was saved, restored, reset, paused, resumed or hibernated. (18510, 18512, 18514, 18515, 18516, 18518, 18526, 18592, 18594, 18596, 18608).
+EventType.IISSiteBindingFailure	IIS site failed to register binding (W3SVC event 1007).
+EventType.IISSiteStopped	IIS website stopped.
+EventType.InfrastructureHealth	Composite view of infrastructure service health across Windows workloads.
+EventType.KerberosActivity	Composite view of Kerberos ticket and policy activity.
+EventType.KerberosCertificateMappingProblem	A certificate was used to sign in but doesn't prove safely which account it belongs to. (39, 40, 41).
+EventType.KerberosKdcRc4Audit	KDCsvc RC4 audit, explicit-configuration, and enforcement events.
+EventType.KerberosPolicyChange	Kerberos policy changed.
+EventType.KerberosServiceTicket	Kerberos service ticket requests and renewals.
+EventType.KerberosTGTRequest	Kerberos TGT requests.
+EventType.KerberosTicketFailure	Kerberos ticket request failures.
+EventType.LapsFailure	Windows LAPS couldn't change or save a password, or blocked somebody else from changing it. (10005, 10006, 10011, 10012, 10013, 10017, 10019, 10025, 10026, 10027, 10028, 10031, 10032, 10034, 10035, 10036, 10037, 10038, 10040, 10043, 10056, 10057, 10059, 10065, 10066, 10067, 10072).
+EventType.LapsPasswordUpdated	Windows LAPS changed a managed password. (10018, 10020, 10029, 10039, 10044).
+EventType.LdapChannelBindingFailed	An LDAPS client failed channel binding, or would fail once it is required. (3039, 3074, 3075).
+EventType.LdapChannelBindingSummary	How many LDAPS sign-ins had no channel binding in the last 24 hours. (3040).
+EventType.LdapExpensiveSearch	A client ran an LDAP search that cost the domain controller a lot of work. (1644).
+EventType.LogsClearedOther	Application or system log cleared.
+EventType.LogsClearedSecurity	Security log cleared.
+EventType.LogsFullSecurity	Security log is full.
+EventType.ManagedServiceAccountPasswordRead	Somebody read the password of a group managed service account, or was refused. (2946, 2947).
+EventType.MemoryExhausted	Windows ran low on virtual memory and named the programs that used most of it. (2004).
+EventType.NetlogonWeakConnection	A computer or trust used, or was refused, a weak Netlogon connection. (5827, 5828, 5829, 5830, 5831, 5838, 5839, 5840, 5841).
+EventType.NetworkAccessAuthenticationPolicy	NPS granted or denied network access.
+EventType.NetworkMonitorDriverLoaded	Network monitor driver loaded (events 6, 7035, 7045).
+EventType.NetworkPromiscuousMode	Network adapter entered promiscuous mode (events 10400, 10401).
+EventType.NetworkSecurity	Composite view of network access, firewall, monitoring, and SMB security activity.
+EventType.NtlmCredentialValidation	A computer checked a user name and password with NTLM. (4776).
+EventType.NtlmDomainUsage	A domain controller checked an NTLM sign-in for a server or another domain. (4030, 4031, 4032, 4033).
+EventType.NtlmRestriction	NTLM was blocked by policy, or would be. (4001, 4002, 4003, 4004, 4005, 4006, 4024, 4025, 8001, 8002, 8003, 8004, 8005, 8006).
+EventType.NtlmUsage	A computer used NTLM to sign in to another one, or accepted such a sign-in. Says which program did it and whether the session was signed. (4020, 4021, 4022, 4023).
+EventType.OSBugCheck	Bugcheck event describing a system crash.
+EventType.OSCrash	Unexpected system shutdown.
+EventType.OSCrashOnAuditFailRecovery	Administrator recovered system from CrashOnAuditFail.
+EventType.OSShutdown	Operating system shutdown.
+EventType.OSStartup	Operating system startup (System log).
+EventType.OSStartupSecurity	Operating system startup (Security log).
+EventType.OSTimeChange	System time changed.
+EventType.OSUncleanShutdown	Operating system rebooted without clean shutdown.
+EventType.ObjectDeletion	Object deleted.
+EventType.OperatingSystemLifecycle	Composite view of operating-system startup, shutdown, crash, and time changes.
+EventType.ProcessCreation	A process was created (4688).
+EventType.RemoteDesktopConnection	A remote desktop client reached the sign-in step. This doesn't prove that the sign-in worked; RemoteDesktopSession does. (1149).
+EventType.RemoteDesktopSession	A person signed in to, left or came back to a session on this computer. (21, 23, 24, 25, 39, 40).
+EventType.RemoteDesktopSignInFailed	A remote desktop client gave a wrong user name or password. (140).
+EventType.RestartRequested	A person or program asked Windows to restart or shut down. (1074).
+EventType.SamRequestBlocked	Windows blocked a risky request to its account database, or would have. (16965, 16968, 16990, 16991, 16998).
+EventType.ScheduledTaskActivity	Composite scheduled-task lifecycle view.
+EventType.ScheduledTaskCreated	Scheduled task created.
+EventType.ScheduledTaskDeleted	Scheduled task deleted.
+EventType.ScheduledTaskDisabled	A scheduled task was disabled (4701).
+EventType.ScheduledTaskEnabled	A scheduled task was enabled (4700).
+EventType.ScheduledTaskFailed	A scheduled task didn't start, or one of its actions failed. (101, 103, 202, 203).
+EventType.ScheduledTaskUpdated	A scheduled task was updated (4702).
+EventType.ServiceFailure	Service Control Manager reported a start failure, timeout, termination error or unexpected termination.
+EventType.ServiceInstalled	A service or driver was installed. (7045).
+EventType.ServiceInstalledSecurity	A service was installed, as recorded by Windows auditing. (4697).
+EventType.ServiceStartTypeChanged	The way a service starts was changed. (7040).
+EventType.ShutdownDegradation	Windows attributed shutdown delay to a service (203).
+EventType.ShutdownPerformance	Windows measured shutdown duration (200).
+EventType.SidHistoryChanged	SID history was added to an account, or the attempt failed. It gives the account the rights of another one. (4765, 4766).
+EventType.SmbClientNotProtected	A client connected to a share without support for SMB signing or encryption. (3021, 3022, 3027).
+EventType.SqlBackup	SQL Server finished a backup, or it failed. (18264, 18265, 18270, 3041, 18204, 18210).
+EventType.SqlDatabaseCreated	SQL Server database created.
+EventType.SqlDatabaseProblem	A SQL Server database is damaged, full, offline or slow to grow, or a check of it finished. (823, 824, 825, 832, 1101, 1105, 3414, 5144, 5145, 8957, 9001, 9002).
+EventType.SqlLoginFailed	Somebody couldn't sign in to SQL Server. (17806, 18452, 18456, 18470, 18486, 18487, 18488).
+EventType.SqlRestore	A SQL Server database or log was restored. (18267, 18268).
+EventType.StartupDegradation	Windows attributed startup degradation to a component or startup phase (101–110).
+EventType.StorageReset	The NVMe storage driver issued a controller/device reset (129).
+EventType.SyncCompleted	Synchronization finished successfully.
+EventType.SysvolReplicationState	DFS Replication stopped, recovered, waits for a partner or finished. SYSVOL uses it on domain controllers. (2104, 2212, 2213, 2214, 4004, 4012, 4602, 4604, 4612, 4614, 5008, 5014).
+EventType.TemporaryProfileUsed	A person was signed in with a temporary profile, so changes are lost at sign-out. (1511, 1515, 1518).
+EventType.TrustChanged	A trust, or a name that a forest trust routes, was added, changed or removed. (4706, 4707, 4716, 4865, 4866, 4867).
+EventType.WindowsSecurityChanges	Composite view of Windows security-control changes and sensitive activity.
+EventType.WindowsUpdateFailure	Windows Update installation failure.
+EventType.WindowsUpdateInstalled	Windows installed an update. (19).
+Rules.AADConnect.AADConnectRunProfile.Connector	Name of the connector that executed.
+Rules.AADConnect.AADConnectRunProfile.RunProfile	Run profile that was executed.
+Rules.AADConnect.AADConnectRunProfile.When	Time when the run profile finished.
+Rules.ActiveDirectory.ADComputerChangeDetailed.Action	Short description of the change.
+Rules.ActiveDirectory.ADComputerChangeDetailed.Computer	Machine where the change occurred.
+Rules.ActiveDirectory.ADComputerChangeDetailed.ComputerObject	Distinguished name of the computer object.
+Rules.ActiveDirectory.ADComputerChangeDetailed.FieldChanged	Attribute modified.
+Rules.ActiveDirectory.ADComputerChangeDetailed.FieldValue	Value after modification.
+Rules.ActiveDirectory.ADComputerChangeDetailed.ObjectClass	LDAP object class.
+Rules.ActiveDirectory.ADComputerChangeDetailed.OperationType	Translated operation type.
+Rules.ActiveDirectory.ADComputerChangeDetailed.When	Time of the change.
+Rules.ActiveDirectory.ADComputerChangeDetailed.Who	User performing the change.
+Rules.ActiveDirectory.ADComputerCreateChange.AccountExpires	Account expiration timestamp.
+Rules.ActiveDirectory.ADComputerCreateChange.Action	Short description of the action.
+Rules.ActiveDirectory.ADComputerCreateChange.AllowedToDelegateTo	Delegation targets.
+Rules.ActiveDirectory.ADComputerCreateChange.Computer	Machine where the change occurred.
+Rules.ActiveDirectory.ADComputerCreateChange.ComputerAffected	Computer affected by the event.
+Rules.ActiveDirectory.ADComputerCreateChange.DisplayName	Display name of the computer.
+Rules.ActiveDirectory.ADComputerCreateChange.DnsHostName	DNS hostname of the computer.
+Rules.ActiveDirectory.ADComputerCreateChange.HomeDirectory	Home directory path.
+Rules.ActiveDirectory.ADComputerCreateChange.HomePath	Home path.
+Rules.ActiveDirectory.ADComputerCreateChange.LogonHours	Logon hours configuration.
+Rules.ActiveDirectory.ADComputerCreateChange.NewUacValue	New user account control value.
+Rules.ActiveDirectory.ADComputerCreateChange.OldUacValue	Old user account control value.
+Rules.ActiveDirectory.ADComputerCreateChange.PasswordLastSet	Password last set timestamp.
+Rules.ActiveDirectory.ADComputerCreateChange.PrimaryGroupId	Primary group identifier.
+Rules.ActiveDirectory.ADComputerCreateChange.ProfilePath	Profile path.
+Rules.ActiveDirectory.ADComputerCreateChange.SamAccountName	SamAccountName of the computer.
+Rules.ActiveDirectory.ADComputerCreateChange.ScriptPath	Logon script path.
+Rules.ActiveDirectory.ADComputerCreateChange.ServicePrincipalNames	Service principal names assigned.
+Rules.ActiveDirectory.ADComputerCreateChange.SidHistory	SID history list.
+Rules.ActiveDirectory.ADComputerCreateChange.UserAccountControl	Translated user account control.
+Rules.ActiveDirectory.ADComputerCreateChange.UserParameters	User parameters string.
+Rules.ActiveDirectory.ADComputerCreateChange.UserPrincipalName	UPN of the computer account.
+Rules.ActiveDirectory.ADComputerCreateChange.UserWorkstations	Allowed workstations.
+Rules.ActiveDirectory.ADComputerCreateChange.When	Time of the change.
+Rules.ActiveDirectory.ADComputerCreateChange.Who	User performing the change.
+Rules.ActiveDirectory.ADComputerDeleted.Action	Short description of the deletion.
+Rules.ActiveDirectory.ADComputerDeleted.Computer	Machine where deletion occurred.
+Rules.ActiveDirectory.ADComputerDeleted.ComputerAffected	Computer account deleted.
+Rules.ActiveDirectory.ADComputerDeleted.When	Time of deletion.
+Rules.ActiveDirectory.ADComputerDeleted.Who	User performing the deletion.
+Rules.ActiveDirectory.ADDatabaseNotBackedUp.LimitDays	Days without a backup before Windows reports it.
+Rules.ActiveDirectory.ADDatabaseNotBackedUp.Partition	Directory partition.
+Rules.ActiveDirectory.ADGroupChange.Action	Short description of the change action.
+Rules.ActiveDirectory.ADGroupChange.Computer	Domain controller that raised the event.
+Rules.ActiveDirectory.ADGroupChange.GroupName	Fully qualified name of the group being changed.
+Rules.ActiveDirectory.ADGroupChange.GroupTypeChange	Indicates how the group type was modified.
+Rules.ActiveDirectory.ADGroupChange.SamAccountName	SamAccountName of the group.
+Rules.ActiveDirectory.ADGroupChange.SidHistory	SID history entries present on the group.
+Rules.ActiveDirectory.ADGroupChange.When	Timestamp of the group change.
+Rules.ActiveDirectory.ADGroupChange.Who	Account that performed the change.
+Rules.ActiveDirectory.ADGroupChangeDetailed.Action	Action description from the event record.
+Rules.ActiveDirectory.ADGroupChangeDetailed.Computer	Domain controller where the change was captured.
+Rules.ActiveDirectory.ADGroupChangeDetailed.FieldChanged	LDAP attribute that was changed.
+Rules.ActiveDirectory.ADGroupChangeDetailed.FieldValue	New value written to the attribute.
+Rules.ActiveDirectory.ADGroupChangeDetailed.Group	Distinguished name of the group affected.
+Rules.ActiveDirectory.ADGroupChangeDetailed.ObjectClass	LDAP object class (should be group).
+Rules.ActiveDirectory.ADGroupChangeDetailed.OperationType	Operation type translated to human-readable text.
+Rules.ActiveDirectory.ADGroupChangeDetailed.When	Timestamp of the modification.
+Rules.ActiveDirectory.ADGroupChangeDetailed.Who	Account that performed the modification.
+Rules.ActiveDirectory.ADGroupCreateDelete.Action	Short description of the create/delete action.
+Rules.ActiveDirectory.ADGroupCreateDelete.Computer	Domain controller emitting the event.
+Rules.ActiveDirectory.ADGroupCreateDelete.GroupName	Group impacted by the operation.
+Rules.ActiveDirectory.ADGroupCreateDelete.When	Timestamp when the action occurred.
+Rules.ActiveDirectory.ADGroupCreateDelete.Who	Account that performed the operation.
+Rules.ActiveDirectory.ADGroupEnumeration.Action	Short description of the enumeration action.
+Rules.ActiveDirectory.ADGroupEnumeration.Computer	Domain controller where enumeration occurred.
+Rules.ActiveDirectory.ADGroupEnumeration.GroupName	Group whose members were listed (4799).
+Rules.ActiveDirectory.ADGroupEnumeration.GroupSid	SID of that group, which is the same for built-in groups in every language.
+Rules.ActiveDirectory.ADGroupEnumeration.ProcessName	Program that asked for the membership.
+Rules.ActiveDirectory.ADGroupEnumeration.UserAffected	User whose groups were listed (4798).
+Rules.ActiveDirectory.ADGroupEnumeration.When	Time when enumeration happened.
+Rules.ActiveDirectory.ADGroupEnumeration.Who	Account performing the enumeration.
+Rules.ActiveDirectory.ADGroupMembershipChange.Action	Action describing whether a member was added or removed.
+Rules.ActiveDirectory.ADGroupMembershipChange.Computer	Domain controller where the membership change was recorded.
+Rules.ActiveDirectory.ADGroupMembershipChange.GroupName	Name of the group being modified.
+Rules.ActiveDirectory.ADGroupMembershipChange.GroupSid	SID of the group, which is the same for built-in groups in every language.
+Rules.ActiveDirectory.ADGroupMembershipChange.MemberName	Member account added or removed.
+Rules.ActiveDirectory.ADGroupMembershipChange.When	Time at which the change occurred.
+Rules.ActiveDirectory.ADGroupMembershipChange.Who	Account that executed the change.
+Rules.ActiveDirectory.ADGroupPolicyChanges.Action	Description of the action.
+Rules.ActiveDirectory.ADGroupPolicyChanges.AttributeLDAPDisplayName	LDAP display name of the attribute.
+Rules.ActiveDirectory.ADGroupPolicyChanges.AttributeValue	Value of the attribute.
+Rules.ActiveDirectory.ADGroupPolicyChanges.Computer	Computer where the change occurred.
+Rules.ActiveDirectory.ADGroupPolicyChanges.GpoName	Distinguished name of the GPO.
+Rules.ActiveDirectory.ADGroupPolicyChanges.ObjectClass	Class of the object modified.
+Rules.ActiveDirectory.ADGroupPolicyChanges.OperationType	Operation type value.
+Rules.ActiveDirectory.ADGroupPolicyChanges.When	Timestamp of the event.
+Rules.ActiveDirectory.ADGroupPolicyChanges.Who	User performing the action.
+Rules.ActiveDirectory.ADGroupPolicyChangesDetailed.Action	Short description of the change.
+Rules.ActiveDirectory.ADGroupPolicyChangesDetailed.AttributeLDAPDisplayName	LDAP display name of the changed attribute.
+Rules.ActiveDirectory.ADGroupPolicyChangesDetailed.AttributeValue	New value written to the attribute, or the new distinguished name of a policy that was moved.
+Rules.ActiveDirectory.ADGroupPolicyChangesDetailed.Computer	Domain controller that emitted the event.
+Rules.ActiveDirectory.ADGroupPolicyChangesDetailed.GpoName	Distinguished name of the affected GPO.
+Rules.ActiveDirectory.ADGroupPolicyChangesDetailed.ObjectClass	LDAP object class (expected groupPolicyContainer).
+Rules.ActiveDirectory.ADGroupPolicyChangesDetailed.OperationType	Operation type translated to text.
+Rules.ActiveDirectory.ADGroupPolicyChangesDetailed.When	Timestamp of the change.
+Rules.ActiveDirectory.ADGroupPolicyChangesDetailed.Who	Account performing the modification.
+Rules.ActiveDirectory.ADGroupPolicyEdits.Action	Description of the action.
+Rules.ActiveDirectory.ADGroupPolicyEdits.AttributeLDAPDisplayName	LDAP display name of the attribute.
+Rules.ActiveDirectory.ADGroupPolicyEdits.Computer	Computer where the edit occurred.
+Rules.ActiveDirectory.ADGroupPolicyEdits.GroupPolicy	Resolved group policy information for the edited object (when available).
+Rules.ActiveDirectory.ADGroupPolicyEdits.GroupPolicyDisplayName	Display name of the GPO.
+Rules.ActiveDirectory.ADGroupPolicyEdits.ObjectClass	Class of the object modified.
+Rules.ActiveDirectory.ADGroupPolicyEdits.OperationType	Operation type value.
+Rules.ActiveDirectory.ADGroupPolicyEdits.When	Time the edit occurred.
+Rules.ActiveDirectory.ADGroupPolicyEdits.Who	User performing the edit.
+Rules.ActiveDirectory.ADGroupPolicyLinks.Action	Description of the operation (linked/unlinked). Windows records a change as two events with the same OpCorrelationID: the complete old list as unlinked and the complete new list as linked.
+Rules.ActiveDirectory.ADGroupPolicyLinks.Computer	Computer where the change occurred.
+Rules.ActiveDirectory.ADGroupPolicyLinks.DomainName	Domain affected.
+Rules.ActiveDirectory.ADGroupPolicyLinks.GroupPolicyLink	Parsed links added in the event.
+Rules.ActiveDirectory.ADGroupPolicyLinks.GroupPolicyNames	Display names of the GPOs that were linked or unlinked.
+Rules.ActiveDirectory.ADGroupPolicyLinks.GroupPolicyUnlink	Parsed links removed in the event.
+Rules.ActiveDirectory.ADGroupPolicyLinks.LinkedTo	Distinguished name of the linked object.
+Rules.ActiveDirectory.ADGroupPolicyLinks.LinkedToType	Type of object linked to.
+Rules.ActiveDirectory.ADGroupPolicyLinks.OpCorrelationID	Identifier that Windows gives to all events of one change.
+Rules.ActiveDirectory.ADGroupPolicyLinks.OperationType	Type of operation.
+Rules.ActiveDirectory.ADGroupPolicyLinks.When	Event timestamp.
+Rules.ActiveDirectory.ADGroupPolicyLinks.Who	User performing the change.
+Rules.ActiveDirectory.ADLdapBindingDetails.AccountName	Account name used during the LDAP bind.
+Rules.ActiveDirectory.ADLdapBindingDetails.Action	Textual description of the security warning.
+Rules.ActiveDirectory.ADLdapBindingDetails.BindType	Translated bind type (unsigned/simple/unknown).
+Rules.ActiveDirectory.ADLdapBindingDetails.Computer	Domain controller emitting the LDAP binding warning.
+Rules.ActiveDirectory.ADLdapBindingDetails.RemoteEndpoint	Raw remote endpoint string from the event.
+Rules.ActiveDirectory.ADLdapBindingDetails.RemoteIp	Parsed remote IP address.
+Rules.ActiveDirectory.ADLdapBindingDetails.RemotePort	Parsed remote port number if present.
+Rules.ActiveDirectory.ADLdapBindingDetails.When	Time when the bind was recorded.
+Rules.ActiveDirectory.ADLdapBindingSummary.Action	Short description from the event (e.g., warning text).
+Rules.ActiveDirectory.ADLdapBindingSummary.Computer	Domain controller emitting the warning.
+Rules.ActiveDirectory.ADLdapBindingSummary.LevelDisplayName	Level display name from the event metadata.
+Rules.ActiveDirectory.ADLdapBindingSummary.NegotiateBindsWithoutSigning	Count of SASL/Negotiate binds performed without signing.
+Rules.ActiveDirectory.ADLdapBindingSummary.SimpleBindsWithoutTls	Count of simple binds performed without TLS.
+Rules.ActiveDirectory.ADLdapBindingSummary.TaskDisplayName	Task display name from the event metadata.
+Rules.ActiveDirectory.ADLdapBindingSummary.When	Timestamp of the event.
+Rules.ActiveDirectory.ADOrganizationalUnitChangeDetailed.Action	Short description of the OU change.
+Rules.ActiveDirectory.ADOrganizationalUnitChangeDetailed.Computer	Domain controller where the OU event originated.
+Rules.ActiveDirectory.ADOrganizationalUnitChangeDetailed.FieldChanged	Attribute that was modified.
+Rules.ActiveDirectory.ADOrganizationalUnitChangeDetailed.FieldValue	Value written to the attribute.
+Rules.ActiveDirectory.ADOrganizationalUnitChangeDetailed.OperationType	Translated action description.
+Rules.ActiveDirectory.ADOrganizationalUnitChangeDetailed.OrganizationalUnit	Distinguished name of the OU affected.
+Rules.ActiveDirectory.ADOrganizationalUnitChangeDetailed.When	Timestamp of the change.
+Rules.ActiveDirectory.ADOrganizationalUnitChangeDetailed.Who	Account that performed the change.
+Rules.ActiveDirectory.ADOtherChangeDetailed.Action	Short description of the object change.
+Rules.ActiveDirectory.ADOtherChangeDetailed.Computer	Domain controller where the change was recorded.
+Rules.ActiveDirectory.ADOtherChangeDetailed.FieldChanged	Attribute modified on the object.
+Rules.ActiveDirectory.ADOtherChangeDetailed.FieldValue	Value written to the attribute.
+Rules.ActiveDirectory.ADOtherChangeDetailed.ObjectClass	LDAP object class for the changed object.
+Rules.ActiveDirectory.ADOtherChangeDetailed.OperationType	Operation type translated to human-friendly text.
+Rules.ActiveDirectory.ADOtherChangeDetailed.User	Distinguished name of the changed object.
+Rules.ActiveDirectory.ADOtherChangeDetailed.When	Timestamp of the change.
+Rules.ActiveDirectory.ADOtherChangeDetailed.Who	Account that performed the change.
+Rules.ActiveDirectory.ADReplicationProblem.Error	Error text in the language of the computer.
+Rules.ActiveDirectory.ADReplicationProblem.ErrorCode	Error code.
+Rules.ActiveDirectory.ADReplicationProblem.LastSuccess	Last successful replication, as Windows writes it.
+Rules.ActiveDirectory.ADReplicationProblem.LatePartners	Domain controllers that didn't replicate for longer than the reporting interval.
+Rules.ActiveDirectory.ADReplicationProblem.ObjectName	Object that should have been deleted.
+Rules.ActiveDirectory.ADReplicationProblem.Partition	Directory partition.
+Rules.ActiveDirectory.ADReplicationProblem.Partner	Other domain controller, as the event names it.
+Rules.ActiveDirectory.ADReplicationProblem.PartnerDnsName	DNS name that failed.
+Rules.ActiveDirectory.ADReplicationProblem.Problem	NoRoute, LingeringObject, NotReplicated, LinkFailed, OfflineTooLong, NameNotResolved or RolledBack.
+Rules.ActiveDirectory.ADReplicationProblem.TombstoneLifetimeDays	Days after which deleted objects are forgotten.
+Rules.ActiveDirectory.ADUserChangeDetailed.Action	Description of the action.
+Rules.ActiveDirectory.ADUserChangeDetailed.Computer	Computer where the change occurred.
+Rules.ActiveDirectory.ADUserChangeDetailed.FieldChanged	Name of the field that was changed.
+Rules.ActiveDirectory.ADUserChangeDetailed.FieldValue	New value of the changed field.
+Rules.ActiveDirectory.ADUserChangeDetailed.ObjectClass	Class of the changed object.
+Rules.ActiveDirectory.ADUserChangeDetailed.OperationType	Operation type description.
+Rules.ActiveDirectory.ADUserChangeDetailed.User	Affected user object.
+Rules.ActiveDirectory.ADUserChangeDetailed.When	Time when the change happened.
+Rules.ActiveDirectory.ADUserChangeDetailed.Who	User performing the change.
+Rules.ActiveDirectory.ADUserCreateChange.AccountExpires	Account expiration timestamp.
+Rules.ActiveDirectory.ADUserCreateChange.Action	Description of the action.
+Rules.ActiveDirectory.ADUserCreateChange.AllowedToDelegateTo	Delegation targets.
+Rules.ActiveDirectory.ADUserCreateChange.Computer	Machine where the change occurred.
+Rules.ActiveDirectory.ADUserCreateChange.DisplayName	Display name of the user.
+Rules.ActiveDirectory.ADUserCreateChange.HomeDirectory	Home directory path.
+Rules.ActiveDirectory.ADUserCreateChange.HomePath	Home path.
+Rules.ActiveDirectory.ADUserCreateChange.LogonHours	Logon hours settings.
+Rules.ActiveDirectory.ADUserCreateChange.NewUacValue	New UAC value.
+Rules.ActiveDirectory.ADUserCreateChange.OldUacValue	Old UAC value.
+Rules.ActiveDirectory.ADUserCreateChange.PasswordLastSet	Password last set timestamp.
+Rules.ActiveDirectory.ADUserCreateChange.PrimaryGroupId	Primary group identifier.
+Rules.ActiveDirectory.ADUserCreateChange.ProfilePath	Profile path.
+Rules.ActiveDirectory.ADUserCreateChange.SamAccountName	SamAccountName of the user.
+Rules.ActiveDirectory.ADUserCreateChange.ScriptPath	Logon script path.
+Rules.ActiveDirectory.ADUserCreateChange.SidHistory	SID history list.
+Rules.ActiveDirectory.ADUserCreateChange.UserAccountControl	Translated UAC value.
+Rules.ActiveDirectory.ADUserCreateChange.UserAffected	User account affected.
+Rules.ActiveDirectory.ADUserCreateChange.UserParameters	User parameters string.
+Rules.ActiveDirectory.ADUserCreateChange.UserPrincipalName	User principal name.
+Rules.ActiveDirectory.ADUserCreateChange.UserWorkstations	Allowed workstations.
+Rules.ActiveDirectory.ADUserCreateChange.When	Time of the change.
+Rules.ActiveDirectory.ADUserCreateChange.Who	User performing the change.
+Rules.ActiveDirectory.ADUserLockouts.Action	Description of the action.
+Rules.ActiveDirectory.ADUserLockouts.CallerComputerName	Caller computer name reported by the event (machine where bad-password attempts were observed).
+Rules.ActiveDirectory.ADUserLockouts.Computer	Machine where the lockout occurred.
+Rules.ActiveDirectory.ADUserLockouts.ComputerLockoutOn	Back-compat alias for CallerComputerName.
+Rules.ActiveDirectory.ADUserLockouts.UserAffected	Locked out account.
+Rules.ActiveDirectory.ADUserLockouts.When	Time of the lockout.
+Rules.ActiveDirectory.ADUserLockouts.Who	User who performed the action.
+Rules.ActiveDirectory.ADUserLogon.Action	Description of the logon action.
+Rules.ActiveDirectory.ADUserLogon.Computer	Computer on which the logon occurred.
+Rules.ActiveDirectory.ADUserLogon.ElevatedToken	Indicates if an elevated token was used.
+Rules.ActiveDirectory.ADUserLogon.ImpersonationLevel	Impersonation level used.
+Rules.ActiveDirectory.ADUserLogon.IpAddress	IP address of the source.
+Rules.ActiveDirectory.ADUserLogon.IpPort	Source port number.
+Rules.ActiveDirectory.ADUserLogon.LogonProcessName	Name of the logon process.
+Rules.ActiveDirectory.ADUserLogon.LogonType	Logon type value.
+Rules.ActiveDirectory.ADUserLogon.ObjectAffected	Account that logged on.
+Rules.ActiveDirectory.ADUserLogon.VirtualAccount	Indicates if a virtual account was used.
+Rules.ActiveDirectory.ADUserLogon.When	Time when the logon happened.
+Rules.ActiveDirectory.ADUserLogon.Who	User initiating the logon.
+Rules.ActiveDirectory.ADUserLogonFailed.Action	Description of the failure.
+Rules.ActiveDirectory.ADUserLogonFailed.Computer	Computer on which the failed logon occurred.
+Rules.ActiveDirectory.ADUserLogonFailed.FailureReason	Reason of the failure if available.
+Rules.ActiveDirectory.ADUserLogonFailed.IpAddress	IP address of the source.
+Rules.ActiveDirectory.ADUserLogonFailed.IpPort	Source port number.
+Rules.ActiveDirectory.ADUserLogonFailed.KeyLength	Length of the key.
+Rules.ActiveDirectory.ADUserLogonFailed.LmPackageName	LM package name used.
+Rules.ActiveDirectory.ADUserLogonFailed.LogonProcessName	Logon process name.
+Rules.ActiveDirectory.ADUserLogonFailed.LogonType	Logon type value.
+Rules.ActiveDirectory.ADUserLogonFailed.ObjectAffected	Account that attempted the logon.
+Rules.ActiveDirectory.ADUserLogonFailed.PackageName	Authentication package name.
+Rules.ActiveDirectory.ADUserLogonFailed.ProcessId	Process identifier of the caller.
+Rules.ActiveDirectory.ADUserLogonFailed.ProcessName	Name of the process.
+Rules.ActiveDirectory.ADUserLogonFailed.Status	Status code returned by authentication.
+Rules.ActiveDirectory.ADUserLogonFailed.SubStatus	Sub status code for the failure.
+Rules.ActiveDirectory.ADUserLogonFailed.TransmittedServices	Services requested during authentication.
+Rules.ActiveDirectory.ADUserLogonFailed.When	Time when the logon failed.
+Rules.ActiveDirectory.ADUserLogonFailed.Who	Workstation that sent the sign-in, as the event names it. The account is in ObjectAffected.
+Rules.ActiveDirectory.ADUserLogonNTLMv1.Action	Description of the action.
+Rules.ActiveDirectory.ADUserLogonNTLMv1.Computer	Machine where the logon occurred.
+Rules.ActiveDirectory.ADUserLogonNTLMv1.ElevatedToken	Whether an elevated token was used.
+Rules.ActiveDirectory.ADUserLogonNTLMv1.ImpersonationLevel	Impersonation level used.
+Rules.ActiveDirectory.ADUserLogonNTLMv1.IpAddress	Source IP address.
+Rules.ActiveDirectory.ADUserLogonNTLMv1.IpPort	Source port number.
+Rules.ActiveDirectory.ADUserLogonNTLMv1.KeyLength	Length of the key.
+Rules.ActiveDirectory.ADUserLogonNTLMv1.LmPackageName	LM package name.
+Rules.ActiveDirectory.ADUserLogonNTLMv1.LogonProcessName	Logon process name.
+Rules.ActiveDirectory.ADUserLogonNTLMv1.LogonType	Logon type value.
+Rules.ActiveDirectory.ADUserLogonNTLMv1.ObjectAffected	Account that logged on.
+Rules.ActiveDirectory.ADUserLogonNTLMv1.PackageName	Authentication package name.
+Rules.ActiveDirectory.ADUserLogonNTLMv1.ProcessId	Caller process identifier.
+Rules.ActiveDirectory.ADUserLogonNTLMv1.ProcessName	Caller process name.
+Rules.ActiveDirectory.ADUserLogonNTLMv1.TargetUserSid	Security identifier of the account that logged on. S-1-5-7 is an anonymous connection.
+Rules.ActiveDirectory.ADUserLogonNTLMv1.VirtualAccount	Whether a virtual account was used.
+Rules.ActiveDirectory.ADUserLogonNTLMv1.When	Time of the logon.
+Rules.ActiveDirectory.ADUserLogonNTLMv1.Who	User initiating the logon.
+Rules.ActiveDirectory.ADUserPrivilegeUse.Action	Description of the event action.
+Rules.ActiveDirectory.ADUserPrivilegeUse.Computer	Computer where the privileges were assigned.
+Rules.ActiveDirectory.ADUserPrivilegeUse.Privileges	List of privilege names.
+Rules.ActiveDirectory.ADUserPrivilegeUse.PrivilegesTranslated	Translated privilege descriptions.
+Rules.ActiveDirectory.ADUserPrivilegeUse.When	Time when privileges were granted.
+Rules.ActiveDirectory.ADUserPrivilegeUse.Who	Account receiving the privileges.
+Rules.ActiveDirectory.ADUserRightsAssignment.Action	Description of the action.
+Rules.ActiveDirectory.ADUserRightsAssignment.Computer	Machine where the change occurred.
+Rules.ActiveDirectory.ADUserRightsAssignment.Rights	List of user rights assigned or removed.
+Rules.ActiveDirectory.ADUserRightsAssignment.RightsTranslated	Translated user rights.
+Rules.ActiveDirectory.ADUserRightsAssignment.UserAffected	User account affected.
+Rules.ActiveDirectory.ADUserRightsAssignment.When	Time of the change.
+Rules.ActiveDirectory.ADUserRightsAssignment.Who	User performing the action.
+Rules.ActiveDirectory.ADUserStatus.Action	Short description of the action.
+Rules.ActiveDirectory.ADUserStatus.Computer	Computer where the status change occurred.
+Rules.ActiveDirectory.ADUserStatus.UserAffected	Account affected by the action.
+Rules.ActiveDirectory.ADUserStatus.When	Time of the status change.
+Rules.ActiveDirectory.ADUserStatus.Who	User performing the change.
+Rules.ActiveDirectory.ADUserUnlocked.Action	Description of the action.
+Rules.ActiveDirectory.ADUserUnlocked.Computer	Machine where the unlock occurred.
+Rules.ActiveDirectory.ADUserUnlocked.ComputerLockoutOn	Always empty. An unlock event names no such computer, and this was the domain of the account.
+Rules.ActiveDirectory.ADUserUnlocked.UserAffected	User account that was unlocked.
+Rules.ActiveDirectory.ADUserUnlocked.When	Time of the unlock.
+Rules.ActiveDirectory.ADUserUnlocked.Who	User performing the unlock.
+Rules.ActiveDirectory.DomainPolicyChanged.Domain	Domain that was changed.
+Rules.ActiveDirectory.DomainPolicyChanged.FunctionalLevel	Functional level of the domain, when it changed.
+Rules.ActiveDirectory.DomainPolicyChanged.LockoutDuration	How long a lockout lasts, when it changed.
+Rules.ActiveDirectory.DomainPolicyChanged.LockoutObservationWindow	Time in which wrong passwords are counted, when it changed.
+Rules.ActiveDirectory.DomainPolicyChanged.LockoutThreshold	Wrong passwords before a lockout, when it changed.
+Rules.ActiveDirectory.DomainPolicyChanged.MachineAccountQuota	Computers that a user may join, when it changed.
+Rules.ActiveDirectory.DomainPolicyChanged.MaxPasswordAge	Maximum password age, when it changed.
+Rules.ActiveDirectory.DomainPolicyChanged.MinPasswordAge	Minimum password age, when it changed.
+Rules.ActiveDirectory.DomainPolicyChanged.MinPasswordLength	Minimum password length, when it changed.
+Rules.ActiveDirectory.DomainPolicyChanged.PasswordHistoryLength	Remembered passwords, when it changed.
+Rules.ActiveDirectory.DomainPolicyChanged.PasswordProperties	Complexity and storage flags, when they changed.
+Rules.ActiveDirectory.DomainPolicyChanged.Policy	Part of the policy, as Windows writes it.
+Rules.ActiveDirectory.DomainPolicyChanged.Who	Account that did it.
+Rules.ActiveDirectory.DsrmPasswordChanged.Status	Result code. 0x0 means that it worked.
+Rules.ActiveDirectory.DsrmPasswordChanged.Succeeded	Whether it worked.
+Rules.ActiveDirectory.DsrmPasswordChanged.Who	Account that did it.
+Rules.ActiveDirectory.DsrmPasswordChanged.Workstation	Computer that asked for it.
+Rules.ActiveDirectory.GpoCreated.Action	Description of the action.
+Rules.ActiveDirectory.GpoCreated.Computer	Computer on which the GPO was created.
+Rules.ActiveDirectory.GpoCreated.GpoName	Distinguished name of the new GPO.
+Rules.ActiveDirectory.GpoCreated.When	Time the GPO was created.
+Rules.ActiveDirectory.GpoCreated.Who	User that created the GPO.
+Rules.ActiveDirectory.GpoDeleted.Action	Description of the action.
+Rules.ActiveDirectory.GpoDeleted.Computer	Computer where the GPO was deleted.
+Rules.ActiveDirectory.GpoDeleted.GpoName	Distinguished name of the deleted GPO.
+Rules.ActiveDirectory.GpoDeleted.When	Time the GPO was deleted.
+Rules.ActiveDirectory.GpoDeleted.Who	User that deleted the GPO.
+Rules.ActiveDirectory.GpoModified.Action	Description of the action.
+Rules.ActiveDirectory.GpoModified.AttributeLDAPDisplayName	LDAP display name of the changed attribute.
+Rules.ActiveDirectory.GpoModified.AttributeValue	New value of the attribute.
+Rules.ActiveDirectory.GpoModified.Computer	Computer where the modification occurred.
+Rules.ActiveDirectory.GpoModified.GpoName	Distinguished name of the modified GPO.
+Rules.ActiveDirectory.GpoModified.When	Time of the modification.
+Rules.ActiveDirectory.GpoModified.Who	User responsible for the modification.
+Rules.ActiveDirectory.GroupPolicyDirectoryAudit.ApplicationCorrelationId	Application correlation identifier.
+Rules.ActiveDirectory.GroupPolicyDirectoryAudit.AttributeName	Changed LDAP attribute.
+Rules.ActiveDirectory.GroupPolicyDirectoryAudit.AttributeValue	Raw changed value.
+Rules.ActiveDirectory.GroupPolicyDirectoryAudit.NewObjectDistinguishedName	New distinguished name for a move.
+Rules.ActiveDirectory.GroupPolicyDirectoryAudit.ObjectClass	Affected LDAP object class.
+Rules.ActiveDirectory.GroupPolicyDirectoryAudit.ObjectDistinguishedName	Affected object distinguished name.
+Rules.ActiveDirectory.GroupPolicyDirectoryAudit.ObjectGuid	Affected directory object GUID.
+Rules.ActiveDirectory.GroupPolicyDirectoryAudit.OldObjectDistinguishedName	Previous distinguished name for a move.
+Rules.ActiveDirectory.GroupPolicyDirectoryAudit.OperationCorrelationId	Directory operation correlation identifier.
+Rules.ActiveDirectory.GroupPolicyDirectoryAudit.OperationType	Raw directory operation resource value.
+Rules.ActiveDirectory.GroupPolicyDirectoryAudit.When	Event timestamp.
+Rules.ActiveDirectory.GroupPolicyDirectoryAudit.Who	Account that made the change.
+Rules.ActiveDirectory.LdapChannelBindingFailed.AccountName	Account that the client used.
+Rules.ActiveDirectory.LdapChannelBindingFailed.Rejected	False when the domain controller only audits.
+Rules.ActiveDirectory.LdapChannelBindingFailed.RemoteIp	Address of the client.
+Rules.ActiveDirectory.LdapChannelBindingFailed.SupportsChannelBinding	Whether the client supports it, when the event says so.
+Rules.ActiveDirectory.LdapChannelBindingSummary.FailedValidations	Sign-ins whose token was wrong.
+Rules.ActiveDirectory.LdapChannelBindingSummary.UnprotectedBinds	Sign-ins without protection.
+Rules.ActiveDirectory.LdapChannelBindingSummary.UnsupportedClients	Sign-ins by clients that don't support it.
+Rules.ActiveDirectory.LdapExpensiveSearch.ClientAddress	Address of the client.
+Rules.ActiveDirectory.LdapExpensiveSearch.DurationMilliseconds	Time that it took.
+Rules.ActiveDirectory.LdapExpensiveSearch.Filter	LDAP filter.
+Rules.ActiveDirectory.LdapExpensiveSearch.ReturnedEntries	Objects that were returned.
+Rules.ActiveDirectory.LdapExpensiveSearch.StartingNode	Where the search started.
+Rules.ActiveDirectory.LdapExpensiveSearch.VisitedEntries	Objects that were checked.
+Rules.ActiveDirectory.LdapExpensiveSearch.Who	Account that ran it.
+Rules.ActiveDirectory.ManagedServiceAccountPasswordRead.CallerSid	Security identifier of the account that asked.
+Rules.ActiveDirectory.ManagedServiceAccountPasswordRead.ClientAddress	Address of the computer that asked.
+Rules.ActiveDirectory.ManagedServiceAccountPasswordRead.ErrorCode	Error code of a refused request.
+Rules.ActiveDirectory.ManagedServiceAccountPasswordRead.ServiceAccount	Directory path of the managed account.
+Rules.ActiveDirectory.ManagedServiceAccountPasswordRead.Succeeded	Whether the password was returned.
+Rules.ActiveDirectory.NetlogonWeakConnection.AccountName	Computer account or trust.
+Rules.ActiveDirectory.NetlogonWeakConnection.ClientAddress	Address of the client.
+Rules.ActiveDirectory.NetlogonWeakConnection.Denied	Whether the connection was refused.
+Rules.ActiveDirectory.NetlogonWeakConnection.Domain	Domain of the computer, or target of the trust.
+Rules.ActiveDirectory.NetlogonWeakConnection.OperatingSystem	Operating system of the computer.
+Rules.ActiveDirectory.NetlogonWeakConnection.Weakness	NoSecureRpc, SigningOnly or Rc4.
+Rules.ActiveDirectory.PasswordSyncFailed.Computer	Server running Azure AD Connect.
+Rules.ActiveDirectory.PasswordSyncFailed.Error	Error code associated with the failure.
+Rules.ActiveDirectory.PasswordSyncFailed.User	User whose password failed to sync.
+Rules.ActiveDirectory.PasswordSyncFailed.When	Timestamp of the failure.
+Rules.ActiveDirectory.SMBServerAudit.Action	Short description of the SMB audit action.
+Rules.ActiveDirectory.SMBServerAudit.ClientAddress	Client IP or host that accessed SMB.
+Rules.ActiveDirectory.SMBServerAudit.ClientDNSName	Reverse DNS name for the client when resolved.
+Rules.ActiveDirectory.SMBServerAudit.ClientDnsResolutionError	Diagnostic text for a failed reverse-DNS lookup.
+Rules.ActiveDirectory.SMBServerAudit.ClientDnsResolutionStatus	Outcome of optional reverse-DNS enrichment.
+Rules.ActiveDirectory.SMBServerAudit.Computer	Server that raised the SMB audit event.
+Rules.ActiveDirectory.SMBServerAudit.When	Timestamp of the SMB access.
+Rules.ActiveDirectory.SamRequestBlocked.AccountName	Account that was asked for.
+Rules.ActiveDirectory.SamRequestBlocked.CallerSid	Security identifier of the caller.
+Rules.ActiveDirectory.SamRequestBlocked.ClientAddress	Address of the caller.
+Rules.ActiveDirectory.SamRequestBlocked.Reason	RemoteCallDenied, RemoteCallWouldBeDenied, WrongAccountType, WrongComputerName or ComputerAccountReuse.
+Rules.ActiveDirectory.SidHistoryChanged.AccountAffected	Account that received it.
+Rules.ActiveDirectory.SidHistoryChanged.SourceAccountName	Account whose identity was added.
+Rules.ActiveDirectory.SidHistoryChanged.SourceSid	Security identifier that was added.
+Rules.ActiveDirectory.SidHistoryChanged.Succeeded	Whether it was added.
+Rules.ActiveDirectory.SidHistoryChanged.Who	Account that did it.
+Rules.ActiveDirectory.SmbClientNotProtected.ClientAddress	Address or name of the client.
+Rules.ActiveDirectory.SmbClientNotProtected.Missing	Signing, Encryption or Smb1Signing.
+Rules.ActiveDirectory.SmbClientNotProtected.Who	Account, when the event names it.
+Rules.ActiveDirectory.SysvolReplicationState.Error	Error text in the language of the computer.
+Rules.ActiveDirectory.SysvolReplicationState.ErrorCode	Error code.
+Rules.ActiveDirectory.SysvolReplicationState.Folder	Local path of the replicated folder.
+Rules.ActiveDirectory.SysvolReplicationState.Healthy	Whether the event reports a good state.
+Rules.ActiveDirectory.SysvolReplicationState.Partner	Replication partner.
+Rules.ActiveDirectory.SysvolReplicationState.ReplicationGroup	Replication group. SYSVOL belongs to Domain System Volume.
+Rules.ActiveDirectory.SysvolReplicationState.State	Stopped, Recovering, Recovered, OfflineTooLong, WaitingForPartner, Ready or PartnerUnavailable.
+Rules.ActiveDirectory.SysvolReplicationState.Volume	Volume.
+Rules.ActiveDirectory.TrustChanged.Action	TrustCreated, TrustRemoved, TrustChanged, NameAdded, NameRemoved or NameChanged.
+Rules.ActiveDirectory.TrustChanged.Attributes	Trust attributes as a number.
+Rules.ActiveDirectory.TrustChanged.Direction	Inbound, Outbound or Bidirectional.
+Rules.ActiveDirectory.TrustChanged.Name	Routed name of events 4865 to 4867.
+Rules.ActiveDirectory.TrustChanged.SidFiltering	State of SID filtering, as Windows writes it.
+Rules.ActiveDirectory.TrustChanged.TrustType	WindowsNT, ActiveDirectory or Kerberos realm.
+Rules.ActiveDirectory.TrustChanged.TrustedDomain	Domain or forest on the other side.
+Rules.ActiveDirectory.TrustChanged.TrustedDomainSid	Its security identifier.
+Rules.ActiveDirectory.TrustChanged.Who	Account that did it.
+Rules.AzureAD.AADConnectStagingDisabled.Computer	Server where staging mode was disabled.
+Rules.AzureAD.AADConnectStagingDisabled.Operator	Operator account that disabled staging.
+Rules.AzureAD.AADConnectStagingDisabled.When	Time when staging was disabled.
+Rules.AzureAD.AADConnectStagingEnabled.Computer	Server where staging mode was enabled.
+Rules.AzureAD.AADConnectStagingEnabled.Operator	Operator account that enabled staging mode.
+Rules.AzureAD.AADConnectStagingEnabled.When	Time when staging was enabled.
+Rules.AzureAD.AADSyncCycleStage.Computer	Host where the sync stage ran.
+Rules.AzureAD.AADSyncCycleStage.Connector	Connector referenced in the event, when present.
+Rules.AzureAD.AADSyncCycleStage.CycleType	Delta or full cycle indicator, when detectable.
+Rules.AzureAD.AADSyncCycleStage.Stage	Derived stage name (CycleStarted/Importing/Finished/etc.).
+Rules.AzureAD.AADSyncCycleStage.TrackingId	Tracking identifier emitted by ADSync.
+Rules.AzureAD.AADSyncCycleStage.When	Event timestamp.
+Rules.AzureAD.AADSyncFilterStatus.Computer	Server running the connector.
+Rules.AzureAD.AADSyncFilterStatus.Connector	Connector name if present in the message.
+Rules.AzureAD.AADSyncFilterStatus.Enabled	True when the connector filter is enabled.
+Rules.AzureAD.AADSyncFilterStatus.When	Event timestamp.
+Rules.AzureAD.AADSyncImportStatus.Computer	Host where the ADSync import is running.
+Rules.AzureAD.AADSyncImportStatus.PartitionName	Partition name parsed from the XML payload.
+Rules.AzureAD.AADSyncImportStatus.Phase	Stage of the import pipeline (derived from event id/message).
+Rules.AzureAD.AADSyncImportStatus.SessionId	Session identifier associated with the run.
+Rules.AzureAD.AADSyncImportStatus.TrackingId	Tracking identifier when provided in the message.
+Rules.AzureAD.AADSyncImportStatus.WatermarkHash	Watermark hash extracted from the event payload.
+Rules.AzureAD.AADSyncImportStatus.When	Event timestamp.
+Rules.AzureAD.AADSyncPasswordHashSyncStatus.Alive	Heartbeat state; true indicates the component reports being alive.
+Rules.AzureAD.AADSyncPasswordHashSyncStatus.Computer	Server emitting the heartbeat.
+Rules.AzureAD.AADSyncPasswordHashSyncStatus.ConnectorId	Connector identifier from the payload.
+Rules.AzureAD.AADSyncPasswordHashSyncStatus.PartitionName	Partition name, if present.
+Rules.AzureAD.AADSyncPasswordHashSyncStatus.When	Event timestamp.
+Rules.AzureAD.AADSyncProvisionCredentialsPing.Computer	Server that emitted the ping.
+Rules.AzureAD.AADSyncProvisionCredentialsPing.ConnectorId	Connector identifier extracted from the XML payload.
+Rules.AzureAD.AADSyncProvisionCredentialsPing.PartitionName	Partition name extracted from the XML payload.
+Rules.AzureAD.AADSyncProvisionCredentialsPing.State	State derived from the event (Start or End).
+Rules.AzureAD.AADSyncProvisionCredentialsPing.TrackingId	Tracking identifier when present.
+Rules.AzureAD.AADSyncProvisionCredentialsPing.When	Event timestamp.
+Rules.CertificateAuthority.CertificateAuthorityChanged.Change	Permissions, AuditFilter, ManagerRestrictions, Setting, Property or RecordsDeleted.
+Rules.CertificateAuthority.CertificateAuthorityChanged.NewValue	New value, as Windows writes it.
+Rules.CertificateAuthority.CertificateAuthorityChanged.RowsDeleted	Records that were deleted.
+Rules.CertificateAuthority.CertificateAuthorityChanged.Setting	Setting, property or table.
+Rules.CertificateAuthority.CertificateAuthorityChanged.Who	Account that did it.
+Rules.CertificateAuthority.CertificateAuthorityProblem.AuthorityName	Name of the certification authority.
+Rules.CertificateAuthority.CertificateAuthorityProblem.Error	Error text or code.
+Rules.CertificateAuthority.CertificateAuthorityProblem.Location	Address where the list should be.
+Rules.CertificateAuthority.CertificateAuthorityProblem.Problem	CertificateExpired, RevocationListNotPublished, RevocationListNotCreated or NotStarted.
+Rules.CertificateAuthority.CertificateIssued.Action	Certificate issuance action.
+Rules.CertificateAuthority.CertificateIssued.Attributes	Attributes attached to the certificate request.
+Rules.CertificateAuthority.CertificateIssued.CertificateTemplate	Certificate template involved.
+Rules.CertificateAuthority.CertificateIssued.Computer	Certificate Services host.
+Rules.CertificateAuthority.CertificateIssued.RequestId	Certificate Authority request identifier, preserved as emitted.
+Rules.CertificateAuthority.CertificateIssued.Requester	Requester (subject) of the certificate.
+Rules.CertificateAuthority.CertificateIssued.SerialNumber	Issued certificate serial number.
+Rules.CertificateAuthority.CertificateIssued.Subject	Issued certificate subject, when present in the event version.
+Rules.CertificateAuthority.CertificateIssued.When	Event timestamp.
+Rules.CertificateAuthority.CertificateIssued.Who	User account responsible for the operation.
+Rules.CertificateAuthority.CertificateRequested.Action	Requested or Denied.
+Rules.CertificateAuthority.CertificateRequested.CertificateTemplate	Certificate template.
+Rules.CertificateAuthority.CertificateRequested.Disposition	Result code of a denied request.
+Rules.CertificateAuthority.CertificateRequested.RequestId	Number of the request.
+Rules.CertificateAuthority.CertificateRequested.Requester	Account that asked.
+Rules.CertificateAuthority.CertificateRequested.Subject	Subject that was asked for.
+Rules.CertificateAuthority.CertificateRequested.SubjectAlternativeName	Other names that were asked for.
+Rules.CertificateAuthority.CertificateRevoked.Reason	Reason for the revocation.
+Rules.CertificateAuthority.CertificateRevoked.SerialNumber	Serial number of the certificate.
+Rules.CertificateAuthority.CertificateRevoked.Who	Account that did it.
+Rules.CertificateAuthority.CertificateTemplateChanged.Change	Settings or Permissions.
+Rules.CertificateAuthority.CertificateTemplateChanged.DomainController	Domain controller that it was read from.
+Rules.CertificateAuthority.CertificateTemplateChanged.NewPermissions	Permissions now.
+Rules.CertificateAuthority.CertificateTemplateChanged.NewSettings	Settings now.
+Rules.CertificateAuthority.CertificateTemplateChanged.OldPermissions	Permissions before.
+Rules.CertificateAuthority.CertificateTemplateChanged.OldSettings	Settings before.
+Rules.CertificateAuthority.CertificateTemplateChanged.Template	Name of the template.
+Rules.CertificateAuthority.CertificateTemplateChanged.TemplatePath	Directory path of the template.
+Rules.CertificateAuthority.CertificateTemplateChanged.TemplateVersion	Version of the template.
+Rules.Cluster.ClusterNetworkProblem.Interface	Network interface.
+Rules.Cluster.ClusterNetworkProblem.Network	Cluster network.
+Rules.Cluster.ClusterNetworkProblem.Node	Cluster node.
+Rules.Cluster.ClusterNetworkProblem.Problem	Unreachable, InterfaceFailed, Partitioned or Down.
+Rules.Cluster.ClusterNodeLost.Node	Cluster node.
+Rules.Cluster.ClusterNodeLost.Problem	NodeRemoved, QuorumLost, OldConfiguration, WitnessUnavailable, JoinFailed, Quarantined or Isolated.
+Rules.Cluster.ClusterNodeLost.QuarantinedUntil	End of a quarantine, as Windows writes it.
+Rules.Cluster.ClusterNodeLost.Witness	File share witness.
+Rules.Cluster.ClusterResourceFailed.Error	Error text.
+Rules.Cluster.ClusterResourceFailed.ErrorCode	Error code.
+Rules.Cluster.ClusterResourceFailed.Problem	ResourceFailed, HostProcessEnded, RoleNotOnline, TimedOut or FailoverLimitReached.
+Rules.Cluster.ClusterResourceFailed.Resource	Cluster resource.
+Rules.Cluster.ClusterResourceFailed.ResourceType	Type of the resource.
+Rules.Cluster.ClusterResourceFailed.Role	Clustered role.
+Rules.Cluster.ClusterRoleMoved.FromNode	Node it left. Older Windows versions don't record it.
+Rules.Cluster.ClusterRoleMoved.Reason	Why it moved, as Windows writes it.
+Rules.Cluster.ClusterRoleMoved.Role	Clustered role.
+Rules.Cluster.ClusterRoleMoved.ToNode	Node it moved to.
+Rules.Cluster.ClusterStorageProblem.Error	Error text.
+Rules.Cluster.ClusterStorageProblem.ErrorCode	Error code.
+Rules.Cluster.ClusterStorageProblem.Problem	DiskFailed, VolumePaused, AccessRedirected or VolumeUnavailable.
+Rules.Cluster.ClusterStorageProblem.Resource	Disk resource.
+Rules.Cluster.ClusterStorageProblem.Volume	Cluster Shared Volume.
+Rules.DHCP.DhcpLeaseCreated.Computer	Computer that issued the lease.
+Rules.DHCP.DhcpLeaseCreated.IPAddress	IP address leased to the client.
+Rules.DHCP.DhcpLeaseCreated.MacAddress	MAC address of the client.
+Rules.DHCP.DhcpLeaseCreated.When	Time when the lease was created.
+Rules.Dns.DnsDynamicUpdate.Action	RecordCreated or RecordDeleted.
+Rules.Dns.DnsDynamicUpdate.ClientAddress	Address of the computer.
+Rules.Dns.DnsDynamicUpdate.Data	Content of the record. Addresses and names are readable; other types stay as Windows writes them.
+Rules.Dns.DnsDynamicUpdate.Name	Name of the record.
+Rules.Dns.DnsDynamicUpdate.RecordType	Type of the record.
+Rules.Dns.DnsDynamicUpdate.Zone	Zone that holds it.
+Rules.Dns.DnsRecordChanged.Action	RecordCreated, RecordDeleted, RecordsDeleted, NameDeleted or Scavenged.
+Rules.Dns.DnsRecordChanged.Data	Content of the record. Addresses and names are readable; other types stay as Windows writes them.
+Rules.Dns.DnsRecordChanged.Name	Name of the record.
+Rules.Dns.DnsRecordChanged.RecordType	Type of the record as Windows writes it.
+Rules.Dns.DnsRecordChanged.Who	Account that did it. Windows records only its security identifier here, so other accounts than the system ones show that.
+Rules.Dns.DnsRecordChanged.Zone	Zone that holds it.
+Rules.Dns.DnsServerSettingChanged.NewValue	New value.
+Rules.Dns.DnsServerSettingChanged.Setting	Forwarders, RootHints or the name of the setting.
+Rules.Dns.DnsServerSettingChanged.Who	Account that did it. Windows records only its security identifier here, so other accounts than the system ones show that.
+Rules.Dns.DnsZoneChanged.Action	ZoneCreated, ZoneDeleted, ZoneChanged or DelegationAdded.
+Rules.Dns.DnsZoneChanged.ChildZone	Delegated zone.
+Rules.Dns.DnsZoneChanged.NewValue	New value, or the name server of a delegation.
+Rules.Dns.DnsZoneChanged.Setting	Setting that changed.
+Rules.Dns.DnsZoneChanged.Who	Account that did it. Windows records only its security identifier here, so other accounts than the system ones show that.
+Rules.Dns.DnsZoneChanged.Zone	Name of the zone.
+Rules.Exchange.ExchangeDatabaseMounted.Computer	Exchange server name.
+Rules.Exchange.ExchangeDatabaseMounted.MailboxDatabase	Mounted mailbox database name.
+Rules.Exchange.ExchangeDatabaseMounted.When	Event timestamp.
+Rules.HyperV.HyperVMigration.BlackoutSeconds	How long the virtual machine stood still, as Windows writes it.
+Rules.HyperV.HyperVMigration.Error	Error text in the language of the computer.
+Rules.HyperV.HyperVMigration.ErrorCode	Error code.
+Rules.HyperV.HyperVMigration.PartnerHost	Address of the sending host, or the host where the move failed.
+Rules.HyperV.HyperVMigration.Result	Sent, SentOffline, Received, Failed or Canceled.
+Rules.HyperV.HyperVMigration.VirtualMachineId	Unique identifier of the virtual machine.
+Rules.HyperV.HyperVMigration.VmName	Name of the virtual machine.
+Rules.HyperV.HyperVOperationFailed.Error	Error text in the language of the computer.
+Rules.HyperV.HyperVOperationFailed.ErrorCode	Error code.
+Rules.HyperV.HyperVOperationFailed.Problem	StartFailed, DiskSpaceLow, PausedDiskFull, CheckpointFailed or DiskMergeFailed.
+Rules.HyperV.HyperVOperationFailed.VirtualMachineId	Unique identifier of the virtual machine.
+Rules.HyperV.HyperVOperationFailed.VmName	Name of the virtual machine.
+Rules.HyperV.HyperVOperationFailed.Volume	Volume that is full.
+Rules.HyperV.HyperVReplicationProblem.Error	Error text in the language of the computer.
+Rules.HyperV.HyperVReplicationProblem.ErrorCode	Error code.
+Rules.HyperV.HyperVReplicationProblem.PrimaryServer	Server that runs the virtual machine, when the event names it.
+Rules.HyperV.HyperVReplicationProblem.Problem	Failed, Suspended, SuspendedOnReplica, WillRetry, DiskChanged or Refused.
+Rules.HyperV.HyperVReplicationProblem.ReplicaServer	Server that keeps the copy, when the event names it.
+Rules.HyperV.HyperVReplicationProblem.VirtualMachineId	Unique identifier of the virtual machine.
+Rules.HyperV.HyperVReplicationProblem.VmName	Name of the virtual machine.
+Rules.HyperV.HyperVVirtualMachineFailure.Error	Error text, or what the guest reported.
+Rules.HyperV.HyperVVirtualMachineFailure.ErrorCode	Stop code of the guest, or the error of the host.
+Rules.HyperV.HyperVVirtualMachineFailure.Failure	StartFailed, NotEnoughMemory, PausedByError, TripleFault, GuestCrashed, FirmwareFailed or WatchdogTimeout.
+Rules.HyperV.HyperVVirtualMachineFailure.VirtualMachineId	Unique identifier of the virtual machine.
+Rules.HyperV.HyperVVirtualMachineFailure.VmName	Name of the virtual machine.
+Rules.HyperV.HyperVVirtualMachineLifecycle.Action	Created or Deleted.
+Rules.HyperV.HyperVVirtualMachineLifecycle.VirtualMachineId	Unique identifier of the virtual machine.
+Rules.HyperV.HyperVVirtualMachineLifecycle.VmName	Name of the virtual machine.
+Rules.HyperV.HyperVVirtualMachineStarted.Computer	Hyper-V host that started the VM.
+Rules.HyperV.HyperVVirtualMachineStarted.VirtualMachine	Name of the virtual machine.
+Rules.HyperV.HyperVVirtualMachineStarted.VirtualMachineId	Unique identifier of the virtual machine.
+Rules.HyperV.HyperVVirtualMachineStarted.When	Timestamp when the VM was started.
+Rules.HyperV.HyperVVirtualMachineStateChanged.State	Saved, Restored, Reset, ResetByGuest, Paused, Resumed or Hibernated.
+Rules.HyperV.HyperVVirtualMachineStateChanged.VirtualMachineId	Unique identifier of the virtual machine.
+Rules.HyperV.HyperVVirtualMachineStateChanged.VmName	Name of the virtual machine.
+Rules.HyperV.VmCheckpointCreated.CheckpointName	Name of the created checkpoint.
+Rules.HyperV.VmCheckpointCreated.Computer	Hyper-V host where the checkpoint was created.
+Rules.HyperV.VmCheckpointCreated.User	User who created the checkpoint.
+Rules.HyperV.VmCheckpointCreated.VmName	Name of the virtual machine.
+Rules.HyperV.VmCheckpointCreated.When	Timestamp of checkpoint creation.
+Rules.HyperV.VmShutdown.Action	TurnedOff, ShutDownFromHost, ShutDownByGuest or TurnedOffAfterError.
+Rules.HyperV.VmShutdown.Computer	Hyper-V host where the VM was shut down.
+Rules.HyperV.VmShutdown.Reason	Reason that was given for a shutdown from the host.
+Rules.HyperV.VmShutdown.User	User or account that initiated the shutdown.
+Rules.HyperV.VmShutdown.VirtualMachineId	Unique identifier of the virtual machine.
+Rules.HyperV.VmShutdown.VmName	Name of the virtual machine.
+Rules.HyperV.VmShutdown.When	Timestamp of the shutdown event.
+Rules.IIS.IISSiteBindingFailure.Binding	Binding that failed to register.
+Rules.IIS.IISSiteBindingFailure.Computer	Machine hosting IIS.
+Rules.IIS.IISSiteBindingFailure.SiteId	Numeric IIS site identifier recorded by the provider.
+Rules.IIS.IISSiteBindingFailure.SiteName	Site name reported by the event.
+Rules.IIS.IISSiteBindingFailure.When	Event timestamp.
+Rules.IIS.IISSiteStopped.Computer	Machine hosting IIS.
+Rules.IIS.IISSiteStopped.ServiceName	Service reported by IIS event 1005.
+Rules.IIS.IISSiteStopped.SiteName	Optional site name, when explicitly supplied by a source.
+Rules.IIS.IISSiteStopped.User	Optional operator, when explicitly supplied by a source.
+Rules.IIS.IISSiteStopped.When	Event timestamp.
+Rules.Kerberos.AuthenticationPolicyFailure.AccountAffected	Account that tried to sign in.
+Rules.Kerberos.AuthenticationPolicyFailure.Device	Computer that was used.
+Rules.Kerberos.AuthenticationPolicyFailure.IpAddress	Address of the client.
+Rules.Kerberos.AuthenticationPolicyFailure.PolicyName	Authentication policy.
+Rules.Kerberos.AuthenticationPolicyFailure.Reason	DeviceNotAllowed, ServiceNotAllowed, ProtectedUserNtlm, PolicyNtlm or ProtectedUserKerberos.
+Rules.Kerberos.AuthenticationPolicyFailure.ServiceName	Service that was asked for.
+Rules.Kerberos.AuthenticationPolicyFailure.SiloName	Authentication policy silo.
+Rules.Kerberos.AuthenticationPolicyFailure.Status	Result code.
+Rules.Kerberos.KerberosCertificateMappingProblem.AccountAffected	Account of the sign-in.
+Rules.Kerberos.KerberosCertificateMappingProblem.Issuer	Issuer of the certificate.
+Rules.Kerberos.KerberosCertificateMappingProblem.Problem	WeakMapping, OlderThanAccount or WrongSid.
+Rules.Kerberos.KerberosCertificateMappingProblem.SerialNumber	Serial number of the certificate.
+Rules.Kerberos.KerberosCertificateMappingProblem.Subject	Subject of the certificate.
+Rules.Kerberos.KerberosCertificateMappingProblem.Thumbprint	Thumbprint of the certificate.
+Rules.Kerberos.KerberosKdcRc4Audit.AccountAvailableKeys	Keys available for the requesting account.
+Rules.Kerberos.KerberosKdcRc4Audit.AccountName	Requesting account name.
+Rules.Kerberos.KerberosKdcRc4Audit.AccountSupportedEncryptionTypes	Parsed account supported-encryption flags, or null when unavailable.
+Rules.Kerberos.KerberosKdcRc4Audit.AccountSupportedEncryptionTypesRaw	Raw account supported-encryption field.
+Rules.Kerberos.KerberosKdcRc4Audit.Action	Provider-rendered event summary.
+Rules.Kerberos.KerberosKdcRc4Audit.CipherName	Cipher name reported by the KDC when structured data supplies it.
+Rules.Kerberos.KerberosKdcRc4Audit.ClientAddress	Normalized client address.
+Rules.Kerberos.KerberosKdcRc4Audit.ClientAdvertizedEncryptionTypes	Encryption types advertised by the client, preserved verbatim.
+Rules.Kerberos.KerberosKdcRc4Audit.ClientPort	Client source port.
+Rules.Kerberos.KerberosKdcRc4Audit.Computer	Domain controller that emitted the event.
+Rules.Kerberos.KerberosKdcRc4Audit.DefaultDomainSupportedEncTypes	Parsed DefaultDomainSupportedEncTypes flags, or null when unavailable.
+Rules.Kerberos.KerberosKdcRc4Audit.DefaultDomainSupportedEncTypesRaw	Raw DefaultDomainSupportedEncTypes value observed by this domain controller.
+Rules.Kerberos.KerberosKdcRc4Audit.Disposition	Whether the event is an audit warning, enforcement block, or explicit-configuration warning.
+Rules.Kerberos.KerberosKdcRc4Audit.DomainControllerAvailableKeys	Keys available for the emitting domain controller.
+Rules.Kerberos.KerberosKdcRc4Audit.DomainControllerSupportedEncryptionTypes	Parsed domain-controller supported-encryption flags, or null when unavailable.
+Rules.Kerberos.KerberosKdcRc4Audit.DomainControllerSupportedEncryptionTypesRaw	Raw domain-controller supported-encryption field.
+Rules.Kerberos.KerberosKdcRc4Audit.EnabledInsecureCiphers	Explicit insecure ciphers reported by event 205.
+Rules.Kerberos.KerberosKdcRc4Audit.Issue	Event-local reason for the RC4 warning or enforcement block.
+Rules.Kerberos.KerberosKdcRc4Audit.ServiceAvailableKeys	Keys available for the service account.
+Rules.Kerberos.KerberosKdcRc4Audit.ServiceName	Target service name.
+Rules.Kerberos.KerberosKdcRc4Audit.ServiceSid	Target service SID.
+Rules.Kerberos.KerberosKdcRc4Audit.ServiceSupportedEncryptionTypes	Parsed service supported-encryption flags, or null when unavailable.
+Rules.Kerberos.KerberosKdcRc4Audit.ServiceSupportedEncryptionTypesRaw	Raw service supported-encryption field.
+Rules.Kerberos.KerberosKdcRc4Audit.SuppliedRealmName	Realm supplied with the request.
+Rules.Kerberos.KerberosKdcRc4Audit.When	Time the event was created.
+Rules.Kerberos.KerberosPolicyChange.Computer	Domain controller where the policy change occurred.
+Rules.Kerberos.KerberosPolicyChange.EnforceUserLogonRestrictions	Whether user logon restrictions are enforced.
+Rules.Kerberos.KerberosPolicyChange.KerMaxRDays	Kerberos max renewable lifetime in days.
+Rules.Kerberos.KerberosPolicyChange.KerMaxTHours	Kerberos max ticket lifetime in hours.
+Rules.Kerberos.KerberosPolicyChange.KerMinTMinutes	Kerberos min ticket lifetime in minutes.
+Rules.Kerberos.KerberosPolicyChange.KerProxyMinutes	Kerberos proxy lifetime in minutes.
+Rules.Kerberos.KerberosPolicyChange.PolicyChanges	Raw policy change string from the event.
+Rules.Kerberos.KerberosPolicyChange.When	Event timestamp.
+Rules.Kerberos.KerberosPolicyChange.Who	Account that modified the policy.
+Rules.Kerberos.KerberosServiceTicket.AccountAvailableKeys	Keys available for the requesting account.
+Rules.Kerberos.KerberosServiceTicket.AccountDomain	Account realm reported by the KDC.
+Rules.Kerberos.KerberosServiceTicket.AccountName	Account requesting the service ticket.
+Rules.Kerberos.KerberosServiceTicket.AccountSupportedEncryptionTypes	Raw account supported-encryption field.
+Rules.Kerberos.KerberosServiceTicket.AccountSupportedEncryptionTypesFlags	Parsed account supported-encryption flags, or null when unavailable.
+Rules.Kerberos.KerberosServiceTicket.Action	Action from the message subject.
+Rules.Kerberos.KerberosServiceTicket.ClientAdvertizedEncryptionTypes	Client-advertised encryption types preserved verbatim.
+Rules.Kerberos.KerberosServiceTicket.Computer	Domain controller processing the TGS request.
+Rules.Kerberos.KerberosServiceTicket.DCAvailableKeys	Keys available for the issuing domain controller.
+Rules.Kerberos.KerberosServiceTicket.DCSupportedEncryptionTypes	Raw domain-controller supported-encryption field.
+Rules.Kerberos.KerberosServiceTicket.DCSupportedEncryptionTypesFlags	Parsed domain-controller supported-encryption flags, or null when unavailable.
+Rules.Kerberos.KerberosServiceTicket.EncryptionType	Encryption type used for the ticket.
+Rules.Kerberos.KerberosServiceTicket.EncryptionTypeText	Human-friendly ticket encryption type with the raw value retained.
+Rules.Kerberos.KerberosServiceTicket.IpAddress	Source IP address.
+Rules.Kerberos.KerberosServiceTicket.IpPort	Source port.
+Rules.Kerberos.KerberosServiceTicket.LogonGuid	Logon GUID used to correlate the request with related logon events.
+Rules.Kerberos.KerberosServiceTicket.ServiceAvailableKeys	Keys available for the service account.
+Rules.Kerberos.KerberosServiceTicket.ServiceName	Service principal targeted by the ticket.
+Rules.Kerberos.KerberosServiceTicket.ServiceSid	SID of the service account.
+Rules.Kerberos.KerberosServiceTicket.ServiceSupportedEncryptionTypes	Raw service supported-encryption field.
+Rules.Kerberos.KerberosServiceTicket.ServiceSupportedEncryptionTypesFlags	Parsed service supported-encryption flags, or null when unavailable.
+Rules.Kerberos.KerberosServiceTicket.SessionKeyEncryptionType	Session-key encryption type.
+Rules.Kerberos.KerberosServiceTicket.SessionKeyEncryptionTypeText	Human-friendly session-key encryption type with the raw value retained.
+Rules.Kerberos.KerberosServiceTicket.StatusText	Status or failure code with the raw value retained.
+Rules.Kerberos.KerberosServiceTicket.TicketOptions	Ticket options bitmask.
+Rules.Kerberos.KerberosServiceTicket.TicketOptionsText	Human-friendly ticket options with the raw mask retained.
+Rules.Kerberos.KerberosServiceTicket.TransmittedServices	Transited services reported for constrained delegation or referral flows.
+Rules.Kerberos.KerberosServiceTicket.UnusualTicketOptions	True when the event has ticket options that differ from the ones clients commonly ask for.
+Rules.Kerberos.KerberosServiceTicket.WeakEncryptionAlgorithm	True when a weak encryption algorithm is present.
+Rules.Kerberos.KerberosServiceTicket.WeakSessionKeyEncryptionAlgorithm	True when the ticket session key uses DES or RC4.
+Rules.Kerberos.KerberosServiceTicket.When	Event timestamp.
+Rules.Kerberos.KerberosTGTRequest.AccountAvailableKeys	Keys currently available on the account (from event data).
+Rules.Kerberos.KerberosTGTRequest.AccountName	Target account requesting the ticket.
+Rules.Kerberos.KerberosTGTRequest.AccountSupportedEncryptionTypes	Supported/available encryption types reported by account/service/DC.
+Rules.Kerberos.KerberosTGTRequest.AccountSupportedEncryptionTypesFlags	Parsed account supported-encryption flags, or null when unavailable.
+Rules.Kerberos.KerberosTGTRequest.Action	Action reported by the event (e.g., issued, failed).
+Rules.Kerberos.KerberosTGTRequest.ClientAdvertizedEncryptionTypes	Client-advertised encryption types string.
+Rules.Kerberos.KerberosTGTRequest.Computer	Domain controller that issued the TGT.
+Rules.Kerberos.KerberosTGTRequest.DCAvailableKeys	Key material available to the domain controller.
+Rules.Kerberos.KerberosTGTRequest.DCSupportedEncryptionTypes	Encryption types supported by the issuing domain controller.
+Rules.Kerberos.KerberosTGTRequest.DCSupportedEncryptionTypesFlags	Parsed domain-controller supported-encryption flags, or null when unavailable.
+Rules.Kerberos.KerberosTGTRequest.EncryptionType	Encryption type used for the ticket.
+Rules.Kerberos.KerberosTGTRequest.EncryptionTypeText	Human-friendly ticket encryption type with the raw value retained.
+Rules.Kerberos.KerberosTGTRequest.IpAddress	Client IP address (normalized).
+Rules.Kerberos.KerberosTGTRequest.IpPort	Client source port.
+Rules.Kerberos.KerberosTGTRequest.PreAuthEncryptionType	Pre-auth encryption type (from PreAuthEncryptionType).
+Rules.Kerberos.KerberosTGTRequest.PreAuthEncryptionTypeText	Human-friendly pre-auth encryption type with the raw value retained.
+Rules.Kerberos.KerberosTGTRequest.PreAuthType	Pre-authentication type used by the client.
+Rules.Kerberos.KerberosTGTRequest.PreAuthTypeText	Human-friendly pre-authentication type with the raw value retained.
+Rules.Kerberos.KerberosTGTRequest.ResponseTicket	Response ticket hash when present.
+Rules.Kerberos.KerberosTGTRequest.ServiceAvailableKeys	Keys actually available on the service account.
+Rules.Kerberos.KerberosTGTRequest.ServiceSupportedEncryptionTypes	Encryption types the service advertises as supported.
+Rules.Kerberos.KerberosTGTRequest.ServiceSupportedEncryptionTypesFlags	Parsed service supported-encryption flags, or null when unavailable.
+Rules.Kerberos.KerberosTGTRequest.SessionKeyEncryptionType	Session key encryption type (from SessionKeyEncryptionType).
+Rules.Kerberos.KerberosTGTRequest.SessionKeyEncryptionTypeText	Human-friendly session-key encryption type with the raw value retained.
+Rules.Kerberos.KerberosTGTRequest.StatusText	Status with hex representation.
+Rules.Kerberos.KerberosTGTRequest.TicketOptionsText	Human-friendly ticket options.
+Rules.Kerberos.KerberosTGTRequest.WeakEncryptionAlgorithm	True when a weak encryption algorithm (e.g., RC4/DES) was used.
+Rules.Kerberos.KerberosTGTRequest.WeakSessionKeyEncryptionAlgorithm	True when the ticket session key uses DES or RC4.
+Rules.Kerberos.KerberosTGTRequest.When	Time the event was created.
+Rules.Kerberos.KerberosTicketFailure.AccountName	Account associated with the failed ticket request.
+Rules.Kerberos.KerberosTicketFailure.Action	Action reported in the event (e.g., failure reason).
+Rules.Kerberos.KerberosTicketFailure.Computer	Domain controller processing the ticket.
+Rules.Kerberos.KerberosTicketFailure.EncryptionType	Encryption type requested/used. Windows doesn't record one in 4771 and 4772, so it is usually empty.
+Rules.Kerberos.KerberosTicketFailure.FailureCode	Status or failure code returned by the KDC.
+Rules.Kerberos.KerberosTicketFailure.IpAddress	Source IP address.
+Rules.Kerberos.KerberosTicketFailure.IpPort	Source port.
+Rules.Kerberos.KerberosTicketFailure.WeakEncryptionAlgorithm	True when a weak encryption algorithm was involved.
+Rules.Kerberos.KerberosTicketFailure.When	Time the event was created.
+Rules.Laps.LapsFailure.AccountName	Managed account, when the event names it.
+Rules.Laps.LapsFailure.Container	Container on which the computer lacks the right to save its password.
+Rules.Laps.LapsFailure.DomainController	Domain controller, when the event names it.
+Rules.Laps.LapsFailure.ErrorCode	Error code.
+Rules.Laps.LapsFailure.Reason	Why it failed, as one stable word.
+Rules.Laps.LapsPasswordUpdated.AccountName	Managed account.
+Rules.Laps.LapsPasswordUpdated.Target	ActiveDirectory, Entra, LocalAccount, RecoveryAccount or AfterUse.
+Rules.Logging.LogsClearedOther.Action	Action description from the event.
+Rules.Logging.LogsClearedOther.BackupPath	Backup path (if automatic backup occurred).
+Rules.Logging.LogsClearedOther.Computer	Machine where the log was cleared.
+Rules.Logging.LogsClearedOther.LogType	Channel that was cleared.
+Rules.Logging.LogsClearedOther.When	Timestamp of the event.
+Rules.Logging.LogsClearedOther.Who	Account responsible for clearing/backing up the log.
+Rules.Logging.LogsClearedSecurity.Action	Action description from the event.
+Rules.Logging.LogsClearedSecurity.BackupPath	Backup path (if automatic backup occurred).
+Rules.Logging.LogsClearedSecurity.Computer	Machine where the log was cleared.
+Rules.Logging.LogsClearedSecurity.LogType	Channel that was cleared.
+Rules.Logging.LogsClearedSecurity.When	Timestamp of the event.
+Rules.Logging.LogsClearedSecurity.Who	Account responsible for clearing/backing up the log.
+Rules.Logging.LogsFullSecurity.Action	Message describing the condition.
+Rules.Logging.LogsFullSecurity.Computer	Server where the log filled up.
+Rules.Logging.LogsFullSecurity.LogType	Channel that reported the full condition.
+Rules.Logging.LogsFullSecurity.When	Timestamp when the log became full.
+Rules.Logging.LogsFullSecurity.Who	Account that triggered/observed the condition.
+Rules.NPS.NetworkAccessAuthenticationPolicy.AccountDomain	Domain of the user account.
+Rules.NPS.NetworkAccessAuthenticationPolicy.AccountName	Account name of the user.
+Rules.NPS.NetworkAccessAuthenticationPolicy.Action	Brief description of the action.
+Rules.NPS.NetworkAccessAuthenticationPolicy.AuthenticationProvider	Authentication provider used.
+Rules.NPS.NetworkAccessAuthenticationPolicy.AuthenticationServer	Server performing the authentication.
+Rules.NPS.NetworkAccessAuthenticationPolicy.AuthenticationType	Authentication type selected.
+Rules.NPS.NetworkAccessAuthenticationPolicy.CalledStationID	Called station identifier.
+Rules.NPS.NetworkAccessAuthenticationPolicy.CallingStationID	Calling station identifier.
+Rules.NPS.NetworkAccessAuthenticationPolicy.ClientFriendlyIPAddress	Client IP address in readable form.
+Rules.NPS.NetworkAccessAuthenticationPolicy.ClientFriendlyName	Friendly name of the client.
+Rules.NPS.NetworkAccessAuthenticationPolicy.Computer	Computer where the policy event originated.
+Rules.NPS.NetworkAccessAuthenticationPolicy.ConnectionRequestPolicyName	Connection request policy name.
+Rules.NPS.NetworkAccessAuthenticationPolicy.EAPType	EAP type value if applicable.
+Rules.NPS.NetworkAccessAuthenticationPolicy.NASIPv4Address	IPv4 address of the NAS device.
+Rules.NPS.NetworkAccessAuthenticationPolicy.NASIPv6Address	IPv6 address of the NAS device.
+Rules.NPS.NetworkAccessAuthenticationPolicy.NASIdentifier	NAS identifier string.
+Rules.NPS.NetworkAccessAuthenticationPolicy.NASPort	NAS port number.
+Rules.NPS.NetworkAccessAuthenticationPolicy.NASPortType	Type of the network access server port.
+Rules.NPS.NetworkAccessAuthenticationPolicy.NetworkPolicyName	Network policy name applied.
+Rules.NPS.NetworkAccessAuthenticationPolicy.Reason	Human readable reason string.
+Rules.NPS.NetworkAccessAuthenticationPolicy.ReasonCode	Numeric reason code.
+Rules.NPS.NetworkAccessAuthenticationPolicy.SecurityID	Security identifier of the user.
+Rules.NPS.NetworkAccessAuthenticationPolicy.When	Time when the policy event occurred.
+Rules.NPS.NetworkAccessAuthenticationPolicy.Who	User that triggered the policy event.
+Rules.Ntlm.NtlmCredentialValidation.AccountName	Account that was checked.
+Rules.Ntlm.NtlmCredentialValidation.Client	Computer that the account used.
+Rules.Ntlm.NtlmCredentialValidation.Status	Result code. 0x0 means that the password was right.
+Rules.Ntlm.NtlmCredentialValidation.Succeeded	Whether the password was right.
+Rules.Ntlm.NtlmDomainUsage.AccountName	Account that signed in.
+Rules.Ntlm.NtlmDomainUsage.Client	Computer that the account used.
+Rules.Ntlm.NtlmDomainUsage.Flags	Flags of the sign-in.
+Rules.Ntlm.NtlmDomainUsage.Forwarder	Domain controller that passed the request on.
+Rules.Ntlm.NtlmDomainUsage.ForwarderAddress	Address of that domain controller.
+Rules.Ntlm.NtlmDomainUsage.MicStatus	Whether the messages were protected against changes.
+Rules.Ntlm.NtlmDomainUsage.NtlmVersion	NTLMv1 or NTLMv2.
+Rules.Ntlm.NtlmDomainUsage.Server	Server that asked the domain controller.
+Rules.Ntlm.NtlmDomainUsage.ServerAddress	Address of the server.
+Rules.Ntlm.NtlmDomainUsage.ServerOperatingSystem	Operating system of the server.
+Rules.Ntlm.NtlmDomainUsage.ServiceBinding	Service that the client named.
+Rules.Ntlm.NtlmDomainUsage.Status	Result code.
+Rules.Ntlm.NtlmRestriction.AccountName	Account that signed in. Events 4002 and 8002 don't name it.
+Rules.Ntlm.NtlmRestriction.Blocked	False when the policy only audits.
+Rules.Ntlm.NtlmRestriction.Client	Computer that started the sign-in.
+Rules.Ntlm.NtlmRestriction.ProcessAccount	Account that the program runs as, when the event names it.
+Rules.Ntlm.NtlmRestriction.ProcessName	Program that used NTLM.
+Rules.Ntlm.NtlmRestriction.Scope	Outgoing, Incoming, Domain or NTLMv1Credential.
+Rules.Ntlm.NtlmRestriction.Server	Server that was signed in to.
+Rules.Ntlm.NtlmUsage.AccountName	Account that signed in.
+Rules.Ntlm.NtlmUsage.ChannelBindingStatus	State of channel binding, as Windows writes it.
+Rules.Ntlm.NtlmUsage.Inbound	True on the computer that accepted the sign-in, false on the one that started it.
+Rules.Ntlm.NtlmUsage.NegotiatedFlags	What both sides agreed on, when the event has a readable value.
+Rules.Ntlm.NtlmUsage.NtlmVersion	NTLMv1 or NTLMv2.
+Rules.Ntlm.NtlmUsage.Peer	The other computer, as the event names it. Empty when Windows didn't get its name.
+Rules.Ntlm.NtlmUsage.PeerAddress	Address of the other computer.
+Rules.Ntlm.NtlmUsage.ProcessName	Program that used NTLM.
+Rules.Ntlm.NtlmUsage.Reason	Why Windows used NTLM instead of Kerberos, in the language of the computer.
+Rules.Ntlm.NtlmUsage.SessionKeyStatus	State of the session key, as Windows writes it.
+Rules.Ntlm.NtlmUsage.Signing	Whether the session was protected by signing.
+Rules.Ntlm.NtlmUsage.Status	Result code of an incoming sign-in.
+Rules.Ntlm.NtlmUsage.TargetDomain	Domain of the other computer, for outgoing sign-ins.
+Rules.Ntlm.NtlmUsage.TargetService	Service that was asked for, for outgoing sign-ins.
+Rules.Ntlm.NtlmUsage.Unsigned	Whether the session had no protection, or was refused in a way that fits required signing.
+Rules.ProviderEventRule.Computer	Computer that emitted the event.
+Rules.ProviderEventRule.When	Time the event was recorded.
+Rules.SQL.SqlBackup.Command	Command that failed.
+Rules.SQL.SqlBackup.Database	Database, when the event names it.
+Rules.SQL.SqlBackup.Device	Where the backup was written.
+Rules.SQL.SqlBackup.Error	Operating system error behind a failure.
+Rules.SQL.SqlBackup.Kind	Database, Log or Differential. A failed backup names its command instead.
+Rules.SQL.SqlBackup.Succeeded	Whether the backup finished.
+Rules.SQL.SqlDatabaseCreated.Computer	Server where the database was created.
+Rules.SQL.SqlDatabaseCreated.DatabaseName	Name of the database that was created.
+Rules.SQL.SqlDatabaseCreated.When	Timestamp of the creation event.
+Rules.SQL.SqlDatabaseProblem.Database	Database, when the event names it.
+Rules.SQL.SqlDatabaseProblem.DurationMilliseconds	Time that growing the file took.
+Rules.SQL.SqlDatabaseProblem.ErrorsFound	Errors that DBCC found.
+Rules.SQL.SqlDatabaseProblem.File	Database file or filegroup.
+Rules.SQL.SqlDatabaseProblem.Problem	Damaged, ReadRetried, MemoryDamage, Full, LogFull, RecoveryFailed, LogUnavailable, GrowthFailed, GrowthSlow or CheckFoundErrors.
+Rules.SQL.SqlDatabaseProblem.Reason	Error, or what keeps the log from being reused.
+Rules.SQL.SqlLoginFailed.AccountName	Login that was used.
+Rules.SQL.SqlLoginFailed.ClientAddress	Address of the client.
+Rules.SQL.SqlLoginFailed.Detail	Explanation by SQL Server.
+Rules.SQL.SqlLoginFailed.Reason	Refused, UntrustedDomain, Disabled, LockedOut, PasswordExpired, PasswordMustChange or HandshakeFailed.
+Rules.SQL.SqlRestore.Database	Database that was restored.
+Rules.SQL.SqlRestore.Device	Where it was read from.
+Rules.SQL.SqlRestore.Kind	Database or Log.
+Rules.SQL.SqlServerEvent.Instance	SQL Server instance. The default instance is MSSQLSERVER.
+Rules.Windows.ApplicationCrash.ApplicationName	Faulting executable name.
+Rules.Windows.ApplicationCrash.ApplicationPath	Faulting executable path.
+Rules.Windows.ApplicationCrash.ApplicationVersion	Faulting application version.
+Rules.Windows.ApplicationCrash.ExceptionCode	Provider exception code, preserved in its original hexadecimal representation.
+Rules.Windows.ApplicationCrash.FaultOffset	Offset in the faulting module.
+Rules.Windows.ApplicationCrash.ModuleName	Faulting module name.
+Rules.Windows.ApplicationCrash.ModulePath	Faulting module path.
+Rules.Windows.ApplicationCrash.ModuleVersion	Faulting module version.
+Rules.Windows.ApplicationCrash.ReportId	Windows Error Reporting identifier.
+Rules.Windows.ApplicationHang.ApplicationName	Unresponsive executable name.
+Rules.Windows.ApplicationHang.ApplicationPath	Unresponsive executable path.
+Rules.Windows.ApplicationHang.ApplicationVersion	Application version.
+Rules.Windows.ApplicationHang.HangType	Provider hang classification, when present.
+Rules.Windows.ApplicationHang.ReportId	Windows Error Reporting identifier.
+Rules.Windows.AuditPolicyChange.AuditPolicyChanges	Text describing the applied audit policy change.
+Rules.Windows.AuditPolicyChange.CategoryId	High-level audit policy category identifier.
+Rules.Windows.AuditPolicyChange.Computer	Machine where the audit policy was changed.
+Rules.Windows.AuditPolicyChange.SubcategoryGuid	GUID of the audit policy subcategory.
+Rules.Windows.AuditPolicyChange.SubcategoryId	Specific subcategory identifier affected by the change.
+Rules.Windows.AuditPolicyChange.When	Timestamp when the change occurred.
+Rules.Windows.AuditPolicyChange.Who	Account that performed the change.
+Rules.Windows.BitLockerKeyChange.Action	Description of the action.
+Rules.Windows.BitLockerKeyChange.Computer	Computer where the key operation happened.
+Rules.Windows.BitLockerKeyChange.MasterKeyId	Master key identifier.
+Rules.Windows.BitLockerKeyChange.ProtectorId	Identifier of the affected key protector.
+Rules.Windows.BitLockerKeyChange.ProtectorType	Protector type used.
+Rules.Windows.BitLockerKeyChange.RecoveryDestination	Directory or account service that received recovery information, when this is a backup event.
+Rules.Windows.BitLockerKeyChange.RecoveryKeyId	Recovery key identifier.
+Rules.Windows.BitLockerKeyChange.RecoveryServer	Server where recovery key was stored.
+Rules.Windows.BitLockerKeyChange.Volume	Volume type.
+Rules.Windows.BitLockerKeyChange.VolumeMountPoint	Drive letter or mount point supplied by the provider.
+Rules.Windows.BitLockerKeyChange.VolumeName	Volume path supplied by the provider.
+Rules.Windows.BitLockerKeyChange.When	Time of the event.
+Rules.Windows.BitLockerKeyChange.Who	User responsible for the change.
+Rules.Windows.BitLockerSuspended.Computer	Machine where protection was suspended.
+Rules.Windows.BitLockerSuspended.Volume	Volume affected.
+Rules.Windows.BitLockerSuspended.VolumeMountPoint	Drive letter or mount point supplied by the provider.
+Rules.Windows.BitLockerSuspended.VolumeName	Volume path supplied by the provider.
+Rules.Windows.BitLockerSuspended.When	Event timestamp.
+Rules.Windows.BitLockerSuspended.Who	Account that suspended protection.
+Rules.Windows.BootPerformance.DurationMilliseconds	Total boot duration in milliseconds.
+Rules.Windows.BootPerformance.IncidentTimestampUtc	Boot start time in UTC, when supplied.
+Rules.Windows.BootPerformance.IsDegradation	Provider degradation flag; unknown when absent.
+Rules.Windows.BootPerformance.MainPathMilliseconds	Main boot-path duration in milliseconds.
+Rules.Windows.BootPerformance.PostBootMilliseconds	Post-boot duration in milliseconds.
+Rules.Windows.ClientGroupPoliciesBase.Action	High-level description of the policy processing action.
+Rules.Windows.ClientGroupPoliciesBase.ActionTimestampIso	ISO-8601 representation of ActionTimestampUtc.
+Rules.Windows.ClientGroupPoliciesBase.ActionTimestampUtc	Timestamp (UTC) parsed from the event payload when available.
+Rules.Windows.ClientGroupPoliciesBase.Computer	Machine where the policy processing occurred.
+Rules.Windows.ClientGroupPoliciesBase.Error	Error text supplied by the event, if any.
+Rules.Windows.ClientGroupPoliciesBase.ItemName	Name of the item being applied.
+Rules.Windows.ClientGroupPoliciesBase.PolicyName	Display name of the GPO or extension.
+Rules.Windows.ClientGroupPoliciesBase.PolicyScope	Scope of the policy (computer or user).
+Rules.Windows.ClientGroupPoliciesBase.When	Event timestamp (local time).
+Rules.Windows.ClientGroupPoliciesBase.Who	Account that processed the policy.
+Rules.Windows.DefenderProtectionChanged.Action	Disabled, or what tamper protection did in the language of the computer.
+Rules.Windows.DefenderProtectionChanged.Protection	RealTimeProtection, SpywareScanning, VirusScanning or TamperProtection.
+Rules.Windows.DefenderProtectionChanged.Setting	Setting that somebody tried to change.
+Rules.Windows.DefenderRuleTriggered.Blocked	False when the rule only audits.
+Rules.Windows.DefenderRuleTriggered.ProcessName	Program that was stopped.
+Rules.Windows.DefenderRuleTriggered.Protection	AttackSurfaceReduction, ControlledFolderAccess or NetworkProtection.
+Rules.Windows.DefenderRuleTriggered.RuleId	Identifier of the rule.
+Rules.Windows.DefenderRuleTriggered.Target	File, folder or address that it wanted.
+Rules.Windows.DefenderRuleTriggered.Who	Account that ran the program.
+Rules.Windows.DefenderSecurityEvent.Computer	Computer that emitted the event.
+Rules.Windows.DefenderSecurityEvent.Configuration	Changed Defender setting.
+Rules.Windows.DefenderSecurityEvent.NewValue	New setting value.
+Rules.Windows.DefenderSecurityEvent.OldValue	Previous setting value.
+Rules.Windows.DefenderSecurityEvent.Path	Affected path or resource.
+Rules.Windows.DefenderSecurityEvent.ThreatId	Detected threat identifier.
+Rules.Windows.DefenderSecurityEvent.ThreatName	Detected threat name.
+Rules.Windows.DefenderSecurityEvent.User	Affected user.
+Rules.Windows.DefenderSecurityEvent.When	Event timestamp.
+Rules.Windows.DeviceDisabled.ClassId	Device class GUID.
+Rules.Windows.DeviceDisabled.ClassName	Device class name.
+Rules.Windows.DeviceDisabled.Computer	Machine where the device was disabled.
+Rules.Windows.DeviceDisabled.DeviceId	Device identifier (PnP device ID).
+Rules.Windows.DeviceDisabled.DeviceName	Friendly device name/description.
+Rules.Windows.DeviceDisabled.Reason	Reason provided for disabling the device.
+Rules.Windows.DeviceDisabled.When	Event timestamp.
+Rules.Windows.DeviceDisabled.Who	Account that disabled the device.
+Rules.Windows.DeviceRecognized.ClassId	Device class GUID.
+Rules.Windows.DeviceRecognized.ClassName	Device class name.
+Rules.Windows.DeviceRecognized.CompatibleIds	Compatible IDs list.
+Rules.Windows.DeviceRecognized.Computer	Machine where the device was detected.
+Rules.Windows.DeviceRecognized.DeviceId	Device identifier (PnP device ID).
+Rules.Windows.DeviceRecognized.DeviceName	Friendly device name/description.
+Rules.Windows.DeviceRecognized.DeviceType	Translated device type based on class.
+Rules.Windows.DeviceRecognized.LocationInformation	Physical location info reported by PnP.
+Rules.Windows.DeviceRecognized.Vendor	Translated vendor string.
+Rules.Windows.DeviceRecognized.VendorIds	Vendor identifiers.
+Rules.Windows.DeviceRecognized.When	Event timestamp.
+Rules.Windows.DeviceRecognized.Who	Account that initiated/triggered detection.
+Rules.Windows.DfsReplicationError.ErrorCode	Error code reported.
+Rules.Windows.DfsReplicationError.Partner	Replication partner.
+Rules.Windows.DfsReplicationError.ReplicationGroup	Replication group affected.
+Rules.Windows.DfsReplicationError.When	Event time.
+Rules.Windows.DiskError.DeviceName	Device path supplied by the disk driver.
+Rules.Windows.DiskError.DiskNumber	Disk number for retried I/O, when present.
+Rules.Windows.DiskError.LogicalBlockAddress	Logical block address for retried I/O, preserved without guessing its numeric base.
+Rules.Windows.DisplayDriverReset.DriverName	Display driver that Windows reported as recovered.
+Rules.Windows.FileSystemError.CorruptionActionState	NTFS action state. Zero denotes a healthy volume and is excluded from this rule.
+Rules.Windows.FileSystemError.Details	Corruption description, when supplied.
+Rules.Windows.FileSystemError.DeviceName	NTFS device path.
+Rules.Windows.FileSystemError.Outcome	Result of the corruption handling, when supplied.
+Rules.Windows.FileSystemError.VolumeName	Drive name or volume supplied by NTFS.
+Rules.Windows.FirewallRuleChange.Action	Description of the action.
+Rules.Windows.FirewallRuleChange.Computer	Computer where the rule was modified.
+Rules.Windows.FirewallRuleChange.ProfileChanged	Firewall profile that changed.
+Rules.Windows.FirewallRuleChange.RuleName	Name of the rule.
+Rules.Windows.FirewallRuleChange.When	Time the event occurred.
+Rules.Windows.FirewallRuleLifecycle.Computer	Computer where the rule changed.
+Rules.Windows.FirewallRuleLifecycle.ProfileChanged	Affected firewall profile.
+Rules.Windows.FirewallRuleLifecycle.RuleId	Stable firewall rule identifier.
+Rules.Windows.FirewallRuleLifecycle.RuleName	Firewall rule display name.
+Rules.Windows.FirewallRuleLifecycle.When	Event timestamp.
+Rules.Windows.FirewallRuleLifecycle.Who	Account that changed the rule.
+Rules.Windows.GroupPolicyFailed.DomainController	Domain controller that was used.
+Rules.Windows.GroupPolicyFailed.Error	Error text in the language of the computer.
+Rules.Windows.GroupPolicyFailed.ErrorCode	Error code.
+Rules.Windows.GroupPolicyFailed.FailureKind	What failed: SignIn, PolicyQuery, UserName, NoDomainController, ComputerName, PolicyFile or Network.
+Rules.Windows.GroupPolicyFailed.FilePath	File that couldn't be read.
+Rules.Windows.GroupPolicyFailed.Policy	Directory path of the policy.
+Rules.Windows.HardwareError.Component	PCI Express, Processor Core or Memory, as identified by the event schema.
+Rules.Windows.HardwareError.DeviceName	Primary PCI device name, when present.
+Rules.Windows.HardwareError.ErrorSource	Raw WHEA error-source value.
+Rules.Windows.HardwareError.ErrorType	Raw processor error-type value, when present.
+Rules.Windows.HardwareError.IsCorrected	True for corrected events 17, 19 and 47.
+Rules.Windows.HardwareError.IsFatal	True for fatal processor event 18.
+Rules.Windows.HardwareError.PhysicalAddress	Reported memory address, when present.
+Rules.Windows.HardwareError.ProcessorApicId	Processor APIC identifier, when present.
+Rules.Windows.MemoryExhausted.CommitChargeBytes	Memory that was promised.
+Rules.Windows.MemoryExhausted.CommitLimitBytes	Memory that Windows can promise to programs.
+Rules.Windows.MemoryExhausted.LargestProcess	Program that used most.
+Rules.Windows.MemoryExhausted.LargestProcessBytes	Memory that it used.
+Rules.Windows.MemoryExhausted.LargestProcessId	Its process ID.
+Rules.Windows.NetworkMonitorDriverLoaded.Action	Whether the driver service was installed or received a control request.
+Rules.Windows.NetworkMonitorDriverLoaded.Computer	Machine where the driver service activity occurred.
+Rules.Windows.NetworkMonitorDriverLoaded.DriverName	Detected driver/service name (npcap/npf/netmon).
+Rules.Windows.NetworkMonitorDriverLoaded.When	Event timestamp.
+Rules.Windows.NetworkPromiscuousMode.Adapter	Adapter name.
+Rules.Windows.NetworkPromiscuousMode.Computer	Machine whose adapter changed mode.
+Rules.Windows.NetworkPromiscuousMode.When	Event timestamp.
+Rules.Windows.OSBugCheck.BugCheckCode	Bugcheck code.
+Rules.Windows.OSBugCheck.Computer	Computer where the bugcheck occurred.
+Rules.Windows.OSBugCheck.DumpFile	Path to created dump file.
+Rules.Windows.OSBugCheck.Parameter1	First bugcheck parameter.
+Rules.Windows.OSBugCheck.Parameter2	Second bugcheck parameter.
+Rules.Windows.OSBugCheck.Parameter3	Third bugcheck parameter.
+Rules.Windows.OSBugCheck.Parameter4	Fourth bugcheck parameter.
+Rules.Windows.OSBugCheck.ReportId	Report identifier.
+Rules.Windows.OSBugCheck.When	Event time.
+Rules.Windows.OSCrash.Action	Description of the crash action.
+Rules.Windows.OSCrash.ActionDetails	Additional details from the event message.
+Rules.Windows.OSCrash.ActionTimestampIso	Crash timestamp in ISO-8601 format.
+Rules.Windows.OSCrash.ActionTimestampUtc	Crash timestamp in UTC.
+Rules.Windows.OSCrash.Computer	Machine that experienced the crash.
+Rules.Windows.OSCrash.ObjectAffected	Target object (machine name).
+Rules.Windows.OSCrash.When	Event time used for ordering.
+Rules.Windows.OSCrash.Who	User field if available (often empty for system crashes).
+Rules.Windows.OSCrashOnAuditFailRecovery.Action	Human-friendly action description.
+Rules.Windows.OSCrashOnAuditFailRecovery.ActionDetails	Detail string supplied by the event.
+Rules.Windows.OSCrashOnAuditFailRecovery.ActionTimestampIso	ISO-8601 representation of ActionTimestampUtc.
+Rules.Windows.OSCrashOnAuditFailRecovery.ActionTimestampUtc	Recovery timestamp in UTC when available.
+Rules.Windows.OSCrashOnAuditFailRecovery.Computer	Computer where the recovery was recorded.
+Rules.Windows.OSCrashOnAuditFailRecovery.ObjectAffected	Target object affected by the recovery action.
+Rules.Windows.OSCrashOnAuditFailRecovery.When	Event timestamp.
+Rules.Windows.OSShutdown.Action	Action name (Shutdown).
+Rules.Windows.OSShutdown.ActionDetails	Additional details from the event payload.
+Rules.Windows.OSShutdown.ActionTimestampIso	ISO-8601 representation of the UTC timestamp.
+Rules.Windows.OSShutdown.ActionTimestampUtc	Timestamp in UTC parsed from the event if present.
+Rules.Windows.OSShutdown.Computer	Machine that generated the shutdown event.
+Rules.Windows.OSShutdown.ObjectAffected	Object affected by the action (typically the host).
+Rules.Windows.OSShutdown.When	Event timestamp.
+Rules.Windows.OSStartup.Action	Action name (System Start).
+Rules.Windows.OSStartup.ActionDetails	Additional details from the event payload.
+Rules.Windows.OSStartup.ActionTimestampIso	ISO-8601 representation of the UTC timestamp.
+Rules.Windows.OSStartup.ActionTimestampUtc	Timestamp in UTC parsed from the event if present.
+Rules.Windows.OSStartup.Computer	Machine that generated the startup event.
+Rules.Windows.OSStartup.ObjectAffected	Object affected by the action (typically the host).
+Rules.Windows.OSStartup.When	Event timestamp.
+Rules.Windows.OSStartupSecurity.Action	Action description (Windows is starting up).
+Rules.Windows.OSStartupSecurity.ActionDetails	Detail string from the security event.
+Rules.Windows.OSStartupSecurity.ActionTimestampIso	ISO-8601 representation of the UTC timestamp.
+Rules.Windows.OSStartupSecurity.ActionTimestampUtc	Timestamp in UTC parsed from the payload when present.
+Rules.Windows.OSStartupSecurity.Computer	Machine that logged the startup in the Security log.
+Rules.Windows.OSStartupSecurity.ObjectAffected	Object affected by the action (typically the host).
+Rules.Windows.OSStartupSecurity.When	Event timestamp.
+Rules.Windows.OSTimeChange.Action	Description of the event.
+Rules.Windows.OSTimeChange.Computer	Computer where the time was changed.
+Rules.Windows.OSTimeChange.NewTime	New system time.
+Rules.Windows.OSTimeChange.ObjectAffected	Machine affected by the change.
+Rules.Windows.OSTimeChange.PreviousTime	Previous system time.
+Rules.Windows.OSTimeChange.When	Timestamp of the event.
+Rules.Windows.OSTimeChange.Who	User who changed the time.
+Rules.Windows.OSUncleanShutdown.Action	Action description (dirty reboot).
+Rules.Windows.OSUncleanShutdown.ActionDetails	Detail string from the event payload.
+Rules.Windows.OSUncleanShutdown.ActionTimestampIso	ISO-8601 representation of the UTC timestamp.
+Rules.Windows.OSUncleanShutdown.ActionTimestampUtc	Timestamp in UTC parsed from the payload when present.
+Rules.Windows.OSUncleanShutdown.Computer	Machine that logged the unclean shutdown.
+Rules.Windows.OSUncleanShutdown.ObjectAffected	Object affected by the action (typically the host).
+Rules.Windows.OSUncleanShutdown.When	Event timestamp.
+Rules.Windows.ObjectDeletion.Computer	Machine where the object was deleted.
+Rules.Windows.ObjectDeletion.HandleId	Handle through which the object was deleted.
+Rules.Windows.ObjectDeletion.Path	Path of the deleted object. Windows doesn't record it in 4660, so it is usually empty. Event 4663 with the same HandleId and computer has it.
+Rules.Windows.ObjectDeletion.ProcessName	Program that deleted the object.
+Rules.Windows.ObjectDeletion.When	Event timestamp.
+Rules.Windows.ObjectDeletion.Who	Account that performed the deletion.
+Rules.Windows.ProcessCreation.CommandLine	Command line. Empty unless Windows is configured to include it.
+Rules.Windows.ProcessCreation.Computer	Machine where the process was created.
+Rules.Windows.ProcessCreation.CreatedProcessId	Decimal ID of the new process.
+Rules.Windows.ProcessCreation.CreatorProcessId	Decimal ID of the parent process.
+Rules.Windows.ProcessCreation.MandatoryLabel	Integrity label SID of the new process. Empty before Windows 10 and Windows Server 2016.
+Rules.Windows.ProcessCreation.NewProcessName	Full path of the new process.
+Rules.Windows.ProcessCreation.ParentProcessName	Full path of the parent process. Empty before Windows 10 and Windows Server 2016.
+Rules.Windows.ProcessCreation.When	Event timestamp.
+Rules.Windows.ProcessCreation.Who	Account that created the process.
+Rules.Windows.RemoteDesktopConnection.ClientAddress	Address of the client.
+Rules.Windows.RemoteDesktopConnection.Who	Account that the client gave.
+Rules.Windows.RemoteDesktopSession.Action	SignedIn, SignedOut, Disconnected, Reconnected, DisconnectedBySession or DisconnectReason.
+Rules.Windows.RemoteDesktopSession.ClientAddress	Address of the client. LOCAL means the console.
+Rules.Windows.RemoteDesktopSession.Reason	Reason code of event 40, or the session behind event 39.
+Rules.Windows.RemoteDesktopSession.SessionId	Session number, which connects the events of one session.
+Rules.Windows.RemoteDesktopSession.Who	Account of the session. Events 39 and 40 don't name it.
+Rules.Windows.RemoteDesktopSignInFailed.ClientAddress	Address of the client.
+Rules.Windows.RestartRequested.Action	Restart, power off or shutdown, in the language of the computer.
+Rules.Windows.RestartRequested.Comment	Comment left by the person or program.
+Rules.Windows.RestartRequested.Planned	Whether the reason was marked as planned.
+Rules.Windows.RestartRequested.Process	Program that asked, with the computer it ran on.
+Rules.Windows.RestartRequested.Reason	Reason in the language of the computer.
+Rules.Windows.RestartRequested.ReasonCode	Reason code, which is the same in every language.
+Rules.Windows.RestartRequested.Who	Account that asked for it.
+Rules.Windows.ScheduledTaskCreated.Author	Author of the task definition.
+Rules.Windows.ScheduledTaskCreated.Computer	Computer where the task was created.
+Rules.Windows.ScheduledTaskCreated.Created	Creation timestamp read from the task XML.
+Rules.Windows.ScheduledTaskCreated.TaskName	Name of the created task.
+Rules.Windows.ScheduledTaskCreated.When	Time the event occurred.
+Rules.Windows.ScheduledTaskCreated.Who	Account that created the task. The author is only what the task says about itself.
+Rules.Windows.ScheduledTaskDeleted.Computer	Computer where the task was deleted.
+Rules.Windows.ScheduledTaskDeleted.TaskName	Name of the task.
+Rules.Windows.ScheduledTaskDeleted.When	Time the event occurred.
+Rules.Windows.ScheduledTaskDeleted.Who	User that deleted the task.
+Rules.Windows.ScheduledTaskFailed.ActionName	Program that the task runs.
+Rules.Windows.ScheduledTaskFailed.FailureKind	StartFailed, ActionFailed, ActionLaunchFailed or ErrorCode, when the program ran and returned a code other than 0.
+Rules.Windows.ScheduledTaskFailed.ResultCode	Error code, or the code that the program returned.
+Rules.Windows.ScheduledTaskFailed.RunAs	Account of the task, when the event names it.
+Rules.Windows.ScheduledTaskFailed.TaskName	Path of the task.
+Rules.Windows.ScheduledTaskStateChange.Computer	Computer where the task changed.
+Rules.Windows.ScheduledTaskStateChange.TaskName	Task path and name.
+Rules.Windows.ScheduledTaskStateChange.When	Event timestamp.
+Rules.Windows.ScheduledTaskStateChange.Who	Account that changed the task.
+Rules.Windows.ScheduledTaskUpdated.TaskContent	Updated task XML.
+Rules.Windows.ServiceFailure.Error	Provider error or message-resource token, when present.
+Rules.Windows.ServiceFailure.FailureCount	SCM unexpected-termination count, when present.
+Rules.Windows.ServiceFailure.FailureKind	StartFailure, StartTimeout, StartHung, SignInFailure, NotResponding, TerminationError, RecoveryFailure or UnexpectedTermination.
+Rules.Windows.ServiceFailure.RecoveryAction	Recovery action announced by SCM; this does not prove the action completed.
+Rules.Windows.ServiceFailure.RecoveryDelayMilliseconds	Delay before the recovery action announced by event 7031.
+Rules.Windows.ServiceFailure.ServiceAccount	Account of the service that couldn't sign in, for event 7038.
+Rules.Windows.ServiceFailure.ServiceName	Service display name supplied by SCM; this need not be the internal service name.
+Rules.Windows.ServiceFailure.TimeoutMilliseconds	Timeout of events 7009 and 7011.
+Rules.Windows.ServiceInstalled.ImagePath	Program or driver that it runs.
+Rules.Windows.ServiceInstalled.ServiceAccount	Account that it runs as. Drivers have none.
+Rules.Windows.ServiceInstalled.ServiceName	Name of the service.
+Rules.Windows.ServiceInstalled.ServiceType	User mode service or a kind of driver, in the language of the computer.
+Rules.Windows.ServiceInstalled.StartType	How it starts, in the language of the computer.
+Rules.Windows.ServiceInstalled.Who	Account that did it. Windows records only its security identifier here, so other accounts than the system ones show that.
+Rules.Windows.ServiceInstalledSecurity.ImagePath	Program that it runs.
+Rules.Windows.ServiceInstalledSecurity.ServiceAccount	Account that it runs as.
+Rules.Windows.ServiceInstalledSecurity.ServiceName	Name of the service.
+Rules.Windows.ServiceInstalledSecurity.ServiceType	Kind of service, as Windows writes it.
+Rules.Windows.ServiceInstalledSecurity.StartType	How it starts.
+Rules.Windows.ServiceInstalledSecurity.Who	Account that did it.
+Rules.Windows.ServiceStartTypeChanged.InternalName	Internal name of the service.
+Rules.Windows.ServiceStartTypeChanged.NewStartType	How it starts now, in the language of the computer.
+Rules.Windows.ServiceStartTypeChanged.OldStartType	How it started before, in the language of the computer.
+Rules.Windows.ServiceStartTypeChanged.ServiceName	Display name of the service.
+Rules.Windows.ServiceStartTypeChanged.Who	Account that did it. Windows records only its security identifier here, so other accounts than the system ones show that.
+Rules.Windows.ShutdownDegradation.Component	Shutdown component category identified by the event ID.
+Rules.Windows.ShutdownDegradation.DegradationMilliseconds	Additional time attributed to the component, in milliseconds.
+Rules.Windows.ShutdownDegradation.DurationMilliseconds	Total component duration in milliseconds.
+Rules.Windows.ShutdownDegradation.FriendlyName	Friendly component name, when supplied.
+Rules.Windows.ShutdownDegradation.IncidentTimestampUtc	Incident start time in UTC, when supplied.
+Rules.Windows.ShutdownDegradation.Name	Application, driver, service, device or startup phase named by the provider.
+Rules.Windows.ShutdownDegradation.Path	Component path, when supplied.
+Rules.Windows.ShutdownDegradation.Version	Component version, when supplied.
+Rules.Windows.ShutdownPerformance.DurationMilliseconds	Total shutdown duration in milliseconds.
+Rules.Windows.ShutdownPerformance.IncidentTimestampUtc	Shutdown start time in UTC, when supplied.
+Rules.Windows.ShutdownPerformance.IsDegradation	Provider degradation flag; unknown when absent.
+Rules.Windows.ShutdownPerformance.ServicesMilliseconds	Time spent shutting down services, in milliseconds.
+Rules.Windows.StartupDegradation.Component	Startup component category identified by the event ID.
+Rules.Windows.StartupDegradation.DegradationMilliseconds	Additional time attributed to the component, in milliseconds.
+Rules.Windows.StartupDegradation.DurationMilliseconds	Total component duration in milliseconds.
+Rules.Windows.StartupDegradation.FriendlyName	Friendly component name, when supplied.
+Rules.Windows.StartupDegradation.IncidentTimestampUtc	Incident start time in UTC, when supplied.
+Rules.Windows.StartupDegradation.Name	Application, driver, service, device or startup phase named by the provider.
+Rules.Windows.StartupDegradation.Path	Component path, when supplied.
+Rules.Windows.StartupDegradation.Version	Component version, when supplied.
+Rules.Windows.StorageReset.DeviceName	Storage port or device path. A RAID-port path does not identify a specific disk or volume.
+Rules.Windows.SyncCompleted.Computer	Machine that completed synchronization.
+Rules.Windows.SyncCompleted.Statistics	Parsed key/value statistics from the message body.
+Rules.Windows.SyncCompleted.When	Event timestamp.
+Rules.Windows.TemporaryProfileUsed.Reason	ProfileNotFound, ProfileBackedUp or ProfileNotCreated.
+Rules.Windows.TemporaryProfileUsed.Who	Account that did it. Windows records only its security identifier here, so other accounts than the system ones show that.
+Rules.Windows.WindowsUpdateFailure.Computer	Computer where the update failed.
+Rules.Windows.WindowsUpdateFailure.KB	KB article number of the update.
+Rules.Windows.WindowsUpdateFailure.Reason	Reason of the failure.
+Rules.Windows.WindowsUpdateFailure.UpdateTitle	Title of the update or Store application that failed to install.
+Rules.Windows.WindowsUpdateFailure.When	Time the event occurred.
+Rules.Windows.WindowsUpdateInstalled.KB	Knowledge base article in the name, if there is one.
+Rules.Windows.WindowsUpdateInstalled.UpdateTitle	Name of the update.

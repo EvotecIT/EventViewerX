@@ -111,4 +111,7 @@
     <ItemGroup>
         <Folder Include="Properties\" />
     </ItemGroup>
+    <ItemGroup>
+        <EmbeddedResource Include="Resources\EventTypeDescriptions.tsv" LogicalName="EventViewerX.EventTypeDescriptions.tsv" />
+    </ItemGroup>
 </Project>

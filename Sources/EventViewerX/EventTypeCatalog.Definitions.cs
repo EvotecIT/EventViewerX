@@ -267,7 +267,7 @@ public static partial class EventTypeCatalog {
         string description = unavailableReason != null
             ? "Unavailable source. " + unavailableReason
             : includedTypes.Length == 0
-            ? $"Typed projection for {displayName} events."
+            ? EventTypeDescriptions.Get(type) is { Length: > 0 } text ? text : $"Typed projection for {displayName} events."
             : $"Composite view combining {Expand(new[] { type }).Count} typed event definitions.";
 
         return new EventTypeDefinition(
@@ -299,7 +299,8 @@ public static partial class EventTypeCatalog {
                 property.Name,
                 SplitWords(property.Name),
                 property.PropertyType,
-                property.DeclaringType == typeof(EventTypeRecord)));
+                property.DeclaringType == typeof(EventTypeRecord),
+                EventTypeDescriptions.Get(property.DeclaringType, property.Name)));
         }
         foreach (FieldInfo field in recordType.GetFields(BindingFlags.Instance | BindingFlags.Public)) {
             if (!seen.Add(field.Name)) {
@@ -309,7 +310,8 @@ public static partial class EventTypeCatalog {
                 field.Name,
                 SplitWords(field.Name),
                 field.FieldType,
-                field.DeclaringType == typeof(EventTypeRecord)));
+                field.DeclaringType == typeof(EventTypeRecord),
+                EventTypeDescriptions.Get(field.DeclaringType, field.Name)));
         }
         return fields;
     }
