@@ -3,7 +3,7 @@
     <PropertyGroup>
       <PackageVersion>5.0.0</PackageVersion>
         <TargetFrameworks>net472;net10.0</TargetFrameworks>
-        <Description>Read, filter, watch, export and write Windows event logs from .NET. About 100 typed event types such as sign-ins, lockouts and Active Directory changes, local and remote computers, saved EVTX files, forwarded events and built-in detection rules.</Description>
+        <Description>Read, filter, watch, export and write Windows event logs from .NET. More than 160 typed event types such as sign-ins, lockouts and Active Directory changes, local and remote computers, saved EVTX files, forwarded events and built-in detection rules.</Description>
         <AssemblyName>EventViewerX</AssemblyName>
         <AssemblyTitle>EventViewerX</AssemblyTitle>
         <VersionPrefix>5.0.0</VersionPrefix>

@@ -14,6 +14,7 @@ The source currently includes five packs:
 | `eventviewerx.authentication-modernization` | NTLMv1, failed-logon correlation, password spraying, weak Kerberos, LDAP signing, SMB1, Kerberos policy, and RC4 enforcement risk. |
 | `eventviewerx.governance` | Group Policy, Certificate Services, BitLocker suspension, and recovery-material changes. |
 | `eventviewerx.endpoint-protection` | Defender, scheduled tasks, firewall rules, network drivers/promiscuous mode, and removable devices. |
+| `eventviewerx.server-roles` | Damaged SQL Server databases, failed SQL Server backups and password guessing, replication and SYSVOL that stopped, lost cluster quorum, deleted or paused virtual machines |
 
 ## Admin workflow
 

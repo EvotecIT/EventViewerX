@@ -130,7 +130,14 @@ public static class EventRequirementCatalog {
             [EventType.CertificateRequested] = CertificateIssuance(),
             [EventType.CertificateRevoked] = CertificateAuthorityAuditing(),
             [EventType.CertificateAuthorityChanged] = CertificateAuthorityAuditing(),
-            [EventType.CertificateTemplateChanged] = CertificateAuthorityAuditing(),
+            [EventType.CertificateTemplateChanged] = CertificateAuthorityAuditing().Concat(new[] {
+                Configuration(
+                    "certification-authority-template-auditing",
+                    "Certificate template auditing",
+                    "The policy module of the Certification Authority must have the flag EDITF_AUDITCERTTEMPLATELOAD: certutil -setreg policy\\EditFlags +EDITF_AUDITCERTTEMPLATELOAD, then restart the service.",
+                    "Certification Authority servers",
+                    "https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-server-2012-r2-and-2012/dn786422(v=ws.11)")
+            }).ToArray(),
             [EventType.CertificateAuthorityProblem] = new[] { CertificateAuthorityRole() },
             [EventType.SmbClientNotProtected] = new[] {
                 Configuration(

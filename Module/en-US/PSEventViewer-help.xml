@@ -6562,6 +6562,66 @@ Settings.QuerySessionTimeoutMs for reading.</maml:para>
             <command:parameterValue required="false" variableLength="false">StartupDegradation</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">ShutdownDegradation</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">ProcessCreation</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">RestartRequested</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ServiceInstalled</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ServiceInstalledSecurity</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ServiceStartTypeChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">RemoteDesktopSession</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">RemoteDesktopConnection</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">RemoteDesktopSignInFailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ScheduledTaskFailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">GroupPolicyFailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DefenderProtectionChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DefenderRuleTriggered</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">MemoryExhausted</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">TemporaryProfileUsed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">WindowsUpdateInstalled</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">TrustChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DomainPolicyChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DsrmPasswordChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SidHistoryChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ManagedServiceAccountPasswordRead</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ADReplicationProblem</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ADDatabaseNotBackedUp</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LdapChannelBindingFailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LdapChannelBindingSummary</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LdapExpensiveSearch</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SamRequestBlocked</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">NetlogonWeakConnection</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SysvolReplicationState</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SmbClientNotProtected</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">AuthenticationPolicyFailure</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">KerberosCertificateMappingProblem</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CertificateAuthorityChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CertificateRevoked</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CertificateRequested</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CertificateTemplateChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CertificateAuthorityProblem</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LapsPasswordUpdated</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LapsFailure</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">NtlmDomainUsage</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">NtlmRestriction</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">NtlmCredentialValidation</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DnsZoneChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DnsRecordChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DnsDynamicUpdate</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DnsServerSettingChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HyperVVirtualMachineStateChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HyperVVirtualMachineFailure</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HyperVVirtualMachineLifecycle</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HyperVOperationFailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HyperVMigration</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HyperVReplicationProblem</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ClusterResourceFailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ClusterNodeLost</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ClusterNetworkProblem</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ClusterStorageProblem</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ClusterRoleMoved</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SqlBackup</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SqlRestore</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SqlDatabaseProblem</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SqlLoginFailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">NtlmUsage</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>EventType[]</maml:name>
@@ -6917,6 +6977,15 @@ For example, use en-US for deterministic English output.</maml:para>
             <command:parameterValue required="false" variableLength="false">FirewallRuleActivity</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">DefenderSecurity</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">AccountLockouts</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">RestartHistory</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">NtlmRetirement</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">TierZeroChanges</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DirectoryHealth</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CertificateAuthority</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">RemoteAccess</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SqlServerHealth</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HyperVHealth</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ClusterHealth</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>EventMonitoringPreset</maml:name>
@@ -9346,6 +9415,15 @@ For example, use en-US for deterministic English output.</maml:para>
           <command:parameterValue required="false" variableLength="false">FirewallRuleActivity</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">DefenderSecurity</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">AccountLockouts</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">RestartHistory</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">NtlmRetirement</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">TierZeroChanges</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DirectoryHealth</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">CertificateAuthority</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">RemoteAccess</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SqlServerHealth</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HyperVHealth</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ClusterHealth</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>EventMonitoringPreset</maml:name>
@@ -9642,6 +9720,66 @@ Settings.QuerySessionTimeoutMs for reading.</maml:para>
           <command:parameterValue required="false" variableLength="false">StartupDegradation</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">ShutdownDegradation</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">ProcessCreation</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">RestartRequested</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ServiceInstalled</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ServiceInstalledSecurity</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ServiceStartTypeChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">RemoteDesktopSession</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">RemoteDesktopConnection</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">RemoteDesktopSignInFailed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ScheduledTaskFailed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">GroupPolicyFailed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DefenderProtectionChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DefenderRuleTriggered</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">MemoryExhausted</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">TemporaryProfileUsed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">WindowsUpdateInstalled</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">TrustChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DomainPolicyChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DsrmPasswordChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SidHistoryChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ManagedServiceAccountPasswordRead</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ADReplicationProblem</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ADDatabaseNotBackedUp</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">LdapChannelBindingFailed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">LdapChannelBindingSummary</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">LdapExpensiveSearch</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SamRequestBlocked</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">NetlogonWeakConnection</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SysvolReplicationState</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SmbClientNotProtected</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">AuthenticationPolicyFailure</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">KerberosCertificateMappingProblem</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">CertificateAuthorityChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">CertificateRevoked</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">CertificateRequested</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">CertificateTemplateChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">CertificateAuthorityProblem</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">LapsPasswordUpdated</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">LapsFailure</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">NtlmDomainUsage</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">NtlmRestriction</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">NtlmCredentialValidation</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DnsZoneChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DnsRecordChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DnsDynamicUpdate</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DnsServerSettingChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HyperVVirtualMachineStateChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HyperVVirtualMachineFailure</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HyperVVirtualMachineLifecycle</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HyperVOperationFailed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HyperVMigration</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HyperVReplicationProblem</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ClusterResourceFailed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ClusterNodeLost</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ClusterNetworkProblem</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ClusterStorageProblem</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ClusterRoleMoved</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SqlBackup</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SqlRestore</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SqlDatabaseProblem</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SqlLoginFailed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">NtlmUsage</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>EventType[]</maml:name>
@@ -9766,6 +9904,13 @@ Settings.QuerySessionTimeoutMs for reading.</maml:para>
         <dev:code>Get-EVXEvent -Definition .\ServiceChanges.json -Path .\System.evtx</dev:code>
         <dev:remarks>
           <maml:para>Applies the definition-owned sources and fields while the path supplies the event container.</maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>Find out who restarted a server, and why</maml:title>
+        <dev:code>Get-EVXEvent -Preset RestartHistory -MachineName SRV01 -TimePeriod Last7Days</dev:code>
+        <dev:remarks>
+          <maml:para>Combines the requests to restart, starts, stops, crashes and the updates installed before. The Tab key completes the names of the other presets.</maml:para>
         </dev:remarks>
       </command:example>
       <command:example>
@@ -11725,6 +11870,66 @@ A file with other content is never replaced: the command reports an error for th
             <command:parameterValue required="false" variableLength="false">StartupDegradation</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">ShutdownDegradation</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">ProcessCreation</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">RestartRequested</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ServiceInstalled</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ServiceInstalledSecurity</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ServiceStartTypeChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">RemoteDesktopSession</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">RemoteDesktopConnection</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">RemoteDesktopSignInFailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ScheduledTaskFailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">GroupPolicyFailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DefenderProtectionChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DefenderRuleTriggered</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">MemoryExhausted</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">TemporaryProfileUsed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">WindowsUpdateInstalled</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">TrustChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DomainPolicyChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DsrmPasswordChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SidHistoryChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ManagedServiceAccountPasswordRead</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ADReplicationProblem</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ADDatabaseNotBackedUp</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LdapChannelBindingFailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LdapChannelBindingSummary</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LdapExpensiveSearch</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SamRequestBlocked</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">NetlogonWeakConnection</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SysvolReplicationState</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SmbClientNotProtected</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">AuthenticationPolicyFailure</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">KerberosCertificateMappingProblem</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CertificateAuthorityChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CertificateRevoked</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CertificateRequested</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CertificateTemplateChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CertificateAuthorityProblem</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LapsPasswordUpdated</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LapsFailure</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">NtlmDomainUsage</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">NtlmRestriction</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">NtlmCredentialValidation</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DnsZoneChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DnsRecordChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DnsDynamicUpdate</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DnsServerSettingChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HyperVVirtualMachineStateChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HyperVVirtualMachineFailure</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HyperVVirtualMachineLifecycle</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HyperVOperationFailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HyperVMigration</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HyperVReplicationProblem</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ClusterResourceFailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ClusterNodeLost</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ClusterNetworkProblem</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ClusterStorageProblem</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ClusterRoleMoved</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SqlBackup</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SqlRestore</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SqlDatabaseProblem</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SqlLoginFailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">NtlmUsage</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>EventType[]</maml:name>
@@ -11859,6 +12064,66 @@ A file with other content is never replaced: the command reports an error for th
           <command:parameterValue required="false" variableLength="false">StartupDegradation</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">ShutdownDegradation</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">ProcessCreation</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">RestartRequested</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ServiceInstalled</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ServiceInstalledSecurity</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ServiceStartTypeChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">RemoteDesktopSession</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">RemoteDesktopConnection</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">RemoteDesktopSignInFailed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ScheduledTaskFailed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">GroupPolicyFailed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DefenderProtectionChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DefenderRuleTriggered</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">MemoryExhausted</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">TemporaryProfileUsed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">WindowsUpdateInstalled</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">TrustChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DomainPolicyChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DsrmPasswordChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SidHistoryChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ManagedServiceAccountPasswordRead</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ADReplicationProblem</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ADDatabaseNotBackedUp</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">LdapChannelBindingFailed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">LdapChannelBindingSummary</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">LdapExpensiveSearch</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SamRequestBlocked</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">NetlogonWeakConnection</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SysvolReplicationState</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SmbClientNotProtected</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">AuthenticationPolicyFailure</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">KerberosCertificateMappingProblem</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">CertificateAuthorityChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">CertificateRevoked</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">CertificateRequested</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">CertificateTemplateChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">CertificateAuthorityProblem</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">LapsPasswordUpdated</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">LapsFailure</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">NtlmDomainUsage</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">NtlmRestriction</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">NtlmCredentialValidation</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DnsZoneChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DnsRecordChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DnsDynamicUpdate</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DnsServerSettingChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HyperVVirtualMachineStateChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HyperVVirtualMachineFailure</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HyperVVirtualMachineLifecycle</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HyperVOperationFailed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HyperVMigration</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HyperVReplicationProblem</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ClusterResourceFailed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ClusterNodeLost</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ClusterNetworkProblem</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ClusterStorageProblem</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ClusterRoleMoved</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SqlBackup</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SqlRestore</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SqlDatabaseProblem</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SqlLoginFailed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">NtlmUsage</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>EventType[]</maml:name>
@@ -12252,6 +12517,66 @@ A file with other content is never replaced: the command reports an error for th
             <command:parameterValue required="false" variableLength="false">StartupDegradation</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">ShutdownDegradation</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">ProcessCreation</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">RestartRequested</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ServiceInstalled</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ServiceInstalledSecurity</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ServiceStartTypeChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">RemoteDesktopSession</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">RemoteDesktopConnection</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">RemoteDesktopSignInFailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ScheduledTaskFailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">GroupPolicyFailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DefenderProtectionChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DefenderRuleTriggered</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">MemoryExhausted</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">TemporaryProfileUsed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">WindowsUpdateInstalled</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">TrustChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DomainPolicyChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DsrmPasswordChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SidHistoryChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ManagedServiceAccountPasswordRead</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ADReplicationProblem</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ADDatabaseNotBackedUp</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LdapChannelBindingFailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LdapChannelBindingSummary</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LdapExpensiveSearch</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SamRequestBlocked</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">NetlogonWeakConnection</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SysvolReplicationState</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SmbClientNotProtected</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">AuthenticationPolicyFailure</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">KerberosCertificateMappingProblem</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CertificateAuthorityChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CertificateRevoked</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CertificateRequested</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CertificateTemplateChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CertificateAuthorityProblem</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LapsPasswordUpdated</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LapsFailure</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">NtlmDomainUsage</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">NtlmRestriction</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">NtlmCredentialValidation</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DnsZoneChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DnsRecordChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DnsDynamicUpdate</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DnsServerSettingChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HyperVVirtualMachineStateChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HyperVVirtualMachineFailure</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HyperVVirtualMachineLifecycle</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HyperVOperationFailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HyperVMigration</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HyperVReplicationProblem</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ClusterResourceFailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ClusterNodeLost</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ClusterNetworkProblem</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ClusterStorageProblem</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ClusterRoleMoved</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SqlBackup</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SqlRestore</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SqlDatabaseProblem</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SqlLoginFailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">NtlmUsage</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>EventType[]</maml:name>
@@ -12586,6 +12911,66 @@ A file with other content is never replaced: the command reports an error for th
           <command:parameterValue required="false" variableLength="false">StartupDegradation</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">ShutdownDegradation</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">ProcessCreation</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">RestartRequested</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ServiceInstalled</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ServiceInstalledSecurity</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ServiceStartTypeChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">RemoteDesktopSession</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">RemoteDesktopConnection</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">RemoteDesktopSignInFailed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ScheduledTaskFailed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">GroupPolicyFailed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DefenderProtectionChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DefenderRuleTriggered</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">MemoryExhausted</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">TemporaryProfileUsed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">WindowsUpdateInstalled</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">TrustChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DomainPolicyChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DsrmPasswordChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SidHistoryChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ManagedServiceAccountPasswordRead</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ADReplicationProblem</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ADDatabaseNotBackedUp</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">LdapChannelBindingFailed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">LdapChannelBindingSummary</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">LdapExpensiveSearch</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SamRequestBlocked</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">NetlogonWeakConnection</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SysvolReplicationState</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SmbClientNotProtected</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">AuthenticationPolicyFailure</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">KerberosCertificateMappingProblem</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">CertificateAuthorityChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">CertificateRevoked</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">CertificateRequested</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">CertificateTemplateChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">CertificateAuthorityProblem</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">LapsPasswordUpdated</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">LapsFailure</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">NtlmDomainUsage</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">NtlmRestriction</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">NtlmCredentialValidation</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DnsZoneChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DnsRecordChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DnsDynamicUpdate</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DnsServerSettingChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HyperVVirtualMachineStateChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HyperVVirtualMachineFailure</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HyperVVirtualMachineLifecycle</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HyperVOperationFailed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HyperVMigration</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HyperVReplicationProblem</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ClusterResourceFailed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ClusterNodeLost</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ClusterNetworkProblem</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ClusterStorageProblem</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ClusterRoleMoved</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SqlBackup</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SqlRestore</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SqlDatabaseProblem</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SqlLoginFailed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">NtlmUsage</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>EventType[]</maml:name>
@@ -13596,6 +13981,66 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
             <command:parameterValue required="false" variableLength="false">StartupDegradation</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">ShutdownDegradation</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">ProcessCreation</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">RestartRequested</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ServiceInstalled</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ServiceInstalledSecurity</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ServiceStartTypeChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">RemoteDesktopSession</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">RemoteDesktopConnection</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">RemoteDesktopSignInFailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ScheduledTaskFailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">GroupPolicyFailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DefenderProtectionChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DefenderRuleTriggered</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">MemoryExhausted</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">TemporaryProfileUsed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">WindowsUpdateInstalled</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">TrustChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DomainPolicyChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DsrmPasswordChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SidHistoryChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ManagedServiceAccountPasswordRead</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ADReplicationProblem</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ADDatabaseNotBackedUp</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LdapChannelBindingFailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LdapChannelBindingSummary</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LdapExpensiveSearch</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SamRequestBlocked</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">NetlogonWeakConnection</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SysvolReplicationState</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SmbClientNotProtected</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">AuthenticationPolicyFailure</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">KerberosCertificateMappingProblem</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CertificateAuthorityChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CertificateRevoked</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CertificateRequested</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CertificateTemplateChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CertificateAuthorityProblem</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LapsPasswordUpdated</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LapsFailure</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">NtlmDomainUsage</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">NtlmRestriction</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">NtlmCredentialValidation</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DnsZoneChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DnsRecordChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DnsDynamicUpdate</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DnsServerSettingChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HyperVVirtualMachineStateChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HyperVVirtualMachineFailure</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HyperVVirtualMachineLifecycle</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HyperVOperationFailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HyperVMigration</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HyperVReplicationProblem</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ClusterResourceFailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ClusterNodeLost</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ClusterNetworkProblem</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ClusterStorageProblem</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ClusterRoleMoved</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SqlBackup</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SqlRestore</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SqlDatabaseProblem</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SqlLoginFailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">NtlmUsage</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>EventType[]</maml:name>
@@ -14017,6 +14462,66 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
           <command:parameterValue required="false" variableLength="false">StartupDegradation</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">ShutdownDegradation</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">ProcessCreation</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">RestartRequested</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ServiceInstalled</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ServiceInstalledSecurity</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ServiceStartTypeChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">RemoteDesktopSession</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">RemoteDesktopConnection</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">RemoteDesktopSignInFailed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ScheduledTaskFailed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">GroupPolicyFailed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DefenderProtectionChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DefenderRuleTriggered</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">MemoryExhausted</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">TemporaryProfileUsed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">WindowsUpdateInstalled</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">TrustChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DomainPolicyChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DsrmPasswordChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SidHistoryChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ManagedServiceAccountPasswordRead</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ADReplicationProblem</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ADDatabaseNotBackedUp</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">LdapChannelBindingFailed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">LdapChannelBindingSummary</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">LdapExpensiveSearch</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SamRequestBlocked</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">NetlogonWeakConnection</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SysvolReplicationState</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SmbClientNotProtected</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">AuthenticationPolicyFailure</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">KerberosCertificateMappingProblem</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">CertificateAuthorityChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">CertificateRevoked</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">CertificateRequested</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">CertificateTemplateChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">CertificateAuthorityProblem</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">LapsPasswordUpdated</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">LapsFailure</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">NtlmDomainUsage</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">NtlmRestriction</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">NtlmCredentialValidation</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DnsZoneChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DnsRecordChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DnsDynamicUpdate</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DnsServerSettingChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HyperVVirtualMachineStateChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HyperVVirtualMachineFailure</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HyperVVirtualMachineLifecycle</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HyperVOperationFailed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HyperVMigration</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HyperVReplicationProblem</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ClusterResourceFailed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ClusterNodeLost</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ClusterNetworkProblem</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ClusterStorageProblem</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ClusterRoleMoved</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SqlBackup</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SqlRestore</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SqlDatabaseProblem</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SqlLoginFailed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">NtlmUsage</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>EventType[]</maml:name>
@@ -15796,6 +16301,15 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
             <command:parameterValue required="false" variableLength="false">FirewallRuleActivity</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">DefenderSecurity</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">AccountLockouts</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">RestartHistory</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">NtlmRetirement</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">TierZeroChanges</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DirectoryHealth</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CertificateAuthority</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">RemoteAccess</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SqlServerHealth</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HyperVHealth</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ClusterHealth</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>EventMonitoringPreset</maml:name>
@@ -16003,6 +16517,66 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
             <command:parameterValue required="false" variableLength="false">StartupDegradation</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">ShutdownDegradation</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">ProcessCreation</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">RestartRequested</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ServiceInstalled</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ServiceInstalledSecurity</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ServiceStartTypeChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">RemoteDesktopSession</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">RemoteDesktopConnection</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">RemoteDesktopSignInFailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ScheduledTaskFailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">GroupPolicyFailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DefenderProtectionChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DefenderRuleTriggered</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">MemoryExhausted</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">TemporaryProfileUsed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">WindowsUpdateInstalled</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">TrustChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DomainPolicyChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DsrmPasswordChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SidHistoryChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ManagedServiceAccountPasswordRead</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ADReplicationProblem</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ADDatabaseNotBackedUp</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LdapChannelBindingFailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LdapChannelBindingSummary</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LdapExpensiveSearch</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SamRequestBlocked</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">NetlogonWeakConnection</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SysvolReplicationState</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SmbClientNotProtected</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">AuthenticationPolicyFailure</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">KerberosCertificateMappingProblem</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CertificateAuthorityChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CertificateRevoked</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CertificateRequested</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CertificateTemplateChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CertificateAuthorityProblem</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LapsPasswordUpdated</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LapsFailure</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">NtlmDomainUsage</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">NtlmRestriction</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">NtlmCredentialValidation</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DnsZoneChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DnsRecordChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DnsDynamicUpdate</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DnsServerSettingChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HyperVVirtualMachineStateChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HyperVVirtualMachineFailure</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HyperVVirtualMachineLifecycle</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HyperVOperationFailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HyperVMigration</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HyperVReplicationProblem</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ClusterResourceFailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ClusterNodeLost</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ClusterNetworkProblem</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ClusterStorageProblem</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ClusterRoleMoved</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SqlBackup</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SqlRestore</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SqlDatabaseProblem</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SqlLoginFailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">NtlmUsage</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>EventType[]</maml:name>
@@ -16188,6 +16762,15 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
           <command:parameterValue required="false" variableLength="false">FirewallRuleActivity</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">DefenderSecurity</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">AccountLockouts</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">RestartHistory</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">NtlmRetirement</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">TierZeroChanges</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DirectoryHealth</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">CertificateAuthority</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">RemoteAccess</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SqlServerHealth</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HyperVHealth</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ClusterHealth</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>EventMonitoringPreset</maml:name>
@@ -16395,6 +16978,66 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
           <command:parameterValue required="false" variableLength="false">StartupDegradation</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">ShutdownDegradation</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">ProcessCreation</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">RestartRequested</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ServiceInstalled</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ServiceInstalledSecurity</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ServiceStartTypeChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">RemoteDesktopSession</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">RemoteDesktopConnection</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">RemoteDesktopSignInFailed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ScheduledTaskFailed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">GroupPolicyFailed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DefenderProtectionChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DefenderRuleTriggered</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">MemoryExhausted</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">TemporaryProfileUsed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">WindowsUpdateInstalled</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">TrustChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DomainPolicyChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DsrmPasswordChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SidHistoryChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ManagedServiceAccountPasswordRead</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ADReplicationProblem</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ADDatabaseNotBackedUp</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">LdapChannelBindingFailed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">LdapChannelBindingSummary</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">LdapExpensiveSearch</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SamRequestBlocked</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">NetlogonWeakConnection</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SysvolReplicationState</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SmbClientNotProtected</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">AuthenticationPolicyFailure</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">KerberosCertificateMappingProblem</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">CertificateAuthorityChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">CertificateRevoked</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">CertificateRequested</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">CertificateTemplateChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">CertificateAuthorityProblem</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">LapsPasswordUpdated</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">LapsFailure</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">NtlmDomainUsage</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">NtlmRestriction</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">NtlmCredentialValidation</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DnsZoneChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DnsRecordChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DnsDynamicUpdate</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DnsServerSettingChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HyperVVirtualMachineStateChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HyperVVirtualMachineFailure</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HyperVVirtualMachineLifecycle</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HyperVOperationFailed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HyperVMigration</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HyperVReplicationProblem</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ClusterResourceFailed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ClusterNodeLost</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ClusterNetworkProblem</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ClusterStorageProblem</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ClusterRoleMoved</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SqlBackup</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SqlRestore</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SqlDatabaseProblem</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SqlLoginFailed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">NtlmUsage</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>EventType[]</maml:name>
@@ -17714,6 +18357,66 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
             <command:parameterValue required="false" variableLength="false">StartupDegradation</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">ShutdownDegradation</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">ProcessCreation</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">RestartRequested</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ServiceInstalled</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ServiceInstalledSecurity</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ServiceStartTypeChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">RemoteDesktopSession</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">RemoteDesktopConnection</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">RemoteDesktopSignInFailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ScheduledTaskFailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">GroupPolicyFailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DefenderProtectionChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DefenderRuleTriggered</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">MemoryExhausted</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">TemporaryProfileUsed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">WindowsUpdateInstalled</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">TrustChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DomainPolicyChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DsrmPasswordChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SidHistoryChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ManagedServiceAccountPasswordRead</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ADReplicationProblem</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ADDatabaseNotBackedUp</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LdapChannelBindingFailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LdapChannelBindingSummary</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LdapExpensiveSearch</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SamRequestBlocked</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">NetlogonWeakConnection</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SysvolReplicationState</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SmbClientNotProtected</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">AuthenticationPolicyFailure</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">KerberosCertificateMappingProblem</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CertificateAuthorityChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CertificateRevoked</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CertificateRequested</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CertificateTemplateChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CertificateAuthorityProblem</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LapsPasswordUpdated</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LapsFailure</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">NtlmDomainUsage</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">NtlmRestriction</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">NtlmCredentialValidation</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DnsZoneChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DnsRecordChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DnsDynamicUpdate</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DnsServerSettingChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HyperVVirtualMachineStateChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HyperVVirtualMachineFailure</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HyperVVirtualMachineLifecycle</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HyperVOperationFailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HyperVMigration</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HyperVReplicationProblem</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ClusterResourceFailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ClusterNodeLost</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ClusterNetworkProblem</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ClusterStorageProblem</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ClusterRoleMoved</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SqlBackup</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SqlRestore</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SqlDatabaseProblem</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SqlLoginFailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">NtlmUsage</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>EventType[]</maml:name>
@@ -18980,6 +19683,66 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
           <command:parameterValue required="false" variableLength="false">StartupDegradation</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">ShutdownDegradation</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">ProcessCreation</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">RestartRequested</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ServiceInstalled</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ServiceInstalledSecurity</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ServiceStartTypeChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">RemoteDesktopSession</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">RemoteDesktopConnection</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">RemoteDesktopSignInFailed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ScheduledTaskFailed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">GroupPolicyFailed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DefenderProtectionChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DefenderRuleTriggered</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">MemoryExhausted</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">TemporaryProfileUsed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">WindowsUpdateInstalled</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">TrustChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DomainPolicyChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DsrmPasswordChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SidHistoryChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ManagedServiceAccountPasswordRead</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ADReplicationProblem</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ADDatabaseNotBackedUp</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">LdapChannelBindingFailed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">LdapChannelBindingSummary</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">LdapExpensiveSearch</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SamRequestBlocked</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">NetlogonWeakConnection</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SysvolReplicationState</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SmbClientNotProtected</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">AuthenticationPolicyFailure</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">KerberosCertificateMappingProblem</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">CertificateAuthorityChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">CertificateRevoked</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">CertificateRequested</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">CertificateTemplateChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">CertificateAuthorityProblem</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">LapsPasswordUpdated</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">LapsFailure</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">NtlmDomainUsage</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">NtlmRestriction</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">NtlmCredentialValidation</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DnsZoneChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DnsRecordChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DnsDynamicUpdate</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DnsServerSettingChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HyperVVirtualMachineStateChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HyperVVirtualMachineFailure</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HyperVVirtualMachineLifecycle</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HyperVOperationFailed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HyperVMigration</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HyperVReplicationProblem</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ClusterResourceFailed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ClusterNodeLost</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ClusterNetworkProblem</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ClusterStorageProblem</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ClusterRoleMoved</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SqlBackup</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SqlRestore</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SqlDatabaseProblem</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SqlLoginFailed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">NtlmUsage</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>EventType[]</maml:name>
@@ -19413,6 +20176,66 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
             <command:parameterValue required="false" variableLength="false">StartupDegradation</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">ShutdownDegradation</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">ProcessCreation</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">RestartRequested</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ServiceInstalled</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ServiceInstalledSecurity</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ServiceStartTypeChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">RemoteDesktopSession</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">RemoteDesktopConnection</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">RemoteDesktopSignInFailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ScheduledTaskFailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">GroupPolicyFailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DefenderProtectionChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DefenderRuleTriggered</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">MemoryExhausted</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">TemporaryProfileUsed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">WindowsUpdateInstalled</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">TrustChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DomainPolicyChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DsrmPasswordChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SidHistoryChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ManagedServiceAccountPasswordRead</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ADReplicationProblem</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ADDatabaseNotBackedUp</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LdapChannelBindingFailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LdapChannelBindingSummary</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LdapExpensiveSearch</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SamRequestBlocked</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">NetlogonWeakConnection</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SysvolReplicationState</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SmbClientNotProtected</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">AuthenticationPolicyFailure</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">KerberosCertificateMappingProblem</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CertificateAuthorityChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CertificateRevoked</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CertificateRequested</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CertificateTemplateChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CertificateAuthorityProblem</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LapsPasswordUpdated</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LapsFailure</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">NtlmDomainUsage</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">NtlmRestriction</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">NtlmCredentialValidation</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DnsZoneChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DnsRecordChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DnsDynamicUpdate</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DnsServerSettingChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HyperVVirtualMachineStateChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HyperVVirtualMachineFailure</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HyperVVirtualMachineLifecycle</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HyperVOperationFailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HyperVMigration</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HyperVReplicationProblem</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ClusterResourceFailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ClusterNodeLost</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ClusterNetworkProblem</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ClusterStorageProblem</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ClusterRoleMoved</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SqlBackup</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SqlRestore</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SqlDatabaseProblem</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SqlLoginFailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">NtlmUsage</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>EventType</maml:name>
@@ -20475,6 +21298,66 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
           <command:parameterValue required="false" variableLength="false">StartupDegradation</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">ShutdownDegradation</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">ProcessCreation</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">RestartRequested</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ServiceInstalled</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ServiceInstalledSecurity</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ServiceStartTypeChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">RemoteDesktopSession</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">RemoteDesktopConnection</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">RemoteDesktopSignInFailed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ScheduledTaskFailed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">GroupPolicyFailed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DefenderProtectionChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DefenderRuleTriggered</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">MemoryExhausted</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">TemporaryProfileUsed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">WindowsUpdateInstalled</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">TrustChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DomainPolicyChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DsrmPasswordChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SidHistoryChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ManagedServiceAccountPasswordRead</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ADReplicationProblem</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ADDatabaseNotBackedUp</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">LdapChannelBindingFailed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">LdapChannelBindingSummary</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">LdapExpensiveSearch</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SamRequestBlocked</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">NetlogonWeakConnection</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SysvolReplicationState</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SmbClientNotProtected</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">AuthenticationPolicyFailure</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">KerberosCertificateMappingProblem</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">CertificateAuthorityChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">CertificateRevoked</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">CertificateRequested</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">CertificateTemplateChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">CertificateAuthorityProblem</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">LapsPasswordUpdated</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">LapsFailure</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">NtlmDomainUsage</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">NtlmRestriction</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">NtlmCredentialValidation</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DnsZoneChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DnsRecordChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DnsDynamicUpdate</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DnsServerSettingChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HyperVVirtualMachineStateChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HyperVVirtualMachineFailure</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HyperVVirtualMachineLifecycle</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HyperVOperationFailed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HyperVMigration</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HyperVReplicationProblem</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ClusterResourceFailed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ClusterNodeLost</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ClusterNetworkProblem</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ClusterStorageProblem</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ClusterRoleMoved</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SqlBackup</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SqlRestore</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SqlDatabaseProblem</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SqlLoginFailed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">NtlmUsage</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>EventType</maml:name>
@@ -24863,6 +25746,66 @@ This is available only with -Type GroupPolicyDirectoryAudit and never performs d
             <command:parameterValue required="false" variableLength="false">StartupDegradation</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">ShutdownDegradation</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">ProcessCreation</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">RestartRequested</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ServiceInstalled</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ServiceInstalledSecurity</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ServiceStartTypeChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">RemoteDesktopSession</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">RemoteDesktopConnection</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">RemoteDesktopSignInFailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ScheduledTaskFailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">GroupPolicyFailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DefenderProtectionChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DefenderRuleTriggered</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">MemoryExhausted</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">TemporaryProfileUsed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">WindowsUpdateInstalled</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">TrustChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DomainPolicyChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DsrmPasswordChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SidHistoryChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ManagedServiceAccountPasswordRead</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ADReplicationProblem</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ADDatabaseNotBackedUp</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LdapChannelBindingFailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LdapChannelBindingSummary</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LdapExpensiveSearch</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SamRequestBlocked</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">NetlogonWeakConnection</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SysvolReplicationState</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SmbClientNotProtected</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">AuthenticationPolicyFailure</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">KerberosCertificateMappingProblem</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CertificateAuthorityChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CertificateRevoked</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CertificateRequested</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CertificateTemplateChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CertificateAuthorityProblem</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LapsPasswordUpdated</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LapsFailure</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">NtlmDomainUsage</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">NtlmRestriction</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">NtlmCredentialValidation</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DnsZoneChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DnsRecordChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DnsDynamicUpdate</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DnsServerSettingChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HyperVVirtualMachineStateChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HyperVVirtualMachineFailure</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HyperVVirtualMachineLifecycle</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HyperVOperationFailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HyperVMigration</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HyperVReplicationProblem</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ClusterResourceFailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ClusterNodeLost</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ClusterNetworkProblem</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ClusterStorageProblem</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ClusterRoleMoved</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SqlBackup</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SqlRestore</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SqlDatabaseProblem</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SqlLoginFailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">NtlmUsage</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>EventType[]</maml:name>
@@ -25388,6 +26331,66 @@ This is available only with -Type GroupPolicyDirectoryAudit and never performs d
             <command:parameterValue required="false" variableLength="false">StartupDegradation</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">ShutdownDegradation</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">ProcessCreation</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">RestartRequested</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ServiceInstalled</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ServiceInstalledSecurity</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ServiceStartTypeChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">RemoteDesktopSession</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">RemoteDesktopConnection</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">RemoteDesktopSignInFailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ScheduledTaskFailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">GroupPolicyFailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DefenderProtectionChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DefenderRuleTriggered</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">MemoryExhausted</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">TemporaryProfileUsed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">WindowsUpdateInstalled</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">TrustChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DomainPolicyChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DsrmPasswordChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SidHistoryChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ManagedServiceAccountPasswordRead</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ADReplicationProblem</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ADDatabaseNotBackedUp</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LdapChannelBindingFailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LdapChannelBindingSummary</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LdapExpensiveSearch</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SamRequestBlocked</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">NetlogonWeakConnection</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SysvolReplicationState</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SmbClientNotProtected</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">AuthenticationPolicyFailure</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">KerberosCertificateMappingProblem</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CertificateAuthorityChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CertificateRevoked</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CertificateRequested</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CertificateTemplateChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CertificateAuthorityProblem</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LapsPasswordUpdated</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LapsFailure</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">NtlmDomainUsage</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">NtlmRestriction</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">NtlmCredentialValidation</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DnsZoneChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DnsRecordChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DnsDynamicUpdate</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DnsServerSettingChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HyperVVirtualMachineStateChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HyperVVirtualMachineFailure</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HyperVVirtualMachineLifecycle</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HyperVOperationFailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HyperVMigration</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HyperVReplicationProblem</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ClusterResourceFailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ClusterNodeLost</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ClusterNetworkProblem</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ClusterStorageProblem</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ClusterRoleMoved</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SqlBackup</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SqlRestore</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SqlDatabaseProblem</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SqlLoginFailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">NtlmUsage</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>EventType[]</maml:name>
@@ -27108,6 +28111,66 @@ This is available only with -Type GroupPolicyDirectoryAudit and never performs d
           <command:parameterValue required="false" variableLength="false">StartupDegradation</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">ShutdownDegradation</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">ProcessCreation</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">RestartRequested</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ServiceInstalled</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ServiceInstalledSecurity</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ServiceStartTypeChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">RemoteDesktopSession</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">RemoteDesktopConnection</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">RemoteDesktopSignInFailed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ScheduledTaskFailed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">GroupPolicyFailed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DefenderProtectionChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DefenderRuleTriggered</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">MemoryExhausted</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">TemporaryProfileUsed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">WindowsUpdateInstalled</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">TrustChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DomainPolicyChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DsrmPasswordChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SidHistoryChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ManagedServiceAccountPasswordRead</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ADReplicationProblem</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ADDatabaseNotBackedUp</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">LdapChannelBindingFailed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">LdapChannelBindingSummary</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">LdapExpensiveSearch</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SamRequestBlocked</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">NetlogonWeakConnection</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SysvolReplicationState</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SmbClientNotProtected</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">AuthenticationPolicyFailure</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">KerberosCertificateMappingProblem</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">CertificateAuthorityChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">CertificateRevoked</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">CertificateRequested</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">CertificateTemplateChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">CertificateAuthorityProblem</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">LapsPasswordUpdated</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">LapsFailure</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">NtlmDomainUsage</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">NtlmRestriction</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">NtlmCredentialValidation</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DnsZoneChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DnsRecordChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DnsDynamicUpdate</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DnsServerSettingChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HyperVVirtualMachineStateChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HyperVVirtualMachineFailure</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HyperVVirtualMachineLifecycle</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HyperVOperationFailed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HyperVMigration</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HyperVReplicationProblem</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ClusterResourceFailed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ClusterNodeLost</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ClusterNetworkProblem</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ClusterStorageProblem</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ClusterRoleMoved</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SqlBackup</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SqlRestore</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SqlDatabaseProblem</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SqlLoginFailed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">NtlmUsage</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>EventType[]</maml:name>
@@ -28729,6 +29792,66 @@ Omit this parameter to reject reuse when the action delegate is not the same ins
             <command:parameterValue required="false" variableLength="false">StartupDegradation</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">ShutdownDegradation</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">ProcessCreation</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">RestartRequested</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ServiceInstalled</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ServiceInstalledSecurity</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ServiceStartTypeChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">RemoteDesktopSession</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">RemoteDesktopConnection</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">RemoteDesktopSignInFailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ScheduledTaskFailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">GroupPolicyFailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DefenderProtectionChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DefenderRuleTriggered</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">MemoryExhausted</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">TemporaryProfileUsed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">WindowsUpdateInstalled</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">TrustChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DomainPolicyChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DsrmPasswordChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SidHistoryChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ManagedServiceAccountPasswordRead</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ADReplicationProblem</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ADDatabaseNotBackedUp</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LdapChannelBindingFailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LdapChannelBindingSummary</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LdapExpensiveSearch</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SamRequestBlocked</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">NetlogonWeakConnection</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SysvolReplicationState</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SmbClientNotProtected</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">AuthenticationPolicyFailure</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">KerberosCertificateMappingProblem</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CertificateAuthorityChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CertificateRevoked</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CertificateRequested</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CertificateTemplateChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CertificateAuthorityProblem</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LapsPasswordUpdated</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LapsFailure</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">NtlmDomainUsage</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">NtlmRestriction</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">NtlmCredentialValidation</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DnsZoneChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DnsRecordChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DnsDynamicUpdate</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DnsServerSettingChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HyperVVirtualMachineStateChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HyperVVirtualMachineFailure</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HyperVVirtualMachineLifecycle</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HyperVOperationFailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HyperVMigration</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HyperVReplicationProblem</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ClusterResourceFailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ClusterNodeLost</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ClusterNetworkProblem</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ClusterStorageProblem</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ClusterRoleMoved</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SqlBackup</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SqlRestore</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SqlDatabaseProblem</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SqlLoginFailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">NtlmUsage</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>EventType[]</maml:name>
@@ -29483,6 +30606,66 @@ LogName and Path are not included because this watcher targets one LogName.</mam
           <command:parameterValue required="false" variableLength="false">StartupDegradation</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">ShutdownDegradation</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">ProcessCreation</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">RestartRequested</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ServiceInstalled</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ServiceInstalledSecurity</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ServiceStartTypeChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">RemoteDesktopSession</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">RemoteDesktopConnection</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">RemoteDesktopSignInFailed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ScheduledTaskFailed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">GroupPolicyFailed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DefenderProtectionChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DefenderRuleTriggered</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">MemoryExhausted</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">TemporaryProfileUsed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">WindowsUpdateInstalled</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">TrustChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DomainPolicyChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DsrmPasswordChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SidHistoryChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ManagedServiceAccountPasswordRead</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ADReplicationProblem</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ADDatabaseNotBackedUp</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">LdapChannelBindingFailed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">LdapChannelBindingSummary</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">LdapExpensiveSearch</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SamRequestBlocked</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">NetlogonWeakConnection</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SysvolReplicationState</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SmbClientNotProtected</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">AuthenticationPolicyFailure</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">KerberosCertificateMappingProblem</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">CertificateAuthorityChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">CertificateRevoked</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">CertificateRequested</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">CertificateTemplateChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">CertificateAuthorityProblem</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">LapsPasswordUpdated</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">LapsFailure</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">NtlmDomainUsage</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">NtlmRestriction</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">NtlmCredentialValidation</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DnsZoneChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DnsRecordChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DnsDynamicUpdate</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DnsServerSettingChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HyperVVirtualMachineStateChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HyperVVirtualMachineFailure</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HyperVVirtualMachineLifecycle</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HyperVOperationFailed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HyperVMigration</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HyperVReplicationProblem</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ClusterResourceFailed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ClusterNodeLost</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ClusterNetworkProblem</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ClusterStorageProblem</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ClusterRoleMoved</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SqlBackup</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SqlRestore</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SqlDatabaseProblem</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SqlLoginFailed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">NtlmUsage</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>EventType[]</maml:name>
@@ -30762,6 +31945,66 @@ has not selected a heartbeat-lag policy.</maml:para>
             <command:parameterValue required="false" variableLength="false">StartupDegradation</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">ShutdownDegradation</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">ProcessCreation</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">RestartRequested</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ServiceInstalled</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ServiceInstalledSecurity</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ServiceStartTypeChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">RemoteDesktopSession</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">RemoteDesktopConnection</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">RemoteDesktopSignInFailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ScheduledTaskFailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">GroupPolicyFailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DefenderProtectionChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DefenderRuleTriggered</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">MemoryExhausted</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">TemporaryProfileUsed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">WindowsUpdateInstalled</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">TrustChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DomainPolicyChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DsrmPasswordChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SidHistoryChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ManagedServiceAccountPasswordRead</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ADReplicationProblem</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ADDatabaseNotBackedUp</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LdapChannelBindingFailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LdapChannelBindingSummary</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LdapExpensiveSearch</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SamRequestBlocked</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">NetlogonWeakConnection</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SysvolReplicationState</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SmbClientNotProtected</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">AuthenticationPolicyFailure</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">KerberosCertificateMappingProblem</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CertificateAuthorityChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CertificateRevoked</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CertificateRequested</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CertificateTemplateChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CertificateAuthorityProblem</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LapsPasswordUpdated</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LapsFailure</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">NtlmDomainUsage</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">NtlmRestriction</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">NtlmCredentialValidation</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DnsZoneChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DnsRecordChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DnsDynamicUpdate</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DnsServerSettingChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HyperVVirtualMachineStateChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HyperVVirtualMachineFailure</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HyperVVirtualMachineLifecycle</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HyperVOperationFailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HyperVMigration</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HyperVReplicationProblem</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ClusterResourceFailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ClusterNodeLost</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ClusterNetworkProblem</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ClusterStorageProblem</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ClusterRoleMoved</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SqlBackup</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SqlRestore</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SqlDatabaseProblem</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SqlLoginFailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">NtlmUsage</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>EventType[]</maml:name>
@@ -31329,6 +32572,66 @@ has not selected a heartbeat-lag policy.</maml:para>
           <command:parameterValue required="false" variableLength="false">StartupDegradation</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">ShutdownDegradation</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">ProcessCreation</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">RestartRequested</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ServiceInstalled</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ServiceInstalledSecurity</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ServiceStartTypeChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">RemoteDesktopSession</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">RemoteDesktopConnection</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">RemoteDesktopSignInFailed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ScheduledTaskFailed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">GroupPolicyFailed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DefenderProtectionChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DefenderRuleTriggered</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">MemoryExhausted</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">TemporaryProfileUsed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">WindowsUpdateInstalled</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">TrustChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DomainPolicyChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DsrmPasswordChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SidHistoryChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ManagedServiceAccountPasswordRead</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ADReplicationProblem</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ADDatabaseNotBackedUp</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">LdapChannelBindingFailed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">LdapChannelBindingSummary</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">LdapExpensiveSearch</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SamRequestBlocked</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">NetlogonWeakConnection</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SysvolReplicationState</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SmbClientNotProtected</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">AuthenticationPolicyFailure</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">KerberosCertificateMappingProblem</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">CertificateAuthorityChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">CertificateRevoked</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">CertificateRequested</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">CertificateTemplateChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">CertificateAuthorityProblem</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">LapsPasswordUpdated</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">LapsFailure</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">NtlmDomainUsage</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">NtlmRestriction</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">NtlmCredentialValidation</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DnsZoneChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DnsRecordChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DnsDynamicUpdate</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DnsServerSettingChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HyperVVirtualMachineStateChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HyperVVirtualMachineFailure</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HyperVVirtualMachineLifecycle</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HyperVOperationFailed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HyperVMigration</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HyperVReplicationProblem</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ClusterResourceFailed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ClusterNodeLost</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ClusterNetworkProblem</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ClusterStorageProblem</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ClusterRoleMoved</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SqlBackup</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SqlRestore</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SqlDatabaseProblem</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SqlLoginFailed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">NtlmUsage</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>EventType[]</maml:name>
@@ -33763,6 +35066,66 @@ has shown that both write the same text for that kind of event.</maml:para>
             <command:parameterValue required="false" variableLength="false">StartupDegradation</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">ShutdownDegradation</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">ProcessCreation</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">RestartRequested</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ServiceInstalled</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ServiceInstalledSecurity</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ServiceStartTypeChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">RemoteDesktopSession</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">RemoteDesktopConnection</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">RemoteDesktopSignInFailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ScheduledTaskFailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">GroupPolicyFailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DefenderProtectionChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DefenderRuleTriggered</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">MemoryExhausted</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">TemporaryProfileUsed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">WindowsUpdateInstalled</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">TrustChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DomainPolicyChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DsrmPasswordChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SidHistoryChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ManagedServiceAccountPasswordRead</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ADReplicationProblem</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ADDatabaseNotBackedUp</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LdapChannelBindingFailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LdapChannelBindingSummary</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LdapExpensiveSearch</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SamRequestBlocked</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">NetlogonWeakConnection</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SysvolReplicationState</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SmbClientNotProtected</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">AuthenticationPolicyFailure</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">KerberosCertificateMappingProblem</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CertificateAuthorityChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CertificateRevoked</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CertificateRequested</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CertificateTemplateChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CertificateAuthorityProblem</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LapsPasswordUpdated</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LapsFailure</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">NtlmDomainUsage</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">NtlmRestriction</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">NtlmCredentialValidation</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DnsZoneChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DnsRecordChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DnsDynamicUpdate</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DnsServerSettingChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HyperVVirtualMachineStateChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HyperVVirtualMachineFailure</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HyperVVirtualMachineLifecycle</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HyperVOperationFailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HyperVMigration</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HyperVReplicationProblem</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ClusterResourceFailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ClusterNodeLost</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ClusterNetworkProblem</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ClusterStorageProblem</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ClusterRoleMoved</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SqlBackup</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SqlRestore</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SqlDatabaseProblem</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SqlLoginFailed</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">NtlmUsage</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>EventType[]</maml:name>
@@ -33923,6 +35286,15 @@ has shown that both write the same text for that kind of event.</maml:para>
             <command:parameterValue required="false" variableLength="false">FirewallRuleActivity</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">DefenderSecurity</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">AccountLockouts</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">RestartHistory</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">NtlmRetirement</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">TierZeroChanges</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DirectoryHealth</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CertificateAuthority</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">RemoteAccess</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SqlServerHealth</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HyperVHealth</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ClusterHealth</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>EventMonitoringPreset</maml:name>
@@ -34602,6 +35974,15 @@ has shown that both write the same text for that kind of event.</maml:para>
           <command:parameterValue required="false" variableLength="false">FirewallRuleActivity</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">DefenderSecurity</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">AccountLockouts</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">RestartHistory</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">NtlmRetirement</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">TierZeroChanges</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DirectoryHealth</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">CertificateAuthority</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">RemoteAccess</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SqlServerHealth</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HyperVHealth</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ClusterHealth</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>EventMonitoringPreset</maml:name>
@@ -34858,6 +36239,66 @@ has shown that both write the same text for that kind of event.</maml:para>
           <command:parameterValue required="false" variableLength="false">StartupDegradation</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">ShutdownDegradation</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">ProcessCreation</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">RestartRequested</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ServiceInstalled</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ServiceInstalledSecurity</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ServiceStartTypeChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">RemoteDesktopSession</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">RemoteDesktopConnection</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">RemoteDesktopSignInFailed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ScheduledTaskFailed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">GroupPolicyFailed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DefenderProtectionChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DefenderRuleTriggered</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">MemoryExhausted</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">TemporaryProfileUsed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">WindowsUpdateInstalled</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">TrustChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DomainPolicyChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DsrmPasswordChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SidHistoryChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ManagedServiceAccountPasswordRead</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ADReplicationProblem</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ADDatabaseNotBackedUp</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">LdapChannelBindingFailed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">LdapChannelBindingSummary</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">LdapExpensiveSearch</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SamRequestBlocked</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">NetlogonWeakConnection</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SysvolReplicationState</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SmbClientNotProtected</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">AuthenticationPolicyFailure</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">KerberosCertificateMappingProblem</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">CertificateAuthorityChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">CertificateRevoked</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">CertificateRequested</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">CertificateTemplateChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">CertificateAuthorityProblem</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">LapsPasswordUpdated</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">LapsFailure</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">NtlmDomainUsage</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">NtlmRestriction</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">NtlmCredentialValidation</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DnsZoneChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DnsRecordChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DnsDynamicUpdate</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DnsServerSettingChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HyperVVirtualMachineStateChanged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HyperVVirtualMachineFailure</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HyperVVirtualMachineLifecycle</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HyperVOperationFailed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HyperVMigration</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HyperVReplicationProblem</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ClusterResourceFailed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ClusterNodeLost</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ClusterNetworkProblem</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ClusterStorageProblem</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ClusterRoleMoved</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SqlBackup</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SqlRestore</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SqlDatabaseProblem</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SqlLoginFailed</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">NtlmUsage</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>EventType[]</maml:name>
