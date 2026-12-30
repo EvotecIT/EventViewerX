@@ -174,6 +174,36 @@ public sealed partial class TestEventDetection {
         Assert.Throws<InvalidOperationException>(() => input.Evaluate(EventDetectionCoverage.Create()));
     }
 
+    [Fact]
+    public void TypedFieldsAreTheSameAfterTheyWereReleased() {
+        EventTypeProjectionPlan projection = EventTypeCatalog.CompileProjectionPlan(new[] { EventType.ADUserLogonFailed });
+        EventObject Failed(int index) {
+            EventObject source = CreateEvent(4625, Utc(10, 0).AddSeconds(index), index, "Security", "Microsoft-Windows-Security-Auditing");
+            source.Data["TargetUserName"] = "user" + index;
+            source.Data["Status"] = "0xC000006D";
+            return source;
+        }
+        EventObservation observation = EventObservation.Create(Failed(1), projection, defersUntyped: true, releasesTyped: true);
+        Assert.Equal(nameof(EventType.ADUserLogonFailed), observation.TypeName);
+        Dictionary<string, object?> before = observation.Fields.ToDictionary(static item => item.Key, static item => item.Value);
+        string identity = observation.Identity;
+
+        observation.Compact();
+
+        Assert.True(observation.RuleFields.TryGetValue("Who", out object? who));
+        Assert.Equal(before["Who"], who);
+        Assert.Equal(before, observation.Fields.ToDictionary(static item => item.Key, static item => item.Value));
+        Assert.Equal(identity, observation.Identity);
+
+        EventDetectionPlan plan = EventDetectionPlan.Compile(new[] { new EventDetectionRule(new EventDetectionRuleDefinition {
+            RuleId = "typed", Title = "Typed", EventTypes = new[] { EventType.ADUserLogonFailed }
+        }) });
+        var input = new EventDetectionInput(plan, new EventDetectionEngineOptions(), keepAll: false, findingsOnly: true);
+        input.Add(Failed(2), projection);
+        EventDetectionFinding finding = Assert.Single(input.Stream(EventDetectionCoverage.Create()));
+        Assert.Throws<InvalidOperationException>(() => finding.Evidence[0].SourceEvent);
+    }
+
     [Theory]
     [InlineData("plain", true)]
     [InlineData("Zażółć \uD83D\uDE00", true)]

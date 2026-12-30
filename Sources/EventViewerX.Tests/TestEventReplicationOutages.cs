@@ -189,6 +189,25 @@ public class TestEventReplicationOutages {
         Assert.DoesNotContain(ready.Problems, static issue => issue.NeedsAttention);
     }
 
+    [Fact]
+    public void AnOutageBelongsToTheLongRestartAroundItAlsoWhenOthersFollow() {
+        // DC02 was down for an hour. Twenty short restarts of DC01 came before and after that.
+        IEnumerable<EventReportRow> Restart(string computer, int down, int up) => new[] {
+            Row(Kernel, 13, down, computer + ".corp.example.com"), Row(Kernel, 12, up, computer + ".corp.example.com")
+        };
+        var rows = Restart("DC02", 40_000, 43_600).ToList();
+        for (int index = 0; index < 20; index++) {
+            rows.AddRange(Restart("DC01", index * 4_000, index * 4_000 + 60));
+        }
+        rows.Add(Partner(5008, 42_500, 1722));
+
+        EventReportOutage outage = Assert.Single(Analyze(rows.ToArray()).ReplicationOutages);
+
+        Assert.Equal("DC02.corp.example.com", outage.Restart?.Computer);
+        // DC01 restarted later and then no longer reported its partner.
+        Assert.Equal(EventReportOutageState.NotReportedSince, outage.State);
+    }
+
     private static EventReportRow Partner(int eventId, int second, int? error = null, string partner = "DC02", string group = "Domain System Volume", int? record = null) =>
         Row("DFSR", eventId, second, record, "DC01.corp.example.com", ("NoNameA1", partner), ("NoNameA2", group), (eventId == 5014 ? "NoNameA3" : "NoNameA6", error?.ToString()));
 

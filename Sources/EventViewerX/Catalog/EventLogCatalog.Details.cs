@@ -119,6 +119,9 @@ public static partial class EventLogCatalog {
         }
     }
 
+    // Stands for an analytic or debug log that the caller doesn't want.
+    private static readonly EventLogDetailsResult LeftOut = new();
+
     private static EventLogDetailsResult SafeGetResult(
         string logName,
         EventLogSession session,
@@ -128,9 +131,11 @@ public static partial class EventLogCatalog {
         CancellationToken cancellationToken = default,
         RetainedDisposable<EventLogSessionOpenResult>?
             sessionLifetime = null,
-        EventLogCatalogQuery? laterQuery = null)
+        EventLogCatalogQuery? laterQuery = null,
+        bool includeAnalyticDebug = true)
     {
         EventLogConfiguration? logConfig = null;
+        bool isLeftOut = false;
         try
         {
             EventLogInformation? logInfoObj = null;
@@ -138,13 +143,18 @@ public static partial class EventLogCatalog {
 
             try {
                 logConfig = ExecuteSessionOperation(
-                    () => new EventLogConfiguration(logName, session),
+                    () => {
+                        var configuration = new EventLogConfiguration(logName, session);
+                        isLeftOut = !includeAnalyticDebug && IsAnalyticOrDebug(configuration);
+                        return configuration;
+                    },
                     timeoutMs,
                     $"Timed out reading configuration for '{logName}' on '{hostName}' after {timeoutMs} ms.",
                     cancellationToken,
                     static configuration => configuration.Dispose(),
                     sessionLifetime?.Retain());
                 cancellationToken.ThrowIfCancellationRequested();
+                if (isLeftOut) { return LeftOut; }
             } catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) {
                 throw;
             } catch (TimeoutException ex) {
@@ -553,20 +563,6 @@ public static partial class EventLogCatalog {
             // Null stands for a log that is left out.
             EventLogDetailsResult? ReadOne(string logName) {
                 cancellationToken.ThrowIfCancellationRequested();
-                try {
-                    if (!includeAnalyticDebug &&
-                        IsAnalyticOrDebug(
-                            activeSession,
-                            logName,
-                            query.ConnectionTimeoutMilliseconds,
-                            cancellationToken,
-                            sessionLifetime.Retain())) {
-                        return null;
-                    }
-                } catch (TimeoutException ex) {
-                    // One slow log must not keep the others from being listed.
-                    return Failure(logName, hostName, EventLogDetailsStatus.Timeout, ex.Message, query.ConnectionTimeoutMilliseconds, ex.GetType().Name);
-                }
                 EventLogDetailsResult result = SafeGetResult(
                     logName,
                     activeSession,
@@ -575,7 +571,9 @@ public static partial class EventLogCatalog {
                     includeEventTimes,
                     cancellationToken,
                     sessionLifetime,
-                    query);
+                    query,
+                    includeAnalyticDebug);
+                if (ReferenceEquals(result, LeftOut)) { return null; }
                 return result.ErrorType == nameof(EventLogNotFoundException) && WasRemoved(logName, listLog, ListNames) ? null : result;
             }
             IEnumerable<string> selected = logNames.Where(name => filters == null || filters.Any(filter => filter.IsMatch(name)));

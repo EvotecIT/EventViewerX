@@ -16,7 +16,7 @@ internal static class EventOutageBuilder {
 
     internal static EventReportOutage[] Build(IReadOnlyList<EventReportRow> rows, IReadOnlyList<EventReportRestart> restarts, DateTime? periodEndUtc) {
         var outages = new List<EventReportOutage>();
-        ILookup<string, EventReportRestart> known = restarts.ToLookup(static restart => ShortName(restart.Computer), StringComparer.OrdinalIgnoreCase);
+        var known = new RestartIndex(restarts);
         foreach (IGrouping<string, EventReportRow> computer in rows.Where(static row => IsFileReplication(row) || IsDirectoryReplication(row))
                      .GroupBy(static row => row.SourceComputer, StringComparer.OrdinalIgnoreCase)) {
             var open = new Dictionary<string, Pending>(StringComparer.OrdinalIgnoreCase);
@@ -74,19 +74,18 @@ internal static class EventOutageBuilder {
         pending.Rows.Add(row);
     }
 
-    private static EventReportOutage Finish(string computer, Pending item, ILookup<string, EventReportRestart> known, DateTime? periodEndUtc) {
-        EventReportRestart[] own = known[ShortName(computer)].Where(restart => IsSameComputer(restart.Computer, computer)).ToArray();
+    private static EventReportOutage Finish(string computer, Pending item, RestartIndex known, DateTime? periodEndUtc) {
+        RestartTimes own = known.Of(computer);
         DateTime started = Time(item.Rows[0]);
         DateTime last = Time(item.Rows[item.Rows.Count - 1]);
         bool silent = item.IsDirectory
             ? periodEndUtc - last > DirectorySilence
             // The service reports a partner again after it starts, so silence after a restart is a good sign but no proof.
-            : own.Any(restart => restart.UpUtc > last);
+            : own.LastUpUtc > last;
         EventReportOutageState state = item.Ended ? EventReportOutageState.Recovered
             : silent ? EventReportOutageState.NotReportedSince : EventReportOutageState.NotRecovered;
-        EventReportRestart? cause = own
-            .Concat(item.Partner == null ? Array.Empty<EventReportRestart>() : known[ShortName(item.Partner)].Where(restart => IsSameComputer(restart.Computer, item.Partner)))
-            .Where(restart => started >= (restart.DownUtc ?? restart.UpUtc) - BeforeRestart && started <= (restart.UpUtc ?? restart.DownUtc) + AfterRestart)
+        EventReportRestart? cause = own.Around(started)
+            .Concat(item.Partner == null ? Array.Empty<EventReportRestart>() : known.Of(item.Partner).Around(started))
             .OrderBy(restart => ((restart.DownUtc ?? restart.UpUtc)!.Value - started).Duration()).FirstOrDefault();
         // The first error says why it began. Later ones often only say that the partner still can't be reached.
         string? reason = item.Rows.Select(Reason).FirstOrDefault(static text => text != null);
@@ -161,6 +160,56 @@ internal static class EventOutageBuilder {
             || row.Provider.Equals("NTDS Replication", StringComparison.OrdinalIgnoreCase) || row.Provider.Equals("NTDS KCC", StringComparison.OrdinalIgnoreCase));
 
     private static DateTime Time(EventReportRow row) => EventAggregationEngine.NormalizeDateTimeUtc(row.TimeCreated);
+
+    /// <summary>The restarts of each computer. A partner can be named in several ways.</summary>
+    private sealed class RestartIndex {
+        private readonly ILookup<string, EventReportRestart> _byShortName;
+        private readonly Dictionary<string, RestartTimes> _byName = new(StringComparer.OrdinalIgnoreCase);
+
+        internal RestartIndex(IEnumerable<EventReportRestart> restarts) =>
+            _byShortName = restarts.ToLookup(static restart => ShortName(restart.Computer), StringComparer.OrdinalIgnoreCase);
+
+        internal RestartTimes Of(string computer) {
+            if (!_byName.TryGetValue(computer, out RestartTimes? times)) {
+                times = new RestartTimes(_byShortName[ShortName(computer)].Where(restart => IsSameComputer(restart.Computer, computer)));
+                _byName.Add(computer, times);
+            }
+            return times;
+        }
+    }
+
+    /// <summary>The restarts of one computer in time order, so that an outage doesn't look at all of them.</summary>
+    private sealed class RestartTimes {
+        private readonly (DateTime From, DateTime To, EventReportRestart Restart)[] _spans;
+        // The latest end of a restart and all before it.
+        private readonly DateTime[] _latestTo;
+
+        internal RestartTimes(IEnumerable<EventReportRestart> restarts) {
+            _spans = restarts.Where(static restart => (restart.DownUtc ?? restart.UpUtc).HasValue)
+                .Select(static restart => (From: (restart.DownUtc ?? restart.UpUtc)!.Value - BeforeRestart, To: (restart.UpUtc ?? restart.DownUtc)!.Value + AfterRestart, restart))
+                .OrderBy(static span => span.From).ToArray();
+            _latestTo = new DateTime[_spans.Length];
+            for (int index = 0; index < _spans.Length; index++) {
+                _latestTo[index] = index > 0 && _latestTo[index - 1] > _spans[index].To ? _latestTo[index - 1] : _spans[index].To;
+            }
+            LastUpUtc = _spans.Max(static span => span.Restart.UpUtc);
+        }
+
+        internal DateTime? LastUpUtc { get; }
+
+        /// <summary>Gets the restarts during which something at this time can have begun.</summary>
+        internal IEnumerable<EventReportRestart> Around(DateTime time) {
+            int low = 0;
+            int high = _spans.Length;
+            while (low < high) {
+                int middle = (low + high) / 2;
+                if (_spans[middle].From <= time) { low = middle + 1; } else { high = middle; }
+            }
+            for (int index = low - 1; index >= 0 && _latestTo[index] >= time; index--) {
+                if (_spans[index].To >= time) { yield return _spans[index].Restart; }
+            }
+        }
+    }
 
     private sealed class Pending {
         internal Pending(string subject, string? partner, bool isDirectory) {
