@@ -10488,7 +10488,7 @@ Settings.QuerySessionTimeoutMs for reading.</maml:para>
       </command:example>
       <command:example>
         <maml:title>Filter by the fields of an event type</maml:title>
-        <dev:code>$filter = New-EVXFilter -Type ADUserLogonFailed; $filter.AllOf($filter.Fields.Who.MatchesWildcard('EVOTEC\*'), $filter.Fields.IPAddress.MatchesSubnet('10.0.0.0/8')); Get-EVXEvent -Filter $filter -TimePeriod Last7Days</dev:code>
+        <dev:code>$filter = New-EVXFilter -Type ADUserLogonFailed; $filter.AllOf($filter.Fields.ObjectAffected.MatchesWildcard('EVOTEC\*'), $filter.Fields.IPAddress.MatchesSubnet('10.0.0.0/8')); Get-EVXEvent -Filter $filter -TimePeriod Last7Days</dev:code>
         <dev:remarks>
           <maml:para>The filter knows its event type, so the query needs no -Type.</maml:para>
         </dev:remarks>
@@ -17698,7 +17698,7 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
     <command:examples>
       <command:example>
         <maml:title>Count failed logons by account</maml:title>
-        <dev:code>Get-EVXEvent -Type ADUserLogonFailed -TimePeriod Last24Hours | Measure-EVXEvent -GroupBy Who</dev:code>
+        <dev:code>Get-EVXEvent -Type ADUserLogonFailed -TimePeriod Last24Hours | Measure-EVXEvent -GroupBy ObjectAffected</dev:code>
         <dev:remarks>
           <maml:para>Returns a row for each account with its number of failed sign-ins.</maml:para>
         </dev:remarks>
@@ -22047,14 +22047,14 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
       </command:example>
       <command:example>
         <maml:title>Filter by the fields of an event type</maml:title>
-        <dev:code>$filter = New-EVXFilter -Type ADUserLogonFailed; $filter.AllOf($filter.Fields.Who.In('EVOTEC\Alice', 'EVOTEC\Bob'), $filter.Fields.IPAddress.MatchesSubnet('10.0.0.0/8')); Get-EVXEvent -Filter $filter -TimePeriod Last7Days</dev:code>
+        <dev:code>$filter = New-EVXFilter -Type ADUserLogonFailed; $filter.AllOf($filter.Fields.ObjectAffected.In('EVOTEC\Alice', 'EVOTEC\Bob'), $filter.Fields.IPAddress.MatchesSubnet('10.0.0.0/8')); Get-EVXEvent -Filter $filter -TimePeriod Last7Days</dev:code>
         <dev:remarks>
           <maml:para>The filter knows its event type, so the query needs no -Type.</maml:para>
         </dev:remarks>
       </command:example>
       <command:example>
         <maml:title>See where a condition is applied</maml:title>
-        <dev:code>New-EVXFilter -Type ADUserLogonFailed -Where { $_.Who -like 'EVOTEC\*' } -Explain</dev:code>
+        <dev:code>New-EVXFilter -Type ADUserLogonFailed -Where { $_.ObjectAffected -like 'EVOTEC\*' } -Explain</dev:code>
         <dev:remarks>
           <maml:para>Shows which part Windows filters and which part EventViewerX does, without reading events.</maml:para>
         </dev:remarks>

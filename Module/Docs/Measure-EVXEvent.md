@@ -28,7 +28,7 @@ For a report object, the result also says whether all sources were read. For sin
 
 ### EXAMPLE 1
 ```powershell
-Get-EVXEvent -Type ADUserLogonFailed -TimePeriod Last24Hours | Measure-EVXEvent -GroupBy Who
+Get-EVXEvent -Type ADUserLogonFailed -TimePeriod Last24Hours | Measure-EVXEvent -GroupBy ObjectAffected
 ```
 
 Returns a row for each account with its number of failed sign-ins.

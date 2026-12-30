@@ -69,14 +69,14 @@ Returns QueryList XML with native Select and Suppress clauses.
 
 ### EXAMPLE 4
 ```powershell
-$filter = New-EVXFilter -Type ADUserLogonFailed; $filter.AllOf($filter.Fields.Who.In('EVOTEC\Alice', 'EVOTEC\Bob'), $filter.Fields.IPAddress.MatchesSubnet('10.0.0.0/8')); Get-EVXEvent -Filter $filter -TimePeriod Last7Days
+$filter = New-EVXFilter -Type ADUserLogonFailed; $filter.AllOf($filter.Fields.ObjectAffected.In('EVOTEC\Alice', 'EVOTEC\Bob'), $filter.Fields.IPAddress.MatchesSubnet('10.0.0.0/8')); Get-EVXEvent -Filter $filter -TimePeriod Last7Days
 ```
 
 The filter knows its event type, so the query needs no -Type.
 
 ### EXAMPLE 5
 ```powershell
-New-EVXFilter -Type ADUserLogonFailed -Where { $_.Who -like 'EVOTEC\*' } -Explain
+New-EVXFilter -Type ADUserLogonFailed -Where { $_.ObjectAffected -like 'EVOTEC\*' } -Explain
 ```
 
 Shows which part Windows filters and which part EventViewerX does, without reading events.
