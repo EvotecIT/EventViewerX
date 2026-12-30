@@ -255,6 +255,23 @@ public sealed class TestCliCommandLine {
         }
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void EventTypesWithManyEventIdsHaveANameForTheirSavedPosition(bool collector) {
+        foreach (EventType type in new[] {
+            EventType.ActiveDirectoryChanges, EventType.ActiveDirectoryAccountLifecycle,
+            EventType.GroupPolicyActivity, EventType.ClientGroupPoliciesApplication }) {
+            foreach (var source in EventTypeCatalog.GetSources([type])) {
+                Assert.NotEmpty(Program.DescribeSource(source.LogName, source.EventIds, source.ProviderNames, collector));
+            }
+        }
+        // Positions saved by earlier versions are found by this text.
+        Assert.Equal(
+            EventDefinitionCompiler.BuildSourceXPath("System", [41, 6008], ["EventLog", "Microsoft-Windows-Kernel-Power"], collector),
+            Program.DescribeSource("System", [6008, 41], ["Microsoft-Windows-Kernel-Power", "EventLog"], collector));
+    }
+
     [ApplicationEventsFact]
     public async Task AMailDryRunDoesNotTakeThePositionOfAnotherWatch() {
         string folder = Directory.CreateTempSubdirectory("evx-watch-").FullName;

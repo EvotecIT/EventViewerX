@@ -53,7 +53,7 @@
 - Distinct-value detection rules have an optional `Cooldown`, the time in which the same group gives no further finding.
 - **Breaking:** reading an event store that does not exist is an error. Before, a mistyped path created an empty store and the command reported no events. A file that is not an event store is refused and left unchanged.
 - **Breaking:** `Get-EVXLog` and `Get-EVXProvider` report a log or provider that does not exist as an error, so `-ErrorAction Stop` works. Before, it was a warning or nothing. `Get-EVXCollectorSubscription` and `Reset-EVXEventCheckpoint` do the same.
-- **Breaking:** `Get-EVXKerberosImpact` returns the report object, and errors have a category and an ID such as `EVXPermissionDenied`.
+- **Breaking:** `Get-EVXKerberosImpact` returns the report object. Errors of all commands have a category and an ID such as `EVXPermissionDenied` or `EVXObjectNotFound` instead of the name of the exception, so change scripts that compare `FullyQualifiedErrorId`.
 - `Invoke-EVXStoreRetention -EventRetention 90` means 90 days. PowerShell read a plain number as a tiny fraction of a second, which deleted every event. `-WhatIf` and the confirmation show the date before which events are deleted.
 - `Restore-EVXStore` can replace a damaged store. The damaged file is kept beside it.
 - One computer that can't be reached no longer stops `Get-EVXEvent`, `Watch-EVXEvent`, `Export-EVXEvent` or `Show-EVXEvent` for the others. `Show-EVXEvent` warns about every log that is missing from the report.
@@ -172,6 +172,7 @@
 - `evx watch --mail-dry-run` leaves all saved positions as they are. Before, it could rename the position of another watch in the same store.
 - The Excel report shows the first and last event in UTC, as its label says. Before, it wrote the local time there.
 - `ADUserLogonFailed` has the address in `IpAddress` also when the event names it `SourceNetworkAddress`.
+- `evx watch --type` works for `ActiveDirectoryChanges`, `ActiveDirectoryAccountLifecycle`, `GroupPolicyActivity` and `ClientGroupPoliciesApplication`. Before, it stopped with an error about too many XPath expressions.
 
 ## 5.0.0
 

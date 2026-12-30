@@ -204,7 +204,7 @@ The [website](https://testimox.com/eventviewerx/) gives an overview. Everything 
 | [PowerShell guide](Docs/PowerShell-Guide.md) | Every task with examples |
 | [.NET guide](Docs/EventViewerX-Guide.md) | The library |
 | [Feature guide](Docs/Feature-Guide.md) | Every feature in detail, including read modes and the comparison with `Get-WinEvent` |
-| [Command reference](Module/Docs/README.md) | All 51 commands |
+| [Command reference](Module/Docs/README.md) | All 62 commands |
 | [Investigation workflows](Docs/Investigation-Workflows.md) | Lockouts, authentication, Group Policy and collector health |
 | [Troubleshooting](Docs/Troubleshooting.md) | Permissions, remote access, missing messages and speed |
 
