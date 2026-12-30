@@ -2,7 +2,7 @@
 Module Name: PSEventViewer
 Module Guid: 5df72a79-cdf6-4add-b38d-bcacf26fb7bc
 Download Help Link: https://testimox.com/eventviewerx/
-Help Version: 5.0.0
+Help Version: 5.1.0
 Locale: en-US
 ---
 # PSEventViewer Module

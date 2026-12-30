@@ -9,7 +9,7 @@
     FormatsToProcess      = @('PSEventViewer.Format.ps1xml')
     FunctionsToExport     = @()
     GUID                  = '5df72a79-cdf6-4add-b38d-bcacf26fb7bc'
-    ModuleVersion         = '5.0.0'
+    ModuleVersion         = '5.1.0'
     PowerShellVersion     = '5.1'
     ProcessorArchitecture = 'None'
     PrivateData           = @{
