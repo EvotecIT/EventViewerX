@@ -117,29 +117,31 @@ internal static partial class EventIssueCatalog {
             text.Step("If the server should use the account, add it to the accounts that may retrieve the password. If not, find out what ran there.");
         }).GroupBy("ServiceAccount", "NoNameA0").NameBy(LeafName);
 
-        yield return Problem("weak-secure-channel", DirectoryArea, Netlogon, new[] { 5827, 5828, 5829, 5830, 5831, 5838, 5839, 5840, 5841 }, (events, text) => {
-            bool denied = events.Rows.Any(static row => NetlogonWeakConnection.IsDenied(row.EventId));
-            text.Title = denied
-                ? $"Domain controllers refused computers with an outdated connection {events.Times}"
-                : $"Domain controllers accepted computers with an outdated connection {events.Times}";
-            text.Severity = EventDetectionSeverity.Medium;
-            text.Impact = denied ? "Domain sign-ins on these computers fail." : "Such a connection can be taken over, and an update can end it.";
-            text.Fact("Computers", events.Summary(static row => Field(row, "AccountName", NetlogonWeakConnection.AccountField(row.EventId))));
-            text.Step("Update or replace the computers in the evidence, including appliances and Linux servers that joined the domain.");
-        });
+        foreach (bool denied in new[] { true, false }) {
+            yield return Problem(denied ? "refused-secure-channel" : "weak-secure-channel", DirectoryArea, Netlogon, denied ? new[] { 5827, 5828, 5841 } : new[] { 5829, 5830, 5831, 5838, 5839, 5840 }, (events, text) => {
+                text.Title = denied
+                    ? $"Domain controllers refused computers with an outdated connection {events.Times}"
+                    : $"Domain controllers accepted computers with an outdated connection {events.Times}";
+                text.Severity = EventDetectionSeverity.Medium;
+                text.Impact = denied ? "Domain sign-ins on these computers fail." : "Such a connection can be taken over, and an update can end it.";
+                text.Fact("Computers", events.Summary(static row => Field(row, "AccountName", NetlogonWeakConnection.AccountField(row.EventId))));
+                text.Step("Update or replace the computers in the evidence, including appliances and Linux servers that joined the domain.");
+            });
+        }
 
-        yield return Problem("certification-authority-failed", CertificateAuthorityArea, CertificateAuthority, new[] { 58, 65, 66, 74, 75, 100, 130 }, (events, text) => {
-            bool stopped = events.Only(58, 100).Count > 0;
-            text.Title = stopped
-                ? $"A certification authority can't issue certificates{events.OnComputers}"
-                : $"A certification authority couldn't publish its revocation list {events.Times}{events.OnComputers}";
-            text.Severity = EventDetectionSeverity.High;
-            text.Impact = stopped ? "Requests and renewals fail." : "When the published list runs out, certificates of this authority stop working, smart card sign-ins included.";
-            text.Fact("Location", events.Summary(new[] { "Location", "URL" }));
-            text.Fact("Error", events.Summary(new[] { "Error", "ErrorMessageText", "ErrorCode" }));
-            text.Step(stopped ? "Check the validity of the authority's own certificate and access to its key."
-                : "Check that the authority's computer account can write to the location, then run certutil -crl.");
-        });
+        foreach (bool stopped in new[] { true, false }) {
+            yield return Problem(stopped ? "certification-authority-stopped" : "revocation-list-failed", CertificateAuthorityArea, CertificateAuthority, stopped ? new[] { 58, 100 } : new[] { 65, 66, 74, 75, 130 }, (events, text) => {
+                text.Title = stopped
+                    ? $"A certification authority can't issue certificates{events.OnComputers}"
+                    : $"A certification authority couldn't publish its revocation list {events.Times}{events.OnComputers}";
+                text.Severity = EventDetectionSeverity.High;
+                text.Impact = stopped ? "Requests and renewals fail." : "When the published list runs out, certificates of this authority stop working, smart card sign-ins included.";
+                text.Fact("Location", events.Summary(new[] { "Location", "URL" }));
+                text.Fact("Error", events.Summary(new[] { "Error", "ErrorMessageText", "ErrorCode" }));
+                text.Step(stopped ? "Check the validity of the authority's own certificate and access to its key."
+                    : "Check that the authority's computer account can write to the location, then run certutil -crl.");
+            });
+        }
 
         yield return Problem("laps-failed", "LAPS", "Microsoft-Windows-LAPS", Rules.LapsFailures.Except(LapsBlockedChanges).ToArray(), (events, text) => {
             text.Title = $"Windows LAPS couldn't manage a password {events.Times}{events.OnComputers}";
@@ -163,7 +165,7 @@ internal static partial class EventIssueCatalog {
             text.Title = $"Windows ran out of memory {events.Times}{events.OnComputers}";
             text.Severity = EventDetectionSeverity.High;
             text.Impact = "Programs and services fail in ways that look unrelated.";
-            text.Fact("Largest program", events.Summary(new[] { "LargestProcess" }));
+            text.Fact("Largest program", events.Summary(new[] { "LargestProcess", "ProcessInfo/Process_1/Name", "Process_1_Name" }));
             text.Step("Look at the memory use of the program named here, and at the size of the page file.");
         });
 
@@ -219,15 +221,16 @@ internal static partial class EventIssueCatalog {
             text.Step("Find the application behind the address and correct its login.");
         });
 
-        yield return Problem("vm-failed", HyperVArea, HyperVWorker, new[] { 3122, 3450, 12030, 18524, 18539, 18560, 18590, 18602, 18604, 18606, 18610, 18617 }, (events, text) => {
-            bool start = events.Only(3122, 3450, 12030).Count == events.Count;
-            text.Title = $"Virtual machine {events.Subject ?? "with no recorded name"} {(start ? "didn't start" : "crashed or was stopped by an error")} {events.Times}";
-            text.Severity = EventDetectionSeverity.High;
-            text.Impact = "Whatever runs in the virtual machine isn't available.";
-            text.LikelyCause = events.Only(3122).Count > 0 ? "The host doesn't have enough free memory." : string.Empty;
-            text.Fact("Error", events.Summary(new[] { "ErrorCode", "VmErrorCode0", "VmErrorCode" }));
-            text.Step(start ? "Read the error and check free memory and disk space on the host." : "Look for a crash dump inside the virtual machine.");
-        }).GroupBy("VmName");
+        foreach (bool start in new[] { true, false }) {
+            yield return Problem(start ? "vm-not-started" : "vm-failed", HyperVArea, HyperVWorker, start ? new[] { 3122, 3450, 12030 } : new[] { 18524, 18539, 18560, 18590, 18602, 18604, 18606, 18610, 18617 }, (events, text) => {
+                text.Title = $"Virtual machine {events.Subject ?? "with no recorded name"} {(start ? "didn't start" : "crashed or was stopped by an error")} {events.Times}";
+                text.Severity = EventDetectionSeverity.High;
+                text.Impact = "Whatever runs in the virtual machine isn't available.";
+                text.LikelyCause = events.Only(3122).Count > 0 ? "The host doesn't have enough free memory." : string.Empty;
+                text.Fact("Error", events.Summary(new[] { "ErrorCode", "VmErrorCode0", "VmErrorCode" }));
+                text.Step(start ? "Read the error and check free memory and disk space on the host." : "Look for a crash dump inside the virtual machine.");
+            }).GroupBy("VmName");
+        }
 
         yield return Problem("vm-disk", HyperVArea, HyperVManagement, new[] { 16050, 16060, 18012, 19100, 15130 }, (events, text) => {
             string name = events.Subject ?? "with no recorded name";
@@ -278,14 +281,15 @@ internal static partial class EventIssueCatalog {
             text.Step("Look for the resource's own errors just before the first failure.");
         });
 
-        yield return Problem("cluster-storage", ClusterArea, Clustering, new[] { 1792, 5120, 5121, 5142 }, (events, text) => {
-            bool lost = events.Only(1792, 5142).Count > 0;
-            text.Title = $"Storage of a failover cluster {(lost ? "is unavailable" : "was interrupted or slow")} {events.Times}{events.OnComputers}";
-            text.Severity = lost ? EventDetectionSeverity.Critical : EventDetectionSeverity.High;
-            text.Impact = lost ? "Virtual machines and databases on it fail." : "Virtual machines on it can freeze for seconds.";
-            text.Fact("Volume", events.Summary(new[] { "Volume", "VolumeName", "Resource", "ResourceName" }));
-            text.Step("Check the paths from each node to the storage and the storage system itself.");
-        });
+        foreach (bool lost in new[] { true, false }) {
+            yield return Problem(lost ? "cluster-storage-lost" : "cluster-storage", ClusterArea, Clustering, lost ? new[] { 1792, 5142 } : new[] { 5120, 5121 }, (events, text) => {
+                text.Title = $"Storage of a failover cluster {(lost ? "is unavailable" : "was interrupted or slow")} {events.Times}{events.OnComputers}";
+                text.Severity = lost ? EventDetectionSeverity.Critical : EventDetectionSeverity.High;
+                text.Impact = lost ? "Virtual machines and databases on it fail." : "Virtual machines on it can freeze for seconds.";
+                text.Fact("Volume", events.Summary(new[] { "Volume", "VolumeName", "Resource", "ResourceName" }));
+                text.Step("Check the paths from each node to the storage and the storage system itself.");
+            });
+        }
 
         yield return Problem("cluster-network", ClusterArea, Clustering, new[] { 1126, 1127, 1129, 1130 }, (events, text) => {
             text.Title = $"A network of a failover cluster failed {events.Times}{events.OnComputers}";

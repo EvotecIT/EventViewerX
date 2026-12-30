@@ -26,7 +26,7 @@ internal static partial class EventIssueCatalog {
                 ? "Set the current password on the service's Log On tab, or check that the account isn't locked or disabled."
                 : $"Start {service} by hand and read the error it returns.");
             text.Step("Check the Application log for the service's own errors at the same time.");
-        }).Related(ServiceControlManager, 7038).GroupBy("ServiceName").GroupByEvent(static row => row.EventId == 7009 ? "param2" : "param1");
+        }).Related(ServiceControlManager, 7038).Within(TimeSpan.FromMinutes(1)).GroupBy("ServiceName").GroupByEvent(static row => row.EventId == 7009 ? "param2" : "param1");
 
         yield return Problem("service-stopped", ServiceArea, ServiceControlManager, new[] { 7023, 7024, 7031, 7034 }, (events, text) => {
             string service = events.Subject ?? "A service";

@@ -215,7 +215,8 @@ internal sealed class EvtxEventProjector {
                 fields.Data[_elements[index].Name] = ReadValue(index);
             }
         }
-        for (int container = userData < 0 ? -1 : FirstChild(userData); container >= 0; container = NextChild(userData, container)) {
+        // Only the first container, as EventObject reads the event.
+        if (userData >= 0 && FirstChild(userData) is >= 0 and int container) {
             ReadNested(container, string.Empty, 1, fields);
         }
         return true;

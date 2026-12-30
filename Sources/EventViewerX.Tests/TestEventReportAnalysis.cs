@@ -892,6 +892,26 @@ public sealed class TestEventReportAnalysis {
         Assert.Contains(expected, Assert.Single(Analyze(new[] { row }).Problems).Title, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("NETLOGON", 5827, 5829, "refused", "accepted")]
+    [InlineData("Microsoft-Windows-CertificationAuthority", 100, 74, "can't issue", "revocation list")]
+    [InlineData("Microsoft-Windows-Hyper-V-Worker", 12030, 18560, "didn't start", "crashed")]
+    [InlineData("Microsoft-Windows-FailoverClustering", 5142, 5120, "is unavailable", "interrupted")]
+    public void ServerProblems_WithDifferentOutcomes_AreCountedApart(string provider, int first, int second, string firstTitle, string secondTitle) {
+        IReadOnlyList<EventReportIssue> problems = Analyze(new[] { Row(provider, first, 0), Row(provider, second, 1) }).Problems;
+
+        Assert.Equal(2, problems.Count);
+        Assert.Contains(problems, issue => issue.Count == 1 && issue.Title.Contains(firstTitle, StringComparison.Ordinal));
+        Assert.Contains(problems, issue => issue.Count == 1 && issue.Title.Contains(secondTitle, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void ServiceSignInFailure_LongAfterAFailedStart_CountsAgain() => Assert.Equal(2, Assert.Single(Analyze(new[] {
+        Row("Service Control Manager", 7000, 1, ("param1", "Agent"), ("param2", "%%1069")),
+        Row("Service Control Manager", 7038, 0, ("param1", "Agent"), ("param2", "svc"), ("param3", "%%1326")),
+        Row("Service Control Manager", 7038, 7200, ("param1", "Agent"), ("param2", "svc"), ("param3", "%%1326"))
+    }).Problems).Count);
+
     [Fact]
     public void ServiceSignInFailure_WithoutTheFailedStart_NamesTheAccountAndTheCause() {
         EventReportIssue issue = Assert.Single(Analyze(new[] {

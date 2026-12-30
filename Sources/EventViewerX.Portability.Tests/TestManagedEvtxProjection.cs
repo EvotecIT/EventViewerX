@@ -234,6 +234,14 @@ public sealed class TestManagedEvtxProjection {
         Assert.Equal(["template", "literal"], ReadEvents(file).Select(static item => GetEventData(item).Value));
     }
 
+    [Fact]
+    public void NestedValuesHaveTheNamesAboveThemAndComeFromTheFirstContainer() {
+        SavedEventRecord record = Assert.Single(ReadEvents(CreateUnusualEvents()), static item => item.Data.ContainsKey("First/Name"));
+
+        Assert.Equal(["1", "2", "3", ""], new[] { "First/Name", "First/Deep/Name", "Second/Name", "Second/Empty" }.Select(name => record.Data[name]));
+        Assert.Equal("4", record.Data["Name"]);
+    }
+
     [Theory]
     [InlineData("Active Directory Web Services.evtx")]
     [InlineData("NamedFilterExamples.evtx")]
@@ -269,7 +277,8 @@ public sealed class TestManagedEvtxProjection {
             .Element("Outer", outer => outer.Element("Leaf", leaf => leaf.Text("1")).Element("Empty"), [("xmlns", name => name.Text("urn:example"))])));
         file.AddTemplateEvent(data => data.Element("UserData", user => user.Element("Outer", outer => outer
             .Element("First", first => first.Element("Name", leaf => leaf.Text("1")).Element("Deep", deep => deep.Element("Name", leaf => leaf.Text("2"))))
-            .Element("Second", second => second.Element("Name", leaf => leaf.Text("3")).Element("Empty")))));
+            .Element("Second", second => second.Element("Name", leaf => leaf.Text("3")).Element("Empty")))
+            .Element("Later", later => later.Element("First", first => first.Element("Name", leaf => leaf.Text("4"))))));
         file.AddTemplateEvent(data => data.Element("Data", text => text.Text("v"), [("xml:space", name => name.Text("preserve"))]));
         return file;
     }
