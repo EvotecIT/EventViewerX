@@ -2,6 +2,19 @@
 
 ## 5.1.0
 
+- Names of tasks and opcodes are right on Windows builds that repeat the name of an earlier event of the same provider. There, a Task Scheduler event could say "Task completed" for a task that had started.
+- `-PortableEvtx` and `EvtxSavedEventReader` read past a damaged record in every file. Before, one record or one character that XML can't hold could end the read. Such a character becomes U+FFFD (`EVXEVTX203`), and what was skipped is reported as incomplete.
+- Events of the portable reader have `TimeCreated` in local time, like those of Windows.
+- An error about a damaged saved file says why Windows stopped and names the portable reader.
+- `evx detect` returns exit code 2 when a rule's log was not read, also with a `--coverage` file. One event now counts for every event type that a rule asks for.
+- Sigma rules compare the recorded value of a field, also when an event type shows it as text. `SubStatus|contains: C000006A` matches with built-in types.
+- `evx detect --json` with a report writes the name of the report to standard error, so standard output has only findings.
+- `Watch-EVXEvent` refuses `-MessageRegex` and `-ExpandData` with a read mode that lacks the message or the data. Before, it stayed silent.
+- `Get-EVXEvent -Type <type> -Describe` explains every event type and field.
+- `ScheduledTaskFailed` also reads tasks whose program ended with an error code (201), `SqlDatabaseProblem` only checks that found errors, and `NtlmRestriction` names the process account in `ProcessAccount`.
+- `Test-EVXDetectionPack`, `Get-EVXDetectionPack` and `Get-EVXWatcher` show their results as a view in a local console, whatever their size.
+- Every built-in detection rule has an explanation in the report. An anonymous connection no longer counts as an NTLMv1 sign-in, a refused change of the directory recovery password no longer counts as a change, and `EVX-ENDPOINT-0014` also reads services from the Security log.
+- An export of several sources that all fail leaves an existing file as it is, a subscription that ends still delivers the events it already had, and reading a checkpoint no longer creates a store.
 - `Export-EVXProviderMessage` and `evx provider messages` save the message texts of providers from one or more computers in one file. `Get-EVXEvent`, `Show-EVXEvent` and `Export-EVXEvent` with `-MessageFile`, and `evx` with `--messages`, then show the messages of saved logs on any computer. The portable reader shows messages with such a file too. `Compare-EVXProviderMessage` and `evx provider compare-messages` list texts that are new, gone or different.
 - `Get-EVXProvider -IncludeEvents` can read large providers of another computer. Before, it gave up after five seconds. `EventLogCatalogQuery.EventReadTimeoutMilliseconds` sets the limit, two minutes by default.
 - `evx query`, `report` and `measure` with `--path` alone now use `--language`. Before, it was ignored for saved files.
@@ -34,7 +47,7 @@
 - `evx detect` says in a terminal what it could not read when the result is incomplete and the exit code is 2.
 - `Write-EVXEvent` stores the values that cmdlets return. Before, a date from `Get-Date` in `-Data` was stored off by the time zone offset and without fractions of a second, and results of commands such as `Test-Path` or `Get-Random` failed. Switches and arrays of bytes work too. Events already written with such a date keep the wrong time.
 - Provider packages now contain the names of standard levels, opcodes and keywords, the right channel for every event, and value maps that Windows can find. Before, trace tools could not read a provider built with `New-EVXProviderPackage`. Installed packages keep working and can be removed as before. To correct one, raise its version, then build and install it again.
-- Writing an event now fails with a clear error instead of storing wrong data when text contains a null character, when an ANSI field cannot store a character, when a number is too large for a `Float` field, or when the template contains a structure.
+- Writing an event now fails with a clear error instead of storing wrong data when text of variable length contains a null character, when an ANSI field cannot store a character, when a number is too large for a `Float` field, or when the template contains a structure.
 - ANSI fields with the output type `win:Utf8`, `win:Json` or `win:Xml` are written as UTF-8, which is how Windows reads them. Fields with a length accept text of exactly that length, and hexadecimal fields accept unsigned numbers.
 - The size limit for the fields of one event is 65,448 bytes, the most that Windows accepts. Before, slightly larger events passed our check and were refused by Windows.
 - `New-EVXProviderPackage` and `Test-EVXProviderDefinition` warn when the fields of an event come from a plain hashtable, because its order can change between builds. Use `[ordered] @{ ... }`.
@@ -110,14 +123,14 @@
 - `Get-EVXEvent -FilterHashtable` works for `ForwardedEvents` together with `ProviderName`, `SuppressHashFilter` or a second log. Provider names need no wildcards there.
 - `Get-EVXEvent` with several computers returns the events of the others when one can't be read, and reports an error for that one.
 - `Measure-EVXEvent` reads the unit of a rate as `evx measure` does: `24:00:00` is one day and not 24 days, `1h` and `1d` work, and a rate without a unit is per hour.
-- `Invoke-EVXDetection` has the default limits of `evx detect`: 25,000 observations, 250,000 events read and 256 MB.
+- `Invoke-EVXDetection` has the default limits of `evx detect`: 1,000,000 events read, 25,000 groups, and 250,000 remembered events or 256 MB.
 - `New-EVXCollectorSubscription -OutputPath` and `Invoke-EVXInvestigation -HtmlPath` support `-WhatIf`. `Send-EVXEvent -SyslogServer` accepts `HOST:PORT`.
 - In Windows PowerShell 5.1, the module no longer hands its own assemblies to other modules that look for another version.
 - **Breaking:** exports of `ForwardedEvents` for one original log to XML, JSON Lines and CSV keep the filter, the time range and the scan limit. Before, they contained all events of that log. An EVTX export refuses a filter that Windows can't apply there.
 - `EventLogChannelQuery.ForCollector` reads the events of one original log again. It accepts only `*` as XPath.
 - Watches refuse an end time or a limit that they can't keep, instead of ignoring it.
 - The portable reader returns the events of a full, wrapped log in the order in which they were written. Before, the newest events could come first in the file and were taken for the oldest. An invalid user SID no longer ends the read, and records for which `evtx_dump` writes no event are counted as lost.
-- Results of several logs and files are ordered by UTC time, also in the hour that repeats when daylight saving time ends and when saved and live events are combined.
+- Results of several logs and files are merged by UTC time, also in the hour that repeats when daylight saving time ends and when saved and live events are combined.
 - Periods such as Yesterday, `PastHour` and `PastMonth` no longer include the first moment of the next period. "Last 24 hours", `--since` and similar periods count elapsed hours when the clocks change.
 - Two filters that differ only in the case of a value are no longer combined into one. Values that contain "and" or "or" stay intact.
 - Several filters in one query each return what they select. Before, an exclusion in one could remove events that another one selects, and a filter that only checks whether a field exists could miss events beside others.

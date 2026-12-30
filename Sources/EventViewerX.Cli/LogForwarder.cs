@@ -93,7 +93,7 @@ internal sealed class LogForwarder {
     /// the log was typed. The latest is first.
     /// </summary>
     private async Task<EventStoreCheckpoint[]> FindEarlierAsync(EventStore store, CancellationToken cancellationToken) =>
-        (await store.GetCheckpointsAsync(cancellationToken).ConfigureAwait(false))
+        !File.Exists(store.Path) ? [] : (await store.GetCheckpointsAsync(cancellationToken).ConfigureAwait(false))
         .Where(saved => string.Equals(saved.Consumer, _consumer, StringComparison.OrdinalIgnoreCase) &&
             string.Equals(saved.Computer, Computer, StringComparison.OrdinalIgnoreCase) &&
             saved.Container != Container &&

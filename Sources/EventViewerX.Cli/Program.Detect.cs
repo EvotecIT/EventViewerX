@@ -177,9 +177,7 @@ internal static partial class Program {
                 }
                 return EventTypeEngine.ReadAsync(query, execution, token);
             }
-            void AddRecord(EventTypeRecord record) => input.Add(
-                record.SourceEvent,
-                detectionProjection == null ? null : EventTypeCatalog.CreateEventRule(record.SourceEvent, detectionProjection));
+            void AddRecord(EventTypeRecord record) => input.Add(record.SourceEvent, detectionProjection);
             status.Set("Reading events", () => input.Count);
             if (paths.Length == 0) {
                 await foreach (EventTypeRecord record in ReadTypes(null, max)) {
@@ -226,7 +224,7 @@ internal static partial class Program {
                         $"The generic source result limit of {max} observations was reached while reading {name}; later matching events were not evaluated.");
                     return false;
                 }
-                input.Add(source, detectionProjection == null ? null : EventTypeCatalog.CreateEventRule(source, detectionProjection));
+                input.Add(source, detectionProjection);
                 return true;
             }
             if (logNames.Length > 0) {
@@ -300,10 +298,11 @@ internal static partial class Program {
         string[] sourceFailureSnapshot = sourceFailures
             .Distinct(StringComparer.Ordinal)
             .ToArray();
-        EventDetectionCoverage coverage = options.Get("coverage") is string coveragePath
-            ? EventDetectionCoverage.FromJson(
-                    await File.ReadAllTextAsync(Path.GetFullPath(coveragePath), token).ConfigureAwait(false))
-                .WithFailures(sourceFailureSnapshot)
+        EventDetectionCoverage? declared = options.Get("coverage") is string coveragePath
+            ? EventDetectionCoverage.FromJson(await File.ReadAllTextAsync(Path.GetFullPath(coveragePath), token).ConfigureAwait(false))
+            : null;
+        EventDetectionCoverage coverage = declared != null && storedSource
+            ? declared.WithFailures(sourceFailureSnapshot)
             : storedSource
                 ? EventDetectionCoverage.Create(
                     expectedTargets: new[] { Path.GetFullPath(storePath!) },
@@ -312,6 +311,10 @@ internal static partial class Program {
                         "Stored history ingestion coverage was not supplied. Pass --coverage with a versioned EventDetectionCoverage document before treating an empty historical result as clean."
                     })
                 : CreateDetectionCoverage(types, logNames, readLogs, readProviders, paths, input, plan, options, sourceFailureSnapshot);
+        if (declared != null && !storedSource) {
+            // The document can expect more than this run read. It can't vouch for logs and types that the run left out.
+            coverage = declared.WithQuery(coverage);
+        }
         if (incompleteSigma != null) {
             // Every finding and report says that some rules did not run, and the exit code is 2.
             coverage = coverage.WithFailures(new[] { incompleteSigma });
@@ -384,6 +387,8 @@ internal static partial class Program {
         string? csv = options.Get("report-csv");
         string? excel = options.Get("report-excel");
         if (html != null || csv != null || excel != null) {
+            // With --json, standard output has only findings.
+            TextWriter reports = options.Has("json") ? Console.Error : Console.Out;
             var reportOptions = new EventDetectionReportOptions(
                 options.Get("title") ?? "EventViewerX detection report",
                 storedSource
@@ -405,13 +410,13 @@ internal static partial class Program {
                     packs,
                     reportOptions);
             if (html != null) {
-                Console.WriteLine(EventReportHtmlRenderer.Save(snapshot.PresentationReport, html));
+                reports.WriteLine(EventReportHtmlRenderer.Save(snapshot.PresentationReport, html));
             }
             if (csv != null) {
-                Console.WriteLine(EventReportCsvRenderer.Save(snapshot.PresentationReport, csv));
+                reports.WriteLine(EventReportCsvRenderer.Save(snapshot.PresentationReport, csv));
             }
             if (excel != null) {
-                Console.WriteLine(EventReportExcelRenderer.Save(snapshot.PresentationReport, excel));
+                reports.WriteLine(EventReportExcelRenderer.Save(snapshot.PresentationReport, excel));
             }
         }
         // Last, so that an unavailable target does not cost the reports.

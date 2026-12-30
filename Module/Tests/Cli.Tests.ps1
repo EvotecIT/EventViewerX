@@ -760,6 +760,48 @@ level: medium
         $LASTEXITCODE | Should -Be 2
     }
 
+    It 'keeps findings and report names apart and says which rules could not be checked' {
+        $Coverage = Join-Path $TestDrive 'declared-coverage.json'
+        '{ "schemaVersion": 1, "isDeclared": true, "expectedChannels": ["Security"], "observedChannels": ["Security"] }' |
+            Set-Content -LiteralPath $Coverage -Encoding UTF8
+        $Html = Join-Path $TestDrive 'declared-coverage.html'
+
+        # Windows PowerShell makes an error record of redirected standard error.
+        $PreviousErrorActionPreference = $ErrorActionPreference
+        try {
+            $ErrorActionPreference = 'Continue'
+            $Output = @(& $script:CliPath detect --log Application --since 00:00:01 --max 1 --coverage $Coverage --json --report-html $Html 2>$null)
+        } finally {
+            $ErrorActionPreference = $PreviousErrorActionPreference
+        }
+
+        $LASTEXITCODE | Should -Be 2
+        Test-Path -LiteralPath $Html | Should -BeTrue
+        $Output | Where-Object { $_ -and $_ -notlike '{*' } | Should -BeNullOrEmpty
+    }
+
+    It 'counts an event type as checked when its log was read and had no event' {
+        $Pack = Join-Path $TestDrive 'quiet-type.json'
+        $Rule = [EventViewerX.EventDetectionRuleDefinition]::new()
+        $Rule.RuleId = 'test:quiet-type'
+        $Rule.Title = 'Restart requested'
+        $Rule.EventTypes = [EventViewerX.EventType[]] @([EventViewerX.EventType]::RestartRequested)
+        $Definition = [EventViewerX.EventDetectionPack]::Create('test.quiet', '1.0.0', [EventViewerX.EventDetectionRuleDefinition[]] @($Rule))
+        [IO.File]::WriteAllText($Pack, $Definition.ToJson())
+
+        $null = & $script:CliPath detect --pack $Pack --log System --since 00:00:01 --json
+        $LASTEXITCODE | Should -Be 0
+
+        # SQL Server instances have providers of their own, so a filter for another provider leaves their events out.
+        $Rule.EventTypes = [EventViewerX.EventType[]] @([EventViewerX.EventType]::SqlLoginFailed)
+        $Definition = [EventViewerX.EventDetectionPack]::Create('test.quiet', '1.0.0', [EventViewerX.EventDetectionRuleDefinition[]] @($Rule))
+        [IO.File]::WriteAllText($Pack, $Definition.ToJson())
+        $null = & $script:CliPath detect --pack $Pack --log Application --since 00:00:01 --json
+        $LASTEXITCODE | Should -Be 0
+        $null = & $script:CliPath detect --pack $Pack --log Application --provider Application --since 00:00:01 --json
+        $LASTEXITCODE | Should -Be 2
+    }
+
     It 'keeps generic log coverage incomplete when the plan requires other channels' {
         $SigmaPath = Join-Path $TestDrive 'generic-log-coverage.yml'
         @'

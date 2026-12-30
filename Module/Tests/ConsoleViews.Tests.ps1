@@ -40,9 +40,10 @@ Clear-Host
             "Get-EVXEvent -Type ADUserLogonFailed -Path '$script:SignInPath'"
             'Watch-EVXEvent -LogName System -EventId 65000 -TimeOut 00:00:02'
             '$Seen = Watch-EVXEvent -LogName System -EventId 65000 -TimeOut 00:00:01; "seen $(@($Seen).Count)"'
-            # ConsoleMonster 3.3.0 gives up on a result with 20 events, which some of the later rules need.
-            'Test-EVXDetectionPack | Select-Object -First 200'
+            'Test-EVXDetectionPack'
             '$Tests = Test-EVXDetectionPack; "tests $($Tests[0].GetType().Name)"'
+            'Get-EVXDetectionPack'
+            'Start-EVXWatcher -LogName System -EventId 65000 -Name Quiet -Action { }'
             'exit'
         )
         $Session = [ConsoleMonster.Sessions.SessionRecorder]::Start($Options, $null)
@@ -57,7 +58,7 @@ Clear-Host
             $Session.Dispose()
         }
         $Text = [ConsoleMonster.Sessions.SessionRecording]::Read($Options.RecordingPath).ToText()
-        $Parts = $Text -split 'STEP \d>'
+        $Parts = $Text -split 'STEP \d+>'
 
         $Parts[1] | Should -Match 'Events · 3 events · DESKTOP-ACME7KP'
         $Parts[1] | Should -Match '2020-05-31 .+ 7040 +Service Control Manager'
@@ -74,6 +75,12 @@ Clear-Host
         $Parts[6] | Should -Not -Match 'Boundary'
         $Parts[7] | Should -Match '(?m)^tests EventDetectionFixtureResult'
         $Parts[7] | Should -Not -Match 'passed'
+        # A pack has its rules and a watcher its session, so both count as one small record in a view.
+        $Parts[8] | Should -Match 'Detection packs? · \d+'
+        # The typed command names the watcher too, so only what follows it counts. The table of PowerShell has no title.
+        $Watcher = ($Parts[9] -split '-Action \{ \}', 2)[1]
+        $Watcher | Should -Match '(?m)^\W*Watcher\b'
+        $Watcher | Should -Match 'Quiet'
     }
 
     It 'prints one line per event when the output is redirected' {

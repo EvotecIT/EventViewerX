@@ -111,11 +111,11 @@ names:
 ```powershell
 $filter = New-EVXFilter -Type ADUserLogonFailed
 $filter.Fields | Get-Member -MemberType Property
-$filter.Fields.Who |
+$filter.Fields.ObjectAffected |
     Select-Object Name, Description, ValueType, FilterStage, SupportedOperators
 
 $filter.AllOf(
-    $filter.Fields.Who.MatchesWildcard('CONTOSO\*'),
+    $filter.Fields.ObjectAffected.MatchesWildcard('CONTOSO\*'),
     $filter.Fields.IpAddress.NotIn('-', '::1'))
 
 Get-EVXEvent -Filter $filter -TimePeriod Last24Hours
@@ -125,15 +125,15 @@ For an interactive expression, use the restricted script-block form:
 
 ```powershell
 Get-EVXEvent -Type ADUserLogonFailed `
-    -Where { $_.Who -like 'CONTOSO\*' -and $_.IpAddress -notin @('-', '::1') }
+    -Where { $_.ObjectAffected -like 'CONTOSO\*' -and $_.IpAddress -notin @('-', '::1') }
 
 Get-EVXEvent -Type ADUserLogonFailed `
-    -Where { $_.Who -like 'CONTOSO\*' } -Explain
+    -Where { $_.ObjectAffected -like 'CONTOSO\*' } -Explain
 
 Get-EVXEvent -Type ADUserLogonFailed -Describe
 
 New-EVXFilter -Type ADUserLogonFailed `
-    -Where { $_.Who -like 'CONTOSO\*' } -Explain
+    -Where { $_.ObjectAffected -like 'CONTOSO\*' } -Explain
 ```
 
 The expression is parsed and never invoked. It supports comparison,
@@ -146,7 +146,7 @@ the builder validate fields and values before saving the file:
 
 ```powershell
 $filter = New-EVXFilter -Type ADUserLogonFailed
-$filter.Fields.Who.MatchesWildcard('CONTOSO\*').ToJson() |
+$filter.Fields.ObjectAffected.MatchesWildcard('CONTOSO\*').ToJson() |
     Set-Content -LiteralPath .\failed-logons.filter.json -Encoding utf8
 
 evx query --type ADUserLogonFailed `
@@ -251,7 +251,7 @@ Get-EVXEvent `
     -MachineName DC01, DC02 `
     -TimePeriod Last24Hours `
     -MaxEvents 500 |
-    Select-Object TimeCreated, TypeName, MachineName, UserName, IpAddress
+    Select-Object TimeCreated, TypeName, MachineName, ObjectAffected, IpAddress
 ```
 
 DNS enrichment is opt-in and bounded:
@@ -381,7 +381,7 @@ $filter = New-EVXFilter -Type ADUserLogonFailed
 Show-EVXEvent `
     -FromStore $store `
     -Type ADUserLogonFailed `
-    -Where $filter.Fields.Who.MatchesWildcard('CONTOSO\*') `
+    -Where $filter.Fields.ObjectAffected.MatchesWildcard('CONTOSO\*') `
     -StartTime (Get-Date).AddDays(-7) `
     -HtmlPath .\FailedLogons.html `
     -ExcelPath .\FailedLogons.xlsx `

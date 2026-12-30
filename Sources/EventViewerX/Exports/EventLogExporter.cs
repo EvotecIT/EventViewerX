@@ -219,12 +219,43 @@ public static class EventLogExporter {
             overwrite,
             computeSha256,
             cancellationToken,
-            stream => WriteBatch(
-                query,
-                format,
-                stream,
-                cancellationToken));
+            stream => {
+                var failed = new List<string>();
+                Action<EventLogQueryFailure> Observe(Action<EventLogQueryFailure>? next) => failure => {
+                    lock (failed) {
+                        failed.AddRange(failure.Sources.Select(source => LogKey(failure.MachineName, source)));
+                    }
+                    next?.Invoke(failure);
+                };
+                // A tolerant query reports its failures to its own handler only.
+                EventLogBatchQuery observed = query.CopyWithStructured(query.StructuredQueries.Select(structured => {
+                    if (!structured.TolerateQueryErrors || structured.FailureHandler == null) {
+                        return structured;
+                    }
+                    EventLogStructuredQuery copy = EventLogQuerySnapshot.Copy(structured);
+                    copy.FailureHandler = Observe(structured.FailureHandler);
+                    return copy;
+                }).ToArray());
+                observed.FailureHandler = Observe(query.FailureHandler);
+                long count = WriteBatch(observed, format, stream, cancellationToken);
+                // An empty file would replace an earlier export although nothing was read.
+                return count > 0 || IsAnyLogRead(query, failed)
+                    ? count
+                    : throw new InvalidOperationException("None of the requested logs could be read, so nothing was exported.");
+            });
     }
+
+    private static string LogKey(string? machineName, string source) => machineName?.Trim() + "\0" + source;
+
+    /// <summary>
+    /// Checks whether at least one query read a log. One structured query can read several, and each of them can fail alone.
+    /// Several queries can read the same log, and then it was read unless all of them failed.
+    /// </summary>
+    private static bool IsAnyLogRead(EventLogBatchQuery query, IReadOnlyCollection<string> failed) => query.ChannelQueries.Select(static channel => LogKey(channel.MachineName, channel.LogName))
+        .Concat(query.FileQueries.Select(static file => LogKey(null, file.Path)))
+        .Concat(query.StructuredQueries.SelectMany(static structured => structured.ResolveSources().Select(log => LogKey(structured.MachineName, log.Source))))
+        .GroupBy(static key => key, StringComparer.OrdinalIgnoreCase)
+        .Any(log => log.Count() > failed.Count(key => key.Equals(log.Key, StringComparison.OrdinalIgnoreCase)));
 
     internal static EventExportResult ExportEvtxCore(
         string destination,

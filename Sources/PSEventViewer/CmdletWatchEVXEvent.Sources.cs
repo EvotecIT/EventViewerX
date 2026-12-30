@@ -36,10 +36,13 @@ public sealed partial class CmdletWatchEVXEvent {
                 where = builder.Predicate;
                 break;
             default:
+                if (ExpandData && !MyInvocation.BoundParameters.ContainsKey(nameof(ReadMode))) { ReadMode = EventReadMode.StructuredDataAndMessage; }
+                CmdletGetEVXEvent.RequireReadMode(ReadMode, ExpandData, MessageRegex != null);
                 return;
         }
         _typed = true;
         if (!MyInvocation.BoundParameters.ContainsKey(nameof(ReadMode))) { ReadMode = EventReadMode.StructuredDataAndMessage; }
+        CmdletGetEVXEvent.RequireReadMode(ReadMode, ExpandData, MessageRegex != null);
         EventPredicateBuilder fields = _definition != null ? EventPredicateBuilder.ForDefinition(_definition) : EventPredicateBuilder.ForTypes(Type);
         EventPredicate? predicate = PowerShellEventPredicateAdapter.Resolve(where, nameof(Where), fields);
         _predicate = _predicate != null && predicate != null ? EventPredicate.AllOf(_predicate, predicate) : _predicate ?? predicate;

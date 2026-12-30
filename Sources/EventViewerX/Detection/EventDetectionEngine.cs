@@ -33,13 +33,13 @@ public static partial class EventDetectionEngine {
         EventObservation observation,
         EventDetectionCoverage coverage) {
 
+        observation = rule.Explain(observation, out bool suppressed);
         bool eventId = rule.EventIds.Count == 0 || rule.EventIds.Contains(observation.EventId);
         bool type = rule.EventTypeNames.Count == 0 || rule.EventTypeNames.Contains(observation.TypeName);
         bool channel = rule.Channels.Count == 0 || rule.Channels.Contains(observation.SourceLog);
         bool provider = rule.Providers.Count == 0 || rule.Providers.Contains(observation.ProviderName);
         bool predicate = eventId && type && channel && provider && rule.MatchesPredicate(observation);
         bool accepted = eventId && type && channel && provider && predicate;
-        bool suppressed = accepted && rule.IsSuppressed(observation);
         string[] matchingSteps = accepted
             ? rule.GetMatchingStepIndexes(observation)
                 .Select(index => rule.Steps[index].Definition.Name)
@@ -114,10 +114,7 @@ public static partial class EventDetectionEngine {
             if (source == null) {
                 throw new ArgumentException("Events cannot contain null values.", nameof(events));
             }
-            EventTypeRecord? typed = projectionPlan == null
-                ? null
-                : EventTypeCatalog.CreateEventRule(source, projectionPlan);
-            return EventObservation.Create(source, typed);
+            return EventObservation.Create(source, projectionPlan);
         });
         return Stream(observations, plan, options);
     }
@@ -214,10 +211,7 @@ public static partial class EventDetectionEngine {
             if (source == null) {
                 throw new ArgumentException("Events cannot contain null values.", nameof(events));
             }
-            EventTypeRecord? typed = projectionPlan == null
-                ? null
-                : EventTypeCatalog.CreateEventRule(source, projectionPlan);
-            EventObservation observation = EventObservation.Create(source, typed);
+            EventObservation observation = EventObservation.Create(source, projectionPlan);
             foreach (EventDetectionFinding finding in evaluator.Process(observation)) {
                 cancellationToken.ThrowIfCancellationRequested();
                 yield return finding;
@@ -346,10 +340,7 @@ public static partial class EventDetectionEngine {
             : EventTypeCatalog.CompileProjectionPlan(plan.RequiredEventTypes);
         EventObservation[] observations = snapshot.Select(source => {
             cancellationToken.ThrowIfCancellationRequested();
-            EventTypeRecord? typed = projectionPlan == null
-                ? null
-                : EventTypeCatalog.CreateEventRule(source, projectionPlan);
-            return EventObservation.Create(source, typed);
+            return EventObservation.Create(source, projectionPlan);
         }).ToArray();
         EventDetectionFinding[] findings = StreamCore(observations, plan, options, cancellationToken).ToArray();
         return new EventDetectionExecutionResult(
@@ -432,7 +423,7 @@ public static partial class EventDetectionEngine {
         if (right == null) {
             return 1;
         }
-        int result = left.TimeCreated.CompareTo(right.TimeCreated);
+        int result = left.TimeCreated.ToUniversalTime().CompareTo(right.TimeCreated.ToUniversalTime());
         if (result != 0) {
             return result;
         }

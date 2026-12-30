@@ -110,27 +110,21 @@ public sealed class TestSavedEventPortability {
     }
 
     [Fact]
-    public void ManagedReaderRejectsOutOfBoundsLiteralNameReferences() {
+    public void RenderedRecordWithAnOutOfBoundsNameIsReported() {
         string source = Path.Combine(AppContext.BaseDirectory, "Fixtures", "ForwardedEvents-Literal-Sanitized.evtx");
-        string path = Path.Combine(Path.GetTempPath(), $"eventviewerx-literal-bounds-{Guid.NewGuid():N}.evtx");
         byte[] bytes = File.ReadAllBytes(source);
         const int rootNameOffset = 4096 + 512 + 24 + 4 + 1 + 2 + 4;
         Array.Fill(bytes, byte.MaxValue, rootNameOffset, sizeof(uint));
-        File.WriteAllBytes(path, bytes);
-        try {
-            var query = new EventLogFileQuery(path) { Oldest = true, XPath = "*" };
+        var diagnostics = new List<SavedEventReadDiagnostic>();
 
-            InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
-                new EvtxSavedEventReader().Read(query).ToArray());
+        TemporaryEvtx.Read(bytes, diagnostics.Add);
 
-            Assert.Contains("name offset", exception.Message, StringComparison.OrdinalIgnoreCase);
-        } finally {
-            File.Delete(path);
-        }
+        Assert.Contains(diagnostics, static item => item.AffectsCompleteness &&
+            item.Message.Contains("name offset", StringComparison.OrdinalIgnoreCase));
     }
 
     [Fact]
-    public void LiteralReaderRejectsInvalidRecordSignaturesInsideUsedChunkSpace() {
+    public void RenderedRecordWithAnInvalidSignatureIsSkippedAndReported() {
         var file = new SyntheticEvtx();
         uint second = 0;
         for (int index = 0; index < 2; index++) {
@@ -140,10 +134,11 @@ public sealed class TestSavedEventPortability {
         byte[] bytes = file.ToArray();
         Array.Clear(bytes, 4096 + (int)second, sizeof(int));
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() => TemporaryEvtx.Read(bytes));
+        var diagnostics = new List<SavedEventReadDiagnostic>();
 
-        Assert.Contains("invalid record signature", exception.Message, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("free-space offset", exception.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Single(TemporaryEvtx.Read(bytes, diagnostics.Add));
+        Assert.Contains(diagnostics, static item => item.AffectsCompleteness &&
+            item.Message.Contains("invalid record signature", StringComparison.OrdinalIgnoreCase));
     }
 
     [Fact]
@@ -159,15 +154,17 @@ public sealed class TestSavedEventPortability {
     }
 
     [Fact]
-    public void LiteralReaderRejectsFreeSpaceBeforeTheFirstRecord() {
+    public void RenderedFileWithFreeSpaceBeforeItsFirstRecordIsReported() {
         string source = Path.Combine(AppContext.BaseDirectory, "Fixtures", "ForwardedEvents-Literal-Sanitized.evtx");
         byte[] bytes = File.ReadAllBytes(source);
         const int freeSpaceOffset = 4096 + 0x30;
         BitConverter.GetBytes(512u).CopyTo(bytes, freeSpaceOffset);
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() => TemporaryEvtx.Read(bytes));
+        var diagnostics = new List<SavedEventReadDiagnostic>();
+        TemporaryEvtx.Read(bytes, diagnostics.Add);
 
-        Assert.Contains("record and free-space offsets", exception.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains(diagnostics, static item => item.AffectsCompleteness &&
+            item.Message.Contains("free-space offset", StringComparison.OrdinalIgnoreCase));
     }
 
     [Fact]

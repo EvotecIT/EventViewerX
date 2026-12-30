@@ -5079,6 +5079,9 @@
             <Label>Client</Label>
           </TableColumnHeader>
           <TableColumnHeader>
+            <Label>ProcessAccount</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
             <Label>Computer</Label>
           </TableColumnHeader>
         </TableHeaders>
@@ -5099,6 +5102,9 @@
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>Client</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>ProcessAccount</PropertyName>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>Computer</PropertyName>

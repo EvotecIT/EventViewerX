@@ -55,15 +55,26 @@ public static partial class EventDetectionEngine {
                     $"MaximumCandidateRules limit of {_options.MaximumCandidateRules} was reached."));
                 return findings;
             }
+            Evaluate(observation, candidates, isSettled, findings);
+            _cancellationToken.ThrowIfCancellationRequested();
+            return findings;
+        }
+
+        private void Evaluate(EventObservation source, EventDetectionPlan.CompiledRule[] candidates, bool isSettled,
+            List<EventDetectionFinding> findings) {
             for (int candidateIndex = 0; candidateIndex < candidates.Length; candidateIndex++) {
                 _cancellationToken.ThrowIfCancellationRequested();
                 EventDetectionPlan.CompiledRule rule = candidates[candidateIndex];
                 if (_failedRules.Contains(rule.Definition.RuleId)) {
                     continue;
                 }
+                EventObservation observation = source;
                 try {
-                    if (!isSettled && (!rule.Matches(observation) || rule.IsSuppressed(observation))) {
-                        continue;
+                    if (!isSettled) {
+                        if (rule.Select(source) is not { } selected) {
+                            continue;
+                        }
+                        observation = selected;
                     }
                     switch (rule.Definition.Kind) {
                         case EventDetectionRuleKind.Stateless:
@@ -89,8 +100,6 @@ public static partial class EventDetectionEngine {
                     findings.Add(CreateError(rule, observation, exception));
                 }
             }
-            _cancellationToken.ThrowIfCancellationRequested();
-            return findings;
         }
 
         private void ProcessThreshold(

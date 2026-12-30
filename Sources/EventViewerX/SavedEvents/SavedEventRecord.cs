@@ -90,7 +90,8 @@ public sealed class SavedEventRecord {
             Task,
             Opcode,
             Keywords,
-            TimeCreatedUtc.ToUniversalTime(),
+            // Events from Windows have local times too.
+            TimeCreatedUtc.ToLocalTime(),
             RecordId,
             ActivityId,
             RelatedActivityId,

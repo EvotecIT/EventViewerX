@@ -208,6 +208,8 @@ public sealed class EventLogSubscription : IDisposable {
         TaskCreationOptions.LongRunning | TaskCreationOptions.DenyChildAttach,
         TaskScheduler.Default);
 
+    private Exception? _terminalFailure;
+
     private void Produce() {
         try {
             WaitHandle[] waits = {
@@ -231,9 +233,8 @@ public sealed class EventLogSubscription : IDisposable {
             when (_stopToken.IsCancellationRequested) {
             // Normal shutdown.
         } catch (Exception exception) {
-            ReportFailure(exception, terminal: true);
-            RequestStop();
-            _ = Task.Run(Dispose);
+            // The events received before the failure are delivered first.
+            _terminalFailure = exception;
         } finally {
             _events.CompleteAdding();
         }
@@ -316,6 +317,11 @@ public sealed class EventLogSubscription : IDisposable {
                         exception,
                         terminal: false);
                 }
+            }
+            if (_terminalFailure != null) {
+                ReportFailure(_terminalFailure, terminal: true);
+                RequestStop();
+                _ = Task.Run(Dispose);
             }
         } catch (OperationCanceledException)
             when (_stopToken.IsCancellationRequested) {

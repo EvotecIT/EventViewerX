@@ -12,7 +12,7 @@ Show-EVXEvent `
 
 # Definition fields are discoverable and reusable across live and stored data.
 $Filter = New-EVXFilter -Type ADUserLogonFailed
-$Predicate = $Filter.Fields.Who.MatchesWildcard('CONTOSO\*')
+$Predicate = $Filter.Fields.ObjectAffected.MatchesWildcard('CONTOSO\*')
 
 Show-EVXEvent `
     -FromStore $StorePath `

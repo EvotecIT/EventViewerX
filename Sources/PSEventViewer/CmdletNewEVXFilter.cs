@@ -20,12 +20,12 @@ namespace PSEventViewer;
 /// </example>
 /// <example>
 ///   <summary>Filter by the fields of an event type</summary>
-///   <code>$filter = New-EVXFilter -Type ADUserLogonFailed; $filter.AllOf($filter.Fields.Who.In('EVOTEC\Alice', 'EVOTEC\Bob'), $filter.Fields.IPAddress.MatchesSubnet('10.0.0.0/8')); Get-EVXEvent -Filter $filter -TimePeriod Last7Days</code>
+///   <code>$filter = New-EVXFilter -Type ADUserLogonFailed; $filter.AllOf($filter.Fields.ObjectAffected.In('EVOTEC\Alice', 'EVOTEC\Bob'), $filter.Fields.IPAddress.MatchesSubnet('10.0.0.0/8')); Get-EVXEvent -Filter $filter -TimePeriod Last7Days</code>
 ///   <para>The filter knows its event type, so the query needs no -Type.</para>
 /// </example>
 /// <example>
 ///   <summary>See where a condition is applied</summary>
-///   <code>New-EVXFilter -Type ADUserLogonFailed -Where { $_.Who -like 'EVOTEC\*' } -Explain</code>
+///   <code>New-EVXFilter -Type ADUserLogonFailed -Where { $_.ObjectAffected -like 'EVOTEC\*' } -Explain</code>
 ///   <para>Shows which part Windows filters and which part EventViewerX does, without reading events.</para>
 /// </example>
 /// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/New-EVXFilter.md">Online version</seealso>

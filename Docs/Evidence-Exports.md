@@ -36,11 +36,13 @@ Policies use actual payload names, not display labels or predicate aliases.
 `RetainedValueFields` explicitly keeps selected scalar values.
 `PseudonymizedValueFields` replaces selected scalars with HMAC-SHA256 tokens.
 Common metadata and normalization fields cannot be selected as payload fields.
+The fields depend on the event type: a failed sign-in has the account in
+`ObjectAffected` and the workstation in `Who`. `Get-EVXEvent -Type <type> -Describe` lists them.
 Nested objects and collections require an explicit scalar projection rather than
 an implicit serialization of all their contents.
 
 ```powershell
-$policy.PseudonymizedValueFields = [string[]] @('Who')
+$policy.PseudonymizedValueFields = [string[]] @('ObjectAffected', 'Who')
 $policy.PseudonymizeSourceIdentities = $true
 $key = [IO.File]::ReadAllBytes('.\report-key.bin')
 $export = $report | Show-EVXEvent -Privacy $policy -PseudonymizationKey $key -PassThru
@@ -55,7 +57,7 @@ metadata or make free-text fields safe to disclose.
 
 ```text
 evx report --type ADUserLogonFailed --collector WEC01 --since 1h --max 10000 --privacy omit --html FailedLogons.html --bundle FailedLogons.zip --require-complete
-evx report --type ADUserLogonFailed --collector WEC01 --since 1h --max 10000 --privacy pseudonymize --privacy-key-file report-key.bin --pseudonymize-fields Who --bundle FailedLogons-Keyed.zip
+evx report --type ADUserLogonFailed --collector WEC01 --since 1h --max 10000 --privacy pseudonymize --privacy-key-file report-key.bin --pseudonymize-fields ObjectAffected,Who --bundle FailedLogons-Keyed.zip
 ```
 
 Add `--retain-fields FIELD[,FIELD]` only for payload values that may remain
@@ -112,7 +114,7 @@ destination; choose another filename when a bundle already exists.
 
 ```csharp
 var policy = new EventReportPrivacyOptions {
-    PseudonymizedValueFields = new[] { "Who" },
+    PseudonymizedValueFields = new[] { "ObjectAffected", "Who" },
     PseudonymizeSourceIdentities = true
 };
 EventReport exported = EventReportPrivacy.Apply(report, policy, key);

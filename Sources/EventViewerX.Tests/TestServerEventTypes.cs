@@ -11,6 +11,13 @@ public class TestServerEventTypes {
     private const string Ntlm = "Microsoft-Windows-NTLM";
     private const string Cluster = "Microsoft-Windows-FailoverClustering";
     private const string HyperV = "Microsoft-Windows-Hyper-V-VMMS";
+    private const string HyperVWorker = "Microsoft-Windows-Hyper-V-Worker";
+    private const string Audit = "Microsoft-Windows-Security-Auditing";
+    private const string Laps = "Microsoft-Windows-LAPS";
+    private const string Authority = "Microsoft-Windows-CertificationAuthority";
+    private const string Defender = "Microsoft-Windows-Windows Defender";
+    private const string NetlogonSecurity = "Microsoft-Windows-Security-Netlogon";
+    private const string RemoteDesktop = "Microsoft-Windows-TerminalServices-LocalSessionManager";
 
     [Theory]
     [InlineData(EventType.ADReplicationProblem, Directory, 2042, "2026-11-01 10:00|a|DC02|60", "Problem=OfflineTooLong|LastSuccess=2026-11-01 10:00|Partner=DC02|TombstoneLifetimeDays=60")]
@@ -39,8 +46,103 @@ public class TestServerEventTypes {
     [InlineData(EventType.HyperVVirtualMachineShutdown, "Microsoft-Windows-Hyper-V-Worker", 18504, "VmName=APP01|VmId=id|Force=false|Reason=Host update", "VmName=APP01|Action=ShutDownFromHost|Reason=Host update")]
     [InlineData(EventType.ClusterResourceFailed, Cluster, 1230, "ResourceName=Disk 1|ResourceType=Physical Disk|ResTypeDll=clusres.dll", "Problem=TimedOut|Resource=Disk 1|ResourceType=Physical Disk")]
     [InlineData(EventType.ClusterResourceFailed, Cluster, 1069, "ResourceName=SQL|ResourceGroup=SQL role|ResTypeDll=SQL Server|ApplicationErrorCode=5|ErrorCause=Denied", "Problem=ResourceFailed|Role=SQL role|ResourceType=SQL Server|ErrorCode=5")]
+    [InlineData(EventType.ADDatabaseNotBackedUp, Directory, 2089, "NoNameA0=DC=corp|NoNameA1=30", "Partition=DC=corp|LimitDays=30")]
+    [InlineData(EventType.LdapChannelBindingFailed, Directory, 3039, @"NoNameA0=192.0.2.10:49152|NoNameA1=CORP\alice", @"Rejected=True|AccountName=CORP\alice|RemoteIp=192.0.2.10")]
+    [InlineData(EventType.LdapChannelBindingSummary, Directory, 3040, "NoNameA0=360|NoNameA1=2|NoNameA2=1", "UnprotectedBinds=360|FailedValidations=2|UnsupportedClients=1")]
+    [InlineData(EventType.ServiceInstalled, "Service Control Manager", 7045, @"ServiceName=Agent|ImagePath=C:\agent.exe|ServiceType=user mode service|StartType=auto start|AccountName=LocalSystem", @"ServiceName=Agent|ImagePath=C:\agent.exe|ServiceAccount=LocalSystem")]
+    [InlineData(EventType.ServiceStartTypeChanged, "Service Control Manager", 7040, "param1=Remote agent|param2=auto start|param3=disabled|param4=agent", "ServiceName=Remote agent|InternalName=agent|OldStartType=auto start|NewStartType=disabled")]
+    [InlineData(EventType.SqlRestore, "MSSQLSERVER", 18267, "NoNameA0=Sales", "Kind=Database|Database=Sales")]
+    [InlineData(EventType.TemporaryProfileUsed, "Microsoft-Windows-User Profiles Service", 1515, "", "Reason=ProfileBackedUp")]
+    [InlineData(EventType.ScheduledTaskFailed, "Microsoft-Windows-TaskScheduler", 201, @"TaskName=\Backup|ActionName=backup.exe|ResultCode=2147942402", @"TaskName=\Backup|FailureKind=ErrorCode|ResultCode=2147942402")]
+    [InlineData(EventType.SqlDatabaseProblem, "MSSQLSERVER", 8957, "NoNameA2=Sales|NoNameA7=3", "Problem=CheckFoundErrors|Database=Sales|ErrorsFound=3")]
     public void NamedValuesGetTheirMeaning(EventType type, string provider, int eventId, string values, string expected) =>
-        AssertFields(type, provider, eventId, values.Split('|').Select(static item => (item.Substring(0, item.IndexOf('=')), item.Substring(item.IndexOf('=') + 1))), expected);
+        AssertFields(type, provider, eventId, values.Split(new[] { '|' }, StringSplitOptions.RemoveEmptyEntries).Select(static item => (item.Substring(0, item.IndexOf('=')), item.Substring(item.IndexOf('=') + 1))), expected);
+
+    // The value names of each event as its provider declares them. Every value carries its own name, so a mix-up shows.
+    [Theory]
+    [InlineData(EventType.DomainPolicyChanged, Audit, 4739, "DomainPolicyChanged|DomainName|SubjectUserName|SubjectDomainName|MinPasswordAge|MaxPasswordAge|LockoutThreshold|LockoutObservationWindow|LockoutDuration|PasswordProperties|MinPasswordLength|PasswordHistoryLength|MachineAccountQuota|DomainBehaviorVersion", @"Who=SubjectDomainName\SubjectUserName|Domain=DomainName|Policy=DomainPolicyChanged|FunctionalLevel=DomainBehaviorVersion")]
+    [InlineData(EventType.DsrmPasswordChanged, Audit, 4794, "SubjectUserName|SubjectDomainName|Workstation|Status", @"Who=SubjectDomainName\SubjectUserName")]
+    [InlineData(EventType.SamRequestBlocked, "Microsoft-Windows-Directory-Services-SAM", 16965, "Client SID:|Client Network Address:", "Reason=RemoteCallDenied|CallerSid=Client SID:|ClientAddress=Client Network Address:")]
+    [InlineData(EventType.SamRequestBlocked, "Microsoft-Windows-Directory-Services-SAM", 16990, "Account name|Caller address|Caller SID", "Reason=WrongAccountType|AccountName=Account name|CallerSid=Caller SID|ClientAddress=Caller address")]
+    [InlineData(EventType.SamRequestBlocked, "Microsoft-Windows-Directory-Services-SAM", 16998, "Computer Account SID:|Client User Account SID:", "Reason=ComputerAccountReuse|AccountName=Computer Account SID:|CallerSid=Client User Account SID:")]
+    [InlineData(EventType.SidHistoryChanged, Audit, 4765, "SourceUserName|SourceSid|TargetUserName|TargetDomainName|SubjectUserName|SubjectDomainName", @"Who=SubjectDomainName\SubjectUserName|Succeeded=True|AccountAffected=TargetDomainName\TargetUserName|SourceAccountName=SourceUserName")]
+    [InlineData(EventType.SmbClientNotProtected, "Microsoft-Windows-SMBServer", 3021, "ClientName|UserName", "Missing=Signing|ClientAddress=ClientName|Who=UserName")]
+    [InlineData(EventType.CertificateAuthorityChanged, Audit, 4882, "SecuritySettings|SubjectUserName|SubjectDomainName", @"Who=SubjectDomainName\SubjectUserName|Change=Permissions|NewValue=SecuritySettings")]
+    [InlineData(EventType.CertificateAuthorityChanged, Audit, 4891, "Node|Entry|Value|SubjectUserName|SubjectDomainName", @"Who=SubjectDomainName\SubjectUserName|Change=Setting|Setting=Node\Entry|NewValue=Value")]
+    [InlineData(EventType.CertificateAuthorityChanged, Audit, 4892, "PropertyName|PropertyValue|SubjectUserName|SubjectDomainName", @"Who=SubjectDomainName\SubjectUserName|Change=Property|Setting=PropertyName|NewValue=PropertyValue")]
+    [InlineData(EventType.CertificateAuthorityChanged, Audit, 4896, "TableId|SubjectUserName|SubjectDomainName", @"Who=SubjectDomainName\SubjectUserName|Change=RecordsDeleted|Setting=TableId")]
+    [InlineData(EventType.CertificateAuthorityProblem, Authority, 58, "CACommonName|ErrorCode", "Problem=CertificateExpired|AuthorityName=CACommonName|Error=ErrorCode")]
+    [InlineData(EventType.CertificateAuthorityProblem, Authority, 65, "URL|ErrorMessageText", "Problem=RevocationListNotPublished|Location=URL|Error=ErrorMessageText")]
+    [InlineData(EventType.CertificateAuthorityProblem, Authority, 100, "CACommonName|ErrorCode", "Problem=NotStarted|AuthorityName=CACommonName|Error=ErrorCode")]
+    [InlineData(EventType.CertificateRequested, Audit, 4886, "RequestId|Requester|Subject|SubjectAlternativeName|CertificateTemplate", "Action=Requested")]
+    [InlineData(EventType.CertificateRequested, Audit, 4888, "RequestId|Requester|Disposition|Subject", "Action=Denied")]
+    [InlineData(EventType.CertificateRevoked, Audit, 4870, "CertificateSerialNumber|RevocationReason|SubjectUserName|SubjectDomainName", @"Who=SubjectDomainName\SubjectUserName|SerialNumber=CertificateSerialNumber|Reason=RevocationReason")]
+    [InlineData(EventType.CertificateTemplateChanged, Audit, 4900, "TemplateInternalName|TemplateVersion|TemplateDSObjectFQDN|DCDNSName|NewTemplateContent|NewSecurityDescriptor|OldTemplateContent|OldSecurityDescriptor", "Change=Permissions|Template=TemplateInternalName|TemplatePath=TemplateDSObjectFQDN|DomainController=DCDNSName|OldSettings=OldTemplateContent|NewSettings=NewTemplateContent|OldPermissions=OldSecurityDescriptor|NewPermissions=NewSecurityDescriptor")]
+    [InlineData(EventType.ClusterNetworkProblem, Cluster, 1126, "InterfaceName|NodeName|NetworkName", "Problem=Unreachable|Network=NetworkName|Node=NodeName|Interface=InterfaceName")]
+    [InlineData(EventType.ClusterNodeLost, Cluster, 1564, "ShareName", "Problem=WitnessUnavailable|Witness=ShareName")]
+    [InlineData(EventType.ClusterNodeLost, Cluster, 1672, "NodeName|QuarantineExpiryTime", "Problem=Quarantined|Node=NodeName|QuarantinedUntil=QuarantineExpiryTime")]
+    [InlineData(EventType.ClusterRoleMoved, Cluster, 1641, "GroupName|PreviousNodeName|DestinationNodeName|MoveReason", "Role=GroupName|FromNode=PreviousNodeName|ToNode=DestinationNodeName|Reason=MoveReason")]
+    [InlineData(EventType.ClusterStorageProblem, Cluster, 1792, "ResourceName|ErrorCode|ReasonMessage", "Problem=DiskFailed|Resource=ResourceName|Error=ReasonMessage")]
+    [InlineData(EventType.ClusterStorageProblem, Cluster, 5142, "VolumeName|ResourceName|ErrorCode", "Problem=VolumeUnavailable|Volume=VolumeName|Resource=ResourceName")]
+    [InlineData(EventType.DnsDynamicUpdate, Dns, 519, "Type|NAME|RDATA|Zone|Source", "Action=RecordCreated|Name=NAME|RecordType=Type|ClientAddress=Source|Data=RDATA")]
+    [InlineData(EventType.DnsServerSettingChanged, Dns, 537, "Forwarders", "Setting=Forwarders|NewValue=Forwarders")]
+    [InlineData(EventType.DnsServerSettingChanged, Dns, 541, "Setting|NewValue", "")]
+    [InlineData(EventType.DnsZoneChanged, Dns, 512, "Name", "Action=ZoneCreated|Zone=Name")]
+    [InlineData(EventType.DnsZoneChanged, Dns, 514, "Zone|PropertyKey|NewValue", "Action=ZoneChanged|Setting=PropertyKey")]
+    [InlineData(EventType.DnsZoneChanged, Dns, 573, "ChildZone|Zone|NameServer", "Action=DelegationAdded|NewValue=NameServer")]
+    [InlineData(EventType.HyperVOperationFailed, HyperV, 16060, "VmName|VmId|Parameter0", "VirtualMachineId=VmId|Problem=PausedDiskFull|Volume=Parameter0")]
+    [InlineData(EventType.HyperVOperationFailed, HyperV, 19100, "VmName|VmId|ErrorMessage|ErrorCode", "VirtualMachineId=VmId|Problem=DiskMergeFailed|Error=ErrorMessage")]
+    [InlineData(EventType.HyperVReplicationProblem, HyperV, 33676, "VmName|VmId|ErrorMessage|ErrorCode|Parameter0|Parameter1", "VirtualMachineId=VmId|Problem=Failed|PrimaryServer=Parameter0|ReplicaServer=Parameter1|Error=ErrorMessage")]
+    [InlineData(EventType.HyperVVirtualMachineFailure, HyperVWorker, 3450, "VmName|VmId|ErrorCodeString|ErrorCode", "VirtualMachineId=VmId|Failure=StartFailed|Error=ErrorCodeString")]
+    [InlineData(EventType.HyperVVirtualMachineFailure, HyperVWorker, 18590, "VmName|VmId|VmErrorCode0|VmErrorMessage", "VirtualMachineId=VmId|Failure=GuestCrashed|ErrorCode=VmErrorCode0|Error=VmErrorMessage")]
+    [InlineData(EventType.HyperVVirtualMachineFailure, HyperVWorker, 18602, "VmName|VmId|VmErrorCode", "VirtualMachineId=VmId|Failure=GuestCrashed|ErrorCode=VmErrorCode")]
+    [InlineData(EventType.HyperVVirtualMachineLifecycle, HyperV, 13003, "VmName|VmId", "VirtualMachineId=VmId|Action=Deleted")]
+    [InlineData(EventType.HyperVVirtualMachineStateChanged, HyperVWorker, 18512, "VmName|VmId", "VirtualMachineId=VmId|State=Reset")]
+    [InlineData(EventType.AuthenticationPolicyFailure, Audit, 4820, "TargetUserName|TargetDomainName|DeviceName|ServiceName|Status|IpAddress|SiloName|PolicyName", @"Reason=DeviceNotAllowed|AccountAffected=TargetDomainName\TargetUserName|Device=DeviceName")]
+    [InlineData(EventType.AuthenticationPolicyFailure, Audit, 4822, "AccountName|DeviceName|Status", "Reason=ProtectedUserNtlm|AccountAffected=AccountName|Device=DeviceName")]
+    [InlineData(EventType.AuthenticationPolicyFailure, Audit, 4824, "TargetUserName|ServiceName|Status|IpAddress", "Reason=ProtectedUserKerberos|AccountAffected=TargetUserName")]
+    [InlineData(EventType.LapsFailure, Laps, 10011, "Data1", "Reason=DirectoryQueryFailed|ErrorCode=Data1")]
+    [InlineData(EventType.LapsFailure, Laps, 10013, "Data1|Data2", "Reason=AccountNotFound|AccountName=Data1|ErrorCode=Data2")]
+    [InlineData(EventType.LapsFailure, Laps, 10019, "Data1|Data3", "Reason=PasswordNotSet|AccountName=Data1|ErrorCode=Data3")]
+    [InlineData(EventType.LapsFailure, Laps, 10032, "Data3", "Reason=EntraSignInFailed|ErrorCode=Data3")]
+    [InlineData(EventType.LapsFailure, Laps, 10043, "Data1|Data4", "Reason=PasswordNotSet|AccountName=Data1|ErrorCode=Data4")]
+    [InlineData(EventType.LapsFailure, Laps, 10057, "Data1|Data2", "Reason=DomainControllerUnavailable|DomainController=Data1|ErrorCode=Data2")]
+    [InlineData(EventType.LapsFailure, Laps, 10066, "Data1", "Reason=NoPermission|Container=Data1")]
+    [InlineData(EventType.LapsPasswordUpdated, Laps, 10020, "Data1", "Target=LocalAccount|AccountName=Data1")]
+    [InlineData(EventType.NtlmCredentialValidation, Audit, 4776, "TargetUserName|Workstation|Status", "AccountName=TargetUserName|Client=Workstation")]
+    [InlineData(EventType.NtlmDomainUsage, NetlogonSecurity, 4030, "AccountName|AccountDomain|AccountMachine|ServerName|ForwarderName|ForwarderIP|NtlmVersion|ServiceBinding|Mic Status|AvFlagsStr|Status", @"AccountName=AccountDomain\AccountName|Client=AccountMachine|Server=ServerName|Forwarder=ForwarderName|ForwarderAddress=ForwarderIP|MicStatus=Mic Status|Flags=AvFlagsStr")]
+    [InlineData(EventType.NtlmDomainUsage, NetlogonSecurity, 4032, "AccountName|AccountDomain|AccountMachine|ServerName|ServerIP|ServerOS|NtlmVersion|ServiceBinding|Mic Status|AvFlagsStr|Status", @"AccountName=AccountDomain\AccountName|Client=AccountMachine|Server=ServerName|ServerAddress=ServerIP|ServerOperatingSystem=ServerOS|MicStatus=Mic Status|Flags=AvFlagsStr")]
+    [InlineData(EventType.NtlmRestriction, Ntlm, 8001, "TargetName|UserName|DomainName|ProcessName|ClientUserName|ClientDomainName", @"Blocked=False|Scope=Outgoing|AccountName=DomainName\UserName|Client=server-fixture|Server=TargetName|ProcessAccount=ClientDomainName\ClientUserName")]
+    [InlineData(EventType.NtlmRestriction, Ntlm, 8002, "ProcessName|ClientUserName|ClientDomainName", @"Blocked=False|Scope=Incoming|Server=server-fixture|ProcessAccount=ClientDomainName\ClientUserName|AccountName=")]
+    [InlineData(EventType.NtlmRestriction, Ntlm, 8003, "UserName|DomainName|Workstation|ProcessName", @"Blocked=False|Scope=Incoming|AccountName=DomainName\UserName|Client=Workstation|Server=server-fixture")]
+    [InlineData(EventType.NtlmRestriction, NetlogonSecurity, 8004, "SChannelName|UserName|DomainName|WorkstationName", @"Blocked=False|Scope=Domain|AccountName=DomainName\UserName|Client=WorkstationName|Server=SChannelName")]
+    [InlineData(EventType.DefenderProtectionChanged, Defender, 5001, "", "Protection=RealTimeProtection|Action=Disabled")]
+    [InlineData(EventType.DefenderProtectionChanged, Defender, 5013, "Changed Type|Value", "Protection=TamperProtection|Action=Changed Type|Setting=Value")]
+    [InlineData(EventType.DefenderRuleTriggered, Defender, 1121, "ID|User|Path|Process Name", "Protection=AttackSurfaceReduction|Blocked=True|Who=User|ProcessName=Process Name|Target=Path|RuleId=ID")]
+    [InlineData(EventType.DefenderRuleTriggered, Defender, 1126, "ID|User|Destination|Process Name", "Protection=NetworkProtection|Blocked=True|Who=User|ProcessName=Process Name|Target=Destination|RuleId=ID")]
+    [InlineData(EventType.GroupPolicyFailed, "Microsoft-Windows-GroupPolicy", 1058, "ErrorCode|ErrorDescription|DCName|GPOCNName|FilePath", "FailureKind=PolicyFile|Error=ErrorDescription|DomainController=DCName|Policy=GPOCNName")]
+    [InlineData(EventType.RemoteDesktopConnection, "Microsoft-Windows-TerminalServices-RemoteConnectionManager", 1149, "Param1|Param2|Param3", @"Who=Param2\Param1|ClientAddress=Param3")]
+    [InlineData(EventType.RemoteDesktopSession, RemoteDesktop, 24, "User|Address", "Action=Disconnected|Who=User|ClientAddress=Address")]
+    [InlineData(EventType.RemoteDesktopSession, RemoteDesktop, 39, "Source", "Action=DisconnectedBySession|Reason=Source")]
+    [InlineData(EventType.RemoteDesktopSession, RemoteDesktop, 40, "Reason", "Action=DisconnectReason")]
+    [InlineData(EventType.RemoteDesktopSignInFailed, "Microsoft-Windows-RemoteDesktopServices-RdpCoreTS", 140, "IPString", "ClientAddress=IPString")]
+    [InlineData(EventType.ScheduledTaskFailed, "Microsoft-Windows-TaskScheduler", 101, "TaskName|UserContext|ResultCode", "FailureKind=StartFailed|RunAs=UserContext")]
+    [InlineData(EventType.ScheduledTaskFailed, "Microsoft-Windows-TaskScheduler", 202, "TaskName|ActionName|ResultCode", "FailureKind=ActionFailed")]
+    [InlineData(EventType.ServiceInstalledSecurity, Audit, 4697, "SubjectUserName|SubjectDomainName|ServiceName|ServiceFileName|ServiceType|ServiceStartType|ServiceAccount", @"Who=SubjectDomainName\SubjectUserName|ImagePath=ServiceFileName|StartType=ServiceStartType")]
+    [InlineData(EventType.WindowsUpdateInstalled, "Microsoft-Windows-WindowsUpdateClient", 19, "updateTitle", "UpdateTitle=updateTitle")]
+    public void DeclaredValuesReachTheirFields(EventType type, string provider, int eventId, string names, string renamed) {
+        string[] values = names.Split(new[] { '|' }, StringSplitOptions.RemoveEmptyEntries);
+        EventTypeRecord record = AssertFields(type, provider, eventId, values.Select(static name => (name, name)), renamed);
+        string[] shown = record.GetType().GetFields(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
+            .Select(field => field.GetValue(record)?.ToString() ?? string.Empty).ToArray();
+        Assert.All(values, value => Assert.Contains(shown, text => text.Contains(value)));
+    }
+
+    [Theory]
+    [InlineData(EventType.ScheduledTaskFailed, "Microsoft-Windows-TaskScheduler", 201, "ResultCode")]
+    [InlineData(EventType.SqlDatabaseProblem, "MSSQLSERVER", 8957, "NoNameA7")]
+    public void AResultWithoutErrorsIsNoFailure(EventType type, string provider, int eventId, string field) =>
+        Assert.Null(EventTypeCatalog.CreateEventRule(Create(type, provider, eventId, new[] { (field, "0") }), new[] { type }));
 
     // Sign 0x10, always sign 0x8000 and key exchange 0x40000000 decide whether a session was protected.
     [Theory]
@@ -88,6 +190,16 @@ public class TestServerEventTypes {
         }
     }
 
+    // Registration repeats the sources of each type so that reading them needs no instance.
+    [Fact]
+    public void TheCatalogReadsTheEventsThatEachTypeDeclares() {
+        foreach (EventType type in EventEnum.GetValues<EventType>()) {
+            if (EventTypeCatalog.GetDefinition(type).RecordType is not { } record || EventTypeCatalog.GetUnavailableSourceReason(type) != null) { continue; }
+            var rule = (EventRuleBase)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(record);
+            Assert.Equal(rule.EventIds.Distinct().OrderBy(static id => id), EventTypeCatalog.GetSources(new[] { type }).SelectMany(static source => source.EventIds).Distinct().OrderBy(static id => id));
+        }
+    }
+
     [Fact]
     public void EveryPresetReadsAvailableEventsAndItsFilterKnowsTheirFields() {
         foreach (EventMonitoringPreset preset in Enum.GetValues<EventMonitoringPreset>()) {
@@ -112,14 +224,15 @@ public class TestServerEventTypes {
         }
     }
 
-    private static void AssertFields(EventType type, string provider, int eventId, IEnumerable<(string Name, string Value)> data, string expected) {
+    private static EventTypeRecord AssertFields(EventType type, string provider, int eventId, IEnumerable<(string Name, string Value)> data, string expected) {
         EventTypeRecord record = Assert.IsAssignableFrom<EventTypeRecord>(EventTypeCatalog.CreateEventRule(Create(type, provider, eventId, data), new[] { type }));
         Assert.Equal(type.ToString(), record.TypeName);
-        foreach (string item in expected.Split('|')) {
+        foreach (string item in expected.Split(new[] { '|' }, StringSplitOptions.RemoveEmptyEntries)) {
             string name = item.Substring(0, item.IndexOf('='));
             FieldInfo field = Assert.IsAssignableFrom<FieldInfo>(record.GetType().GetField(name));
             Assert.Equal(item.Substring(name.Length + 1), field.GetValue(record)?.ToString() ?? string.Empty);
         }
+        return record;
     }
 
     private static EventObject Create(EventType type, string provider, int eventId, IEnumerable<(string Name, string Value)> data) => new SavedEventRecord {

@@ -178,7 +178,7 @@ public sealed partial class CmdletInvokeEVXDetection : AsyncPSCmdlet {
             _projection = _plan.RequiredEventTypes.Count == 0 ? null : EventTypeCatalog.CompileProjectionPlan(_plan.RequiredEventTypes);
             _input = new EventDetectionInput(_plan, CreateOptions(Coverage ?? EventDetectionCoverage.Unknown()), keepAll: false);
         }
-        _input.Add(source, _projection == null ? null : EventTypeCatalog.CreateEventRule(source, _projection));
+        _input.Add(source, _projection);
     }
 
     private EventDetectionEngineOptions CreateOptions(EventDetectionCoverage coverage) => new EventDetectionEngineOptions(

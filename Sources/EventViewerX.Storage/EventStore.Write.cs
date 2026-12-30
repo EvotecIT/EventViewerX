@@ -203,7 +203,7 @@ public sealed partial class EventStore {
         }, cancellationToken).ConfigureAwait(false);
     }
 
-    /// <summary>Gets a detached durable checkpoint for one consumer and source.</summary>
+    /// <summary>Gets a detached durable checkpoint for one consumer and source, or null when there is none or no store yet.</summary>
     public async Task<EventStoreCheckpoint?> GetCheckpointAsync(
         string consumer,
         string computer,
@@ -217,7 +217,11 @@ public sealed partial class EventStore {
         string normalizedConsumer = consumer.Trim();
         string normalizedComputer = computer.Trim();
         string normalizedContainer = container.Trim();
-        EnsureInitialized();
+        // The first run of a consumer asks before there is a store.
+        if (!_initialized && !File.Exists(Path)) {
+            return null;
+        }
+        EnsureExisting();
         using var sqlite = new SQLite { BusyTimeoutMs = 10000 };
         await using SQLiteAsyncSession session = await sqlite
             .OpenSessionAsync(Path, cancellationToken)

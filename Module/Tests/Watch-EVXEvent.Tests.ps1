@@ -80,4 +80,12 @@ Describe 'Watch-EVXEvent' {
         { Watch-EVXEvent -FilterHashtable @{ Path = 'C:\saved.evtx' } } | Should -Throw '*Get-EVXEvent*'
         { Watch-EVXEvent -FilterHashtable @{ LogName = 'System'; EndTime = Get-Date } } | Should -Throw '*EndTime*'
     }
+
+    It 'refuses a read mode without what <Name> needs' -ForEach @(
+        @{ Name = 'MessageRegex'; Extra = @{ MessageRegex = 'x' }; Expected = '*-MessageRegex requires*' }
+        @{ Name = 'ExpandData'; Extra = @{ ExpandData = $true }; Expected = '*-ExpandData requires*' }
+    ) {
+        { Watch-EVXEvent -LogName Application -ReadMode Metadata @Extra -MaxEvents 1 -ErrorAction Stop } | Should -Throw $Expected
+        { Watch-EVXEvent -Type OSCrash -ReadMode Metadata @Extra -MaxEvents 1 -ErrorAction Stop } | Should -Throw $Expected
+    }
 }

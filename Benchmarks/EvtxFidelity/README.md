@@ -274,17 +274,16 @@ same suite without the Windows comparison.
 The reader and Windows differ in these cases:
 
 - Damaged and truncated files are read as far as possible. Windows rejects them.
-  Files recognized as rendered forwarded events (`EVXEVTX005`) stop with an
-  `InvalidDataException` at a damaged record or damaged chunk offsets. A chunk
-  with an invalid signature is skipped and reported as `EVXEVTX003` in every file.
+  A damaged record is skipped and reported as `EVXEVTX202`, a chunk with an
+  invalid signature as `EVXEVTX003`.
 - Records come in the order they are stored, or its reverse for newest first. In a log
   that has wrapped, Windows returns them in record order.
 - Carriage returns, and tabs and line feeds in attributes, are escaped in raw XML
   so that they survive parsing.
-- Text that XML cannot represent, such as a control character, stops the read
-  with `EVXEVTX201`. Windows replaces or cuts it.
-- A record above 4 million characters of XML, or a 64 KB chunk above 32 million,
-  stops the read with `EVXEVTX201`. This limits what a crafted file can cost.
+- A character that XML cannot represent, such as a control character, is replaced
+  by U+FFFD and reported as `EVXEVTX203`. Windows replaces it or cuts the text there.
+- A record above 4 million characters of XML, or beyond 32 million for its 64 KB chunk,
+  is skipped and reported as `EVXEVTX202`. This limits what a crafted file can cost.
 - A timestamp outside the supported date range is written as its hexadecimal value.
 
 A small fixture truncated by 100 bytes keeps all seven complete records and

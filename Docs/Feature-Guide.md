@@ -87,10 +87,10 @@ Get-EVXEvent -Preset AuthenticationHealth -TimePeriod Last7Days |
 # Discover the domain fields, build an exact typed predicate, and inspect its fast path.
 $typed = New-EVXFilter -Type ADUserLogonFailed
 $typed.Fields | Get-Member -MemberType Property
-$typed.Fields.Who |
+$typed.Fields.ObjectAffected |
     Select-Object Name, Description, ValueType, FilterStage, SupportedOperators
 Get-EVXEvent -Type ADUserLogonFailed `
-    -Where { $_.Who -like 'CONTOSO\*' -and $_.IpAddress -notin @('-', '::1') } `
+    -Where { $_.ObjectAffected -like 'CONTOSO\*' -and $_.IpAddress -notin @('-', '::1') } `
     -TimePeriod Last24Hours -Explain
 
 # One query, two polished files, and the same typed rows for downstream automation.
@@ -167,9 +167,8 @@ XPath 1.0 rather than every Windows Event Log XPath extension. The managed
 because it can't read the messages of the providers itself. It keeps reading files that Windows rejects as
 damaged and reports each damaged header, chunk, or record as a diagnostic.
 Pass a diagnostic handler, because skipped data is not visible without one.
-Files recognized as rendered forwarded events (`EVXEVTX005`) are stricter: a
-damaged record or damaged chunk offsets stop the read with an
-`InvalidDataException`. Chunks with an invalid signature are still skipped.
+Damage never stops the read. Each damaged record is skipped and counted (`EVXEVTX202`), and
+a character that XML cannot hold is replaced by U+FFFD (`EVXEVTX203`).
 The [fidelity gate](../Benchmarks/EvtxFidelity/README.md) compares both paths.
 
 Values use the same text as Windows: timestamps such as
@@ -298,7 +297,7 @@ Get-EVXEvent -Type ActiveDirectoryAuthentication `
 # Inspect the complete schema or plan without reading event sources.
 Get-EVXEvent -Type ADUserLogonFailed -Describe
 New-EVXFilter -Type ADUserLogonFailed `
-    -Where { $_.Who -like 'CONTOSO\*' } -Explain
+    -Where { $_.ObjectAffected -like 'CONTOSO\*' } -Explain
 ```
 
 `-Explain` returns the planned native/managed stages without reading events.
@@ -341,7 +340,7 @@ from the low-startup CLI:
 
 ```powershell
 $auth = New-EVXFilter -Type ADUserLogonFailed
-$auth.Fields.Who.MatchesWildcard('CONTOSO\*').ToJson() |
+$auth.Fields.ObjectAffected.MatchesWildcard('CONTOSO\*').ToJson() |
     Set-Content -LiteralPath .\failed-logons.filter.json -Encoding utf8
 
 evx query --type ADUserLogonFailed `
@@ -952,7 +951,7 @@ Show-EVXEvent -Type ActiveDirectoryAuthentication `
 
 # Query exact typed fields from history and create every desired format once.
 Show-EVXEvent -FromStore $store -Type ADUserLogonFailed `
-    -Where { $_.Who -like 'CONTOSO\*' } `
+    -Where { $_.ObjectAffected -like 'CONTOSO\*' } `
     -StartTime (Get-Date).AddDays(-7) `
     -HtmlPath .\FailedLogons.html -ExcelPath .\FailedLogons.xlsx `
     -CsvPath .\FailedLogons.csv

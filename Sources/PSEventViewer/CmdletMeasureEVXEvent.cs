@@ -7,7 +7,7 @@ namespace PSEventViewer;
 /// <para>For a report object, the result also says whether all sources were read. For single events from a pipeline that is unknown, because nobody can tell whether some are missing.</para>
 /// <example>
 ///   <summary>Count failed logons by account</summary>
-///   <code>Get-EVXEvent -Type ADUserLogonFailed -TimePeriod Last24Hours | Measure-EVXEvent -GroupBy Who</code>
+///   <code>Get-EVXEvent -Type ADUserLogonFailed -TimePeriod Last24Hours | Measure-EVXEvent -GroupBy ObjectAffected</code>
 ///   <para>Returns a row for each account with its number of failed sign-ins.</para>
 /// </example>
 /// <example>

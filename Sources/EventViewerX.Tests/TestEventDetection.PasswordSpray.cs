@@ -269,6 +269,89 @@ public sealed partial class TestEventDetection {
         Assert.Equal(2, EvaluateBuiltIn(events).Count);
     }
 
+    [Theory]
+    [InlineData("S-1-5-7", "ANONYMOUS LOGON", 0)]
+    [InlineData("S-1-5-7", "ANONYMOUS-ANMELDUNG", 0)]
+    [InlineData("S-1-5-21-1000-2000-3000-1105", "alice", 1)]
+    public void AnonymousNtlmVersion1ConnectionsAreNoFinding(string sid, string account, int expected) {
+        EventObject source = CreateEvent(4624, Utc(10, 0), 1, "Security", "Microsoft-Windows-Security-Auditing");
+        foreach ((string name, string value) in new[] { ("LmPackageName", "NTLM V1"), ("TargetUserSid", sid), ("TargetUserName", account), ("LogonType", "3") }) {
+            source.Data[name] = value;
+        }
+
+        Assert.Equal(expected, EvaluateBuiltIn(new[] { source }).Count(static finding => finding.RuleId == "EVX-AUTH-0001"));
+    }
+
+    // 7045 of a packet capture driver is a service installation and a packet monitor event at the same time.
+    [Theory]
+    [InlineData("System", "Service Control Manager", 7045, "npcap", @"powershell.exe -enc AAAA", "EVX-ENDPOINT-0010,EVX-ENDPOINT-0014")]
+    [InlineData("System", "Service Control Manager", 7045, "agent", @"cmd.exe /c whoami", "EVX-ENDPOINT-0014")]
+    [InlineData("Security", "Microsoft-Windows-Security-Auditing", 4697, "agent", @"cmd.exe /c whoami", "EVX-ENDPOINT-0014")]
+    [InlineData("System", "Service Control Manager", 7045, "agent", @"C:\Program Files\Agent\agent.exe", "")]
+    public void AnInstalledServiceIsCheckedAsEveryTypeItBelongsTo(string log, string provider, int eventId, string service, string program, string expected) {
+        EventObject source = CreateEvent(eventId, Utc(10, 0), 1, log, provider);
+        source.Data["ServiceName"] = service;
+        source.Data[eventId == 4697 ? "ServiceFileName" : "ImagePath"] = program;
+
+        Assert.Equal(expected, string.Join(",", EvaluateBuiltIn(new[] { source }).Select(static finding => finding.RuleId).OrderBy(static id => id, StringComparer.Ordinal)));
+    }
+
+    [Theory]
+    [InlineData("ServiceAccount", EventType.ServiceInstalled, EventType.NetworkMonitorDriverLoaded)]
+    [InlineData("ServiceAccount", EventType.NetworkMonitorDriverLoaded, EventType.ServiceInstalled)]
+    [InlineData("DriverName", EventType.ServiceInstalled, EventType.NetworkMonitorDriverLoaded)]
+    [InlineData("DriverName", EventType.NetworkMonitorDriverLoaded, EventType.ServiceInstalled)]
+    public void TheOrderOfEventTypesDoesNotDecideWhetherARuleMatches(string field, EventType first, EventType second) {
+        EventObject source = CreateEvent(7045, Utc(10, 0), 1, "System", "Service Control Manager");
+        source.Data["ServiceName"] = "npcap";
+        source.Data["ImagePath"] = @"\SystemRoot\system32\DRIVERS\npcap.sys";
+        source.Data["AccountName"] = "LocalSystem";
+
+        EventDetectionPlan plan = EventDetectionPlan.Compile(new[] { new EventDetectionRule(TypedRule("TEST-ORDER", field, first, second)) });
+        EventDetectionExecutionResult result = EventDetectionEngine.Evaluate(new[] { source }, plan);
+
+        Assert.Single(result.Findings);
+        // The trace and a saved investigation look at the same types as the rule did.
+        Assert.True(Assert.Single(EventDetectionEngine.Explain(Assert.Single(result.Observations), plan)).Accepted);
+        EventObservationSnapshot snapshot = EventObservationSnapshot.Capture(result.Observations[0], includeOtherTypes: true);
+        EventObservation restored = EventJson.Deserialize<EventObservationSnapshot>(EventJson.Serialize(snapshot, EventAnalysisJson.CreateSerializerOptions()), EventAnalysisJson.CreateSerializerOptions())!.Restore();
+        Assert.Single(EventDetectionEngine.Evaluate(new[] { restored }, plan).Findings);
+    }
+
+    [Fact]
+    public void EventsAreOrderedByTheMomentTheyHappenedNotByTheClock() {
+        // Whichever side of UTC this computer is on, the clock puts one of the two pairs in the wrong order.
+        AssertOrder(Utc(10, 5).ToLocalTime(), Utc(10, 10));
+        AssertOrder(Utc(10, 5), Utc(10, 10).ToLocalTime());
+    }
+
+    private static void AssertOrder(DateTime first, DateTime second) {
+        EventObject later = CreateEvent(4625, second, 2, "Security", "Microsoft-Windows-Security-Auditing");
+        EventObject earlier = CreateEvent(4625, first, 1, "Security", "Microsoft-Windows-Security-Auditing");
+        EventDetectionPlan plan = EventDetectionPlan.Compile(new[] { new EventDetectionRule(TypedRule("TEST-TIME", null)) });
+
+        Assert.Equal(new long?[] { 1, 2 }, EventDetectionEngine.Evaluate(new[] { later, earlier }, plan).Observations.Select(static item => item.RecordId));
+    }
+
+    [Fact]
+    public void ARuleSeesAnEventOnceWhateverOtherRulesAskFor() {
+        EventObject source = CreateEvent(5136, Utc(10, 0), 1, "Security", "Microsoft-Windows-Security-Auditing");
+        source.Data["ObjectClass"] = "groupPolicyContainer";
+        source.Data["ObjectDN"] = "CN={31B2F340-016D-11D2-945F-00C04FB984F9},CN=Policies,CN=System,DC=corp,DC=example,DC=com";
+        source.Data["AttributeLDAPDisplayName"] = "versionNumber";
+        EventDetectionRuleDefinition rule = TypedRule("TEST-ONCE", null, EventType.ADGroupPolicyChanges, EventType.GpoModified);
+
+        Assert.Single(Evaluate(source, rule, TypedRule("TEST-OTHER", null, EventType.ADGroupPolicyEdits)), static finding => finding.RuleId == "TEST-ONCE");
+    }
+
+    private static EventDetectionRuleDefinition TypedRule(string id, string? field, params EventType[] types) => new() {
+        RuleId = id, Title = id, Description = id, EventTypes = types,
+        Predicate = field == null ? null : EventPredicate.Compare(field, EventPredicateOperator.IsNotNull)
+    };
+
+    private static IReadOnlyList<EventDetectionFinding> Evaluate(EventObject source, params EventDetectionRuleDefinition[] rules) =>
+        EventDetectionEngine.Evaluate(new[] { source }, EventDetectionPlan.Compile(rules.Select(static rule => new EventDetectionRule(rule)))).Findings;
+
     private static EventObservation SecurityObservation(int eventId, int second, EventType type, params (string Name, string Value)[] data) {
         DateTime time = Utc(10, 0).AddSeconds(second);
         EventObject source = CreateEvent(eventId, time, second + 1, "Security", "Microsoft-Windows-Security-Auditing");

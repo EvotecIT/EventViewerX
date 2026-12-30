@@ -756,6 +756,19 @@ namespace EventViewerX.Tests;
                 query.FailureHandler == secondHandler);
     }
 
+    [Theory]
+    [InlineData(-1, 1)]
+    [InlineData(0, EventLogLimits.MaximumConcurrency + 1)]
+    public void ALimitOfTheBatchDoesNotHideAWrongLimitOfASource(long maxEvents, int maxConcurrency) {
+        EventLogBatchQuery query = EventLogBatchQuery.ForFiles(new[] {
+            new EventLogFileQuery("events.evtx") { MaxEvents = maxEvents, MaxConcurrency = maxConcurrency }
+        });
+        query.MaxEvents = 5;
+        query.MaxConcurrency = 1;
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => EventLogBatchEngine.Read(query).ToArray());
+    }
+
     [Fact]
     public void ContinueOnErrorReportsOneSourceAndKeepsValidEvents() {
         if (!OperatingSystem.IsWindows()) return;

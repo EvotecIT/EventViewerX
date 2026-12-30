@@ -300,9 +300,9 @@ internal sealed class EvtxBinXmlParser {
             case 0x08:
             case 0x48:
                 char character = (char)ReadUInt16();
-                // A forbidden character stays as it is, like in text, so it is not mistaken for damage.
+                // A forbidden character is replaced, like in text.
                 return EvtxBinXmlNode.FromMarkup(
-                    XmlConvert.IsXmlChar(character) ? $"&#{(int)character};" : character.ToString(), isUnusual: true);
+                    XmlConvert.IsXmlChar(character) ? $"&#{(int)character};" : "\uFFFD", isUnusual: true);
             case 0x09:
             case 0x49:
                 string entity = ReadName();

@@ -122,8 +122,10 @@ internal sealed class EvtxTextBuffer {
         Length = length;
     }
 
-    // Characters that XML 1.0 cannot represent stay as they are, so that the strict document
-    // parser rejects the record instead of returning altered text.
+    /// <summary>
+    /// Appends one character of text. Windows drops or replaces the ones that XML 1.0 cannot represent. Here they become
+    /// U+FFFD, and the reader reports the event.
+    /// </summary>
     internal void AppendEscaped(char character, bool isAttribute) {
         switch (character) {
             case '&':
@@ -150,6 +152,7 @@ internal sealed class EvtxTextBuffer {
             default:
                 if (character < ' ' ? character is not ('\t' or '\n') : char.IsSurrogate(character) || character > '\uFFFD') {
                     IsUnusual = true;
+                    character = '\uFFFD';
                 }
                 Append(character);
                 break;

@@ -2110,6 +2110,7 @@
               <Name>ProcessName</Name>
               <Name>Blocked</Name>
               <Name>Client</Name>
+              <Name>ProcessAccount</Name>
               <Name>Computer</Name>
             </ReferencedProperties>
           </PropertySet>

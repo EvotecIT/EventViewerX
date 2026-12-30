@@ -59,8 +59,9 @@ public sealed class TestEvtxRenderPlan {
             }),
             plainRecords: 2);
 
-        InvalidDataException error = Assert.Throws<InvalidDataException>(() => TemporaryEvtx.Read(file.ToArray()));
-        Assert.Contains("tokens", error.ToString(), StringComparison.Ordinal);
+        var diagnostics = new List<SavedEventReadDiagnostic>();
+        TemporaryEvtx.Read(file.ToArray(), diagnostics.Add);
+        Assert.Contains("tokens", Assert.Single(diagnostics, static item => item.Code == "EVXEVTX202").Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -98,8 +99,9 @@ public sealed class TestEvtxRenderPlan {
             plainRecords: 1);
 
         foreach (string xpath in new[] { "*", "*[System[(EventID=4624)]]" }) {
-            InvalidDataException error = Assert.Throws<InvalidDataException>(() => TemporaryEvtx.Read(file.ToArray(), xpath: xpath));
-            Assert.Contains("tokens", error.ToString(), StringComparison.Ordinal);
+            var diagnostics = new List<SavedEventReadDiagnostic>();
+            TemporaryEvtx.Read(file.ToArray(), diagnostics.Add, xpath: xpath);
+            Assert.Contains("tokens", Assert.Single(diagnostics, static item => item.Code == "EVXEVTX202").Message, StringComparison.Ordinal);
         }
     }
 

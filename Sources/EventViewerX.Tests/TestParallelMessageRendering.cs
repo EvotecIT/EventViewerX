@@ -51,6 +51,22 @@ public sealed class TestParallelMessageRendering {
     }
 
     [Fact]
+    public void ANameThatComesBackForAnotherNumberIsReadAgain() {
+        // Windows repeats the first name of a handle for every later number.
+        using var provider = new WindowsEventProviderHandles(new WindowsEventNativeMethods.EventHandle(), 0, "en-US");
+        int again = 0;
+        string Name(bool isTask, long value, string? own) => provider.GetName(isTask, value, () => "Task completed", () => { again++; return own; });
+
+        Assert.Equal("Task completed", Name(true, 102, "Task completed"));
+        Assert.Equal("Action started", Name(true, 200, "Action started"));
+        Assert.Equal("Action started", Name(true, 200, "not read"));
+        Assert.Equal(string.Empty, Name(true, 103, string.Empty));
+        Assert.Equal("Task completed", Name(true, 104, null));
+        Assert.Equal("Task completed", Name(false, 200, "not read"));
+        Assert.Equal(3, again);
+    }
+
+    [Fact]
     public void ABookmarkFromALaterBatchResumesAfterItsEvent() {
         EventObject[] all = Read(null).ToArray();
 
@@ -92,20 +108,23 @@ public sealed class TestParallelMessageRendering {
     }
 
     [Fact]
-    public void ASubscriptionThatFailsWithinABatchReportsItAndStops() {
+    public void ASubscriptionThatFailsWithinABatchDeliversTheEarlierEventsReportsItAndStops() {
         int seen = 0;
+        int delivered = 0;
+        int deliveredBeforeFailure = -1;
         using var failed = new ManualResetEventSlim();
         EventLogSubscriptionFailure? failure = null;
         using (new EventLogSubscription(new EventLogSubscriptionQuery("System") {
             Start = EventLogSubscriptionStart.Oldest,
             ManagedPredicate = _ => ++seen < 10 ? true : throw new InvalidDataException("event 10")
-        }, static _ => { }, reported => { failure = reported; failed.Set(); })) {
+        }, _ => { Thread.Sleep(10); delivered++; }, reported => { failure = reported; deliveredBeforeFailure = delivered; failed.Set(); })) {
             Assert.True(failed.Wait(TimeSpan.FromSeconds(30)));
         }
 
         Assert.True(failure!.Terminal);
         Assert.Equal("event 10", failure.Exception.Message);
         Assert.Equal(10, seen);
+        Assert.Equal(9, deliveredBeforeFailure);
     }
 
     [Fact]

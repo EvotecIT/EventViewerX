@@ -429,6 +429,30 @@ public static partial class EventTypeCatalog {
         return null;
     }
 
+    /// <summary>Creates the records of the other types that describe the event of <paramref name="first"/> too.</summary>
+    internal static IReadOnlyList<EventTypeRecord> CreateOtherEventRules(EventTypeRecord first, EventTypeProjectionPlan plan) {
+        EventObject source = first.SourceEvent;
+        IReadOnlyList<EventProjectorDefinition> candidates = plan.GetCandidates(source.Id, source.OriginalLogName);
+        if (candidates.Count < 2) {
+            return Array.Empty<EventTypeRecord>();
+        }
+        var others = new List<EventTypeRecord>();
+        foreach (EventProjectorDefinition projector in candidates) {
+            try {
+                if (projector.Precondition != null && !projector.Precondition(source)) {
+                    continue;
+                }
+                EventTypeRecord instance = projector.Factory(source);
+                if (instance.GetType() != first.GetType() && (instance is not IEventRule rule || rule.CanHandle(source))) {
+                    others.Add(instance);
+                }
+            } catch (Exception exception) when (exception is not OutOfMemoryException) {
+                // A type that can't be read is not an error either when the first one describes the event.
+            }
+        }
+        return others;
+    }
+
     /// <summary>Compiles immutable source routing and specificity ordering for selected event types.</summary>
     /// <param name="eventTypes">Leaf or composite event types to include.</param>
     /// <returns>A reusable projection plan.</returns>

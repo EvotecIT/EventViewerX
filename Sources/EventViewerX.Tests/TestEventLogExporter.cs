@@ -756,6 +756,92 @@ public sealed class TestEventLogExporter {
     }
 
     [Fact]
+    public void ABatchWhereEveryLogFailsKeepsTheFileThatIsThere() {
+        if (!OperatingSystem.IsWindows()) return;
+        string directory = Directory.CreateTempSubdirectory("evx-export-").FullName;
+        try {
+            string destination = Path.Combine(directory, "events.csv");
+            File.WriteAllText(destination, "earlier export");
+            int failures = 0;
+            EventLogBatchQuery query = EventLogBatchQuery.ForFiles(new[] {
+                new EventLogFileQuery(Path.Combine(directory, "first.evtx")),
+                new EventLogFileQuery(Path.Combine(directory, "second.evtx"))
+            });
+            query.ContinueOnError = true;
+            query.FailureHandler = _ => failures++;
+
+            Assert.Throws<InvalidOperationException>(() =>
+                EventLogExporter.ExportBatch(query, destination, EventExportFormat.Csv, overwrite: true));
+
+            Assert.Equal(2, failures);
+            Assert.Equal("earlier export", File.ReadAllText(destination));
+        } finally {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Theory]
+    [InlineData("Application", false)]
+    [InlineData("EventViewerX-Missing-A", true)]
+    public void OneMissingLogDoesNotMakeAnExportWithoutMatchesFail(string otherLog, bool isUnread) {
+        if (!OperatingSystem.IsWindows()) return;
+        string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".csv");
+        const string nothing = "*[System[EventID=64999]]";
+        EventLogBatchQuery query = EventLogBatchQuery.ForStructured(new[] {
+            new EventLogStructuredQuery($"<QueryList><Query Id=\"0\"><Select Path=\"{otherLog}\">{nothing}</Select><Select Path=\"EventViewerX-Missing-B\">{nothing}</Select></Query></QueryList>")
+        });
+        query.ContinueOnError = true;
+        try {
+            Exception? error = Record.Exception(() => EventLogExporter.ExportBatch(query, path, EventExportFormat.Csv));
+
+            Assert.Equal(isUnread, error is InvalidOperationException);
+            Assert.Equal(!isUnread, File.Exists(path));
+        } finally {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public void ALogThatOneOfTwoQueriesReadCountsAsRead() {
+        if (!OperatingSystem.IsWindows()) return;
+        string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".csv");
+        int failures = 0;
+        EventLogBatchQuery query = EventLogBatchQuery.ForChannels(new[] {
+            new EventLogChannelQuery("System") { XPath = "*[System[(EventID=]]" },
+            new EventLogChannelQuery("System") { XPath = "*[System[(EventID=65000)]]" }
+        });
+        query.ContinueOnError = true;
+        query.FailureHandler = _ => failures++;
+        try {
+            Assert.Equal(0, EventLogExporter.ExportBatch(query, path, EventExportFormat.Csv).EventCount);
+            Assert.Equal(1, failures);
+        } finally {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public void ATolerantQueryWithItsOwnHandlerThatReadsNothingKeepsTheFileThatIsThere() {
+        if (!OperatingSystem.IsWindows()) return;
+        string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".csv");
+        File.WriteAllText(path, "earlier export");
+        var failures = new List<EventLogQueryFailure>();
+        EventLogBatchQuery query = EventLogBatchQuery.ForStructured(new[] {
+            new EventLogStructuredQuery("<QueryList><Query Id=\"0\"><Select Path=\"EventViewerX-Missing-A\">*</Select><Select Path=\"EventViewerX-Missing-B\">*</Select></Query></QueryList>") {
+                MachineName = " . ", TolerateQueryErrors = true, FailureHandler = failures.Add
+            }
+        });
+        try {
+            Assert.Throws<InvalidOperationException>(() => EventLogExporter.ExportBatch(query, path, EventExportFormat.Csv, overwrite: true));
+
+            Assert.Equal("earlier export", File.ReadAllText(path));
+            Assert.Equal(2, failures.Count);
+        } finally {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
     public void BatchWithoutSourcesKeepsTheFileThatIsThere() {
         string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".jsonl");
         File.WriteAllText(path, "earlier export");

@@ -36,6 +36,17 @@ public static partial class EventLogBatchEngine {
         }
         ValidateReadModes(query);
         ValidateConcurrency(query.MaxConcurrency);
+        // The limits of the batch would hide wrong ones of a source.
+        foreach ((long maxEvents, int maxConcurrency) in query.ChannelQueries.Select(static source => (source.MaxEvents, source.MaxConcurrency))
+                     .Concat(query.FileQueries.Select(static source => (source.MaxEvents, source.MaxConcurrency)))
+                     .Concat(query.StructuredQueries.Select(static source => (source.MaxEvents, source.MaxConcurrency)))) {
+            if (maxEvents < 0) {
+                throw new ArgumentOutOfRangeException(
+                    nameof(query),
+                    "Maximum events must be greater than or equal to zero.");
+            }
+            ValidateConcurrency(maxConcurrency);
+        }
 
         Action<EventLogQueryFailure>? failureHandler =
             CreateSerializedFailureHandler(
@@ -360,7 +371,8 @@ public static partial class EventLogBatchEngine {
             failureHandler?.Invoke(new EventLogQueryFailure(
                 source.Source,
                 source.MachineName,
-                exception));
+                exception,
+                source.GetLogs()));
             return null;
         }
     }
@@ -384,7 +396,8 @@ public static partial class EventLogBatchEngine {
             failureHandler?.Invoke(new EventLogQueryFailure(
                 cursor.Source.Source,
                 cursor.Source.MachineName,
-                exception));
+                exception,
+                cursor.Source.GetLogs()));
             cursor.Dispose();
             return false;
         }
@@ -457,6 +470,7 @@ public static partial class EventLogBatchEngine {
         internal string? MachineName { get; }
         internal bool Oldest { get; }
         internal Func<EventQuerySourceExplanation[]> Explain { get; }
+        internal string[] GetLogs() => Explain().Select(static log => log.Source).ToArray();
         internal Func<CancellationToken, IEnumerable<EventObject>> Open {
             get;
         }

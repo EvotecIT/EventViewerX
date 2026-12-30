@@ -146,6 +146,14 @@ public sealed class EventLogBatchQuery {
         };
     }
 
+    /// <summary>Copies the batch with other structured queries.</summary>
+    internal EventLogBatchQuery CopyWithStructured(EventLogStructuredQuery[] structuredQueries) => new(ChannelQueries.ToArray(), FileQueries.ToArray(), structuredQueries) {
+        MaxEvents = MaxEvents,
+        MaxConcurrency = MaxConcurrency,
+        ContinueOnError = ContinueOnError,
+        FailureHandler = FailureHandler
+    };
+
     /// <summary>Channel queries in this batch.</summary>
     public IReadOnlyList<EventLogChannelQuery> ChannelQueries { get; }
 

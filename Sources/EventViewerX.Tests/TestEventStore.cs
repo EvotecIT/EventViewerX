@@ -10,6 +10,22 @@ namespace EventViewerX.Tests;
 
 public sealed partial class TestEventStore {
     [Fact]
+    public async Task ReadingACheckpointDoesNotCreateAStore() {
+        string directory = Directory.CreateTempSubdirectory("evx-store-").FullName;
+        try {
+            string missing = Path.Combine(directory, "missing.db");
+            Assert.Null(await new EventStore(missing).GetCheckpointAsync("report", "SRV01", "System"));
+            Assert.False(File.Exists(missing));
+
+            string unrelated = Path.Combine(directory, "notes.db");
+            File.WriteAllText(unrelated, "These are notes, not a database of events.");
+            await Assert.ThrowsAsync<InvalidDataException>(() => new EventStore(unrelated).GetCheckpointAsync("report", "SRV01", "System"));
+        } finally {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
     public async Task StreamRowsPreservesStoredSelectionOrderAndReportsTruncation() {
         string path = CreateStorePath();
         try {

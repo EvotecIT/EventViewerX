@@ -41,8 +41,10 @@ HTML, JSON Lines, CSV, Excel, email, and raw XML can contain account names,
 addresses, command lines, script content, and other sensitive evidence. Write
 reports to an access-controlled location, protect temporary and email staging
 directories, and apply the organization's retention and disclosure policy.
-CSV export escapes formula-like values by default; disabling that protection
-is a caller decision.
+CSV reports escape formula-like values by default; disabling that protection
+is a caller decision. `Export-EVXEvent -Format Csv` and `evx export` write the
+recorded values as they are, so import those files as text instead of opening
+them in a spreadsheet.
 
 Rendered HTML is a local artifact, not an authenticated application. Do not
 publish it to an untrusted web origin without the controls expected for that

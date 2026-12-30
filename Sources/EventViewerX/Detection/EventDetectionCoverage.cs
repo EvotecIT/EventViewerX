@@ -228,10 +228,21 @@ public sealed class EventDetectionCoverage {
         Normalize(Failures.Concat(continuation.Failures).Concat(MissingScopeDiagnostics()).Concat(continuation.MissingScopeDiagnostics())),
         IsDeclared && continuation.IsDeclared);
 
-    private IEnumerable<string> MissingScopeDiagnostics() {
-        foreach (string target in MissingTargets) { yield return "A replay input batch did not cover target: " + target; }
-        foreach (string channel in MissingChannels) { yield return "A replay input batch did not cover channel: " + channel; }
-        foreach (string provider in MissingProviders) { yield return "A replay input batch did not cover provider: " + provider; }
+    /// <summary>Adds what a query expected and read. What the query missed stays missing, whatever this declaration says.</summary>
+    internal EventDetectionCoverage WithQuery(EventDetectionCoverage query) => new(
+        Normalize(ExpectedTargets.Concat(query.ExpectedTargets)), Normalize(ObservedTargets.Concat(query.ObservedTargets)),
+        Normalize(ExpectedChannels.Concat(query.ExpectedChannels)), Normalize(ObservedChannels.Concat(query.ObservedChannels)),
+        Normalize(ExpectedProviders.Concat(query.ExpectedProviders)), Normalize(ObservedProviders.Concat(query.ObservedProviders)),
+        NormalizeEventIds(ExpectedEventIds.Concat(query.ExpectedEventIds)), NormalizeEventIds(ObservedEventIds.Concat(query.ObservedEventIds)),
+        ExpectedEventTypes.Concat(query.ExpectedEventTypes).Distinct().ToArray(),
+        ObservedEventTypes.Concat(query.ObservedEventTypes).Distinct().ToArray(),
+        Normalize(Failures.Concat(query.Failures).Concat(query.MissingScopeDiagnostics("The query"))),
+        IsDeclared || query.IsDeclared);
+
+    private IEnumerable<string> MissingScopeDiagnostics(string source = "A replay input batch") {
+        foreach (string target in MissingTargets) { yield return source + " did not cover target: " + target; }
+        foreach (string channel in MissingChannels) { yield return source + " did not cover channel: " + channel; }
+        foreach (string provider in MissingProviders) { yield return source + " did not cover provider: " + provider; }
         foreach (int id in MissingEventIds) { yield return "A replay input batch did not cover event ID: " + id; }
         foreach (EventType type in MissingEventTypes) { yield return "A replay input batch did not cover event type: " + type; }
     }

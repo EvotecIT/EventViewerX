@@ -81,7 +81,7 @@ public sealed partial class EventInvestigationSession {
                 if (observation.EventTimeUtc < manifest.StartUtc || observation.EventTimeUtc >= manifest.EndUtc) {
                     throw new InvalidDataException("Observation is outside the declared investigation window. Include correlation warm-up in the declared window.");
                 }
-                EventObservationSnapshot snapshot = EventObservationSnapshot.Capture(observation);
+                EventObservationSnapshot snapshot = EventObservationSnapshot.Capture(observation, includeOtherTypes: true);
                 string json = EventJson.Serialize(snapshot, CompactOptions);
                 if (Encoding.UTF8.GetByteCount(json) > manifest.Limits.MaximumObservationBytes) { throw new InvalidDataException("Investigation observation byte limit exceeded."); }
                 writer.WriteLine(json);

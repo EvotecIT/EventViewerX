@@ -38,7 +38,7 @@ public sealed class TestManagedEvtxReadAhead {
     }
 
     [Fact]
-    public void AnErrorFollowsTheRecordsBeforeIt() {
+    public void AReplacedCharacterKeepsTheRecordsAfterIt() {
         var file = new SyntheticEvtx();
         for (int chunk = 0; chunk < 12; chunk++) {
             AddEvent(file, "v");
@@ -49,16 +49,13 @@ public sealed class TestManagedEvtxReadAhead {
         try {
             var records = new List<long?>();
             var diagnostics = new List<SavedEventReadDiagnostic>();
-            Assert.Throws<InvalidDataException>(() => {
-                foreach (SavedEventRecord record in new EvtxSavedEventReader { MaximumParallelism = 8 }
-                             .Read(new EventLogFileQuery(path) { Oldest = true }, diagnostics.Add)) {
-                    Assert.Empty(diagnostics);
-                    records.Add(record.RecordId);
-                }
-            });
+            foreach (SavedEventRecord record in new EvtxSavedEventReader { MaximumParallelism = 8 }
+                         .Read(new EventLogFileQuery(path) { Oldest = true }, diagnostics.Add)) {
+                records.Add(record.RecordId);
+            }
 
-            Assert.Equal(Enumerable.Range(1, 19).Select(static number => (long?)number), records);
-            Assert.Equal("EVXEVTX201", Assert.Single(diagnostics).Code);
+            Assert.Equal(Enumerable.Range(1, 24).Select(static number => (long?)number), records);
+            Assert.Equal("EVXEVTX203", Assert.Single(diagnostics).Code);
         } finally {
             File.Delete(path);
         }
