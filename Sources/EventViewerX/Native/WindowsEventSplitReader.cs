@@ -329,7 +329,7 @@ internal sealed class WindowsEventSplitReader : IDisposable {
         if (error == ErrorNotFound) {
             return false;
         }
-        throw new Win32Exception(error, $"Failed while reading Windows event source '{_eventQuery.DisplayName}'.");
+        throw WindowsEventHandleEnumerator.ReadFailure(error, _eventQuery);
     }
 
     private void Publish(long number, Chunk chunk) {

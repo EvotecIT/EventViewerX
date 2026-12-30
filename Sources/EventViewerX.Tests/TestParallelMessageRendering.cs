@@ -51,6 +51,21 @@ public sealed class TestParallelMessageRendering {
     }
 
     [Fact]
+    public void ANameThatComesBackForAnotherNumberIsReadAgain() {
+        // Windows repeats the first name of a handle for every later number.
+        using var provider = new WindowsEventProviderHandles(new WindowsEventNativeMethods.EventHandle(), 0, "en-US");
+        int again = 0;
+        string Name(bool isTask, long value, string own) => provider.GetName(isTask, value, () => "Task completed", () => { again++; return own; });
+
+        Assert.Equal("Task completed", Name(true, 102, "Task completed"));
+        Assert.Equal("Action started", Name(true, 200, "Action started"));
+        Assert.Equal("Action started", Name(true, 200, "not read"));
+        Assert.Equal("Task completed", Name(true, 103, string.Empty));
+        Assert.Equal("Task completed", Name(false, 200, "not read"));
+        Assert.Equal(2, again);
+    }
+
+    [Fact]
     public void ABookmarkFromALaterBatchResumesAfterItsEvent() {
         EventObject[] all = Read(null).ToArray();
 

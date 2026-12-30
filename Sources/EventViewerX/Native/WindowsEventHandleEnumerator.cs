@@ -156,10 +156,14 @@ internal sealed class WindowsEventHandleEnumerator : IDisposable {
             throw new TimeoutException(
                 $"Timed out while reading Windows event source '{eventQuery.DisplayName}'.");
         }
-        throw new Win32Exception(
-            error,
-            $"Failed while reading Windows event source '{eventQuery.DisplayName}'.");
+        throw ReadFailure(error, eventQuery);
     }
+
+    /// <summary>Says why Windows stopped, and for a saved file what can still read it.</summary>
+    internal static Win32Exception ReadFailure(int error, NativeEventQuery eventQuery) => new(
+        error,
+        $"Failed while reading Windows event source '{eventQuery.DisplayName}': {new Win32Exception(error).Message.TrimEnd('.', ' ')}." +
+        ((eventQuery.Flags & WindowsEventNativeMethods.QueryFlags.FilePath) != 0 ? " The portable reader (-PortableEvtx, --portable-evtx) can read past damaged parts." : string.Empty));
 
     private void SeekToBookmark() {
         if (string.IsNullOrWhiteSpace(_eventQuery.BookmarkXml)) {

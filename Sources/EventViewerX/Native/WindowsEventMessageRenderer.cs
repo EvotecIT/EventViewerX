@@ -142,17 +142,28 @@ internal sealed class WindowsEventMessageRenderer : IDisposable {
             () => Format(provider, eventHandle, WindowsEventNativeMethods.FormatMessageFlags.Level).Text);
         string task = provider.GetTask(
             metadata.Task,
-            () => Format(provider, eventHandle, WindowsEventNativeMethods.FormatMessageFlags.Task).Text);
+            () => GetName(WindowsEventNativeMethods.FormatMessageFlags.Task, metadata.Task ?? 0));
         string opcode = provider.GetOpcode(
             metadata.Task,
             metadata.Opcode,
-            () => Format(provider, eventHandle, WindowsEventNativeMethods.FormatMessageFlags.Opcode).Text);
+            // The opcodes that Windows defines, such as Start and Stop, mean the same for every task.
+            () => GetName(WindowsEventNativeMethods.FormatMessageFlags.Opcode, metadata.Opcode is >= 10 and < 240
+                ? ((long)(metadata.Task ?? 0) << 32) | (uint)(ushort)metadata.Opcode.Value : metadata.Opcode ?? 0));
         IReadOnlyList<string> keywords = provider.GetKeywords(
             metadata.Keywords,
             () => SplitKeywords(Format(
                 provider,
                 eventHandle,
                 WindowsEventNativeMethods.FormatMessageFlags.Keyword).Text));
+
+        string GetName(WindowsEventNativeMethods.FormatMessageFlags kind, long value) => provider.Handles.GetName(
+            kind == WindowsEventNativeMethods.FormatMessageFlags.Task,
+            value,
+            () => Format(provider, eventHandle, kind).Text,
+            () => {
+                using WindowsEventProviderHandles own = OpenProviderHandles(metadata.ProviderName, _session);
+                return Format(own, eventHandle, kind, out _).Text;
+            });
 
         if (string.IsNullOrEmpty(level)) {
             level = metadata.Level switch {

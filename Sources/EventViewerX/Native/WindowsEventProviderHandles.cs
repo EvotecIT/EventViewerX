@@ -20,12 +20,36 @@ internal sealed class WindowsEventProviderHandles : IDisposable {
         _fallback = openFallback == null ? null : new Lazy<WindowsEventProviderHandles>(openFallback, LazyThreadSafetyMode.ExecutionAndPublication);
     }
 
+    // The names that Windows gave for tasks and opcodes, and the first number that got each of them.
+    private readonly Dictionary<(bool IsTask, long Value), string> _names = new();
+    private readonly Dictionary<(bool IsTask, string Name), long> _firstValues = new();
+
     internal WindowsEventNativeMethods.EventHandle Handle { get; }
     internal int OpenErrorCode { get; }
     internal string CultureName { get; }
 
     /// <summary>The provider in the fallback culture. Opening it takes time, on another computer above all.</summary>
     internal WindowsEventProviderHandles? Fallback => _fallback?.Value;
+
+    /// <summary>
+    /// The name of a task or an opcode. Some Windows versions repeat an earlier name when the same handle is asked for
+    /// another number, so a name that comes back for a second number is read once more through a handle of its own.
+    /// </summary>
+    internal string GetName(bool isTask, long value, Func<string> read, Func<string> readApart) {
+        lock (_names) {
+            if (_names.TryGetValue((isTask, value), out string? name)) { return name; }
+            name = read();
+            if (name.Length > 0) {
+                if (!_firstValues.TryGetValue((isTask, name), out long first)) {
+                    _firstValues.Add((isTask, name), value);
+                } else if (first != value && readApart() is { Length: > 0 } own) {
+                    name = own;
+                }
+            }
+            _names.Add((isTask, value), name);
+            return name;
+        }
+    }
 
     public void Dispose() {
         if (_fallback?.IsValueCreated == true) {
