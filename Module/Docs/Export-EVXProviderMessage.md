@@ -33,7 +33,7 @@ Creates the file, or adds the providers to it.
 Get-EVXEvent -Path .\Security.evtx -MessageFile .\Contoso.evxmessages
 ```
 
-Shows the messages as the domain controller would.
+Shows the texts of the domain controller for events that have none on this computer.
 
 ## PARAMETERS
 

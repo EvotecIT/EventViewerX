@@ -4142,7 +4142,7 @@ already provides integrity validation.</maml:para>
         <maml:title>Read a saved log with these texts</maml:title>
         <dev:code>Get-EVXEvent -Path .\Security.evtx -MessageFile .\Contoso.evxmessages</dev:code>
         <dev:remarks>
-          <maml:para>Shows the messages as the domain controller would.</maml:para>
+          <maml:para>Shows the texts of the domain controller for events that have none on this computer.</maml:para>
         </dev:remarks>
       </command:example>
     </command:examples>

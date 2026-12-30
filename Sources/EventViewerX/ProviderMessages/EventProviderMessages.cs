@@ -87,6 +87,10 @@ public sealed class EventProviderMessages {
         return EventMessageFormatter.Format(message.Text, values, Codes);
     }
 
+    /// <summary>Whether the text of an event has places for its values.</summary>
+    internal bool NeedsValues(int id, byte? version, ushort? qualifiers) =>
+        Find(id, version, qualifiers) is { } message && EventMessageFormatter.HasPlaces(message.Text);
+
     internal bool Has(int id, byte? version, ushort? qualifiers) => Find(id, version, qualifiers) != null;
 
     private EventProviderMessage? Find(int id, byte? version, ushort? qualifiers) {
@@ -98,7 +102,7 @@ public sealed class EventProviderMessages {
     private Dictionary<(int, byte?, ushort?), EventProviderMessage> Index() {
         var texts = new Dictionary<(int, byte?, ushort?), EventProviderMessage>();
         foreach (EventProviderMessage item in Events) {
-            texts[(item.Id, item.Version, item.Qualifiers)] = item;
+            texts[item.Version != null ? (item.Id, item.Version, null) : (item.Id, null, item.Qualifiers ?? 0)] = item;
         }
         _indexed = (Events, Events.Count);
         return _texts = texts;
@@ -108,7 +112,13 @@ public sealed class EventProviderMessages {
     internal void FillFrom(EventProviderMessages earlier) {
         Events.AddRange(earlier.Events.Where(item => !Events.Any(own => own.Id == item.Id && own.Version == item.Version && own.Qualifiers == item.Qualifiers)).ToArray());
         Fill(Codes, earlier.Codes);
-        Fill(ValueNames, earlier.ValueNames);
+        foreach (KeyValuePair<string, EventValueNames> pair in earlier.ValueNames) {
+            if (!ValueNames.TryGetValue(pair.Key, out EventValueNames? own)) {
+                ValueNames.Add(pair.Key, new EventValueNames { Flags = pair.Value.Flags, Names = new Dictionary<uint, string>(pair.Value.Names) });
+            } else if (own.Flags == pair.Value.Flags) {
+                Fill(own.Names, pair.Value.Names);
+            }
+        }
         Fill(Levels, earlier.Levels);
         Fill(Tasks, earlier.Tasks);
         Fill(Opcodes, earlier.Opcodes);

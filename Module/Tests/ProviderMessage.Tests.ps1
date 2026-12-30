@@ -22,6 +22,14 @@ Describe 'Provider message files' {
         Compare-EVXProviderMessage -Previous $File -Current $File | Should -BeNullOrEmpty
     }
 
+    It 'does not write over the file that it reads the messages from' {
+        $Hash = (Get-FileHash -LiteralPath $File).Hash
+        { Export-EVXEvent -Path $Log -MessageFile $File -OutputPath $File -Force -ErrorAction Stop } | Should -Throw '*MessageFile*'
+        { Show-EVXEvent -Path $Log -MessageFile $File -HtmlPath $File -ErrorAction Stop } | Should -Throw '*MessageFile*'
+        { Get-EVXEvent -Path $Log -MessageFile $File -RecordIdFile $File -ErrorAction Stop } | Should -Throw '*MessageFile*'
+        (Get-FileHash -LiteralPath $File).Hash | Should -Be $Hash
+    }
+
     It 'writes nothing with WhatIf' {
         $Other = Join-Path $TestDrive 'other.evxmessages'
         Export-EVXProviderMessage -Name 'Service Control Manager' -Path $Other -WhatIf

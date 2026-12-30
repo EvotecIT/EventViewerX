@@ -105,24 +105,28 @@ public sealed class SavedEventRecord {
             userIdText: UserId);
         EventProviderMessages? texts = Message.Length == 0 && readMode is EventReadMode.Message or EventReadMode.StructuredDataAndMessage or EventReadMode.Full
             ? messageFile?.Find(ProviderName, ProviderId, Computer, (language ?? System.Globalization.CultureInfo.CurrentUICulture).Name, fallbackLanguage?.Name, EventId, Version, Qualifiers) : null;
+        // A reader can return this record again for a query with another file or language, so it stays as it is.
+        (string messageText, string? messageCulture, EventMessageRenderStatus status, int errorCode) = (Message, MessageCulture, MessageRenderStatus, MessageRenderErrorCode);
         if (texts?.Format(EventId, Version, Qualifiers, texts.Has(EventId, Version, Qualifiers) ? EventMessageFile.ReadValues(RawXml) : Array.Empty<string>()) is { } text) {
-            Message = text;
-            MessageCulture = texts.Culture;
-            MessageRenderStatus = EventMessageRenderStatus.Rendered;
-            MessageRenderErrorCode = 0;
+            messageText = text;
+            messageCulture = texts.Culture;
+            // Without the XML, the places in the text have no values, and the event is not shown completely.
+            if (!string.IsNullOrEmpty(RawXml) || !texts.NeedsValues(EventId, Version, Qualifiers)) {
+                (status, errorCode) = (EventMessageRenderStatus.Rendered, 0);
+            }
         }
         var message = new NativeEventMessage(
             metadata,
-            Message,
+            messageText,
             levelDisplayName: Name(texts?.Levels, Level),
             taskDisplayName: Name(texts?.Tasks, Task),
             opcodeDisplayName: Name(texts?.Opcodes, Opcode),
             keywordDisplayNames: texts == null || Keywords is not { } keywords ? Array.Empty<string>()
                 : texts.Keywords.Where(pair => pair.Key != 0 && (keywords & pair.Key) == pair.Key).Select(static pair => pair.Value).ToArray(),
             bookmark: null,
-            MessageCulture,
-            MessageRenderStatus,
-            MessageRenderErrorCode);
+            messageCulture,
+            status,
+            errorCode);
         var structured = new NativeEventStructured(
             metadata,
             RawXml,

@@ -334,6 +334,7 @@ public sealed class CmdletShowEVXEvent : AsyncPSCmdlet {
             .Input("-Path", Path)
             .Input("-Definition", PowerShellEventPredicateAdapter.GetFile(Definition))
             .Input("-Where", PowerShellEventPredicateAdapter.GetFile(Where))
+            .Input("-MessageFile", MessageFile)
             .Store("-FromStore", FromStore)
             .Store("-ContextStorePath", ContextStorePath)
             .Store("-StorePath", StorePath)

@@ -72,16 +72,23 @@ internal static partial class Program {
         string output = options.Require("output");
         EventMessageFile file = File.Exists(output) ? EventMessageFile.Open(output) : new EventMessageFile();
         string[] machines = options.GetMany("machine");
+        System.Globalization.CultureInfo? language = ParseLanguage(options.Get("language")).Language;
         int saved = 0;
         bool failed = false;
         foreach (string? machine in machines.Length == 0 ? new string?[] { null } : machines) {
-            foreach (EventProviderMessages messages in EventMessageCapture.Read(options.GetMany("name"), new EventLogCatalogQuery { MachineName = machine, Culture = ParseLanguage(options.Get("language")).Language })) {
-                foreach (string problem in messages.Diagnostics) { Console.Error.WriteLine($"{messages.ProviderName} on {messages.Computers[0]}: {problem}"); }
-                failed |= messages.Diagnostics.Count > 0;
-                if (messages.Events.Count == 0) { continue; }
-                Console.WriteLine($"{messages.ProviderName} on {messages.Computers[0]}: {messages.Events.Count} texts");
-                file.Add(messages);
-                saved++;
+            try {
+                foreach (EventProviderMessages messages in EventMessageCapture.Read(options.GetMany("name"), new EventLogCatalogQuery { MachineName = machine, Culture = language })) {
+                    foreach (string problem in messages.Diagnostics) { Console.Error.WriteLine($"{messages.ProviderName} on {messages.Computers[0]}: {problem}"); }
+                    failed |= messages.Diagnostics.Count > 0;
+                    if (messages.Events.Count == 0) { continue; }
+                    Console.WriteLine($"{messages.ProviderName} on {messages.Computers[0]}: {messages.Events.Count} texts");
+                    file.Add(messages);
+                    saved++;
+                }
+            } catch (Exception exception) when (exception is EventLogSessionException or System.Diagnostics.Eventing.Reader.EventLogException or UnauthorizedAccessException or TimeoutException) {
+                // The texts of the other computers are still saved.
+                Console.Error.WriteLine($"{machine ?? Environment.MachineName}: {exception.Message}");
+                failed = true;
             }
         }
         if (saved > 0) { file.Save(output); }
