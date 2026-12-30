@@ -156,9 +156,12 @@ internal static partial class EventIssueCatalog {
         }
     }
 
+    /// <summary>Counts the pauses. One pause can have several events.</summary>
+    internal static void DescribeInterruptions(int pauses, EventIssueContext events, EventIssueText text) =>
+        text.Title = $"DFS Replication paused {TimesText(pauses)}{events.OnComputers} and continued";
+
     /// <summary>Replication that stopped for a moment and works again. The events alone look like failures.</summary>
     internal static readonly EventIssueDefinition ReplicationInterruption = Problem("replication-interruption", DirectoryArea, "DFSR", Array.Empty<int>(), (events, text) => {
-        text.Title = $"DFS Replication paused {events.Times}{events.OnComputers} and continued";
         text.Severity = EventDetectionSeverity.Informational;
         bool backup = events.Common(static row => RuleHelpers.ParseCode(Field(row, "ErrorCode", "NoNameA3")) == 9036 ? "backup" : null) != null;
         text.LikelyCause = backup ? "A backup pauses it for a moment." : "A partner restarted, or its service did.";

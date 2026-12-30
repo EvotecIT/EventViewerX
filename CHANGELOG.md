@@ -4,7 +4,7 @@
 
 - The HTML report has a page about replication. It joins the events of Active Directory, SYSVOL and DFS Replication into outages: since when, how long, with which partner, why, and whether it works again. A restart at that time is named as the cause. The preset `DirectoryHealth` reads the restarts too, and `EventReportAnalysis.ReplicationOutages` has the same data in .NET.
 - `-TimePeriod Last30Days` covers the last 30 days.
-- A DFS Replication connection that pauses for a backup and comes back is no longer reported as a problem to look into. `SysvolReplicationState` also reads partners that came back (5004), communication errors (5002) and repaired databases (2106).
+- A DFS Replication connection that pauses, for example for a backup, and comes back within five minutes is no longer reported as a problem to look into. `SysvolReplicationState` also reads partners that came back (5004), communication errors (5002) and repaired databases (2106).
 - Names of tasks and opcodes are right on Windows builds that repeat the name of an earlier event of the same provider. There, a Task Scheduler event could say "Task completed" for a task that had started.
 - `-PortableEvtx` and `EvtxSavedEventReader` read past a damaged record in every file. Before, one record or one character that XML can't hold could end the read. Such a character becomes U+FFFD (`EVXEVTX203`), and what was skipped is reported as incomplete.
 - Events of the portable reader have `TimeCreated` in local time, like those of Windows.

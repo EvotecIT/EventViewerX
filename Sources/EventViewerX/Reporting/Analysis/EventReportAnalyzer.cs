@@ -79,6 +79,8 @@ public static class EventReportAnalyzer {
             if (group.Definition.Id == EventIssueCatalog.FileReplicationId) {
                 var rows = new HashSet<EventReportRow>(group.Rows);
                 EventIssueCatalog.DescribeOutages(outages.Where(outage => outage.Rows.Any(rows.Contains)).ToArray(), text);
+            } else if (group.Definition == EventIssueCatalog.ReplicationInterruption) {
+                EventIssueCatalog.DescribeInterruptions(outages.Count(EventIssueCatalog.IsInterruption), context, text);
             }
             issues.Add(new EventReportIssue(ClaimId(ids, group.Definition.Id + "-" + group.Subject), group.Definition.Id,
                 group.Definition.Area, group.Definition.Kind, isRecognized: true, text, context));

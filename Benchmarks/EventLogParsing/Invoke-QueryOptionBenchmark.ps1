@@ -39,7 +39,7 @@ $SampleIds = ($Sample.RecordId | Sort-Object) -join ','
 $Id = ($Sample | Group-Object Id | Sort-Object Count -Descending | Select-Object -First 1).Name -as [int]
 
 $Rows = [ordered]@{
-    'Default (fields and message)'                = @{}
+    'Default (message, without fields)'           = @{}
     'ReadMode Metadata'                           = @{ ReadMode = 'Metadata' }
     'ReadMode RawXml'                             = @{ ReadMode = 'RawXml' }
     'ReadMode StructuredData'                     = @{ ReadMode = 'StructuredData' }

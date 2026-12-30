@@ -65,7 +65,7 @@ namespace EventViewerX {
         Last15Minutes,
         /// <summary>Rolling thirty-minute window ending now.</summary>
         Last30Minutes,
-        /// <summary>Last thirty full days ending now.</summary>
+        /// <summary>From midnight thirty days ago, without an end.</summary>
         Last30Days,
     }
 

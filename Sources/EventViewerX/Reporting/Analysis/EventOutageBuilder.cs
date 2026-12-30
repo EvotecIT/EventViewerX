@@ -17,7 +17,8 @@ internal static class EventOutageBuilder {
         foreach (IGrouping<string, EventReportRow> computer in rows.Where(static row => IsFileReplication(row) || IsDirectoryReplication(row))
                      .GroupBy(static row => row.SourceComputer, StringComparer.OrdinalIgnoreCase)) {
             var open = new Dictionary<string, Pending>(StringComparer.OrdinalIgnoreCase);
-            foreach (EventReportRow row in computer.OrderBy(Time)) {
+            // Events can share a time, and a report can have the newest first.
+            foreach (EventReportRow row in computer.OrderBy(Time).ThenBy(static row => row.RecordId)) {
                 Read(row, open, item => outages.Add(Finish(computer.Key, item, restarts, periodEndUtc)));
             }
             outages.AddRange(open.Values.Select(item => Finish(computer.Key, item, restarts, periodEndUtc)));
@@ -38,7 +39,7 @@ internal static class EventOutageBuilder {
         string subject = directory ? "Active Directory" : FileSubject(row);
         // Partners fail one by one, a volume or folder as a whole.
         string key = directory ? row.EventId + "\0" + partner
-            : state is "PartnerUnavailable" or "PartnerReady" ? subject + "\0" + partner
+            : state is "PartnerUnavailable" or "PartnerReady" ? FileGroup(row) + "\0" + partner
             : Field(row, "Volume", "Folder") ?? FileField(row, "NoNameA" + (SysvolReplicationState.FolderField(row.EventId) ?? 1)) ?? subject;
         open.TryGetValue(key, out Pending? pending);
         if (state is "PartnerReady" or "Recovered" or "Ready") {
@@ -119,8 +120,11 @@ internal static class EventOutageBuilder {
         };
     }
 
+    private static string? FileGroup(EventReportRow row) =>
+        Field(row, "ReplicationGroup", "ReplicationGroupName") ?? FileField(row, SysvolReplicationState.GroupField(row.EventId));
+
     private static string FileSubject(EventReportRow row) {
-        string? group = Field(row, "ReplicationGroup", "ReplicationGroupName") ?? FileField(row, SysvolReplicationState.GroupField(row.EventId));
+        string? group = FileGroup(row);
         return group == null ? "DFS Replication"
             : group.Equals("Domain System Volume", StringComparison.OrdinalIgnoreCase) ? "SYSVOL"
             : group;

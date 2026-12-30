@@ -50,7 +50,7 @@ below about 10% as noise.
 
 | Option | Events | Time | Events per second | Compared with the default |
 | --- | ---: | ---: | ---: | ---: |
-| Default (fields and message) | 5,000 | 220 ms | 22,701 | 1.00x |
+| Default (message, without fields) | 5,000 | 220 ms | 22,701 | 1.00x |
 | ReadMode Metadata | 5,000 | 69 ms | 72,378 | 0.31x |
 | ReadMode RawXml | 5,000 | 92 ms | 54,085 | 0.42x |
 | ReadMode StructuredData | 5,000 | 106 ms | 47,340 | 0.48x |
@@ -64,7 +64,8 @@ below about 10% as noise.
 | MessageRegex that matches every message | 5,000 | 216 ms | 23,121 | 0.98x |
 
 - Leaving out the message saves the most time. Use `-ReadMode Metadata` for
-  counts and times, and `StructuredData` when you need the fields.
+  counts and times, and `StructuredData` when you need the fields. The default
+  reads the message but not the fields; `Full` reads both.
 - Asking for a language that isn't installed costs about 30% here, because each
   message is looked up twice. Only English was installed on this computer, so the
   cost of choosing between two installed languages isn't measured.

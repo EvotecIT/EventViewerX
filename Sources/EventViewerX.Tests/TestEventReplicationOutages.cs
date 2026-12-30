@@ -45,6 +45,28 @@ public class TestEventReplicationOutages {
     }
 
     [Fact]
+    public void AShortPauseWithSeveralEventsCountsOnce() {
+        EventReportAnalysis analysis = Analyze(Partner(5008, 0, 1722), Partner(5008, 60, 1722), Partner(5008, 120, 1722), Partner(5004, 240));
+
+        Assert.True(Assert.Single(analysis.ReplicationOutages).IsBrief);
+        Assert.Contains("paused once", Assert.Single(analysis.Problems).Title, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ARecoveryInTheSameSecondEndsTheOutageInAnyOrder() {
+        EventReportRow lost = Partner(5008, 0, 1722, record: 1), back = Partner(5004, 0, record: 2);
+
+        Assert.Equal(EventReportOutageState.Recovered, Assert.Single(Analyze(back, lost).ReplicationOutages).State);
+    }
+
+    [Fact]
+    public void AGroupNamedSysvolIsNotTheSysvolOfTheDomain() {
+        EventReportOutage outage = Assert.Single(Analyze(Partner(5008, 0, 1722), Partner(5004, 60, group: "SYSVOL")).ReplicationOutages);
+
+        Assert.Equal(EventReportOutageState.NotRecovered, outage.State);
+    }
+
+    [Fact]
     public void AConnectionThatClosesAgainHadRecovered() {
         // After a restart the service doesn't always record that a partner is back.
         EventReportOutage[] outages = Analyze(Partner(5008, 0, 1722), Partner(5014, 14400, 9036), Partner(5004, 14404)).ReplicationOutages.ToArray();
@@ -95,16 +117,19 @@ public class TestEventReplicationOutages {
         Assert.DoesNotContain(ready.Problems, static issue => issue.NeedsAttention);
     }
 
-    private static EventReportRow Partner(int eventId, int second, int? error = null, string partner = "DC02", string group = "Domain System Volume") =>
-        Row("DFSR", eventId, second, "DC01.corp.example.com", ("NoNameA1", partner), ("NoNameA2", group), (eventId == 5014 ? "NoNameA3" : "NoNameA6", error?.ToString()));
+    private static EventReportRow Partner(int eventId, int second, int? error = null, string partner = "DC02", string group = "Domain System Volume", int? record = null) =>
+        Row("DFSR", eventId, second, record, "DC01.corp.example.com", ("NoNameA1", partner), ("NoNameA2", group), (eventId == 5014 ? "NoNameA3" : "NoNameA6", error?.ToString()));
 
     private static EventReportAnalysis Analyze(params EventReportRow[] rows) => EventReportAnalyzer.Analyze(Report(rows));
 
     private static EventReport Report(params EventReportRow[] rows) =>
         EventReportEngine.CreateStored(rows, new[] { EventReportSectionSchema.CreateGeneric() }, "Synthetic report");
 
-    private static EventReportRow Row(string provider, int eventId, int second, string computer, params (string Name, object? Value)[] values) => new() {
-        Type = "Generic", Provider = provider, EventId = eventId, TimeCreated = Start.AddSeconds(second), RecordId = second + 1,
+    private static EventReportRow Row(string provider, int eventId, int second, string computer, params (string Name, object? Value)[] values) =>
+        Row(provider, eventId, second, null, computer, values);
+
+    private static EventReportRow Row(string provider, int eventId, int second, int? record, string computer, params (string Name, object? Value)[] values) => new() {
+        Type = "Generic", Provider = provider, EventId = eventId, TimeCreated = Start.AddSeconds(second), RecordId = record ?? second + 1,
         SourceComputer = computer, SourceLog = "System", Message = "Synthetic event",
         Values = values.ToDictionary(static item => item.Name, static item => item.Value)
     };

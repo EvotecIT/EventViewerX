@@ -24,7 +24,7 @@ public static partial class EventReportHtmlRenderer {
                 kpi.Target = DatasetView.ViewTarget(OutageGrid, open.Length == 0 ? AllView : "open");
             });
             kpis.Kpi("Recovered", Number(lasting.Count(static item => item.State == EventReportOutageState.Recovered)),
-                static kpi => kpi.Detail = "after more than five minutes");
+                static kpi => kpi.Detail = "without short pauses");
             kpis.Kpi("Short pauses", Number(brief), static kpi => {
                 kpi.Detail = "five minutes or less";
                 kpi.Target = DatasetView.ViewTarget(OutageGrid, "brief");
@@ -116,7 +116,7 @@ public static partial class EventReportHtmlRenderer {
             view.Height = GridHeight.UpTo(GridPixels);
             view.SuggestedView(AllView, "Everything", suggested => suggested.Default = lasting == 0);
             if (lasting > 0) {
-                view.SuggestedView("lasting", "Longer than five minutes", static suggested => {
+                view.SuggestedView("lasting", "Without short pauses", static suggested => {
                     suggested.Default = true;
                     suggested.Filter("kind", FilterOperator.Equal, "Outage");
                 });
@@ -134,7 +134,7 @@ public static partial class EventReportHtmlRenderer {
         DateTime[] days = Days(outages.Select(static item => item.StartedUtc), 14).ToArray();
         IGrouping<string, EventReportOutage>[] computers = outages.GroupBy(static item => item.Computer, StringComparer.OrdinalIgnoreCase)
             .OrderByDescending(static group => group.Count()).ThenBy(static group => group.Key, StringComparer.OrdinalIgnoreCase).Take(MatrixRows).ToArray();
-        content.Text("Outages longer than five minutes, on the day they were first reported.", Quiet);
+        content.Text("Outages on the day they were first reported, without the pauses of five minutes or less.", Quiet);
         content.CountMatrix(matrix => {
             matrix.Title = "Replication outages per computer and day";
             matrix.Density = Density.Compact;
