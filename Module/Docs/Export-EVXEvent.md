@@ -16,7 +16,7 @@ Export-EVXEvent [-Path] <string[]> [-OutputPath] <string> [-Format <EventExportF
 
 ### Channel
 ```powershell
-Export-EVXEvent [-LogName] <string[]> [-OutputPath] <string> [-MachineName <string>] [-Credential <pscredential>] [-Authentication <EventLogAuthentication>] [-Format <EventExportFormat>] [-ReadMode <EventReadMode>] [-FilterXPath <string>] [-Filter <EventFilter>] [-EventId <int[]>] [-Level <Level[]>] [-StartTime <DateTime>] [-EndTime <DateTime>] [-TimePeriod <TimePeriod>] [-Oldest] [-MaxEvents <long>] [-RemoteConnectionTimeoutMilliseconds <int>] [-RemoteReadTimeoutMilliseconds <int>] [-BufferCapacity <int>] [-MessageCulture <cultureinfo>] [-RemoteMessageText] [-MessageFile <string>] [-FallbackMessageCulture <cultureinfo>] [-Force] [-SkipHash] [-ArchiveResources] [-WhatIf] [-Confirm] [<CommonParameters>]
+Export-EVXEvent [-LogName] <string[]> [-OutputPath] <string> [-ProviderName <string[]>] [-MachineName <string>] [-Credential <pscredential>] [-Authentication <EventLogAuthentication>] [-Format <EventExportFormat>] [-ReadMode <EventReadMode>] [-FilterXPath <string>] [-Filter <EventFilter>] [-EventId <int[]>] [-Level <Level[]>] [-StartTime <DateTime>] [-EndTime <DateTime>] [-TimePeriod <TimePeriod>] [-Oldest] [-MaxEvents <long>] [-RemoteConnectionTimeoutMilliseconds <int>] [-RemoteReadTimeoutMilliseconds <int>] [-BufferCapacity <int>] [-MessageCulture <cultureinfo>] [-RemoteMessageText] [-MessageFile <string>] [-FallbackMessageCulture <cultureinfo>] [-Force] [-SkipHash] [-ArchiveResources] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### Provider
@@ -404,15 +404,15 @@ Accept wildcard characters: False
 ```
 
 ### -ProviderName
-Registered provider names or wildcard patterns.
+Registered provider names or wildcard patterns. With LogName only their events in these logs are exported.
 
 ```yaml
 Type: String[]
-Parameter Sets: Provider
+Parameter Sets: Channel, Provider
 Aliases: Source, Provider
 Possible values:
 
-Required: True
+Required: False
 Position: 0
 Default value: None
 Accept pipeline input: False

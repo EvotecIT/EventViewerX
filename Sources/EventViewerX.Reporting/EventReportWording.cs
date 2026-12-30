@@ -137,6 +137,9 @@ internal static class EventReportWording {
         return string.Join(" ", parts);
     }
 
+    /// <summary>The report got its events from the caller, who didn't say how completely the logs were read.</summary>
+    internal static bool IsSupplied(EventReport report) => report.CompletenessDiagnostic == EventReportEngine.SuppliedEventsDiagnostic;
+
     /// <summary>Why the report can't claim to show everything; null when it can.</summary>
     internal static string? Incomplete(EventReport report) {
         if (EventReportSummary.Create(report).IsComplete) {
@@ -149,6 +152,7 @@ internal static class EventReportWording {
         if (report.Coverage.Any(static source => !source.Succeeded)) {
             return "It isn't certain that everything the rules need was read, so some problems may be missing.";
         }
+        if (IsSupplied(report)) { return report.CompletenessDiagnostic; }
         return report.ScanLimitReached
             ? "The query stopped at its limit, so there may be more events than this report shows."
             : "The query didn't finish completely, so some events may be missing.";

@@ -3,6 +3,17 @@
 ## 5.1.1
 
 - `evx.exe` in the Windows downloads is signed.
+- `Get-EVXEvent` and `Watch-EVXEvent` refuse typed events with `-ReadMode Message` or `Metadata`, as `evx` does. Without their fields a filter such as `-Where` could return events that don't match.
+- `Get-EVXEvent` and `Show-EVXEvent` warn when `-MaxEventsScanned` ended the search, and `EventQueryExecutionInfo.ScanLimitReached` says so.
+- A report of events from the pipeline says that it doesn't know whether their logs were read completely. Before, it said that nothing was left out.
+- When one of several logs or files can't be read, `Get-EVXEvent` reports an error for it and reads the others. `-ErrorAction Stop` still stops.
+- `Get-EVXEvent`, `Watch-EVXEvent` and `Export-EVXEvent` accept `-ProviderName` together with `-LogName`.
+- Values such as `C:\Windows` or `http://` no longer add made-up fields to the event data. A line needs the form `Name: value`.
+- The portable reader returns the binary value of an event only as `Binary`.
+- A saved file that Windows can't open also names the portable reader, and an existing output file has the error `EVXResourceExists`.
+- The HTML report is more careful: a clock that was set back no longer ends a replication outage, an old restart request no longer explains a later crash, a failed sign-in without an account is no longer blamed on the caller, and a change of the recovery password without a recorded result says so. Event forwarding that could not read some logs counts as a problem.
+- `evx detect` needs about half the memory for events that its built-in rules use: 733 MB instead of 1,468 MB for 80,000 sign-ins, with the same findings. `Get-EVXLog` uses about a quarter less processor time to list all logs, and replication outages with many restarts no longer take ever longer.
+- Lists in a narrow console keep the message. A color in the breakdowns needs at least half of the events, so one error no longer colors a thousand. `evx query --browse` shows levels in color, works from 40 columns, and uses much less processor time with long events.
 
 ## 5.1.0
 

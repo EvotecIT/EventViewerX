@@ -42,7 +42,7 @@ public sealed partial class CmdletWatchEVXEvent {
         }
         _typed = true;
         if (!MyInvocation.BoundParameters.ContainsKey(nameof(ReadMode))) { ReadMode = EventReadMode.StructuredDataAndMessage; }
-        CmdletGetEVXEvent.RequireReadMode(ReadMode, ExpandData, MessageRegex != null);
+        CmdletGetEVXEvent.RequireReadMode(ReadMode, ExpandData, MessageRegex != null, typed: true);
         EventPredicateBuilder fields = _definition != null ? EventPredicateBuilder.ForDefinition(_definition) : EventPredicateBuilder.ForTypes(Type);
         EventPredicate? predicate = PowerShellEventPredicateAdapter.Resolve(where, nameof(Where), fields);
         _predicate = _predicate != null && predicate != null ? EventPredicate.AllOf(_predicate, predicate) : _predicate ?? predicate;
@@ -162,14 +162,14 @@ public sealed partial class CmdletWatchEVXEvent {
 
     private EventFilter CreateFilter(DateTime? start) {
         if (Filter != null) {
-            string[] conflicting = new[] { nameof(EventId), nameof(Keywords), nameof(Level), nameof(StartTime), nameof(TimePeriod), nameof(UserId), nameof(NamedDataFilter), nameof(NamedDataExcludeFilter) }
-                .Where(MyInvocation.BoundParameters.ContainsKey).ToArray();
+            string[] conflicting = new[] { nameof(EventId), ParameterSetName == "Channel" ? nameof(ProviderName) : nameof(EventId), nameof(Keywords), nameof(Level), nameof(StartTime), nameof(TimePeriod), nameof(UserId), nameof(NamedDataFilter), nameof(NamedDataExcludeFilter) }
+                .Where(MyInvocation.BoundParameters.ContainsKey).Distinct().ToArray();
             if (conflicting.Length > 0) { throw new PSArgumentException("Filter can't be combined with " + string.Join(", ", conflicting) + "."); }
             EventFilter filter = Unwrap(Filter) as EventFilter ?? throw new PSArgumentException("LogName and ProviderName need a filter from New-EVXFilter without Type or Definition.", nameof(Filter));
             if (filter.EndTime.HasValue) { throw new PSArgumentException("A watch has no EndTime. Use -TimeOut or -MaxEvents.", nameof(Filter)); }
             return filter;
         }
-        return PowerShellEventFilterAdapter.CreateFilter(EventId, null, null, Level, Keywords, start, null, null, UserId, null, NamedDataFilter, NamedDataExcludeFilter, null);
+        return PowerShellEventFilterAdapter.CreateFilter(EventId, null, ParameterSetName == "Channel" ? ProviderName : null, Level, Keywords, start, null, null, UserId, null, NamedDataFilter, NamedDataExcludeFilter, null);
     }
 
     private static object? Unwrap(object? value) {

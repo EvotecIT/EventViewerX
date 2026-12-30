@@ -33,6 +33,36 @@ public class TestEventMessageFile {
     }
 
     [Fact]
+    public void SharedTextsAreAsNewAsTheirLastComputer() {
+        EventProviderMessages Saved(string computer, string text, int day) {
+            EventProviderMessages messages = Messages(computer, text);
+            messages.CapturedUtc = new DateTime(2026, 1, day, 0, 0, 0, DateTimeKind.Utc);
+            return messages;
+        }
+        var file = new EventMessageFile();
+        file.Add(Saved("SRV1", "first", 1));
+        file.Add(Saved("SRV2", "second", 2));
+        file.Add(Saved("SRV3", "first", 3));
+
+        Assert.Equal("first", file.Find("Contoso", null, "OTHER", "en-US", null, 7, 1, null)!.Events[0].Text);
+    }
+
+    [Fact]
+    public void AReplacedTextCountsAtOnce() {
+        EventProviderMessages messages = Messages("SRV1", "old");
+        Assert.Equal("old", messages.Format(7, 1, null, Array.Empty<string>()));
+
+        messages.Events[0] = new EventProviderMessage { Id = 7, Version = 1, Text = "new" };
+
+        Assert.Equal("new", messages.Format(7, 1, null, Array.Empty<string>()));
+
+        messages.Events.Add(new EventProviderMessage { Id = 8, Version = 1, Text = "eight" });
+        Assert.Equal("new", messages.Format(7, 1, null, Array.Empty<string>()));
+        messages.Events.Reverse();
+        Assert.Equal("new", messages.Format(7, 1, null, Array.Empty<string>()));
+    }
+
+    [Fact]
     public void ASavedFileHasTheSameTexts() {
         string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + EventMessageFile.Extension);
         try {

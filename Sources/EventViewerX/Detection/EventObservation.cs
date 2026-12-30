@@ -9,6 +9,9 @@ public sealed class EventObservation {
 
     private string? _identity;
     private bool _isDeferred;
+    // Create the typed fields again after they were dropped. The index is 0 for the first type of the event.
+    private EventTypeProjectionPlan? _projection;
+    private int _typeIndex;
     private EventObject? _sourceEvent;
 
     private EventObservation(
@@ -53,17 +56,43 @@ public sealed class EventObservation {
     /// Creates an observation with the typed properties that the rules of a plan need. An event can be of several types,
     /// such as an installed service that is also a packet capture driver, and each rule asks for one of them.
     /// <paramref name="defersUntyped"/> creates an event without a type like <see cref="CreateDeferred"/> does.
+    /// <paramref name="releasesTyped"/> lets <see cref="Compact"/> drop the typed fields too. They are created again
+    /// from the event when something reads them, so the event must not change afterwards.
     /// </summary>
-    internal static EventObservation Create(EventObject source, EventTypeProjectionPlan? projection, bool defersUntyped = false) {
+    internal static EventObservation Create(EventObject source, EventTypeProjectionPlan? projection, bool defersUntyped = false,
+        bool releasesTyped = false) {
         EventTypeRecord? first = projection == null ? null : EventTypeCatalog.CreateEventRule(source, projection);
         if (first == null) {
             return defersUntyped ? CreateDeferred(source) : Create(source);
         }
         EventObservation observation = Create(source, first);
         observation.OtherTypes = EventTypeCatalog.CreateOtherEventRules(first, projection!)
-            .Select(record => Create(source, record, observation.ReceivedTimeUtc, observation.ProcessedTimeUtc))
+            .Select(record => {
+                releasesTyped &= !record.UsesLookups;
+                return Create(source, record, observation.ReceivedTimeUtc, observation.ProcessedTimeUtc);
+            })
             .ToArray();
+        // The answer of a lookup can change, and an event must stay the same during an evaluation.
+        if (releasesTyped && !first.UsesLookups) {
+            observation._projection = projection;
+            for (int index = 0; index < observation.OtherTypes.Count; index++) {
+                observation.OtherTypes[index]._projection = projection;
+                observation.OtherTypes[index]._typeIndex = index + 1;
+            }
+        }
         return observation;
+    }
+
+    /// <summary>Creates the fields of a typed observation again, or returns null for one without a type.</summary>
+    internal IReadOnlyDictionary<string, object?>? RecreateTypedFields() {
+        if (_projection == null) {
+            return null;
+        }
+        EventTypeRecord record = EventTypeCatalog.CreateEventRule(SourceEvent, _projection)!;
+        if (_typeIndex > 0) {
+            record = EventTypeCatalog.CreateOtherEventRules(record, _projection)[_typeIndex - 1];
+        }
+        return Create(SourceEvent, record, ReceivedTimeUtc, ProcessedTimeUtc).RuleFields.All;
     }
 
     /// <summary>Creates a canonical observation from a raw event and optional typed projection.</summary>
@@ -183,12 +212,15 @@ public sealed class EventObservation {
     /// <summary>The size that rule state counts for this observation, once something asked for it.</summary>
     internal long? EstimatedBytes { get; set; }
     /// <summary>
-    /// Drops what can be read from the event again. Nothing else may use the event. An observation that was not
-    /// created with <see cref="CreateDeferred"/> stays as it is, because its fields can have another source.
+    /// Drops what can be read from the event again. Nothing else may use the event. An observation that cannot
+    /// create its fields again stays as it is, because they can have another source.
     /// </summary>
     internal void Compact() {
-        if (_isDeferred && _sourceEvent != null) {
+        if ((_isDeferred || _projection != null) && _sourceEvent != null) {
+            // Rules, limits and findings use the identity again, and it does not change.
+            if (_projection != null) { _identity = Identity; }
             RuleFields.Release();
+            foreach (EventObservation other in OtherTypes) { other.RuleFields.Release(); }
             _sourceEvent.Compact();
         }
     }
@@ -207,6 +239,7 @@ public sealed class EventObservation {
         _identity = Identity;
         SettledMatches = matches;
         RuleFields.Release();
+        _projection = null;
         _sourceEvent = null;
     }
 

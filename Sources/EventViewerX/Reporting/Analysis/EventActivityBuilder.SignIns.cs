@@ -25,7 +25,9 @@ internal static partial class EventActivityBuilder {
                 ?? EventIssueCatalog.Workstation(row) ?? (ldap ? EventIssueCatalog.LdapClient(row) : null));
             (string Method, bool? Succeeded, string Result, string? Weakness)? signIn = row.EventId switch {
                 4624 => (SignInMethod(row), true, "Accepted",
-                    Field(row, "LmPackageName")?.IndexOf("V1", StringComparison.OrdinalIgnoreCase) >= 0 ? "NTLM version 1" : null),
+                    // An anonymous connection proves no password, so the version means nothing.
+                    Field(row, "LmPackageName")?.IndexOf("V1", StringComparison.OrdinalIgnoreCase) >= 0
+                        && Field(row, "TargetUserSid", "SecurityId") != "S-1-5-7" ? "NTLM version 1" : null),
                 4625 => (SignInMethod(row), false, Sentence(EventIssueCatalog.SignInFailure(row)), null),
                 4771 => ("Kerberos", false, Sentence(EventIssueCatalog.KerberosFailure(Field(row, "Status", "FailureCode"))), null),
                 4768 => KerberosResult(row),
@@ -196,7 +198,7 @@ internal static partial class EventActivityBuilder {
                     case PowerEvent.Requested:
                         pending.RequestedUtc = time;
                         pending.Actor = Field(row, "Who", "param7", "User");
-                        pending.Reason = Field(row, "param3", "Reason");
+                        pending.RequestReason = Field(row, "param3", "Reason");
                         break;
                     case PowerEvent.Stopped:
                         pending.DownUtc ??= time;
@@ -223,9 +225,12 @@ internal static partial class EventActivityBuilder {
                 return;
             }
             item.UpUtc ??= item.CrashNotedUtc;
-            bool requested = item.RequestedUtc.HasValue && (!item.DownUtc.HasValue || item.DownUtc - item.RequestedUtc <= RequestToShutdown);
+            // Without a record of the shutdown, the next start has to follow soon.
+            bool requested = item.RequestedUtc.HasValue && (item.DownUtc.HasValue
+                ? item.DownUtc - item.RequestedUtc <= RequestToShutdown
+                : !(item.UpUtc - item.RequestedUtc > LongestShutdown));
             restarts.Add(new EventReportRestart(computer, item.DownUtc, item.UpUtc, !item.Crashed,
-                requested ? item.Actor : null, item.Reason ?? (item.Crashed ? "Windows stopped without shutting down" : null), item.Rows.ToArray()));
+                requested ? item.Actor : null, item.Reason ?? (requested ? item.RequestReason : null) ?? (item.Crashed ? "Windows stopped without shutting down" : null), item.Rows.ToArray()));
         }
     }
 
@@ -240,6 +245,7 @@ internal static partial class EventActivityBuilder {
         internal DateTime? CrashNotedUtc { get; set; }
         internal string? Actor { get; set; }
         internal string? Reason { get; set; }
+        internal string? RequestReason { get; set; }
         internal List<EventReportRow> Rows { get; } = new();
     }
 

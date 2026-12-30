@@ -88,4 +88,10 @@ Describe 'Watch-EVXEvent' {
         { Watch-EVXEvent -LogName Application -ReadMode Metadata @Extra -MaxEvents 1 -ErrorAction Stop } | Should -Throw $Expected
         { Watch-EVXEvent -Type OSCrash -ReadMode Metadata @Extra -MaxEvents 1 -ErrorAction Stop } | Should -Throw $Expected
     }
+
+    It 'refuses a read mode without the fields of typed events' {
+        { Watch-EVXEvent -Type OSCrash -ReadMode Message -MaxEvents 1 -ErrorAction Stop } | Should -Throw '*Typed events need their fields*'
+        $Saved = Join-Path $PSScriptRoot '..\..\Tests\Logs\NamedFilterExamples.evtx'
+        { Get-EVXEvent -Type ServiceStartTypeChanged -Path $Saved -ReadMode Message -ErrorAction Stop } | Should -Throw '*Typed events need their fields*'
+    }
 }

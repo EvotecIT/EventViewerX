@@ -2,6 +2,7 @@ using ConsoleMonster.Canvas;
 using ConsoleMonster.Input;
 using ConsoleMonster.Interactive;
 using ConsoleMonster.Layout;
+using ConsoleMonster.Presenters;
 using ConsoleMonster.Styling;
 using ConsoleMonster.Text;
 using ConsoleMonster.Widgets;
@@ -34,14 +35,19 @@ public sealed class EventBrowser {
         foreach (int index in shown) {
             int longest = rows.Count == 0 ? 0 : rows.Max(row => row.Values[index].Length);
             bool main = columns[index] == Main;
-            _rows.Column(new TableColumn(Markup.Escape(columns[index])) {
+            var column = new TableColumn(Markup.Escape(columns[index])) {
                 Priority = main ? 100 : 95 - index * 10,
                 MaxLines = 1,
                 Flexible = main,
                 Width = index == 0 ? 19 : null,
                 MinWidth = main ? 20 : Math.Max(columns[index].Length, Math.Min(columns[index] == "Event" ? 22 : 12, longest)),
                 MaxWidth = main ? null : 28
-            });
+            };
+            if (columns[index] is "Level" or "Severity") {
+                column.RoleRules.Add(new RoleRule(static (value, _) => value is "Critical" or "Error" or "Audit failure" or "High", ThemeToken.Fail));
+                column.RoleRules.Add(new RoleRule(static (value, _) => value is "Warning" or "Medium", ThemeToken.Warn));
+            }
+            _rows.Column(column);
         }
         foreach ((object item, string[] values) in rows) {
             _rows.Row(new GridRow(item, shown.Select(index => (object?)values[index]).ToArray()));
@@ -92,7 +98,7 @@ public sealed class EventBrowser {
     internal void Run(InteractiveOptions? interactive, CancellationToken cancellationToken) {
         using var grid = new DataGrid("rows", _rows) { QuickSearch = false, Height = 1000 };
         var screen = new Screen(this, grid);
-        var options = new ConsoleAppOptions { HandleInput = (_, input) => screen.Handle(input), Interactive = interactive, MinimumWidth = 60, MinimumHeight = 12, Footer = new Keys(screen) };
+        var options = new ConsoleAppOptions { HandleInput = (_, input) => screen.Handle(input), Interactive = interactive, MinimumWidth = 40, MinimumHeight = 12, Footer = new FooterBar { HintsSource = screen.Keys, KeepLast = true } };
         ConsoleApp.Run(screen, options: options, cancellationToken: cancellationToken);
     }
 
@@ -105,6 +111,8 @@ public sealed class EventBrowser {
         private int _detailRows;
         private object? _shown;
         private IWidget? _details;
+        private CellBuffer? _drawn;
+        private RenderContext? _drawnWith;
 
         internal Screen(EventBrowser browser, DataGrid grid) {
             _browser = browser;
@@ -176,9 +184,11 @@ public sealed class EventBrowser {
             }
         }
 
-        internal string KeyHints(int width) => _onlyDetails ? "[accent]esc[/] [muted]back[/]   [accent]pgup/pgdn[/] [muted]scroll[/]"
-            : "[accent]up/down[/] [muted]select[/]   [accent]enter[/] [muted]details[/]   " + (width < 110 ? string.Empty : "[accent]ctrl+up/down[/] [muted]scroll details[/]   ") + "[accent]f3[/] [muted]sort[/]   [accent]f4[/] [muted]reverse[/]   [accent]esc[/] [muted]" +
-              (_filter.Length == 0 ? "close" : "clear filter") + "[/]";
+        /// <summary>The keys that work at the moment, the most useful ones first. The last one always stays.</summary>
+        internal IEnumerable<KeyHint> Keys() => _onlyDetails
+            ? new[] { new KeyHint("pgup/pgdn", "scroll"), new KeyHint("esc", "back") }
+            : new[] { new KeyHint("up/down", "select"), new KeyHint("enter", "details"), new KeyHint("f3", "sort"), new KeyHint("f4", "reverse"),
+                new KeyHint("ctrl+up/down", "scroll details"), new KeyHint("esc", _filter.Length == 0 ? "close" : "clear filter") };
 
         private void List(Region region, RenderContext context) => _grid.Render(region, context);
 
@@ -187,15 +197,22 @@ public sealed class EventBrowser {
             if (!ReferenceEquals(item, _shown)) {
                 _shown = item;
                 _details = item == null ? null : _browser._details(item);
+                _drawn = null;
                 _detailTop = 0;
             }
             new Panel(TextBlock.Plain(_details == null ? "Nothing matches the filter." : string.Empty, ThemeToken.Muted)) { Height = region.Height }.Render(region, context);
             if (_details == null || region.Height < 3 || region.Width < 6) { return; }
             Region inside = region.Sub(1, 1, region.Width - 2, region.Height - 2);
-            _detailRows = Math.Max(1, _details.Measure(new Constraints(inside.Width), context).Height);
+            // An event can have thousands of lines and stays the same, so it is drawn once and not with every frame.
+            CellBuffer? buffer = _drawn;
+            if (buffer == null || buffer.Width != inside.Width || !ReferenceEquals(_drawnWith?.Theme, context.Theme) || !ReferenceEquals(_drawnWith?.Profile, context.Profile)) {
+                _detailRows = Math.Max(1, _details.Measure(new Constraints(inside.Width), context).Height);
+                buffer = new CellBuffer(inside.Width, _detailRows);
+                _details.Render(new Region(buffer), context);
+                _drawn = buffer;
+                _drawnWith = context;
+            }
             _detailTop = Math.Max(0, Math.Min(_detailTop, _detailRows - inside.Height));
-            var buffer = new CellBuffer(inside.Width, _detailRows);
-            _details.Render(new Region(buffer), context);
             for (int row = 0; row < Math.Min(inside.Height, _detailRows - _detailTop); row++) {
                 for (int column = 0; column < inside.Width; column++) {
                     Cell cell = buffer[column, row + _detailTop];
@@ -207,16 +224,5 @@ public sealed class EventBrowser {
                 region.Write(Math.Max(1, region.Width - more.Length - 2), region.Height - 1, more, context.Style(ThemeToken.Muted));
             }
         }
-    }
-
-    /// <summary>The keys that work at the moment.</summary>
-    private sealed class Keys : IWidget {
-        private readonly Screen _screen;
-
-        internal Keys(Screen screen) => _screen = screen;
-
-        public Size Measure(Constraints constraints, RenderContext context) => new(constraints.MaxWidth, 1);
-
-        public void Render(Region region, RenderContext context) => region.Write(1, 0, context.Markup(_screen.KeyHints(region.Width)).Lines[0]);
     }
 }

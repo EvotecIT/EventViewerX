@@ -7,6 +7,7 @@ internal static class EventReadError {
     internal static string Reason(Exception exception) => WindowsCode(exception) switch {
         5 => "access is denied. Reading it needs administrator rights or membership in Event Log Readers.",
         15009 or 50 => "Windows can't send its events live, as with every analytic and debug log. Get-EVXEvent can read it.",
+        1500 or 38 => new Win32Exception(WindowsCode(exception)!.Value).Message.TrimEnd('.', ' ') + ". Get-EVXEvent -PortableEvtx can read past damaged parts.",
         int code when exception is Win32Exception => new Win32Exception(code).Message,
         _ => WithoutParameterName(exception)
     };
@@ -22,6 +23,8 @@ internal static class EventReadError {
             InvalidDataException => ErrorCategory.InvalidData,
             ArgumentException => ErrorCategory.InvalidArgument,
             EventLogSessionException or Win32Exception => ErrorCategory.ResourceUnavailable,
+            IOException when exception.Message.Contains("already exists") => ErrorCategory.ResourceExists,
+            IOException => ErrorCategory.ResourceUnavailable,
             _ => ErrorCategory.NotSpecified
         }
     };
@@ -39,9 +42,10 @@ internal static class EventReadError {
         ErrorCategory category = Category(exception);
         if (category == ErrorCategory.NotSpecified || exception is IContainsErrorRecord) { return null; }
         string reason = Reason(exception);
-        if (WindowsCode(exception) is int code && new Win32Exception(code).Message is { } plain && exception.Message.EndsWith(plain, StringComparison.Ordinal)) {
+        if (WindowsCode(exception) is int code && new Win32Exception(code).Message is { } plain &&
+            exception.Message.LastIndexOf(plain.TrimEnd('.', ' '), StringComparison.Ordinal) is int place and >= 0) {
             // The part before the reason names the log or file.
-            reason = exception.Message.Substring(0, exception.Message.Length - plain.Length) + reason;
+            reason = exception.Message.Substring(0, place) + reason;
         }
         return new ErrorRecord(exception, "EVX" + category, category, target) {
             ErrorDetails = new ErrorDetails(char.ToUpperInvariant(reason[0]) + reason.Substring(1))

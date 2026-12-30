@@ -16,7 +16,7 @@ Watch-EVXEvent -Filter <Object> [-MachineName <List[string]>] [-Collector <List[
 
 ### Channel
 ```powershell
-Watch-EVXEvent [-LogName] <string[]> [[-EventId] <int[]>] [-Keywords <long[]>] [-Level <Level[]>] [-UserId <string[]>] [-NamedDataFilter <hashtable>] [-NamedDataExcludeFilter <hashtable>] [-FilterXPath <string>] [-Filter <Object>] [-MachineName <List[string]>] [-StartTime <DateTime>] [-TimePeriod <TimePeriod>] [-MessageRegex <regex>] [-MaxEvents <long>] [-TimeOut <TimeSpan>] [-ExpandData] [-ReadMode <EventReadMode>] [-MessageCulture <cultureinfo>] [-FallbackMessageCulture <cultureinfo>] [-Credential <pscredential>] [-Authentication <EventLogAuthentication>] [-SessionTimeoutMs <int>] [-RemoteMessageText] [-MaxConcurrency <int>] [<CommonParameters>]
+Watch-EVXEvent [-LogName] <string[]> [[-EventId] <int[]>] [-ProviderName <string[]>] [-Keywords <long[]>] [-Level <Level[]>] [-UserId <string[]>] [-NamedDataFilter <hashtable>] [-NamedDataExcludeFilter <hashtable>] [-FilterXPath <string>] [-Filter <Object>] [-MachineName <List[string]>] [-StartTime <DateTime>] [-TimePeriod <TimePeriod>] [-MessageRegex <regex>] [-MaxEvents <long>] [-TimeOut <TimeSpan>] [-ExpandData] [-ReadMode <EventReadMode>] [-MessageCulture <cultureinfo>] [-FallbackMessageCulture <cultureinfo>] [-Credential <pscredential>] [-Authentication <EventLogAuthentication>] [-SessionTimeoutMs <int>] [-RemoteMessageText] [-MaxConcurrency <int>] [<CommonParameters>]
 ```
 
 ### Provider
@@ -448,15 +448,15 @@ Accept wildcard characters: False
 ```
 
 ### -ProviderName
-Event providers to watch in every log they write to. Wildcards select several.
+Event providers to watch, in every log they write to or only in those of LogName. Wildcards select several.
 
 ```yaml
 Type: String[]
-Parameter Sets: Provider
+Parameter Sets: Channel, Provider
 Aliases: Source, Provider
 Possible values:
 
-Required: True
+Required: False
 Position: named
 Default value: None
 Accept pipeline input: False

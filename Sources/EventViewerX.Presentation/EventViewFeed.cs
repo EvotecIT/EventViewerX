@@ -1,4 +1,5 @@
 using ConsoleMonster.Styling;
+using ConsoleMonster.Text;
 using ConsoleMonster.Widgets;
 
 namespace EventViewerX.Presentation;
@@ -9,11 +10,11 @@ internal static class EventViewFeed {
     internal static string Name(EventReportSection layout, EventReportRow row) => layout.Kind != EventReportSectionKind.Generic ? layout.DisplayName
         : row.EventId.ToString(System.Globalization.CultureInfo.InvariantCulture) + "  " + EventViewText.Provider(row.Provider);
 
-    /// <summary>The name, with a sign when the event reports a problem.</summary>
+    /// <summary>The name, with a sign when the event reports a problem. Names without a sign start below the others.</summary>
     internal static TableCell NameCell(EventReportSection layout, EventReportRow row) => EventSummary.Weight(row) switch {
         EventWeight.Serious => TableCell.ForStatus(StatusKind.Fail, Name(layout, row)),
         EventWeight.Warning => TableCell.ForStatus(StatusKind.Warn, Name(layout, row)),
-        _ => EventViewText.Cell(Name(layout, row))
+        _ => new TableCell("  " + Markup.Escape(EventViewText.OneLine(Name(layout, row))))
     };
 
     /// <summary>What was done, such as a member that was added or removed.</summary>

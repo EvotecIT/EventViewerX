@@ -69,8 +69,8 @@ below about 10% as noise.
 - Asking for a language that isn't installed costs about 30% here, because each
   message is looked up twice. Only English was installed on this computer, so the
   cost of choosing between two installed languages isn't measured.
-- `-DisableParallel` takes about twice as long. It leaves more of the processor
-  to other work.
+- `-DisableParallel` takes about twice as long. It needs the same processor time
+  in total but uses fewer cores at once.
 - The `EventId` row reads only the 1,018 matching events. The query takes less
   time in total but more for each event, so don't compare its last column with
   the other rows.
@@ -98,7 +98,10 @@ scale table for reproducible throughput comparisons.
 Cold-start measurements launch a fresh process for every sample. They answer
 the Task Scheduler and event-triggered automation question separately from
 steady-state scan throughput. In this run, both CLI forms started in about
-115ms; the PowerShell command paths took about 590ms.
+115ms; the PowerShell command paths took about 590ms. The table is from
+version 5.0. Since 5.1 the module also loads its table and console views, so a
+new PowerShell process that reads only a few events is faster with
+`Get-WinEvent`. Use `evx` when each run starts a new process.
 
 <!-- event-log-cold-start-benchmark:start -->
 | Scenario | Host | Operation | EventViewerXCli | EventViewerXCliPortable | GetWinEvent | PSEventViewer | Result |

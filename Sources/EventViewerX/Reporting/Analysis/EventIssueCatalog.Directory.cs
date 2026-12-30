@@ -175,7 +175,10 @@ internal static partial class EventIssueCatalog {
     internal static readonly EventIssueDefinition ReplicationInterruption = Problem("replication-interruption", DirectoryArea, "DFSR", Array.Empty<int>(), (events, text) => {
         text.Severity = EventDetectionSeverity.Informational;
         bool backup = events.Common(static row => RuleHelpers.ParseCode(Field(row, "ErrorCode", "NoNameA" + SysvolReplicationState.ErrorField(row.EventId))) == 9036 ? "backup" : null) != null;
-        text.LikelyCause = backup ? "A backup pauses it for a moment." : "A partner restarted, or its service did.";
+        text.LikelyCause = backup ? "A backup pauses it for a moment."
+            : events.Rows.All(static row => row.EventId == 2212) ? "The computer or the service stopped without shutting down, so the database was checked first."
+            : events.Rows.All(static row => row.EventId is 4612 or 4614) ? "The domain controller was new or was reset, and got SYSVOL from a partner."
+            : "A partner restarted, or its service did.";
         text.Fact("Partner", events.Summary(static row => Field(row, "Partner") ?? (row.EventId is 5002 or 5008 or 5014 ? Field(row, "NoNameA1") : null)));
         text.Step("Nothing to do. Look at the replication page if it happens at unexpected times.");
     });

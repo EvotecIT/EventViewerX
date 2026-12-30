@@ -207,7 +207,7 @@ internal sealed class EvtxEventProjector {
         int eventData = FindElement("EventData");
         for (int index = eventData + 1; eventData >= 0 && index < _elements[eventData].EndElement;
              index = _elements[index].EndElement) {
-            fields.AddEventData(ReadAttribute(index, "Name"), ReadValue(index));
+            fields.AddEventData(_elements[index].Name, ReadAttribute(index, "Name"), ReadValue(index));
         }
         int userData = FindElement("UserData");
         for (int index = userData + 1; userData >= 0 && index < _elements[userData].EndElement; index++) {

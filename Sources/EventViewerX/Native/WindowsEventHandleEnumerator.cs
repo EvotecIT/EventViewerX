@@ -35,7 +35,7 @@ internal sealed class WindowsEventHandleEnumerator : IDisposable {
             _query.Dispose();
             throw new Win32Exception(
                 error,
-                $"Failed to query Windows event source '{WindowsEventQueryDiagnostics.DescribeFailedSources(eventQuery)}': {new Win32Exception(error).Message}");
+                $"Failed to query Windows event source '{WindowsEventQueryDiagnostics.DescribeFailedSources(eventQuery)}': {new Win32Exception(error).Message}{(error is 1500 or 38 ? PortableHint(eventQuery) : string.Empty)}");
         }
         _cancellationRegistration = cancellationToken.Register(
             static state =>
@@ -163,7 +163,10 @@ internal sealed class WindowsEventHandleEnumerator : IDisposable {
     internal static Win32Exception ReadFailure(int error, NativeEventQuery eventQuery) => new(
         error,
         $"Failed while reading Windows event source '{eventQuery.DisplayName}': {new Win32Exception(error).Message.TrimEnd('.', ' ')}." +
-        ((eventQuery.Flags & WindowsEventNativeMethods.QueryFlags.FilePath) != 0 ? " The portable reader (-PortableEvtx, --portable-evtx) can read past damaged parts." : string.Empty));
+        PortableHint(eventQuery));
+
+    private static string PortableHint(NativeEventQuery eventQuery) => (eventQuery.Flags & WindowsEventNativeMethods.QueryFlags.FilePath) != 0
+        ? " The portable reader (-PortableEvtx, --portable-evtx) can read past damaged parts." : string.Empty;
 
     private void SeekToBookmark() {
         if (string.IsNullOrWhiteSpace(_eventQuery.BookmarkXml)) {

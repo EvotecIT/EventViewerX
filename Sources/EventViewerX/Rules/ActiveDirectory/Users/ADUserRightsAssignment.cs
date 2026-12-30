@@ -32,6 +32,8 @@ public class ADUserRightsAssignment : EventRuleBase {
     /// <summary>Translated user rights.</summary>
     public List<string> RightsTranslated;
 
+    internal override bool UsesLookups => true;
+
     /// <summary>Initialises a user rights assignment wrapper from an event record.</summary>
     public ADUserRightsAssignment(EventObject eventObject) : base(eventObject) {
         SourceEvent = eventObject;

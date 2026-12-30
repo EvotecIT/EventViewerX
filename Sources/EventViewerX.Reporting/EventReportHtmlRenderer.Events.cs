@@ -188,7 +188,7 @@ public static partial class EventReportHtmlRenderer {
 
     private static void RenderSources(AppPage page, EventReport report, EventReportAnalysis analysis) {
         int failed = FailedSources(report);
-        page.Headline(report.Coverage.Count == 0 ? "The sources weren't recorded"
+        page.Headline(report.Coverage.Count == 0 || IsSupplied(report) ? "The sources weren't recorded"
             : failed == 0 ? report.Coverage.All(static source => source.Succeeded) ? "Every source was read" : "Something may not have been read"
             : FailedText(report),
             headline => headline.Summary = failed > 0 ? "Problems on these computers or in these logs aren't in this report."
@@ -201,7 +201,7 @@ public static partial class EventReportHtmlRenderer {
                 facts.Fact("Events checked", Number(report.EventsScanned));
             }
             facts.Fact("Created", Time(EventAggregationEngine.NormalizeDateTimeUtc(report.GeneratedAt)) + " UTC");
-            if (!string.IsNullOrWhiteSpace(report.CompletenessDiagnostic)) {
+            if (!string.IsNullOrWhiteSpace(report.CompletenessDiagnostic) && !IsSupplied(report)) {
                 facts.Fact("Limit", report.CompletenessDiagnostic);
             }
         });

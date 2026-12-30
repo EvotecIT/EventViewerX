@@ -41,7 +41,10 @@ public sealed class EventMessageFile {
             item.Computers.RemoveAll(IsRead);
         }
         EventProviderMessages? shared = earlier.FirstOrDefault(item => item.HasSameTexts(messages));
-        shared?.Computers.AddRange(messages.Computers);
+        if (shared != null) {
+            shared.Computers.AddRange(messages.Computers);
+            if (messages.CapturedUtc > shared.CapturedUtc) { shared.CapturedUtc = messages.CapturedUtc; }
+        }
         Providers.RemoveAll(item => item != shared && item.Computers.Count == 0 && item.IsSameProvider(messages));
         if (shared == null) {
             Providers.Add(messages);

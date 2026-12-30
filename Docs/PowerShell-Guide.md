@@ -229,9 +229,8 @@ Get-EVXEvent `
 ```
 
 `-ContinueOnError` isolates a failed source so healthy hosts can continue.
-Use `-Credential`, `-Authentication`, `-RemoteConnectionTimeoutMs`, and
-`-RemoteReadTimeoutMs` when the default Windows Event Log session is not
-appropriate. Results retain both the queried source and the computer recorded
+Use `-Credential`, `-Authentication` and `-SessionTimeoutMs` when the default
+Windows Event Log session is not appropriate. Results retain both the queried source and the computer recorded
 inside the event.
 When selecting an explicit authentication package for catalog or administration
 commands, also provide `-Credential`; the managed Windows catalog API cannot

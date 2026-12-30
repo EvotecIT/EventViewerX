@@ -236,7 +236,7 @@ public sealed class CmdletShowEVXEvent : AsyncPSCmdlet {
     [Parameter]
     public string? Title { get; set; }
 
-    /// <summary>Self-contained interactive HTML output path.</summary>
+    /// <summary>Self-contained interactive HTML output path. An existing file is replaced.</summary>
     [Parameter]
     [FileSystemPath]
     public string? HtmlPath { get; set; }
@@ -380,6 +380,7 @@ public sealed class CmdletShowEVXEvent : AsyncPSCmdlet {
                 nameof(StorePath));
         }
         EventReport report;
+        long scanLimit = MaxEventsScanned;
         EventAggregationResult? aggregation = null;
         if (ParameterSetName == "Input" && !readsPipedFiles) {
             if (_input.Count == 1 && _input[0] is EventReport snapshot) {
@@ -388,7 +389,8 @@ public sealed class CmdletShowEVXEvent : AsyncPSCmdlet {
                 aggregation = aggregationResult;
                 report = EventAggregationReportFactory.Create(aggregationResult, Title);
             } else {
-                report = EventReportEngine.Create(_input, Title);
+                // Events don't say whether their logs were read to the end, and a warning about it doesn't reach this command.
+                report = EventReportEngine.Create(_input, Title, coverage: null, EventReportEngine.SuppliedEventsDiagnostic);
             }
         } else if (ParameterSetName == "Store") {
             if (Type.Length > 0 && Definition != null) {
@@ -427,6 +429,7 @@ public sealed class CmdletShowEVXEvent : AsyncPSCmdlet {
             if (MyInvocation.BoundParameters.ContainsKey(nameof(MaxEventsScanned))) {
                 query.MaxCandidates = MaxEventsScanned;
             }
+            scanLimit = query.MaxCandidates;
             report = SummaryPeriod.HasValue
                 ? await store.CreateSummaryReportAsync(query, SummaryPeriod.Value, Title, CancelToken).ConfigureAwait(false)
                 : await store.ReadReportAsync(query, Title, CancelToken).ConfigureAwait(false);
@@ -508,6 +511,12 @@ public sealed class CmdletShowEVXEvent : AsyncPSCmdlet {
                     : $"{failed.LogName} on {(string.IsNullOrWhiteSpace(failed.MachineName) ? Environment.MachineName : failed.MachineName)}";
                 WriteWarning($"{source} could not be read, so its events are missing. {(failed.Detail.Length > 0 ? failed.Detail : failed.Status)}".TrimEnd());
             }
+        }
+
+        // A store also reports that -MaxEvents ended the search, which is what was asked for.
+        if (report.ScanLimitReached && ParameterSetName != "Input" && scanLimit > 0 &&
+            (string.IsNullOrWhiteSpace(FromStore) || report.EventsScanned >= scanLimit)) {
+            WriteWarning($"The limit of {scanLimit} checked events was reached, so matching events may be missing.");
         }
 
         EventOccurrenceResult? occurrences = null;

@@ -84,6 +84,35 @@ public class TestEventReplicationOutages {
     }
 
     [Fact]
+    public void AnEarlierRecoveryWithALaterTimeEndsNothing() {
+        // The clock was set back by two minutes between the recovery and the new failure.
+        const string computer = "DC01.corp.example.com";
+        (string, object?)[] values = { ("NoNameA1", "DC02"), ("NoNameA2", "Domain System Volume") };
+
+        EventReportOutage outage = Assert.Single(Analyze(Row("DFSR", 5004, 120, 99, computer, values), Row("DFSR", 5008, 0, 100, computer, values)).ReplicationOutages);
+
+        Assert.Equal(EventReportOutageState.NotRecovered, outage.State);
+        // Numbers that start again belong to a new log, so this recovery is a later one.
+        outage = Assert.Single(Analyze(Row("DFSR", 5008, 0, 100, computer, values), Row("DFSR", 5004, 120, 1, computer, values)).ReplicationOutages);
+        Assert.Equal(EventReportOutageState.Recovered, outage.State);
+    }
+
+    [Fact]
+    public void AnEventThatWasReadTwiceIsOneOutage() {
+        EventReportRow Closed() => Row("DFSR", 5014, 0, 23, "DC01.corp.example.com", ("NoNameA1", "DC02"), ("NoNameA2", "Domain System Volume"));
+
+        Assert.Equal(EventReportOutageState.NotRecovered, Assert.Single(Analyze(Closed(), Closed()).ReplicationOutages).State);
+    }
+
+    [Fact]
+    public void ADatabaseRepairIsNotBlamedOnAPartner() {
+        EventReportIssue interruption = Assert.Single(Analyze(Row("DFSR", 2212, 0, "DC01.corp.example.com", ("NoNameA1", "C:")),
+            Row("DFSR", 2214, 3600, "DC01.corp.example.com", ("NoNameA1", "C:"))).Issues, static issue => issue.RuleId == "replication-interruption");
+
+        Assert.DoesNotContain("partner", interruption.LikelyCause, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public void AGroupNamedLikeAnEventIdDoesNotEndADirectoryOutage() {
         EventReportRow directory = Row(DirectoryService, 2042, 0, "DC01.corp.example.com", ("NoNameA2", "DC02"));
 
@@ -161,6 +190,25 @@ public class TestEventReplicationOutages {
         EventReportAnalysis ready = Analyze(waiting, Row("DFSR", 4604, 3600, "DC01.corp.example.com", ("NoNameA1", @"C:\Windows\SYSVOL\domain"), ("NoNameA3", "Domain System Volume")));
         Assert.Equal(TimeSpan.FromHours(1), Assert.Single(ready.ReplicationOutages).Duration);
         Assert.DoesNotContain(ready.Problems, static issue => issue.NeedsAttention);
+    }
+
+    [Fact]
+    public void AnOutageBelongsToTheLongRestartAroundItAlsoWhenOthersFollow() {
+        // DC02 was down for an hour. Twenty short restarts of DC01 came before and after that.
+        IEnumerable<EventReportRow> Restart(string computer, int down, int up) => new[] {
+            Row(Kernel, 13, down, computer + ".corp.example.com"), Row(Kernel, 12, up, computer + ".corp.example.com")
+        };
+        var rows = Restart("DC02", 40_000, 43_600).ToList();
+        for (int index = 0; index < 20; index++) {
+            rows.AddRange(Restart("DC01", index * 4_000, index * 4_000 + 60));
+        }
+        rows.Add(Partner(5008, 42_500, 1722));
+
+        EventReportOutage outage = Assert.Single(Analyze(rows.ToArray()).ReplicationOutages);
+
+        Assert.Equal("DC02.corp.example.com", outage.Restart?.Computer);
+        // DC01 restarted later and then no longer reported its partner.
+        Assert.Equal(EventReportOutageState.NotReportedSince, outage.State);
     }
 
     private static EventReportRow Partner(int eventId, int second, int? error = null, string partner = "DC02", string group = "Domain System Volume", int? record = null) =>

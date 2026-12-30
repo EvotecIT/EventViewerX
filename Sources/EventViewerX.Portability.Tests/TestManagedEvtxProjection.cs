@@ -265,6 +265,18 @@ public sealed class TestManagedEvtxProjection {
         }
     }
 
+    [Fact]
+    public void ABinaryValueGoesByItsOwnName() {
+        var file = new SyntheticEvtx();
+        file.AddTemplateEvent(data => data.Element("Data", text => text.Text("first")).Element("Binary", text => text.Text("0A0B")).Element("Data", text => text.Text("second")));
+
+        IReadOnlyDictionary<string, string> data = Assert.Single(ReadEvents(file)).Data;
+
+        Assert.Equal("first", data["NoNameA0"]);
+        Assert.Equal("0A0B", data["Binary"]);
+        Assert.Equal("second", data["NoNameA1"]);
+    }
+
     private static SyntheticEvtx CreateUnusualEvents() {
         var file = new SyntheticEvtx();
         string[] values = ["", " ", "\t\n", " x ", "\r\n", "<a b=\"c\">&amp;'</a>", "\U0001F600", "]]>", new string('x', 200)];

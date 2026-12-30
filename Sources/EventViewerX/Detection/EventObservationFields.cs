@@ -75,7 +75,7 @@ internal sealed class EventObservationFields : IReadOnlyDictionary<string, objec
     /// <summary>Gets the complete dictionary and creates it when it is first used.</summary>
     internal IReadOnlyDictionary<string, object?> All => _all ??= CreateAll();
 
-    /// <summary>Drops the dictionary of a deferred observation, which is created again when something reads it.</summary>
+    /// <summary>Drops the dictionary of an observation that can create it again. That happens when something reads it.</summary>
     internal void Release() {
         _all = null;
         _eventDataText = null;
@@ -141,6 +141,7 @@ internal sealed class EventObservationFields : IReadOnlyDictionary<string, objec
             value = null;
             return commonName != null && TryGetValue(commonName, out value);
         }
+        _all ??= _observation.RecreateTypedFields();
         if (_all != null) {
             return _all.TryGetValue(key, out value);
         }
@@ -175,6 +176,9 @@ internal sealed class EventObservationFields : IReadOnlyDictionary<string, objec
     private IReadOnlyDictionary<string, object?> CreateAll() {
         if (_data != null) {
             throw new InvalidOperationException("Only single fields can be read before the event has its data.");
+        }
+        if (_observation.RecreateTypedFields() is { } typed) {
+            return typed;
         }
         var fields = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
         foreach (KeyValuePair<string, string> item in _observation.SourceEvent.Data) {

@@ -37,7 +37,7 @@ public sealed class EventValueNames {
 
 /// <summary>The message texts of one provider in one language, readable on computers that don't have the provider.</summary>
 public sealed class EventProviderMessages {
-    private Dictionary<(int Id, byte? Version, ushort? Qualifiers), EventProviderMessage>? _texts;
+    private Dictionary<(int Id, byte? Version, ushort? Qualifiers), int>? _places;
     private (List<EventProviderMessage>, int) _indexed;
 
     /// <summary>Provider name.</summary>
@@ -94,18 +94,33 @@ public sealed class EventProviderMessages {
     internal bool Has(int id, byte? version, ushort? qualifiers) => Find(id, version, qualifiers) != null;
 
     private EventProviderMessage? Find(int id, byte? version, ushort? qualifiers) {
-        Dictionary<(int, byte?, ushort?), EventProviderMessage> texts = _texts != null && _indexed == (Events, Events.Count) ? _texts : Index();
-        return texts.TryGetValue((id, version ?? 0, null), out EventProviderMessage? text)
-            || texts.TryGetValue((id, null, qualifiers ?? 0), out text) ? text : null;
+        Dictionary<(int, byte?, ushort?), int> places = _places != null && _indexed == (Events, Events.Count) ? _places : Index();
+        // The place is remembered and not the text, so a text that somebody replaces counts at once.
+        EventProviderMessage? found = Read(places, out bool moved);
+        return moved ? Read(Index(), out _) : found;
+
+        EventProviderMessage? Read(Dictionary<(int, byte?, ushort?), int> known, out bool isOther) {
+            isOther = false;
+            foreach ((int, byte?, ushort?) key in new (int, byte?, ushort?)[] { (id, version ?? 0, null), (id, null, qualifiers ?? 0) }) {
+                if (known.TryGetValue(key, out int place)) {
+                    isOther = !KeyOf(Events[place]).Equals(key);
+                    return Events[place];
+                }
+            }
+            return null;
+        }
     }
 
-    private Dictionary<(int, byte?, ushort?), EventProviderMessage> Index() {
-        var texts = new Dictionary<(int, byte?, ushort?), EventProviderMessage>();
-        foreach (EventProviderMessage item in Events) {
-            texts[item.Version != null ? (item.Id, item.Version, null) : (item.Id, null, item.Qualifiers ?? 0)] = item;
+    private static (int, byte?, ushort?) KeyOf(EventProviderMessage item) =>
+        item.Version != null ? (item.Id, item.Version, null) : (item.Id, null, item.Qualifiers ?? 0);
+
+    private Dictionary<(int, byte?, ushort?), int> Index() {
+        var places = new Dictionary<(int, byte?, ushort?), int>();
+        for (int place = 0; place < Events.Count; place++) {
+            places[KeyOf(Events[place])] = place;
         }
         _indexed = (Events, Events.Count);
-        return _texts = texts;
+        return _places = places;
     }
 
     /// <summary>Takes what is missing here from earlier texts.</summary>

@@ -32,7 +32,9 @@ internal sealed class SavedEventXmlFields {
     }
 
     /// <summary>Adds one EventData item. Empty unnamed items keep their position but add no value.</summary>
-    internal void AddEventData(string name, string value) {
+    internal void AddEventData(string element, string name, string value) {
+        // Only Data has a position. Other elements, such as Binary, go by their own name.
+        if (name.Length == 0 && element != "Data") { name = element; }
         if (string.IsNullOrWhiteSpace(name)) {
             int index = _unnamedIndex++;
             if (value.Length == 0) {

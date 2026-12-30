@@ -46,6 +46,19 @@ public class TestForwardingOverview {
     }
 
     [Fact]
+    public void PartialSubscriptionIsAProblem() {
+        EventForwardingOverviewResult row = Assert.Single(Evaluate(Source(Collector), Entry(EventForwardingHistory.SubscribedPartly, 1, "Logons", Query)));
+
+        Assert.Equal(EventForwardingState.Problem, row.State);
+        Assert.NotNull(row.Problem);
+        // Windows doesn't note the collector, so none of two is blamed.
+        Assert.All(Evaluate(Source(Collector, "wec02.corp.example.com"), Entry(EventForwardingHistory.SubscribedPartly, 1, "Logons", Query)),
+            static item => Assert.Equal(EventForwardingState.Unknown, item.State));
+        Assert.Equal(EventForwardingState.Working, Assert.Single(Evaluate(Source(Collector),
+            Entry(EventForwardingHistory.Subscribed, 1, "Logons", Query), Entry(EventForwardingHistory.SubscribedPartly, 2, "Logons", Query))).State);
+    }
+
+    [Fact]
     public void ErrorOfAnEarlierAddressNoLongerCounts() {
         EventForwardingSourceStatus source = Source(Collector);
         source.Addresses = new[] { new Uri($"https://{Collector}:5986/wsman/SubscriptionManager/WEC") };

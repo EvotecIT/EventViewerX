@@ -16,7 +16,7 @@ Get-EVXEvent -Filter <Object> [-PortableEvtx] [-PortableEvtxExecutable <string>]
 
 ### Channel
 ```powershell
-Get-EVXEvent [-LogName] <string[]> [[-EventId] <int[]>] [-EventRecordId <long[]>] [-RecordIdFile <string>] [-RecordIdKey <string>] [-MachineName <List[string]>] [-Keywords <long[]>] [-Level <Level[]>] [-StartTime <DateTime>] [-EndTime <DateTime>] [-TimePeriod <TimePeriod>] [-UserId <string[]>] [-MessageRegex <regex>] [-MaxConcurrency <int>] [-MaxEvents <long>] [-MaxEventsScanned <long>] [-ReadMode <EventReadMode>] [-MessageCulture <cultureinfo>] [-SessionTimeoutMs <int>] [-BufferCapacity <int>] [-ExpandData] [-Oldest] [-NamedDataFilter <hashtable>] [-NamedDataExcludeFilter <hashtable>] [-DisableParallel] [-Explain] [-ExecutionInfo <ref>] [-RemoteMessageText] [-MessageFile <string>] [-FallbackMessageCulture <cultureinfo>] [-FilterXPath <string>] [-Filter <Object>] [-Credential <pscredential>] [-Authentication <EventLogAuthentication>] [-BookmarkXml <string>] [-BookmarkOffset <long>] [-IgnoreStaleBookmark] [-ContinueOnError] [-Force] [-IncludeBookmark] [<CommonParameters>]
+Get-EVXEvent [-LogName] <string[]> [[-EventId] <int[]>] [-EventRecordId <long[]>] [-RecordIdFile <string>] [-RecordIdKey <string>] [-MachineName <List[string]>] [-ProviderName <string[]>] [-Keywords <long[]>] [-Level <Level[]>] [-StartTime <DateTime>] [-EndTime <DateTime>] [-TimePeriod <TimePeriod>] [-UserId <string[]>] [-MessageRegex <regex>] [-MaxConcurrency <int>] [-MaxEvents <long>] [-MaxEventsScanned <long>] [-ReadMode <EventReadMode>] [-MessageCulture <cultureinfo>] [-SessionTimeoutMs <int>] [-BufferCapacity <int>] [-ExpandData] [-Oldest] [-NamedDataFilter <hashtable>] [-NamedDataExcludeFilter <hashtable>] [-DisableParallel] [-Explain] [-ExecutionInfo <ref>] [-RemoteMessageText] [-MessageFile <string>] [-FallbackMessageCulture <cultureinfo>] [-FilterXPath <string>] [-Filter <Object>] [-Credential <pscredential>] [-Authentication <EventLogAuthentication>] [-BookmarkXml <string>] [-BookmarkOffset <long>] [-IgnoreStaleBookmark] [-ContinueOnError] [-Force] [-IncludeBookmark] [<CommonParameters>]
 ```
 
 ### Path
@@ -863,11 +863,11 @@ Accept wildcard characters: False
 ```
 
 ### -ProviderName
-Event provider name to filter results.
+Event provider name to filter results. With LogName or Path it narrows them; alone it reads every log the provider writes to.
 
 ```yaml
 Type: String[]
-Parameter Sets: Path, Provider
+Parameter Sets: Channel, Path, Provider
 Aliases: Source, Provider
 Possible values:
 
@@ -996,7 +996,7 @@ Accept wildcard characters: False
 ```
 
 ### -TimePeriod
-Relative time period for filtering events.
+Relative time period for filtering events. Periods in days, such as Last7Days, start at midnight, so today comes on top. Last1Hour, Last24Hours and the others with a number of hours or minutes go back exactly that long. CurrentHour and PastHour are full hours of the clock.
 
 ```yaml
 Type: TimePeriod

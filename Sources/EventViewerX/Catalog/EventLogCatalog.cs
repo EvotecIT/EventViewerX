@@ -318,6 +318,14 @@ public static partial class EventLogCatalog {
         return (logNames, providerNames);
     }
 
+    private static bool IsAnalyticOrDebug(EventLogConfiguration configuration) {
+        try {
+            return configuration.LogType is EventLogType.Analytical or EventLogType.Debug;
+        } catch (EventLogException) {
+            return false;
+        }
+    }
+
     private static bool IsAnalyticOrDebug(
         EventLogSession session,
         string logName,
@@ -336,10 +344,7 @@ public static partial class EventLogCatalog {
                         new EventLogConfiguration(
                             logName,
                             session);
-                    return configuration.LogType ==
-                               EventLogType.Analytical ||
-                           configuration.LogType ==
-                               EventLogType.Debug;
+                    return IsAnalyticOrDebug(configuration);
                 },
                 timeoutMilliseconds,
                 $"Timed out reading the type of event log '{logName}' after {timeoutMilliseconds} ms.",

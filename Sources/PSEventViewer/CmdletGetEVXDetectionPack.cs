@@ -31,6 +31,11 @@ public sealed class CmdletGetEVXDetectionPack : PSCmdlet {
             .Where(static value => !string.IsNullOrWhiteSpace(value))
             .Select(static value => new WildcardPattern(value.Trim(), WildcardOptions.IgnoreCase))
             .ToArray();
+        foreach (string name in PackId.Where(static value => !string.IsNullOrWhiteSpace(value) && !WildcardPattern.ContainsWildcardCharacters(value))) {
+            if (!EventDetectionCatalog.GetBuiltInPacks().Any(pack => string.Equals(pack.PackId, name.Trim(), StringComparison.OrdinalIgnoreCase))) {
+                WriteError(new ErrorRecord(new ItemNotFoundException($"There is no detection pack '{name.Trim()}'. Get-EVXDetectionPack without a name lists them."), "EVXObjectNotFound", ErrorCategory.ObjectNotFound, name));
+            }
+        }
         foreach (EventDetectionPack pack in EventDetectionCatalog.GetBuiltInPacks()) {
             if (patterns.Length == 0 || patterns.Any(pattern => pattern.IsMatch(pack.PackId))) {
                 WriteObject(pack, enumerateCollection: false);

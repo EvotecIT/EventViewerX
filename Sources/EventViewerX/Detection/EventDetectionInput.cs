@@ -59,8 +59,7 @@ internal sealed class EventDetectionInput {
     /// <param name="projection">The types that the rules need, or null when no rule asks for a type.</param>
     internal void Add(EventObject source, EventTypeProjectionPlan? projection) {
         // Most events match no rule, so without a type their fields and identity are created only when something reads them.
-        EventObservation observation = EventObservation.Create(source, projection, defersUntyped: true);
-        bool isTyped = observation.TypeName != EventObservation.GenericTypeName;
+        EventObservation observation = EventObservation.Create(source, projection, defersUntyped: true, releasesTyped: !_keepAll);
         Count++;
         _typeNames.Add(observation.TypeName);
         foreach (EventObservation other in observation.OtherTypes) {
@@ -75,9 +74,9 @@ internal sealed class EventDetectionInput {
         bool keep = _keepAll || (source.IsUsedByRule ?? CanUse(observation));
         if (keep) {
             _kept.Add(observation);
-            // Another record can use the event of a typed one, and reordering counts the size of its fields.
+            // A finding can be about another type of the event, and reordering counts the size of its fields.
             EventDetectionPlan.CompiledRule[]? matches =
-                _findingsOnly && !isTyped && _options.EventTimeOrdering == null
+                _findingsOnly && observation.OtherTypes.Count == 0 && _options.EventTimeOrdering == null
                     ? _plan.GetSettledMatches(observation, _options.MaximumCandidateRules, _failedRules)
                     : null;
             if (matches != null) {

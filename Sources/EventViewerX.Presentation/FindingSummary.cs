@@ -167,7 +167,7 @@ public sealed class FindingSummary {
 
     private static void Breakdown(DashboardFrame frame, string title, EventValueCounts counts, string? fact = null) {
         if (counts.Distinct < 2) { return; }
-        frame.Section(title, content => counts.Chart(content), section => { if (fact != null) { section.Fact(fact); } });
+        frame.Section(title, content => counts.Chart(content, mostly: false), section => { if (fact != null) { section.Fact(fact); } });
     }
 
     private sealed class RuleCount {

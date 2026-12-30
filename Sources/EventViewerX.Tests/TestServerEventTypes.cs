@@ -147,6 +147,10 @@ public class TestServerEventTypes {
     public void AResultWithoutErrorsIsNoFailure(EventType type, string provider, int eventId, string field) =>
         Assert.Null(EventTypeCatalog.CreateEventRule(Create(type, provider, eventId, new[] { (field, "0") }), new[] { type }));
 
+    [Fact]
+    public void ACheckWithoutItsCountIsNoDamage() =>
+        Assert.Null(EventTypeCatalog.CreateEventRule(Create(EventType.SqlDatabaseProblem, "MSSQLSERVER", 8957, new[] { ("NoNameA2", "Sales") }), new[] { EventType.SqlDatabaseProblem }));
+
     // Sign 0x10, always sign 0x8000 and key exchange 0x40000000 decide whether a session was protected.
     [Theory]
     [InlineData(4022, "0x60088215", "0x0", "Present", "Signed")]
