@@ -22,6 +22,9 @@ Clears Windows event logs, after a backup if you want one.
 ### [Compare-EVXDetectionPack](Compare-EVXDetectionPack.md)
 Compares two versions of a detection pack.
 
+### [Compare-EVXProviderMessage](Compare-EVXProviderMessage.md)
+Shows which event texts are new, gone or different between two message files.
+
 ### [Disable-EVXCollectorSubscription](Disable-EVXCollectorSubscription.md)
 Turns subscriptions of this collector off without deleting them.
 
@@ -39,6 +42,9 @@ Exports events to CSV, JSON Lines, XML or EVTX.
 
 ### [Export-EVXInvestigation](Export-EVXInvestigation.md)
 Saves the events, rules and results of an investigation together, so it can be checked and repeated later.
+
+### [Export-EVXProviderMessage](Export-EVXProviderMessage.md)
+Saves the message texts of event providers to a file.
 
 ### [Get-EVXAnalysisContract](Get-EVXAnalysisContract.md)
 Returns the JSON schemas of findings, coverage and other analysis results.
