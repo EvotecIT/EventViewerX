@@ -53,10 +53,10 @@ public class ADUserLogonNTLMv1 : EventRuleBase {
     /// <inheritdoc />
     public override EventType Type => EventType.ADUserLogonNTLMv1;
 
-    /// <summary>Handles only logon events that include the NTLM V1 package.</summary>
+    /// <summary>Handles logons with the NTLM V1 package, except anonymous connections.</summary>
     public override bool CanHandle(EventObject eventObject) {
-        // Only handle NTLMv1 logons
-        return eventObject.ValueMatches("LmPackageName", "NTLM V1");
+        // An anonymous connection proves no password. Windows still names a version for it.
+        return eventObject.ValueMatches("LmPackageName", "NTLM V1") && !eventObject.ValueMatches("TargetUserSid", "S-1-5-7");
     }
 
     /// <summary>Initialises an NTLMv1 logon wrapper from an event record.</summary>

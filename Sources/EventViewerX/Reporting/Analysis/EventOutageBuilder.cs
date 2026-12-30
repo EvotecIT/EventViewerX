@@ -11,17 +11,20 @@ internal static class EventOutageBuilder {
     // Partners notice a restart before the last shutdown record is written, and services take a while to start.
     private static readonly TimeSpan BeforeRestart = TimeSpan.FromMinutes(5);
     private static readonly TimeSpan AfterRestart = TimeSpan.FromMinutes(15);
+    // A corrected clock moves by hours at most. Record numbers that start again belong to a new log.
+    private static readonly TimeSpan ClockCorrection = TimeSpan.FromDays(1);
 
     internal static EventReportOutage[] Build(IReadOnlyList<EventReportRow> rows, IReadOnlyList<EventReportRestart> restarts, DateTime? periodEndUtc) {
         var outages = new List<EventReportOutage>();
+        ILookup<string, EventReportRestart> known = restarts.ToLookup(static restart => ShortName(restart.Computer), StringComparer.OrdinalIgnoreCase);
         foreach (IGrouping<string, EventReportRow> computer in rows.Where(static row => IsFileReplication(row) || IsDirectoryReplication(row))
                      .GroupBy(static row => row.SourceComputer, StringComparer.OrdinalIgnoreCase)) {
             var open = new Dictionary<string, Pending>(StringComparer.OrdinalIgnoreCase);
             // Events can share a time, and a report can have the newest first.
             foreach (EventReportRow row in computer.OrderBy(Time).ThenBy(static row => row.RecordId)) {
-                Read(row, open, item => outages.Add(Finish(computer.Key, item, restarts, periodEndUtc)));
+                Read(row, open, item => outages.Add(Finish(computer.Key, item, known, periodEndUtc)));
             }
-            outages.AddRange(open.Values.Select(item => Finish(computer.Key, item, restarts, periodEndUtc)));
+            outages.AddRange(open.Values.Select(item => Finish(computer.Key, item, known, periodEndUtc)));
         }
         return outages.OrderByDescending(static outage => outage.State == EventReportOutageState.NotRecovered)
             .ThenByDescending(static outage => outage.StartedUtc).ToArray();
@@ -42,8 +45,15 @@ internal static class EventOutageBuilder {
             : state is "PartnerUnavailable" or "PartnerReady" ? "Partner\0" + FileGroup(row) + "\0" + partner
             : Field(row, "Volume", "Folder") ?? FileField(row, "NoNameA" + (SysvolReplicationState.FolderField(row.EventId) ?? 1)) ?? subject;
         open.TryGetValue(key, out Pending? pending);
+        EventReportRow? last = pending?.Rows[pending.Rows.Count - 1];
+        if (last != null && row.RecordId == last.RecordId && row.EventId == last.EventId && row.TimeCreated == last.TimeCreated && row.RecordId.HasValue) {
+            // The same event, read twice, for example from the computer and from a collector.
+            pending!.Rows.Add(row);
+            return;
+        }
         if (state is "PartnerReady" or "Recovered" or "Ready") {
-            if (pending != null) {
+            // With a clock set back, an earlier recovery can have the later time. The record number tells.
+            if (pending != null && !(row.RecordId < last!.RecordId && Time(row) - Time(last) < ClockCorrection)) {
                 pending.EndedUtc = Time(row);
                 pending.Ended = true;
                 open.Remove(key);
@@ -64,18 +74,19 @@ internal static class EventOutageBuilder {
         pending.Rows.Add(row);
     }
 
-    private static EventReportOutage Finish(string computer, Pending item, IReadOnlyList<EventReportRestart> restarts, DateTime? periodEndUtc) {
+    private static EventReportOutage Finish(string computer, Pending item, ILookup<string, EventReportRestart> known, DateTime? periodEndUtc) {
+        EventReportRestart[] own = known[ShortName(computer)].Where(restart => IsSameComputer(restart.Computer, computer)).ToArray();
         DateTime started = Time(item.Rows[0]);
         DateTime last = Time(item.Rows[item.Rows.Count - 1]);
         bool silent = item.IsDirectory
             ? periodEndUtc - last > DirectorySilence
             // The service reports a partner again after it starts, so silence after a restart is a good sign but no proof.
-            : restarts.Any(restart => restart.UpUtc > last && IsSameComputer(restart.Computer, computer));
+            : own.Any(restart => restart.UpUtc > last);
         EventReportOutageState state = item.Ended ? EventReportOutageState.Recovered
             : silent ? EventReportOutageState.NotReportedSince : EventReportOutageState.NotRecovered;
-        EventReportRestart? cause = restarts
-            .Where(restart => (IsSameComputer(restart.Computer, computer) || item.Partner != null && IsSameComputer(restart.Computer, item.Partner))
-                && started >= (restart.DownUtc ?? restart.UpUtc) - BeforeRestart && started <= (restart.UpUtc ?? restart.DownUtc) + AfterRestart)
+        EventReportRestart? cause = own
+            .Concat(item.Partner == null ? Array.Empty<EventReportRestart>() : known[ShortName(item.Partner)].Where(restart => IsSameComputer(restart.Computer, item.Partner)))
+            .Where(restart => started >= (restart.DownUtc ?? restart.UpUtc) - BeforeRestart && started <= (restart.UpUtc ?? restart.DownUtc) + AfterRestart)
             .OrderBy(restart => ((restart.DownUtc ?? restart.UpUtc)!.Value - started).Duration()).FirstOrDefault();
         // The first error says why it began. Later ones often only say that the partner still can't be reached.
         string? reason = item.Rows.Select(Reason).FirstOrDefault(static text => text != null);

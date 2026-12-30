@@ -22,7 +22,7 @@ public sealed class SqlDatabaseProblem : SqlServerEvent {
 
     /// <summary>SQL Server writes event 8957 after every check. The ones without errors are no problem.</summary>
     public override bool CanHandle(EventObject source) => base.CanHandle(source) &&
-        (source.Id != 8957 || source.GetDataValueOrEmpty("NoNameA7") != "0");
+        (source.Id != 8957 || long.TryParse(source.GetDataValueOrEmpty("NoNameA7"), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out long errors) && errors > 0);
 
     /// <summary>Reads the fields from the event data, never from the localized message.</summary>
     public SqlDatabaseProblem(EventObject source) : base(source, nameof(SqlDatabaseProblem)) {

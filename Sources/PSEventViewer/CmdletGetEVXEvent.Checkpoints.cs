@@ -354,16 +354,20 @@ public sealed partial class CmdletGetEVXEvent {
             throw new PSArgumentException(
                 "-Collector and -MachineName cannot be used together. Use -Collector for ForwardedEvents or -MachineName for direct source queries.");
         }
-        RequireReadMode(ReadMode, ExpandData, MessageRegex != null);
+        RequireReadMode(ReadMode, ExpandData, MessageRegex != null, UsesBuiltInTypeQuery || UsesCustomDefinitionQuery);
     }
 
     /// <summary>Refuses a read mode that leaves out what the other parameters need.</summary>
-    internal static void RequireReadMode(EventReadMode mode, bool expandsData, bool searchesMessage) {
-        if (expandsData && mode is not (EventReadMode.StructuredData or EventReadMode.StructuredDataAndMessage or EventReadMode.Full)) {
+    internal static void RequireReadMode(EventReadMode mode, bool expandsData, bool searchesMessage, bool typed = false) {
+        bool fields = mode is EventReadMode.StructuredData or EventReadMode.StructuredDataAndMessage or EventReadMode.Full;
+        if (expandsData && !fields) {
             throw new PSArgumentException("-ExpandData requires -ReadMode StructuredData, StructuredDataAndMessage, or Full.");
         }
         if (searchesMessage && mode is not (EventReadMode.Message or EventReadMode.StructuredDataAndMessage or EventReadMode.Full)) {
             throw new PSArgumentException("-MessageRegex requires -ReadMode Message, StructuredDataAndMessage, or Full.");
+        }
+        if (typed && !fields) {
+            throw new PSArgumentException("Typed events need their fields, so -ReadMode must be StructuredData, StructuredDataAndMessage, or Full.");
         }
     }
 

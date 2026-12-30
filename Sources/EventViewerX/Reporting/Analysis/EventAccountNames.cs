@@ -5,6 +5,7 @@ namespace EventViewerX.Reporting;
 /// <summary>Tells accounts with the same name in different domains apart, however each event writes the domain.</summary>
 internal sealed class EventAccountNames {
     private static readonly string[] Fields = { "UserAffected", "ObjectAffected", "AccountName", "TargetUserName", "SubjectUserName", "Who" };
+    private static readonly string[] SignInFields = Fields.Where(static field => field is not ("SubjectUserName" or "Who")).ToArray();
     private readonly HashSet<string> _shortDomains = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, string> _shortNames = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, HashSet<string>> _domains = new(StringComparer.OrdinalIgnoreCase);
@@ -69,7 +70,8 @@ internal sealed class EventAccountNames {
             // A raw LDAP record has no field names.
             return Split(client);
         }
-        string? field = Fields.FirstOrDefault(candidate => Field(row, candidate) != null);
+        // Who asked for a sign-in is not who signed in.
+        string? field = (IsSignInEvent(row) ? SignInFields : Fields).FirstOrDefault(candidate => Field(row, candidate) != null);
         if (field == null) {
             return ("Not recorded", null);
         }

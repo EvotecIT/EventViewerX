@@ -37,7 +37,7 @@ public sealed class EventValueNames {
 
 /// <summary>The message texts of one provider in one language, readable on computers that don't have the provider.</summary>
 public sealed class EventProviderMessages {
-    private Dictionary<(int Id, byte? Version, ushort? Qualifiers), EventProviderMessage>? _texts;
+    private Dictionary<(int Id, byte? Version, ushort? Qualifiers), int>? _places;
     private (List<EventProviderMessage>, int) _indexed;
 
     /// <summary>Provider name.</summary>
@@ -94,18 +94,19 @@ public sealed class EventProviderMessages {
     internal bool Has(int id, byte? version, ushort? qualifiers) => Find(id, version, qualifiers) != null;
 
     private EventProviderMessage? Find(int id, byte? version, ushort? qualifiers) {
-        Dictionary<(int, byte?, ushort?), EventProviderMessage> texts = _texts != null && _indexed == (Events, Events.Count) ? _texts : Index();
-        return texts.TryGetValue((id, version ?? 0, null), out EventProviderMessage? text)
-            || texts.TryGetValue((id, null, qualifiers ?? 0), out text) ? text : null;
+        Dictionary<(int, byte?, ushort?), int> places = _places != null && _indexed == (Events, Events.Count) ? _places : Index();
+        // The place is remembered and not the text, so a text that somebody replaces counts at once.
+        return places.TryGetValue((id, version ?? 0, null), out int place) || places.TryGetValue((id, null, qualifiers ?? 0), out place) ? Events[place] : null;
     }
 
-    private Dictionary<(int, byte?, ushort?), EventProviderMessage> Index() {
-        var texts = new Dictionary<(int, byte?, ushort?), EventProviderMessage>();
-        foreach (EventProviderMessage item in Events) {
-            texts[item.Version != null ? (item.Id, item.Version, null) : (item.Id, null, item.Qualifiers ?? 0)] = item;
+    private Dictionary<(int, byte?, ushort?), int> Index() {
+        var places = new Dictionary<(int, byte?, ushort?), int>();
+        for (int place = 0; place < Events.Count; place++) {
+            EventProviderMessage item = Events[place];
+            places[item.Version != null ? (item.Id, item.Version, null) : (item.Id, null, item.Qualifiers ?? 0)] = place;
         }
         _indexed = (Events, Events.Count);
-        return _texts = texts;
+        return _places = places;
     }
 
     /// <summary>Takes what is missing here from earlier texts.</summary>

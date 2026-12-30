@@ -49,7 +49,9 @@ internal static partial class EventIssueCatalog {
         }).GroupBy("Domain", "DomainName");
 
         yield return Change("dsrm-password", DirectoryArea, Security, new[] { 4794 }, (events, text) => {
-            text.Title = $"Somebody set the recovery password of a domain controller{events.OnComputers}";
+            text.Title = events.Rows.Any(static row => IsSuccess(Field(row, "Status")) == true)
+                ? $"Somebody set the recovery password of a domain controller{events.OnComputers}"
+                : $"Somebody set or tried to set the recovery password of a domain controller{events.OnComputers}";
             text.Severity = EventDetectionSeverity.High;
             text.Impact = "This password opens the domain controller even when Active Directory is stopped.";
             text.Fact("By", Actors(events));

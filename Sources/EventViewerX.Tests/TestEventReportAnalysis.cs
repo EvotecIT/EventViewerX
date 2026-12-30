@@ -510,6 +510,33 @@ public sealed class TestEventReportAnalysis {
         static EventReportRow Defender(int eventId, int second, string? id) => Row("Microsoft-Windows-Windows Defender", eventId, second, ("Threat Name", "Test"), ("Detection ID", id));
     }
 
+    [Fact]
+    public void ARecoveryPasswordWithoutAResultIsNotCalledAChange() =>
+        Assert.Contains("tried", Assert.Single(Analyze(new[] { Row(Security, 4794, 0, ("SubjectUserName", "admin"), ("Status", "-")) }).Changes).Title, StringComparison.Ordinal);
+
+    [Fact]
+    public void AnOldShutdownRequestDoesNotExplainALaterCrash() {
+        const int week = 7 * 24 * 3600;
+        EventReportRestart restart = Assert.Single(Analyze(new[] {
+            Row("User32", 1074, 0, ("param7", "CORP\\bob"), ("param3", "Planned")),
+            Row("Microsoft-Windows-Kernel-General", 12, week), Row("Microsoft-Windows-Kernel-Power", 41, week + 5)
+        }).Restarts);
+
+        Assert.False(restart.Planned);
+        Assert.Null(restart.Actor);
+        Assert.DoesNotContain("Planned", restart.Reason, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("S-1-5-7", null)]
+    [InlineData("S-1-5-21-1-2-3-1105", "NTLM version 1")]
+    public void AnAnonymousConnectionIsNoWeakSignIn(string sid, string? expected) =>
+        Assert.Equal(expected, Assert.Single(Analyze(new[] { Row(Security, 4624, 0, ("TargetUserName", "account"), ("TargetUserSid", sid), ("LmPackageName", "NTLM V1")) }).SignIns).Weakness);
+
+    [Fact]
+    public void ASignInWithoutATargetIsNotBlamedOnTheCaller() =>
+        Assert.Equal("Not recorded", Assert.Single(Analyze(new[] { Row(Security, 4625, 0, ("TargetUserName", "-"), ("SubjectUserName", "SYSTEM")) }).SignIns).Account);
+
     [Theory]
     [InlineData("Status", "0x0", null)]
     [InlineData("Status", "0xc000006a", "failed")]

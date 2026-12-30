@@ -49,8 +49,9 @@ public sealed class EventMessageChange {
         if (previous == null) { throw new ArgumentNullException(nameof(previous)); }
         if (current == null) { throw new ArgumentNullException(nameof(current)); }
         var changes = new List<EventMessageChange>();
+        ILookup<string, EventProviderMessages> earlier = Select(previous, previousComputer).ToLookup(static item => item.ProviderName, StringComparer.OrdinalIgnoreCase);
         foreach (EventProviderMessages after in Select(current, currentComputer)) {
-            EventProviderMessages? before = Select(previous, previousComputer).FirstOrDefault(after.IsSameProvider);
+            EventProviderMessages? before = earlier[after.ProviderName].FirstOrDefault(after.IsSameProvider);
             if (before == null) { continue; }
             Dictionary<(int, byte?, ushort?), EventProviderMessage> old = Index(before);
             Dictionary<(int, byte?, ushort?), EventProviderMessage> now = Index(after);

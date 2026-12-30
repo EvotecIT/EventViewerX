@@ -84,6 +84,32 @@ public class TestEventReplicationOutages {
     }
 
     [Fact]
+    public void AnEarlierRecoveryWithALaterTimeEndsNothing() {
+        // The clock was set back by two minutes between the recovery and the new failure.
+        const string computer = "DC01.corp.example.com";
+        (string, object?)[] values = { ("NoNameA1", "DC02"), ("NoNameA2", "Domain System Volume") };
+
+        EventReportOutage outage = Assert.Single(Analyze(Row("DFSR", 5004, 120, 99, computer, values), Row("DFSR", 5008, 0, 100, computer, values)).ReplicationOutages);
+
+        Assert.Equal(EventReportOutageState.NotRecovered, outage.State);
+    }
+
+    [Fact]
+    public void AnEventThatWasReadTwiceIsOneOutage() {
+        EventReportRow Closed() => Row("DFSR", 5014, 0, 23, "DC01.corp.example.com", ("NoNameA1", "DC02"), ("NoNameA2", "Domain System Volume"));
+
+        Assert.Equal(EventReportOutageState.NotRecovered, Assert.Single(Analyze(Closed(), Closed()).ReplicationOutages).State);
+    }
+
+    [Fact]
+    public void ADatabaseRepairIsNotBlamedOnAPartner() {
+        EventReportIssue interruption = Assert.Single(Analyze(Row("DFSR", 2212, 0, "DC01.corp.example.com", ("NoNameA1", "C:")),
+            Row("DFSR", 2214, 3600, "DC01.corp.example.com", ("NoNameA1", "C:"))).Issues, static issue => issue.RuleId == "replication-interruption");
+
+        Assert.DoesNotContain("partner", interruption.LikelyCause, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public void AGroupNamedLikeAnEventIdDoesNotEndADirectoryOutage() {
         EventReportRow directory = Row(DirectoryService, 2042, 0, "DC01.corp.example.com", ("NoNameA2", "DC02"));
 
