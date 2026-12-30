@@ -10,6 +10,7 @@ $ErrorActionPreference = 'Stop'
 
 Import-Module PSPublishModule -Force -ErrorAction Stop
 
+$ConfigPath = (Resolve-Path -LiteralPath $ConfigPath).ProviderPath
 $invokeSplat = @{
     ConfigPath    = $ConfigPath
     ModuleRunMode = if ($RunMode -eq 'Build') { 'Build' } else { 'Publish' }
