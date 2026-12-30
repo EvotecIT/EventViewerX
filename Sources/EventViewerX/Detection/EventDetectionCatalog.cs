@@ -113,7 +113,7 @@ public static partial class EventDetectionCatalog {
             Definition("EVX-IDENTITY-0013", "Password of a managed service account refused", EventDetectionSeverity.Medium,
                 EventType.ManagedServiceAccountPasswordRead, 70, "active-directory", "managed-service-account", "attack.t1555",
                 EventPredicate.Compare("Succeeded", EventPredicateOperator.Equal, false)),
-            Definition("EVX-IDENTITY-0014", "Domain password or lockout policy changed", EventDetectionSeverity.Medium,
+            Definition("EVX-IDENTITY-0014", "Domain policy changed", EventDetectionSeverity.Medium,
                 EventType.DomainPolicyChanged, 90, "active-directory", "domain-policy", "attack.t1484")
         }, version: "1.1.0");
 
@@ -121,7 +121,9 @@ public static partial class EventDetectionCatalog {
         "eventviewerx.authentication-modernization",
         new[] {
             Definition("EVX-AUTH-0001", "NTLMv1 authentication observed", EventDetectionSeverity.Medium,
-                EventType.ADUserLogonNTLMv1, 95, "authentication", "ntlmv1", "attack.t1557"),
+                EventType.ADUserLogonNTLMv1, 95, "authentication", "ntlmv1", "attack.t1557",
+                // Anonymous connections always say NTLMv1 and have no password to protect.
+                EventPredicate.Not(EventPredicate.Compare("TargetUserSid", EventPredicateOperator.Equal, "S-1-5-7")), version: "1.0.1"),
             new EventDetectionRuleDefinition {
                 RuleId = "EVX-AUTH-0002",
                 Title = "Repeated failed logons by account",
@@ -300,7 +302,7 @@ public static partial class EventDetectionCatalog {
                 Description = "Detects a new service whose program is a command interpreter, a script host, an administrative share or PsExec.",
                 Severity = EventDetectionSeverity.High,
                 Confidence = 80,
-                EventTypes = new[] { EventType.ServiceInstalled },
+                EventTypes = new[] { EventType.ServiceInstalled, EventType.ServiceInstalledSecurity },
                 Predicate = EventPredicate.Compare("ImagePath", EventPredicateOperator.MatchesRegex,
                     @"(?i)%COMSPEC%|\\\\[^\\]+\\ADMIN\$|PSEXESVC|\b(?:cmd|powershell|pwsh|mshta|rundll32|regsvr32|wscript|cscript)(?:\.exe)?\b"),
                 Tags = new[] { "service", "lateral-movement", "attack.t1569.002" },
@@ -314,7 +316,7 @@ public static partial class EventDetectionCatalog {
         new[] {
             Definition("EVX-SERVER-0001", "SQL Server reported damaged data", EventDetectionSeverity.Critical,
                 EventType.SqlDatabaseProblem, 95, "sql-server", "data-loss",
-                predicate: EventPredicate.Compare("Problem", EventPredicateOperator.In, "Damaged", "ReadRetried", "MemoryDamage", "RecoveryFailed")),
+                predicate: EventPredicate.Compare("Problem", EventPredicateOperator.In, "Damaged", "ReadRetried", "MemoryDamage", "RecoveryFailed", "CheckFoundErrors")),
             Definition("EVX-SERVER-0002", "SQL Server backup failed", EventDetectionSeverity.High,
                 EventType.SqlBackup, 95, "sql-server", "backup",
                 predicate: EventPredicate.Compare("Succeeded", EventPredicateOperator.Equal, false)),

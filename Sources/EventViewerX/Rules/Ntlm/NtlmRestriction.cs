@@ -15,7 +15,7 @@ public sealed class NtlmRestriction : ProviderEventRule {
     public bool Blocked;
     /// <summary>Outgoing, Incoming, Domain or NTLMv1Credential.</summary>
     public string Scope;
-    /// <summary>Account that signed in.</summary>
+    /// <summary>Account that signed in. Events 4002 and 8002 don't name it.</summary>
     public string AccountName;
     /// <summary>Computer that started the sign-in.</summary>
     public string Client;
@@ -23,12 +23,16 @@ public sealed class NtlmRestriction : ProviderEventRule {
     public string Server;
     /// <summary>Program that used NTLM.</summary>
     public string ProcessName;
+    /// <summary>Account that the program runs as, when the event names it.</summary>
+    public string ProcessAccount;
 
     /// <summary>Reads the fields from the event data, never from the localized message.</summary>
     public NtlmRestriction(EventObject source) : base(source, nameof(NtlmRestriction)) {
         Blocked = source.Id is <= 4006 or 4025;
         Scope = source.Id switch { 4001 or 8001 => "Outgoing", 4002 or 4003 or 8002 or 8003 => "Incoming", 4024 or 4025 => "NTLMv1Credential", _ => "Domain" };
-        AccountName = Account(Text("UserName", "ClientUserName"), Text("UserName").Length > 0 ? Text("DomainName") : Text("ClientDomainName"));
+        ProcessAccount = Account(Text("ClientUserName"), Text("ClientDomainName"));
+        // An outgoing sign-in without other credentials uses the account of the program. The receiving side names only its own service.
+        AccountName = Text("UserName") is { Length: > 0 } name ? Account(name, Text("DomainName")) : source.Id is 4002 or 8002 ? string.Empty : ProcessAccount;
         Client = source.Id is 4001 or 4024 or 4025 or 8001 ? source.ComputerName : Text("WorkstationName", "Workstation");
         Server = source.Id is 4002 or 4003 or 8002 or 8003 ? source.ComputerName : Text("SChannelName", "TargetName");
         ProcessName = Text("ProcessName");

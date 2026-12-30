@@ -269,6 +269,33 @@ public sealed partial class TestEventDetection {
         Assert.Equal(2, EvaluateBuiltIn(events).Count);
     }
 
+    [Theory]
+    [InlineData("S-1-5-7", "ANONYMOUS LOGON", 0)]
+    [InlineData("S-1-5-7", "ANONYMOUS-ANMELDUNG", 0)]
+    [InlineData("S-1-5-21-1000-2000-3000-1105", "alice", 1)]
+    public void AnonymousNtlmVersion1ConnectionsAreNoFinding(string sid, string account, int expected) {
+        EventObject source = CreateEvent(4624, Utc(10, 0), 1, "Security", "Microsoft-Windows-Security-Auditing");
+        foreach ((string name, string value) in new[] { ("LmPackageName", "NTLM V1"), ("TargetUserSid", sid), ("TargetUserName", account), ("LogonType", "3") }) {
+            source.Data[name] = value;
+        }
+
+        Assert.Equal(expected, EvaluateBuiltIn(new[] { source }).Count(static finding => finding.RuleId == "EVX-AUTH-0001"));
+    }
+
+    // 7045 of a packet capture driver is a service installation and a packet monitor event at the same time.
+    [Theory]
+    [InlineData("System", "Service Control Manager", 7045, "npcap", @"powershell.exe -enc AAAA", "EVX-ENDPOINT-0010,EVX-ENDPOINT-0014")]
+    [InlineData("System", "Service Control Manager", 7045, "agent", @"cmd.exe /c whoami", "EVX-ENDPOINT-0014")]
+    [InlineData("Security", "Microsoft-Windows-Security-Auditing", 4697, "agent", @"cmd.exe /c whoami", "EVX-ENDPOINT-0014")]
+    [InlineData("System", "Service Control Manager", 7045, "agent", @"C:\Program Files\Agent\agent.exe", "")]
+    public void AnInstalledServiceIsCheckedAsEveryTypeItBelongsTo(string log, string provider, int eventId, string service, string program, string expected) {
+        EventObject source = CreateEvent(eventId, Utc(10, 0), 1, log, provider);
+        source.Data["ServiceName"] = service;
+        source.Data[eventId == 4697 ? "ServiceFileName" : "ImagePath"] = program;
+
+        Assert.Equal(expected, string.Join(",", EvaluateBuiltIn(new[] { source }).Select(static finding => finding.RuleId).OrderBy(static id => id, StringComparer.Ordinal)));
+    }
+
     private static EventObservation SecurityObservation(int eventId, int second, EventType type, params (string Name, string Value)[] data) {
         DateTime time = Utc(10, 0).AddSeconds(second);
         EventObject source = CreateEvent(eventId, time, second + 1, "Security", "Microsoft-Windows-Security-Auditing");

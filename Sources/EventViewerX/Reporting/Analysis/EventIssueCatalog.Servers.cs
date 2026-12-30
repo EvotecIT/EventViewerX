@@ -1,3 +1,4 @@
+using EventViewerX.Rules;
 using EventViewerX.Rules.ActiveDirectory;
 using static EventViewerX.Reporting.EventIssueContext;
 
@@ -35,12 +36,15 @@ internal static partial class EventIssueCatalog {
         }
 
         yield return Change("domain-policy", DirectoryArea, Security, new[] { 4739 }, (events, text) => {
-            text.Title = $"The password or lockout policy of {events.Subject ?? "the domain"} was changed";
+            bool signIn = events.Summary(SignInPolicyFields) != null;
+            text.Title = $"The {(signIn ? "password or lockout" : "domain")} policy of {events.Subject ?? "the domain"} was changed";
             text.Severity = EventDetectionSeverity.Medium;
-            text.Impact = "It applies to every account without a password policy of its own.";
+            text.Impact = signIn ? "It applies to every account without a password policy of its own." : "It applies to the whole domain.";
             text.Fact("By", Actors(events));
             text.Fact("Minimum password length", events.Summary(new[] { "MinPasswordLength" }));
             text.Fact("Lockout threshold", events.Summary(new[] { "LockoutThreshold" }));
+            text.Fact("Computers that a person may join", events.Summary(new[] { "MachineAccountQuota" }));
+            text.Fact("Functional level", events.Summary(new[] { "FunctionalLevel", "DomainBehaviorVersion" }));
             text.Step("Compare the current policy with the one you expect.");
         }).GroupBy("Domain", "DomainName");
 
@@ -51,7 +55,17 @@ internal static partial class EventIssueCatalog {
             text.Fact("By", Actors(events));
             text.Fact("From", events.Summary(new[] { "Workstation" }));
             text.Step("Confirm that an administrator did this on purpose. If not, treat the domain controller as compromised.");
-        });
+        }).When(static row => !HasError(row, "Status"));
+
+        yield return Problem("dsrm-password-refused", DirectoryArea, Security, new[] { 4794 }, (events, text) => {
+            text.Title = $"Somebody tried to set the recovery password of a domain controller {events.Times}{events.OnComputers}, and it failed";
+            text.Severity = EventDetectionSeverity.High;
+            text.Impact = "The password didn't change. It opens the domain controller even when Active Directory is stopped.";
+            text.Fact("By", Actors(events));
+            text.Fact("From", events.Summary(new[] { "Workstation" }));
+            text.Fact("Error", events.Summary(new[] { "Status" }));
+            text.Step("Ask the account named here why it tried. If nobody can explain it, look at what else the account did.");
+        }).When(static row => HasError(row, "Status"));
 
         yield return Change("sid-history", DirectoryArea, Security, new[] { 4765 }, (events, text) => {
             text.Title = "SID history was added to an account";
@@ -154,8 +168,9 @@ internal static partial class EventIssueCatalog {
             text.Title = $"Windows LAPS couldn't manage a password {events.Times}{events.OnComputers}";
             text.Severity = EventDetectionSeverity.Medium;
             text.Impact = "The local administrator password stays the same, or the one in the directory is out of date.";
-            text.LikelyCause = events.Only(10011, 10012).Count > 0 ? "The directory schema wasn't extended for Windows LAPS."
+            text.LikelyCause = events.Only(10012).Count > 0 ? "The directory schema wasn't extended for Windows LAPS."
                 : events.Only(10065, 10066).Count > 0 ? "The computer may not write its own password to the directory." : string.Empty;
+            text.Fact("Error", events.Summary(new[] { "ErrorCode" }));
             text.Step("Run Get-LapsDiagnostics on one of the computers.");
             text.Step("Check the rights that Set-LapsADComputerSelfPermission gives on the organizational unit.");
         });
@@ -177,9 +192,13 @@ internal static partial class EventIssueCatalog {
         });
 
         yield return Problem("temporary-profile", "User profiles", "Microsoft-Windows-User Profiles Service", new[] { 1511, 1515, 1518 }, (events, text) => {
-            text.Title = $"Somebody got a temporary profile {events.Times}{events.OnComputers}";
-            text.Severity = EventDetectionSeverity.Medium;
-            text.Impact = "Their files and settings seem to be gone, and what they save is deleted when they sign out.";
+            // 1515 only says that Windows kept the old profile under another name.
+            bool temporary = events.Only(1511, 1518).Count > 0;
+            text.Title = temporary ? $"Somebody got a temporary profile {events.Times}{events.OnComputers}"
+                : $"Windows set a user profile aside {events.Times}{events.OnComputers}";
+            text.Severity = temporary ? EventDetectionSeverity.Medium : EventDetectionSeverity.Low;
+            text.Impact = temporary ? "Their files and settings seem to be gone, and what they save is deleted when they sign out."
+                : "Windows couldn't load the profile and tries it again at the next sign-in.";
             text.LikelyCause = "The profile was in use or damaged during sign-in, or an old copy of it is still registered.";
             text.Step(@"Look for entries ending in .bak under HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList.");
         });
@@ -192,6 +211,15 @@ internal static partial class EventIssueCatalog {
             text.Step("Run the task by hand and check the account it runs as.");
         }).GroupBy("TaskName");
 
+        yield return Problem("scheduled-task-result", "Scheduled tasks", "Microsoft-Windows-TaskScheduler", new[] { 201 }, (events, text) => {
+            text.Title = $"Scheduled task {events.Subject ?? "with no recorded name"} ended with an error code {events.Times}{events.OnComputers}";
+            text.Severity = EventDetectionSeverity.Low;
+            text.Impact = "The program ran, but it may not have done its work. Some programs use such codes for results that are fine.";
+            text.Fact("Result", events.Summary(new[] { "ResultCode" }));
+            text.Fact("Program", events.Summary(new[] { "ActionName" }));
+            text.Step("Look up the code in the documentation of the program, or run the task by hand.");
+        }).GroupBy("TaskName").When(static row => HasError(row, "ResultCode"));
+
         yield return Problem("sql-damaged", SqlArea, SqlServer, new[] { 823, 824, 825, 832, 3414, 9001 }, (events, text) => {
             text.Title = $"SQL Server reported damaged or unreadable data {events.Times}{events.OnComputers}";
             text.Severity = EventDetectionSeverity.Critical;
@@ -200,6 +228,15 @@ internal static partial class EventIssueCatalog {
             text.Step("Don't restart SQL Server or detach the database. Run DBCC CHECKDB and keep the last good backups.");
             text.Step("Check the disks and the System log at the same time.");
         });
+
+        yield return Problem("sql-check-errors", SqlArea, SqlServer, new[] { 8957 }, (events, text) => {
+            text.Title = $"A check of SQL Server database {events.Subject ?? "with no recorded name"} found errors{events.OnComputers}";
+            text.Severity = EventDetectionSeverity.Critical;
+            text.Impact = "Parts of the database are damaged, and backups made since then can contain the damage.";
+            text.Fact("Errors", events.Summary(new[] { "ErrorsFound", "NoNameA7" }));
+            text.Step("Keep the last good backups, and restore from one instead of repairing with data loss.");
+            text.Step("Check the storage below SQL Server.");
+        }).GroupBy("Database", "NoNameA2").When(static row => HasError(row, "ErrorsFound", "NoNameA7"));
 
         yield return Problem("sql-backup-failed", SqlArea, SqlServer, new[] { 3041, 18204, 18210 }, (events, text) => {
             text.Title = $"SQL Server backups failed {events.Times}{events.OnComputers}";
@@ -243,6 +280,15 @@ internal static partial class EventIssueCatalog {
             text.Severity = EventDetectionSeverity.High;
             text.Impact = "Whatever runs in the virtual machine isn't available.";
             text.Step("Read the error on the host, and check its free memory and disk space.");
+        }).GroupBy("VmName");
+
+        yield return Problem("vm-migration", HyperVArea, HyperVManagement, new[] { 21008, 21024, 21026 }, (events, text) => {
+            text.Title = $"Virtual machine {events.Subject ?? "with no recorded name"} couldn't be moved to another host {events.Times}";
+            text.Severity = EventDetectionSeverity.Medium;
+            text.Impact = "It stays where it is, so work that needs the host empty can't go on.";
+            text.Fact("Host", events.Summary(new[] { "PartnerHost" }));
+            text.Fact("Error", events.Summary(new[] { "ErrorCode", "ErrorMessage" }));
+            text.Step("Read the error on both hosts. Check their processor compatibility, delegation settings and network.");
         }).GroupBy("VmName");
 
         yield return Problem("vm-checkpoint", HyperVArea, HyperVManagement, new[] { 18012, 19100 }, (events, text) => {
@@ -322,6 +368,11 @@ internal static partial class EventIssueCatalog {
             text.Step("Check the network adapters and switches of the network named here.");
         });
     }
+
+    private static readonly string[] SignInPolicyFields = { "MinPasswordLength", "PasswordHistoryLength", "MinPasswordAge", "MaxPasswordAge", "PasswordProperties", "LockoutThreshold", "LockoutDuration", "LockoutObservationWindow" };
+
+    /// <summary>Whether a decimal or hexadecimal code says that something went wrong.</summary>
+    private static bool HasError(EventReportRow row, params string[] fields) => RuleHelpers.ParseCode(Field(row, fields)) > 0;
 
     /// <summary>The domain controller a replication event is about, from a typed or a raw record.</summary>
     private static string? ReplicationPartner(EventReportRow row) => Field(row, "Partner")

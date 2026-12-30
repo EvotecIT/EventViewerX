@@ -39,19 +39,22 @@ internal static partial class EventIssueCatalog {
             text.Step("Run dcdiag /test:dns on the domain controllers named there.");
         }).Also(Replication, 1311, 1864, 1925, 2087, 2088).Also("NTDS KCC", 1311, 1925);
 
-        yield return Problem("dfs-replication", DirectoryArea, "DFSR", new[] { 2213, 4012, 5002, 5008 }, (events, text) => {
+        yield return Problem("dfs-replication", DirectoryArea, "DFSR", new[] { 2104, 2213, 4004, 4012, 5002, 5008, 5014 }, (events, text) => {
             bool offline = events.Only(4012).Count > 0;
-            bool stopped = offline || events.Only(2213).Count > 0;
+            bool failed = events.Only(2104, 4004).Count > 0;
+            bool stopped = offline || failed || events.Only(2213).Count > 0;
             text.Title = stopped
                 ? $"DFS Replication has stopped{events.OnComputers}"
                 : $"DFS Replication couldn't reach a partner {events.Times}{events.OnComputers}";
             text.Severity = stopped ? EventDetectionSeverity.High : EventDetectionSeverity.Medium;
             text.Impact = "Replicated folders drift apart. If this is SYSVOL, computers get different Group Policy depending on the domain controller.";
             text.LikelyCause = offline ? "The server was out of contact for longer than DFS Replication allows."
+                : failed ? "The service reported an error with its database or with the folder."
                 : stopped ? "The database wasn't closed cleanly, and replication waits for someone to resume it."
                 : "The partner was down, unreachable or not running the service.";
             text.Fact("Partner", events.Summary(new[] { "Partner", "PartnerName" }));
             text.Fact("Replication group", events.Summary(new[] { "ReplicationGroup", "ReplicationGroupName" }));
+            text.Fact("Error", events.Summary(new[] { "ErrorCode" }));
             text.Step(stopped
                 ? "Back up the replicated folder, then follow the recovery command given in the event's own message."
                 : "Check that the partner is running and that its DFS Replication service is started.");

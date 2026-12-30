@@ -164,7 +164,7 @@ public static partial class EventDetectionCatalog {
         EventType.ADUserCreateChange => new() { ["SidHistory"] = matches ? "%{S-1-5-21-1-2-3-1000}" : "-" },
         // A lockout names the calling computer here.
         EventType.ADUserLockouts => new() { ["TargetDomainName"] = "FIXTURE-PC" + index },
-        EventType.ADUserLogonNTLMv1 => new() { ["LmPackageName"] = "NTLM V1" },
+        EventType.ADUserLogonNTLMv1 => new() { ["LmPackageName"] = "NTLM V1", ["TargetUserSid"] = matches ? "S-1-5-21-1000-2000-3000-1105" : "S-1-5-7" },
         EventType.ADUserLogonFailed => new() { ["SubStatus"] = "0xc000006a", ["IpAddress"] = "192.0.2.10" },
         EventType.KerberosTGTRequest or EventType.KerberosServiceTicket => new() { ["TicketEncryptionType"] = matches ? "0x17" : "0x12" },
         EventType.GpoCreated or EventType.GpoModified or EventType.GpoDeleted or EventType.ADGroupPolicyChangesDetailed => new() {

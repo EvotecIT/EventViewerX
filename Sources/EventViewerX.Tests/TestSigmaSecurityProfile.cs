@@ -256,8 +256,8 @@ public sealed class TestSigmaSecurityProfile {
     }
 
     [Theory]
-    [InlineData("Image", "NewProcessName")]
-    [InlineData("ParentImage", "ParentProcessName")]
+    [InlineData("Image", "EventData.NewProcessName")]
+    [InlineData("ParentImage", "EventData.ParentProcessName")]
     [InlineData("User", null)]
     public void CorrelationGroupsByTheRecordedField(string groupBy, string? expected) {
         string yaml = Rule("""

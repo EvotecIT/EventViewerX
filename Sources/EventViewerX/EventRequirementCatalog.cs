@@ -2,6 +2,7 @@ namespace EventViewerX;
 
 /// <summary>Single source of built-in event requirements for readiness and generated guidance.</summary>
 public static class EventRequirementCatalog {
+    private const string NtlmLoggingGuidance = "https://support.microsoft.com/help/5064479";
     private const string AuditBase = "https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/";
     // Security events 1102/1104/1105 and 4616 are emitted independently of a configurable
     // advanced-audit subcategory, so their channel requirement is intentionally sufficient.
@@ -127,6 +128,31 @@ public static class EventRequirementCatalog {
             [EventType.DomainPolicyChanged] = new[] { Audit("authentication-policy-change", "Audit Authentication Policy Change", EventAuditOutcome.Success, "Domain controllers", "audit-authentication-policy-change") },
             [EventType.DsrmPasswordChanged] = new[] { Audit("user-account-management", "Audit User Account Management", EventAuditOutcome.Success | EventAuditOutcome.Failure, "Domain controllers", "audit-user-account-management") },
             [EventType.SidHistoryChanged] = new[] { Audit("user-account-management", "Audit User Account Management", EventAuditOutcome.Success | EventAuditOutcome.Failure, "Domain controllers", "audit-user-account-management") },
+            [EventType.NtlmUsage] = new[] {
+                Configuration(
+                    "ntlm-enhanced-logging",
+                    "Enhanced NTLM logging",
+                    "Events 4020 through 4023 need Windows 11 24H2 or Windows Server 2025, or Windows Server 2019 or 2022 with an update that adds them. They are on unless the policy 'NTLM Enhanced Logging' under Administrative Templates\\System\\NTLM turns them off. No event on an older computer doesn't mean that nothing used NTLM.",
+                    "Target computer",
+                    NtlmLoggingGuidance)
+            },
+            [EventType.NtlmDomainUsage] = new[] {
+                DomainControllerRole(),
+                Configuration(
+                    "ntlm-enhanced-domain-logging",
+                    "Enhanced domain-wide NTLM logging",
+                    "Events 4030 through 4033 need Windows Server 2025, or Windows Server 2019 or 2022 with an update that adds them. The policy 'Log Enhanced Domain-wide NTLM Logs' under Administrative Templates\\System\\Netlogon controls them.",
+                    "Domain controllers",
+                    NtlmLoggingGuidance)
+            },
+            [EventType.NtlmRestriction] = new[] {
+                Configuration(
+                    "ntlm-restriction-policy",
+                    "Policies that audit or restrict NTLM",
+                    "Events 4001 through 4006 and 8001 through 8006 come only from computers where a security option named 'Network security: Restrict NTLM' audits or blocks. Sign-ins to the whole domain need the option on the domain controllers. Events 4024 and 4025 come from Windows 11 24H2 and Windows Server 2025.",
+                    "Target computer",
+                    "https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/security-policy-settings/network-security-restrict-ntlm-audit-incoming-ntlm-traffic")
+            },
             [EventType.NtlmCredentialValidation] = new[] { Audit("credential-validation", "Audit Credential Validation", EventAuditOutcome.Success | EventAuditOutcome.Failure, "Target computer", "audit-credential-validation", EventRequirementVolume.VeryHigh) },
             [EventType.AuthenticationPolicyFailure] = new[] {
                 Audit("credential-validation", "Audit Credential Validation", EventAuditOutcome.Failure, "Domain controllers", "audit-credential-validation"),

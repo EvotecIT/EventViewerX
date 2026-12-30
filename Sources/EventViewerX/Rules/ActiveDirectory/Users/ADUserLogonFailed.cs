@@ -69,7 +69,7 @@ public class ADUserLogonFailed : EventRuleBase {
     public string ObjectAffected;
 
     /// <summary>
-    /// Machine initiating the logon attempt.
+    /// Workstation that sent the sign-in, as the event names it. The account is in ObjectAffected.
     /// </summary>
     public string Who;
 

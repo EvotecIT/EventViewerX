@@ -19,12 +19,15 @@ public sealed class LapsFailure : ProviderEventRule {
     public string DomainController;
     /// <summary>Error code.</summary>
     public string ErrorCode;
+    /// <summary>Container on which the computer lacks the right to save its password.</summary>
+    public string Container;
 
     /// <summary>Reads the fields from the event data, never from the localized message.</summary>
     public LapsFailure(EventObject source) : base(source, nameof(LapsFailure)) {
-        Reason = source.Id switch { 10005 => "PolicyFailed", 10006 => "DomainLevelTooLow", 10011 or 10012 => "SchemaNotUpdated", 10013 => "AccountNotFound", 10017 or 10028 or 10059 => "NotSaved", 10019 or 10038 or 10043 => "PasswordNotSet", 10025 or 10026 or 10032 => "EntraSignInFailed", 10027 => "PasswordRulesConflict", 10031 or 10040 => "ChangeBlocked", 10034 or 10035 or 10036 => "EncryptionPrincipalInvalid", 10037 => "EncryptionDisabled", 10056 => "NoDomainController", 10057 => "DomainControllerUnavailable", 10065 or 10066 => "NoPermission", 10067 => "AccountDisabled", 10072 => "EncryptionFailed", _ => string.Empty };
+        Reason = source.Id switch { 10005 => "PolicyFailed", 10006 => "DomainLevelTooLow", 10011 => "DirectoryQueryFailed", 10012 => "SchemaNotUpdated", 10013 => "AccountNotFound", 10017 or 10028 or 10059 => "NotSaved", 10019 or 10038 or 10043 => "PasswordNotSet", 10025 or 10026 or 10032 => "EntraSignInFailed", 10027 => "PasswordRulesConflict", 10031 or 10040 => "ChangeBlocked", 10034 or 10035 or 10036 => "EncryptionPrincipalInvalid", 10037 => "EncryptionDisabled", 10056 => "NoDomainController", 10057 => "DomainControllerUnavailable", 10065 or 10066 => "NoPermission", 10067 => "AccountDisabled", 10072 => "EncryptionFailed", _ => string.Empty };
         AccountName = source.Id is 10013 or 10019 or 10031 or 10038 or 10043 or 10067 ? Value("Data1") : string.Empty;
         DomainController = source.Id == 10057 ? Value("Data1") : string.Empty;
-        ErrorCode = source.Id switch { 10013 or 10057 => Value("Data2"), 10019 or 10032 or 10038 => Value("Data3"), 10005 or 10017 or 10025 or 10026 or 10027 or 10028 or 10056 or 10059 or 10065 or 10066 or 10072 => Value("Data1"), 10043 => Value("Data4", "Data3"), _ => string.Empty };
+        Container = source.Id is 10065 or 10066 ? Value("Data1") : string.Empty;
+        ErrorCode = source.Id switch { 10013 or 10057 => Value("Data2"), 10019 or 10032 or 10038 => Value("Data3"), 10005 or 10011 or 10017 or 10025 or 10026 or 10027 or 10028 or 10056 or 10059 or 10072 => Value("Data1"), 10043 => Value("Data4"), _ => string.Empty };
     }
 }

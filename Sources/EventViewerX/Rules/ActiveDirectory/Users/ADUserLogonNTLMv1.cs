@@ -17,6 +17,8 @@ public class ADUserLogonNTLMv1 : EventRuleBase {
     public string IpPort;
     /// <summary>Account that logged on.</summary>
     public string ObjectAffected;
+    /// <summary>Security identifier of the account that logged on. S-1-5-7 is an anonymous connection.</summary>
+    public string TargetUserSid;
     /// <summary>User initiating the logon.</summary>
     public string Who;
     /// <summary>Time of the logon.</summary>
@@ -75,6 +77,7 @@ public class ADUserLogonNTLMv1 : EventRuleBase {
             ? parsedLogonType
             : EventsHelper.GetLogonType(SourceEvent.GetDataValueOrEmpty(KnownEventField.LogonType));
         ObjectAffected = SourceEvent.GetTargetAccountOrEmpty();
+        TargetUserSid = SourceEvent.GetDataValueOrEmpty("TargetUserSid");
         Who = SourceEvent.GetSubjectAccountOrEmpty();
         When = SourceEvent.TimeCreated;
 

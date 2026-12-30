@@ -510,6 +510,42 @@ public sealed class TestEventReportAnalysis {
         static EventReportRow Defender(int eventId, int second, string? id) => Row("Microsoft-Windows-Windows Defender", eventId, second, ("Threat Name", "Test"), ("Detection ID", id));
     }
 
+    [Theory]
+    [InlineData("Status", "0x0", null)]
+    [InlineData("Status", "0xc000006a", "failed")]
+    [InlineData("Status", "0xc0000022", "failed")]
+    public void ARefusedRecoveryPasswordIsNoChange(string field, string value, string? expected) {
+        EventReportAnalysis analysis = Analyze(new[] { Row(Security, 4794, 0, ("SubjectUserName", "admin"), (field, value)) });
+        Assert.Equal(expected == null ? 1 : 0, analysis.Changes.Count);
+        if (expected != null) { Assert.Contains(expected, Assert.Single(analysis.Problems).Title, StringComparison.Ordinal); }
+    }
+
+    [Theory]
+    [InlineData(Security, 4739, "MachineAccountQuota", "0", "The domain policy")]
+    [InlineData(Security, 4739, "LockoutThreshold", "5", "The password or lockout policy")]
+    [InlineData("Microsoft-Windows-User Profiles Service", 1515, "x", "", "Windows set a user profile aside")]
+    [InlineData("Microsoft-Windows-User Profiles Service", 1511, "x", "", "Somebody got a temporary profile")]
+    [InlineData("Microsoft-Windows-TaskScheduler", 201, "ResultCode", "2147942402", "Scheduled task")]
+    [InlineData("DFSR", 4004, "x", "", "DFS Replication has stopped")]
+    [InlineData("DFSR", 5014, "x", "", "DFS Replication couldn't reach a partner")]
+    [InlineData("Microsoft-Windows-Hyper-V-VMMS", 21024, "VmName", "APP01", "Virtual machine APP01 couldn't be moved")]
+    [InlineData("MSSQLSERVER", 8957, "NoNameA7", "3", "A check of SQL Server database")]
+    public void AServerEventIsDescribedByWhatItRecords(string provider, int eventId, string field, string value, string title) {
+        EventReportAnalysis analysis = Analyze(new[] { Row(provider, eventId, 0, (field, value)) });
+        Assert.StartsWith(title, Assert.Single(analysis.Problems.Concat(analysis.Changes)).Title, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void EveryBuiltInRuleExplainsItselfAndNamesItsTechnique() {
+        foreach (EventDetectionRuleDefinition rule in EventDetectionCatalog.GetBuiltInRules().Select(static rule => rule.Definition)) {
+            Assert.True(EventIssueCatalog.DetectionGuide(rule.RuleId) != null, rule.RuleId + " has no explanation");
+            foreach (string tag in rule.Tags.Where(static tag => tag.StartsWith("attack.t", StringComparison.Ordinal))) {
+                string id = tag.Substring(7).ToUpperInvariant();
+                Assert.NotEqual(id, EventIssueCatalog.TechniqueName(id));
+            }
+        }
+    }
+
     [Fact]
     public async Task OtherChanges_AreListedOnTheOverviewAndCountedInTheEmail() {
         EventReportRow service = Row("Service Control Manager", 7045, 0, ("ServiceName", "Backup agent"));

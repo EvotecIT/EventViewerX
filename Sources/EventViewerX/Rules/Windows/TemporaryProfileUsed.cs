@@ -1,6 +1,6 @@
 namespace EventViewerX.Rules.Windows;
 
-/// <summary>A person was signed in with a temporary profile, so changes are lost at sign-out.</summary>
+/// <summary>A person was signed in with a temporary profile, so changes are lost at sign-out, or Windows set a profile aside that it couldn't load (ProfileBackedUp).</summary>
 public sealed class TemporaryProfileUsed : ProviderEventRule {
     /// <inheritdoc />
     public override List<int> EventIds => new() { 1511, 1515, 1518 };
