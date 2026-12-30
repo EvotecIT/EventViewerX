@@ -20,8 +20,11 @@ public class EventTypeRecord {
     /// </summary>
     public EventObject SourceEvent { get; protected set; } = null!;
 
-    /// <summary>Whether a property comes from Windows or the directory, so that another record of the event can differ.</summary>
-    internal virtual bool UsesLookups => false;
+    /// <summary>
+    /// Whether another record of the same event can differ, because a property comes from Windows or the directory.
+    /// Nobody knows it of a type that another program registered, so there it counts as true.
+    /// </summary>
+    internal virtual bool UsesLookups => GetType().Assembly != typeof(EventTypeRecord).Assembly;
 
     /// <summary>
     /// Identifier of the event.

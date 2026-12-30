@@ -174,6 +174,8 @@ public sealed partial class TestEventDetection {
         Assert.Throws<InvalidOperationException>(() => input.Evaluate(EventDetectionCoverage.Create()));
     }
 
+    private sealed class ApplicationRecord(EventObject source) : EventTypeRecord(source) { }
+
     [Fact]
     public void TypedFieldsAreTheSameAfterTheyWereReleased() {
         EventTypeProjectionPlan projection = EventTypeCatalog.CompileProjectionPlan(new[] { EventType.ADUserLogonFailed });
@@ -204,6 +206,7 @@ public sealed partial class TestEventDetection {
         assigned.Compact();
         Assert.Equal(nameof(EventType.ADUserRightsAssignment), assigned.TypeName);
         Assert.Same(known, assigned.RuleFields.All);
+        Assert.True(new ApplicationRecord(rights).UsesLookups);
 
         EventDetectionPlan plan = EventDetectionPlan.Compile(new[] { new EventDetectionRule(new EventDetectionRuleDefinition {
             RuleId = "typed", Title = "Typed", EventTypes = new[] { EventType.ADUserLogonFailed }
