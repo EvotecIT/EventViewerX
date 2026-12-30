@@ -79,7 +79,7 @@ Clear-Host
         $Parts[8] | Should -Match 'Detection packs? · \d+'
         # The typed command names the watcher too, so only what follows it counts. The table of PowerShell has no title.
         $Watcher = ($Parts[9] -split '-Action \{ \}', 2)[1]
-        $Watcher | Should -Match 'Watcher'
+        $Watcher | Should -Match '(?m)^\W*Watcher\b'
         $Watcher | Should -Match 'Quiet'
     }
 

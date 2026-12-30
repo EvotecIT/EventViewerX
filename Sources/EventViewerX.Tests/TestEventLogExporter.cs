@@ -828,7 +828,7 @@ public sealed class TestEventLogExporter {
         var failures = new List<EventLogQueryFailure>();
         EventLogBatchQuery query = EventLogBatchQuery.ForStructured(new[] {
             new EventLogStructuredQuery("<QueryList><Query Id=\"0\"><Select Path=\"EventViewerX-Missing-A\">*</Select><Select Path=\"EventViewerX-Missing-B\">*</Select></Query></QueryList>") {
-                TolerateQueryErrors = true, FailureHandler = failures.Add
+                MachineName = " . ", TolerateQueryErrors = true, FailureHandler = failures.Add
             }
         });
         try {
