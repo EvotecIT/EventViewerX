@@ -30,6 +30,9 @@ if ($null -eq $fullPlan.DotNetToolPlan -or
     @($fullPlan.DotNetToolPlan.Targets.Combinations).Count -ne 12) {
     throw 'The full release plan must include all 12 standalone CLI artifacts.'
 }
+if (@($fullPlan.DotNetToolPlan.Targets | Where-Object { -not $_.Publish.Sign.Enabled -or $_.Publish.Sign.OnSignFailure -ne 'Fail' }).Count -ne 0) {
+    throw 'The full release plan must sign the standalone CLI programs and stop when that fails.'
+}
 if ($fullPlan.ModulePlan.UnifiedGitHubRelease -ne $true) {
     throw 'The full release plan must retain unified GitHub publication.'
 }
@@ -45,6 +48,10 @@ if ($null -ne $cliPlan.ModulePlan -or $null -eq $cliPlan.DotNetToolPlan) {
 if (@($cliPlan.DotNetToolPlan.Targets.Combinations).Count -ne 12 -or
     $null -ne $cliPlan.UnifiedGitHubRelease) {
     throw 'The CLI-only release plan must contain exactly 12 CLI artifacts without unified publication.'
+}
+
+if (@($cliPlan.DotNetToolPlan.Targets | Where-Object { $_.Publish.Sign.Enabled }).Count -ne 0) {
+    throw 'The CLI-only build must work without a certificate.'
 }
 
 if ($cliPlan.DotNetToolPlan.MsBuildProperties['Version'] -cne $cliVersion -or
