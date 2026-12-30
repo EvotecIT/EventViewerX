@@ -172,6 +172,8 @@
 - `evx watch --mail-dry-run` leaves all saved positions as they are. Before, it could rename the position of another watch in the same store.
 - The Excel report shows the first and last event in UTC, as its label says. Before, it wrote the local time there.
 - `ADUserLogonFailed` has the address in `IpAddress` also when the event names it `SourceNetworkAddress`.
+- `evx` can be installed with `dotnet tool install -g EventViewerX.Cli`.
+- `Get-EVXEvent -Path` uses the reader that `-PortableEvtx` or `-PortableEvtxExecutable` asks for. Before, it read the files with Windows unless a hashtable or a saved position was used.
 - `evx watch --type` works for `ActiveDirectoryChanges`, `ActiveDirectoryAccountLifecycle`, `GroupPolicyActivity` and `ClientGroupPoliciesApplication`. Before, it stopped with an error about too many XPath expressions.
 
 ## 5.0.0

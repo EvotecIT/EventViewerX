@@ -1,7 +1,7 @@
 namespace PSEventViewer;
 
 /// <summary>Runs a saved investigation again.</summary>
-/// <para>Uses the events and rules that Export-EVXInvestigation saved, and leaves them unchanged. The result shows whether the same findings appear again.</para>
+/// <para>Uses the events and rules that Export-EVXInvestigation saved, and leaves them unchanged. Compare the result with the saved findings to see whether they appear again.</para>
 /// <example>
 ///   <summary>Run a saved investigation again</summary>
 ///   <code>Open-EVXInvestigation -Path .\Case-001 | Invoke-EVXInvestigation</code>

@@ -10,7 +10,7 @@ namespace PSEventViewer;
 /// <example>
 ///   <summary>Read a Configuration Manager or Intune log</summary>
 ///   <code>Get-EVXDiagnostic -Path .\IntuneManagementExtension.log</code>
-///   <para>Returns the entries of the file with time, component and severity.</para>
+///   <para>Returns one result with the entries in Records, each with time, component and severity. A large file comes in parts: when HasMore is true, pass the Checkpoint of the result to the next call.</para>
 /// </example>
 /// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXDiagnostic.md">Online version</seealso>
 /// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXEvent.md">Get-EVXEvent</seealso>

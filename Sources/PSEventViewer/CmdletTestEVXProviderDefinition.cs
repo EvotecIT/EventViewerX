@@ -3,7 +3,7 @@ using EventViewerX.Providers;
 namespace PSEventViewer;
 
 /// <summary>Checks the definition of a custom event provider.</summary>
-/// <para>Finds mistakes in names, channels, events, fields, translations and Windows limits, and changes that would break events written with an earlier version. Nothing is built or installed.</para>
+/// <para>Finds mistakes in names, channels, events, fields, translations and Windows limits. Nothing is built or installed. Whether a new version fits an installed one is checked when its package is installed.</para>
 /// <example>
 ///   <summary>Check a definition before building it</summary>
 ///   <code>(Test-EVXProviderDefinition -Path .\CustomProvider.definition.json).Issues</code>

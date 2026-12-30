@@ -679,7 +679,7 @@ Accept wildcard characters: False
 ```
 
 ### -MaxEventsScanned
-How many events to look at, at most, when a filter can not run in Windows itself, such as MessageRegex. Zero has no limit.
+How many events to look at, at most. It is meant for filters that can not run in Windows itself, such as MessageRegex, but limits every query. Zero has no limit.
 
 ```yaml
 Type: Int64

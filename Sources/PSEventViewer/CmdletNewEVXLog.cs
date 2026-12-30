@@ -6,7 +6,7 @@ using EventViewerX;
 namespace PSEventViewer;
 
 /// <summary>Creates an event log, with its size and retention if you want.</summary>
-/// <para>Creates only what is missing and reports what was changed.</para>
+/// <para>Creates only what is missing, and reports what was changed. If the log exists already, a size or overflow action that you give is applied to it.</para>
 /// <example>
 ///   <summary>Create custom log</summary>
 ///   <code>New-EVXLog -LogName MyApp -ProviderName MyApp</code>

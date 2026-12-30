@@ -44,8 +44,8 @@ if ($cliBuildScript -notmatch 'StageRoot\s*=\s*Join-Path\s+\$repositoryRoot\s+''
 if ($null -ne $release.Module.PSObject.Properties['ModuleVersion']) {
     throw 'The full release profile must inherit its module version from Build/module.json.'
 }
-if (@($release.Module.ArtifactPaths | Where-Object { $_ -like '*EventViewerX.Cli.*.nupkg' }).Count -ne 0) {
-    throw 'The full release must not publish the deferred EventViewerX.Cli .NET tool package.'
+if (@($release.Module.ArtifactPaths | Where-Object { $_ -like '*EventViewerX.Cli.*.nupkg' }).Count -ne 1) {
+    throw 'The full release must include the EventViewerX.Cli .NET tool package.'
 }
 
 $moduleRelease = Get-Content -LiteralPath `
@@ -57,7 +57,7 @@ if ($null -ne $moduleRelease.Tools -or
     $moduleRelease.GitHub.TokenEnvName -ne 'GITHUB_TOKEN' -or
     $moduleRelease.GitHub.GenerateReleaseNotes -ne $true -or
     $moduleRelease.GitHub.TagTemplate -ne 'PSEventViewer-v{Version}') {
-    throw 'The module release must publish signed artifacts to GitHub with generated notes and no CLI tools.'
+    throw 'The module release must publish signed artifacts to GitHub with generated notes and no CLI archives.'
 }
 if ($moduleRelease.Module.IncludesPackages -ne $true -or
     [string] $moduleRelease.Module.ConfigPath -ne 'Build/module.json') {
@@ -65,9 +65,6 @@ if ($moduleRelease.Module.IncludesPackages -ne $true -or
 }
 if ($null -ne $moduleRelease.Module.PSObject.Properties['ModuleVersion']) {
     throw 'The module release profile must inherit its module version from Build/module.json.'
-}
-if (@($moduleRelease.Module.ArtifactPaths | Where-Object { $_ -like '*EventViewerX.Cli.*.nupkg' }).Count -ne 0) {
-    throw 'The module release must not publish the deferred EventViewerX.Cli .NET tool package.'
 }
 [array] $fullModuleAssets = @($release.Module.ArtifactPaths | Sort-Object)
 [array] $moduleOnlyAssets = @($moduleRelease.Module.ArtifactPaths | Sort-Object)
@@ -105,17 +102,17 @@ if ($cliValidation.CliArtifacts.Target -cne 'EventViewerX.Cli' -or
 $projectBuild = Get-Content -LiteralPath `
     (Join-Path $RepositoryRoot 'Build\project.build.json') -Raw |
     ConvertFrom-Json
-if ($null -ne $projectBuild.ExpectedVersionMap.PSObject.Properties['EventViewerX.Cli']) {
-    throw 'The EventViewerX.Cli .NET tool package must remain outside the library/module release.'
+if ($null -eq $projectBuild.ExpectedVersionMap.PSObject.Properties['EventViewerX.Cli']) {
+    throw 'The EventViewerX.Cli .NET tool package must be built with the libraries.'
 }
 [array] $libraryVersions = @($projectBuild.ExpectedVersionMap.PSObject.Properties.Value |
     Select-Object -Unique)
 if ($libraryVersions.Count -ne 1 -or [string] $libraryVersions[0] -ne '5.1.X') {
-    throw 'All EventViewerX library packages must use the configured 5.1.X version track.'
+    throw 'All EventViewerX packages must use the configured 5.1.X version track.'
 }
 $sourceRoot = Join-Path $RepositoryRoot 'Sources'
 $pathComparison = if ($env:OS -eq 'Windows_NT') { [StringComparison]::OrdinalIgnoreCase } else { [StringComparison]::Ordinal }
-foreach ($path in @('EventViewerX.Presentation/EventViewerX.Presentation.csproj', 'EventViewerX.Cli/EventViewerX.Cli.csproj', 'PSEventViewer/PSEventViewer.csproj')) {
+foreach ($path in @('EventViewerX.Presentation/EventViewerX.Presentation.csproj', 'PSEventViewer/PSEventViewer.csproj')) {
     $hostPath = [System.IO.Path]::GetFullPath([System.IO.Path]::Combine($sourceRoot, $path))
     $bindings = @($projectBuild.VersionBindings | Where-Object {
         $bindingPath = [System.IO.Path]::GetFullPath([System.IO.Path]::Combine($sourceRoot, $_.Path))
@@ -190,5 +187,5 @@ if (($publishOrder -join ',') -ne 'NuGet,PowerShellGallery') {
     CliStagingIsolated = $true
     FullReleaseIncludesCli = $true
     ModuleReleaseIncludesCli = $false
-    CliNuGetPackageIncluded = $false
+    CliNuGetPackageIncluded = $true
 }

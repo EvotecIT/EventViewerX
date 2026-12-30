@@ -69,8 +69,9 @@ public sealed partial class CmdletGetEVXEvent {
         return UsesCheckpoint ||
                ParameterSetName == "Hashtable" ||
                (ParameterSetName == "Path" &&
-                ContainsWildcard(
-                    ResolveNativeFilter()?.ProviderNames ?? ProviderName));
+                (_resolvedSavedEventReader != null ||
+                 ContainsWildcard(
+                    ResolveNativeFilter()?.ProviderNames ?? ProviderName)));
     }
 
     private EventLogBatchQuery CreatePlannerBatch() {

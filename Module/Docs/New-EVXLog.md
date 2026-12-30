@@ -15,7 +15,7 @@ New-EVXLog [-LogName] <string> [[-ProviderName] <string>] [-MachineName <string[
 ```
 
 ## DESCRIPTION
-Creates only what is missing and reports what was changed.
+Creates only what is missing, and reports what was changed. If the log exists already, a size or overflow action that you give is applied to it.
 
 ## EXAMPLES
 

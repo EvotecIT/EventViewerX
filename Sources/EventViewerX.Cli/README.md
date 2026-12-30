@@ -3,7 +3,12 @@
 Windows event logs in the terminal: ask who failed to sign in, who was locked out or what changed, look for suspicious
 activity, and watch it live.
 
-Download it for Windows, Linux or macOS from the [releases page](https://github.com/EvotecIT/EventViewerX/releases).
+```powershell
+dotnet tool install -g EventViewerX.Cli
+```
+
+This needs the .NET 10 SDK. Without it, download the ZIP for Windows, Linux or macOS from the
+[releases page](https://github.com/EvotecIT/EventViewerX/releases). The ones named `PortableCompat` need no .NET at all.
 
 ```powershell
 # What can I ask?

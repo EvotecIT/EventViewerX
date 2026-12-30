@@ -2,7 +2,7 @@ using System.Globalization;
 
 namespace PSEventViewer;
 
-/// <summary>Adds the message texts to an exported EVTX file, so it can be read on other computers.</summary>
+/// <summary>Saves the message texts beside an exported EVTX file, so it can be read on other computers.</summary>
 /// <para>Creates a LocaleMetaData folder beside the file. Copy that folder together with the file to computers that do not have the program that wrote the events.</para>
 /// <example>
 ///   <summary>Archive English provider resources</summary>

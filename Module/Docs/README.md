@@ -188,7 +188,7 @@ Removes a subscription and everything that was set up for it.
 Removes a custom event provider that EventViewerX installed.
 
 ### [Update-EVXLogArchive](Update-EVXLogArchive.md)
-Adds the message texts to an exported EVTX file, so it can be read on other computers.
+Saves the message texts beside an exported EVTX file, so it can be read on other computers.
 
 ### [Watch-EVXEvent](Watch-EVXEvent.md)
 Shows events while they happen, until you press Ctrl+C.

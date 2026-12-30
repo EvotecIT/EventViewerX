@@ -15,7 +15,7 @@ Remove-EVXLog [-LogName] <string[]> [-MachineName <string[]>] [-WhatIf] [-Confir
 ```
 
 ## DESCRIPTION
-Works on this computer and on others, and asks first. Application, System, Security, Setup, ForwardedEvents, HardwareEvents and Windows PowerShell belong to Windows and are refused.
+Works on this computer and on others. The log and its events are gone without a question, so use -WhatIf to see what would happen, or -Confirm to be asked. Application, System, Security, Setup, ForwardedEvents, HardwareEvents and Windows PowerShell belong to Windows and are refused.
 
 ## EXAMPLES
 

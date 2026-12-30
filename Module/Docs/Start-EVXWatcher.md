@@ -156,7 +156,7 @@ Accept wildcard characters: False
 ```
 
 ### -BufferCapacity
-How many events may wait in memory. When it is full, the watcher stops instead of losing events.
+How many events may wait in memory. When that many wait, reading pauses until there is room. Windows keeps the events in the log meanwhile.
 
 ```yaml
 Type: Int32

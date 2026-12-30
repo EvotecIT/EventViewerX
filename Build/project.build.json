@@ -4,6 +4,7 @@
   "ExpectedVersion": null,
   "ExpectedVersionMap": {
     "EventViewerX": "5.1.X",
+    "EventViewerX.Cli": "5.1.X",
     "EventViewerX.Detection": "5.1.X",
     "EventViewerX.Evtx": "5.1.X",
     "EventViewerX.Reporting": "5.1.X",
@@ -13,12 +14,6 @@
   "ExpectedVersionMapUseWildcards": false,
   "AlignPackageVersions": true,
   "VersionBindings": [
-    {
-      "Path": "EventViewerX.Cli/EventViewerX.Cli.csproj",
-      "Project": "EventViewerX",
-      "Pattern": "<VersionPrefix>[^<]+</VersionPrefix>",
-      "Replacement": "<VersionPrefix>{Version}</VersionPrefix>"
-    },
     {
       "Path": "EventViewerX.Presentation/EventViewerX.Presentation.csproj",
       "Project": "EventViewerX",

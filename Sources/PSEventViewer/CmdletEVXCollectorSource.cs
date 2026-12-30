@@ -47,7 +47,7 @@ public sealed class CmdletAddEVXCollectorSource : EventForwardingCmdlet {
 /// <example>
 ///   <summary>Remove a retired domain controller</summary>
 ///   <code>Remove-EVXCollectorSource -Name DomainControllers -SourceComputer DC01</code>
-///   <para>DC01 stops sending events. The other computers are not touched.</para>
+///   <para>DC01 no longer sends events for this subscription. It keeps sending those that another subscription needs. The other computers are not touched.</para>
 /// </example>
 /// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Remove-EVXCollectorSource.md">Online version</seealso>
 /// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Install-EVXCollector.md">Install-EVXCollector</seealso>

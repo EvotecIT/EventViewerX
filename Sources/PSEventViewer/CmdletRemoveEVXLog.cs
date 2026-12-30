@@ -5,7 +5,7 @@ using EventViewerX;
 namespace PSEventViewer;
 
 /// <summary>Removes a custom event log.</summary>
-/// <para>Works on this computer and on others, and asks first. Application, System, Security, Setup, ForwardedEvents, HardwareEvents and Windows PowerShell belong to Windows and are refused.</para>
+/// <para>Works on this computer and on others. The log and its events are gone without a question, so use -WhatIf to see what would happen, or -Confirm to be asked. Application, System, Security, Setup, ForwardedEvents, HardwareEvents and Windows PowerShell belong to Windows and are refused.</para>
 /// <example>
 ///   <summary>Remove local custom log</summary>
 ///   <code>Remove-EVXLog -LogName MyApp</code>

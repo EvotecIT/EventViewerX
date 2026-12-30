@@ -87,15 +87,35 @@ public static class EventWatchEngine {
         EventWatchOptions options,
         int maxConcurrency,
         CancellationToken cancellationToken,
-        Subscribe? subscribe = null) =>
-        ReadAsync(
-            plans.Select(item => new Func<Action<EventLogSubscriptionFailure>, CancellationToken, IReadOnlyList<Source>>((failed, token) =>
+        Subscribe? subscribe = null) {
+        (Plan Plan, bool IncludeExisting)[] items = plans.ToArray();
+        IAsyncEnumerable<EventObject> events = ReadAsync(
+            items.Select(item => new Func<Action<EventLogSubscriptionFailure>, CancellationToken, IReadOnlyList<Source>>((failed, token) =>
                 item.Plan(failed, token) is { } batch ? CreateSources(batch, item.IncludeExisting) : Array.Empty<Source>())).ToArray(),
             maxEvents: 0,
             maxConcurrency,
             options.FailureHandler,
             subscribe ?? StartSubscription,
             cancellationToken);
+        // The same log can then have two subscriptions, and both return a new event that matches their filters.
+        return items.Select(static item => item.IncludeExisting).Distinct().Count() > 1 ? DistinctAsync(events, cancellationToken) : events;
+    }
+
+    private static async IAsyncEnumerable<EventObject> DistinctAsync(
+        IAsyncEnumerable<EventObject> events, [EnumeratorCancellation] CancellationToken cancellationToken) {
+        const int Remembered = 100_000;
+        var seen = new HashSet<(string, string, long)>();
+        var order = new Queue<(string, string, long)>();
+        await foreach (EventObject item in events.WithCancellation(cancellationToken).ConfigureAwait(false)) {
+            if (item.RecordId is long record) {
+                var key = (item.QueriedMachine.ToUpperInvariant(), item.ContainerLog.ToUpperInvariant(), record);
+                if (!seen.Add(key)) { continue; }
+                order.Enqueue(key);
+                if (order.Count > Remembered) { seen.Remove(order.Dequeue()); }
+            }
+            yield return item;
+        }
+    }
 
     /// <summary>A period says when to start here. It can't also say when to stop, because that moment is now.</summary>
     internal static DateTime? ResolveStart(DateTime? startTime, DateTime? endTime, TimePeriod? period) {
@@ -413,10 +433,13 @@ public static class EventWatchEngine {
 
         public void Dispose() {
             _stop.Cancel();
+            IDisposable[] subscriptions;
             lock (_subscriptions) {
-                foreach (IDisposable subscription in _subscriptions.Values) { subscription.Dispose(); }
+                subscriptions = _subscriptions.Values.ToArray();
                 _subscriptions.Clear();
             }
+            // A subscription waits for its handler, which can be waiting for the lock to release a log.
+            foreach (IDisposable subscription in subscriptions) { subscription.Dispose(); }
             _stop.Dispose();
         }
     }

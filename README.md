@@ -40,7 +40,7 @@ Install-Module PSEventViewer -Scope CurrentUser
 | You want | Get |
 | --- | --- |
 | PowerShell commands | [`PSEventViewer`](https://www.powershellgallery.com/packages/PSEventViewer) for Windows PowerShell 5.1 (64-bit) and PowerShell 7.6 or later |
-| A command line tool without PowerShell | `evx` for Windows, Linux and macOS, from the [releases page](https://github.com/EvotecIT/EventViewerX/releases) |
+| A command line tool without PowerShell | `evx` for Windows, Linux and macOS: `dotnet tool install -g EventViewerX.Cli` with the .NET 10 SDK, or a ZIP from the [releases page](https://github.com/EvotecIT/EventViewerX/releases) |
 | A .NET library | [`EventViewerX`](https://www.nuget.org/packages/EventViewerX) and its [add-on packages](#use-it-from-net) for .NET 10 and .NET Framework 4.7.2 |
 
 ## Ask a question

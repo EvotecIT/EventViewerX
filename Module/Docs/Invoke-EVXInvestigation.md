@@ -20,7 +20,7 @@ Invoke-EVXInvestigation [-Session] <EventInvestigationSession> -Endpoint [-Allow
 ```
 
 ## DESCRIPTION
-Uses the events and rules that Export-EVXInvestigation saved, and leaves them unchanged. The result shows whether the same findings appear again.
+Uses the events and rules that Export-EVXInvestigation saved, and leaves them unchanged. Compare the result with the saved findings to see whether they appear again.
 
 ## EXAMPLES
 

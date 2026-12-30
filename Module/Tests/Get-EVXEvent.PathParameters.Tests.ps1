@@ -39,6 +39,9 @@ Describe 'Get-EVXEvent -Path parameter contract' {
         $File = Join-Path $PSScriptRoot '..\..\Tests\Logs\NamedFilterExamples.evtx'
 
         @(Get-Item -LiteralPath $File | Get-EVXEvent -PortableEvtx -MaxEvents 1).Count | Should -Be 1
+        # Only the portable reader leaves out the message text, which shows that Windows didn't read the file.
+        (Get-EVXEvent -Path $File -EventId 7040 -MaxEvents 1).Message | Should -Not -BeNullOrEmpty
+        (Get-EVXEvent -Path $File -EventId 7040 -MaxEvents 1 -PortableEvtx).Message | Should -BeNullOrEmpty
         # A string has no path to bind. Nothing else may be read in its place.
         { 'nothing' | Get-EVXEvent -Type ADUserLockouts -PortableEvtx -ErrorAction Stop } | Should -Throw
     }

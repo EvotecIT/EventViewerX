@@ -6,7 +6,7 @@ schema: 2.0.0
 ---
 # Update-EVXLogArchive
 ## SYNOPSIS
-Adds the message texts to an exported EVTX file, so it can be read on other computers.
+Saves the message texts beside an exported EVTX file, so it can be read on other computers.
 
 ## SYNTAX
 ### __AllParameterSets

@@ -4451,7 +4451,7 @@ already provides integrity validation.</maml:para>
         <maml:title>Read a Configuration Manager or Intune log</maml:title>
         <dev:code>Get-EVXDiagnostic -Path .\IntuneManagementExtension.log</dev:code>
         <dev:remarks>
-          <maml:para>Returns the entries of the file with time, component and severity.</maml:para>
+          <maml:para>Returns one result with the entries in Records, each with time, component and severity. A large file comes in parts: when HasMore is true, pass the Checkpoint of the result to the next call.</maml:para>
         </dev:remarks>
       </command:example>
     </command:examples>
@@ -4713,7 +4713,7 @@ Events keep their order.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>MaxEventsScanned</maml:name>
           <maml:description>
-            <maml:para>How many events to look at, at most, when a filter can not run in Windows itself, such as MessageRegex. Zero has no limit.</maml:para>
+            <maml:para>How many events to look at, at most. It is meant for filters that can not run in Windows itself, such as MessageRegex, but limits every query. Zero has no limit.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int64</command:parameterValue>
           <dev:type>
@@ -5237,7 +5237,7 @@ Events keep their order.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>MaxEventsScanned</maml:name>
           <maml:description>
-            <maml:para>How many events to look at, at most, when a filter can not run in Windows itself, such as MessageRegex. Zero has no limit.</maml:para>
+            <maml:para>How many events to look at, at most. It is meant for filters that can not run in Windows itself, such as MessageRegex, but limits every query. Zero has no limit.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int64</command:parameterValue>
           <dev:type>
@@ -5718,7 +5718,7 @@ Events keep their order.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>MaxEventsScanned</maml:name>
           <maml:description>
-            <maml:para>How many events to look at, at most, when a filter can not run in Windows itself, such as MessageRegex. Zero has no limit.</maml:para>
+            <maml:para>How many events to look at, at most. It is meant for filters that can not run in Windows itself, such as MessageRegex, but limits every query. Zero has no limit.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int64</command:parameterValue>
           <dev:type>
@@ -6215,7 +6215,7 @@ Events keep their order.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>MaxEventsScanned</maml:name>
           <maml:description>
-            <maml:para>How many events to look at, at most, when a filter can not run in Windows itself, such as MessageRegex. Zero has no limit.</maml:para>
+            <maml:para>How many events to look at, at most. It is meant for filters that can not run in Windows itself, such as MessageRegex, but limits every query. Zero has no limit.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int64</command:parameterValue>
           <dev:type>
@@ -6823,7 +6823,7 @@ Events keep their order.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>MaxEventsScanned</maml:name>
           <maml:description>
-            <maml:para>How many events to look at, at most, when a filter can not run in Windows itself, such as MessageRegex. Zero has no limit.</maml:para>
+            <maml:para>How many events to look at, at most. It is meant for filters that can not run in Windows itself, such as MessageRegex, but limits every query. Zero has no limit.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int64</command:parameterValue>
           <dev:type>
@@ -7307,7 +7307,7 @@ Events keep their order.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>MaxEventsScanned</maml:name>
           <maml:description>
-            <maml:para>How many events to look at, at most, when a filter can not run in Windows itself, such as MessageRegex. Zero has no limit.</maml:para>
+            <maml:para>How many events to look at, at most. It is meant for filters that can not run in Windows itself, such as MessageRegex, but limits every query. Zero has no limit.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int64</command:parameterValue>
           <dev:type>
@@ -7830,7 +7830,7 @@ Events keep their order.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>MaxEventsScanned</maml:name>
           <maml:description>
-            <maml:para>How many events to look at, at most, when a filter can not run in Windows itself, such as MessageRegex. Zero has no limit.</maml:para>
+            <maml:para>How many events to look at, at most. It is meant for filters that can not run in Windows itself, such as MessageRegex, but limits every query. Zero has no limit.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int64</command:parameterValue>
           <dev:type>
@@ -8286,7 +8286,7 @@ Events keep their order.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>MaxEventsScanned</maml:name>
           <maml:description>
-            <maml:para>How many events to look at, at most, when a filter can not run in Windows itself, such as MessageRegex. Zero has no limit.</maml:para>
+            <maml:para>How many events to look at, at most. It is meant for filters that can not run in Windows itself, such as MessageRegex, but limits every query. Zero has no limit.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int64</command:parameterValue>
           <dev:type>
@@ -8661,7 +8661,7 @@ Events keep their order.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>MaxEventsScanned</maml:name>
           <maml:description>
-            <maml:para>How many events to look at, at most, when a filter can not run in Windows itself, such as MessageRegex. Zero has no limit.</maml:para>
+            <maml:para>How many events to look at, at most. It is meant for filters that can not run in Windows itself, such as MessageRegex, but limits every query. Zero has no limit.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int64</command:parameterValue>
           <dev:type>
@@ -9228,7 +9228,7 @@ Events keep their order.</maml:para>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>MaxEventsScanned</maml:name>
         <maml:description>
-          <maml:para>How many events to look at, at most, when a filter can not run in Windows itself, such as MessageRegex. Zero has no limit.</maml:para>
+          <maml:para>How many events to look at, at most. It is meant for filters that can not run in Windows itself, such as MessageRegex, but limits every query. Zero has no limit.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">Int64</command:parameterValue>
         <dev:type>
@@ -15027,7 +15027,7 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
       </maml:description>
     </command:details>
     <maml:description>
-      <maml:para>Uses the events and rules that Export-EVXInvestigation saved, and leaves them unchanged. The result shows whether the same findings appear again.</maml:para>
+      <maml:para>Uses the events and rules that Export-EVXInvestigation saved, and leaves them unchanged. Compare the result with the saved findings to see whether they appear again.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem parameterSetName="Events">
@@ -20613,7 +20613,7 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
       </maml:description>
     </command:details>
     <maml:description>
-      <maml:para>Creates only what is missing and reports what was changed.</maml:para>
+      <maml:para>Creates only what is missing, and reports what was changed. If the log exists already, a size or overflow action that you give is applied to it.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem parameterSetName="__AllParameterSets">
@@ -21714,7 +21714,7 @@ overwrite older events.</maml:para>
         <maml:title>Remove a retired domain controller</maml:title>
         <dev:code>Remove-EVXCollectorSource -Name DomainControllers -SourceComputer DC01</dev:code>
         <dev:remarks>
-          <maml:para>DC01 stops sending events. The other computers are not touched.</maml:para>
+          <maml:para>DC01 no longer sends events for this subscription. It keeps sending those that another subscription needs. The other computers are not touched.</maml:para>
         </dev:remarks>
       </command:example>
     </command:examples>
@@ -21875,7 +21875,7 @@ overwrite older events.</maml:para>
       </maml:description>
     </command:details>
     <maml:description>
-      <maml:para>Works on this computer and on others, and asks first. Application, System, Security, Setup, ForwardedEvents, HardwareEvents and Windows PowerShell belong to Windows and are refused.</maml:para>
+      <maml:para>Works on this computer and on others. The log and its events are gone without a question, so use -WhatIf to see what would happen, or -Confirm to be asked. Application, System, Security, Setup, ForwardedEvents, HardwareEvents and Windows PowerShell belong to Windows and are refused.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem parameterSetName="__AllParameterSets">
@@ -27302,7 +27302,7 @@ Omit this parameter to reject reuse when the action delegate is not the same ins
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>BufferCapacity</maml:name>
           <maml:description>
-            <maml:para>How many events may wait in memory. When it is full, the watcher stops instead of losing events.</maml:para>
+            <maml:para>How many events may wait in memory. When that many wait, reading pauses until there is room. Windows keeps the events in the log meanwhile.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
           <dev:type>
@@ -27589,7 +27589,7 @@ Omit this parameter to reject reuse when the action delegate is not the same ins
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>BufferCapacity</maml:name>
           <maml:description>
-            <maml:para>How many events may wait in memory. When it is full, the watcher stops instead of losing events.</maml:para>
+            <maml:para>How many events may wait in memory. When that many wait, reading pauses until there is room. Windows keeps the events in the log meanwhile.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
           <dev:type>
@@ -27865,7 +27865,7 @@ Omit this parameter to reject reuse when the action delegate is not the same ins
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>BufferCapacity</maml:name>
           <maml:description>
-            <maml:para>How many events may wait in memory. When it is full, the watcher stops instead of losing events.</maml:para>
+            <maml:para>How many events may wait in memory. When that many wait, reading pauses until there is room. Windows keeps the events in the log meanwhile.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
           <dev:type>
@@ -28140,7 +28140,7 @@ Omit this parameter to reject reuse when the action delegate is not the same ins
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>BufferCapacity</maml:name>
           <maml:description>
-            <maml:para>How many events may wait in memory. When it is full, the watcher stops instead of losing events.</maml:para>
+            <maml:para>How many events may wait in memory. When that many wait, reading pauses until there is room. Windows keeps the events in the log meanwhile.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
           <dev:type>
@@ -28415,7 +28415,7 @@ Omit this parameter to reject reuse when the action delegate is not the same ins
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>BufferCapacity</maml:name>
           <maml:description>
-            <maml:para>How many events may wait in memory. When it is full, the watcher stops instead of losing events.</maml:para>
+            <maml:para>How many events may wait in memory. When that many wait, reading pauses until there is room. Windows keeps the events in the log meanwhile.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
           <dev:type>
@@ -28809,7 +28809,7 @@ Omit this parameter to reject reuse when the action delegate is not the same ins
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>BufferCapacity</maml:name>
           <maml:description>
-            <maml:para>How many events may wait in memory. When it is full, the watcher stops instead of losing events.</maml:para>
+            <maml:para>How many events may wait in memory. When that many wait, reading pauses until there is room. Windows keeps the events in the log meanwhile.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
           <dev:type>
@@ -29084,7 +29084,7 @@ Omit this parameter to reject reuse when the action delegate is not the same ins
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>BufferCapacity</maml:name>
         <maml:description>
-          <maml:para>How many events may wait in memory. When it is full, the watcher stops instead of losing events.</maml:para>
+          <maml:para>How many events may wait in memory. When that many wait, reading pauses until there is room. Windows keeps the events in the log meanwhile.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
         <dev:type>
@@ -30313,7 +30313,7 @@ LogName and Path are not included because this watcher targets one LogName.</mam
       </maml:description>
     </command:details>
     <maml:description>
-      <maml:para>Finds mistakes in names, channels, events, fields, translations and Windows limits, and changes that would break events written with an earlier version. Nothing is built or installed.</maml:para>
+      <maml:para>Finds mistakes in names, channels, events, fields, translations and Windows limits. Nothing is built or installed. Whether a new version fits an installed one is checked when its package is installed.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem parameterSetName="Definition">
@@ -31947,7 +31947,7 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
       <command:verb>Update</command:verb>
       <command:noun>EVXLogArchive</command:noun>
       <maml:description>
-        <maml:para>Adds the message texts to an exported EVTX file, so it can be read on other computers.</maml:para>
+        <maml:para>Saves the message texts beside an exported EVTX file, so it can be read on other computers.</maml:para>
       </maml:description>
     </command:details>
     <maml:description>

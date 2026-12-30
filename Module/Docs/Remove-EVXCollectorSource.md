@@ -24,7 +24,7 @@ The computers may no longer send events for it, and their settings are undone un
 Remove-EVXCollectorSource -Name DomainControllers -SourceComputer DC01
 ```
 
-DC01 stops sending events. The other computers are not touched.
+DC01 no longer sends events for this subscription. It keeps sending those that another subscription needs. The other computers are not touched.
 
 ## PARAMETERS
 

@@ -151,7 +151,7 @@ namespace PSEventViewer {
         public CultureInfo? FallbackMessageCulture { get; set; } =
             CultureInfo.CurrentUICulture;
 
-        /// <summary>How many events may wait in memory. When it is full, the watcher stops instead of losing events.</summary>
+        /// <summary>How many events may wait in memory. When that many wait, reading pauses until there is room. Windows keeps the events in the log meanwhile.</summary>
         [Parameter]
         [ValidateRange(1, 65536)]
         public int BufferCapacity { get; set; } = 256;

@@ -26,6 +26,13 @@
         ]
       },
       {
+        "Id": "EventViewerX.Cli",
+        "RequiredEntries": [
+          "tools/net10.0/any/evx.dll",
+          "tools/net10.0/any/DotnetToolSettings.xml"
+        ]
+      },
+      {
         "Id": "EventViewerX.Detection",
         "RequiredEntries": [
           "lib/net472/EventViewerX.Detection.dll",

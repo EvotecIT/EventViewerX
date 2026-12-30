@@ -20,7 +20,7 @@ Test-EVXProviderDefinition [-Path] <string> [<CommonParameters>]
 ```
 
 ## DESCRIPTION
-Finds mistakes in names, channels, events, fields, translations and Windows limits, and changes that would break events written with an earlier version. Nothing is built or installed.
+Finds mistakes in names, channels, events, fields, translations and Windows limits. Nothing is built or installed. Whether a new version fits an installed one is checked when its package is installed.
 
 ## EXAMPLES
 
