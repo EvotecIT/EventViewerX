@@ -40,7 +40,8 @@ Clear-Host
             "Get-EVXEvent -Type ADUserLogonFailed -Path '$script:SignInPath'"
             'Watch-EVXEvent -LogName System -EventId 65000 -TimeOut 00:00:02'
             '$Seen = Watch-EVXEvent -LogName System -EventId 65000 -TimeOut 00:00:01; "seen $(@($Seen).Count)"'
-            'Test-EVXDetectionPack'
+            # ConsoleMonster 3.3.0 gives up on a result with 20 events, which some of the later rules need.
+            'Test-EVXDetectionPack | Select-Object -First 200'
             '$Tests = Test-EVXDetectionPack; "tests $($Tests[0].GetType().Name)"'
             'exit'
         )
