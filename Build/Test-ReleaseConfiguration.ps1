@@ -115,7 +115,7 @@ if ($libraryVersions.Count -ne 1 -or [string] $libraryVersions[0] -ne '5.1.X') {
 }
 $sourceRoot = Join-Path $RepositoryRoot 'Sources'
 $pathComparison = if ($env:OS -eq 'Windows_NT') { [StringComparison]::OrdinalIgnoreCase } else { [StringComparison]::Ordinal }
-foreach ($path in @('EventViewerX.Cli/EventViewerX.Cli.csproj', 'PSEventViewer/PSEventViewer.csproj')) {
+foreach ($path in @('EventViewerX.Presentation/EventViewerX.Presentation.csproj', 'EventViewerX.Cli/EventViewerX.Cli.csproj', 'PSEventViewer/PSEventViewer.csproj')) {
     $hostPath = [System.IO.Path]::GetFullPath([System.IO.Path]::Combine($sourceRoot, $path))
     $bindings = @($projectBuild.VersionBindings | Where-Object {
         $bindingPath = [System.IO.Path]::GetFullPath([System.IO.Path]::Combine($sourceRoot, $_.Path))

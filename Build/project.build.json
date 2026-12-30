@@ -20,6 +20,12 @@
       "Replacement": "<VersionPrefix>{Version}</VersionPrefix>"
     },
     {
+      "Path": "EventViewerX.Presentation/EventViewerX.Presentation.csproj",
+      "Project": "EventViewerX",
+      "Pattern": "<VersionPrefix>[^<]+</VersionPrefix>",
+      "Replacement": "<VersionPrefix>{Version}</VersionPrefix>"
+    },
+    {
       "Path": "PSEventViewer/PSEventViewer.csproj",
       "Project": "EventViewerX",
       "Pattern": "<VersionPrefix>[^<]+</VersionPrefix>",
