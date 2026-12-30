@@ -50,6 +50,10 @@ public class TestEventTypeDescriptions {
         }
     }
 
+    [Fact]
+    public void ATypeThatAProgramRegisteredHasNoDescription() =>
+        Assert.Equal(string.Empty, EventTypeDescriptions.Get(typeof(string), nameof(string.Length)));
+
     private static string Text(XElement summary) => Regex.Replace(string.Concat(summary.Nodes().Select(static node => node switch {
         XText text => text.Value,
         XElement element => element.Value.Length > 0 ? element.Value : (element.Attribute("cref") ?? element.Attribute("name") ?? element.Attribute("langword"))?.Value.Split('.', ':')[^1] ?? string.Empty,

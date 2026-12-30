@@ -33,13 +33,13 @@ public static partial class EventDetectionEngine {
         EventObservation observation,
         EventDetectionCoverage coverage) {
 
+        observation = rule.Explain(observation, out bool suppressed);
         bool eventId = rule.EventIds.Count == 0 || rule.EventIds.Contains(observation.EventId);
         bool type = rule.EventTypeNames.Count == 0 || rule.EventTypeNames.Contains(observation.TypeName);
         bool channel = rule.Channels.Count == 0 || rule.Channels.Contains(observation.SourceLog);
         bool provider = rule.Providers.Count == 0 || rule.Providers.Contains(observation.ProviderName);
         bool predicate = eventId && type && channel && provider && rule.MatchesPredicate(observation);
         bool accepted = eventId && type && channel && provider && predicate;
-        bool suppressed = accepted && rule.IsSuppressed(observation);
         string[] matchingSteps = accepted
             ? rule.GetMatchingStepIndexes(observation)
                 .Select(index => rule.Steps[index].Definition.Name)
@@ -423,7 +423,7 @@ public static partial class EventDetectionEngine {
         if (right == null) {
             return 1;
         }
-        int result = left.TimeCreated.CompareTo(right.TimeCreated);
+        int result = left.TimeCreated.ToUniversalTime().CompareTo(right.TimeCreated.ToUniversalTime());
         if (result != 0) {
             return result;
         }

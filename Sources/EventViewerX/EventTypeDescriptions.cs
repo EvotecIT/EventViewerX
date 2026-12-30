@@ -15,8 +15,10 @@ internal static class EventTypeDescriptions {
 
     internal static string Get(EventType type) => Get("EventType." + type);
 
-    /// <summary>The text of a field, or an empty string for one that has none.</summary>
-    internal static string Get(Type? declaringType, string field) => declaringType == null ? string.Empty : Get(KeyOf(declaringType) + "." + field);
+    /// <summary>The text of a field, or an empty string for one that has none, such as a field of a type that a program registered.</summary>
+    internal static string Get(Type? declaringType, string field) => declaringType?.Assembly == typeof(EventTypeDescriptions).Assembly
+        ? Get(KeyOf(declaringType!) + "." + field)
+        : string.Empty;
 
     internal static string KeyOf(Type type) => type.FullName!.Replace('+', '.').Substring("EventViewerX.".Length);
 

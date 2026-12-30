@@ -396,12 +396,25 @@ public sealed partial class EventDetectionPlan {
             if (observation.OtherTypes.Count == 0) {
                 return Matches(observation) && !IsSuppressed(observation) ? observation : null;
             }
-            EventObservation[] types = new[] { observation }.Concat(observation.OtherTypes).Where(MayMatchSelectors).ToArray();
-            // A rule without event types looks at the event itself, whatever type it is shown as.
-            if (IndexEventTypeNames.Count == 0) {
-                types = types.Take(1).ToArray();
-            }
+            EventObservation[] types = GetTypes(observation);
             return types.FirstOrDefault(Matches) is { } match && !types.Any(IsSuppressed) ? match : null;
+        }
+
+        /// <summary>
+        /// Gets the type that decides for this rule, also when it is suppressed. When none matches, it is the first one
+        /// that the rule asks for, so a trace can say what is missing.
+        /// </summary>
+        internal EventObservation Explain(EventObservation observation, out bool isSuppressed) {
+            EventObservation[] types = GetTypes(observation);
+            EventObservation? match = types.FirstOrDefault(Matches);
+            isSuppressed = match != null && types.Any(IsSuppressed);
+            return match ?? types.FirstOrDefault() ?? observation;
+        }
+
+        private EventObservation[] GetTypes(EventObservation observation) {
+            IEnumerable<EventObservation> types = new[] { observation }.Concat(observation.OtherTypes).Where(MayMatchSelectors);
+            // A rule without event types looks at the event itself, whatever type it is shown as.
+            return (IndexEventTypeNames.Count == 0 ? types.Take(1) : types).ToArray();
         }
 
         internal bool MatchesPredicate(EventObservation observation) =>

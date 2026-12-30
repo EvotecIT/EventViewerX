@@ -179,7 +179,7 @@ public sealed class EventObservation {
     /// <summary>The same fields for rules. Reading one of them does not create all of them.</summary>
     internal EventObservationFields RuleFields { get; }
     /// <summary>The same event as its other types. Only rules that ask for one of these types look at them.</summary>
-    internal IReadOnlyList<EventObservation> OtherTypes { get; private set; } = Array.Empty<EventObservation>();
+    internal IReadOnlyList<EventObservation> OtherTypes { get; set; } = Array.Empty<EventObservation>();
     /// <summary>The size that rule state counts for this observation, once something asked for it.</summary>
     internal long? EstimatedBytes { get; set; }
     /// <summary>

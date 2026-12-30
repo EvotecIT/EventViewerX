@@ -4,7 +4,7 @@ $Authentication = New-EVXFilter -Type ActiveDirectoryAuthentication
 $Authentication.Fields | Get-Member -MemberType Property
 
 Get-EVXEvent `
-    -Type ADUserLogonFailed, ADUserLockouts `
+    -Type ADUserLogonFailed `
     -MachineName DC01, DC02 `
     -TimePeriod Last24Hours `
     -ReadMode StructuredDataAndMessage `

@@ -220,15 +220,23 @@ public static class EventLogExporter {
             computeSha256,
             cancellationToken,
             stream => {
-                EventLogBatchQuery observed = EventLogBatchQuery.Combine(new[] { query });
-                observed.MaxEvents = query.MaxEvents;
-                observed.MaxConcurrency = query.MaxConcurrency;
-                observed.ContinueOnError = query.ContinueOnError;
                 var failed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                observed.FailureHandler = failure => {
-                    failed.UnionWith(failure.Sources.Select(source => LogKey(failure.MachineName, source)));
-                    query.FailureHandler?.Invoke(failure);
+                Action<EventLogQueryFailure> Observe(Action<EventLogQueryFailure>? next) => failure => {
+                    lock (failed) {
+                        failed.UnionWith(failure.Sources.Select(source => LogKey(failure.MachineName, source)));
+                    }
+                    next?.Invoke(failure);
                 };
+                // A tolerant query reports its failures to its own handler only.
+                EventLogBatchQuery observed = query.CopyWithStructured(query.StructuredQueries.Select(structured => {
+                    if (!structured.TolerateQueryErrors || structured.FailureHandler == null) {
+                        return structured;
+                    }
+                    EventLogStructuredQuery copy = EventLogQuerySnapshot.Copy(structured);
+                    copy.FailureHandler = Observe(structured.FailureHandler);
+                    return copy;
+                }).ToArray());
+                observed.FailureHandler = Observe(query.FailureHandler);
                 long count = WriteBatch(observed, format, stream, cancellationToken);
                 // An empty file would replace an earlier export although nothing was read.
                 return count > 0 || failed.Count < CountLogs(query)

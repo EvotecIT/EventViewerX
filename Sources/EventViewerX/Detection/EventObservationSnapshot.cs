@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace EventViewerX;
 
@@ -15,8 +16,14 @@ internal sealed class EventObservationSnapshot {
     public DateTime ProcessedUtc { get; set; }
     public SavedEventRecord Source { get; set; } = new();
     public Dictionary<string, EventAnalysisValue> Fields { get; set; } = new();
+    /// <summary>The fields of the same event as its other types. Only an investigation keeps them, to check every rule again.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Dictionary<string, Dictionary<string, EventAnalysisValue>>? OtherTypes { get; set; }
 
-    internal static EventObservationSnapshot Capture(EventObservation observation) {
+    /// <summary>Captures an observation that a rule already selected.</summary>
+    internal static EventObservationSnapshot Capture(EventObservation observation) => Capture(observation, includeOtherTypes: false);
+
+    internal static EventObservationSnapshot Capture(EventObservation observation, bool includeOtherTypes) {
         EventObject source = observation.SourceEvent;
         return new EventObservationSnapshot {
             Identity = observation.Identity, TypeName = observation.TypeName,
@@ -33,9 +40,15 @@ internal sealed class EventObservationSnapshot {
                 Message = source.Message, MessageCulture = source.MessageCulture,
                 MessageRenderStatus = source.MessageRenderStatus, MessageRenderErrorCode = source.MessageRenderErrorCode
             },
-            Fields = observation.Fields.ToDictionary(item => item.Key, item => EventAnalysisValue.Capture(item.Value), StringComparer.OrdinalIgnoreCase)
+            Fields = CaptureFields(observation),
+            OtherTypes = includeOtherTypes && observation.OtherTypes.Count > 0
+                ? observation.OtherTypes.ToDictionary(static other => other.TypeName, CaptureFields, StringComparer.Ordinal)
+                : null
         };
     }
+
+    private static Dictionary<string, EventAnalysisValue> CaptureFields(EventObservation observation) =>
+        observation.Fields.ToDictionary(static item => item.Key, static item => EventAnalysisValue.Capture(item.Value), StringComparer.OrdinalIgnoreCase);
 
     internal EventObservation Restore() {
         if (Source == null || Fields == null || ReceivedUtc.Kind != DateTimeKind.Utc || ProcessedUtc.Kind != DateTimeKind.Utc ||
@@ -45,8 +58,14 @@ internal sealed class EventObservationSnapshot {
         EventObject source = Source.ToEventObject(Container, EventReadMode.Full);
         source.QueriedMachine = Collector;
         source.QuerySourceKind = SourceKind;
-        return EventObservation.Restore(source, Identity, CurrentTypeName(),
-            Fields.ToDictionary(item => item.Key, item => item.Value.Restore(), StringComparer.OrdinalIgnoreCase), ReceivedUtc, ProcessedUtc);
+        EventObservation observation = Restore(CurrentTypeName(), Fields);
+        if (OtherTypes != null) {
+            observation.OtherTypes = OtherTypes.Select(other => Restore(other.Key, other.Value)).ToArray();
+        }
+        return observation;
+
+        EventObservation Restore(string typeName, Dictionary<string, EventAnalysisValue> fields) => EventObservation.Restore(source, Identity, typeName,
+            fields.ToDictionary(static item => item.Key, static item => item.Value.Restore(), StringComparer.OrdinalIgnoreCase), ReceivedUtc, ProcessedUtc);
     }
 
     // Version 5.0.0 saved these built-in types under another name, which a custom definition can have as well. Only a

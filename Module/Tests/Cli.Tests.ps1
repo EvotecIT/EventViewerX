@@ -766,11 +766,31 @@ level: medium
             Set-Content -LiteralPath $Coverage -Encoding UTF8
         $Html = Join-Path $TestDrive 'declared-coverage.html'
 
-        $Output = @(& $script:CliPath detect --log Application --since 00:00:01 --max 1 --coverage $Coverage --json --report-html $Html 2>$null)
+        # Windows PowerShell makes an error record of redirected standard error.
+        $PreviousErrorActionPreference = $ErrorActionPreference
+        try {
+            $ErrorActionPreference = 'Continue'
+            $Output = @(& $script:CliPath detect --log Application --since 00:00:01 --max 1 --coverage $Coverage --json --report-html $Html 2>$null)
+        } finally {
+            $ErrorActionPreference = $PreviousErrorActionPreference
+        }
 
         $LASTEXITCODE | Should -Be 2
         Test-Path -LiteralPath $Html | Should -BeTrue
         $Output | Where-Object { $_ -and $_ -notlike '{*' } | Should -BeNullOrEmpty
+    }
+
+    It 'counts an event type as checked when its log was read and had no event' {
+        $Pack = Join-Path $TestDrive 'quiet-type.json'
+        $Rule = [EventViewerX.EventDetectionRuleDefinition]::new()
+        $Rule.RuleId = 'test:quiet-type'
+        $Rule.Title = 'Restart requested'
+        $Rule.EventTypes = [EventViewerX.EventType[]] @([EventViewerX.EventType]::RestartRequested)
+        $Definition = [EventViewerX.EventDetectionPack]::Create('test.quiet', '1.0.0', [EventViewerX.EventDetectionRuleDefinition[]] @($Rule))
+        [IO.File]::WriteAllText($Pack, $Definition.ToJson())
+
+        $null = & $script:CliPath detect --pack $Pack --log System --since 00:00:01 --json
+        $LASTEXITCODE | Should -Be 0
     }
 
     It 'keeps generic log coverage incomplete when the plan requires other channels' {
