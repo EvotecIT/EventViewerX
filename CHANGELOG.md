@@ -1,5 +1,9 @@
 # Changelog
 
+## 5.1.1
+
+- `evx.exe` in the Windows downloads is signed.
+
 ## 5.1.0
 
 - The HTML report has a page about replication. It joins the events of Active Directory, SYSVOL and DFS Replication into outages: since when, how long, with which partner, why, and whether it works again. A restart at that time is named as the cause. The preset `DirectoryHealth` reads the restarts too, and `EventReportAnalysis.ReplicationOutages` has the same data in .NET.

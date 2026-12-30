@@ -17,5 +17,26 @@ $invokeSplat = @{
 if ($RunMode -eq 'Plan') {
     $invokeSplat.Plan = $true
 }
+$configuration = Get-Content -LiteralPath $ConfigPath -Raw | ConvertFrom-Json
+if ($RunMode -ne 'Build' -and $configuration.PSObject.Properties['Tools']) {
+    # Published Windows programs are signed. A local build needs no certificate.
+    $invokeSplat.Sign = $true
+    $invokeSplat.SignThumbprint = (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'project.build.json') -Raw | ConvertFrom-Json).CertificateThumbprint
+    $invokeSplat.SignTimestampUrl = 'http://timestamp.digicert.com'
+    $invokeSplat.SignDescription = 'EventViewerX CLI'
+    $invokeSplat.SignUrl = 'https://testimox.com/eventviewerx/'
+    $invokeSplat.SignOnMissingTool = 'Fail'
+    $invokeSplat.SignOnFailure = 'Fail'
+}
+if ($RunMode -ne 'Plan') {
+    # The release adds files to these folders, and its checks refuse files of an earlier version.
+    $uploadRoot = Join-Path (Split-Path -Parent $PSScriptRoot) 'Artefacts/UploadReady'
+    foreach ($name in 'Release', 'nuget', 'modules', 'metadata') {
+        $path = Join-Path $uploadRoot $name
+        if (Test-Path -LiteralPath $path) {
+            Remove-Item -LiteralPath $path -Recurse -Force
+        }
+    }
+}
 
 Invoke-PowerForgeRelease @invokeSplat
