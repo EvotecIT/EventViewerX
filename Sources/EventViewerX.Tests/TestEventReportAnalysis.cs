@@ -897,12 +897,35 @@ public sealed class TestEventReportAnalysis {
     [InlineData("Microsoft-Windows-CertificationAuthority", 100, 74, "can't issue", "revocation list")]
     [InlineData("Microsoft-Windows-Hyper-V-Worker", 12030, 18560, "didn't start", "crashed")]
     [InlineData("Microsoft-Windows-FailoverClustering", 5142, 5120, "is unavailable", "interrupted")]
+    [InlineData("Microsoft-Windows-FailoverClustering", 1177, 1135, "lost its quorum", "dropped out")]
+    [InlineData("Microsoft-Windows-Hyper-V-VMMS", 16050, 15130, "run out of disk space", "didn't start")]
+    [InlineData("Microsoft-Windows-Hyper-V-VMMS", 32086, 32022, "is suspended", "failed once")]
     public void ServerProblems_WithDifferentOutcomes_AreCountedApart(string provider, int first, int second, string firstTitle, string secondTitle) {
         IReadOnlyList<EventReportIssue> problems = Analyze(new[] { Row(provider, first, 0), Row(provider, second, 1) }).Problems;
 
         Assert.Equal(2, problems.Count);
         Assert.Contains(problems, issue => issue.Count == 1 && issue.Title.Contains(firstTitle, StringComparison.Ordinal));
         Assert.Contains(problems, issue => issue.Count == 1 && issue.Title.Contains(secondTitle, StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData(4885, 4896, "Auditing", "Records")]
+    [InlineData(4706, 4707, "was created", "was removed")]
+    public void ServerChanges_WithDifferentOutcomes_AreReportedApart(int first, int second, string firstTitle, string secondTitle) =>
+        Assert.Collection(Analyze(new[] { Row(Security, first, 0), Row(Security, second, 1) }).Changes.OrderBy(static change => change.Title, StringComparer.Ordinal),
+            change => Assert.Contains(firstTitle, change.Title, StringComparison.Ordinal),
+            change => Assert.Contains(secondTitle, change.Title, StringComparison.Ordinal));
+
+    [Fact]
+    public void ServiceSignInFailure_AfterAnotherFailure_KeepsBothCauses() {
+        EventReportIssue issue = Assert.Single(Analyze(new[] {
+            Row("Service Control Manager", 7000, 0, ("param1", "Agent"), ("param2", "%%2")),
+            Row("Service Control Manager", 7038, 7200, ("param1", "Agent"), ("param2", "svc"), ("param3", "%%1326"))
+        }).Problems);
+
+        Assert.Contains("program file", issue.LikelyCause, StringComparison.Ordinal);
+        Assert.Contains("sign in", issue.LikelyCause, StringComparison.Ordinal);
+        Assert.Contains(issue.Evidence, static fact => fact.Label == "Error" && fact.Value.Contains("1326", StringComparison.Ordinal));
     }
 
     [Fact]

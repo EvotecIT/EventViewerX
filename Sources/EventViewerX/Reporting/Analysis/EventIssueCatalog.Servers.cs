@@ -21,15 +21,18 @@ internal static partial class EventIssueCatalog {
         provider.StartsWith("MSSQL$", StringComparison.OrdinalIgnoreCase) ? SqlServer : provider;
 
     private static IEnumerable<EventIssueDefinition> TierZeroRules() {
-        yield return Change("trust-changed", DirectoryArea, Security, new[] { 4706, 4707, 4716, 4865, 4866, 4867 }, (events, text) => {
-            string verb = events.Only(4706).Count > 0 ? "was created" : events.Only(4707).Count > 0 ? "was removed" : "was changed";
-            text.Title = $"The trust with {events.Subject ?? "another domain"} {verb}";
-            text.Severity = EventDetectionSeverity.High;
-            text.Impact = "A trust decides who from another domain can sign in here.";
-            text.Fact("By", Actors(events));
-            text.Fact("SID filtering", events.Summary(new[] { "SidFiltering", "SidFilteringEnabled" }));
-            text.Step("Confirm the change was planned, and check the direction and SID filtering of the trust.");
-        }).GroupBy("TrustedDomain", "ForestRoot", "DomainName");
+        foreach ((string id, string verb, int[] eventIds) in new[] {
+            ("trust-created", "was created", new[] { 4706 }), ("trust-removed", "was removed", new[] { 4707 }), ("trust-changed", "was changed", new[] { 4716, 4865, 4866, 4867 })
+        }) {
+            yield return Change(id, DirectoryArea, Security, eventIds, (events, text) => {
+                text.Title = $"The trust with {events.Subject ?? "another domain"} {verb}";
+                text.Severity = EventDetectionSeverity.High;
+                text.Impact = "A trust decides who from another domain can sign in here.";
+                text.Fact("By", Actors(events));
+                text.Fact("SID filtering", events.Summary(new[] { "SidFiltering", "SidFilteringEnabled" }));
+                text.Step("Confirm the change was planned, and check the direction and SID filtering of the trust.");
+            }).GroupBy("TrustedDomain", "ForestRoot", "DomainName");
+        }
 
         yield return Change("domain-policy", DirectoryArea, Security, new[] { 4739 }, (events, text) => {
             text.Title = $"The password or lockout policy of {events.Subject ?? "the domain"} was changed";
@@ -68,17 +71,21 @@ internal static partial class EventIssueCatalog {
             text.Step("Outside of a domain migration, find out who did this and what else the account did.");
         });
 
-        yield return Change("certification-authority", CertificateAuthorityArea, Security, new[] { 4882, 4885, 4890, 4891, 4892, 4896 }, (events, text) => {
-            text.Title = events.Only(4885).Count > 0 ? $"Auditing of a certification authority was changed{events.OnComputers}"
-                : events.Only(4896).Count > 0 ? $"Records of a certification authority were deleted{events.OnComputers}"
-                : events.Only(4882).Count > 0 ? $"Permissions of a certification authority were changed{events.OnComputers}"
-                : $"Settings of a certification authority were changed{events.OnComputers}";
-            text.Severity = EventDetectionSeverity.High;
-            text.Impact = "Who controls the certification authority can issue certificates that sign in as anyone.";
-            text.Fact("By", Actors(events));
-            text.Fact("Setting", events.Summary(new[] { "Setting", "Entry", "PropertyName" }, maximum: 6));
-            text.Step("Confirm the change was planned.");
-        });
+        foreach ((string id, string what, int[] eventIds) in new[] {
+            ("certification-authority-auditing", "Auditing of a certification authority was changed", new[] { 4885 }),
+            ("certification-authority-records", "Records of a certification authority were deleted", new[] { 4896 }),
+            ("certification-authority-permissions", "Permissions of a certification authority were changed", new[] { 4882 }),
+            ("certification-authority", "Settings of a certification authority were changed", new[] { 4890, 4891, 4892 })
+        }) {
+            yield return Change(id, CertificateAuthorityArea, Security, eventIds, (events, text) => {
+                text.Title = what + events.OnComputers;
+                text.Severity = EventDetectionSeverity.High;
+                text.Impact = "Who controls the certification authority can issue certificates that sign in as anyone.";
+                text.Fact("By", Actors(events));
+                text.Fact("Setting", events.Summary(new[] { "Setting", "Entry", "PropertyName" }, maximum: 6));
+                text.Step("Confirm the change was planned.");
+            });
+        }
 
         yield return Change("certificate-template", CertificateAuthorityArea, Security, new[] { 4899, 4900 }, (events, text) => {
             text.Title = $"Certificate template {events.Subject ?? "with no recorded name"} was changed";
@@ -207,9 +214,8 @@ internal static partial class EventIssueCatalog {
             text.Severity = EventDetectionSeverity.High;
             text.Impact = "Applications can't write to it.";
             text.Fact("Log can't be reused because of", events.Only(9002).Summary(new[] { "Reason", "NoNameA1" }));
-            text.Step(events.Only(9002).Count > 0
-                ? "Back up the transaction log, or end what keeps it from being reused."
-                : "Free disk space, or let the database files grow.");
+            if (events.Only(9002).Count > 0) { text.Step("Back up the transaction log, or end what keeps it from being reused."); }
+            if (events.Only(1101, 1105).Count > 0) { text.Step("Free disk space, or let the database files grow."); }
         });
 
         yield return Problem("sql-sign-in", SqlArea, SqlServer, new[] { 18452, 18456, 18470, 18486, 18487, 18488 }, (events, text) => {
@@ -232,35 +238,51 @@ internal static partial class EventIssueCatalog {
             }).GroupBy("VmName");
         }
 
-        yield return Problem("vm-disk", HyperVArea, HyperVManagement, new[] { 16050, 16060, 18012, 19100, 15130 }, (events, text) => {
-            string name = events.Subject ?? "with no recorded name";
-            text.Title = events.Only(16060).Count > 0 ? $"Virtual machine {name} was paused because the disk is full"
-                : events.Only(16050).Count > 0 ? $"Virtual machine {name} is about to run out of disk space"
-                : events.Only(15130).Count > 0 ? $"Virtual machine {name} didn't start {events.Times}"
-                : $"Hyper-V couldn't finish a checkpoint of {name} {events.Times}";
-            text.Severity = events.Only(16060).Count > 0 ? EventDetectionSeverity.Critical : EventDetectionSeverity.High;
+        yield return Problem("vm-operation-failed", HyperVArea, HyperVManagement, new[] { 15130 }, (events, text) => {
+            text.Title = $"Virtual machine {events.Subject ?? "with no recorded name"} didn't start {events.Times}";
+            text.Severity = EventDetectionSeverity.High;
+            text.Impact = "Whatever runs in the virtual machine isn't available.";
+            text.Step("Read the error on the host, and check its free memory and disk space.");
+        }).GroupBy("VmName");
+
+        yield return Problem("vm-checkpoint", HyperVArea, HyperVManagement, new[] { 18012, 19100 }, (events, text) => {
+            text.Title = $"Hyper-V couldn't finish a checkpoint of {events.Subject ?? "a virtual machine"} {events.Times}";
+            text.Severity = EventDetectionSeverity.High;
             text.Impact = "Checkpoint disks keep growing until they are merged, and a full disk stops every virtual machine on it.";
-            text.Fact("Volume", events.Only(16050, 16060).Summary(new[] { "Volume", "Parameter0" }));
             text.Step("Check free space on the host and look for old checkpoints, also ones that backups left behind.");
         }).GroupBy("VmName");
 
-        yield return Problem("vm-replica", HyperVArea, HyperVManagement, new[] { 32022, 32026, 32086, 32088, 32315, 32544, 32552, 33676, 33680 }, (events, text) => {
-            bool suspended = events.Only(32086, 32088).Count > 0;
-            text.Title = $"Replication of virtual machine {events.Subject ?? "with no recorded name"} {(suspended ? "is suspended" : "failed " + events.Times)}";
-            text.Severity = suspended ? EventDetectionSeverity.High : EventDetectionSeverity.Medium;
-            text.Impact = "After a failover, the copy would miss everything since the last good replication.";
-            text.Fact("Error", events.Summary(new[] { "Error", "ErrorMessage" }));
-            text.Step(suspended ? "Correct the failure, then resume the replication." : "Check the connection to the Replica server and its free disk space.");
-        }).GroupBy("VmName");
+        foreach ((string id, int eventId) in new[] { ("vm-paused", 16060), ("vm-disk", 16050) }) {
+            yield return Problem(id, HyperVArea, HyperVManagement, new[] { eventId }, (events, text) => {
+                string name = events.Subject ?? "with no recorded name";
+                text.Title = eventId == 16060 ? $"Virtual machine {name} was paused because the disk is full"
+                    : $"Virtual machine {name} is about to run out of disk space";
+                text.Severity = eventId == 16060 ? EventDetectionSeverity.Critical : EventDetectionSeverity.High;
+                text.Impact = "Checkpoint disks keep growing until they are merged, and a full disk stops every virtual machine on it.";
+                text.Fact("Volume", events.Summary(new[] { "Volume", "Parameter0" }));
+                text.Step("Check free space on the host and look for old checkpoints, also ones that backups left behind.");
+            }).GroupBy("VmName");
+        }
 
-        yield return Problem("cluster-node", ClusterArea, Clustering, new[] { 1135, 1177, 1561, 1653, 1672, 1673 }, (events, text) => {
-            bool quorum = events.Only(1177).Count > 0;
-            text.Title = quorum ? $"A failover cluster lost its quorum{events.OnComputers}" : $"A node dropped out of a failover cluster or couldn't join it {events.Times}";
-            text.Severity = quorum ? EventDetectionSeverity.Critical : EventDetectionSeverity.High;
-            text.Impact = quorum ? "All roles of the cluster stopped." : "Its roles moved to other nodes, and one more failure can stop the cluster.";
-            text.Fact("Node", events.Summary(new[] { "Node", "NodeName" }));
-            text.Step("Check the network between the nodes and the witness at that time.");
-        });
+        foreach (bool suspended in new[] { true, false }) {
+            yield return Problem(suspended ? "vm-replica-suspended" : "vm-replica", HyperVArea, HyperVManagement, suspended ? new[] { 32086, 32088 } : new[] { 32022, 32026, 32315, 32544, 32552, 33676, 33680 }, (events, text) => {
+                text.Title = $"Replication of virtual machine {events.Subject ?? "with no recorded name"} {(suspended ? "is suspended" : "failed " + events.Times)}";
+                text.Severity = suspended ? EventDetectionSeverity.High : EventDetectionSeverity.Medium;
+                text.Impact = "After a failover, the copy would miss everything since the last good replication.";
+                text.Fact("Error", events.Summary(new[] { "Error", "ErrorMessage" }));
+                text.Step(suspended ? "Correct the failure, then resume the replication." : "Check the connection to the Replica server and its free disk space.");
+            }).GroupBy("VmName");
+        }
+
+        foreach (bool quorum in new[] { true, false }) {
+            yield return Problem(quorum ? "cluster-quorum" : "cluster-node", ClusterArea, Clustering, quorum ? new[] { 1177 } : new[] { 1135, 1561, 1653, 1672, 1673 }, (events, text) => {
+                text.Title = quorum ? $"A failover cluster lost its quorum{events.OnComputers}" : $"A node dropped out of a failover cluster or couldn't join it {events.Times}";
+                text.Severity = quorum ? EventDetectionSeverity.Critical : EventDetectionSeverity.High;
+                text.Impact = quorum ? "All roles of the cluster stopped." : "Its roles moved to other nodes, and one more failure can stop the cluster.";
+                text.Fact("Node", events.Summary(new[] { "Node", "NodeName" }));
+                text.Step("Check the network between the nodes and the witness at that time.");
+            });
+        }
 
         yield return Problem("cluster-witness", ClusterArea, Clustering, new[] { 1564, 1573 }, (events, text) => {
             bool notStarted = events.Only(1573).Count > 0;
