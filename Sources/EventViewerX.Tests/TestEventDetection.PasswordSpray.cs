@@ -296,6 +296,39 @@ public sealed partial class TestEventDetection {
         Assert.Equal(expected, string.Join(",", EvaluateBuiltIn(new[] { source }).Select(static finding => finding.RuleId).OrderBy(static id => id, StringComparer.Ordinal)));
     }
 
+    [Theory]
+    [InlineData("ServiceAccount", EventType.ServiceInstalled, EventType.NetworkMonitorDriverLoaded)]
+    [InlineData("ServiceAccount", EventType.NetworkMonitorDriverLoaded, EventType.ServiceInstalled)]
+    [InlineData("DriverName", EventType.ServiceInstalled, EventType.NetworkMonitorDriverLoaded)]
+    [InlineData("DriverName", EventType.NetworkMonitorDriverLoaded, EventType.ServiceInstalled)]
+    public void TheOrderOfEventTypesDoesNotDecideWhetherARuleMatches(string field, EventType first, EventType second) {
+        EventObject source = CreateEvent(7045, Utc(10, 0), 1, "System", "Service Control Manager");
+        source.Data["ServiceName"] = "npcap";
+        source.Data["ImagePath"] = @"\SystemRoot\system32\DRIVERS\npcap.sys";
+        source.Data["AccountName"] = "LocalSystem";
+
+        Assert.Single(Evaluate(source, TypedRule("TEST-ORDER", field, first, second)));
+    }
+
+    [Fact]
+    public void ARuleSeesAnEventOnceWhateverOtherRulesAskFor() {
+        EventObject source = CreateEvent(5136, Utc(10, 0), 1, "Security", "Microsoft-Windows-Security-Auditing");
+        source.Data["ObjectClass"] = "groupPolicyContainer";
+        source.Data["ObjectDN"] = "CN={31B2F340-016D-11D2-945F-00C04FB984F9},CN=Policies,CN=System,DC=corp,DC=example,DC=com";
+        source.Data["AttributeLDAPDisplayName"] = "versionNumber";
+        EventDetectionRuleDefinition rule = TypedRule("TEST-ONCE", null, EventType.ADGroupPolicyChanges, EventType.GpoModified);
+
+        Assert.Single(Evaluate(source, rule, TypedRule("TEST-OTHER", null, EventType.ADGroupPolicyEdits)), static finding => finding.RuleId == "TEST-ONCE");
+    }
+
+    private static EventDetectionRuleDefinition TypedRule(string id, string? field, params EventType[] types) => new() {
+        RuleId = id, Title = id, Description = id, EventTypes = types,
+        Predicate = field == null ? null : EventPredicate.Compare(field, EventPredicateOperator.NotEqual, string.Empty)
+    };
+
+    private static IReadOnlyList<EventDetectionFinding> Evaluate(EventObject source, params EventDetectionRuleDefinition[] rules) =>
+        EventDetectionEngine.Evaluate(new[] { source }, EventDetectionPlan.Compile(rules.Select(static rule => new EventDetectionRule(rule)))).Findings;
+
     private static EventObservation SecurityObservation(int eventId, int second, EventType type, params (string Name, string Value)[] data) {
         DateTime time = Utc(10, 0).AddSeconds(second);
         EventObject source = CreateEvent(eventId, time, second + 1, "Security", "Microsoft-Windows-Security-Auditing");

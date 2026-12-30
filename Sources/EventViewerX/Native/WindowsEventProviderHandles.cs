@@ -34,15 +34,16 @@ internal sealed class WindowsEventProviderHandles : IDisposable {
     /// <summary>
     /// The name of a task or an opcode. Some Windows versions repeat an earlier name when the same handle is asked for
     /// another number, so a name that comes back for a second number is read once more through a handle of its own.
+    /// That answer counts even when it is empty, because then the number has no name. Null means that it couldn't be read.
     /// </summary>
-    internal string GetName(bool isTask, long value, Func<string> read, Func<string> readApart) {
+    internal string GetName(bool isTask, long value, Func<string> read, Func<string?> readApart) {
         lock (_names) {
             if (_names.TryGetValue((isTask, value), out string? name)) { return name; }
             name = read();
             if (name.Length > 0) {
                 if (!_firstValues.TryGetValue((isTask, name), out long first)) {
                     _firstValues.Add((isTask, name), value);
-                } else if (first != value && readApart() is { Length: > 0 } own) {
+                } else if (first != value && readApart() is { } own) {
                     name = own;
                 }
             }

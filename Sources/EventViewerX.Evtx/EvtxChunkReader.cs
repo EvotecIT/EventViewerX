@@ -4,11 +4,10 @@ namespace EventViewerX.Evtx;
 
 /// <summary>Settings that every chunk of one read shares.</summary>
 internal sealed class EvtxReadContext {
-    internal EvtxReadContext(string? xpath, bool isLiteral, bool verifyChecksums, bool isEngineRead, bool includePayload,
+    internal EvtxReadContext(string? xpath, bool verifyChecksums, bool isEngineRead, bool includePayload,
         bool writesXml = false, SavedEventRuleFilter? ruleFilter = null, string path = "", EventReadMode readMode = default,
         bool newestFirst = false) {
         XPath = xpath;
-        IsLiteral = isLiteral;
         VerifyChecksums = verifyChecksums;
         IsEngineRead = isEngineRead;
         IncludePayload = includePayload;
@@ -20,8 +19,6 @@ internal sealed class EvtxReadContext {
     }
 
     internal string? XPath { get; }
-    /// <summary>Gets whether the file is a rendered subscription archive, which the first damaged record stops.</summary>
-    internal bool IsLiteral { get; }
     internal bool VerifyChecksums { get; }
     /// <summary>Gets whether only the engine sees the records, so values it does not use can be left out.</summary>
     internal bool IsEngineRead { get; }
@@ -187,10 +184,6 @@ internal sealed class EvtxChunkReader {
     }
 
     private void AddDamage(EvtxDamage damage) {
-        if (_context.IsLiteral && damage.Kind is not (EvtxDamageKind.ChunkChecksum or EvtxDamageKind.ReplacedText)) {
-            throw new InvalidDataException(
-                $"Literal BinXML record {damage.RecordNumber} at file offset 0x{damage.FileOffset:X} is damaged. {damage.Message}");
-        }
         // The reader already reports a file that ends inside a chunk.
         if (damage.Kind != EvtxDamageKind.Truncation) {
             _damages.Add(damage);
