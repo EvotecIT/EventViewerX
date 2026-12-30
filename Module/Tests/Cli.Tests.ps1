@@ -791,6 +791,15 @@ level: medium
 
         $null = & $script:CliPath detect --pack $Pack --log System --since 00:00:01 --json
         $LASTEXITCODE | Should -Be 0
+
+        # SQL Server instances have providers of their own, so a filter for another provider leaves their events out.
+        $Rule.EventTypes = [EventViewerX.EventType[]] @([EventViewerX.EventType]::SqlLoginFailed)
+        $Definition = [EventViewerX.EventDetectionPack]::Create('test.quiet', '1.0.0', [EventViewerX.EventDetectionRuleDefinition[]] @($Rule))
+        [IO.File]::WriteAllText($Pack, $Definition.ToJson())
+        $null = & $script:CliPath detect --pack $Pack --log Application --since 00:00:01 --json
+        $LASTEXITCODE | Should -Be 0
+        $null = & $script:CliPath detect --pack $Pack --log Application --provider Application --since 00:00:01 --json 2>$null
+        $LASTEXITCODE | Should -Be 2
     }
 
     It 'keeps generic log coverage incomplete when the plan requires other channels' {

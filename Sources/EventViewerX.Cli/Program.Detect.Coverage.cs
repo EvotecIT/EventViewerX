@@ -81,6 +81,8 @@ internal static partial class Program {
                 || EventTypeCatalog.GetSources(new[] { type }).All(source =>
                     successfulChannels.Contains(source.LogName, StringComparer.OrdinalIgnoreCase)
                     && source.EventIds.All(successfulEventIds.Contains)
+                    // A provider filter leaves out events of a type that names no provider, so only an event proves it was read.
+                    && (source.ProviderNames.Count > 0 || requestedProviders.Length == 0)
                     && source.ProviderNames.All(provider => successfulProviders.Contains(provider, StringComparer.OrdinalIgnoreCase)))).ToArray();
         return EventDetectionCoverage.Create(
             expectedTargets: requestedTargets,
