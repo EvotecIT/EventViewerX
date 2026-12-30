@@ -30,6 +30,12 @@ Describe 'Provider message files' {
         (Get-FileHash -LiteralPath $File).Hash | Should -Be $Hash
     }
 
+    It 'reads piped files with their messages, and refuses events that already have theirs' {
+        $Report = [IO.FileInfo] $Log | Show-EVXEvent -MessageFile $File -PassThru
+        $Report.Rows.Count | Should -BeGreaterThan 0
+        { Get-EVXEvent -Path $Log -MaxEvents 1 | Show-EVXEvent -MessageFile $File -PassThru } | Should -Throw '*already have their messages*'
+    }
+
     It 'writes nothing with WhatIf' {
         $Other = Join-Path $TestDrive 'other.evxmessages'
         Export-EVXProviderMessage -Name 'Service Control Manager' -Path $Other -WhatIf

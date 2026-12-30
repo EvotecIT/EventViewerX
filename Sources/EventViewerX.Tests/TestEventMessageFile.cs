@@ -100,17 +100,19 @@ public class TestEventMessageFile {
         EventProviderMessages other = Messages("SRV2", "new");
         EventProviderMessages earlier = Messages("SRV1", "old");
         earlier.Events.Add(new EventProviderMessage { Id = 8, Version = 0, Text = "eight" });
+        earlier.Events.Add(new EventProviderMessage { Id = 9, Version = 0, Text = "State: %1", ValueNames = new() { [1] = "State" } });
         earlier.ValueNames["State"] = new EventValueNames { Names = { [1] = "Running" } };
         var file = new EventMessageFile { Providers = otherFirst ? new() { other, earlier } : new() { earlier, other } };
         EventProviderMessages partial = Messages("SRV1", "new");
         partial.ValueNames["State"] = new EventValueNames();
+        partial.Events.Add(new EventProviderMessage { Id = 9, Version = 0, Text = "State: %1" });
         partial.Diagnostics = new[] { "Its message table could not be read." };
 
         file.Add(partial);
 
         EventProviderMessages kept = Assert.Single(file.Providers, static item => item.Computers.Contains("SRV1"));
-        Assert.Equal(new[] { "new", "eight" }, kept.Events.Select(static item => item.Text));
-        Assert.Equal("Running", kept.ValueNames["State"].Format("1"));
+        Assert.Equal(new[] { "new", "State: %1", "eight" }, kept.Events.Select(static item => item.Text));
+        Assert.Equal("State: Running", kept.Format(9, 0, null, new[] { "1" }));
         Assert.Equal(new[] { "SRV2" }, other.Computers);
     }
 
@@ -140,6 +142,7 @@ public class TestEventMessageFile {
     [Theory]
     [InlineData("Started 100%% by %1.", "Started 100% by %1.", EventMessageRenderStatus.MessageResourceUnavailable)]
     [InlineData("Started 100%%.", "Started 100%.", EventMessageRenderStatus.Rendered)]
+    [InlineData("Started.%0 Not shown %1", "Started.", EventMessageRenderStatus.Rendered)]
     public void AnEventWithoutItsXmlSaysWhetherItsMessageIsComplete(string text, string expected, EventMessageRenderStatus status) {
         var file = new EventMessageFile();
         file.Add(Messages("SRV1", text));

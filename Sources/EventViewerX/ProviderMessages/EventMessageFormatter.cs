@@ -64,7 +64,11 @@ internal static class EventMessageFormatter {
     /// <summary>Whether a text has places such as %1 for values.</summary>
     internal static bool HasPlaces(string text) {
         for (int index = 0; index + 1 < text.Length; index++) {
-            if (text[index] == '%' && text[++index] is >= '1' and <= '9') { return true; }
+            if (text[index] != '%') { continue; }
+            char next = text[++index];
+            if (next is >= '1' and <= '9') { return true; }
+            // Windows ends the text here.
+            if (next == '0') { return false; }
         }
         return false;
     }

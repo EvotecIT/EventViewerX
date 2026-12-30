@@ -110,7 +110,15 @@ public sealed class EventProviderMessages {
 
     /// <summary>Takes what is missing here from earlier texts.</summary>
     internal void FillFrom(EventProviderMessages earlier) {
-        Events.AddRange(earlier.Events.Where(item => !Events.Any(own => own.Id == item.Id && own.Version == item.Version && own.Qualifiers == item.Qualifiers)).ToArray());
+        foreach (EventProviderMessage item in earlier.Events) {
+            EventProviderMessage? own = Events.Find(own => own.Id == item.Id && own.Version == item.Version && own.Qualifiers == item.Qualifiers);
+            if (own == null) {
+                Events.Add(item);
+            } else if (own.Text == item.Text) {
+                own.Formats ??= item.Formats;
+                own.ValueNames ??= item.ValueNames;
+            }
+        }
         Fill(Codes, earlier.Codes);
         foreach (KeyValuePair<string, EventValueNames> pair in earlier.ValueNames) {
             if (!ValueNames.TryGetValue(pair.Key, out EventValueNames? own)) {
