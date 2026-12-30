@@ -64,6 +64,26 @@ public class TestEventReplicationOutages {
     }
 
     [Fact]
+    public void ARestartDoesNotReplaceTheCauseThatAnEventNames() {
+        EventReportIssue problem = Assert.Single(Analyze(Row(Kernel, 13, 0, "DC01.corp.example.com"), Row(Kernel, 12, 100, "DC01.corp.example.com"),
+            Row("DFSR", 4012, 160, "DC01.corp.example.com", ("NoNameA6", "Domain System Volume"))).Problems, static issue => issue.RuleId == "dfs-replication");
+
+        Assert.Contains("out of contact", problem.LikelyCause, StringComparison.Ordinal);
+        Assert.Contains(problem.Evidence, static fact => fact.Label == "Restart");
+    }
+
+    [Theory]
+    [InlineData("DC01")]
+    [InlineData("DC01.corp.example.com")]
+    public void SilenceAfterARestartIsNoticedWithAnyFormOfTheName(string computer) {
+        EventReportRow lost = Row("DFSR", 5008, 0, computer, ("NoNameA1", "DC02"), ("NoNameA2", "Domain System Volume"));
+
+        EventReportOutage outage = Assert.Single(Analyze(lost, Row(Kernel, 13, 7200, "DC01.corp.example.com"), Row(Kernel, 12, 7300, "DC01.corp.example.com")).ReplicationOutages);
+
+        Assert.Equal(EventReportOutageState.NotReportedSince, outage.State);
+    }
+
+    [Fact]
     public void AGroupNamedLikeAnEventIdDoesNotEndADirectoryOutage() {
         EventReportRow directory = Row(DirectoryService, 2042, 0, "DC01.corp.example.com", ("NoNameA2", "DC02"));
 

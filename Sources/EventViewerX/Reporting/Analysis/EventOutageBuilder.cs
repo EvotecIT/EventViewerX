@@ -70,7 +70,7 @@ internal static class EventOutageBuilder {
         bool silent = item.IsDirectory
             ? periodEndUtc - last > DirectorySilence
             // The service reports a partner again after it starts, so silence after a restart is a good sign but no proof.
-            : restarts.Any(restart => restart.UpUtc > last && restart.Computer.Equals(computer, StringComparison.OrdinalIgnoreCase));
+            : restarts.Any(restart => restart.UpUtc > last && IsSameComputer(restart.Computer, computer));
         EventReportOutageState state = item.Ended ? EventReportOutageState.Recovered
             : silent ? EventReportOutageState.NotReportedSince : EventReportOutageState.NotRecovered;
         EventReportRestart? cause = restarts

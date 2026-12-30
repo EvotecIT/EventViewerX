@@ -154,11 +154,16 @@ internal static partial class EventIssueCatalog {
         }
         text.Fact("Outages", outages.Count.ToString(CultureInfo.InvariantCulture) + (open == 0 ? ", all recovered" : ", " + open.ToString(CultureInfo.InvariantCulture) + " without a recorded recovery"));
         int restarted = outages.Count(static outage => outage.Restart != null);
-        // A repair and a first replication already have a more exact cause.
-        if (restarted > 0 && definition.Id == FileReplicationId) {
-            text.LikelyCause = restarted == outages.Count
+        if (restarted > 0) {
+            string restart = restarted == outages.Count
                 ? "A domain controller or its partner restarted at that time."
                 : $"A domain controller or its partner restarted at the time of {restarted.ToString(CultureInfo.InvariantCulture)} of the {outages.Count.ToString(CultureInfo.InvariantCulture)} outages.";
+            // Only a lost partner needs the restart as its cause. The other events say themselves what happened.
+            if (definition.Id == FileReplicationId && outages.All(static outage => outage.Rows.All(static row => row.EventId is 5002 or 5008 or 5014))) {
+                text.LikelyCause = restart;
+            } else {
+                text.Fact("Restart", restart);
+            }
         }
     }
 
