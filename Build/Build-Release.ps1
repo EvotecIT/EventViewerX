@@ -29,10 +29,10 @@ if ($RunMode -ne 'Build' -and $configuration.PSObject.Properties['Tools']) {
     $invokeSplat.SignOnFailure = 'Fail'
 }
 if ($RunMode -ne 'Plan') {
-    # The release adds files to these folders, and its checks refuse files of an earlier version.
+    # The release adds files to its folders, and its checks refuse files of an earlier version.
     $uploadRoot = Join-Path (Split-Path -Parent $PSScriptRoot) 'Artefacts/UploadReady'
-    foreach ($name in 'Release', 'nuget', 'modules', 'metadata') {
-        $path = Join-Path $uploadRoot $name
+    $stagingRoot = Join-Path (Split-Path -Parent $ConfigPath) $configuration.Outputs.Staging.RootPath
+    foreach ($path in @($stagingRoot) + @('nuget', 'modules', 'metadata' | ForEach-Object { Join-Path $uploadRoot $_ })) {
         if (Test-Path -LiteralPath $path) {
             Remove-Item -LiteralPath $path -Recurse -Force
         }
