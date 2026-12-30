@@ -177,6 +177,31 @@ public sealed class TestEventWatchEngine {
     }
 
     [Fact]
+    public async Task ALongReplayOfOldEventsDoesNotRepeatANewEvent() {
+        const int Replayed = 100_001;
+        EventWatchEngine.Plan plan = (_, _) => Channels("System");
+        var logs = new FakeLogs();
+
+        await using IAsyncEnumerator<EventObject> watch = EventWatchEngine.WatchAsync(
+            new[] { (plan, true), (plan, false) }, new EventWatchOptions(), 2, Timeout(), logs.Subscribe).GetAsyncEnumerator();
+        ValueTask<bool> first = watch.MoveNextAsync();
+        Assert.True(SpinWait.SpinUntil(() => logs.Open.Count == 2, TimeSpan.FromSeconds(10)));
+        DateTime now = DateTime.UtcNow;
+        Task delivery = Task.Run(() => {
+            logs.Open.First().Received(Event(1, time: now));
+            for (int id = 2; id < Replayed + 2; id++) { logs.Open.Last().Received(Event(id)); }
+            logs.Open.Last().Received(Event(1, time: now));
+            logs.Open.Last().Received(Event(Replayed + 2));
+        });
+
+        Assert.True(await first);
+        int repeated = 0;
+        while (await watch.MoveNextAsync() && watch.Current.RecordId != Replayed + 2) { repeated += watch.Current.RecordId == 1 ? 1 : 0; }
+        await delivery;
+        Assert.Equal(0, repeated);
+    }
+
+    [Fact]
     public async Task ADefinitionWatchEndsWithItsLastCandidateEvenWhenThatIsDropped() {
         if (!OperatingSystem.IsWindows()) { return; }
         EventObject newest = EventLogEngine.ReadChannel(new EventLogChannelQuery("System") { MaxEvents = 1 }).Single();
@@ -303,9 +328,9 @@ public sealed class TestEventWatchEngine {
         return read;
     }
 
-    private static EventObject Event(int id, string computer = "DC01", string log = "System") => new SavedEventRecord {
+    private static EventObject Event(int id, string computer = "DC01", string log = "System", DateTime? time = null) => new SavedEventRecord {
         ProviderName = "Example", Channel = log, EventId = id, RecordId = id, Computer = computer,
-        TimeCreatedUtc = new DateTime(2026, 8, 16, 10, 0, 0, DateTimeKind.Utc)
+        TimeCreatedUtc = time ?? new DateTime(2026, 8, 16, 10, 0, 0, DateTimeKind.Utc)
     }.ToEventObject("System", EventReadMode.Metadata);
 
     private sealed class WaitsForHandler(Task handler) : IDisposable {

@@ -106,12 +106,17 @@ public static class EventWatchEngine {
         const int Remembered = 100_000;
         // A forwarded event keeps the record ID of its own computer and log, so the collector's log can hold the same ID many times.
         var seen = new HashSet<(string, string, string, string, long, DateTime)>();
-        var order = new Queue<(string, string, string, string, long, DateTime)>();
+        // Old events are counted on their own. Replaying many of them must not push out a new event that the other subscription already returned.
+        var old = new Queue<(string, string, string, string, long, DateTime)>();
+        var recent = new Queue<(string, string, string, string, long, DateTime)>();
+        // The clock of the other computer can be behind.
+        DateTime started = DateTime.UtcNow.AddHours(-1);
         await foreach (EventObject item in events.WithCancellation(cancellationToken).ConfigureAwait(false)) {
             if (item.RecordId is long record) {
                 var key = (item.QueriedMachine.ToUpperInvariant(), item.ContainerLog.ToUpperInvariant(),
                     item.ComputerName.ToUpperInvariant(), item.OriginalLogName.ToUpperInvariant(), record, item.TimeCreated);
                 if (!seen.Add(key)) { continue; }
+                var order = item.TimeCreated.ToUniversalTime() < started ? old : recent;
                 order.Enqueue(key);
                 if (order.Count > Remembered) { seen.Remove(order.Dequeue()); }
             }
