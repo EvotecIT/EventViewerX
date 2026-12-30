@@ -103,7 +103,7 @@ public static partial class EventReportHtmlRenderer {
                 }
             });
         }
-        if (analysis.Lockouts.Count + analysis.SignIns.Count + analysis.ServiceTickets.Count + analysis.GroupLookups.Count + analysis.Restarts.Count > 0) {
+        if (analysis.Lockouts.Count + analysis.SignIns.Count + analysis.ServiceTickets.Count + analysis.GroupLookups.Count + analysis.Restarts.Count + analysis.ReplicationOutages.Count > 0) {
             app.Group("Sign-ins and availability", group => {
                 if (analysis.Lockouts.Count > 0) {
                     group.Page(LockoutsPage, "Lockouts", page => {
@@ -132,6 +132,15 @@ public static partial class EventReportHtmlRenderer {
                     group.Page(LookupsPage, "Membership lookups", page => {
                         page.Icon = Icons.Search;
                         RenderGroupLookups(page, analysis.GroupLookups);
+                    });
+                }
+                if (analysis.ReplicationOutages.Count > 0) {
+                    int open = analysis.ReplicationOutages.Count(static item => item.State == EventReportOutageState.NotRecovered);
+                    group.Page(ReplicationPage, "Replication", page => {
+                        page.Icon = Icons.Sitemap;
+                        page.Badge = open == 0 ? null : Number(open);
+                        page.BadgeTone = Tone.Danger;
+                        RenderReplication(page, analysis);
                     });
                 }
                 if (analysis.Restarts.Count > 0) {

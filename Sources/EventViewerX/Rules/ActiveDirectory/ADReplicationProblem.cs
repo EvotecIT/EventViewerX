@@ -65,7 +65,7 @@ public sealed class ADReplicationProblem : ProviderEventRule {
     }
 
     // A path goes on with the site and the domain, which can have the name of another domain controller.
-    private static string ServerName(string partner) => partner.Split(',').Select(static part => part.Trim())
+    internal static string ServerName(string partner) => partner.Split(',').Select(static part => part.Trim())
         .Select(static part => part.StartsWith("CN=", StringComparison.OrdinalIgnoreCase) ? part.Substring(3) : part)
         .FirstOrDefault(static part => !part.StartsWith("NTDS Settings", StringComparison.OrdinalIgnoreCase)) ?? string.Empty;
 }

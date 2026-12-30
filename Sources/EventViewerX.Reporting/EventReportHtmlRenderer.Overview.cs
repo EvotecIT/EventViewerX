@@ -18,7 +18,7 @@ public static partial class EventReportHtmlRenderer {
         ActionRow[] review = ActionRows(analysis.Actions).Where(static row => row.Action.Concern != null).ToArray();
         List<(string, Action<Content>)> breakdowns = Breakdowns(report, analysis, attention, findings);
         bool pages = analysis.Actions.Count + analysis.Lockouts.Count + analysis.SignIns.Count + analysis.ServiceTickets.Count
-            + analysis.GroupLookups.Count + analysis.Restarts.Count + analysis.Problems.Count + otherChanges > 0;
+            + analysis.GroupLookups.Count + analysis.Restarts.Count + analysis.ReplicationOutages.Count + analysis.Problems.Count + otherChanges > 0;
         void InThisReport(Content section) => section.StatusList(list => RenderAreas(list, analysis, attention, otherChanges, findings, problemsPage));
         if (attention.Length + review.Length == 0) {
             if (pages) {
@@ -104,6 +104,10 @@ public static partial class EventReportHtmlRenderer {
         if (analysis.GroupLookups.Count > 0) {
             Add("Membership lookups", Plural(analysis.GroupLookups.Sum(static item => item.Count), "lookup"),
                 "by " + Plural(Distinct(analysis.GroupLookups, static item => item.Actor), "account"), Tone.Muted, LookupsPage);
+        }
+        if (analysis.ReplicationOutages.Count > 0) {
+            int open = analysis.ReplicationOutages.Count(static item => item.State == EventReportOutageState.NotRecovered);
+            Add("Replication", Number(open) + " not recovered", "of " + Plural(analysis.ReplicationOutages.Count, "outage or pause", "outages and pauses"), open == 0 ? Tone.Muted : Tone.Danger, ReplicationPage);
         }
         if (analysis.Restarts.Count > 0) {
             int unexpected = analysis.Restarts.Count(static item => !item.Planned);

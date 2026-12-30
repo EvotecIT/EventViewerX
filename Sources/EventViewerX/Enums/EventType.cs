@@ -538,7 +538,7 @@ namespace EventViewerX {
         SamRequestBlocked,
         /// <summary>A computer or trust used, or was refused, a weak Netlogon connection. (5827, 5828, 5829, 5830, 5831, 5838, 5839, 5840, 5841)</summary>
         NetlogonWeakConnection,
-        /// <summary>DFS Replication stopped, recovered, waits for a partner or finished. SYSVOL uses it on domain controllers. (2104, 2212, 2213, 2214, 4004, 4012, 4602, 4604, 4612, 4614, 5008, 5014)</summary>
+        /// <summary>DFS Replication stopped, recovered, waits for a partner or finished. SYSVOL uses it on domain controllers. (2104, 2106, 2212, 2213, 2214, 4004, 4012, 4602, 4604, 4612, 4614, 5002, 5004, 5008, 5014)</summary>
         SysvolReplicationState,
         /// <summary>A client connected to a share without support for SMB signing or encryption. (3021, 3022, 3027)</summary>
         SmbClientNotProtected,

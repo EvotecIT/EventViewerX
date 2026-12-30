@@ -1,0 +1,109 @@
+using EventViewerX.Reporting;
+using Xunit;
+
+namespace EventViewerX.Tests;
+
+/// <summary>Replication events are joined into outages, because most of them only say that a connection paused.</summary>
+public class TestEventReplicationOutages {
+    private const string DirectoryService = "Microsoft-Windows-ActiveDirectory_DomainService";
+    private const string Kernel = "Microsoft-Windows-Kernel-General";
+    private static readonly DateTime Start = new(2026, 11, 2, 1, 0, 0, DateTimeKind.Utc);
+
+    [Fact]
+    public void ABackupPauseIsNoProblem() {
+        EventReportAnalysis analysis = Analyze(Partner(5014, 0, 9036), Partner(5004, 4));
+
+        EventReportOutage outage = Assert.Single(analysis.ReplicationOutages);
+        Assert.Equal(EventReportOutageState.Recovered, outage.State);
+        Assert.True(outage.IsBrief);
+        Assert.Equal("SYSVOL", outage.Subject);
+        Assert.Equal("Paused for a backup", outage.Reason);
+        Assert.DoesNotContain(analysis.Problems, static issue => issue.NeedsAttention);
+    }
+
+    [Fact]
+    public void AnOutageGoesOnUntilThePartnerIsBack() {
+        EventReportAnalysis analysis = Analyze(Partner(5014, 0, 1726), Partner(5008, 180, 1722), Partner(5008, 600, 1722), Partner(5004, 7200));
+
+        EventReportOutage outage = Assert.Single(analysis.ReplicationOutages);
+        Assert.Equal(TimeSpan.FromHours(2), outage.Duration);
+        Assert.Equal(3, outage.Rows.Count);
+        Assert.Equal("The connection broke", outage.Reason);
+        Assert.Contains(analysis.Problems, static issue => issue.NeedsAttention);
+    }
+
+    [Fact]
+    public void PartnersAndGroupsFailOnTheirOwn() {
+        EventReportOutage[] outages = Analyze(
+            Partner(5008, 0, 1722), Partner(5008, 1, 1722, partner: "DC03"), Partner(5008, 2, 1722, group: "Files"),
+            Partner(5004, 900)).ReplicationOutages.ToArray();
+
+        Assert.Equal(new[] { "DC02 SYSVOL Recovered", "DC02 Files NotRecovered", "DC03 SYSVOL NotRecovered" }.OrderBy(static text => text),
+            outages.Select(static item => item.Partner + " " + item.Subject + " " + item.State).OrderBy(static text => text));
+    }
+
+    [Fact]
+    public void AConnectionThatClosesAgainHadRecovered() {
+        // After a restart the service doesn't always record that a partner is back.
+        EventReportOutage[] outages = Analyze(Partner(5008, 0, 1722), Partner(5014, 14400, 9036), Partner(5004, 14404)).ReplicationOutages.ToArray();
+
+        Assert.Equal(2, outages.Length);
+        Assert.Equal(EventReportOutageState.Recovered, outages[1].State);
+        Assert.Null(outages[1].Duration);
+        Assert.False(outages[1].IsBrief);
+    }
+
+    [Fact]
+    public void ARestartOfThePartnerExplainsTheOutage() {
+        EventReportRow requested = Row("User32", 1074, 0, "DC02.corp.example.com", ("param7", @"CORP\robin"));
+        EventReportAnalysis analysis = Analyze(requested, Row(Kernel, 13, 20, "DC02.corp.example.com"), Row(Kernel, 12, 200, "DC02.corp.example.com"),
+            Partner(5014, 10, 1726), Partner(5004, 400));
+
+        EventReportOutage outage = Assert.Single(analysis.ReplicationOutages);
+        Assert.Equal(@"CORP\robin", outage.Restart?.Actor);
+        Assert.Contains(@"DC02 was restarted or shut down by CORP\robin and was down for 3 minutes",
+            ReportHtml.Expand(EventReportHtmlRenderer.Render(Report(requested, Row(Kernel, 13, 20, "DC02.corp.example.com"), Row(Kernel, 12, 200, "DC02.corp.example.com"),
+                Partner(5014, 10, 1726), Partner(5004, 400)))), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(24, EventReportOutageState.NotRecovered)]
+    [InlineData(48, EventReportOutageState.NotReportedSince)]
+    public void ADirectoryProblemLastsWhileWindowsRepeatsIt(int hoursOfSilence, EventReportOutageState expected) {
+        EventReportOutage outage = Assert.Single(Analyze(
+            Row(DirectoryService, 1925, 0, "DC01.corp.example.com", ("NoNameA3", "CN=NTDS Settings,CN=DC02,CN=Servers"), ("NoNameA5", "1722")),
+            Row(DirectoryService, 1925, 3600, "DC01.corp.example.com", ("NoNameA3", "CN=NTDS Settings,CN=DC02,CN=Servers"), ("NoNameA5", "1722")),
+            Row("Synthetic", 1, 3600 + hoursOfSilence * 3600, "DC01.corp.example.com")).ReplicationOutages);
+
+        Assert.Equal(expected, outage.State);
+        Assert.Equal("DC02", outage.Partner);
+        Assert.Null(outage.EndedUtc);
+    }
+
+    [Fact]
+    public void ADomainControllerThatGetsItsFirstSysvolIsReady() {
+        EventReportRow waiting = Row("DFSR", 4614, 0, "DC01.corp.example.com", ("NoNameA1", @"C:\Windows\SYSVOL\domain"), ("NoNameA3", "Domain System Volume"), ("NoNameA6", "0"));
+
+        EventReportAnalysis open = Analyze(waiting);
+        Assert.Null(Assert.Single(open.ReplicationOutages).Partner);
+        Assert.StartsWith("SYSVOL is waiting", Assert.Single(open.Problems).Title, StringComparison.Ordinal);
+
+        EventReportAnalysis ready = Analyze(waiting, Row("DFSR", 4604, 3600, "DC01.corp.example.com", ("NoNameA1", @"C:\Windows\SYSVOL\domain"), ("NoNameA3", "Domain System Volume")));
+        Assert.Equal(TimeSpan.FromHours(1), Assert.Single(ready.ReplicationOutages).Duration);
+        Assert.DoesNotContain(ready.Problems, static issue => issue.NeedsAttention);
+    }
+
+    private static EventReportRow Partner(int eventId, int second, int? error = null, string partner = "DC02", string group = "Domain System Volume") =>
+        Row("DFSR", eventId, second, "DC01.corp.example.com", ("NoNameA1", partner), ("NoNameA2", group), (eventId == 5014 ? "NoNameA3" : "NoNameA6", error?.ToString()));
+
+    private static EventReportAnalysis Analyze(params EventReportRow[] rows) => EventReportAnalyzer.Analyze(Report(rows));
+
+    private static EventReport Report(params EventReportRow[] rows) =>
+        EventReportEngine.CreateStored(rows, new[] { EventReportSectionSchema.CreateGeneric() }, "Synthetic report");
+
+    private static EventReportRow Row(string provider, int eventId, int second, string computer, params (string Name, object? Value)[] values) => new() {
+        Type = "Generic", Provider = provider, EventId = eventId, TimeCreated = Start.AddSeconds(second), RecordId = second + 1,
+        SourceComputer = computer, SourceLog = "System", Message = "Synthetic event",
+        Values = values.ToDictionary(static item => item.Name, static item => item.Value)
+    };
+}

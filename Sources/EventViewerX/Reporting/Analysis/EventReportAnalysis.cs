@@ -5,7 +5,7 @@ public sealed class EventReportAnalysis {
     internal EventReportAnalysis(IReadOnlyList<EventReportIssue> issues, IReadOnlyList<EventReportActivity> activity,
         IReadOnlyList<EventReportTimeBucket> timeline, TimeSpan timelineStep, DateTime? periodStartUtc, DateTime? periodEndUtc,
         IReadOnlyList<EventReportComputerCount> computers, EventAccountNames accounts, IReadOnlyList<EventReportRow> events,
-        IReadOnlyList<EventReportAction> actions) {
+        IReadOnlyList<EventReportAction> actions, IReadOnlyList<EventReportRestart> restarts, IReadOnlyList<EventReportOutage> outages) {
 
         Issues = issues;
         Problems = issues.Where(static issue => issue.Kind == EventReportIssueKind.Problem).ToArray();
@@ -22,7 +22,8 @@ public sealed class EventReportAnalysis {
         SignIns = EventActivityBuilder.BuildSignIns(events, accounts);
         ServiceTickets = EventActivityBuilder.BuildServiceTickets(events, accounts);
         GroupLookups = EventActivityBuilder.BuildGroupLookups(events);
-        Restarts = EventActivityBuilder.BuildRestarts(events);
+        Restarts = restarts;
+        ReplicationOutages = outages;
     }
 
     /// <summary>Every problem and change, most serious first.</summary>
@@ -57,4 +58,6 @@ public sealed class EventReportAnalysis {
     public IReadOnlyList<EventReportGroupLookup> GroupLookups { get; }
     /// <summary>Restarts, shutdowns and crashes, newest first.</summary>
     public IReadOnlyList<EventReportRestart> Restarts { get; }
+    /// <summary>Times in which Active Directory, SYSVOL or DFS Replication didn't work: the ones that still last first, then newest first.</summary>
+    public IReadOnlyList<EventReportOutage> ReplicationOutages { get; }
 }
