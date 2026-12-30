@@ -96,7 +96,8 @@ public sealed class EventLogSubscription : IDisposable {
                 WindowsMessageLanguage.Number(_query.MessageCulture),
                 WindowsMessageLanguage.Number(_query.FallbackMessageCulture),
                 remoteMessageText: _query.RemoteMessageText,
-                maximumConcurrency: _query.MaxConcurrency);
+                maximumConcurrency: _query.MaxConcurrency,
+                messageFile: _query.MessageFile);
             SafeHandleOperationLease operationLease =
                 SafeHandleOperationLease.Capture(
                     _session,
@@ -601,6 +602,7 @@ public sealed class EventLogSubscription : IDisposable {
                 query.TolerateQueryErrors,
             ReadMode = query.ReadMode,
             MessageCulture = query.MessageCulture,
+            MessageFile = query.MessageFile,
             FallbackMessageCulture =
                 query.FallbackMessageCulture,
             RemoteMessageText = query.RemoteMessageText,

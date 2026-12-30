@@ -71,11 +71,21 @@ internal static class WindowsMessageTable {
                 }
                 ReadOnlySpan<byte> text = entry.Slice(4, length - 4);
                 bool unicode = BinaryPrimitives.ReadUInt16LittleEndian(entry.Slice(2)) == Unicode;
-                texts[(uint)id] = (unicode ? Encoding.Unicode : Encoding.Default).GetString(text.ToArray()).TrimEnd('\0');
+                texts[(uint)id] = (unicode ? Encoding.Unicode.GetString(text.ToArray()) : ReadAnsi(text.ToArray())).TrimEnd('\0');
                 offset += length;
             }
         }
         return texts;
+    }
+
+    /// <summary>In .NET, Encoding.Default is UTF-8 and not the code page of Windows.</summary>
+    private static string ReadAnsi(byte[] text) {
+        GCHandle pinned = GCHandle.Alloc(text, GCHandleType.Pinned);
+        try {
+            return Marshal.PtrToStringAnsi(pinned.AddrOfPinnedObject(), text.Length) ?? string.Empty;
+        } finally {
+            pinned.Free();
+        }
     }
 
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true, EntryPoint = "LoadLibraryExW")]

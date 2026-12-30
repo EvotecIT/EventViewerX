@@ -16,6 +16,8 @@ internal sealed class WindowsEventMessageRenderer : IDisposable {
     private readonly NativeEventBuffer _messageBuffer;
     private readonly WindowsEventBookmarkRenderer _bookmarkRenderer;
     private readonly WindowsEventLocalMessageText? _localText;
+    private readonly EventMessageFile? _messageFile;
+    private WindowsEventXmlRenderer? _xmlRenderer;
     private readonly WindowsEventSharedProviders _sharedProviders;
     private readonly WindowsEventSharedProviders _sharedLocalProviders;
     private readonly bool _ownsSharedProviders;
@@ -36,7 +38,8 @@ internal sealed class WindowsEventMessageRenderer : IDisposable {
         string? filePath,
         int locale = 0,
         int fallbackLocale = 0,
-        bool preferLocalText = false)
+        bool preferLocalText = false,
+        EventMessageFile? messageFile = null)
         : this(
             session,
             filePath,
@@ -54,6 +57,7 @@ internal sealed class WindowsEventMessageRenderer : IDisposable {
             preferLocalText && session != IntPtr.Zero && filePath == null
                 ? new WindowsEventLocalMessageText()
                 : null,
+            messageFile,
             sharedWith: null) {
     }
 
@@ -63,6 +67,7 @@ internal sealed class WindowsEventMessageRenderer : IDisposable {
         int locale,
         int? fallbackLocale,
         WindowsEventLocalMessageText? localText,
+        EventMessageFile? messageFile,
         WindowsEventMessageRenderer? sharedWith) {
 
         _session = session;
@@ -70,6 +75,7 @@ internal sealed class WindowsEventMessageRenderer : IDisposable {
         _locale = locale;
         _fallbackLocale = fallbackLocale;
         _localText = localText;
+        _messageFile = messageFile;
         _ownsSharedProviders = sharedWith == null;
         _sharedProviders = sharedWith?._sharedProviders ??
             new WindowsEventSharedProviders(MaximumProviderCacheEntries);
@@ -94,7 +100,7 @@ internal sealed class WindowsEventMessageRenderer : IDisposable {
     /// instance, which has to be disposed last, and uses the culture that this instance started with.
     /// </summary>
     internal WindowsEventMessageRenderer CreateForPreparation() =>
-        new(_session, _filePath, _locale, _fallbackLocale, _localText, sharedWith: this);
+        new(_session, _filePath, _locale, _fallbackLocale, _localText, _messageFile, sharedWith: this);
 
     /// <summary>
     /// Formats the message that <see cref="Render(IntPtr, NativeEventMetadata, bool, PreparedMessage)"/> will most likely use.
@@ -273,6 +279,27 @@ internal sealed class WindowsEventMessageRenderer : IDisposable {
 
     /// <summary>Formats the message, starting with the language that had the text of the same event before.</summary>
     private FormatResult FormatEvent(ProviderContext provider, IntPtr eventHandle, NativeEventMetadata metadata) {
+        FormatResult result = FormatFromWindows(provider, eventHandle, metadata);
+        if (_messageFile == null) { return result; }
+        // Windows formats every kind of value itself, so its text is the better one, unless it is in another language.
+        string? wanted = _locale == SystemChoice ? null : CultureInfo.GetCultureInfo(_locale).Name;
+        if (result.ErrorCode == 0 && (wanted == null || EventMessageFile.SameLanguage(result.CultureName, wanted))) { return result; }
+        return FormatFromFile(eventHandle, metadata) is { } saved
+            && (result.ErrorCode != 0 || EventMessageFile.SameLanguage(saved.CultureName, wanted!)) ? saved : result;
+    }
+
+    private FormatResult? FormatFromFile(IntPtr eventHandle, NativeEventMetadata metadata) {
+        string language = _locale == SystemChoice ? string.Empty : CultureInfo.GetCultureInfo(_locale).Name;
+        string? fallback = _fallbackLocale is { } locale && locale > 0 ? CultureInfo.GetCultureInfo(locale).Name : null;
+        if (_messageFile!.Find(metadata.ProviderName, metadata.ProviderId, metadata.MachineName, language, fallback, metadata.Id, metadata.Version, metadata.Qualifiers) is not { } messages || !messages.Has(metadata.Id, metadata.Version, metadata.Qualifiers)) {
+            return null;
+        }
+        string xml = (_xmlRenderer ??= new WindowsEventXmlRenderer()).Render(eventHandle);
+        string? text = messages.Format(metadata.Id, metadata.Version, metadata.Qualifiers, EventMessageFile.ReadValues(xml));
+        return text == null ? null : new FormatResult(text, 0, messages.Culture);
+    }
+
+    private FormatResult FormatFromWindows(ProviderContext provider, IntPtr eventHandle, NativeEventMetadata metadata) {
         const WindowsEventNativeMethods.FormatMessageFlags flags = WindowsEventNativeMethods.FormatMessageFlags.Event;
         var key = (metadata.Id, metadata.Qualifiers, metadata.Version);
         if (!provider.EventHandles.TryGetValue(key, out WindowsEventProviderHandles? first)) { first = provider.Handles; }
@@ -423,6 +450,7 @@ internal sealed class WindowsEventMessageRenderer : IDisposable {
             _sharedLocalProviders.Dispose();
         }
         _messageBuffer.Dispose();
+        _xmlRenderer?.Dispose();
         _bookmarkRenderer.Dispose();
     }
 

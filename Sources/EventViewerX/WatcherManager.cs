@@ -431,6 +431,7 @@ namespace EventViewerX {
                    Equals(
                        existing.MessageCulture,
                        requested.MessageCulture) &&
+                   ReferenceEquals(existing.MessageFile, requested.MessageFile) &&
                    Equals(
                        existing.FallbackMessageCulture,
                        requested.FallbackMessageCulture) &&

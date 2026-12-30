@@ -572,6 +572,7 @@ namespace EventViewerX {
                     ? null
                     : System.Globalization.CultureInfo.GetCultureInfo(
                         source.MessageCulture.Name),
+                MessageFile = source.MessageFile,
                 FallbackMessageCulture =
                     source.FallbackMessageCulture == null
                         ? null

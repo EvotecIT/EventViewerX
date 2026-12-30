@@ -59,6 +59,9 @@ public sealed class EventReportRequest {
     /// <summary>Language of messages that don't exist in <see cref="MessageCulture"/>.</summary>
     public CultureInfo? FallbackMessageCulture { get; set; }
 
+    /// <summary>Saved message texts of providers, see <see cref="EventMessageFile"/>. They are used for messages that Windows does not have here, or not in the requested language. The portable reader has no other messages.</summary>
+    public EventMessageFile? MessageFile { get; set; }
+
     /// <summary>Optional corruption and fidelity diagnostic sink for saved-event paths.</summary>
     public Action<SavedEventReadDiagnostic>? SavedEventDiagnosticHandler { get; set; }
 

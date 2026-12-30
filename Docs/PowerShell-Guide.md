@@ -741,6 +741,32 @@ Windows may require an elevated session for this operation and for EVTX exports
 with `-ArchiveResources`. If Windows rejects resource archiving with error 5
 (access denied) or 267 (invalid directory), retry from an administrator session.
 
+### Message texts of other computers
+
+A saved log has the values of an event, not its text. `Export-EVXProviderMessage`
+saves the texts of the computers that have them, and `-MessageFile` uses them:
+
+```powershell
+Export-EVXProviderMessage `
+    -Name 'Microsoft-Windows-Security-Auditing' `
+    -MachineName DC01, DC02 `
+    -Path .\Contoso.evxmessages
+
+Get-EVXEvent -Path .\Security.evtx -MessageFile .\Contoso.evxmessages
+Compare-EVXProviderMessage -Previous .\before.evxmessages -Current .\after.evxmessages
+```
+
+The command adds to an existing file. `Show-EVXEvent` and `Export-EVXEvent` take
+`-MessageFile` too, and so do `evx query`, `report` and `measure` with `--messages`.
+The file is used for messages that Windows does not have on this computer, or not
+in the language of `-MessageCulture`. The portable reader shows messages only with
+such a file. On Linux and macOS, error codes in them stay numbers, because only
+Windows has the texts of its errors.
+
+To read the texts of older providers and the words for numbers from another
+computer, the account that runs PowerShell needs access to its administrative
+shares (`admin$`, `C$`). A warning names what could not be read.
+
 ### Classic logs and sources
 
 ```powershell
@@ -1003,7 +1029,7 @@ limits. See [Custom providers](Custom-Providers.md) and
 | Durable progress | `Reset-EVXEventCheckpoint` plus checkpoint parameters on `Get-EVXEvent` |
 | Real-time events | `Watch-EVXEvent`, `Start-EVXWatcher`, `Get-EVXWatcher`, `Stop-EVXWatcher` |
 | Provider/channel catalog | `Get-EVXProvider`, `Get-EVXLog`, `Test-EVXLog` |
-| Channel/archive administration | `Set-EVXLog`, `Clear-EVXLog`, `Update-EVXLogArchive` |
+| Channel/archive administration | `Set-EVXLog`, `Clear-EVXLog`, `Update-EVXLogArchive`, `Export-EVXProviderMessage`, `Compare-EVXProviderMessage` |
 | Classic log/source lifecycle | `New-EVXLog`, `Remove-EVXLog`, `New-EVXSource`, `Remove-EVXSource` |
 | Collector subscriptions | `Install-EVXCollector`, `Test-EVXCollector`, `Uninstall-EVXCollector`, `Add-EVXCollectorSource`, `Remove-EVXCollectorSource`, `Get-EVXForwarding`, `Enable-EVXForwarding`, `Disable-EVXForwarding`, `New-`, `Get-`, `Set-`, `Enable-`, `Disable-` and `Remove-EVXCollectorSubscription` |
 | PowerShell recovery | `Get-EVXPowerShellScript` |

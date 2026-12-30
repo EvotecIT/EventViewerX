@@ -114,6 +114,7 @@ public static class EventLogQueryFactory {
                             MessageCulture =
                                 snapshot.MessageCulture,
                             RemoteMessageText = snapshot.RemoteMessageText,
+                            MessageFile = snapshot.MessageFile,
                             FallbackMessageCulture =
                                 snapshot.FallbackMessageCulture,
                             IncludeBookmark =
@@ -182,6 +183,7 @@ public static class EventLogQueryFactory {
                     ReadMode = readMode,
                     MessageCulture = options.MessageCulture,
                     RemoteMessageText = options.RemoteMessageText,
+                    MessageFile = options.MessageFile,
                     FallbackMessageCulture = options.FallbackMessageCulture,
                     IncludeBookmark = options.IncludeBookmark,
                     BookmarkXml = options.BookmarkXml,
@@ -292,6 +294,7 @@ public static class EventLogQueryFactory {
                             snapshot.ReadMode,
                         MessageCulture =
                             snapshot.MessageCulture,
+                        MessageFile = snapshot.MessageFile,
                         FallbackMessageCulture =
                             snapshot.FallbackMessageCulture,
                         IncludeBookmark =
@@ -334,6 +337,7 @@ public static class EventLogQueryFactory {
             MessageCulture =
                 options.MessageCulture,
             RemoteMessageText = options.RemoteMessageText,
+            MessageFile = options.MessageFile,
             FallbackMessageCulture =
                 options.FallbackMessageCulture,
             IncludeBookmark =
@@ -489,6 +493,7 @@ public static class EventLogQueryFactory {
             MessageCulture =
                 options.MessageCulture,
             RemoteMessageText = options.RemoteMessageText,
+            MessageFile = options.MessageFile,
             FallbackMessageCulture =
                 options.FallbackMessageCulture,
             MaxEvents = options.MaxEvents,

@@ -320,6 +320,7 @@ public sealed partial class CmdletGetEVXEvent {
             ReadMode = ReadMode,
             MessageCulture = MessageCulture,
             RemoteMessageText = RemoteMessageText,
+            MessageFile = OpenMessageFile(),
             FallbackMessageCulture = FallbackMessageCulture,
             MaxEvents = GetNativeCandidateLimit(),
             BatchSourceIdentity =
@@ -351,6 +352,7 @@ public sealed partial class CmdletGetEVXEvent {
             Oldest = EffectiveOldest,
             ReadMode = ReadMode,
             MessageCulture = MessageCulture,
+            MessageFile = OpenMessageFile(),
             FallbackMessageCulture = FallbackMessageCulture,
             MaxEvents = GetNativeCandidateLimit(),
             BatchSourceIdentity =
@@ -390,6 +392,7 @@ public sealed partial class CmdletGetEVXEvent {
             ReadMode = ReadMode,
             MessageCulture = MessageCulture,
             RemoteMessageText = RemoteMessageText,
+            MessageFile = OpenMessageFile(),
             FallbackMessageCulture = FallbackMessageCulture,
             MaxEvents = GetNativeCandidateLimit(),
             BatchSourceIdentity =

@@ -219,6 +219,15 @@ public sealed class CmdletExportEVXEvent : PSCmdlet {
     [Parameter]
     public SwitchParameter RemoteMessageText { get; set; }
 
+    /// <summary>File with message texts from Export-EVXProviderMessage. It is used for messages that Windows does not have here, or not in the language of MessageCulture. The portable reader has no other messages.</summary>
+    [Parameter]
+    [FileSystemPath]
+    public string? MessageFile { get; set; }
+
+    private EventMessageFile? _messageFile;
+
+    private EventMessageFile? OpenMessageFile() => MessageFile == null ? null : _messageFile ??= EventMessageFile.Open(MessageFile);
+
     /// <summary>
     /// Culture used when provider resources do not contain MessageCulture.
     /// </summary>
@@ -349,6 +358,7 @@ public sealed class CmdletExportEVXEvent : PSCmdlet {
                 Authentication = Authentication,
                 MessageCulture = MessageCulture,
                 RemoteMessageText = RemoteMessageText,
+                MessageFile = OpenMessageFile(),
                 FallbackMessageCulture = FallbackMessageCulture,
                 RemoteConnectionTimeoutMilliseconds =
                     RemoteConnectionTimeoutMilliseconds,

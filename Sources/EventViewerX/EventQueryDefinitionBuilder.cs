@@ -131,6 +131,9 @@ public sealed class EventLogQueryOptionsBuilder {
 
     /// <summary>Fallback provider-resource culture.</summary>
     public CultureInfo? FallbackMessageCulture { get; set; }
+
+    /// <summary>Saved message texts of providers, see <see cref="EventMessageFile"/>. They are used for messages that Windows does not have here, or not in the requested language. The portable reader has no other messages.</summary>
+    public EventMessageFile? MessageFile { get; set; }
     /// <summary>Maximum merged results. Zero is unlimited.</summary>
     public long MaxEvents { get; set; }
     /// <summary>Maximum managed compatibility candidates. Zero is unlimited.</summary>
@@ -180,6 +183,7 @@ public sealed class EventLogQueryOptionsBuilder {
             ReadMode = ReadMode,
             MessageCulture = CopyCulture(MessageCulture),
             RemoteMessageText = RemoteMessageText,
+            MessageFile = MessageFile,
             FallbackMessageCulture = CopyCulture(FallbackMessageCulture),
             MaxEvents = MaxEvents,
             MaxEventsScanned = MaxEventsScanned,

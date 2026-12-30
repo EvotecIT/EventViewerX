@@ -13,8 +13,8 @@ public sealed class EventProviderMessage {
     public ushort? Qualifiers { get; set; }
     /// <summary>The text with %1, %2 and so on where the values of an event go.</summary>
     public string Text { get; set; } = string.Empty;
-    /// <summary>Positions, starting with 1, of the numbers that the text shows as hexadecimal ones.</summary>
-    public List<int>? HexValues { get; set; }
+    /// <summary>How the text shows values that it doesn't show as they are, by their position, starting with 1.</summary>
+    public Dictionary<int, EventValueFormat>? Formats { get; set; }
     /// <summary>Names of the lists that turn a number into words, by the position of the value, starting with 1.</summary>
     public Dictionary<int, string>? ValueNames { get; set; }
 }
@@ -31,13 +31,14 @@ public sealed class EventValueNames {
         if (Names.TryGetValue(number, out string? name)) { return name; }
         if (!Flags) { return value; }
         string[] names = Names.Where(pair => pair.Key != 0 && (number & pair.Key) == pair.Key).Select(static pair => pair.Value).ToArray();
-        return names.Length == 0 ? value : string.Join("|", names);
+        return names.Length == 0 ? value : string.Join(",", names);
     }
 }
 
 /// <summary>The message texts of one provider in one language, readable on computers that don't have the provider.</summary>
 public sealed class EventProviderMessages {
     private Dictionary<(int Id, byte? Version, ushort? Qualifiers), EventProviderMessage>? _texts;
+    private (List<EventProviderMessage>, int) _indexed;
 
     /// <summary>Provider name.</summary>
     public string ProviderName { get; set; } = string.Empty;
@@ -78,16 +79,18 @@ public sealed class EventProviderMessages {
         if (values == null) { throw new ArgumentNullException(nameof(values)); }
         EventProviderMessage? message = Find(id, version, qualifiers);
         if (message == null) { return null; }
-        if (message.HexValues != null || message.ValueNames != null) {
+        if (message.Formats != null || message.ValueNames != null) {
             values = values.Select((value, index) =>
                 message.ValueNames != null && message.ValueNames.TryGetValue(index + 1, out string? list) && ValueNames.TryGetValue(list, out EventValueNames? names) ? names.Format(value)
-                : message.HexValues?.Contains(index + 1) == true ? EventMessageFormatter.ToHex(value) : value).ToArray();
+                : message.Formats != null && message.Formats.TryGetValue(index + 1, out EventValueFormat format) ? EventValueFormatter.Format(format, value) : value).ToArray();
         }
         return EventMessageFormatter.Format(message.Text, values, Codes);
     }
 
+    internal bool Has(int id, byte? version, ushort? qualifiers) => Find(id, version, qualifiers) != null;
+
     private EventProviderMessage? Find(int id, byte? version, ushort? qualifiers) {
-        Dictionary<(int, byte?, ushort?), EventProviderMessage> texts = _texts ??= Index();
+        Dictionary<(int, byte?, ushort?), EventProviderMessage> texts = _texts != null && _indexed == (Events, Events.Count) ? _texts : Index();
         return texts.TryGetValue((id, version ?? 0, null), out EventProviderMessage? text)
             || texts.TryGetValue((id, null, qualifiers ?? 0), out text) ? text : null;
     }
@@ -97,7 +100,25 @@ public sealed class EventProviderMessages {
         foreach (EventProviderMessage item in Events) {
             texts[(item.Id, item.Version, item.Qualifiers)] = item;
         }
-        return texts;
+        _indexed = (Events, Events.Count);
+        return _texts = texts;
+    }
+
+    /// <summary>Takes what is missing here from earlier texts.</summary>
+    internal void FillFrom(EventProviderMessages earlier) {
+        Events.AddRange(earlier.Events.Where(item => !Events.Any(own => own.Id == item.Id && own.Version == item.Version && own.Qualifiers == item.Qualifiers)).ToArray());
+        Fill(Codes, earlier.Codes);
+        Fill(ValueNames, earlier.ValueNames);
+        Fill(Levels, earlier.Levels);
+        Fill(Tasks, earlier.Tasks);
+        Fill(Opcodes, earlier.Opcodes);
+        Fill(Keywords, earlier.Keywords);
+
+        static void Fill<TKey, TValue>(Dictionary<TKey, TValue> own, Dictionary<TKey, TValue> other) where TKey : notnull {
+            foreach (KeyValuePair<TKey, TValue> pair in other) {
+                if (!own.ContainsKey(pair.Key)) { own.Add(pair.Key, pair.Value); }
+            }
+        }
     }
 
     /// <summary>Whether the other computer has the same texts, so that a file needs them only once.</summary>
@@ -106,7 +127,7 @@ public sealed class EventProviderMessages {
         && ProviderId == other.ProviderId
         && Events.Count == other.Events.Count
         && Events.Zip(other.Events, static (left, right) => left.Id == right.Id && left.Version == right.Version && left.Qualifiers == right.Qualifiers && left.Text == right.Text
-            && (left.HexValues ?? new()).SequenceEqual(right.HexValues ?? new()) && Same(left.ValueNames ?? new(), right.ValueNames ?? new())).All(static same => same)
+            && Same(left.Formats ?? new(), right.Formats ?? new()) && Same(left.ValueNames ?? new(), right.ValueNames ?? new())).All(static same => same)
         && ValueNames.Count == other.ValueNames.Count
         && ValueNames.All(pair => other.ValueNames.TryGetValue(pair.Key, out EventValueNames? names) && names.Flags == pair.Value.Flags && Same(names.Names, pair.Value.Names))
         && Same(Codes, other.Codes) && Same(Levels, other.Levels) && Same(Tasks, other.Tasks) && Same(Opcodes, other.Opcodes) && Same(Keywords, other.Keywords);
@@ -115,6 +136,12 @@ public sealed class EventProviderMessages {
         string.Equals(ProviderName, other.ProviderName, StringComparison.OrdinalIgnoreCase)
         && string.Equals(Culture, other.Culture, StringComparison.OrdinalIgnoreCase);
 
-    private static bool Same<TKey>(Dictionary<TKey, string> left, Dictionary<TKey, string> right) where TKey : notnull =>
-        left.Count == right.Count && left.All(pair => right.TryGetValue(pair.Key, out string? text) && text == pair.Value);
+    /// <summary>Whether a file that somebody else made has everything that reading it needs.</summary>
+    internal bool IsComplete => ProviderName != null && Culture != null && Computers != null && !Computers.Contains(null!)
+        && Events != null && Events.All(static item => item?.Text != null) && Codes != null && !Codes.ContainsValue(null!)
+        && ValueNames != null && ValueNames.Values.All(static item => item?.Names != null && !item.Names.ContainsValue(null!))
+        && Levels != null && Tasks != null && Opcodes != null && Keywords != null;
+
+    private static bool Same<TKey, TValue>(Dictionary<TKey, TValue> left, Dictionary<TKey, TValue> right) where TKey : notnull =>
+        left.Count == right.Count && left.All(pair => right.TryGetValue(pair.Key, out TValue? value) && EqualityComparer<TValue>.Default.Equals(value, pair.Value));
 }

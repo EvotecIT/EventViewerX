@@ -204,6 +204,32 @@ internal static partial class CliCommands {
                 Switch("remove-files", "Delete its files too. Its old events then lose their text.")
             ],
             Examples = [("Remove a provider", "evx provider uninstall --name Contoso-App")]
+        },
+        new("provider", "messages", "Save the message texts of providers, to read logs on other computers.") {
+            Usage = ["--name NAME[,NAME] --output FILE [--machine HOST[,HOST]] [--language LANGUAGE]"],
+            Notes = [
+                "Adds to an existing file. 'evx query --path FILE --messages FILE' and the other commands with --messages then show the texts, on Linux and macOS too.",
+                "Texts of older providers and codes such as %%2313 come from program files. On another computer that needs access to its administrative shares.",
+                "The exit code is 2 when something could not be read."
+            ],
+            Options = [
+                List("name", "NAME", "Providers, also with * and ?.") with { IsRequired = true },
+                File("output", "The .evxmessages file to create or to add to.") with { IsRequired = true },
+                List("machine", "HOST", "Computers that have the providers. Without it, this one."),
+                Text("language", "LANGUAGE", "Language of the texts, such as de-DE. It has to be installed there.")
+            ],
+            Examples = [("Save the texts of a domain controller", "evx provider messages --name Microsoft-Windows-Security-Auditing --machine DC01 --output Contoso.evxmessages")]
+        },
+        new("provider", "compare-messages", "Show which message texts are new, gone or different.") {
+            Usage = ["--previous FILE --current FILE [--previous-computer HOST] [--current-computer HOST]"],
+            Notes = ["Only providers that are in both files are compared. The exit code is 1 when there are differences."],
+            Options = [
+                File("previous", "The earlier file.") with { IsRequired = true },
+                File("current", "The later file.") with { IsRequired = true },
+                Text("previous-computer", "HOST", "Computer to take from the earlier file. Without it, the newest texts."),
+                Text("current-computer", "HOST", "Computer to take from the later file. Without it, the newest texts.")
+            ],
+            Examples = [("See what an update changed", "evx provider compare-messages --previous before.evxmessages --current after.evxmessages")]
         }
     ];
 

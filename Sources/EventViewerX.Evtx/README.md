@@ -21,7 +21,7 @@ foreach (EventObject item in EventLogEngine.ReadFile(file)) {
 
 - Damaged files: it reads what is left and reports every header, chunk or record that it had to skip.
 - The events work with EventViewerX filters, typed events, detections, reports and storage.
-- Formatted messages need the Windows event providers, so they aren't available here. All event data is.
+- Messages need the texts of the Windows event providers. Save them once on Windows with `Export-EVXProviderMessage` or `evx provider messages`, and set the file as `MessageFile` on the query. Without it, events have all their data and no message.
 
 ## The other packages
 

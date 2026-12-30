@@ -55,16 +55,17 @@ public class TestEventMessageFile {
 
     [Fact]
     public void ShowsNumbersAsTheTemplateSays() {
-        EventProviderMessages messages = Messages("SRV1", "%1 %2 %3");
-        messages.Events[0].HexValues = EventMessageCapture.HexValues("<template><data outType='win:HexInt32'/><data outType='xs:int'/><data outType='win:HexInt32'/></template>");
+        EventProviderMessages messages = Messages("SRV1", "%1 %2 %3 %4 %5 %6 (%)");
+        messages.Events[0].Formats = EventMessageCapture.Formats("<template><data outType='win:HexInt32'/><data outType='xs:int'/><data outType='win:HexInt32'/><data outType='win:HexInt32'/><data inType='win:Binary' outType='xs:hexBinary'/><data inType='win:FILETIME'/></template>");
 
-        Assert.Equal("0xDF80 57216 0xFFFFFFFF", messages.Format(7, 1, null, new[] { "57216", "57216", "-1" }));
+        Assert.Equal("0xDF80 57216 0xFFFFFFFF 0x73C4 0x00A4 2026-01-31T08:00:00.123456700Z (%)",
+            messages.Format(7, 1, null, new[] { "57216", "57216", "-1", "0x73c4", "00A4", "2026-01-31T08:00:00.1234567Z" }));
     }
 
     [Theory]
     [InlineData(false, "5000", "Absent")]
     [InlineData(false, "7", "7")]
-    [InlineData(true, "0x3", "Read|Write")]
+    [InlineData(true, "0x3", "Read,Write")]
     public void ShowsWordsForNumbers(bool flags, string value, string expected) {
         EventProviderMessages messages = Messages("SRV1", "%1");
         messages.Events[0].ValueNames = new() { [1] = "States" };
@@ -80,6 +81,92 @@ public class TestEventMessageFile {
         Assert.Equal(expected, EventMessageCapture.OnComputer(path, "srv1"));
 
     [Fact]
+    public void ALanguageThatLacksTheEventDoesNotHideTheOneThatHasIt() {
+        var file = new EventMessageFile();
+        EventProviderMessages traditional = Messages("srv1", "seven");
+        traditional.Culture = "zh-Hant";
+        file.Add(traditional);
+        file.Add(new EventProviderMessages { ProviderName = "Contoso", Culture = "zh-Hans", Computers = { "srv1" }, CapturedUtc = DateTime.MaxValue, Events = { new EventProviderMessage { Id = 8, Version = 0, Text = "eight" } } });
+
+        Assert.Same(traditional, file.Find("Contoso", null, "srv1", "zh-Hant", null, 7, 1, null));
+        Assert.Same(traditional, file.Find("Contoso", null, "srv1", "zh-Hans", null, 7, 1, null));
+        Assert.Equal("zh-Hans", file.Find("Contoso", null, "srv1", "de-DE", "zh-Hans", 8, 0, null)!.Culture);
+    }
+
+    [Fact]
+    public void AFailedReadKeepsTheEarlierTexts() {
+        var file = new EventMessageFile();
+        EventProviderMessages good = Messages("srv1", "old");
+        good.Codes[2313] = "Wrong password";
+        good.Events.Add(new EventProviderMessage { Id = 8, Version = 0, Text = "eight" });
+        file.Add(good);
+        file.Add(good);
+        file.Add(new EventProviderMessages { ProviderName = "Contoso", Culture = good.Culture, Computers = { "srv1" }, Diagnostics = new[] { "Access is denied" } });
+
+        Assert.Equal("srv1", Assert.Single(Assert.Single(file.Providers).Computers));
+        EventProviderMessages partial = Messages("srv1", "new");
+        partial.Codes.Clear();
+        partial.Diagnostics = new[] { "Access is denied" };
+        file.Add(partial);
+
+        EventProviderMessages kept = Assert.Single(file.Providers);
+        Assert.Equal(new[] { "new", "eight" }, kept.Events.Select(static item => item.Text));
+        Assert.Equal("Wrong password", kept.Codes[2313]);
+    }
+
+    [Theory]
+    [InlineData("{\"Format\":1,\"Providers\":[null]}")]
+    [InlineData("{\"Format\":1,\"Providers\":[{\"ProviderName\":\"Contoso\",\"Computers\":null}]}")]
+    [InlineData("{\"Format\":1,\"Providers\":[{\"ProviderName\":\"Contoso\",\"Events\":[{\"Id\":1,\"Text\":null}]}]}")]
+    public void AnIncompleteFileIsRefused(string json) {
+        string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + EventMessageFile.Extension);
+        try {
+            using (var packed = new System.IO.Compression.GZipStream(File.Create(path), System.IO.Compression.CompressionLevel.Fastest)) {
+                byte[] bytes = System.Text.Encoding.UTF8.GetBytes(json);
+                packed.Write(bytes, 0, bytes.Length);
+            }
+            Assert.Throws<InvalidDataException>(() => EventMessageFile.Open(path));
+        } finally {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public void ComparingListsNewGoneAndChangedTexts() {
+        var before = new EventMessageFile();
+        EventProviderMessages old = Messages("srv1", "old");
+        old.Events.Add(new EventProviderMessage { Id = 8, Version = 0, Text = "gone" });
+        before.Add(old);
+        before.Add(new EventProviderMessages { ProviderName = "OnlyBefore", Computers = { "srv1" }, Events = { new EventProviderMessage { Id = 1, Text = "x" } } });
+        var after = new EventMessageFile();
+        EventProviderMessages now = Messages("srv1", "new");
+        now.Events.Add(new EventProviderMessage { Id = 9, Version = 0, Text = "added" });
+        after.Add(now);
+
+        Assert.Equal(new[] { "7 Changed old new", "8 Removed gone ", "9 Added  added" }, EventMessageChange.Compare(before, after).Select(static item => $"{item.Id} {item.Change} {item.Before} {item.After}"));
+        Assert.Empty(EventMessageChange.Compare(after, after));
+        Assert.Empty(EventMessageChange.Compare(before, after, currentComputer: "srv2"));
+    }
+
+    [Fact]
+    public void TextsOfTheSameComputerAndLanguageComeFirst() {
+        var file = new EventMessageFile();
+        foreach ((string computer, string culture, string text) in new[] { ("srv1", "en-US", "one"), ("srv2", "en-US", "two"), ("srv1", "de-DE", "drei") }) {
+            EventProviderMessages messages = Messages(computer, text);
+            messages.Culture = culture;
+            messages.CapturedUtc = new DateTime(2026, 1, 1 + file.Providers.Count, 0, 0, 0, DateTimeKind.Utc);
+            file.Add(messages);
+        }
+
+        Assert.Equal("one", Text("SRV1.contoso.com", "en-GB"));
+        Assert.Equal("two", Text("srv9.contoso.com", "en-US"));
+        Assert.Equal("drei", Text("srv1", "de-AT"));
+        Assert.Null(file.Find("Fabrikam", null, "srv1", "en-US", null, 7, 1, null));
+
+        string Text(string computer, string language) => file.Find("Contoso", null, computer, language, null, 7, 1, null)!.Events[0].Text;
+    }
+
+    [Fact]
     public void WritesTheMessagesThatWindowsWrites() {
         EventObject[] events = EventLogEngine.ReadChannel(new EventLogChannelQuery("System") { MaxEvents = 50, XPath = "*[System[Provider[@Name='Service Control Manager']]]", ReadMode = EventReadMode.Full }).ToArray();
         Dictionary<string, EventProviderMessages> providers = EventMessageCapture.Read(events.Select(static item => item.ProviderName).Distinct().ToArray())
@@ -91,7 +178,8 @@ public class TestEventMessageFile {
             string? text = providers[item.ProviderName].Format(item.Id, item.Version, ushort.TryParse(item.Qualifiers, out ushort qualifiers) ? qualifiers : null, (data?.Elements() ?? Array.Empty<XElement>()).Select(static node => node.Value).ToArray());
             if (data != null && text != null && Plain(text) == Plain(item.Message)) { compared++; } else { different.Add($"{item.Message} <> {text} <> {item.XMLData}"); }
         }
-        Assert.True(compared > 0, different.FirstOrDefault());
+        Assert.True(compared > 0);
+        Assert.Empty(different);
     }
 
     private static string Plain(string text) => string.Concat(text.Where(static character => !char.IsWhiteSpace(character) && character is not '\u200e' and not '\u200f'));

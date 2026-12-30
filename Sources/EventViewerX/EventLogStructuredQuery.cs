@@ -130,6 +130,9 @@ public sealed class EventLogStructuredQuery {
     /// <summary>Fallback culture used when provider resources do not contain MessageCulture.</summary>
     public CultureInfo? FallbackMessageCulture { get; set; }
 
+    /// <summary>Saved message texts of providers, see <see cref="EventMessageFile"/>. They are used for messages that Windows does not have here, or not in the requested language. The portable reader has no other messages.</summary>
+    public EventMessageFile? MessageFile { get; set; }
+
     /// <summary>Maximum number of records returned. Zero streams every match.</summary>
     public long MaxEvents { get; set; }
 
@@ -194,6 +197,7 @@ public sealed class EventLogStructuredQuery {
             ReadMode = ReadMode,
             MessageCulture = MessageCulture,
             RemoteMessageText = RemoteMessageText,
+            MessageFile = MessageFile,
             FallbackMessageCulture = FallbackMessageCulture,
             MaxEvents = MaxEvents,
             BatchSourceIdentity = BatchSourceIdentity,

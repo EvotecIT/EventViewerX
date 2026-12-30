@@ -20,12 +20,19 @@ public static class EventMessageCapture {
         query ??= new EventLogCatalogQuery();
         var settings = new EventLogCatalogQuery {
             MachineName = query.MachineName, Credential = query.Credential, Authentication = query.Authentication,
-            ConnectionTimeoutMilliseconds = query.ConnectionTimeoutMilliseconds, Culture = query.Culture, IncludeEvents = true
+            ConnectionTimeoutMilliseconds = query.ConnectionTimeoutMilliseconds, EventReadTimeoutMilliseconds = query.EventReadTimeoutMilliseconds, Culture = query.Culture, IncludeEvents = true
         };
         var tables = new Dictionary<string, IReadOnlyDictionary<uint, string>>(StringComparer.OrdinalIgnoreCase);
+        var found = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (EventProviderCatalogResult result in EventLogCatalog.GetProviders(settings, names, cancellationToken)) {
             cancellationToken.ThrowIfCancellationRequested();
+            found.Add(result.ProviderName);
             yield return Read(result, settings, tables);
+        }
+        foreach (string name in names.Where(name => name.IndexOfAny(new[] { '*', '?' }) < 0 && !found.Contains(name))) {
+            var missing = new EventProviderMessages { ProviderName = name, CapturedUtc = DateTime.UtcNow, Diagnostics = new[] { "The computer has no provider with this name." } };
+            missing.Computers.Add(string.IsNullOrEmpty(query.MachineName) ? Environment.MachineName : query.MachineName!);
+            yield return missing;
         }
     }
 
@@ -43,7 +50,7 @@ public static class EventMessageCapture {
         var problems = new List<string>(provider.Diagnostics);
         messages.ProviderId = provider.Id;
         messages.Events.AddRange(provider.Events.Where(static item => !string.IsNullOrEmpty(item.Description)).Select(static item =>
-            new EventProviderMessage { Id = (int)(item.Id & 0xFFFF), Version = item.Version, Text = item.Description.TrimEnd('\0'), HexValues = HexValues(item.Template) }));
+            new EventProviderMessage { Id = (int)(item.Id & 0xFFFF), Version = item.Version, Text = item.Description.TrimEnd('\0'), Formats = Formats(item.Template) }));
         var known = new HashSet<int>(messages.Events.Select(static item => item.Id));
         // Windows lists no texts for older providers. Their numbers are the qualifiers followed by the identifier.
         if (known.Count == 0) {
@@ -65,7 +72,9 @@ public static class EventMessageCapture {
 
         void ReadValueNames() {
             if (string.IsNullOrEmpty(provider.ResourceFilePath)) { return; }
-            byte[] manifest = WindowsMessageTable.ReadManifest(OnComputer(provider.ResourceFilePath, query.MachineName));
+            string file = OnComputer(provider.ResourceFilePath, query.MachineName);
+            byte[] manifest = WindowsMessageTable.ReadManifest(file);
+            if (manifest.Length == 0) { problems.Add($"The words for numbers could not be read from '{file}'."); }
             Dictionary<(int Id, byte Version), Dictionary<int, WindowsEventValueMap>> maps = WindowsEventValueMaps.Parse(manifest, provider.Id);
             if (maps.Count == 0) { return; }
             IReadOnlyDictionary<uint, string> texts = Table(provider.MessageFilePath);
@@ -75,7 +84,7 @@ public static class EventMessageCapture {
                 foreach (WindowsEventValueMap map in positions.Values.Where(map => !messages.ValueNames.ContainsKey(map.Name))) {
                     var names = new EventValueNames { Flags = map.Flags };
                     foreach (KeyValuePair<uint, uint> pair in map.Texts) {
-                        if (texts.TryGetValue(pair.Value, out string? text)) { names.Names[pair.Key] = text.TrimEnd(); }
+                        if (texts.TryGetValue(pair.Value, out string? text)) { names.Names[pair.Key] = EventMessageFormatter.Format(text, Array.Empty<string>(), new Dictionary<uint, string>()); }
                     }
                     messages.ValueNames.Add(map.Name, names);
                 }
@@ -100,14 +109,14 @@ public static class EventMessageCapture {
         }
     }
 
-    /// <summary>The values that the template of an event declares as hexadecimal.</summary>
-    internal static List<int>? HexValues(string template) {
-        if (template == null || template.IndexOf("HexInt", StringComparison.OrdinalIgnoreCase) < 0) { return null; }
+    /// <summary>The values that the template of an event shows in a form of their own.</summary>
+    internal static Dictionary<int, EventValueFormat>? Formats(string template) {
+        if (string.IsNullOrEmpty(template)) { return null; }
         try {
-            List<int> positions = XDocument.Parse(template).Root!.Elements().Where(static item => item.Name.LocalName is "data" or "struct")
-                .Select(static (item, index) => (Type: (string?)item.Attribute("outType") ?? string.Empty, Position: index + 1))
-                .Where(static item => item.Type.IndexOf("HexInt", StringComparison.OrdinalIgnoreCase) >= 0).Select(static item => item.Position).ToList();
-            return positions.Count == 0 ? null : positions;
+            Dictionary<int, EventValueFormat> formats = XDocument.Parse(template).Root!.Elements().Where(static item => item.Name.LocalName is "data" or "struct")
+                .Select(static (item, index) => (Format: EventValueFormatter.Find((string?)item.Attribute("inType"), (string?)item.Attribute("outType")), Position: index + 1))
+                .Where(static item => item.Format != EventValueFormat.Plain).ToDictionary(static item => item.Position, static item => item.Format);
+            return formats.Count == 0 ? null : formats;
         } catch (XmlException) {
             return null;
         }

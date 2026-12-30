@@ -49,8 +49,12 @@ internal static class EventMessageFormatter {
                         result.Append('%').Append(number.ToString(CultureInfo.InvariantCulture));
                     }
                     break;
-                default:
+                case '.':
+                case '!':
                     result.Append(next);
+                    break;
+                default:
+                    result.Append('%').Append(next);
                     break;
             }
         }
@@ -59,7 +63,8 @@ internal static class EventMessageFormatter {
 
     /// <summary>A number in the form that Windows uses for a hexadecimal one. Other values stay as they are.</summary>
     internal static string ToHex(string value) =>
-        ulong.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out ulong number) ? "0x" + number.ToString("X", CultureInfo.InvariantCulture)
+        value.StartsWith("0x", StringComparison.OrdinalIgnoreCase) ? "0x" + value.Substring(2).ToUpperInvariant()
+        : ulong.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out ulong number) ? "0x" + number.ToString("X", CultureInfo.InvariantCulture)
         : long.TryParse(value, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out long negative)
             ? "0x" + (negative >= int.MinValue ? unchecked((uint)negative).ToString("X", CultureInfo.InvariantCulture) : negative.ToString("X", CultureInfo.InvariantCulture))
         : value;

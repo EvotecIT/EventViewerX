@@ -23,7 +23,8 @@ internal sealed class WindowsEventSnapshotProjector : IDisposable {
         int fallbackMessageLocale = 0,
         bool includeBookmark = true,
         bool remoteMessageText = false,
-        int maximumConcurrency = 1) {
+        int maximumConcurrency = 1,
+        EventMessageFile? messageFile = null) {
 
         _readMode = readMode;
         _includeBookmark = includeBookmark;
@@ -44,7 +45,8 @@ internal sealed class WindowsEventSnapshotProjector : IDisposable {
                     null,
                     messageLocale,
                     fallbackMessageLocale,
-                    !remoteMessageText);
+                    !remoteMessageText,
+                    messageFile);
             }
             if (readMode == EventReadMode.StructuredData ||
                 readMode == EventReadMode.Full ||

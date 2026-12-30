@@ -168,6 +168,7 @@ internal static partial class Program {
         request.ReadMode = options.GetEnum("read-mode", EventReadMode.StructuredDataAndMessage);
         request.RemoteMessageText = options.Has("remote-message-text");
         (request.MessageCulture, request.FallbackMessageCulture) = ParseLanguage(options.Get("language"));
+        request.MessageFile = OpenMessages(options.Get("messages"));
         request.ResolveDns = options.Has("resolve-dns");
         request.Title = options.Get("title");
         request.Predicate = CombinePredicates(preset?.Predicate, ParsePredicate(options.Get("where")));
@@ -181,6 +182,8 @@ internal static partial class Program {
         : null;
 
     /// <summary>Events without a text in the language come in the one of this program, or in English.</summary>
+    private static EventMessageFile? OpenMessages(string? path) => path == null ? null : EventMessageFile.Open(path);
+
     private static (CultureInfo? Language, CultureInfo? Fallback) ParseLanguage(string? value) {
         if (value == null) { return default; }
         try {

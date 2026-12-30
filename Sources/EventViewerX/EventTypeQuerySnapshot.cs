@@ -49,6 +49,7 @@ internal static class EventTypeQuerySnapshot {
             MessageCulture = CopyCulture(
                 source.MessageCulture),
             RemoteMessageText = source.RemoteMessageText,
+            MessageFile = source.MessageFile,
             FallbackMessageCulture = CopyCulture(
                 source.FallbackMessageCulture),
             Enrichment = CopyEnrichment(

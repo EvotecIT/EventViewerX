@@ -17,6 +17,12 @@ public sealed class EventLogCatalogQuery {
     /// <summary>Maximum time for RPC preflight and session establishment.</summary>
     public int ConnectionTimeoutMilliseconds { get; set; } = 5000;
 
+    /// <summary>
+    /// Maximum time for one provider when <see cref="IncludeEvents"/> is set. A large one, such as
+    /// Microsoft-Windows-Security-Auditing, takes many requests to another computer.
+    /// </summary>
+    public int EventReadTimeoutMilliseconds { get; set; } = 120000;
+
     /// <summary>Culture requested for provider display metadata.</summary>
     public CultureInfo? Culture { get; set; }
 
