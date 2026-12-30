@@ -371,7 +371,8 @@ public static partial class EventLogBatchEngine {
             failureHandler?.Invoke(new EventLogQueryFailure(
                 source.Source,
                 source.MachineName,
-                exception));
+                exception,
+                source.GetLogs()));
             return null;
         }
     }
@@ -395,7 +396,8 @@ public static partial class EventLogBatchEngine {
             failureHandler?.Invoke(new EventLogQueryFailure(
                 cursor.Source.Source,
                 cursor.Source.MachineName,
-                exception));
+                exception,
+                cursor.Source.GetLogs()));
             cursor.Dispose();
             return false;
         }
@@ -468,6 +470,7 @@ public static partial class EventLogBatchEngine {
         internal string? MachineName { get; }
         internal bool Oldest { get; }
         internal Func<EventQuerySourceExplanation[]> Explain { get; }
+        internal string[] GetLogs() => Explain().Select(static log => log.Source).ToArray();
         internal Func<CancellationToken, IEnumerable<EventObject>> Open {
             get;
         }

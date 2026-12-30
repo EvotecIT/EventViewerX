@@ -81,8 +81,7 @@ public sealed class EvtxSavedEventReader : ISavedEventReader, ISavedEventXmlRead
         EvtxContainer container = EvtxContainer.Open(stream);
         ReportHeaderIntegrity(container, diagnosticHandler);
         ReportChunkHeaders(stream, container.DeclaredChunkCount, diagnosticHandler, cancellationToken);
-        bool literalBinXml = IsLiteralBinXml(stream, cancellationToken);
-        if (literalBinXml) {
+        if (IsLiteralBinXml(stream, cancellationToken)) {
             diagnosticHandler?.Invoke(new SavedEventReadDiagnostic {
                 Code = "EVXEVTX005",
                 Severity = SavedEventReadDiagnosticSeverity.Information,
@@ -106,7 +105,6 @@ public sealed class EvtxSavedEventReader : ISavedEventReader, ISavedEventXmlRead
             || query.ReadMode == EventReadMode.Message && query.MessageFile != null;
         return new EvtxReadContext(
             query.XPath,
-            literalBinXml,
             verifyChecksums: diagnosticHandler != null,
             isEngineRead,
             includePayload,

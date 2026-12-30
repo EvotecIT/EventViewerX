@@ -329,7 +329,23 @@ public sealed class TestManagedEvtxDamage {
     }
 
     [Fact]
-    public void TruncatedLiteralFileIsRejected() {
+    public void ADamagedRecordOfARenderedFileIsSkippedAndReported() {
+        SavedEventRecord[] records = TemporaryEvtx.Read(File.ReadAllBytes(LiteralFixture));
+        byte[] bytes = File.ReadAllBytes(LiteralFixture);
+        // The first token of the payload of the first record.
+        bytes[FirstChunk + 512 + 24] = 0xEE;
+        var diagnostics = new List<SavedEventReadDiagnostic>();
+
+        SavedEventRecord[] read = TemporaryEvtx.Read(bytes, diagnostics.Add);
+
+        Assert.Equal(records.Skip(1).Select(static record => record.RecordId), read.Select(static record => record.RecordId));
+        Assert.Contains(diagnostics, static item => item.Code == "EVXEVTX202" && item.AffectsCompleteness);
+    }
+
+    private static readonly string LiteralFixture = Path.Combine(AppContext.BaseDirectory, "Fixtures", "ForwardedEvents-Literal-Sanitized.evtx");
+
+    [Fact]
+    public void ATruncatedRenderedFileGivesItsCompleteRecords() {
         var file = new SyntheticEvtx();
         for (int index = 0; index < 2; index++) {
             file.AddRecord(record => record.Fragment().Event(data => data.Element("Data", text => text.Text("v"), null, null), null));
@@ -338,7 +354,9 @@ public sealed class TestManagedEvtxDamage {
         byte[] bytes = file.ToArray();
         Array.Resize(ref bytes, FirstChunk + used - 20);
 
-        Assert.Throws<InvalidDataException>(() => TemporaryEvtx.Read(bytes));
+        var diagnostics = new List<SavedEventReadDiagnostic>();
+        Assert.Single(TemporaryEvtx.Read(bytes, diagnostics.Add));
+        Assert.Contains(diagnostics, static item => item.AffectsCompleteness);
     }
 
     [Fact]

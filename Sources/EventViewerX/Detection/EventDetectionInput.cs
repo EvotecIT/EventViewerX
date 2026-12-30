@@ -58,14 +58,9 @@ internal sealed class EventDetectionInput {
     /// <param name="source">The event.</param>
     /// <param name="projection">The types that the rules need, or null when no rule asks for a type.</param>
     internal void Add(EventObject source, EventTypeProjectionPlan? projection) {
-        EventObservation observation = projection == null
-            ? EventObservation.CreateDeferred(source)
-            : EventObservation.Create(source, projection);
-        // Most events match no rule, so their fields and identity are created only when something reads them.
-        bool isTyped = projection != null && observation.TypeName != EventObservation.GenericTypeName;
-        if (projection != null && !isTyped) {
-            observation = EventObservation.CreateDeferred(source);
-        }
+        // Most events match no rule, so without a type their fields and identity are created only when something reads them.
+        EventObservation observation = EventObservation.Create(source, projection, defersUntyped: true);
+        bool isTyped = observation.TypeName != EventObservation.GenericTypeName;
         Count++;
         _typeNames.Add(observation.TypeName);
         foreach (EventObservation other in observation.OtherTypes) {

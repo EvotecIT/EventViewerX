@@ -162,7 +162,8 @@ internal sealed class WindowsEventMessageRenderer : IDisposable {
             () => Format(provider, eventHandle, kind).Text,
             () => {
                 using WindowsEventProviderHandles own = OpenProviderHandles(metadata.ProviderName, _session);
-                return Format(own, eventHandle, kind, out _).Text;
+                FormatResult name = Format(own, eventHandle, kind, out _);
+                return name.ErrorCode == 0 || IsMissingText(name.ErrorCode) ? name.Text : null;
             });
 
         if (string.IsNullOrEmpty(level)) {

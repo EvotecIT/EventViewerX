@@ -52,15 +52,17 @@ public sealed class EventObservation {
     /// <summary>
     /// Creates an observation with the typed properties that the rules of a plan need. An event can be of several types,
     /// such as an installed service that is also a packet capture driver, and each rule asks for one of them.
+    /// <paramref name="defersUntyped"/> creates an event without a type like <see cref="CreateDeferred"/> does.
     /// </summary>
-    internal static EventObservation Create(EventObject source, EventTypeProjectionPlan? projection) {
+    internal static EventObservation Create(EventObject source, EventTypeProjectionPlan? projection, bool defersUntyped = false) {
         EventTypeRecord? first = projection == null ? null : EventTypeCatalog.CreateEventRule(source, projection);
-        EventObservation observation = Create(source, first);
-        if (first != null) {
-            observation.OtherTypes = EventTypeCatalog.CreateOtherEventRules(first, projection!)
-                .Select(record => Create(source, record, observation.ReceivedTimeUtc, observation.ProcessedTimeUtc))
-                .ToArray();
+        if (first == null) {
+            return defersUntyped ? CreateDeferred(source) : Create(source);
         }
+        EventObservation observation = Create(source, first);
+        observation.OtherTypes = EventTypeCatalog.CreateOtherEventRules(first, projection!)
+            .Select(record => Create(source, record, observation.ReceivedTimeUtc, observation.ProcessedTimeUtc))
+            .ToArray();
         return observation;
     }
 

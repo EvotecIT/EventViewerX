@@ -156,15 +156,18 @@ public sealed partial class EventDetectionPlan {
             snapshot.Where(static rule => rule.IndexProviders.Count == 0).ToArray());
     }
 
-    /// <summary>
-    /// Gets the rules for the same event as another type: those that ask for this type and not for the first one,
-    /// so that no rule sees an event twice.
-    /// </summary>
-    internal CompiledRule[] GetCandidates(EventObservation other, EventObservation first) => GetCandidates(other)
-        .Where(rule => rule.IndexEventTypeNames.Count > 0 && !rule.IndexEventTypeNames.Contains(first.TypeName))
-        .ToArray();
-
+    /// <summary>Gets the rules that may match an event as any of its types, each of them once.</summary>
     internal CompiledRule[] GetCandidates(EventObservation observation) {
+        CompiledRule[] candidates = GetCandidatesOfType(observation);
+        return observation.OtherTypes.Count == 0
+            ? candidates
+            : candidates.Concat(observation.OtherTypes.SelectMany(GetCandidatesOfType))
+                .Distinct()
+                .OrderBy(static rule => rule.Ordinal)
+                .ToArray();
+    }
+
+    private CompiledRule[] GetCandidatesOfType(EventObservation observation) {
         _byEventId.TryGetValue(observation.EventId, out CompiledRule[]? byId);
         _byType.TryGetValue(observation.TypeName, out CompiledRule[]? byType);
         _byChannel.TryGetValue(observation.SourceLog, out CompiledRule[]? byChannel);
@@ -203,18 +206,13 @@ public sealed partial class EventDetectionPlan {
     /// again here, because a failure can be a slow regular expression.
     /// </summary>
     internal bool CanUse(EventObservation observation, int maximumCandidateRules, ConcurrentDictionary<CompiledRule, bool> failedRules) {
-        return CanUse(observation, GetCandidates(observation), maximumCandidateRules, failedRules) ||
-            observation.OtherTypes.Any(other => CanUse(other, GetCandidates(other, observation), maximumCandidateRules, failedRules));
-    }
-
-    private static bool CanUse(EventObservation observation, CompiledRule[] candidates, int maximumCandidateRules,
-        ConcurrentDictionary<CompiledRule, bool> failedRules) {
+        CompiledRule[] candidates = GetCandidates(observation);
         if (candidates.Length > maximumCandidateRules) {
             return true;
         }
         foreach (CompiledRule rule in candidates) {
             try {
-                if (failedRules.ContainsKey(rule) || rule.Matches(observation) && !rule.IsSuppressed(observation)) {
+                if (failedRules.ContainsKey(rule) || rule.Select(observation) != null) {
                     return true;
                 }
             } catch (Exception exception) when (exception is not OutOfMemoryException and not StackOverflowException) {
@@ -244,7 +242,7 @@ public sealed partial class EventDetectionPlan {
                 return null;
             }
             try {
-                if (!rule.Matches(observation) || rule.IsSuppressed(observation)) {
+                if (rule.Select(observation) == null) {
                     continue;
                 }
             } catch (Exception exception) when (exception is not OutOfMemoryException and not StackOverflowException) {
@@ -388,6 +386,22 @@ public sealed partial class EventDetectionPlan {
                    (Channels.Count == 0 || Channels.Contains(observation.SourceLog)) &&
                    (Providers.Count == 0 || Providers.Contains(observation.ProviderName)) &&
                    (_predicate == null || _predicate(observation.RuleFields));
+        }
+
+        /// <summary>
+        /// Gets the event as the first of its types that the rule matches, or null when none does. A suppression that
+        /// applies to any of the types that the rule asks for counts, so their order never decides the result.
+        /// </summary>
+        internal EventObservation? Select(EventObservation observation) {
+            if (observation.OtherTypes.Count == 0) {
+                return Matches(observation) && !IsSuppressed(observation) ? observation : null;
+            }
+            EventObservation[] types = new[] { observation }.Concat(observation.OtherTypes).Where(MayMatchSelectors).ToArray();
+            // A rule without event types looks at the event itself, whatever type it is shown as.
+            if (IndexEventTypeNames.Count == 0) {
+                types = types.Take(1).ToArray();
+            }
+            return types.FirstOrDefault(Matches) is { } match && !types.Any(IsSuppressed) ? match : null;
         }
 
         internal bool MatchesPredicate(EventObservation observation) =>

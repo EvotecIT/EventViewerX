@@ -129,7 +129,7 @@ public sealed class TestManagedEvtxNewestFirst {
     }
 
     [Fact]
-    public void ForwardedEventsStopAtDamageAfterTheNewerChunks() {
+    public void ForwardedEventsAreReadNewestFirstPastDamage() {
         var file = new SyntheticEvtx();
         for (int chunk = 0; chunk < 6; chunk++) {
             for (int index = 0; index < 2; index++) {
@@ -150,12 +150,10 @@ public sealed class TestManagedEvtxNewestFirst {
             bytes[FirstChunk + 2 * ChunkSize + BitConverter.ToInt32(bytes, FirstChunk + 2 * ChunkSize + 0x2C)] ^= 0xFF;
             File.WriteAllBytes(path, bytes);
             Assert.Equal(6, Read(path, "*", oldest: false, parallelism: 8, limit: 6).Records.Length);
-            var records = new List<SavedEventRecord>();
-            Assert.Throws<InvalidDataException>(() => records.AddRange(
-                new EvtxSavedEventReader { MaximumParallelism = 1 }.Read(new EventLogFileQuery(path)).Select(record => {
-                    Assert.True(record.FileOffset > FirstChunk + 3 * ChunkSize);
-                    return record;
-                })));
+            (string[] damaged, string[] damage) = Read(path, "*", oldest: false, parallelism: 8);
+            // The damaged record is the last one of the third chunk, so it is the seventh from the end.
+            Assert.Equal(newest.Where(static (_, index) => index != 6), damaged);
+            Assert.Contains(damage, static item => item.StartsWith("EVXEVTX202", StringComparison.Ordinal));
         } finally {
             File.Delete(path);
         }

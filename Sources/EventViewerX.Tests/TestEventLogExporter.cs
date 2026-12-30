@@ -780,6 +780,27 @@ public sealed class TestEventLogExporter {
         }
     }
 
+    [Theory]
+    [InlineData("Application", false)]
+    [InlineData("EventViewerX-Missing-A", true)]
+    public void OneMissingLogDoesNotMakeAnExportWithoutMatchesFail(string otherLog, bool isUnread) {
+        if (!OperatingSystem.IsWindows()) return;
+        string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".csv");
+        const string nothing = "*[System[EventID=64999]]";
+        EventLogBatchQuery query = EventLogBatchQuery.ForStructured(new[] {
+            new EventLogStructuredQuery($"<QueryList><Query Id=\"0\"><Select Path=\"{otherLog}\">{nothing}</Select><Select Path=\"EventViewerX-Missing-B\">{nothing}</Select></Query></QueryList>")
+        });
+        query.ContinueOnError = true;
+        try {
+            Exception? error = Record.Exception(() => EventLogExporter.ExportBatch(query, path, EventExportFormat.Csv));
+
+            Assert.Equal(isUnread, error is InvalidOperationException);
+            Assert.Equal(!isUnread, File.Exists(path));
+        } finally {
+            File.Delete(path);
+        }
+    }
+
     [Fact]
     public void BatchWithoutSourcesKeepsTheFileThatIsThere() {
         string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".jsonl");

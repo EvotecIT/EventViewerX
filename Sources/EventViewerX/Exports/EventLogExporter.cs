@@ -224,18 +224,26 @@ public static class EventLogExporter {
                 observed.MaxEvents = query.MaxEvents;
                 observed.MaxConcurrency = query.MaxConcurrency;
                 observed.ContinueOnError = query.ContinueOnError;
-                int failures = 0;
+                var failed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 observed.FailureHandler = failure => {
-                    failures++;
+                    failed.UnionWith(failure.Sources.Select(source => LogKey(failure.MachineName, source)));
                     query.FailureHandler?.Invoke(failure);
                 };
                 long count = WriteBatch(observed, format, stream, cancellationToken);
                 // An empty file would replace an earlier export although nothing was read.
-                return count > 0 || failures < query.ChannelQueries.Count + query.FileQueries.Count + query.StructuredQueries.Count
+                return count > 0 || failed.Count < CountLogs(query)
                     ? count
                     : throw new InvalidOperationException("None of the requested logs could be read, so nothing was exported.");
             });
     }
+
+    private static string LogKey(string? machineName, string source) => machineName + "\0" + source;
+
+    /// <summary>Counts the logs of a batch. One structured query can read several, and each of them can fail alone.</summary>
+    private static int CountLogs(EventLogBatchQuery query) => query.ChannelQueries.Select(static channel => LogKey(channel.MachineName, channel.LogName))
+        .Concat(query.FileQueries.Select(static file => LogKey(null, file.Path)))
+        .Concat(query.StructuredQueries.SelectMany(static structured => structured.ResolveSources().Select(log => LogKey(structured.MachineName, log.Source))))
+        .Distinct(StringComparer.OrdinalIgnoreCase).Count();
 
     internal static EventExportResult ExportEvtxCore(
         string destination,
