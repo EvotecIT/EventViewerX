@@ -14,7 +14,7 @@ internal static class EventViewFeed {
     internal static TableCell NameCell(EventReportSection layout, EventReportRow row) => EventSummary.Weight(row) switch {
         EventWeight.Serious => TableCell.ForStatus(StatusKind.Fail, Name(layout, row)),
         EventWeight.Warning => TableCell.ForStatus(StatusKind.Warn, Name(layout, row)),
-        _ => new TableCell("  " + Markup.Escape(Name(layout, row)))
+        _ => new TableCell("  " + Markup.Escape(EventViewText.OneLine(Name(layout, row))))
     };
 
     /// <summary>What was done, such as a member that was added or removed.</summary>

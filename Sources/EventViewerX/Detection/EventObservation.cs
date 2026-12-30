@@ -67,9 +67,13 @@ public sealed class EventObservation {
         }
         EventObservation observation = Create(source, first);
         observation.OtherTypes = EventTypeCatalog.CreateOtherEventRules(first, projection!)
-            .Select(record => Create(source, record, observation.ReceivedTimeUtc, observation.ProcessedTimeUtc))
+            .Select(record => {
+                releasesTyped &= !record.UsesLookups;
+                return Create(source, record, observation.ReceivedTimeUtc, observation.ProcessedTimeUtc);
+            })
             .ToArray();
-        if (releasesTyped) {
+        // The answer of a lookup can change, and an event must stay the same during an evaluation.
+        if (releasesTyped && !first.UsesLookups) {
             observation._projection = projection;
             for (int index = 0; index < observation.OtherTypes.Count; index++) {
                 observation.OtherTypes[index]._projection = projection;

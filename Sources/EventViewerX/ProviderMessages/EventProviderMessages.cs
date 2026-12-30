@@ -96,14 +96,28 @@ public sealed class EventProviderMessages {
     private EventProviderMessage? Find(int id, byte? version, ushort? qualifiers) {
         Dictionary<(int, byte?, ushort?), int> places = _places != null && _indexed == (Events, Events.Count) ? _places : Index();
         // The place is remembered and not the text, so a text that somebody replaces counts at once.
-        return places.TryGetValue((id, version ?? 0, null), out int place) || places.TryGetValue((id, null, qualifiers ?? 0), out place) ? Events[place] : null;
+        EventProviderMessage? found = Read(places, out bool moved);
+        return moved ? Read(Index(), out _) : found;
+
+        EventProviderMessage? Read(Dictionary<(int, byte?, ushort?), int> known, out bool isOther) {
+            isOther = false;
+            foreach ((int, byte?, ushort?) key in new (int, byte?, ushort?)[] { (id, version ?? 0, null), (id, null, qualifiers ?? 0) }) {
+                if (known.TryGetValue(key, out int place)) {
+                    isOther = !KeyOf(Events[place]).Equals(key);
+                    return Events[place];
+                }
+            }
+            return null;
+        }
     }
+
+    private static (int, byte?, ushort?) KeyOf(EventProviderMessage item) =>
+        item.Version != null ? (item.Id, item.Version, null) : (item.Id, null, item.Qualifiers ?? 0);
 
     private Dictionary<(int, byte?, ushort?), int> Index() {
         var places = new Dictionary<(int, byte?, ushort?), int>();
         for (int place = 0; place < Events.Count; place++) {
-            EventProviderMessage item = Events[place];
-            places[item.Version != null ? (item.Id, item.Version, null) : (item.Id, null, item.Qualifiers ?? 0)] = place;
+            places[KeyOf(Events[place])] = place;
         }
         _indexed = (Events, Events.Count);
         return _places = places;

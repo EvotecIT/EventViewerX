@@ -67,9 +67,10 @@ public sealed partial class CmdletGetEVXEvent {
         }
         string[] filterPaths = FilterHashtable == null ? Array.Empty<string>() : GetFilterHashtables()
             .SelectMany(static filter => PowerShellEventFilterAdapter.Bind(filter).Paths).ToArray();
+        // Missing files count too, so that none of them is created as the state file.
         new OutputFileGuard()
-            .Input("-Path", Path.Length == 0 ? null : ExpandFilePaths(Path, nameof(Path)).ToArray())
-            .Input("-FilterHashtable", filterPaths.Length == 0 ? null : ExpandFilePaths(filterPaths, nameof(FilterHashtable)).ToArray())
+            .Input("-Path", Path.Length == 0 ? null : PowerShellEventFiles.Expand(SessionState, Path, nameof(Path)))
+            .Input("-FilterHashtable", filterPaths.Length == 0 ? null : PowerShellEventFiles.Expand(SessionState, filterPaths, nameof(FilterHashtable)))
             .QueryInput("-FilterXml", FilterXml?.OuterXml)
             .Input("-Definition", PowerShellEventPredicateAdapter.GetFile(Definition))
             .Input("-Where", PowerShellEventPredicateAdapter.GetFile(Where))

@@ -436,6 +436,11 @@ public sealed class TestEventReportAnalysis {
             .SignIns.Select(static item => item.Account).OrderBy(static name => name, StringComparer.Ordinal));
 
     [Fact]
+    public void SignIns_RawNetworkAccessRecords_KeepTheirAccounts() => Assert.Equal(new[] { "alex", "kim" },
+        Analyze(new[] { "alex", "kim" }.Select(static (name, index) => Row(Security, 6272, index, ("SubjectUserName", name), ("SubjectDomainName", "CORP"))))
+            .SignIns.Select(static item => item.Account).OrderBy(static name => name, StringComparer.Ordinal));
+
+    [Fact]
     public void Actions_RawMove_NamesTheObject() {
         EventReportAction action = Assert.Single(Analyze(new[] {
             Row(Security, 5139, 0, ("OldObjectDN", "CN=Jamie Stone,OU=Sales,DC=corp"), ("NewObjectDN", "CN=Jamie Stone,OU=Leavers,DC=corp"), ("ObjectClass", "user"))

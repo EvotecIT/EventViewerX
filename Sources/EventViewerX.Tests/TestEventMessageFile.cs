@@ -55,6 +55,11 @@ public class TestEventMessageFile {
         messages.Events[0] = new EventProviderMessage { Id = 7, Version = 1, Text = "new" };
 
         Assert.Equal("new", messages.Format(7, 1, null, Array.Empty<string>()));
+
+        messages.Events.Add(new EventProviderMessage { Id = 8, Version = 1, Text = "eight" });
+        Assert.Equal("new", messages.Format(7, 1, null, Array.Empty<string>()));
+        messages.Events.Reverse();
+        Assert.Equal("new", messages.Format(7, 1, null, Array.Empty<string>()));
     }
 
     [Fact]

@@ -996,7 +996,7 @@ Accept wildcard characters: False
 ```
 
 ### -TimePeriod
-Relative time period for filtering events. Periods in days, such as Last7Days, start at midnight, so today comes on top. Last24Hours and the other periods in hours go back exactly that long.
+Relative time period for filtering events. Periods in days, such as Last7Days, start at midnight, so today comes on top. Last1Hour, Last24Hours and the others with a number of hours or minutes go back exactly that long. CurrentHour and PastHour are full hours of the clock.
 
 ```yaml
 Type: TimePeriod

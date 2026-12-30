@@ -92,6 +92,9 @@ public class TestEventReplicationOutages {
         EventReportOutage outage = Assert.Single(Analyze(Row("DFSR", 5004, 120, 99, computer, values), Row("DFSR", 5008, 0, 100, computer, values)).ReplicationOutages);
 
         Assert.Equal(EventReportOutageState.NotRecovered, outage.State);
+        // Numbers that start again belong to a new log, so this recovery is a later one.
+        outage = Assert.Single(Analyze(Row("DFSR", 5008, 0, 100, computer, values), Row("DFSR", 5004, 120, 1, computer, values)).ReplicationOutages);
+        Assert.Equal(EventReportOutageState.Recovered, outage.State);
     }
 
     [Fact]

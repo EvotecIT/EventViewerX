@@ -70,8 +70,8 @@ internal sealed class EventAccountNames {
             // A raw LDAP record has no field names.
             return Split(client);
         }
-        // Who asked for a sign-in is not who signed in.
-        string? field = (IsSignInEvent(row) ? SignInFields : Fields).FirstOrDefault(candidate => Field(row, candidate) != null);
+        // Who asked for a sign-in is not who signed in. Only the events of a RADIUS server name the user as the subject.
+        string? field = (IsSignInEvent(row) && row.EventId is not (6272 or 6273) ? SignInFields : Fields).FirstOrDefault(candidate => Field(row, candidate) != null);
         if (field == null) {
             return ("Not recorded", null);
         }

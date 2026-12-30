@@ -20,6 +20,9 @@ public class EventTypeRecord {
     /// </summary>
     public EventObject SourceEvent { get; protected set; } = null!;
 
+    /// <summary>Whether a property comes from Windows or the directory, so that another record of the event can differ.</summary>
+    internal virtual bool UsesLookups => false;
+
     /// <summary>
     /// Identifier of the event.
     /// </summary>

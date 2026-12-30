@@ -380,6 +380,7 @@ public sealed class CmdletShowEVXEvent : AsyncPSCmdlet {
                 nameof(StorePath));
         }
         EventReport report;
+        long scanLimit = MaxEventsScanned;
         EventAggregationResult? aggregation = null;
         if (ParameterSetName == "Input" && !readsPipedFiles) {
             if (_input.Count == 1 && _input[0] is EventReport snapshot) {
@@ -428,6 +429,7 @@ public sealed class CmdletShowEVXEvent : AsyncPSCmdlet {
             if (MyInvocation.BoundParameters.ContainsKey(nameof(MaxEventsScanned))) {
                 query.MaxCandidates = MaxEventsScanned;
             }
+            scanLimit = query.MaxCandidates;
             report = SummaryPeriod.HasValue
                 ? await store.CreateSummaryReportAsync(query, SummaryPeriod.Value, Title, CancelToken).ConfigureAwait(false)
                 : await store.ReadReportAsync(query, Title, CancelToken).ConfigureAwait(false);
@@ -511,8 +513,10 @@ public sealed class CmdletShowEVXEvent : AsyncPSCmdlet {
             }
         }
 
-        if (report.ScanLimitReached && ParameterSetName != "Input") {
-            WriteWarning($"The limit of {MaxEventsScanned} checked events was reached, so matching events may be missing.");
+        // A store also reports that -MaxEvents ended the search, which is what was asked for.
+        if (report.ScanLimitReached && ParameterSetName != "Input" && scanLimit > 0 &&
+            (string.IsNullOrWhiteSpace(FromStore) || report.EventsScanned >= scanLimit)) {
+            WriteWarning($"The limit of {scanLimit} checked events was reached, so matching events may be missing.");
         }
 
         EventOccurrenceResult? occurrences = null;

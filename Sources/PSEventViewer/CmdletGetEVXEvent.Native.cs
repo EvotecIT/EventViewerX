@@ -426,8 +426,9 @@ public sealed partial class CmdletGetEVXEvent {
         var channels = new List<EventLogChannelQuery>();
         var structured = new List<EventLogStructuredQuery>();
         foreach (string? machine in machines) {
-            IReadOnlyList<string> machineLogNames =
-                ExpandChannelPatterns(logNames, machine);
+            if (!TryFindNames(machine, logNames, () => ExpandChannelPatterns(logNames, machine), out IReadOnlyList<string> machineLogNames)) {
+                continue;
+            }
             string? forwarded = machineLogNames.FirstOrDefault(static log =>
                 string.Equals(log, ForwardedEventsQuerySafety.ChannelName, StringComparison.OrdinalIgnoreCase));
             if (forwarded != null && string.IsNullOrWhiteSpace(rawXPath)) {
@@ -435,13 +436,11 @@ public sealed partial class CmdletGetEVXEvent {
                 machineLogNames = machineLogNames.Where(log => log != forwarded).ToArray();
                 if (machineLogNames.Count == 0) { continue; }
             }
-            EventFilter machineFilter = ContainsWildcard(
-                    filter.ProviderNames)
-                ? ExpandProviderPatterns(
-                    filter,
-                    machine,
-                    suppressFilter: false)
-                : filter;
+            if (!TryFindNames(machine, logNames, () => ContainsWildcard(filter.ProviderNames)
+                    ? ExpandProviderPatterns(filter, machine, suppressFilter: false)
+                    : filter, out EventFilter machineFilter)) {
+                continue;
+            }
             EventFilter? machineSuppress = suppress;
             if (suppress != null &&
                 ContainsWildcard(suppress.ProviderNames)) {
@@ -543,7 +542,9 @@ public sealed partial class CmdletGetEVXEvent {
                 }
             }
         }
-        EventLogBatchQuery batch = structured.Count == 0
+        EventLogBatchQuery batch = structured.Count + channels.Count == 0
+            ? EventLogBatchQuery.CreateEmpty(new EventLogQueryOptions())
+            : structured.Count == 0
             ? EventLogBatchQuery.ForChannels(channels)
             : channels.Count == 0
                 ? EventLogBatchQuery.ForStructured(structured)
@@ -551,6 +552,18 @@ public sealed partial class CmdletGetEVXEvent {
         batch = ConsolidateAndValidateBookmarkFanOut(batch);
         ConfigureBatch(batch);
         return batch;
+    }
+
+    /// <summary>Finds the names on one of several computers. One without a match must not keep the others from being read.</summary>
+    private bool TryFindNames<T>(string? machine, IReadOnlyList<string> logNames, Func<T> find, out T found) {
+        try {
+            found = find();
+            return true;
+        } catch (Exception exception) when (MachineName?.Count > 1 && exception is not (OperationCanceledException or PipelineStoppedException)) {
+            WriteError(EventReadError.ForSource(exception, "EVXEventQuerySourceFailed", string.Join(", ", logNames), machine));
+            found = default!;
+            return false;
+        }
     }
 
     /// <summary>Windows must not filter this log, so its filter is applied here.</summary>

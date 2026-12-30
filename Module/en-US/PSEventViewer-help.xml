@@ -5380,7 +5380,7 @@ Settings.QuerySessionTimeoutMs for reading.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>TimePeriod</maml:name>
           <maml:description>
-            <maml:para>Relative time period for filtering events. Periods in days, such as Last7Days, start at midnight, so today comes on top. Last24Hours and the other periods in hours go back exactly that long.</maml:para>
+            <maml:para>Relative time period for filtering events. Periods in days, such as Last7Days, start at midnight, so today comes on top. Last1Hour, Last24Hours and the others with a number of hours or minutes go back exactly that long. CurrentHour and PastHour are full hours of the clock.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">TimePeriod</command:parameterValue>
           <command:parameterValueGroup>
@@ -5929,7 +5929,7 @@ Settings.QuerySessionTimeoutMs for reading.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>TimePeriod</maml:name>
           <maml:description>
-            <maml:para>Relative time period for filtering events. Periods in days, such as Last7Days, start at midnight, so today comes on top. Last24Hours and the other periods in hours go back exactly that long.</maml:para>
+            <maml:para>Relative time period for filtering events. Periods in days, such as Last7Days, start at midnight, so today comes on top. Last1Hour, Last24Hours and the others with a number of hours or minutes go back exactly that long. CurrentHour and PastHour are full hours of the clock.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">TimePeriod</command:parameterValue>
           <command:parameterValueGroup>
@@ -6442,7 +6442,7 @@ For example, use en-US for deterministic English output.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>TimePeriod</maml:name>
           <maml:description>
-            <maml:para>Relative time period for filtering events. Periods in days, such as Last7Days, start at midnight, so today comes on top. Last24Hours and the other periods in hours go back exactly that long.</maml:para>
+            <maml:para>Relative time period for filtering events. Periods in days, such as Last7Days, start at midnight, so today comes on top. Last1Hour, Last24Hours and the others with a number of hours or minutes go back exactly that long. CurrentHour and PastHour are full hours of the clock.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">TimePeriod</command:parameterValue>
           <command:parameterValueGroup>
@@ -6957,7 +6957,7 @@ Settings.QuerySessionTimeoutMs for reading.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>TimePeriod</maml:name>
           <maml:description>
-            <maml:para>Relative time period for filtering events. Periods in days, such as Last7Days, start at midnight, so today comes on top. Last24Hours and the other periods in hours go back exactly that long.</maml:para>
+            <maml:para>Relative time period for filtering events. Periods in days, such as Last7Days, start at midnight, so today comes on top. Last1Hour, Last24Hours and the others with a number of hours or minutes go back exactly that long. CurrentHour and PastHour are full hours of the clock.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">TimePeriod</command:parameterValue>
           <command:parameterValueGroup>
@@ -7666,7 +7666,7 @@ Settings.QuerySessionTimeoutMs for reading.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>TimePeriod</maml:name>
           <maml:description>
-            <maml:para>Relative time period for filtering events. Periods in days, such as Last7Days, start at midnight, so today comes on top. Last24Hours and the other periods in hours go back exactly that long.</maml:para>
+            <maml:para>Relative time period for filtering events. Periods in days, such as Last7Days, start at midnight, so today comes on top. Last1Hour, Last24Hours and the others with a number of hours or minutes go back exactly that long. CurrentHour and PastHour are full hours of the clock.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">TimePeriod</command:parameterValue>
           <command:parameterValueGroup>
@@ -8132,7 +8132,7 @@ Settings.QuerySessionTimeoutMs for reading.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>TimePeriod</maml:name>
           <maml:description>
-            <maml:para>Relative time period for filtering events. Periods in days, such as Last7Days, start at midnight, so today comes on top. Last24Hours and the other periods in hours go back exactly that long.</maml:para>
+            <maml:para>Relative time period for filtering events. Periods in days, such as Last7Days, start at midnight, so today comes on top. Last1Hour, Last24Hours and the others with a number of hours or minutes go back exactly that long. CurrentHour and PastHour are full hours of the clock.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">TimePeriod</command:parameterValue>
           <command:parameterValueGroup>
@@ -8668,7 +8668,7 @@ Settings.QuerySessionTimeoutMs for reading.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>TimePeriod</maml:name>
           <maml:description>
-            <maml:para>Relative time period for filtering events. Periods in days, such as Last7Days, start at midnight, so today comes on top. Last24Hours and the other periods in hours go back exactly that long.</maml:para>
+            <maml:para>Relative time period for filtering events. Periods in days, such as Last7Days, start at midnight, so today comes on top. Last1Hour, Last24Hours and the others with a number of hours or minutes go back exactly that long. CurrentHour and PastHour are full hours of the clock.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">TimePeriod</command:parameterValue>
           <command:parameterValueGroup>
@@ -10179,7 +10179,7 @@ Settings.QuerySessionTimeoutMs for reading.</maml:para>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>TimePeriod</maml:name>
         <maml:description>
-          <maml:para>Relative time period for filtering events. Periods in days, such as Last7Days, start at midnight, so today comes on top. Last24Hours and the other periods in hours go back exactly that long.</maml:para>
+          <maml:para>Relative time period for filtering events. Periods in days, such as Last7Days, start at midnight, so today comes on top. Last1Hour, Last24Hours and the others with a number of hours or minutes go back exactly that long. CurrentHour and PastHour are full hours of the clock.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">TimePeriod</command:parameterValue>
         <command:parameterValueGroup>

@@ -34,6 +34,29 @@ Describe 'Partial results' {
         $Html | Should -Not -BeLike '*Nothing was left out*'
     }
 
+    It 'says which limit ended the search of a store' {
+        $Store = Join-Path $TestDrive 'limits.db'
+        $null = Get-EVXEvent -Path $Saved -MaxEvents 5 | Show-EVXEvent -StorePath $Store -PassThru -HtmlPath (Join-Path $TestDrive 'limits.html')
+
+        $null = Show-EVXEvent -FromStore $Store -MaxEvents 1 -MaxEventsScanned 1000 -PassThru -HtmlPath (Join-Path $TestDrive 'one.html') -WarningVariable Warnings -WarningAction SilentlyContinue
+        "$Warnings" | Should -Not -BeLike '*checked events*'
+        $null = Show-EVXEvent -FromStore $Store -Where { $_.Message -match 'no.such' } -MaxEventsScanned 2 -PassThru -HtmlPath (Join-Path $TestDrive 'two.html') -WarningVariable Warnings -WarningAction SilentlyContinue
+        "$Warnings" | Should -BeLike '*limit of 2 checked events*'
+    }
+
+    It 'never creates a missing file as its state file' {
+        $Missing = Join-Path $TestDrive 'state.evtx'
+        { Get-EVXEvent -Path $Saved, $Missing -RecordIdFile $Missing -MaxEvents 1 -ErrorAction SilentlyContinue } | Should -Throw
+        $Missing | Should -Not -Exist
+    }
+
+    It 'reports every computer on which no provider matches' {
+        $Computers = 'localhost', $env:COMPUTERNAME
+        Get-EVXEvent -LogName System -ProviderName 'NoSuchProvider-*' -MachineName $Computers -MaxEvents 1 -ErrorAction SilentlyContinue -ErrorVariable Problems | Should -BeNullOrEmpty
+        $Problems.Count | Should -BeGreaterOrEqual 1
+        { Get-EVXEvent -LogName System -ProviderName 'NoSuchProvider-*' -MaxEvents 1 -ErrorAction Stop } | Should -Throw '*NoSuchProvider*'
+    }
+
     It 'narrows the events of a log to a provider' {
         $Newest = Get-EVXEvent -LogName System -MaxEvents 1
         (Get-EVXEvent -LogName System -ProviderName $Newest.ProviderName -MaxEvents 1).RecordId | Should -BeGreaterOrEqual $Newest.RecordId

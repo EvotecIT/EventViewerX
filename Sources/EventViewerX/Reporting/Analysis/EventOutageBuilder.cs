@@ -11,7 +11,7 @@ internal static class EventOutageBuilder {
     // Partners notice a restart before the last shutdown record is written, and services take a while to start.
     private static readonly TimeSpan BeforeRestart = TimeSpan.FromMinutes(5);
     private static readonly TimeSpan AfterRestart = TimeSpan.FromMinutes(15);
-    // A corrected clock moves by hours at most. Record numbers that start again belong to a new log.
+    // A corrected clock moves by hours at most, and the record numbers stay close. Numbers that start again belong to a new log.
     private static readonly TimeSpan ClockCorrection = TimeSpan.FromDays(1);
 
     internal static EventReportOutage[] Build(IReadOnlyList<EventReportRow> rows, IReadOnlyList<EventReportRestart> restarts, DateTime? periodEndUtc) {
@@ -53,7 +53,7 @@ internal static class EventOutageBuilder {
         }
         if (state is "PartnerReady" or "Recovered" or "Ready") {
             // With a clock set back, an earlier recovery can have the later time. The record number tells.
-            if (pending != null && !(row.RecordId < last!.RecordId && Time(row) - Time(last) < ClockCorrection)) {
+            if (pending != null && !(row.RecordId < last!.RecordId && last.RecordId <= row.RecordId * 2 && Time(row) - Time(last) < ClockCorrection)) {
                 pending.EndedUtc = Time(row);
                 pending.Ended = true;
                 open.Remove(key);

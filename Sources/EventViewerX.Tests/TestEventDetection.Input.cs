@@ -195,6 +195,16 @@ public sealed partial class TestEventDetection {
         Assert.Equal(before, observation.Fields.ToDictionary(static item => item.Key, static item => item.Value));
         Assert.Equal(identity, observation.Identity);
 
+        // A name that Windows looked up can change, so it is not looked up again.
+        EventObject rights = CreateEvent(4704, Utc(10, 0), 3, "Security", "Microsoft-Windows-Security-Auditing");
+        rights.Data["TargetSid"] = "S-1-5-18";
+        EventObservation assigned = EventObservation.Create(rights,
+            EventTypeCatalog.CompileProjectionPlan(new[] { EventType.ADUserRightsAssignment }), defersUntyped: true, releasesTyped: true);
+        IReadOnlyDictionary<string, object?> known = assigned.RuleFields.All;
+        assigned.Compact();
+        Assert.Equal(nameof(EventType.ADUserRightsAssignment), assigned.TypeName);
+        Assert.Same(known, assigned.RuleFields.All);
+
         EventDetectionPlan plan = EventDetectionPlan.Compile(new[] { new EventDetectionRule(new EventDetectionRuleDefinition {
             RuleId = "typed", Title = "Typed", EventTypes = new[] { EventType.ADUserLogonFailed }
         }) });
