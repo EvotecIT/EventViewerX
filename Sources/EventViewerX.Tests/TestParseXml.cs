@@ -98,7 +98,7 @@ namespace EventViewerX.Tests {
             Assert.Equal(count, result.Count);
         }
 
-        private static Dictionary<string, string> Parse(string xml) {
+        internal static Dictionary<string, string> Parse(string xml) {
             var obj = (EventObject)FormatterServices.GetUninitializedObject(typeof(EventObject));
             MethodInfo method = typeof(EventObject).GetMethod(
                 "ParseXML",

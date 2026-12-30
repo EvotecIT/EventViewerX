@@ -105,9 +105,18 @@ public static class SavedEventXmlProjector {
         foreach (XElement element in document.Descendants().FirstOrDefault(Is("EventData"))?.Elements() ?? []) {
             fields.AddEventData(Attribute(element, "Name"), element.Value);
         }
-        foreach (XElement element in document.Descendants().FirstOrDefault(Is("UserData"))?.Descendants() ?? []) {
+        XElement? userData = document.Descendants().FirstOrDefault(Is("UserData"));
+        // Paths come only from the first container, as EventObject reads the event.
+        XElement? container = userData?.Elements().FirstOrDefault();
+        foreach (XElement element in userData?.Descendants() ?? []) {
             if (!element.HasElements) {
                 fields.Data[element.Name.LocalName] = element.Value;
+                // The names above it up to the element that holds all data.
+                string[] path = element.AncestorsAndSelf().TakeWhile(item => item != container && item != userData)
+                    .Select(static item => item.Name.LocalName).Take(EventObject.MaximumNestedLevels).Reverse().ToArray();
+                if (path.Length is > 1 and < EventObject.MaximumNestedLevels && element.Ancestors().Contains(container)) {
+                    fields.Data[string.Join("/", path)] = element.Value;
+                }
             }
         }
         return fields;

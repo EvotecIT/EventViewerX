@@ -51,6 +51,11 @@ namespace PSEventViewer;
 ///   <para>Applies the definition-owned sources and fields while the path supplies the event container.</para>
 /// </example>
 /// <example>
+///   <summary>Find out who restarted a server, and why</summary>
+///   <code>Get-EVXEvent -Preset RestartHistory -MachineName SRV01 -TimePeriod Last7Days</code>
+///   <para>Combines the requests to restart, starts, stops, crashes and the updates installed before. The Tab key completes the names of the other presets.</para>
+/// </example>
+/// <example>
 ///   <summary>Parallel query across servers</summary>
 ///   <code>Get-EVXEvent -LogName Security -MachineName DC1,DC2 -EventId 4740 -MaxConcurrency 8</code>
 ///   <para>Reads the account lockouts of several domain controllers side by side.</para>

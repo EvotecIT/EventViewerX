@@ -13,16 +13,27 @@ internal static partial class EventIssueCatalog {
             text.Severity = EventDetectionSeverity.High;
             text.Impact = "Whatever depends on this service isn't available until it starts.";
             EventIssueContext failures = events.Only(7000);
+            // Event 7038 comes with the failed start and names the account. Without one at that time, it is a failed start itself.
+            var signIns = new EventIssueContext(null, events.Rows.Concat(events.RelatedRows).Where(static row => row.EventId == 7038).ToArray(), Array.Empty<EventReportRow>());
+            bool signInFailed = signIns.Count > 0;
             string? error = failures.Common(ServiceError);
-            text.LikelyCause = ServiceErrorMeaning(error) ?? (failures.Count == 0
+            string cause = ServiceErrorMeaning(error) ?? (failures.Count == 0 && events.Only(7009, 7022).Count > 0
                 ? "The service didn't answer Windows within the start timeout, which usually means a slow or busy start."
                 : string.Empty);
-            text.Fact("Error", failures.Summary(ServiceError, ServiceErrorText));
-            text.Step(ErrorNumber(error) == 1069
-                ? "Set the current password on the service's Log On tab, or check that the account isn't locked or disabled."
-                : $"Start {service} by hand and read the error it returns.");
+            string signIn = ServiceErrorMeaning("1069")!;
+            text.LikelyCause = !signInFailed || cause == signIn ? cause : cause.Length == 0 ? signIn : cause + (events.Only(7038).Count > 0 ? " At another time: " : " ") + signIn;
+            text.Fact("Error", new EventIssueContext(null, failures.Rows.Concat(signIns.Rows).ToArray(), Array.Empty<EventReportRow>())
+                .Summary(static row => EventIssueContext.Field(row, "Error", row.EventId == 7038 ? "param3" : "param2"), ServiceErrorText));
+            text.Fact("Account", signIns.Summary(new[] { "ServiceAccount", "param2" }));
+            bool wrongPassword = ErrorNumber(error) == 1069;
+            if (signInFailed || wrongPassword) {
+                text.Step("Set the current password on the service's Log On tab, or check that the account isn't locked or disabled.");
+            }
+            if (!wrongPassword && events.Only(7000, 7009, 7022).Count > 0) {
+                text.Step($"Start {service} by hand and read the error it returns.");
+            }
             text.Step("Check the Application log for the service's own errors at the same time.");
-        }).GroupBy("ServiceName").GroupByEvent(static row => row.EventId == 7009 ? "param2" : "param1");
+        }).Related(ServiceControlManager, 7038).Within(TimeSpan.FromMinutes(1)).GroupBy("ServiceName").GroupByEvent(static row => row.EventId == 7009 ? "param2" : "param1");
 
         yield return Problem("service-stopped", ServiceArea, ServiceControlManager, new[] { 7023, 7024, 7031, 7034 }, (events, text) => {
             string service = events.Subject ?? "A service";

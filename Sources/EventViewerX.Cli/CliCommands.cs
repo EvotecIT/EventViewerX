@@ -134,6 +134,7 @@ internal static partial class CliCommands {
             ("Errors and warnings of the last day in two logs", "evx query --log System,Application --level Error,Warning --since 24h"),
             ("Failed sign-ins on two domain controllers", "evx query --type ADUserLogonFailed --machine DC01,DC02 --since 7d"),
             ("Locked accounts and where the wrong passwords came from", "evx query --preset AccountLockouts --machine DC01 --since 24h"),
+            ("Who restarted a server, and why", "evx query --preset RestartHistory --machine SRV01 --since 7d"),
             ("Search saved files in a full-screen list", "evx query --path .\\Logs\\*.evtx --event-id 4624,4625 --browse")
         ]
     };

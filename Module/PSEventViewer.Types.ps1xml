@@ -87,6 +87,26 @@
     </Members>
   </Type>
   <Type>
+    <Name>EventViewerX.Rules.ActiveDirectory.ADDatabaseNotBackedUp</Name>
+    <Members>
+      <MemberSet>
+        <Name>PSStandardMembers</Name>
+        <Members>
+          <PropertySet>
+            <Name>DefaultDisplayPropertySet</Name>
+            <ReferencedProperties>
+              <Name>TypeName</Name>
+              <Name>When</Name>
+              <Name>LimitDays</Name>
+              <Name>Partition</Name>
+              <Name>Computer</Name>
+            </ReferencedProperties>
+          </PropertySet>
+        </Members>
+      </MemberSet>
+    </Members>
+  </Type>
+  <Type>
     <Name>EventViewerX.Rules.ActiveDirectory.ADGroupChange</Name>
     <Members>
       <MemberSet>
@@ -377,6 +397,27 @@
     </Members>
   </Type>
   <Type>
+    <Name>EventViewerX.Rules.ActiveDirectory.ADReplicationProblem</Name>
+    <Members>
+      <MemberSet>
+        <Name>PSStandardMembers</Name>
+        <Members>
+          <PropertySet>
+            <Name>DefaultDisplayPropertySet</Name>
+            <ReferencedProperties>
+              <Name>TypeName</Name>
+              <Name>When</Name>
+              <Name>Partner</Name>
+              <Name>ErrorCode</Name>
+              <Name>Error</Name>
+              <Name>Computer</Name>
+            </ReferencedProperties>
+          </PropertySet>
+        </Members>
+      </MemberSet>
+    </Members>
+  </Type>
+  <Type>
     <Name>EventViewerX.Rules.ActiveDirectory.ADUserChangeDetailed</Name>
     <Members>
       <MemberSet>
@@ -595,6 +636,51 @@
     </Members>
   </Type>
   <Type>
+    <Name>EventViewerX.Rules.ActiveDirectory.DomainPolicyChanged</Name>
+    <Members>
+      <MemberSet>
+        <Name>PSStandardMembers</Name>
+        <Members>
+          <PropertySet>
+            <Name>DefaultDisplayPropertySet</Name>
+            <ReferencedProperties>
+              <Name>TypeName</Name>
+              <Name>When</Name>
+              <Name>Who</Name>
+              <Name>Domain</Name>
+              <Name>FunctionalLevel</Name>
+              <Name>LockoutDuration</Name>
+              <Name>LockoutObservationWindow</Name>
+              <Name>Computer</Name>
+            </ReferencedProperties>
+          </PropertySet>
+        </Members>
+      </MemberSet>
+    </Members>
+  </Type>
+  <Type>
+    <Name>EventViewerX.Rules.ActiveDirectory.DsrmPasswordChanged</Name>
+    <Members>
+      <MemberSet>
+        <Name>PSStandardMembers</Name>
+        <Members>
+          <PropertySet>
+            <Name>DefaultDisplayPropertySet</Name>
+            <ReferencedProperties>
+              <Name>TypeName</Name>
+              <Name>When</Name>
+              <Name>Who</Name>
+              <Name>Status</Name>
+              <Name>Succeeded</Name>
+              <Name>Workstation</Name>
+              <Name>Computer</Name>
+            </ReferencedProperties>
+          </PropertySet>
+        </Members>
+      </MemberSet>
+    </Members>
+  </Type>
+  <Type>
     <Name>EventViewerX.Rules.ActiveDirectory.GpoCreated</Name>
     <Members>
       <MemberSet>
@@ -682,6 +768,114 @@
     </Members>
   </Type>
   <Type>
+    <Name>EventViewerX.Rules.ActiveDirectory.LdapChannelBindingFailed</Name>
+    <Members>
+      <MemberSet>
+        <Name>PSStandardMembers</Name>
+        <Members>
+          <PropertySet>
+            <Name>DefaultDisplayPropertySet</Name>
+            <ReferencedProperties>
+              <Name>TypeName</Name>
+              <Name>When</Name>
+              <Name>AccountName</Name>
+              <Name>RemoteIp</Name>
+              <Name>Rejected</Name>
+              <Name>SupportsChannelBinding</Name>
+              <Name>Computer</Name>
+            </ReferencedProperties>
+          </PropertySet>
+        </Members>
+      </MemberSet>
+    </Members>
+  </Type>
+  <Type>
+    <Name>EventViewerX.Rules.ActiveDirectory.LdapChannelBindingSummary</Name>
+    <Members>
+      <MemberSet>
+        <Name>PSStandardMembers</Name>
+        <Members>
+          <PropertySet>
+            <Name>DefaultDisplayPropertySet</Name>
+            <ReferencedProperties>
+              <Name>TypeName</Name>
+              <Name>When</Name>
+              <Name>FailedValidations</Name>
+              <Name>UnprotectedBinds</Name>
+              <Name>UnsupportedClients</Name>
+              <Name>Computer</Name>
+            </ReferencedProperties>
+          </PropertySet>
+        </Members>
+      </MemberSet>
+    </Members>
+  </Type>
+  <Type>
+    <Name>EventViewerX.Rules.ActiveDirectory.LdapExpensiveSearch</Name>
+    <Members>
+      <MemberSet>
+        <Name>PSStandardMembers</Name>
+        <Members>
+          <PropertySet>
+            <Name>DefaultDisplayPropertySet</Name>
+            <ReferencedProperties>
+              <Name>TypeName</Name>
+              <Name>When</Name>
+              <Name>ClientAddress</Name>
+              <Name>Who</Name>
+              <Name>DurationMilliseconds</Name>
+              <Name>Computer</Name>
+            </ReferencedProperties>
+          </PropertySet>
+        </Members>
+      </MemberSet>
+    </Members>
+  </Type>
+  <Type>
+    <Name>EventViewerX.Rules.ActiveDirectory.ManagedServiceAccountPasswordRead</Name>
+    <Members>
+      <MemberSet>
+        <Name>PSStandardMembers</Name>
+        <Members>
+          <PropertySet>
+            <Name>DefaultDisplayPropertySet</Name>
+            <ReferencedProperties>
+              <Name>TypeName</Name>
+              <Name>When</Name>
+              <Name>ClientAddress</Name>
+              <Name>ErrorCode</Name>
+              <Name>CallerSid</Name>
+              <Name>ServiceAccount</Name>
+              <Name>Computer</Name>
+            </ReferencedProperties>
+          </PropertySet>
+        </Members>
+      </MemberSet>
+    </Members>
+  </Type>
+  <Type>
+    <Name>EventViewerX.Rules.ActiveDirectory.NetlogonWeakConnection</Name>
+    <Members>
+      <MemberSet>
+        <Name>PSStandardMembers</Name>
+        <Members>
+          <PropertySet>
+            <Name>DefaultDisplayPropertySet</Name>
+            <ReferencedProperties>
+              <Name>TypeName</Name>
+              <Name>When</Name>
+              <Name>AccountName</Name>
+              <Name>ClientAddress</Name>
+              <Name>Denied</Name>
+              <Name>Domain</Name>
+              <Name>Computer</Name>
+            </ReferencedProperties>
+          </PropertySet>
+        </Members>
+      </MemberSet>
+    </Members>
+  </Type>
+  <Type>
     <Name>EventViewerX.Rules.ActiveDirectory.PasswordSyncFailed</Name>
     <Members>
       <MemberSet>
@@ -715,6 +909,117 @@
               <Name>ClientAddress</Name>
               <Name>ClientDNSName</Name>
               <Name>ClientDnsResolutionError</Name>
+              <Name>Action</Name>
+              <Name>Computer</Name>
+            </ReferencedProperties>
+          </PropertySet>
+        </Members>
+      </MemberSet>
+    </Members>
+  </Type>
+  <Type>
+    <Name>EventViewerX.Rules.ActiveDirectory.SamRequestBlocked</Name>
+    <Members>
+      <MemberSet>
+        <Name>PSStandardMembers</Name>
+        <Members>
+          <PropertySet>
+            <Name>DefaultDisplayPropertySet</Name>
+            <ReferencedProperties>
+              <Name>TypeName</Name>
+              <Name>When</Name>
+              <Name>AccountName</Name>
+              <Name>ClientAddress</Name>
+              <Name>Reason</Name>
+              <Name>Computer</Name>
+            </ReferencedProperties>
+          </PropertySet>
+        </Members>
+      </MemberSet>
+    </Members>
+  </Type>
+  <Type>
+    <Name>EventViewerX.Rules.ActiveDirectory.SidHistoryChanged</Name>
+    <Members>
+      <MemberSet>
+        <Name>PSStandardMembers</Name>
+        <Members>
+          <PropertySet>
+            <Name>DefaultDisplayPropertySet</Name>
+            <ReferencedProperties>
+              <Name>TypeName</Name>
+              <Name>When</Name>
+              <Name>Who</Name>
+              <Name>AccountAffected</Name>
+              <Name>SourceAccountName</Name>
+              <Name>SourceSid</Name>
+              <Name>Succeeded</Name>
+              <Name>Computer</Name>
+            </ReferencedProperties>
+          </PropertySet>
+        </Members>
+      </MemberSet>
+    </Members>
+  </Type>
+  <Type>
+    <Name>EventViewerX.Rules.ActiveDirectory.SmbClientNotProtected</Name>
+    <Members>
+      <MemberSet>
+        <Name>PSStandardMembers</Name>
+        <Members>
+          <PropertySet>
+            <Name>DefaultDisplayPropertySet</Name>
+            <ReferencedProperties>
+              <Name>TypeName</Name>
+              <Name>When</Name>
+              <Name>ClientAddress</Name>
+              <Name>Who</Name>
+              <Name>Missing</Name>
+              <Name>Computer</Name>
+            </ReferencedProperties>
+          </PropertySet>
+        </Members>
+      </MemberSet>
+    </Members>
+  </Type>
+  <Type>
+    <Name>EventViewerX.Rules.ActiveDirectory.SysvolReplicationState</Name>
+    <Members>
+      <MemberSet>
+        <Name>PSStandardMembers</Name>
+        <Members>
+          <PropertySet>
+            <Name>DefaultDisplayPropertySet</Name>
+            <ReferencedProperties>
+              <Name>TypeName</Name>
+              <Name>When</Name>
+              <Name>Volume</Name>
+              <Name>ReplicationGroup</Name>
+              <Name>Partner</Name>
+              <Name>ErrorCode</Name>
+              <Name>Error</Name>
+              <Name>Computer</Name>
+            </ReferencedProperties>
+          </PropertySet>
+        </Members>
+      </MemberSet>
+    </Members>
+  </Type>
+  <Type>
+    <Name>EventViewerX.Rules.ActiveDirectory.TrustChanged</Name>
+    <Members>
+      <MemberSet>
+        <Name>PSStandardMembers</Name>
+        <Members>
+          <PropertySet>
+            <Name>DefaultDisplayPropertySet</Name>
+            <ReferencedProperties>
+              <Name>TypeName</Name>
+              <Name>When</Name>
+              <Name>Who</Name>
+              <Name>Attributes</Name>
+              <Name>Direction</Name>
+              <Name>Name</Name>
               <Name>Action</Name>
               <Name>Computer</Name>
             </ReferencedProperties>
@@ -864,6 +1169,50 @@
     </Members>
   </Type>
   <Type>
+    <Name>EventViewerX.Rules.CertificateAuthority.CertificateAuthorityChanged</Name>
+    <Members>
+      <MemberSet>
+        <Name>PSStandardMembers</Name>
+        <Members>
+          <PropertySet>
+            <Name>DefaultDisplayPropertySet</Name>
+            <ReferencedProperties>
+              <Name>TypeName</Name>
+              <Name>When</Name>
+              <Name>Who</Name>
+              <Name>NewValue</Name>
+              <Name>RowsDeleted</Name>
+              <Name>Setting</Name>
+              <Name>Computer</Name>
+            </ReferencedProperties>
+          </PropertySet>
+        </Members>
+      </MemberSet>
+    </Members>
+  </Type>
+  <Type>
+    <Name>EventViewerX.Rules.CertificateAuthority.CertificateAuthorityProblem</Name>
+    <Members>
+      <MemberSet>
+        <Name>PSStandardMembers</Name>
+        <Members>
+          <PropertySet>
+            <Name>DefaultDisplayPropertySet</Name>
+            <ReferencedProperties>
+              <Name>TypeName</Name>
+              <Name>When</Name>
+              <Name>Error</Name>
+              <Name>AuthorityName</Name>
+              <Name>Location</Name>
+              <Name>Problem</Name>
+              <Name>Computer</Name>
+            </ReferencedProperties>
+          </PropertySet>
+        </Members>
+      </MemberSet>
+    </Members>
+  </Type>
+  <Type>
     <Name>EventViewerX.Rules.CertificateAuthority.CertificateIssued</Name>
     <Members>
       <MemberSet>
@@ -878,6 +1227,180 @@
               <Name>Who</Name>
               <Name>Subject</Name>
               <Name>Action</Name>
+              <Name>Computer</Name>
+            </ReferencedProperties>
+          </PropertySet>
+        </Members>
+      </MemberSet>
+    </Members>
+  </Type>
+  <Type>
+    <Name>EventViewerX.Rules.CertificateAuthority.CertificateRequested</Name>
+    <Members>
+      <MemberSet>
+        <Name>PSStandardMembers</Name>
+        <Members>
+          <PropertySet>
+            <Name>DefaultDisplayPropertySet</Name>
+            <ReferencedProperties>
+              <Name>TypeName</Name>
+              <Name>When</Name>
+              <Name>CertificateTemplate</Name>
+              <Name>Requester</Name>
+              <Name>Subject</Name>
+              <Name>Action</Name>
+              <Name>Computer</Name>
+            </ReferencedProperties>
+          </PropertySet>
+        </Members>
+      </MemberSet>
+    </Members>
+  </Type>
+  <Type>
+    <Name>EventViewerX.Rules.CertificateAuthority.CertificateRevoked</Name>
+    <Members>
+      <MemberSet>
+        <Name>PSStandardMembers</Name>
+        <Members>
+          <PropertySet>
+            <Name>DefaultDisplayPropertySet</Name>
+            <ReferencedProperties>
+              <Name>TypeName</Name>
+              <Name>When</Name>
+              <Name>Who</Name>
+              <Name>Reason</Name>
+              <Name>SerialNumber</Name>
+              <Name>Computer</Name>
+            </ReferencedProperties>
+          </PropertySet>
+        </Members>
+      </MemberSet>
+    </Members>
+  </Type>
+  <Type>
+    <Name>EventViewerX.Rules.CertificateAuthority.CertificateTemplateChanged</Name>
+    <Members>
+      <MemberSet>
+        <Name>PSStandardMembers</Name>
+        <Members>
+          <PropertySet>
+            <Name>DefaultDisplayPropertySet</Name>
+            <ReferencedProperties>
+              <Name>TypeName</Name>
+              <Name>When</Name>
+              <Name>Change</Name>
+              <Name>DomainController</Name>
+              <Name>NewPermissions</Name>
+              <Name>NewSettings</Name>
+              <Name>Computer</Name>
+            </ReferencedProperties>
+          </PropertySet>
+        </Members>
+      </MemberSet>
+    </Members>
+  </Type>
+  <Type>
+    <Name>EventViewerX.Rules.Cluster.ClusterNetworkProblem</Name>
+    <Members>
+      <MemberSet>
+        <Name>PSStandardMembers</Name>
+        <Members>
+          <PropertySet>
+            <Name>DefaultDisplayPropertySet</Name>
+            <ReferencedProperties>
+              <Name>TypeName</Name>
+              <Name>When</Name>
+              <Name>Interface</Name>
+              <Name>Network</Name>
+              <Name>Node</Name>
+              <Name>Problem</Name>
+              <Name>Computer</Name>
+            </ReferencedProperties>
+          </PropertySet>
+        </Members>
+      </MemberSet>
+    </Members>
+  </Type>
+  <Type>
+    <Name>EventViewerX.Rules.Cluster.ClusterNodeLost</Name>
+    <Members>
+      <MemberSet>
+        <Name>PSStandardMembers</Name>
+        <Members>
+          <PropertySet>
+            <Name>DefaultDisplayPropertySet</Name>
+            <ReferencedProperties>
+              <Name>TypeName</Name>
+              <Name>When</Name>
+              <Name>Node</Name>
+              <Name>Problem</Name>
+              <Name>QuarantinedUntil</Name>
+              <Name>Witness</Name>
+              <Name>Computer</Name>
+            </ReferencedProperties>
+          </PropertySet>
+        </Members>
+      </MemberSet>
+    </Members>
+  </Type>
+  <Type>
+    <Name>EventViewerX.Rules.Cluster.ClusterResourceFailed</Name>
+    <Members>
+      <MemberSet>
+        <Name>PSStandardMembers</Name>
+        <Members>
+          <PropertySet>
+            <Name>DefaultDisplayPropertySet</Name>
+            <ReferencedProperties>
+              <Name>TypeName</Name>
+              <Name>When</Name>
+              <Name>ErrorCode</Name>
+              <Name>Error</Name>
+              <Name>Problem</Name>
+              <Name>Resource</Name>
+              <Name>Computer</Name>
+            </ReferencedProperties>
+          </PropertySet>
+        </Members>
+      </MemberSet>
+    </Members>
+  </Type>
+  <Type>
+    <Name>EventViewerX.Rules.Cluster.ClusterRoleMoved</Name>
+    <Members>
+      <MemberSet>
+        <Name>PSStandardMembers</Name>
+        <Members>
+          <PropertySet>
+            <Name>DefaultDisplayPropertySet</Name>
+            <ReferencedProperties>
+              <Name>TypeName</Name>
+              <Name>When</Name>
+              <Name>Reason</Name>
+              <Name>FromNode</Name>
+              <Name>Role</Name>
+              <Name>ToNode</Name>
+              <Name>Computer</Name>
+            </ReferencedProperties>
+          </PropertySet>
+        </Members>
+      </MemberSet>
+    </Members>
+  </Type>
+  <Type>
+    <Name>EventViewerX.Rules.Cluster.ClusterStorageProblem</Name>
+    <Members>
+      <MemberSet>
+        <Name>PSStandardMembers</Name>
+        <Members>
+          <PropertySet>
+            <Name>DefaultDisplayPropertySet</Name>
+            <ReferencedProperties>
+              <Name>TypeName</Name>
+              <Name>When</Name>
+              <Name>Volume</Name>
+              <Name>ErrorCode</Name>
+              <Name>Error</Name>
               <Name>Computer</Name>
             </ReferencedProperties>
           </PropertySet>
@@ -905,6 +1428,93 @@
     </Members>
   </Type>
   <Type>
+    <Name>EventViewerX.Rules.Dns.DnsDynamicUpdate</Name>
+    <Members>
+      <MemberSet>
+        <Name>PSStandardMembers</Name>
+        <Members>
+          <PropertySet>
+            <Name>DefaultDisplayPropertySet</Name>
+            <ReferencedProperties>
+              <Name>TypeName</Name>
+              <Name>When</Name>
+              <Name>ClientAddress</Name>
+              <Name>Data</Name>
+              <Name>Name</Name>
+              <Name>Action</Name>
+              <Name>Computer</Name>
+            </ReferencedProperties>
+          </PropertySet>
+        </Members>
+      </MemberSet>
+    </Members>
+  </Type>
+  <Type>
+    <Name>EventViewerX.Rules.Dns.DnsRecordChanged</Name>
+    <Members>
+      <MemberSet>
+        <Name>PSStandardMembers</Name>
+        <Members>
+          <PropertySet>
+            <Name>DefaultDisplayPropertySet</Name>
+            <ReferencedProperties>
+              <Name>TypeName</Name>
+              <Name>When</Name>
+              <Name>Who</Name>
+              <Name>Data</Name>
+              <Name>Name</Name>
+              <Name>RecordType</Name>
+              <Name>Action</Name>
+              <Name>Computer</Name>
+            </ReferencedProperties>
+          </PropertySet>
+        </Members>
+      </MemberSet>
+    </Members>
+  </Type>
+  <Type>
+    <Name>EventViewerX.Rules.Dns.DnsServerSettingChanged</Name>
+    <Members>
+      <MemberSet>
+        <Name>PSStandardMembers</Name>
+        <Members>
+          <PropertySet>
+            <Name>DefaultDisplayPropertySet</Name>
+            <ReferencedProperties>
+              <Name>TypeName</Name>
+              <Name>When</Name>
+              <Name>Who</Name>
+              <Name>NewValue</Name>
+              <Name>Setting</Name>
+              <Name>Computer</Name>
+            </ReferencedProperties>
+          </PropertySet>
+        </Members>
+      </MemberSet>
+    </Members>
+  </Type>
+  <Type>
+    <Name>EventViewerX.Rules.Dns.DnsZoneChanged</Name>
+    <Members>
+      <MemberSet>
+        <Name>PSStandardMembers</Name>
+        <Members>
+          <PropertySet>
+            <Name>DefaultDisplayPropertySet</Name>
+            <ReferencedProperties>
+              <Name>TypeName</Name>
+              <Name>When</Name>
+              <Name>Who</Name>
+              <Name>NewValue</Name>
+              <Name>Action</Name>
+              <Name>Computer</Name>
+            </ReferencedProperties>
+          </PropertySet>
+        </Members>
+      </MemberSet>
+    </Members>
+  </Type>
+  <Type>
     <Name>EventViewerX.Rules.Exchange.ExchangeDatabaseMounted</Name>
     <Members>
       <MemberSet>
@@ -924,6 +1534,111 @@
     </Members>
   </Type>
   <Type>
+    <Name>EventViewerX.Rules.HyperV.HyperVMigration</Name>
+    <Members>
+      <MemberSet>
+        <Name>PSStandardMembers</Name>
+        <Members>
+          <PropertySet>
+            <Name>DefaultDisplayPropertySet</Name>
+            <ReferencedProperties>
+              <Name>TypeName</Name>
+              <Name>When</Name>
+              <Name>VmName</Name>
+              <Name>ErrorCode</Name>
+              <Name>Error</Name>
+              <Name>Computer</Name>
+            </ReferencedProperties>
+          </PropertySet>
+        </Members>
+      </MemberSet>
+    </Members>
+  </Type>
+  <Type>
+    <Name>EventViewerX.Rules.HyperV.HyperVOperationFailed</Name>
+    <Members>
+      <MemberSet>
+        <Name>PSStandardMembers</Name>
+        <Members>
+          <PropertySet>
+            <Name>DefaultDisplayPropertySet</Name>
+            <ReferencedProperties>
+              <Name>TypeName</Name>
+              <Name>When</Name>
+              <Name>VmName</Name>
+              <Name>Volume</Name>
+              <Name>ErrorCode</Name>
+              <Name>Error</Name>
+              <Name>Computer</Name>
+            </ReferencedProperties>
+          </PropertySet>
+        </Members>
+      </MemberSet>
+    </Members>
+  </Type>
+  <Type>
+    <Name>EventViewerX.Rules.HyperV.HyperVReplicationProblem</Name>
+    <Members>
+      <MemberSet>
+        <Name>PSStandardMembers</Name>
+        <Members>
+          <PropertySet>
+            <Name>DefaultDisplayPropertySet</Name>
+            <ReferencedProperties>
+              <Name>TypeName</Name>
+              <Name>When</Name>
+              <Name>VmName</Name>
+              <Name>ErrorCode</Name>
+              <Name>Error</Name>
+              <Name>Computer</Name>
+            </ReferencedProperties>
+          </PropertySet>
+        </Members>
+      </MemberSet>
+    </Members>
+  </Type>
+  <Type>
+    <Name>EventViewerX.Rules.HyperV.HyperVVirtualMachineFailure</Name>
+    <Members>
+      <MemberSet>
+        <Name>PSStandardMembers</Name>
+        <Members>
+          <PropertySet>
+            <Name>DefaultDisplayPropertySet</Name>
+            <ReferencedProperties>
+              <Name>TypeName</Name>
+              <Name>When</Name>
+              <Name>VmName</Name>
+              <Name>ErrorCode</Name>
+              <Name>Error</Name>
+              <Name>Computer</Name>
+            </ReferencedProperties>
+          </PropertySet>
+        </Members>
+      </MemberSet>
+    </Members>
+  </Type>
+  <Type>
+    <Name>EventViewerX.Rules.HyperV.HyperVVirtualMachineLifecycle</Name>
+    <Members>
+      <MemberSet>
+        <Name>PSStandardMembers</Name>
+        <Members>
+          <PropertySet>
+            <Name>DefaultDisplayPropertySet</Name>
+            <ReferencedProperties>
+              <Name>TypeName</Name>
+              <Name>When</Name>
+              <Name>VmName</Name>
+              <Name>Action</Name>
+              <Name>Computer</Name>
+            </ReferencedProperties>
+          </PropertySet>
+        </Members>
+      </MemberSet>
+    </Members>
+  </Type>
+  <Type>
     <Name>EventViewerX.Rules.HyperV.HyperVVirtualMachineStarted</Name>
     <Members>
       <MemberSet>
@@ -935,6 +1650,26 @@
               <Name>TypeName</Name>
               <Name>When</Name>
               <Name>VirtualMachine</Name>
+              <Name>Computer</Name>
+            </ReferencedProperties>
+          </PropertySet>
+        </Members>
+      </MemberSet>
+    </Members>
+  </Type>
+  <Type>
+    <Name>EventViewerX.Rules.HyperV.HyperVVirtualMachineStateChanged</Name>
+    <Members>
+      <MemberSet>
+        <Name>PSStandardMembers</Name>
+        <Members>
+          <PropertySet>
+            <Name>DefaultDisplayPropertySet</Name>
+            <ReferencedProperties>
+              <Name>TypeName</Name>
+              <Name>When</Name>
+              <Name>VmName</Name>
+              <Name>State</Name>
               <Name>Computer</Name>
             </ReferencedProperties>
           </PropertySet>
@@ -976,6 +1711,8 @@
               <Name>When</Name>
               <Name>VmName</Name>
               <Name>User</Name>
+              <Name>Reason</Name>
+              <Name>Action</Name>
               <Name>Computer</Name>
             </ReferencedProperties>
           </PropertySet>
@@ -1017,6 +1754,52 @@
               <Name>ServiceName</Name>
               <Name>SiteName</Name>
               <Name>User</Name>
+              <Name>Computer</Name>
+            </ReferencedProperties>
+          </PropertySet>
+        </Members>
+      </MemberSet>
+    </Members>
+  </Type>
+  <Type>
+    <Name>EventViewerX.Rules.Kerberos.AuthenticationPolicyFailure</Name>
+    <Members>
+      <MemberSet>
+        <Name>PSStandardMembers</Name>
+        <Members>
+          <PropertySet>
+            <Name>DefaultDisplayPropertySet</Name>
+            <ReferencedProperties>
+              <Name>TypeName</Name>
+              <Name>When</Name>
+              <Name>ServiceName</Name>
+              <Name>PolicyName</Name>
+              <Name>IpAddress</Name>
+              <Name>Reason</Name>
+              <Name>Status</Name>
+              <Name>Computer</Name>
+            </ReferencedProperties>
+          </PropertySet>
+        </Members>
+      </MemberSet>
+    </Members>
+  </Type>
+  <Type>
+    <Name>EventViewerX.Rules.Kerberos.KerberosCertificateMappingProblem</Name>
+    <Members>
+      <MemberSet>
+        <Name>PSStandardMembers</Name>
+        <Members>
+          <PropertySet>
+            <Name>DefaultDisplayPropertySet</Name>
+            <ReferencedProperties>
+              <Name>TypeName</Name>
+              <Name>When</Name>
+              <Name>Subject</Name>
+              <Name>AccountAffected</Name>
+              <Name>Issuer</Name>
+              <Name>Problem</Name>
+              <Name>SerialNumber</Name>
               <Name>Computer</Name>
             </ReferencedProperties>
           </PropertySet>
@@ -1139,6 +1922,47 @@
     </Members>
   </Type>
   <Type>
+    <Name>EventViewerX.Rules.Laps.LapsFailure</Name>
+    <Members>
+      <MemberSet>
+        <Name>PSStandardMembers</Name>
+        <Members>
+          <PropertySet>
+            <Name>DefaultDisplayPropertySet</Name>
+            <ReferencedProperties>
+              <Name>TypeName</Name>
+              <Name>When</Name>
+              <Name>AccountName</Name>
+              <Name>ErrorCode</Name>
+              <Name>Reason</Name>
+              <Name>Computer</Name>
+            </ReferencedProperties>
+          </PropertySet>
+        </Members>
+      </MemberSet>
+    </Members>
+  </Type>
+  <Type>
+    <Name>EventViewerX.Rules.Laps.LapsPasswordUpdated</Name>
+    <Members>
+      <MemberSet>
+        <Name>PSStandardMembers</Name>
+        <Members>
+          <PropertySet>
+            <Name>DefaultDisplayPropertySet</Name>
+            <ReferencedProperties>
+              <Name>TypeName</Name>
+              <Name>When</Name>
+              <Name>AccountName</Name>
+              <Name>Target</Name>
+              <Name>Computer</Name>
+            </ReferencedProperties>
+          </PropertySet>
+        </Members>
+      </MemberSet>
+    </Members>
+  </Type>
+  <Type>
     <Name>EventViewerX.Rules.Logging.LogsClearedOther</Name>
     <Members>
       <MemberSet>
@@ -1227,6 +2051,117 @@
     </Members>
   </Type>
   <Type>
+    <Name>EventViewerX.Rules.Ntlm.NtlmCredentialValidation</Name>
+    <Members>
+      <MemberSet>
+        <Name>PSStandardMembers</Name>
+        <Members>
+          <PropertySet>
+            <Name>DefaultDisplayPropertySet</Name>
+            <ReferencedProperties>
+              <Name>TypeName</Name>
+              <Name>When</Name>
+              <Name>AccountName</Name>
+              <Name>Status</Name>
+              <Name>Client</Name>
+              <Name>Succeeded</Name>
+              <Name>Computer</Name>
+            </ReferencedProperties>
+          </PropertySet>
+        </Members>
+      </MemberSet>
+    </Members>
+  </Type>
+  <Type>
+    <Name>EventViewerX.Rules.Ntlm.NtlmDomainUsage</Name>
+    <Members>
+      <MemberSet>
+        <Name>PSStandardMembers</Name>
+        <Members>
+          <PropertySet>
+            <Name>DefaultDisplayPropertySet</Name>
+            <ReferencedProperties>
+              <Name>TypeName</Name>
+              <Name>When</Name>
+              <Name>AccountName</Name>
+              <Name>Status</Name>
+              <Name>Client</Name>
+              <Name>Flags</Name>
+              <Name>Forwarder</Name>
+              <Name>Computer</Name>
+            </ReferencedProperties>
+          </PropertySet>
+        </Members>
+      </MemberSet>
+    </Members>
+  </Type>
+  <Type>
+    <Name>EventViewerX.Rules.Ntlm.NtlmRestriction</Name>
+    <Members>
+      <MemberSet>
+        <Name>PSStandardMembers</Name>
+        <Members>
+          <PropertySet>
+            <Name>DefaultDisplayPropertySet</Name>
+            <ReferencedProperties>
+              <Name>TypeName</Name>
+              <Name>When</Name>
+              <Name>AccountName</Name>
+              <Name>ProcessName</Name>
+              <Name>Blocked</Name>
+              <Name>Client</Name>
+              <Name>Computer</Name>
+            </ReferencedProperties>
+          </PropertySet>
+        </Members>
+      </MemberSet>
+    </Members>
+  </Type>
+  <Type>
+    <Name>EventViewerX.Rules.Ntlm.NtlmUsage</Name>
+    <Members>
+      <MemberSet>
+        <Name>PSStandardMembers</Name>
+        <Members>
+          <PropertySet>
+            <Name>DefaultDisplayPropertySet</Name>
+            <ReferencedProperties>
+              <Name>TypeName</Name>
+              <Name>When</Name>
+              <Name>AccountName</Name>
+              <Name>ProcessName</Name>
+              <Name>Reason</Name>
+              <Name>Status</Name>
+              <Name>Computer</Name>
+            </ReferencedProperties>
+          </PropertySet>
+        </Members>
+      </MemberSet>
+    </Members>
+  </Type>
+  <Type>
+    <Name>EventViewerX.Rules.SQL.SqlBackup</Name>
+    <Members>
+      <MemberSet>
+        <Name>PSStandardMembers</Name>
+        <Members>
+          <PropertySet>
+            <Name>DefaultDisplayPropertySet</Name>
+            <ReferencedProperties>
+              <Name>TypeName</Name>
+              <Name>When</Name>
+              <Name>Error</Name>
+              <Name>Command</Name>
+              <Name>Database</Name>
+              <Name>Device</Name>
+              <Name>Computer</Name>
+            </ReferencedProperties>
+          </PropertySet>
+        </Members>
+      </MemberSet>
+    </Members>
+  </Type>
+  <Type>
     <Name>EventViewerX.Rules.SQL.SqlDatabaseCreated</Name>
     <Members>
       <MemberSet>
@@ -1238,6 +2173,72 @@
               <Name>TypeName</Name>
               <Name>When</Name>
               <Name>DatabaseName</Name>
+              <Name>Computer</Name>
+            </ReferencedProperties>
+          </PropertySet>
+        </Members>
+      </MemberSet>
+    </Members>
+  </Type>
+  <Type>
+    <Name>EventViewerX.Rules.SQL.SqlDatabaseProblem</Name>
+    <Members>
+      <MemberSet>
+        <Name>PSStandardMembers</Name>
+        <Members>
+          <PropertySet>
+            <Name>DefaultDisplayPropertySet</Name>
+            <ReferencedProperties>
+              <Name>TypeName</Name>
+              <Name>When</Name>
+              <Name>DurationMilliseconds</Name>
+              <Name>Reason</Name>
+              <Name>Database</Name>
+              <Name>ErrorsFound</Name>
+              <Name>File</Name>
+              <Name>Computer</Name>
+            </ReferencedProperties>
+          </PropertySet>
+        </Members>
+      </MemberSet>
+    </Members>
+  </Type>
+  <Type>
+    <Name>EventViewerX.Rules.SQL.SqlLoginFailed</Name>
+    <Members>
+      <MemberSet>
+        <Name>PSStandardMembers</Name>
+        <Members>
+          <PropertySet>
+            <Name>DefaultDisplayPropertySet</Name>
+            <ReferencedProperties>
+              <Name>TypeName</Name>
+              <Name>When</Name>
+              <Name>AccountName</Name>
+              <Name>ClientAddress</Name>
+              <Name>Reason</Name>
+              <Name>Computer</Name>
+            </ReferencedProperties>
+          </PropertySet>
+        </Members>
+      </MemberSet>
+    </Members>
+  </Type>
+  <Type>
+    <Name>EventViewerX.Rules.SQL.SqlRestore</Name>
+    <Members>
+      <MemberSet>
+        <Name>PSStandardMembers</Name>
+        <Members>
+          <PropertySet>
+            <Name>DefaultDisplayPropertySet</Name>
+            <ReferencedProperties>
+              <Name>TypeName</Name>
+              <Name>When</Name>
+              <Name>Database</Name>
+              <Name>Device</Name>
+              <Name>Instance</Name>
+              <Name>Kind</Name>
               <Name>Computer</Name>
             </ReferencedProperties>
           </PropertySet>
@@ -1432,6 +2433,50 @@
               <Name>ThreatName</Name>
               <Name>Path</Name>
               <Name>NewValue</Name>
+              <Name>Computer</Name>
+            </ReferencedProperties>
+          </PropertySet>
+        </Members>
+      </MemberSet>
+    </Members>
+  </Type>
+  <Type>
+    <Name>EventViewerX.Rules.Windows.DefenderProtectionChanged</Name>
+    <Members>
+      <MemberSet>
+        <Name>PSStandardMembers</Name>
+        <Members>
+          <PropertySet>
+            <Name>DefaultDisplayPropertySet</Name>
+            <ReferencedProperties>
+              <Name>TypeName</Name>
+              <Name>When</Name>
+              <Name>Protection</Name>
+              <Name>Setting</Name>
+              <Name>Action</Name>
+              <Name>Computer</Name>
+            </ReferencedProperties>
+          </PropertySet>
+        </Members>
+      </MemberSet>
+    </Members>
+  </Type>
+  <Type>
+    <Name>EventViewerX.Rules.Windows.DefenderRuleTriggered</Name>
+    <Members>
+      <MemberSet>
+        <Name>PSStandardMembers</Name>
+        <Members>
+          <PropertySet>
+            <Name>DefaultDisplayPropertySet</Name>
+            <ReferencedProperties>
+              <Name>TypeName</Name>
+              <Name>When</Name>
+              <Name>ProcessName</Name>
+              <Name>Who</Name>
+              <Name>Blocked</Name>
+              <Name>Protection</Name>
+              <Name>Target</Name>
               <Name>Computer</Name>
             </ReferencedProperties>
           </PropertySet>
@@ -1671,6 +2716,28 @@
     </Members>
   </Type>
   <Type>
+    <Name>EventViewerX.Rules.Windows.GroupPolicyFailed</Name>
+    <Members>
+      <MemberSet>
+        <Name>PSStandardMembers</Name>
+        <Members>
+          <PropertySet>
+            <Name>DefaultDisplayPropertySet</Name>
+            <ReferencedProperties>
+              <Name>TypeName</Name>
+              <Name>When</Name>
+              <Name>FailureKind</Name>
+              <Name>ErrorCode</Name>
+              <Name>DomainController</Name>
+              <Name>Error</Name>
+              <Name>Computer</Name>
+            </ReferencedProperties>
+          </PropertySet>
+        </Members>
+      </MemberSet>
+    </Members>
+  </Type>
+  <Type>
     <Name>EventViewerX.Rules.Windows.HardwareError</Name>
     <Members>
       <MemberSet>
@@ -1685,6 +2752,28 @@
               <Name>Component</Name>
               <Name>ErrorSource</Name>
               <Name>ErrorType</Name>
+              <Name>Computer</Name>
+            </ReferencedProperties>
+          </PropertySet>
+        </Members>
+      </MemberSet>
+    </Members>
+  </Type>
+  <Type>
+    <Name>EventViewerX.Rules.Windows.MemoryExhausted</Name>
+    <Members>
+      <MemberSet>
+        <Name>PSStandardMembers</Name>
+        <Members>
+          <PropertySet>
+            <Name>DefaultDisplayPropertySet</Name>
+            <ReferencedProperties>
+              <Name>TypeName</Name>
+              <Name>When</Name>
+              <Name>CommitChargeBytes</Name>
+              <Name>CommitLimitBytes</Name>
+              <Name>LargestProcess</Name>
+              <Name>LargestProcessBytes</Name>
               <Name>Computer</Name>
             </ReferencedProperties>
           </PropertySet>
@@ -1947,6 +3036,88 @@
     </Members>
   </Type>
   <Type>
+    <Name>EventViewerX.Rules.Windows.RemoteDesktopConnection</Name>
+    <Members>
+      <MemberSet>
+        <Name>PSStandardMembers</Name>
+        <Members>
+          <PropertySet>
+            <Name>DefaultDisplayPropertySet</Name>
+            <ReferencedProperties>
+              <Name>TypeName</Name>
+              <Name>When</Name>
+              <Name>ClientAddress</Name>
+              <Name>Who</Name>
+              <Name>Computer</Name>
+            </ReferencedProperties>
+          </PropertySet>
+        </Members>
+      </MemberSet>
+    </Members>
+  </Type>
+  <Type>
+    <Name>EventViewerX.Rules.Windows.RemoteDesktopSession</Name>
+    <Members>
+      <MemberSet>
+        <Name>PSStandardMembers</Name>
+        <Members>
+          <PropertySet>
+            <Name>DefaultDisplayPropertySet</Name>
+            <ReferencedProperties>
+              <Name>TypeName</Name>
+              <Name>When</Name>
+              <Name>ClientAddress</Name>
+              <Name>Who</Name>
+              <Name>Reason</Name>
+              <Name>Action</Name>
+              <Name>Computer</Name>
+            </ReferencedProperties>
+          </PropertySet>
+        </Members>
+      </MemberSet>
+    </Members>
+  </Type>
+  <Type>
+    <Name>EventViewerX.Rules.Windows.RemoteDesktopSignInFailed</Name>
+    <Members>
+      <MemberSet>
+        <Name>PSStandardMembers</Name>
+        <Members>
+          <PropertySet>
+            <Name>DefaultDisplayPropertySet</Name>
+            <ReferencedProperties>
+              <Name>TypeName</Name>
+              <Name>When</Name>
+              <Name>ClientAddress</Name>
+              <Name>Computer</Name>
+            </ReferencedProperties>
+          </PropertySet>
+        </Members>
+      </MemberSet>
+    </Members>
+  </Type>
+  <Type>
+    <Name>EventViewerX.Rules.Windows.RestartRequested</Name>
+    <Members>
+      <MemberSet>
+        <Name>PSStandardMembers</Name>
+        <Members>
+          <PropertySet>
+            <Name>DefaultDisplayPropertySet</Name>
+            <ReferencedProperties>
+              <Name>TypeName</Name>
+              <Name>When</Name>
+              <Name>Who</Name>
+              <Name>Reason</Name>
+              <Name>Action</Name>
+              <Name>Computer</Name>
+            </ReferencedProperties>
+          </PropertySet>
+        </Members>
+      </MemberSet>
+    </Members>
+  </Type>
+  <Type>
     <Name>EventViewerX.Rules.Windows.ScheduledTaskCreated</Name>
     <Members>
       <MemberSet>
@@ -2029,6 +3200,29 @@
     </Members>
   </Type>
   <Type>
+    <Name>EventViewerX.Rules.Windows.ScheduledTaskFailed</Name>
+    <Members>
+      <MemberSet>
+        <Name>PSStandardMembers</Name>
+        <Members>
+          <PropertySet>
+            <Name>DefaultDisplayPropertySet</Name>
+            <ReferencedProperties>
+              <Name>TypeName</Name>
+              <Name>When</Name>
+              <Name>TaskName</Name>
+              <Name>FailureKind</Name>
+              <Name>ActionName</Name>
+              <Name>ResultCode</Name>
+              <Name>RunAs</Name>
+              <Name>Computer</Name>
+            </ReferencedProperties>
+          </PropertySet>
+        </Members>
+      </MemberSet>
+    </Members>
+  </Type>
+  <Type>
     <Name>EventViewerX.Rules.Windows.ScheduledTaskUpdated</Name>
     <Members>
       <MemberSet>
@@ -2062,6 +3256,75 @@
               <Name>ServiceName</Name>
               <Name>FailureKind</Name>
               <Name>Error</Name>
+              <Name>Computer</Name>
+            </ReferencedProperties>
+          </PropertySet>
+        </Members>
+      </MemberSet>
+    </Members>
+  </Type>
+  <Type>
+    <Name>EventViewerX.Rules.Windows.ServiceInstalled</Name>
+    <Members>
+      <MemberSet>
+        <Name>PSStandardMembers</Name>
+        <Members>
+          <PropertySet>
+            <Name>DefaultDisplayPropertySet</Name>
+            <ReferencedProperties>
+              <Name>TypeName</Name>
+              <Name>When</Name>
+              <Name>ServiceName</Name>
+              <Name>Who</Name>
+              <Name>ImagePath</Name>
+              <Name>ServiceAccount</Name>
+              <Name>ServiceType</Name>
+              <Name>Computer</Name>
+            </ReferencedProperties>
+          </PropertySet>
+        </Members>
+      </MemberSet>
+    </Members>
+  </Type>
+  <Type>
+    <Name>EventViewerX.Rules.Windows.ServiceInstalledSecurity</Name>
+    <Members>
+      <MemberSet>
+        <Name>PSStandardMembers</Name>
+        <Members>
+          <PropertySet>
+            <Name>DefaultDisplayPropertySet</Name>
+            <ReferencedProperties>
+              <Name>TypeName</Name>
+              <Name>When</Name>
+              <Name>ServiceName</Name>
+              <Name>Who</Name>
+              <Name>ImagePath</Name>
+              <Name>ServiceAccount</Name>
+              <Name>ServiceType</Name>
+              <Name>Computer</Name>
+            </ReferencedProperties>
+          </PropertySet>
+        </Members>
+      </MemberSet>
+    </Members>
+  </Type>
+  <Type>
+    <Name>EventViewerX.Rules.Windows.ServiceStartTypeChanged</Name>
+    <Members>
+      <MemberSet>
+        <Name>PSStandardMembers</Name>
+        <Members>
+          <PropertySet>
+            <Name>DefaultDisplayPropertySet</Name>
+            <ReferencedProperties>
+              <Name>TypeName</Name>
+              <Name>When</Name>
+              <Name>ServiceName</Name>
+              <Name>Who</Name>
+              <Name>InternalName</Name>
+              <Name>NewStartType</Name>
+              <Name>OldStartType</Name>
               <Name>Computer</Name>
             </ReferencedProperties>
           </PropertySet>
@@ -2172,6 +3435,26 @@
     </Members>
   </Type>
   <Type>
+    <Name>EventViewerX.Rules.Windows.TemporaryProfileUsed</Name>
+    <Members>
+      <MemberSet>
+        <Name>PSStandardMembers</Name>
+        <Members>
+          <PropertySet>
+            <Name>DefaultDisplayPropertySet</Name>
+            <ReferencedProperties>
+              <Name>TypeName</Name>
+              <Name>When</Name>
+              <Name>Who</Name>
+              <Name>Reason</Name>
+              <Name>Computer</Name>
+            </ReferencedProperties>
+          </PropertySet>
+        </Members>
+      </MemberSet>
+    </Members>
+  </Type>
+  <Type>
     <Name>EventViewerX.Rules.Windows.WindowsUpdateFailure</Name>
     <Members>
       <MemberSet>
@@ -2184,6 +3467,26 @@
               <Name>When</Name>
               <Name>UpdateTitle</Name>
               <Name>Reason</Name>
+              <Name>KB</Name>
+              <Name>Computer</Name>
+            </ReferencedProperties>
+          </PropertySet>
+        </Members>
+      </MemberSet>
+    </Members>
+  </Type>
+  <Type>
+    <Name>EventViewerX.Rules.Windows.WindowsUpdateInstalled</Name>
+    <Members>
+      <MemberSet>
+        <Name>PSStandardMembers</Name>
+        <Members>
+          <PropertySet>
+            <Name>DefaultDisplayPropertySet</Name>
+            <ReferencedProperties>
+              <Name>TypeName</Name>
+              <Name>When</Name>
+              <Name>UpdateTitle</Name>
               <Name>KB</Name>
               <Name>Computer</Name>
             </ReferencedProperties>

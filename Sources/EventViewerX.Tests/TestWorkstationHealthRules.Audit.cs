@@ -147,11 +147,11 @@ public sealed partial class TestWorkstationHealthRules {
 
     [Theory]
     [InlineData(EventType.HyperVVirtualMachineStarted, 18500)]
-    [InlineData(EventType.HyperVVirtualMachineShutdown, 18502)]
-    public void HyperVLifecycle_UsesTheWorkerAdminChannel(EventType type, int eventId) {
+    [InlineData(EventType.HyperVVirtualMachineShutdown, 18502, 18504, 18508, 18528)]
+    public void HyperVLifecycle_UsesTheWorkerAdminChannel(EventType type, params int[] eventIds) {
         EventSourceDefinition source = Assert.Single(EventTypeCatalog.GetDefinition(type).Sources);
         Assert.Equal("Microsoft-Windows-Hyper-V-Worker-Admin", source.LogName);
-        Assert.Equal(eventId, Assert.Single(source.EventIds));
+        Assert.Equal(eventIds, source.EventIds);
         Assert.Equal("Microsoft-Windows-Hyper-V-Worker", Assert.Single(source.ProviderNames));
         Assert.DoesNotContain("18560", EventDefinitionCompiler.BuildQueryXml(new[] { type }));
     }

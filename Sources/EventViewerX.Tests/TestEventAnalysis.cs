@@ -1221,7 +1221,7 @@ public sealed class TestEventAnalysis {
     [Theory]
     [InlineData(EventType.ScheduledTaskActivity, 4698, 4699, 4700, 4701, 4702)]
     [InlineData(EventType.FirewallRuleActivity, 4946, 4947, 4948)]
-    [InlineData(EventType.DefenderSecurity, 1116, 1117, 5007)]
+    [InlineData(EventType.DefenderSecurity, 1116, 1117, 5001, 5007, 5010, 5012, 5013)]
     public void SecurityMonitoringCompositesOwnTheExpectedEventIds(
         EventType type,
         params int[] expectedIds) {

@@ -13,7 +13,7 @@ internal static partial class EventIssueCatalog {
         string.Empty, Array.Empty<int>(), DescribeDetection);
 
     internal static bool TryFind(EventReportRow row, out EventIssueDefinition? definition, out bool related) {
-        if (Rules.Index.TryGetValue(Key(row.Provider, row.EventId), out List<(EventIssueDefinition Definition, bool Related)>? candidates)) {
+        if (Rules.Index.TryGetValue(Key(ProviderFamily(row.Provider), row.EventId), out List<(EventIssueDefinition Definition, bool Related)>? candidates)) {
             foreach ((EventIssueDefinition candidate, bool candidateRelated) in candidates) {
                 if (candidate.Filter == null || candidate.Filter(row)) {
                     definition = candidate;
@@ -154,12 +154,13 @@ internal static partial class EventIssueCatalog {
 
     // A nested type so the rules are built after every static field they read, whichever file declares it.
     private static class Rules {
+        internal static readonly int[] LapsFailures = EventTypeCatalog.GetSources(new[] { EventType.LapsFailure }).SelectMany(static source => source.EventIds).Distinct().ToArray();
         internal static readonly Dictionary<string, List<(EventIssueDefinition Definition, bool Related)>> Index = Build();
 
         private static Dictionary<string, List<(EventIssueDefinition Definition, bool Related)>> Build() {
             var index = new Dictionary<string, List<(EventIssueDefinition Definition, bool Related)>>(StringComparer.OrdinalIgnoreCase);
             foreach (EventIssueDefinition definition in ApplicationRules().Concat(ServiceRules()).Concat(WindowsRules())
-                         .Concat(NetworkRules()).Concat(DirectoryRules()).Concat(SecurityRules())) {
+                         .Concat(NetworkRules()).Concat(DirectoryRules()).Concat(SecurityRules()).Concat(TierZeroRules()).Concat(RoleRules())) {
                 foreach ((string provider, int eventId, bool related) in definition.Sources) {
                     string key = Key(provider, eventId);
                     if (!index.TryGetValue(key, out List<(EventIssueDefinition Definition, bool Related)>? definitions)) {

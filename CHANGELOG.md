@@ -2,6 +2,12 @@
 
 ## 5.1.0
 
+- 60 new event types for servers and their roles. They say who restarted a server, which services and scheduled tasks failed, who connected with Remote Desktop, and what changed or failed in Active Directory, DNS, the certification authority, Windows LAPS, managed service accounts, SQL Server, Hyper-V and failover clusters. See `Docs/Server-Roles.md`.
+- `NtlmUsage`, `NtlmDomainUsage`, `NtlmRestriction` and `NtlmCredentialValidation` show which program, account and computer still uses NTLM, and whether the session was signed.
+- New presets for common questions: `RestartHistory`, `NtlmRetirement`, `TierZeroChanges`, `DirectoryHealth`, `CertificateAuthority`, `RemoteAccess`, `SqlServerHealth`, `HyperVHealth` and `ClusterHealth`.
+- 18 new detection rules, among them a new trust, a changed directory recovery password, a changed certificate template, Microsoft Defender protection that was turned off, services that run scripts, and a new pack for server roles. `ActiveDirectoryChanges` and `DefenderSecurity` include the matching new types.
+- The HTML report explains problems of these roles: why it matters, the likely cause and what to do. For failed replication it also names the other domain controller.
+- `ServiceFailure` also reads services that stopped responding, ended with their own error or could not sign in, with the account in `ServiceAccount`. `HyperVVirtualMachineShutdown` also reads shutdowns by the guest, by the host and after an error, with `Action` and `Reason`.
 - **Breaking:** .NET 8 and PowerShell 7.4 and 7.5 are no longer supported. The libraries target .NET Framework 4.7.2 and .NET 10, and PSEventViewer runs in Windows PowerShell 5.1 and PowerShell 7.6 or later.
 - Events, typed records and detection findings appear as a summary with a table in a local console, instead of a list of about 40 properties for every event. Variables, the pipeline, files and remote sessions get the same objects as before. Set `CONSOLEMONSTER_DEFAULT_VIEWS` to `0` to turn it off.
 - Typed records appear as a short table in scripts, remote sessions and redirected output, with the time, the computer and the main properties of their event type. Before, every record was a list of all its properties. The objects are the same. `Format-List` now shows the main properties too; use `Format-List *` for all of them.

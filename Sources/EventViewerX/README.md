@@ -15,13 +15,13 @@ await foreach (EventTypeRecord item in EventTypeEngine.ReadAsync(query)) {
 }
 ```
 
-- About 100 built-in event types: sign-ins, lockouts, group and policy changes, Kerberos, certificates, crashes, updates,
+- More than 160 built-in event types: sign-ins, lockouts, group and policy changes, Kerberos, certificates, crashes, updates,
   Entra Connect and more. You can define your own.
 - Live logs, remote computers, Windows Event Forwarding collectors and saved `.evtx` files with the same query.
 - Filters run inside Windows. You choose how much of each event to read, from system fields only to the full message.
 - Watch new events, continue from a checkpoint, and export CSV, JSON lines, XML or `.evtx` directly to disk.
 - Write to classic logs and to providers with typed fields, and create your own providers.
-- 45 built-in detection rules with correlation, mapped to MITRE ATT&CK.
+- 63 built-in detection rules with correlation, mapped to MITRE ATT&CK.
 - .NET 10 with trimming and Native AOT, and .NET Framework 4.7.2.
 
 Any log and any filter work too:

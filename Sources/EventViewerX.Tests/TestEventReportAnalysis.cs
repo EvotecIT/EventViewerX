@@ -878,6 +878,87 @@ public sealed class TestEventReportAnalysis {
         Row(Security, 5136, 0, ("ObjectDN", "CN=x,DC=corp"), ("AttributeLDAPDisplayName", "displayName"), ("Actor", @"CORP\adm.robin"))
     }).Actions).Actor);
 
+    [Theory]
+    [InlineData(Security, 4766, "tried to add SID history")]
+    [InlineData("Microsoft-Windows-LAPS", 10031, "stopped somebody from changing")]
+    [InlineData("Microsoft-Windows-LAPS", 10028, "couldn't manage")]
+    [InlineData("Microsoft-Windows-FailoverClustering", 1564, "witness")]
+    [InlineData("Microsoft-Windows-FailoverClustering", 1135, "dropped out")]
+    public void ServerProblems_SayWhatHappened(string provider, int eventId, string expected) {
+        EventReportRow row = Row(provider, eventId, 0);
+        // Windows records a refused SID history as a failure.
+        if (eventId == 4766) { row.AuditSucceeded = false; }
+
+        Assert.Contains(expected, Assert.Single(Analyze(new[] { row }).Problems).Title, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("NETLOGON", 5827, 5829, "refused", "accepted")]
+    [InlineData("Microsoft-Windows-CertificationAuthority", 100, 74, "can't issue", "revocation list")]
+    [InlineData("Microsoft-Windows-Hyper-V-Worker", 12030, 18560, "didn't start", "crashed")]
+    [InlineData("Microsoft-Windows-FailoverClustering", 5142, 5120, "is unavailable", "interrupted")]
+    [InlineData("Microsoft-Windows-FailoverClustering", 1177, 1135, "lost its quorum", "dropped out")]
+    [InlineData("Microsoft-Windows-Hyper-V-VMMS", 16050, 15130, "run out of disk space", "didn't start")]
+    [InlineData("Microsoft-Windows-Hyper-V-VMMS", 32086, 32022, "is suspended", "failed once")]
+    public void ServerProblems_WithDifferentOutcomes_AreCountedApart(string provider, int first, int second, string firstTitle, string secondTitle) {
+        IReadOnlyList<EventReportIssue> problems = Analyze(new[] { Row(provider, first, 0), Row(provider, second, 1) }).Problems;
+
+        Assert.Equal(2, problems.Count);
+        Assert.Contains(problems, issue => issue.Count == 1 && issue.Title.Contains(firstTitle, StringComparison.Ordinal));
+        Assert.Contains(problems, issue => issue.Count == 1 && issue.Title.Contains(secondTitle, StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData(4885, 4896, "Auditing", "Records")]
+    [InlineData(4706, 4707, "was created", "was removed")]
+    public void ServerChanges_WithDifferentOutcomes_AreReportedApart(int first, int second, string firstTitle, string secondTitle) =>
+        Assert.Collection(Analyze(new[] { Row(Security, first, 0), Row(Security, second, 1) }).Changes.OrderBy(static change => change.Title, StringComparer.Ordinal),
+            change => Assert.Contains(firstTitle, change.Title, StringComparison.Ordinal),
+            change => Assert.Contains(secondTitle, change.Title, StringComparison.Ordinal));
+
+    [Fact]
+    public void ServiceSignInFailure_AfterAnotherFailure_KeepsBothCauses() {
+        EventReportIssue issue = Assert.Single(Analyze(new[] {
+            Row("Service Control Manager", 7000, 0, ("param1", "Agent"), ("param2", "%%2")),
+            Row("Service Control Manager", 7038, 7200, ("param1", "Agent"), ("param2", "svc"), ("param3", "%%1326"))
+        }).Problems);
+
+        Assert.Contains("program file", issue.LikelyCause, StringComparison.Ordinal);
+        Assert.Contains("sign in", issue.LikelyCause, StringComparison.Ordinal);
+        Assert.Contains(issue.Evidence, static fact => fact.Label == "Error" && fact.Value.Contains("1326", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void ServiceSignInFailure_RightAfterATimeout_IsPartOfTheSameFailure() {
+        EventReportIssue issue = Assert.Single(Analyze(new[] {
+            Row("Service Control Manager", 7009, 0, ("param1", "30000"), ("param2", "Agent")),
+            Row("Service Control Manager", 7038, 1, ("param1", "Agent"), ("param2", "svc"), ("param3", "%%1326"))
+        }).Problems);
+
+        Assert.Equal(1, issue.Count);
+        Assert.Contains("sign in", issue.LikelyCause, StringComparison.Ordinal);
+        Assert.DoesNotContain("At another time", issue.LikelyCause, StringComparison.Ordinal);
+        Assert.Contains(issue.Evidence, static fact => fact.Label == "Error" && fact.Value.Contains("1326", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void ServiceSignInFailure_LongAfterAFailedStart_CountsAgain() => Assert.Equal(2, Assert.Single(Analyze(new[] {
+        Row("Service Control Manager", 7000, 1, ("param1", "Agent"), ("param2", "%%1069")),
+        Row("Service Control Manager", 7038, 0, ("param1", "Agent"), ("param2", "svc"), ("param3", "%%1326")),
+        Row("Service Control Manager", 7038, 7200, ("param1", "Agent"), ("param2", "svc"), ("param3", "%%1326"))
+    }).Problems).Count);
+
+    [Fact]
+    public void ServiceSignInFailure_WithoutTheFailedStart_NamesTheAccountAndTheCause() {
+        EventReportIssue issue = Assert.Single(Analyze(new[] {
+            Row("Service Control Manager", 7038, 0, ("param1", "Agent"), ("param2", @"CORP\svc"), ("param3", "%%1326"))
+        }).Problems);
+
+        Assert.Contains("sign in", issue.LikelyCause, StringComparison.Ordinal);
+        Assert.Contains(issue.Evidence, static fact => fact.Label == "Account" && fact.Value == @"CORP\svc");
+        Assert.Contains(issue.Evidence, static fact => fact.Label == "Error" && fact.Value == "1326");
+    }
+
     private static EventReportRow Title(int second, string operation, string value, string correlation, string unit = "OU=People") => Row(Security, 5136, second,
         ("ObjectDN", "CN=Jamie Stone," + unit + ",DC=corp"), ("ObjectClass", "user"), ("AttributeLDAPDisplayName", "title"),
         ("OperationType", operation), ("AttributeValue", value), ("OpCorrelationID", correlation));

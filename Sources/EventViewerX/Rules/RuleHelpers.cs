@@ -113,6 +113,15 @@ internal static class RuleHelpers
     /// <returns>UTC timestamp or <c>null</c> if unavailable.</returns>
     internal static DateTime? ParseUnlabeledDateTime(EventObject e) => ParseUnlabeledOsTimestamp(e);
 
+    /// <summary>Reads a code that Windows writes as a decimal or 0x number.</summary>
+    internal static uint? ParseCode(string? value)
+    {
+        string text = value?.Trim() ?? string.Empty;
+        bool hex = text.StartsWith("0x", StringComparison.OrdinalIgnoreCase);
+        return uint.TryParse(hex ? text.Substring(2) : text, hex ? NumberStyles.AllowHexSpecifier : NumberStyles.None,
+            CultureInfo.InvariantCulture, out uint number) ? number : null;
+    }
+
     /// <summary>
     /// Checks if an event originates from any of the specified providers (case-insensitive).
     /// </summary>

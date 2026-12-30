@@ -15,7 +15,8 @@ public static partial class EventDetectionCatalog {
         CreateIdentityPrivilegePack(),
         CreateAuthenticationPack(),
         CreateGovernancePack(),
-        CreateEndpointProtectionPack()
+        CreateEndpointProtectionPack(),
+        CreateServerRolesPack()
     };
 
     /// <summary>Returns detached built-in rules suitable for tuning and plan compilation.</summary>
@@ -99,8 +100,22 @@ public static partial class EventDetectionCatalog {
                 threshold: 3,
                 window: TimeSpan.FromMinutes(15),
                 groupBy: "ObjectAffected",
-                "active-directory", "lockout", "attack.t1110")
-        }, version: "1.0.1");
+                "active-directory", "lockout", "attack.t1110"),
+            Definition("EVX-IDENTITY-0010", "Domain or forest trust created", EventDetectionSeverity.High,
+                EventType.TrustChanged, 95, "active-directory", "trust", "attack.t1484.002",
+                EventPredicate.Compare("Action", EventPredicateOperator.Equal, "TrustCreated")),
+            Definition("EVX-IDENTITY-0011", "Directory recovery password set", EventDetectionSeverity.High,
+                EventType.DsrmPasswordChanged, 90, "active-directory", "persistence", "attack.t1098",
+                EventPredicate.Compare("Succeeded", EventPredicateOperator.Equal, true)),
+            Definition("EVX-IDENTITY-0012", "SID history added to an account", EventDetectionSeverity.High,
+                EventType.SidHistoryChanged, 90, "active-directory", "sid-history", "attack.t1134.005",
+                EventPredicate.Compare("Succeeded", EventPredicateOperator.Equal, true)),
+            Definition("EVX-IDENTITY-0013", "Password of a managed service account refused", EventDetectionSeverity.Medium,
+                EventType.ManagedServiceAccountPasswordRead, 70, "active-directory", "managed-service-account", "attack.t1555",
+                EventPredicate.Compare("Succeeded", EventPredicateOperator.Equal, false)),
+            Definition("EVX-IDENTITY-0014", "Domain password or lockout policy changed", EventDetectionSeverity.Medium,
+                EventType.DomainPolicyChanged, 90, "active-directory", "domain-policy", "attack.t1484")
+        }, version: "1.1.0");
 
     private static EventDetectionPack CreateAuthenticationPack() => Pack(
         "eventviewerx.authentication-modernization",
@@ -202,8 +217,14 @@ public static partial class EventDetectionCatalog {
                     "An authorized password audit or vulnerability scan."
                 },
                 References = new[] { "https://attack.mitre.org/techniques/T1110/003/" }
-            }
-        }, version: "1.1.0");
+            },
+            Definition("EVX-AUTH-0012", "Program used NTLMv1", EventDetectionSeverity.Medium,
+                EventType.NtlmUsage, 90, "authentication", "ntlmv1", "attack.t1557",
+                EventPredicate.AllOf(
+                    EventPredicate.Compare("NtlmVersion", EventPredicateOperator.Equal, "NTLMv1"),
+                    // Anonymous connections always say NTLMv1 and have no password to protect.
+                    EventPredicate.Not(EventPredicate.Compare("AccountName", EventPredicateOperator.Contains, "ANONYMOUS LOGON"))))
+        }, version: "1.2.0");
 
     private static EventDetectionPack CreateGovernancePack() => Pack(
         "eventviewerx.governance",
@@ -238,8 +259,12 @@ public static partial class EventDetectionCatalog {
             Definition("EVX-GOVERNANCE-0007", "BitLocker protection suspended", EventDetectionSeverity.High,
                 EventType.BitLockerSuspended, 90, "bitlocker", "security-control", "attack.t1562.001"),
             Definition("EVX-GOVERNANCE-0008", "BitLocker recovery material changed", EventDetectionSeverity.Medium,
-                EventType.BitLockerKeyChange, 90, "bitlocker", "key-governance")
-        }, version: "1.0.1");
+                EventType.BitLockerKeyChange, 90, "bitlocker", "key-governance"),
+            Definition("EVX-GOVERNANCE-0009", "Certification authority changed", EventDetectionSeverity.High,
+                EventType.CertificateAuthorityChanged, 85, "adcs", "certificate-services", "attack.t1649"),
+            Definition("EVX-GOVERNANCE-0010", "Certificate template changed", EventDetectionSeverity.High,
+                EventType.CertificateTemplateChanged, 85, "adcs", "certificate-services", "attack.t1649")
+        }, version: "1.1.0");
 
     private static EventDetectionPack CreateEndpointProtectionPack() => Pack(
         "eventviewerx.endpoint-protection",
@@ -265,8 +290,65 @@ public static partial class EventDetectionCatalog {
             Definition("EVX-ENDPOINT-0010", "Packet-monitor driver service activity", EventDetectionSeverity.High,
                 EventType.NetworkMonitorDriverLoaded, 80, "network", "driver-service", version: "1.0.1"),
             Definition("EVX-ENDPOINT-0012", "External device recognized", EventDetectionSeverity.Low,
-                EventType.DeviceRecognized, 65, "device", "removable-media")
-        }, version: "1.0.1");
+                EventType.DeviceRecognized, 65, "device", "removable-media"),
+            Definition("EVX-ENDPOINT-0013", "Microsoft Defender protection turned off", EventDetectionSeverity.High,
+                EventType.DefenderProtectionChanged, 85, "defender", "security-control", "attack.t1562.001",
+                EventPredicate.Compare("Action", EventPredicateOperator.Equal, "Disabled")),
+            new EventDetectionRuleDefinition {
+                RuleId = "EVX-ENDPOINT-0014",
+                Title = "Service installed that runs a script or a remote administration tool",
+                Description = "Detects a new service whose program is a command interpreter, a script host, an administrative share or PsExec.",
+                Severity = EventDetectionSeverity.High,
+                Confidence = 80,
+                EventTypes = new[] { EventType.ServiceInstalled },
+                Predicate = EventPredicate.Compare("ImagePath", EventPredicateOperator.MatchesRegex,
+                    @"(?i)%COMSPEC%|\\\\[^\\]+\\ADMIN\$|PSEXESVC|\b(?:cmd|powershell|pwsh|mshta|rundll32|regsvr32|wscript|cscript)(?:\.exe)?\b"),
+                Tags = new[] { "service", "lateral-movement", "attack.t1569.002" },
+                FalsePositives = new[] { "An administrator used PsExec, or a deployment tool installs its agent this way." },
+                References = new[] { "https://attack.mitre.org/techniques/T1569/002/" }
+            }
+        }, version: "1.1.0");
+
+    private static EventDetectionPack CreateServerRolesPack() => Pack(
+        "eventviewerx.server-roles",
+        new[] {
+            Definition("EVX-SERVER-0001", "SQL Server reported damaged data", EventDetectionSeverity.Critical,
+                EventType.SqlDatabaseProblem, 95, "sql-server", "data-loss",
+                predicate: EventPredicate.Compare("Problem", EventPredicateOperator.In, "Damaged", "ReadRetried", "MemoryDamage", "RecoveryFailed")),
+            Definition("EVX-SERVER-0002", "SQL Server backup failed", EventDetectionSeverity.High,
+                EventType.SqlBackup, 95, "sql-server", "backup",
+                predicate: EventPredicate.Compare("Succeeded", EventPredicateOperator.Equal, false)),
+            new EventDetectionRuleDefinition {
+                RuleId = "EVX-SERVER-0003",
+                Title = "Many failed sign-ins to SQL Server from one address",
+                Description = "Detects one address that fails to sign in to SQL Server many times in a short time.",
+                Severity = EventDetectionSeverity.High,
+                Confidence = 75,
+                Kind = EventDetectionRuleKind.Threshold,
+                EventTypes = new[] { EventType.SqlLoginFailed },
+                Predicate = EventPredicate.Compare("ClientAddress", EventPredicateOperator.NotIn, string.Empty, "<local machine>", "<named pipe>"),
+                Threshold = 20,
+                Window = TimeSpan.FromMinutes(5),
+                GroupBy = "ClientAddress",
+                Tags = new[] { "sql-server", "password-guessing", "attack.t1110" },
+                FalsePositives = new[] { "An application that keeps trying an old password." }
+            },
+            Definition("EVX-SERVER-0004", "Domain controller stayed out of replication too long or was rolled back", EventDetectionSeverity.Critical,
+                EventType.ADReplicationProblem, 95, "active-directory", "replication",
+                predicate: EventPredicate.Compare("Problem", EventPredicateOperator.In, "OfflineTooLong", "RolledBack")),
+            Definition("EVX-SERVER-0005", "DFS Replication stopped", EventDetectionSeverity.High,
+                EventType.SysvolReplicationState, 90, "active-directory", "sysvol",
+                predicate: EventPredicate.Compare("State", EventPredicateOperator.In, "Stopped", "OfflineTooLong")),
+            Definition("EVX-SERVER-0006", "Failover cluster lost its quorum", EventDetectionSeverity.Critical,
+                EventType.ClusterNodeLost, 95, "failover-cluster", "availability",
+                predicate: EventPredicate.Compare("Problem", EventPredicateOperator.Equal, "QuorumLost")),
+            Definition("EVX-SERVER-0007", "Virtual machine deleted", EventDetectionSeverity.High,
+                EventType.HyperVVirtualMachineLifecycle, 90, "hyper-v", "virtual-machine", "attack.t1485",
+                EventPredicate.Compare("Action", EventPredicateOperator.Equal, "Deleted")),
+            Definition("EVX-SERVER-0008", "Virtual machine paused because the disk is full", EventDetectionSeverity.Critical,
+                EventType.HyperVOperationFailed, 95, "hyper-v", "availability",
+                predicate: EventPredicate.Compare("Problem", EventPredicateOperator.Equal, "PausedDiskFull"))
+        });
 
     private static EventDetectionPack Pack(
         string packId,

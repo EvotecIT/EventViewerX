@@ -28,9 +28,9 @@ evx watch --type ADUserLockouts,ADUserLogonFailed,ADGroupMembershipChange --mach
 
 `evx --help` lists the commands, and `evx query --help` explains every option of one.
 
-- About 100 built-in event types, and any other log, event ID or filter.
+- More than 160 built-in event types, and any other log, event ID or filter.
 - Live logs, remote computers, forwarded events and saved `.evtx` files. Saved files can also be read on Linux and macOS.
-- 45 built-in detection rules and your own Sigma rules.
+- 63 built-in detection rules and your own Sigma rules.
 - HTML, Excel, CSV and email reports, and direct export of large logs.
 - `--browse` opens the results in a full-screen list with search. `--json` gives JSON for scripts.
 

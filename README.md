@@ -20,15 +20,15 @@ command line.
 | --- | --- |
 | [![Password spraying and other findings in the console](Docs/Images/detections.png)](#find-suspicious-activity) | [![HTML report that starts with what needs attention](Docs/Images/html-report.png)](#send-a-report) |
 
-- **Answers instead of event IDs.** About 100 built-in event types turn raw events into records with an account, an
-  address, a reason and a computer: sign-ins, lockouts, group and policy changes, Kerberos, certificates, crashes,
-  updates, Entra Connect and more.
+- **Answers instead of event IDs.** More than 160 built-in event types turn raw events into records with an account, an
+  address, a reason and a computer: sign-ins, lockouts, group and policy changes, Kerberos, NTLM, replication, DNS,
+  certificates, SQL Server, Hyper-V, failover clusters, crashes, updates and more.
 - **Fast.** Filters run inside Windows, messages are formatted on several threads, and you choose how much of each event
   to read. See [the measurements](#performance).
 - **Local, remote, collected or saved.** The same commands read live logs, many servers at once, Windows Event Forwarding
   collectors and `.evtx` files. Saved files can also be read on Linux and macOS.
 - **Reports people read.** One command creates an HTML report, an Excel workbook, CSV or an email.
-- **Detections included.** 45 built-in rules, such as password spraying, and support for Sigma rules, mapped to MITRE ATT&CK.
+- **Detections included.** 63 built-in rules, such as password spraying, and support for Sigma rules, mapped to MITRE ATT&CK.
 - **Free and open source**, under the MIT license.
 
 ## Install
@@ -70,6 +70,9 @@ Get-EVXEvent -Type ADUserLogonFailed -MachineName DC01 -TimePeriod Last24Hours |
 # Who keeps getting locked out, and which computer causes it?
 Get-EVXEvent -Type ADUserLockouts -MachineName DC01 -TimePeriod Last7Days |
     Select-Object When, UserAffected, CallerComputerName
+
+# Why did the server restart, and who asked for it?
+Get-EVXEvent -Preset RestartHistory -MachineName SRV01 -TimePeriod Last7Days
 
 # Any log, any event ID, any saved file.
 Get-EVXEvent -LogName System -EventId 41, 6008 -MaxEvents 20
@@ -210,6 +213,7 @@ The [website](https://testimox.com/eventviewerx/) gives an overview. Everything 
 
 | Going further | |
 | --- | --- |
+| [Servers and their roles](Docs/Server-Roles.md) | Restarts, NTLM, directory health, certification authorities, SQL Server, Hyper-V and clusters |
 | [Detection packs](Docs/Operational-Packs.md), [Sigma support](Docs/Sigma-Compatibility.md) | What the rules cover and how to tune them |
 | [Captured endpoint investigations](Docs/Endpoint-Investigations.md), [workstation health](Docs/WorkstationHealth.md) | Client computers |
 | [Evidence exports and privacy](Docs/Evidence-Exports.md), [security boundaries](Docs/Security.md) | Before you share a report |

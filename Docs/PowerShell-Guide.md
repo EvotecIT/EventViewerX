@@ -463,6 +463,9 @@ Get-EVXEvent -Preset AccountLockouts -MachineName DC01, DC02 -TimePeriod Last24H
     Show-EVXEvent -HtmlPath .\Lockouts.html
 ```
 
+There are presets for servers and their roles too, such as `RestartHistory`, `NtlmRetirement`, `DirectoryHealth` and
+`SqlServerHealth`. See [Servers and their roles](Server-Roles.md).
+
 ## Choose a read mode
 
 Select the least expensive mode that contains the fields the next step needs.

@@ -103,9 +103,10 @@ public static partial class EventDetectionCatalog {
         EventSourceDefinition sourceDefinition = EventTypeCatalog.GetSources(new[] { eventType }).First();
         string channel = sourceDefinition.LogName;
         var metadata = new NativeEventMetadata(
-            sourceDefinition.ProviderNames.FirstOrDefault() ?? "EventViewerX-Fixture",
+            // SQL Server instances have their own provider names, so its types name none.
+            sourceDefinition.ProviderNames.FirstOrDefault() ?? (eventType.ToString().StartsWith("Sql", StringComparison.Ordinal) ? "MSSQLSERVER" : "EventViewerX-Fixture"),
             providerId: null,
-            sourceDefinition.EventIds.First(),
+            GetEventId(eventType, matches) ?? sourceDefinition.EventIds.First(),
             qualifiers: null,
             level: 0,
             task: 0,
@@ -136,6 +137,23 @@ public static partial class EventDetectionCatalog {
         return EventObservation.Create(source, record, time, time);
     }
 
+    /// <summary>The event for rules that tell the events of one type apart. Null for the first event of the type.</summary>
+    private static int? GetEventId(EventType eventType, bool matches) => eventType switch {
+        EventType.TrustChanged => matches ? 4706 : 4716,
+        EventType.SidHistoryChanged => matches ? 4765 : 4766,
+        EventType.ManagedServiceAccountPasswordRead => matches ? 2947 : 2946,
+        EventType.DefenderProtectionChanged => matches ? 5001 : 5013,
+        EventType.SqlDatabaseProblem => matches ? 823 : 9002,
+        EventType.SqlBackup => matches ? 3041 : 18264,
+        EventType.SqlLoginFailed => 18456,
+        EventType.ADReplicationProblem => matches ? 2042 : 1925,
+        EventType.SysvolReplicationState => matches ? 2213 : 4604,
+        EventType.ClusterNodeLost => matches ? 1177 : 1135,
+        EventType.HyperVVirtualMachineLifecycle => matches ? 13003 : 13002,
+        EventType.HyperVOperationFailed => matches ? 16060 : 16050,
+        _ => null
+    };
+
     /// <summary>The data that makes the event one of its type and that the built-in rules read.</summary>
     private static Dictionary<string, string> CreateEventData(EventType eventType, bool matches, int index) => eventType switch {
         EventType.ADGroupMembershipChange => new() {
@@ -161,6 +179,10 @@ public static partial class EventDetectionCatalog {
             ["OperationType"] = "%%14674",
             ["OpCorrelationID"] = "{00000000-0000-0000-0000-000000000001}"
         },
+        EventType.DsrmPasswordChanged => new() { ["Status"] = matches ? "0x0" : "0xc0000022" },
+        EventType.NtlmUsage => new() { ["Username"] = "fixture-user", ["DomainName"] = "CONTOSO", ["NtlmVersion"] = matches ? "NTLMv1" : "NTLMv2" },
+        EventType.ServiceInstalled => new() { ["ServiceName"] = "Fixture", ["ImagePath"] = matches ? "%COMSPEC% /c whoami" : @"C:\Program Files\Fixture\agent.exe" },
+        EventType.SqlLoginFailed => new() { ["NoNameA0"] = "fixture-user", ["NoNameA1"] = "Reason: Password did not match.", ["NoNameA2"] = " [CLIENT: 192.0.2.10]" },
         EventType.NetworkMonitorDriverLoaded => new() { ["ServiceName"] = "npcap" },
         _ => new()
     };

@@ -53,7 +53,7 @@ public sealed partial class TestEventDetection {
         Assert.Equal(new[] { observation.Identity }, finding.EvidenceIdentities);
         Assert.Contains("attack.t1557", finding.Tags);
         Assert.Equal("eventviewerx.authentication-modernization", finding.PackId);
-        Assert.Equal("1.1.0", finding.PackVersion);
+        Assert.Equal("1.2.0", finding.PackVersion);
         Assert.Equal("Native", finding.SourceKind);
         Assert.Equal("MIT", finding.License);
         Assert.Equal(64, finding.SourceHash.Length);
@@ -618,9 +618,9 @@ public sealed partial class TestEventDetection {
         Assert.False(result.IsComplete);
         Assert.Single(result.Findings, static finding => finding.RuleId == "EVX-AUTH-0001");
         Assert.Contains(EventType.ADUserLogonNTLMv1, explanation.RequiredEventTypes);
-        Assert.Equal(45, explanation.RuleCount);
+        Assert.Equal(63, explanation.RuleCount);
         Assert.DoesNotContain(EventType.NetworkPromiscuousMode, explanation.RequiredEventTypes);
-        Assert.Equal(6, explanation.StatefulRuleCount);
+        Assert.Equal(7, explanation.StatefulRuleCount);
     }
 
     [Fact]
