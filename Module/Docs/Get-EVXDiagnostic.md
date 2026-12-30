@@ -6,7 +6,7 @@ schema: 2.0.0
 ---
 # Get-EVXDiagnostic
 ## SYNOPSIS
-Reads one bounded captured-log batch or interprets a diagnostic code in its declared context.
+Reads diagnostic log files, or explains an error code.
 
 ## SYNTAX
 ### Log (Default)
@@ -20,7 +20,7 @@ Get-EVXDiagnostic -Code <string> [-Kind <EventDiagnosticCodeKind>] [<CommonParam
 ```
 
 ## DESCRIPTION
-Checkpoints preserve complete-frame boundaries. The command never executes a collection command or changes the endpoint.
+Reads text logs such as those of Configuration Manager and Intune in parts, and returns a position from which the next call continues. With -Code it explains an error number; -Kind tells what sort of number it is, because the same value means different things in different places. Nothing on the computer is changed.
 
 ## EXAMPLES
 
@@ -29,12 +29,14 @@ Checkpoints preserve complete-frame boundaries. The command never executes a col
 Get-EVXDiagnostic -Code 0x80070005 -Kind HResult
 ```
 
+Returns the name and the meaning of the code.
 
 ### EXAMPLE 2
 ```powershell
 Get-EVXDiagnostic -Path .\IntuneManagementExtension.log
 ```
 
+Returns the entries of the file with time, component and severity.
 
 ## PARAMETERS
 
@@ -87,7 +89,7 @@ Accept wildcard characters: False
 ```
 
 ### -Options
-Finite bounds, declared writer offset, and final-file behavior.
+Limits for one batch, the time zone of the program that wrote the log, and whether the file is complete.
 
 ```yaml
 Type: EventDiagnosticReadOptions
@@ -132,4 +134,6 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## RELATED LINKS
 
-- None
+- [Online version](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXDiagnostic.md)
+- [Get-EVXEvent](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXEvent.md)
+- [PowerShell guide](https://github.com/EvotecIT/EventViewerX/blob/master/Docs/PowerShell-Guide.md)

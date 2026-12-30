@@ -1,28 +1,31 @@
 namespace PSEventViewer;
 
-/// <summary>
-/// <para type="synopsis">Assesses EventViewerX prerequisites without changing Windows configuration.</para>
-/// <para type="description">Composes explicit target discovery, native Event Log probes, effective local audit policy, observed-event evidence, and safe provider configuration checks. Permission-limited evidence remains Unknown instead of being guessed.</para>
-/// </summary>
+/// <summary>Checks whether computers are set up to log and deliver the events you need.</summary>
+/// <para>Looks at the logs, the audit policy, events that were really written and the settings of providers, and changes nothing. What can not be read for lack of permission is reported as Unknown.</para>
 /// <example>
 ///   <summary>Assess NTLMv1 and weak Kerberos monitoring on the local machine</summary>
 ///   <code>Test-EVXReadiness -Type ADUserLogonNTLMv1, KerberosServiceTicket</code>
 ///   <para>No Active Directory discovery occurs when a target is omitted.</para>
 /// </example>
 /// <example>
-///   <summary>Assess the current forest explicitly</summary>
+///   <summary>Check the whole forest</summary>
 ///   <code>Test-EVXReadiness -Scenario DailyActiveDirectoryReport -ActiveDirectory CurrentForest</code>
-///   <para>Each discovered domain and domain controller retains its own success or failure evidence.</para>
+///   <para>Returns a result for each domain and each domain controller.</para>
 /// </example>
 /// <example>
-///   <summary>Assess a Windows Event Collector</summary>
+///   <summary>Check a Windows Event Collector</summary>
 ///   <code>Test-EVXReadiness -Scenario AuthenticationMonitoring -Collector WEC01 -SubscriptionName EventViewerX-Authentication -ActiveDirectory CurrentForest</code>
-///   <para>Queries ForwardedEvents and, when run locally on the collector, compares explicitly discovered DCs with subscription runtime enrollment.</para>
+///   <para>Reads the Forwarded Events log. On the collector itself, it also shows which domain controllers do not take part in the subscriptions.</para>
 /// </example>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Test-EVXReadiness.md">Online version</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXRequirement.md">Get-EVXRequirement</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXTarget.md">Get-EVXTarget</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXKerberosImpact.md">Get-EVXKerberosImpact</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Docs/PowerShell-Guide.md">PowerShell guide</seealso>
 [Cmdlet(VerbsDiagnostic.Test, "EVXReadiness", DefaultParameterSetName = "Type")]
 [OutputType(typeof(EventReadinessReport))]
 public sealed class CmdletTestEVXReadiness : AsyncPSCmdlet {
-    /// <summary>Explicit event types to assess.</summary>
+    /// <summary>Event types that you want to collect.</summary>
     [Parameter(Mandatory = true, Position = 0, ParameterSetName = "Type")]
     public EventType[] Type { get; set; } = Array.Empty<EventType>();
 
@@ -31,7 +34,7 @@ public sealed class CmdletTestEVXReadiness : AsyncPSCmdlet {
     [ValidateNotNull]
     public EventReadinessScenario Scenario { get; set; }
 
-    /// <summary>Explicit directory discovery scope. The default is LocalMachine.</summary>
+    /// <summary>Where to look for computers. Without it, only this computer.</summary>
     [Parameter]
     public EventTargetDiscoveryScope ActiveDirectory { get; set; } = EventTargetDiscoveryScope.LocalMachine;
 
@@ -74,12 +77,12 @@ public sealed class CmdletTestEVXReadiness : AsyncPSCmdlet {
     [ValidateRange(1, int.MaxValue)]
     public int DiscoveryTimeoutMs { get; set; } = 30000;
 
-    /// <summary>Maximum domains retained by one explicit discovery.</summary>
+    /// <summary>Most domains to look at.</summary>
     [Parameter]
     [ValidateRange(1, int.MaxValue)]
     public int MaximumDomainCount { get; set; } = 64;
 
-    /// <summary>Maximum distinct event-log targets retained by one explicit discovery.</summary>
+    /// <summary>Most computers to return.</summary>
     [Parameter]
     [ValidateRange(1, int.MaxValue)]
     public int MaximumTargetCount { get; set; } = 1024;

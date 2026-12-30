@@ -154,6 +154,7 @@ public sealed partial class CmdletGetEVXEvent {
 
         _findsLogs |= bindings.Any(static binding => binding.ProviderOnly);
         var batches = new List<EventLogBatchQuery>();
+        int fileCount = 0;
         foreach (PowerShellEventFilterBinding binding in
                  bindings) {
             if (binding.ProviderOnly) {
@@ -170,10 +171,10 @@ public sealed partial class CmdletGetEVXEvent {
                     rawXPath: null));
             }
             if (binding.UsesFiles) {
+                IReadOnlyList<string> files = ExpandFilePaths(binding.Paths, nameof(FilterHashtable));
+                fileCount += files.Count;
                 batches.Add(CreateFileBatch(
-                    ExpandFilePaths(
-                        binding.Paths,
-                        nameof(FilterHashtable)),
+                    files,
                     binding.Select,
                     binding.Suppress,
                     rawXPath: null,
@@ -183,7 +184,8 @@ public sealed partial class CmdletGetEVXEvent {
                         usesRemoteCapableSource));
             }
         }
-        // A pattern in one filter decides for all of them.
+        // A pattern in one filter decides for all of them, and so do files that are spread over several filters.
+        _readsSeveralFiles |= fileCount > 1;
         batches.ForEach(ConfigureBatch);
         EventLogBatchQuery batch = batches.Count == 1
             ? batches[0]

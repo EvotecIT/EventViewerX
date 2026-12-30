@@ -6,9 +6,7 @@ schema: 2.0.0
 ---
 # Get-EVXStoredEvent
 ## SYNOPSIS
-Streams filtered rows from an EventViewerX history store.
-
-Emits each normalized row as it is read, keeping memory bounded for large histories. MaxEvents and MaxCandidates report when a result is incomplete.
+Reads events from an event store.
 
 ## SYNTAX
 ### __AllParameterSets
@@ -17,9 +15,7 @@ Get-EVXStoredEvent [-Path] <string> [-Type <EventType[]>] [-DefinitionName <stri
 ```
 
 ## DESCRIPTION
-Streams filtered rows from an EventViewerX history store.
-
-Emits each normalized row as it is read, keeping memory bounded for large histories. MaxEvents and MaxCandidates report when a result is incomplete.
+Filters by type, computer, time and more, and returns each row as it is read, so a large history needs little memory. When MaxEvents or MaxCandidates ends the search early, the command says so.
 
 ## EXAMPLES
 
@@ -28,6 +24,7 @@ Emits each normalized row as it is read, keeping memory bounded for large histor
 Get-EVXStoredEvent -Path C:\Data\events.db -Type ActiveDirectoryAuthentication -StartTime (Get-Date).AddDays(-1) -MaxEvents 1000
 ```
 
+Returns at most 1000 events of the last day.
 
 ## PARAMETERS
 
@@ -284,4 +281,9 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## RELATED LINKS
 
-- None
+- [Online version](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXStoredEvent.md)
+- [Test-EVXStore](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Test-EVXStore.md)
+- [Backup-EVXStore](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Backup-EVXStore.md)
+- [Restore-EVXStore](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Restore-EVXStore.md)
+- [Invoke-EVXStoreRetention](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Invoke-EVXStoreRetention.md)
+- [PowerShell guide](https://github.com/EvotecIT/EventViewerX/blob/master/Docs/PowerShell-Guide.md)

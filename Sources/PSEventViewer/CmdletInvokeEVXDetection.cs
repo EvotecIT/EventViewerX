@@ -1,19 +1,17 @@
 namespace PSEventViewer;
 
-/// <summary>
-/// <para type="synopsis">Evaluates EventViewerX events with native detection and correlation rules.</para>
-/// <para type="description">Compiles one immutable indexed plan, projects each raw event once, and emits explainable findings with evidence and pack provenance.</para>
-/// <para type="description">Storage is optional. Pipe events directly from Get-EVXEvent, supply detached EventObject instances, or use FromStore to rebuild stateful correlation across process restarts.</para>
-/// </summary>
+/// <summary>Looks for suspicious activity in events, with built-in rules, your own rules or Sigma rules.</summary>
+/// <para>Returns findings that say what was found, how serious it is, which events prove it and which rule found it. Some rules look at a single event, others at many together, such as one address that fails to sign in to many accounts.</para>
+/// <para>Pipe events from Get-EVXEvent, or read them from an event store with FromStore. A store is optional.</para>
 /// <example>
 ///   <summary>Run the built-in detections</summary>
 ///   <code>Get-EVXEvent -Type ActiveDirectoryAuthentication -TimePeriod Last24Hours -Oldest | Invoke-EVXDetection</code>
-///   <para>Evaluates the built-in native packs and emits findings as typed objects. Materialized input is normalized to deterministic event-time order before correlation.</para>
+///   <para>Checks the sign-ins of the last day with all built-in rules and returns the findings.</para>
 /// </example>
 /// <example>
-///   <summary>Evaluate restart-safe historical correlation</summary>
+///   <summary>Look for activity in an event store</summary>
 ///   <code>Invoke-EVXDetection -FromStore C:\Data\events.db -StartTime (Get-Date).AddHours(-1)</code>
-///   <para>Replays the selected retained history from its beginning for stateful rules, preserving evidence consumed by earlier findings. Emits matched findings ending in the requested window and retains incomplete diagnostics. Candidate and observation bounds apply to the whole replay.</para>
+///   <para>Returns the findings of the last hour. Earlier events in the store are read too, because some rules need what happened before.</para>
 /// </example>
 /// <example>
 ///   <summary>Apply environment tuning</summary>
@@ -23,8 +21,14 @@ namespace PSEventViewer;
 /// <example>
 ///   <summary>Explain the effective plan</summary>
 ///   <code>Invoke-EVXDetection -Explain</code>
-///   <para>Returns selectors, state requirements, and required typed projections without processing events.</para>
+///   <para>Shows which events each rule reads and what it needs, without reading any.</para>
 /// </example>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Invoke-EVXDetection.md">Online version</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXDetectionPack.md">Get-EVXDetectionPack</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Test-EVXDetectionPack.md">Test-EVXDetectionPack</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Compare-EVXDetectionPack.md">Compare-EVXDetectionPack</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXDetectionCoverage.md">Get-EVXDetectionCoverage</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Docs/Sigma-Compatibility.md">Sigma compatibility</seealso>
 [Cmdlet(VerbsLifecycle.Invoke, "EVXDetection")]
 [OutputType(typeof(EventDetectionFinding))]
 [OutputType(typeof(EventDetectionPlanExplanation))]
@@ -40,7 +44,7 @@ public sealed partial class CmdletInvokeEVXDetection : AsyncPSCmdlet {
     // Only these outputs show events that no rule matches.
     private bool NeedsEveryEvent => Explain || Trace || ReportKind.HasValue;
 
-    /// <summary>Detached, typed, or custom EventViewerX event to evaluate.</summary>
+    /// <summary>Event from Get-EVXEvent to check.</summary>
     [Parameter(ValueFromPipeline = true)]
     public object? InputObject { get; set; }
 
@@ -56,15 +60,15 @@ public sealed partial class CmdletInvokeEVXDetection : AsyncPSCmdlet {
     [Parameter]
     public DateTime? EndTime { get; set; }
 
-    /// <summary>Explicit native rules. Without Rule and Pack, the built-in packs are used. Empty lists alone are an error unless IncludeBuiltIn is set.</summary>
+    /// <summary>Your own rules. Without Rule and Pack, the built-in packs are used. Empty lists alone are an error unless IncludeBuiltIn is set.</summary>
     [Parameter]
     public IEventDetectionRule[] Rule { get; set; } = Array.Empty<IEventDetectionRule>();
 
-    /// <summary>Explicit versioned packs. Without Rule and Pack, the built-in packs are used. Empty lists alone are an error unless IncludeBuiltIn is set.</summary>
+    /// <summary>Packs to use, such as imported Sigma rules. Without Rule and Pack, the built-in packs are used. Empty lists alone are an error unless IncludeBuiltIn is set.</summary>
     [Parameter]
     public EventDetectionPack[] Pack { get; set; } = Array.Empty<EventDetectionPack>();
 
-    /// <summary>Adds the built-in packs when explicit Rule or Pack values are supplied.</summary>
+    /// <summary>Uses the built-in packs too when Rule or Pack is given.</summary>
     [Parameter]
     public SwitchParameter IncludeBuiltIn { get; set; }
 

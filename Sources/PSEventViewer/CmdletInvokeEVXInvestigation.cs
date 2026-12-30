@@ -1,11 +1,16 @@
 namespace PSEventViewer;
 
-/// <summary>Replays a verified investigation without rewriting its original evidence or generated outputs.</summary>
+/// <summary>Runs a saved investigation again.</summary>
+/// <para>Uses the events and rules that Export-EVXInvestigation saved, and leaves them unchanged. The result shows whether the same findings appear again.</para>
 /// <example>
 ///   <summary>Run a saved investigation again</summary>
 ///   <code>Open-EVXInvestigation -Path .\Case-001 | Invoke-EVXInvestigation</code>
 ///   <para>Uses the saved events and rules, so the result does not depend on this computer.</para>
 /// </example>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Invoke-EVXInvestigation.md">Online version</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Export-EVXInvestigation.md">Export-EVXInvestigation</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Open-EVXInvestigation.md">Open-EVXInvestigation</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Docs/Investigations.md">Investigations guide</seealso>
 [Cmdlet(VerbsLifecycle.Invoke, "EVXInvestigation", DefaultParameterSetName = "Events", SupportsShouldProcess = true)]
 [OutputType(typeof(EventDetectionExecutionResult), typeof(EventEndpointAnalysis))]
 public sealed class CmdletInvokeEVXInvestigation : AsyncPSCmdlet {
@@ -18,7 +23,7 @@ public sealed class CmdletInvokeEVXInvestigation : AsyncPSCmdlet {
     /// <para>Replays captured endpoint evidence. The default replays native Windows-event detection.</para>
     [Parameter(Mandatory = true, ParameterSetName = "Endpoint")]
     public SwitchParameter Endpoint { get; set; }
-    /// <para>New HTML presentation export outside the immutable session directory. Existing files are rejected.</para>
+    /// <para>HTML report to create, outside the folder of the investigation. An existing file is not replaced.</para>
     [Parameter(ParameterSetName = "Endpoint")]
     public string? HtmlPath { get; set; }
     /// <para>Includes raw messages and DSRegCmd fields in the presentation export. The report remains sensitive even when raw evidence is omitted.</para>

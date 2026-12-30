@@ -255,6 +255,36 @@ public sealed class TestCliCommandLine {
         }
     }
 
+    [ApplicationEventsFact]
+    public async Task AMailDryRunDoesNotTakeThePositionOfAnotherWatch() {
+        string folder = Directory.CreateTempSubdirectory("evx-watch-").FullName;
+        try {
+            var profiles = new MailApplicationOptions();
+            profiles.ProfileStore.DirectoryPath = folder;
+            profiles.ProfileStore.FileName = "profiles.json";
+            await new MailApplicationBuilder(profiles).Build().ProfileStore.SaveAsync(new MailProfile {
+                Id = "alerts", DisplayName = "Alerts", Kind = MailProfileKind.Smtp, DefaultSender = "events@example.com",
+                Settings = new Dictionary<string, string> { [MailProfileSettingsKeys.Server] = "127.0.0.1" }
+            });
+            // A definition without a provider has the name that earlier versions used for the event type.
+            string container = Program.CreateWatchCheckpointContainer("Security", EventDefinitionCompiler.BuildSourceXPath("Security", [4740], [], false));
+            var store = new EventStore(Path.Combine(folder, "positions.db"));
+            await store.AdvanceCheckpointAsync(new EventStoreCheckpoint {
+                Consumer = "evx-watch", Computer = Environment.MachineName, RecordId = 1, Container = container
+            }, null);
+
+            // Without administrator rights the watch can't open the log. The position has to stay in both cases.
+            await TestCliDiagnostics.RunAsync([
+                "watch", "--type", "ADUserLockouts", "--timeout", "1s",
+                "--mail-profile", "alerts", "--mail-to", "operations@example.com", "--mail-profile-store", Path.Combine(folder, "profiles.json"),
+                "--mail-dry-run", "--checkpoint-store", store.Path]);
+
+            Assert.Equal(container, Assert.Single(await store.GetCheckpointsAsync()).Container);
+        } finally {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
     [Fact]
     public async Task MeasureSaysThatNoEventHasTheField() {
         (int exitCode, _, string error) = await TestCliDiagnostics.RunAsync(

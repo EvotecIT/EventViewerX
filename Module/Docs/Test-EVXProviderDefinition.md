@@ -6,9 +6,7 @@ schema: 2.0.0
 ---
 # Test-EVXProviderDefinition
 ## SYNOPSIS
-Validates a custom Windows event provider definition.
-
-Checks provider identity, channels, event versions, field references, maps, localization, Windows limits, and schema compatibility before any native build tools or machine registration are used.
+Checks the definition of a custom event provider.
 
 ## SYNTAX
 ### Definition
@@ -22,9 +20,7 @@ Test-EVXProviderDefinition [-Path] <string> [<CommonParameters>]
 ```
 
 ## DESCRIPTION
-Validates a custom Windows event provider definition.
-
-Checks provider identity, channels, event versions, field references, maps, localization, Windows limits, and schema compatibility before any native build tools or machine registration are used.
+Finds mistakes in names, channels, events, fields, translations and Windows limits, and changes that would break events written with an earlier version. Nothing is built or installed.
 
 ## EXAMPLES
 
@@ -82,4 +78,9 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## RELATED LINKS
 
-- None
+- [Online version](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Test-EVXProviderDefinition.md)
+- [New-EVXProviderPackage](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/New-EVXProviderPackage.md)
+- [Install-EVXProviderPackage](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Install-EVXProviderPackage.md)
+- [Uninstall-EVXProviderPackage](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Uninstall-EVXProviderPackage.md)
+- [Get-EVXProvider](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXProvider.md)
+- [Custom provider guide](https://github.com/EvotecIT/EventViewerX/blob/master/Docs/Custom-Providers.md)

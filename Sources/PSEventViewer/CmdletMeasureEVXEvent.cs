@@ -2,26 +2,30 @@ using System.Globalization;
 
 namespace PSEventViewer;
 
-/// <summary>
-/// <para type="synopsis">Computes bounded event counts, distinct values, first/last observations, rates, and time trends.</para>
-/// <para type="description">Uses the shared deterministic aggregation contract for pipeline events and safe SQLite pushdown for stored history.</para>
-/// <para type="description">A single EventReport preserves its source-coverage evidence. Individual pipeline rows have unknown completeness because a pipeline cannot prove that it contains the complete source query.</para>
-/// </summary>
+/// <summary>Counts events: how many, how often, by whom and when.</summary>
+/// <para>Returns totals, groups, distinct values, the first and last time, rates and trends over time, for events from the pipeline or from an event store. A store does the counting itself, so large histories stay fast.</para>
+/// <para>For a report object, the result also says whether all sources were read. For single events from a pipeline that is unknown, because nobody can tell whether some are missing.</para>
 /// <example>
 ///   <summary>Count failed logons by account</summary>
 ///   <code>Get-EVXEvent -Type ADUserLogonFailed -TimePeriod Last24Hours | Measure-EVXEvent -GroupBy Who</code>
-///   <para>Returns one completeness-aware aggregation result containing deterministic rows.</para>
+///   <para>Returns a row for each account with its number of failed sign-ins.</para>
 /// </example>
 /// <example>
 ///   <summary>Create an hourly stored trend</summary>
 ///   <code>Measure-EVXEvent -FromStore C:\EventViewerX\events.db -Preset AuthenticationHealth -Bucket Hour -GroupBy Type</code>
-///   <para>Applies the exact weak-authentication preset predicate and uses SQLite pushdown only when the selected fields preserve the shared semantics.</para>
+///   <para>Counts the events of the preset for every hour, from an event store.</para>
 /// </example>
 /// <example>
 ///   <summary>Count distinct source computers</summary>
 ///   <code>Get-EVXEvent -Preset AuthenticationHealth -TimePeriod Last7Days | Measure-EVXEvent -GroupBy Type -Measure 'Count', 'DistinctCount:SourceComputer:Sources'</code>
-///   <para>String measure specifications use Operation:Field:OutputName:RateUnit and can be mixed with typed measure objects or hashtables.</para>
+///   <para>A measure is written as Operation:Field:OutputName:RateUnit. Hashtables work too.</para>
 /// </example>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Measure-EVXEvent.md">Online version</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXEvent.md">Get-EVXEvent</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Show-EVXEvent.md">Show-EVXEvent</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Watch-EVXEvent.md">Watch-EVXEvent</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Export-EVXEvent.md">Export-EVXEvent</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Docs/PowerShell-Guide.md">PowerShell guide</seealso>
 [OutputType(typeof(EventAggregationResult))]
 [OutputType(typeof(EventStoreAggregationPlan))]
 [Cmdlet(VerbsDiagnostic.Measure, "EVXEvent", DefaultParameterSetName = "Input")]
@@ -30,7 +34,7 @@ public sealed class CmdletMeasureEVXEvent : AsyncPSCmdlet {
     private bool _hasFirstInput;
     private EventAggregationAccumulator? _accumulator;
 
-    /// <summary>Event rows, typed EventViewerX records, or one EventReport to aggregate. Supply an EventReport alone to preserve its completeness envelope.</summary>
+    /// <summary>Events to count, or one report. Only a report can say whether all sources were read.</summary>
     [Parameter(Mandatory = true, ValueFromPipeline = true, ParameterSetName = "Input")]
     public object? InputObject { get; set; }
 
@@ -43,7 +47,7 @@ public sealed class CmdletMeasureEVXEvent : AsyncPSCmdlet {
     [Parameter(ParameterSetName = "Store")]
     public EventType[] Type { get; set; } = Array.Empty<EventType>();
 
-    /// <summary>Stored monitoring preset whose event types and exact semantic predicate are applied together.</summary>
+    /// <summary>Preset whose events to count in the store.</summary>
     [Parameter(ParameterSetName = "Store")]
     public EventMonitoringPreset? Preset { get; set; }
 
@@ -63,7 +67,7 @@ public sealed class CmdletMeasureEVXEvent : AsyncPSCmdlet {
     [Parameter(ParameterSetName = "Store")]
     public string[] SourceComputer { get; set; } = Array.Empty<string>();
 
-    /// <summary>Canonical dimensions forming each group key.</summary>
+    /// <summary>Fields to group by, such as Who or Computer.</summary>
     [Parameter]
     public string[] GroupBy { get; set; } = Array.Empty<string>();
 
@@ -71,11 +75,11 @@ public sealed class CmdletMeasureEVXEvent : AsyncPSCmdlet {
     [Parameter]
     public EventAggregationBucket Bucket { get; set; }
 
-    /// <summary>Timezone used for calendar buckets. UTC enables stored pushdown.</summary>
+    /// <summary>Time zone for hours and days. UTC is the fastest for a store.</summary>
     [Parameter]
     public string TimeZoneId { get; set; } = "UTC";
 
-    /// <summary>Typed measures, hashtables, or Operation:Field:OutputName:RateUnit strings. Count is used by default.</summary>
+    /// <summary>What to calculate, as Operation:Field:OutputName:RateUnit or a hashtable. Without it, the number of events.</summary>
     [Parameter]
     public object[] Measure { get; set; } = Array.Empty<object>();
 
@@ -92,11 +96,11 @@ public sealed class CmdletMeasureEVXEvent : AsyncPSCmdlet {
     [Parameter]
     public string? RankingMeasure { get; set; }
 
-    /// <summary>Explicit unbucketed rate interval start.</summary>
+    /// <summary>Start of the time range for a rate without buckets.</summary>
     [Parameter]
     public DateTime? WindowStart { get; set; }
 
-    /// <summary>Explicit unbucketed rate interval end.</summary>
+    /// <summary>End of the time range for a rate without buckets.</summary>
     [Parameter]
     public DateTime? WindowEnd { get; set; }
 

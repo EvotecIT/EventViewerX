@@ -3,20 +3,21 @@ using System.Threading.Tasks;
 
 namespace PSEventViewer;
 
-/// <summary>
-/// <para type="synopsis">Resets persisted event-query checkpoint progress safely.</para>
-/// <para type="description">Starts a new checkpoint generation under the shared file lock so an in-flight query from the previous generation cannot restore stale progress. Use this cmdlet instead of deleting only the RecordIdFile compatibility file because generation state is stored in a visible companion .state.json file.</para>
-/// </summary>
+/// <summary>Makes the next Get-EVXEvent run with a record ID file start from the beginning.</summary>
+/// <para>Use it instead of deleting the file: the position is also kept in a .state.json file beside it, and a query that is still running could write its old position back.</para>
 /// <example>
 ///   <summary>Reset every checkpoint in a file</summary>
 ///   <code>Reset-EVXEventCheckpoint -Path C:\State\security.json</code>
 ///   <para>Starts a new generation for every checkpoint key stored in the file.</para>
 /// </example>
 /// <example>
-///   <summary>Reset one checkpoint key and inspect the persisted paths</summary>
+///   <summary>Reset one position and see its files</summary>
 ///   <code>Reset-EVXEventCheckpoint -Path C:\State\security.json -Key security-failures -PassThru</code>
-///   <para>Resets only the selected key and returns a snapshot containing CheckpointPath, StatePath, and LockPath.</para>
+///   <para>Resets only this key, and returns the paths of the files.</para>
 /// </example>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Reset-EVXEventCheckpoint.md">Online version</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXEvent.md">Get-EVXEvent</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Docs/PowerShell-Guide.md">PowerShell guide</seealso>
 [Cmdlet(VerbsCommon.Reset, "EVXEventCheckpoint", SupportsShouldProcess = true)]
 [OutputType(typeof(EventCheckpointSnapshot))]
 public sealed class CmdletResetEVXEventCheckpoint : AsyncPSCmdlet {
@@ -33,7 +34,7 @@ public sealed class CmdletResetEVXEventCheckpoint : AsyncPSCmdlet {
     [ValidateNotNullOrEmpty]
     public string? Key { get; set; }
 
-    /// <summary>Returns the persisted checkpoint snapshot, including companion state and lock paths.</summary>
+    /// <summary>Returns the positions that are left, and the paths of the files.</summary>
     [Parameter]
     public SwitchParameter PassThru { get; set; }
 

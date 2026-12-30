@@ -6,7 +6,7 @@ schema: 2.0.0
 ---
 # Open-EVXInvestigation
 ## SYNOPSIS
-Opens an investigation after checking every file that its manifest lists. The manifest itself is not signed, so a change to it is not noticed.
+Opens a saved investigation after checking every file in it.
 
 ## SYNTAX
 ### __AllParameterSets
@@ -15,7 +15,7 @@ Open-EVXInvestigation [-Path] <string> [<CommonParameters>]
 ```
 
 ## DESCRIPTION
-Opens an investigation after checking every file that its manifest lists. The manifest itself is not signed, so a change to it is not noticed.
+Compares each file that the manifest lists with its checksum. The manifest itself is not signed, so a change to it is not noticed.
 
 ## EXAMPLES
 
@@ -29,7 +29,7 @@ Fails when a file that the manifest lists is missing or was changed.
 ## PARAMETERS
 
 ### -Path
-Directory containing manifest.json and its retained evidence.
+Folder of the investigation, with its manifest.json.
 
 ```yaml
 Type: String
@@ -57,4 +57,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## RELATED LINKS
 
-- None
+- [Online version](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Open-EVXInvestigation.md)
+- [Export-EVXInvestigation](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Export-EVXInvestigation.md)
+- [Invoke-EVXInvestigation](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Invoke-EVXInvestigation.md)
+- [Investigations guide](https://github.com/EvotecIT/EventViewerX/blob/master/Docs/Investigations.md)

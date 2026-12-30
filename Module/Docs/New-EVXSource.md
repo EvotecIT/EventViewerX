@@ -6,9 +6,7 @@ schema: 2.0.0
 ---
 # New-EVXSource
 ## SYNOPSIS
-Registers a classic Windows Event Log source explicitly.
-
-Creates only the requested source registration and supports provider message, parameter, and category resource files. The command reports whether it created anything.
+Registers an event source for a classic event log.
 
 ## SYNTAX
 ### __AllParameterSets
@@ -17,9 +15,7 @@ New-EVXSource [-SourceName] <string[]> [-LogName] <string> [-MachineName <string
 ```
 
 ## DESCRIPTION
-Registers a classic Windows Event Log source explicitly.
-
-Creates only the requested source registration and supports provider message, parameter, and category resource files. The command reports whether it created anything.
+Message, parameter and category files can be given too. The command says whether it created the source or found it already there.
 
 ## EXAMPLES
 
@@ -28,7 +24,7 @@ Creates only the requested source registration and supports provider message, pa
 New-EVXSource -SourceName MyApp -LogName Application
 ```
 
-Registers MyApp explicitly so later Write-EVXEvent calls do not need administrative configuration behavior.
+Needs administrator rights once. Afterwards Write-EVXEvent can use the source without them.
 
 ## PARAMETERS
 
@@ -157,4 +153,9 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## RELATED LINKS
 
-- None
+- [Online version](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/New-EVXSource.md)
+- [Get-EVXLog](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXLog.md)
+- [New-EVXLog](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/New-EVXLog.md)
+- [Set-EVXLog](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Set-EVXLog.md)
+- [Clear-EVXLog](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Clear-EVXLog.md)
+- [PowerShell guide](https://github.com/EvotecIT/EventViewerX/blob/master/Docs/PowerShell-Guide.md)

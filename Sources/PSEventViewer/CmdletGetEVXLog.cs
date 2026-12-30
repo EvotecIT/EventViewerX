@@ -4,10 +4,8 @@ using EventViewerX;
 
 namespace PSEventViewer;
 
-/// <summary>
-/// <para type="synopsis">Retrieves event log details by name.</para>
-/// <para type="description">Lists log metadata (size, record count, status) on local or remote machines; supports wildcards.</para>
-/// </summary>
+/// <summary>Lists event logs with their size, record count and settings.</summary>
+/// <para>Works on this computer and on others, by exact name or with wildcards.</para>
 /// <example>
 ///   <summary>List security log</summary>
 ///   <code>Get-EVXLog -LogName Security</code>
@@ -23,6 +21,12 @@ namespace PSEventViewer;
 ///   <code>Get-EVXLog -LogName "Microsoft-Windows-*"</code>
 ///   <para>Lists all Microsoft-Windows prefixed logs.</para>
 /// </example>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXLog.md">Online version</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/New-EVXLog.md">New-EVXLog</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Set-EVXLog.md">Set-EVXLog</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Clear-EVXLog.md">Clear-EVXLog</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Remove-EVXLog.md">Remove-EVXLog</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Docs/PowerShell-Guide.md">PowerShell guide</seealso>
 [Cmdlet(
     VerbsCommon.Get,
     "EVXLog",
@@ -67,7 +71,7 @@ public sealed class CmdletGetEVXLog : AsyncPSCmdlet {
     public EventLogAuthentication Authentication { get; set; }
 
     /// <summary>
-    /// Returns typed diagnostic results for successful, inaccessible, missing, and partially readable logs.
+    /// Returns a result for every log, also for missing and unreadable ones, instead of an error.
     /// </summary>
     [Parameter(ParameterSetName = "Channel")]
     public SwitchParameter AsResult { get; set; }

@@ -6,9 +6,7 @@ schema: 2.0.0
 ---
 # Get-EVXCollectorSubscription
 ## SYNOPSIS
-Returns normalized Windows Event Collector subscription configuration.
-
-Reads local or remote WEC subscription inventory and returns detached snapshots with normalized XML details and query definitions. Remote access uses the caller's Windows identity.
+Lists the event subscriptions of a Windows Event Collector.
 
 ## SYNTAX
 ### Subscriptions (Default)
@@ -22,9 +20,7 @@ Get-EVXCollectorSubscription -Readiness [<CommonParameters>]
 ```
 
 ## DESCRIPTION
-Returns normalized Windows Event Collector subscription configuration.
-
-Reads local or remote WEC subscription inventory and returns detached snapshots with normalized XML details and query definitions. Remote access uses the caller's Windows identity.
+Shows the settings, the query and the state of each subscription, on this computer or on another one. Remote access uses the Windows identity of the caller. Use Test-EVXCollector to see whether the computers really send events.
 
 ## EXAMPLES
 
@@ -40,7 +36,7 @@ Returns only enabled subscriptions from the local collector.
 Get-EVXCollectorSubscription -Name '*Domain Controllers*' -MachineName WEC01
 ```
 
-Uses Remote Registry access under the current Windows identity and applies wildcard matching to detached snapshots.
+Reads the subscriptions through the Remote Registry service, with the identity of the current user.
 
 ### EXAMPLE 3
 ```powershell
@@ -175,4 +171,9 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## RELATED LINKS
 
-- None
+- [Online version](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXCollectorSubscription.md)
+- [New-EVXCollectorSubscription](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/New-EVXCollectorSubscription.md)
+- [Set-EVXCollectorSubscription](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Set-EVXCollectorSubscription.md)
+- [Enable-EVXCollectorSubscription](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Enable-EVXCollectorSubscription.md)
+- [Disable-EVXCollectorSubscription](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Disable-EVXCollectorSubscription.md)
+- [Event forwarding guide](https://github.com/EvotecIT/EventViewerX/blob/master/Docs/Forwarding.md)

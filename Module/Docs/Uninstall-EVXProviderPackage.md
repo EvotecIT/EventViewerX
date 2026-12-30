@@ -6,9 +6,7 @@ schema: 2.0.0
 ---
 # Uninstall-EVXProviderPackage
 ## SYNOPSIS
-Unregisters an EventViewerX-managed custom event provider.
-
-Removes the active manifest registration. Package and schema files are retained by default so archived EVTX records remain renderable and the provider can be restored; use RemoveFiles only when that history is no longer required.
+Removes a custom event provider that EventViewerX installed.
 
 ## SYNTAX
 ### __AllParameterSets
@@ -17,9 +15,7 @@ Uninstall-EVXProviderPackage [-ProviderName] <string> [-RemoveFiles] [-WhatIf] [
 ```
 
 ## DESCRIPTION
-Unregisters an EventViewerX-managed custom event provider.
-
-Removes the active manifest registration. Package and schema files are retained by default so archived EVTX records remain renderable and the provider can be restored; use RemoveFiles only when that history is no longer required.
+Its files are kept, so that old events stay readable and the provider can be installed again. Use RemoveFiles when that history is no longer needed.
 
 ## EXAMPLES
 
@@ -28,6 +24,7 @@ Removes the active manifest registration. Package and schema files are retained 
 Uninstall-EVXProviderPackage -ProviderName Contoso-Orders
 ```
 
+The provider can no longer write events. Saved ones keep their messages.
 
 ## PARAMETERS
 
@@ -76,4 +73,9 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## RELATED LINKS
 
-- None
+- [Online version](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Uninstall-EVXProviderPackage.md)
+- [New-EVXProviderPackage](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/New-EVXProviderPackage.md)
+- [Install-EVXProviderPackage](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Install-EVXProviderPackage.md)
+- [Test-EVXProviderDefinition](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Test-EVXProviderDefinition.md)
+- [Get-EVXProvider](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXProvider.md)
+- [Custom provider guide](https://github.com/EvotecIT/EventViewerX/blob/master/Docs/Custom-Providers.md)

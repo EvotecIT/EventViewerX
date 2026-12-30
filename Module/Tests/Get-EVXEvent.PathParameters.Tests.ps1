@@ -35,6 +35,25 @@ Describe 'Get-EVXEvent -Path parameter contract' {
         } | Should -Throw '*always read locally*'
     }
 
+    It 'reads piped files with the portable reader' {
+        $File = Join-Path $PSScriptRoot '..\..\Tests\Logs\NamedFilterExamples.evtx'
+
+        @(Get-Item -LiteralPath $File | Get-EVXEvent -PortableEvtx -MaxEvents 1).Count | Should -Be 1
+        # A string has no path to bind. Nothing else may be read in its place.
+        { 'nothing' | Get-EVXEvent -Type ADUserLockouts -PortableEvtx -ErrorAction Stop } | Should -Throw
+    }
+
+    It 'goes on with the file of another hashtable when one is damaged' {
+        $Damaged = Join-Path $TestDrive 'damaged.evtx'
+        Set-Content -LiteralPath $Damaged -Value 'not an event log'
+        $File = Join-Path $PSScriptRoot '..\..\Tests\Logs\NamedFilterExamples.evtx'
+
+        $Read = Get-EVXEvent -FilterHashtable @{ Path = $Damaged }, @{ Path = $File } -ErrorVariable Failed -ErrorAction SilentlyContinue
+
+        $Read | Should -Not -BeNullOrEmpty
+        "$Failed" | Should -BeLike '*damaged.evtx*'
+    }
+
     It 'rejects a remote target for file paths embedded in FilterXml' {
         [xml] $Query = @'
 <QueryList>

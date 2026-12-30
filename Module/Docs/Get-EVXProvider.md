@@ -6,9 +6,7 @@ schema: 2.0.0
 ---
 # Get-EVXProvider
 ## SYNOPSIS
-Returns registered provider metadata or EventViewerX provider packages.
-
-The default set supports local and remote provider discovery. Patterns list the providers at once, and what Windows knows about one is read when it is used for the first time. An exact name, -AsResult and -IncludeEvents read a provider before it is returned, except for its help link. Package sets inspect a portable .evxprovider file or list machine-wide EventViewerX-managed installations.
+Lists event providers and the events they can write.
 
 ## SYNTAX
 ### Registered (Default)
@@ -27,9 +25,9 @@ Get-EVXProvider -InstalledPackage [<CommonParameters>]
 ```
 
 ## DESCRIPTION
-Returns registered provider metadata or EventViewerX provider packages.
+Finds the providers that are registered on this computer or on another one. Patterns list the providers at once, and the details of one are read when they are used for the first time. An exact name, -AsResult and -IncludeEvents read a provider before it is returned, except for its help link.
 
-The default set supports local and remote provider discovery. Patterns list the providers at once, and what Windows knows about one is read when it is used for the first time. An exact name, -AsResult and -IncludeEvents read a provider before it is returned, except for its help link. Package sets inspect a portable .evxprovider file or list machine-wide EventViewerX-managed installations.
+The package parameter sets look into a portable .evxprovider file, or list the custom providers that EventViewerX installed on this computer.
 
 ## EXAMPLES
 
@@ -38,7 +36,7 @@ The default set supports local and remote provider discovery. Patterns list the 
 Get-EVXProvider -Name '*Security*' | Select-Object Name, LogLinks
 ```
 
-Returns reusable detached metadata rather than disposable ProviderMetadata handles.
+Returns the providers with the logs they write to.
 
 ### EXAMPLE 2
 ```powershell
@@ -52,7 +50,7 @@ Outputs only provider names for scripts that need strings.
 Get-EVXProvider -Path .\Contoso.Scanner-1.0.0.evxprovider
 ```
 
-Verifies the package and returns its typed schema and trust metadata.
+Checks the package and returns its events and its signature.
 
 ### EXAMPLE 4
 ```powershell
@@ -256,4 +254,9 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## RELATED LINKS
 
-- None
+- [Online version](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXProvider.md)
+- [New-EVXProviderPackage](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/New-EVXProviderPackage.md)
+- [Install-EVXProviderPackage](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Install-EVXProviderPackage.md)
+- [Uninstall-EVXProviderPackage](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Uninstall-EVXProviderPackage.md)
+- [Test-EVXProviderDefinition](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Test-EVXProviderDefinition.md)
+- [Custom provider guide](https://github.com/EvotecIT/EventViewerX/blob/master/Docs/Custom-Providers.md)

@@ -3,11 +3,11 @@
   "RootPath": "../Sources",
   "ExpectedVersion": null,
   "ExpectedVersionMap": {
-    "EventViewerX": "5.0.X",
-    "EventViewerX.Detection": "5.0.X",
-    "EventViewerX.Evtx": "5.0.X",
-    "EventViewerX.Reporting": "5.0.X",
-    "EventViewerX.Storage": "5.0.X"
+    "EventViewerX": "5.1.X",
+    "EventViewerX.Detection": "5.1.X",
+    "EventViewerX.Evtx": "5.1.X",
+    "EventViewerX.Reporting": "5.1.X",
+    "EventViewerX.Storage": "5.1.X"
   },
   "ExpectedVersionMapAsInclude": true,
   "ExpectedVersionMapUseWildcards": false,

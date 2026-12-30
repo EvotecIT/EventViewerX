@@ -8,10 +8,6 @@ schema: 2.0.0
 ## SYNOPSIS
 Sends events and detection findings to Splunk, Microsoft Sentinel or a syslog server.
 
-Accepts events from Get-EVXEvent and findings from Invoke-EVXDetection, sends them in batches and repeats a batch after a failure that can pass, such as throttling or a lost connection. A batch whose answer was lost is sent again, so a target can receive a record twice.
-
-Splunk is reached through its HTTP Event Collector, Microsoft Sentinel through the Azure Monitor Logs Ingestion API, and syslog servers with RFC 5424 messages that contain JSON. To forward a log continuously, use the evx forward command.
-
 ## SYNTAX
 ### Splunk (Default)
 ```powershell
@@ -34,8 +30,6 @@ Send-EVXEvent -InputObject <psobject[]> -SyslogServer <string> [-Port <int>] [-P
 ```
 
 ## DESCRIPTION
-Sends events and detection findings to Splunk, Microsoft Sentinel or a syslog server.
-
 Accepts events from Get-EVXEvent and findings from Invoke-EVXDetection, sends them in batches and repeats a batch after a failure that can pass, such as throttling or a lost connection. A batch whose answer was lost is sent again, so a target can receive a record twice.
 
 Splunk is reached through its HTTP Event Collector, Microsoft Sentinel through the Azure Monitor Logs Ingestion API, and syslog servers with RFC 5424 messages that contain JSON. To forward a log continuously, use the evx forward command.
@@ -398,4 +392,6 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## RELATED LINKS
 
-- None
+- [Online version](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Send-EVXEvent.md)
+- [Get-EVXEvent](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXEvent.md)
+- [PowerShell guide](https://github.com/EvotecIT/EventViewerX/blob/master/Docs/PowerShell-Guide.md)

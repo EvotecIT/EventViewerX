@@ -8,8 +8,6 @@ schema: 2.0.0
 ## SYNOPSIS
 Stops computers from sending their events to a collector.
 
-Removes the collector from the event forwarding settings. When no collector is left, the changes that Enable-EVXForwarding made to the service and to log permissions are undone too.
-
 ## SYNTAX
 ### __AllParameterSets
 ```powershell
@@ -17,8 +15,6 @@ Disable-EVXForwarding [[-Collector] <string>] [[-ComputerName] <string[]>] [-Wha
 ```
 
 ## DESCRIPTION
-Stops computers from sending their events to a collector.
-
 Removes the collector from the event forwarding settings. When no collector is left, the changes that Enable-EVXForwarding made to the service and to log permissions are undone too.
 
 ## EXAMPLES
@@ -28,6 +24,7 @@ Removes the collector from the event forwarding settings. When no collector is l
 Disable-EVXForwarding -ComputerName DC01,DC02 -Collector wec01.contoso.com
 ```
 
+Other collectors of the two computers stay as they are.
 
 ## PARAMETERS
 
@@ -76,4 +73,9 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## RELATED LINKS
 
-- None
+- [Online version](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Disable-EVXForwarding.md)
+- [Install-EVXCollector](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Install-EVXCollector.md)
+- [Uninstall-EVXCollector](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Uninstall-EVXCollector.md)
+- [Test-EVXCollector](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Test-EVXCollector.md)
+- [Add-EVXCollectorSource](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Add-EVXCollectorSource.md)
+- [Event forwarding guide](https://github.com/EvotecIT/EventViewerX/blob/master/Docs/Forwarding.md)

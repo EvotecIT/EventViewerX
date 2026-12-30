@@ -5,13 +5,19 @@ internal sealed class SubscriptionNameCompleter : NameCompleter {
     protected override IEnumerable<string> GetNames() => CollectorSubscriptionManager.GetCollectorSubscriptionSnapshots().Select(static item => item.SubscriptionName);
 }
 
-/// <summary>
-/// <para type="synopsis">Turns subscriptions of this collector on.</para>
-/// </summary>
+/// <summary>Turns subscriptions of this collector on.</summary>
+/// <para>The computers of the subscription send their events again, with the settings that the subscription had before.</para>
 /// <example>
 ///   <summary>Collect events again</summary>
 ///   <code>Enable-EVXCollectorSubscription -Name DomainControllers</code>
+///   <para>The computers of the subscription send events again.</para>
 /// </example>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Enable-EVXCollectorSubscription.md">Online version</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXCollectorSubscription.md">Get-EVXCollectorSubscription</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/New-EVXCollectorSubscription.md">New-EVXCollectorSubscription</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Set-EVXCollectorSubscription.md">Set-EVXCollectorSubscription</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Disable-EVXCollectorSubscription.md">Disable-EVXCollectorSubscription</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Docs/Forwarding.md">Event forwarding guide</seealso>
 [Cmdlet(VerbsLifecycle.Enable, "EVXCollectorSubscription", SupportsShouldProcess = true)]
 [OutputType(typeof(EventForwardingChange))]
 public sealed class CmdletEnableEVXCollectorSubscription : EventForwardingCmdlet {
@@ -27,13 +33,19 @@ public sealed class CmdletEnableEVXCollectorSubscription : EventForwardingCmdlet
     }
 }
 
-/// <summary>
-/// <para type="synopsis">Turns subscriptions of this collector off without deleting them.</para>
-/// </summary>
+/// <summary>Turns subscriptions of this collector off without deleting them.</summary>
+/// <para>The subscription and its computers stay configured. Enable-EVXCollectorSubscription turns it on again.</para>
 /// <example>
 ///   <summary>Stop collecting for a while</summary>
 ///   <code>Disable-EVXCollectorSubscription -Name DomainControllers</code>
+///   <para>Keeps the subscription, so it can be turned on again.</para>
 /// </example>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Disable-EVXCollectorSubscription.md">Online version</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXCollectorSubscription.md">Get-EVXCollectorSubscription</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/New-EVXCollectorSubscription.md">New-EVXCollectorSubscription</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Set-EVXCollectorSubscription.md">Set-EVXCollectorSubscription</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Enable-EVXCollectorSubscription.md">Enable-EVXCollectorSubscription</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Docs/Forwarding.md">Event forwarding guide</seealso>
 [Cmdlet(VerbsLifecycle.Disable, "EVXCollectorSubscription", SupportsShouldProcess = true)]
 [OutputType(typeof(EventForwardingChange))]
 public sealed class CmdletDisableEVXCollectorSubscription : EventForwardingCmdlet {
@@ -49,14 +61,19 @@ public sealed class CmdletDisableEVXCollectorSubscription : EventForwardingCmdle
     }
 }
 
-/// <summary>
-/// <para type="synopsis">Deletes subscriptions of this collector.</para>
-/// <para type="description">Changes only the collector. Uninstall-EVXCollector also undoes the settings of the computers that send events.</para>
-/// </summary>
+/// <summary>Deletes subscriptions of this collector.</summary>
+/// <para>Changes only the collector. Uninstall-EVXCollector also undoes the settings of the computers that send events.</para>
 /// <example>
 ///   <summary>Delete a subscription</summary>
 ///   <code>Remove-EVXCollectorSubscription -Name DomainControllers</code>
+///   <para>Changes only the collector. Events that arrived stay in the log.</para>
 /// </example>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Remove-EVXCollectorSubscription.md">Online version</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXCollectorSubscription.md">Get-EVXCollectorSubscription</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/New-EVXCollectorSubscription.md">New-EVXCollectorSubscription</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Set-EVXCollectorSubscription.md">Set-EVXCollectorSubscription</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Enable-EVXCollectorSubscription.md">Enable-EVXCollectorSubscription</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Docs/Forwarding.md">Event forwarding guide</seealso>
 [Cmdlet(VerbsCommon.Remove, "EVXCollectorSubscription", SupportsShouldProcess = true, ConfirmImpact = ConfirmImpact.High)]
 [OutputType(typeof(EventForwardingChange))]
 public sealed class CmdletRemoveEVXCollectorSubscription : EventForwardingCmdlet {

@@ -1,18 +1,17 @@
 namespace PSEventViewer;
 
-/// <summary>
-/// <para type="synopsis">Creates a reusable typed Windows Event Log filter or compiles it to native query text.</para>
-/// <para type="description">The default output is EventViewerX.EventFilter for native event metadata. Supply Type or Definition to discover typed domain fields and build a reusable EventPredicate. Use AsXPath, LogName, or Path when native query text is required by Get-WinEvent, Event Viewer, or WEC.</para>
-/// </summary>
+/// <summary>Creates a filter that can be used again, or the query text for other tools.</summary>
+/// <para>With -Type or -Definition the filter knows the fields of the event type, such as Who or IPAddress, and offers conditions for them. The other EventViewerX commands accept it with -Filter.</para>
+/// <para>With -AsXPath, -LogName or -Path it returns query text for Get-WinEvent, Event Viewer or an event subscription.</para>
 /// <example>
-///   <summary>Create a reusable typed failed-logon filter</summary>
+///   <summary>Create a filter for failed sign-ins</summary>
 ///   <code>$filter = New-EVXFilter -EventId 4625 -TimePeriod Last24Hours</code>
-///   <para>Returns an EventFilter rather than opaque query text.</para>
+///   <para>Returns a filter that Get-EVXEvent, Watch-EVXEvent and others accept with -Filter.</para>
 /// </example>
 /// <example>
 ///   <summary>Create XPath for Get-WinEvent</summary>
 ///   <code>Get-WinEvent -LogName Security -FilterXPath (New-EVXFilter -EventId 4625 -AsXPath)</code>
-///   <para>Compiles the same typed filter to native XPath.</para>
+///   <para>Returns the filter as XPath text.</para>
 /// </example>
 /// <example>
 ///   <summary>Create QueryList XML for a custom view or WEC</summary>
@@ -20,31 +19,37 @@ namespace PSEventViewer;
 ///   <para>Returns QueryList XML with native Select and Suppress clauses.</para>
 /// </example>
 /// <example>
-///   <summary>Build and reuse a discoverable typed filter</summary>
+///   <summary>Filter by the fields of an event type</summary>
 ///   <code>$filter = New-EVXFilter -Type ADUserLogonFailed; $filter.AllOf($filter.Fields.Who.In('EVOTEC\Alice', 'EVOTEC\Bob'), $filter.Fields.IPAddress.MatchesSubnet('10.0.0.0/8')); Get-EVXEvent -Filter $filter -TimePeriod Last7Days</code>
-///   <para>The builder retains both the typed definition and selected predicate, so Filter is sufficient to execute the query.</para>
+///   <para>The filter knows its event type, so the query needs no -Type.</para>
 /// </example>
 /// <example>
-///   <summary>Explain an inline typed predicate</summary>
+///   <summary>See where a condition is applied</summary>
 ///   <code>New-EVXFilter -Type ADUserLogonFailed -Where { $_.Who -like 'EVOTEC\*' } -Explain</code>
-///   <para>Returns native and managed predicate stages without reading events.</para>
+///   <para>Shows which part Windows filters and which part EventViewerX does, without reading events.</para>
 /// </example>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/New-EVXFilter.md">Online version</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXEvent.md">Get-EVXEvent</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Show-EVXEvent.md">Show-EVXEvent</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Watch-EVXEvent.md">Watch-EVXEvent</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Export-EVXEvent.md">Export-EVXEvent</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Docs/PowerShell-Guide.md">PowerShell guide</seealso>
 [Cmdlet(VerbsCommon.New, "EVXFilter", DefaultParameterSetName = "Object")]
 [Alias("Get-EVXFilter")]
 [OutputType(typeof(EventFilter), ParameterSetName = new[] { "Object" })]
 [OutputType(typeof(string), ParameterSetName = new[] { "XPath", "ChannelXml", "FileXml" })]
 [OutputType(typeof(PowerShellEventPredicateBuilder), ParameterSetName = new[] { "Type", "Definition" })]
 public sealed class CmdletNewEVXFilter : PSCmdlet {
-    /// <summary>Built-in event type whose typed fields should be exposed for predicate construction.</summary>
+    /// <summary>Built-in event type whose fields the filter offers.</summary>
     [Parameter(Mandatory = true, ParameterSetName = "Type")]
     public EventType? Type { get; set; }
 
-    /// <summary>Custom EventDefinition instance or JSON file whose typed fields should be exposed.</summary>
+    /// <summary>Your own event definition, or its JSON file, whose fields the filter offers.</summary>
     [Parameter(Mandatory = true, ParameterSetName = "Definition")]
     [FileSystemPath(ExistingFileOnly = true)]
     public object? Definition { get; set; }
 
-    /// <summary>Optional restricted typed predicate expression stored in the returned reusable filter.</summary>
+    /// <summary>Condition on the fields, as a script block. Only comparisons are allowed.</summary>
     [Parameter(ParameterSetName = "Type")]
     [Parameter(ParameterSetName = "Definition")]
     [FileSystemPath(ExistingFileOnly = true)]

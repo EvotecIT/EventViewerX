@@ -1,9 +1,7 @@
 namespace PSEventViewer;
 
-/// <summary>
-/// <para type="synopsis">Returns normalized Windows Event Collector subscription configuration.</para>
-/// <para type="description">Reads local or remote WEC subscription inventory and returns detached snapshots with normalized XML details and query definitions. Remote access uses the caller's Windows identity.</para>
-/// </summary>
+/// <summary>Lists the event subscriptions of a Windows Event Collector.</summary>
+/// <para>Shows the settings, the query and the state of each subscription, on this computer or on another one. Remote access uses the Windows identity of the caller. Use Test-EVXCollector to see whether the computers really send events.</para>
 /// <example>
 ///   <summary>List enabled local subscriptions</summary>
 ///   <code>Get-EVXCollectorSubscription -EnabledOnly</code>
@@ -12,7 +10,7 @@ namespace PSEventViewer;
 /// <example>
 ///   <summary>Find subscriptions on a remote collector</summary>
 ///   <code>Get-EVXCollectorSubscription -Name '*Domain Controllers*' -MachineName WEC01</code>
-///   <para>Uses Remote Registry access under the current Windows identity and applies wildcard matching to detached snapshots.</para>
+///   <para>Reads the subscriptions through the Remote Registry service, with the identity of the current user.</para>
 /// </example>
 /// <example>
 ///   <summary>Check collector prerequisites</summary>
@@ -29,6 +27,12 @@ namespace PSEventViewer;
 ///   <code>Get-EVXCollectorSubscription -Name 'Domain controller authentication' -IncludeSourceAuthorization</code>
 ///   <para>Reads the local collector's authoritative subscription XML and adds the domain-computer DACL and raw certificate subject policy. This does not calculate effective authorization.</para>
 /// </example>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXCollectorSubscription.md">Online version</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/New-EVXCollectorSubscription.md">New-EVXCollectorSubscription</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Set-EVXCollectorSubscription.md">Set-EVXCollectorSubscription</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Enable-EVXCollectorSubscription.md">Enable-EVXCollectorSubscription</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Disable-EVXCollectorSubscription.md">Disable-EVXCollectorSubscription</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Docs/Forwarding.md">Event forwarding guide</seealso>
 [Cmdlet(VerbsCommon.Get, "EVXCollectorSubscription", DefaultParameterSetName = "Subscriptions")]
 [OutputType(typeof(CollectorSubscriptionSnapshot), typeof(CollectorReadinessStatus))]
 public sealed class CmdletGetEVXCollectorSubscription : AsyncPSCmdlet {

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 5.1.0
 
 - **Breaking:** .NET 8 and PowerShell 7.4 and 7.5 are no longer supported. The libraries target .NET Framework 4.7.2 and .NET 10, and PSEventViewer runs in Windows PowerShell 5.1 and PowerShell 7.6 or later.
 - Events, typed records and detection findings appear as a summary with a table in a local console, instead of a list of about 40 properties for every event. Variables, the pipeline, files and remote sessions get the same objects as before. Set `CONSOLEMONSTER_DEFAULT_VIEWS` to `0` to turn it off.
@@ -166,6 +166,12 @@
 - A CSV export and its metadata file are replaced together or not at all, and large exports hold less memory.
 - `Remove-EVXSource -LogName` refuses a source that other logs have too. Before, it could remove the source of another log.
 - Members of the libraries that only repeat others are marked obsolete, with the name of the one to use. They keep working until the next major version.
+- The help of every command is rewritten in plain language, explains every example and links to related commands and guides. `Get-Help <command> -Online` opens the page on GitHub.
+- `Get-ChildItem *.evtx | Get-EVXEvent -PortableEvtx` works. Before, it asked for a path.
+- A damaged file in one hashtable of `-FilterHashtable` no longer stops `Get-EVXEvent` from reading the files of the others.
+- `evx watch --mail-dry-run` leaves all saved positions as they are. Before, it could rename the position of another watch in the same store.
+- The Excel report shows the first and last event in UTC, as its label says. Before, it wrote the local time there.
+- `ADUserLogonFailed` has the address in `IpAddress` also when the event names it `SourceNetworkAddress`.
 
 ## 5.0.0
 

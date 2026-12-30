@@ -1,10 +1,8 @@
 namespace PSEventViewer;
 
-/// <summary>
-/// <para type="synopsis">Imports supported Sigma YAML as native EventViewerX detection rules.</para>
-/// <para type="description">The YAML adapter is separate from the detection engine because it adds a YAML dependency. Imported rules execute in the same bounded native engine as built-in rules.</para>
-/// <para type="description">Rules that EventViewerX does not support, and malformed files, are skipped with a warning that names the file, the rule and the reason. The import fails when no rule can run. Use RequireAll to fail when any rule is skipped, and Test-EVXSigmaRule to get the skipped rules as objects.</para>
-/// </summary>
+/// <summary>Loads Sigma rules, so that Invoke-EVXDetection can run them.</summary>
+/// <para>Imported rules run in the same engine as the built-in ones.</para>
+/// <para>Rules that EventViewerX does not support, and malformed files, are skipped with a warning that names the file, the rule and the reason. The import fails when no rule can run. Use RequireAll to fail when any rule is skipped, and Test-EVXSigmaRule to get the skipped rules as objects.</para>
 /// <example>
 ///   <summary>Run imported Sigma rules over queried events</summary>
 ///   <code>$rules = Import-EVXSigmaRule -Path .\rules\*.yml; Get-EVXEvent -LogName Security -ReadMode StructuredDataAndMessage | Invoke-EVXDetection -Rule $rules</code>
@@ -20,6 +18,12 @@ namespace PSEventViewer;
 ///   <code>Import-EVXSigmaRule -Path .\rule.yml -AsPack -PackId contoso.windows -Version 1.0.0</code>
 ///   <para>Wraps supported Sigma rules in an integrity-protected native pack.</para>
 /// </example>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Import-EVXSigmaRule.md">Online version</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Invoke-EVXDetection.md">Invoke-EVXDetection</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXDetectionPack.md">Get-EVXDetectionPack</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Test-EVXDetectionPack.md">Test-EVXDetectionPack</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Compare-EVXDetectionPack.md">Compare-EVXDetectionPack</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Docs/Sigma-Compatibility.md">Sigma compatibility</seealso>
 [Cmdlet(VerbsData.Import, "EVXSigmaRule", DefaultParameterSetName = "Rule")]
 [OutputType(typeof(IEventDetectionRule), ParameterSetName = new[] { "Rule" })]
 [OutputType(typeof(EventDetectionPack), ParameterSetName = new[] { "Pack" })]
@@ -55,7 +59,7 @@ public sealed class CmdletImportEVXSigmaRule : PSCmdlet {
     [Parameter(Mandatory = true, ParameterSetName = "Pack")]
     public string? PackId { get; set; }
 
-    /// <summary>Semantic pack version used with AsPack.</summary>
+    /// <summary>Version of the pack that AsPack returns.</summary>
     [Parameter(Mandatory = true, ParameterSetName = "Pack")]
     public string? Version { get; set; }
 

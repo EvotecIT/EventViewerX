@@ -6,9 +6,7 @@ schema: 2.0.0
 ---
 # Invoke-EVXStoreRetention
 ## SYNOPSIS
-Applies explicit EventViewerX event and finding retention.
-
-Prunes source events and durable findings independently and can compact free SQLite pages after deletion.
+Deletes old events and findings from an event store.
 
 ## SYNTAX
 ### __AllParameterSets
@@ -17,9 +15,7 @@ Invoke-EVXStoreRetention [-Path] <string> [-EventRetention <TimeSpan>] [-Finding
 ```
 
 ## DESCRIPTION
-Applies explicit EventViewerX event and finding retention.
-
-Prunes source events and durable findings independently and can compact free SQLite pages after deletion.
+Events and findings have their own retention in days. With -Vacuum the file is made smaller afterwards.
 
 ## EXAMPLES
 
@@ -109,4 +105,9 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## RELATED LINKS
 
-- None
+- [Online version](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Invoke-EVXStoreRetention.md)
+- [Get-EVXStoredEvent](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXStoredEvent.md)
+- [Test-EVXStore](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Test-EVXStore.md)
+- [Backup-EVXStore](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Backup-EVXStore.md)
+- [Restore-EVXStore](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Restore-EVXStore.md)
+- [PowerShell guide](https://github.com/EvotecIT/EventViewerX/blob/master/Docs/PowerShell-Guide.md)

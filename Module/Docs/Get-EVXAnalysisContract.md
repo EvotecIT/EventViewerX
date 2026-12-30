@@ -6,9 +6,7 @@ schema: 2.0.0
 ---
 # Get-EVXAnalysisContract
 ## SYNOPSIS
-Gets versioned EventViewerX analysis JSON contracts.
-
-Returns Draft 2020-12 schemas for observations, findings, coverage, plans, packs, and rule traces.
+Returns the JSON schemas of findings, coverage and other analysis results.
 
 ## SYNTAX
 ### __AllParameterSets
@@ -17,9 +15,7 @@ Get-EVXAnalysisContract [[-Kind] <EventAnalysisContractKind[]>] [<CommonParamete
 ```
 
 ## DESCRIPTION
-Gets versioned EventViewerX analysis JSON contracts.
-
-Returns Draft 2020-12 schemas for observations, findings, coverage, plans, packs, and rule traces.
+Use them to validate exported JSON in other tools. Schemas follow JSON Schema draft 2020-12 and carry a version.
 
 ## EXAMPLES
 
@@ -33,7 +29,7 @@ Use the schema to validate downstream JSON integrations.
 ## PARAMETERS
 
 ### -Kind
-Optional contract kinds. The default returns every supported contract.
+Which schemas to return. Without it, all of them.
 
 ```yaml
 Type: EventAnalysisContractKind[]
@@ -61,4 +57,9 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## RELATED LINKS
 
-- None
+- [Online version](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXAnalysisContract.md)
+- [Invoke-EVXDetection](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Invoke-EVXDetection.md)
+- [Get-EVXDetectionPack](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXDetectionPack.md)
+- [Test-EVXDetectionPack](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Test-EVXDetectionPack.md)
+- [Compare-EVXDetectionPack](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Compare-EVXDetectionPack.md)
+- [Sigma compatibility](https://github.com/EvotecIT/EventViewerX/blob/master/Docs/Sigma-Compatibility.md)

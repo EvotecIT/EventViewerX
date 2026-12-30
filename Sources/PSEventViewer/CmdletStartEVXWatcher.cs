@@ -7,10 +7,8 @@ using System.Collections;
 using System.Globalization;
 
 namespace PSEventViewer {
-    /// <summary>
-    /// <para type="synopsis">Starts real-time monitoring of Windows Event Logs with customizable filters and actions.</para>
-    /// <para type="description">Supports explicit event IDs or EventType, provider-side filtering, optional staging events, auto-stop conditions, and a callback for each match.</para>
-    /// </summary>
+    /// <summary>Runs a script block for every new event that matches, in the background.</summary>
+    /// <para>Choose events by ID or by event type. The watcher can stop by itself after a number of events or a time. To look at new events on the screen instead, use Watch-EVXEvent.</para>
     /// <example>
     ///   <summary>Watch security log for logon failures</summary>
     ///   <code>Start-EVXWatcher -MachineName DC1 -LogName Security -EventId 4625 -Action { Write-Host "Failed logon:" $_.MessageSubject }</code>
@@ -31,6 +29,11 @@ namespace PSEventViewer {
     ///   <code>Start-EVXWatcher -MachineName SRV1 -LogName Application -EventId 1000 -TimeOut (New-TimeSpan -Minutes 15) -Action { $_.WriteToHost() }</code>
     ///   <para>Watches for 15 minutes and then stops automatically.</para>
     /// </example>
+    /// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Start-EVXWatcher.md">Online version</seealso>
+    /// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXWatcher.md">Get-EVXWatcher</seealso>
+    /// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Stop-EVXWatcher.md">Stop-EVXWatcher</seealso>
+    /// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Watch-EVXEvent.md">Watch-EVXEvent</seealso>
+    /// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Docs/PowerShell-Guide.md">PowerShell guide</seealso>
     [Cmdlet(
         VerbsLifecycle.Start,
         "EVXWatcher",
@@ -62,7 +65,7 @@ namespace PSEventViewer {
         public int[] EventId { get; set; } = Array.Empty<int>();
 
         /// <summary>
-        /// One or more built-in typed event definitions to monitor.
+        /// One or more built-in event types to watch.
         /// </summary>
         [Alias("NamedEvent", "NamedEvents")]
         [Parameter(Mandatory = true, Position = 1, ParameterSetName = "Type")]
@@ -88,7 +91,7 @@ namespace PSEventViewer {
             ParameterSetName = "FilterHashtable")]
         public Hashtable? FilterHashtable { get; set; }
 
-        /// <summary>Reusable typed filter produced by New-EVXFilter or EventViewerX.</summary>
+        /// <summary>Filter from New-EVXFilter.</summary>
         [Parameter(
             Mandatory = true,
             Position = 1,
@@ -134,7 +137,7 @@ namespace PSEventViewer {
         [Parameter]
         public SwitchParameter TolerateQueryErrors { get; set; }
 
-        /// <summary>Amount of event data projected for every delivered event.</summary>
+        /// <summary>How much to read of each event.</summary>
         [Parameter]
         public EventReadMode ReadMode { get; set; } = EventReadMode.Full;
 
@@ -148,7 +151,7 @@ namespace PSEventViewer {
         public CultureInfo? FallbackMessageCulture { get; set; } =
             CultureInfo.CurrentUICulture;
 
-        /// <summary>Maximum detached snapshots buffered before delivery stops rather than dropping data.</summary>
+        /// <summary>How many events may wait in memory. When it is full, the watcher stops instead of losing events.</summary>
         [Parameter]
         [ValidateRange(1, 65536)]
         public int BufferCapacity { get; set; } = 256;

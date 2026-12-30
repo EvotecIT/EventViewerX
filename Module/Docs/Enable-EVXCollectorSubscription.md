@@ -15,7 +15,7 @@ Enable-EVXCollectorSubscription [-Name] <string[]> [-WhatIf] [-Confirm] [<Common
 ```
 
 ## DESCRIPTION
-Turns subscriptions of this collector on.
+The computers of the subscription send their events again, with the settings that the subscription had before.
 
 ## EXAMPLES
 
@@ -24,6 +24,7 @@ Turns subscriptions of this collector on.
 Enable-EVXCollectorSubscription -Name DomainControllers
 ```
 
+The computers of the subscription send events again.
 
 ## PARAMETERS
 
@@ -56,4 +57,9 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## RELATED LINKS
 
-- None
+- [Online version](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Enable-EVXCollectorSubscription.md)
+- [Get-EVXCollectorSubscription](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXCollectorSubscription.md)
+- [New-EVXCollectorSubscription](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/New-EVXCollectorSubscription.md)
+- [Set-EVXCollectorSubscription](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Set-EVXCollectorSubscription.md)
+- [Disable-EVXCollectorSubscription](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Disable-EVXCollectorSubscription.md)
+- [Event forwarding guide](https://github.com/EvotecIT/EventViewerX/blob/master/Docs/Forwarding.md)

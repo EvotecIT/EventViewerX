@@ -6,9 +6,7 @@ schema: 2.0.0
 ---
 # Backup-EVXStore
 ## SYNOPSIS
-Creates a consistent validated EventViewerX store backup.
-
-Uses SQLite snapshot semantics, validates the generated database, and returns its size and SHA-256 checksum.
+Backs up an event store while it is in use.
 
 ## SYNTAX
 ### __AllParameterSets
@@ -17,9 +15,7 @@ Backup-EVXStore [-Path] <string> [-Destination] <string> [-Force] [-WhatIf] [-Co
 ```
 
 ## DESCRIPTION
-Creates a consistent validated EventViewerX store backup.
-
-Uses SQLite snapshot semantics, validates the generated database, and returns its size and SHA-256 checksum.
+Takes a consistent snapshot of the SQLite database, checks the copy, and returns its size and SHA-256 checksum. Collecting and reading can go on meanwhile.
 
 ## EXAMPLES
 
@@ -49,7 +45,7 @@ Accept wildcard characters: False
 ```
 
 ### -Force
-Atomically replaces an existing destination backup.
+Replaces an existing backup. The old one stays until the new one is complete.
 
 ```yaml
 Type: SwitchParameter
@@ -93,4 +89,9 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## RELATED LINKS
 
-- None
+- [Online version](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Backup-EVXStore.md)
+- [Get-EVXStoredEvent](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXStoredEvent.md)
+- [Test-EVXStore](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Test-EVXStore.md)
+- [Restore-EVXStore](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Restore-EVXStore.md)
+- [Invoke-EVXStoreRetention](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Invoke-EVXStoreRetention.md)
+- [PowerShell guide](https://github.com/EvotecIT/EventViewerX/blob/master/Docs/PowerShell-Guide.md)

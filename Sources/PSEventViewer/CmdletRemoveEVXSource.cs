@@ -5,10 +5,8 @@ using System.Management.Automation;
 using System.Threading.Tasks;
 using EventViewerX;
 
-/// <summary>
-/// <para type="synopsis">Removes an event source from Windows Event Log.</para>
-/// <para type="description">Deletes the provider registration locally or on a remote machine with optional log scoping.</para>
-/// </summary>
+/// <summary>Removes an event source.</summary>
+/// <para>Works on this computer and on others. With a log name, the source is removed only when it belongs to that log.</para>
 /// <example>
 ///   <summary>Remove local source</summary>
 ///   <code>Remove-EVXSource -SourceName MyApp</code>
@@ -24,6 +22,12 @@ using EventViewerX;
 ///   <code>Remove-EVXSource -SourceName MyApp -LogName Application</code>
 ///   <para>Limits the lookup to the Application log when removing the source.</para>
 /// </example>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Remove-EVXSource.md">Online version</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXLog.md">Get-EVXLog</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/New-EVXLog.md">New-EVXLog</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Set-EVXLog.md">Set-EVXLog</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Clear-EVXLog.md">Clear-EVXLog</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Docs/PowerShell-Guide.md">PowerShell guide</seealso>
 [Cmdlet(VerbsCommon.Remove, "EVXSource", SupportsShouldProcess = true)]
 [OutputType(typeof(bool))]
 public sealed class CmdletRemoveEVXSource : AsyncPSCmdlet {

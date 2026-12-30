@@ -59,6 +59,13 @@ Describe 'Watch-EVXEvent' {
         "$Failed" | Should -BeLike 'EVX-Missing-`* on * is not watched: No event log matches*'
     }
 
+    It 'returns old events only for the hashtable that has a start time' {
+        $Watched = Watch-EVXEvent -FilterHashtable @{ LogName = 'System'; Id = $Newest.Id; StartTime = $Since }, @{ LogName = 'Application' } -TimeOut 00:00:03
+
+        $Watched.LogName | Should -Contain 'System'
+        $Watched | Where-Object { $_.LogName -eq 'Application' -and $_.TimeCreated -lt $Since } | Should -BeNullOrEmpty
+    }
+
     It 'leaves out providers that match a pattern' {
         $Suppressed = @{ LogName = 'System'; Id = $Newest.Id; StartTime = $Since; SuppressHashFilter = @{ ProviderName = '*' } }
         Watch-EVXEvent -FilterHashtable $Suppressed -TimeOut 00:00:03 -ErrorAction Stop | Should -BeNullOrEmpty

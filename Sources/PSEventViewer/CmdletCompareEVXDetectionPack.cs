@@ -1,11 +1,18 @@
 namespace PSEventViewer;
 
-/// <summary>Compares detection pack content or previews changes against bounded historical observations.</summary>
+/// <summary>Compares two versions of a detection pack.</summary>
+/// <para>Lists the rules that were added, removed or changed. With -Historical and events from the pipeline it also runs both versions on the same events and shows which findings would appear or disappear, so a change can be judged before it is used.</para>
 /// <example>
 ///   <summary>See which findings a changed pack adds or removes</summary>
 ///   <code>Get-EVXEvent -Path .\Security.evtx -ReadMode StructuredDataAndMessage | Compare-EVXDetectionPack -Previous $oldPack -Current $newPack -Historical</code>
 ///   <para>Runs both packs on the same events.</para>
 /// </example>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Compare-EVXDetectionPack.md">Online version</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Invoke-EVXDetection.md">Invoke-EVXDetection</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXDetectionPack.md">Get-EVXDetectionPack</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Test-EVXDetectionPack.md">Test-EVXDetectionPack</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXDetectionCoverage.md">Get-EVXDetectionCoverage</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Docs/Sigma-Compatibility.md">Sigma compatibility</seealso>
 [Cmdlet(VerbsData.Compare, "EVXDetectionPack")]
 [OutputType(typeof(EventDetectionPackComparison))]
 [OutputType(typeof(EventDetectionImpactPreview))]

@@ -3,14 +3,13 @@ using EventViewerX.Providers;
 
 namespace PSEventViewer;
 
-/// <summary>
-/// <para type="synopsis">Returns registered provider metadata or EventViewerX provider packages.</para>
-/// <para type="description">The default set supports local and remote provider discovery. Patterns list the providers at once, and what Windows knows about one is read when it is used for the first time. An exact name, -AsResult and -IncludeEvents read a provider before it is returned, except for its help link. Package sets inspect a portable .evxprovider file or list machine-wide EventViewerX-managed installations.</para>
-/// </summary>
+/// <summary>Lists event providers and the events they can write.</summary>
+/// <para>Finds the providers that are registered on this computer or on another one. Patterns list the providers at once, and the details of one are read when they are used for the first time. An exact name, -AsResult and -IncludeEvents read a provider before it is returned, except for its help link.</para>
+/// <para>The package parameter sets look into a portable .evxprovider file, or list the custom providers that EventViewerX installed on this computer.</para>
 /// <example>
 ///   <summary>Inspect providers and linked channels</summary>
 ///   <code>Get-EVXProvider -Name '*Security*' | Select-Object Name, LogLinks</code>
-///   <para>Returns reusable detached metadata rather than disposable ProviderMetadata handles.</para>
+///   <para>Returns the providers with the logs they write to.</para>
 /// </example>
 /// <example>
 ///   <summary>Retain the historical string-only output</summary>
@@ -20,13 +19,19 @@ namespace PSEventViewer;
 /// <example>
 ///   <summary>Inspect one portable provider package</summary>
 ///   <code>Get-EVXProvider -Path .\Contoso.Scanner-1.0.0.evxprovider</code>
-///   <para>Verifies the package and returns its typed schema and trust metadata.</para>
+///   <para>Checks the package and returns its events and its signature.</para>
 /// </example>
 /// <example>
 ///   <summary>List EventViewerX-managed installed packages</summary>
 ///   <code>Get-EVXProvider -InstalledPackage | Select-Object ProviderName, PackageVersion, IsActive, IsRegistered</code>
 ///   <para>Uses the package inventory parameter set of the same provider catalog command.</para>
 /// </example>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXProvider.md">Online version</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/New-EVXProviderPackage.md">New-EVXProviderPackage</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Install-EVXProviderPackage.md">Install-EVXProviderPackage</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Uninstall-EVXProviderPackage.md">Uninstall-EVXProviderPackage</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Test-EVXProviderDefinition.md">Test-EVXProviderDefinition</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Docs/Custom-Providers.md">Custom provider guide</seealso>
 [Cmdlet(VerbsCommon.Get, "EVXProvider", DefaultParameterSetName = "Registered")]
 [OutputType(typeof(EventProviderMetadataSnapshot))]
 [OutputType(typeof(EventProviderCatalogResult))]

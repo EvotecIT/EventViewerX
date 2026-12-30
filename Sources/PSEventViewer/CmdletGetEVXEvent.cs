@@ -12,10 +12,9 @@ using System.Threading;
 
 namespace PSEventViewer;
 
-/// <summary>
-/// <para type="synopsis">Enhanced event querying cmdlet that replaces and extends Get-WinEvent functionality.</para>
-/// <para type="description">Supports local and remote logs, built-in event types, custom JSON definitions, record ID resumes, parallel queries, and rich filtering.</para>
-/// </summary>
+/// <summary>Reads Windows events: live, remote, saved or forwarded, by built-in event type, preset or filter.</summary>
+/// <para>Replaces Get-WinEvent and Get-EventLog. Ask for a built-in type such as ADUserLogonFailed and get rows with who, where and when, or read any log by event ID, provider, level, time and field value.</para>
+/// <para>Several computers and logs are read side by side. Event types can also come from your own JSON definitions, and a record ID file lets the next run continue where the last one stopped.</para>
 /// <example>
 ///   <summary>Query successful logons from Security</summary>
 ///   <code>Get-EVXEvent -LogName Security -EventId 4624 -StartTime (Get-Date).AddHours(-1)</code>
@@ -34,17 +33,17 @@ namespace PSEventViewer;
 /// <example>
 ///   <summary>Use a built-in event type</summary>
 ///   <code>Get-EVXEvent -Type ADUserLogonFailed -StartTime (Get-Date).AddDays(-1)</code>
-///   <para>The event type owns its source channel, event IDs, filters, and typed projection.</para>
+///   <para>The event type knows its log and event IDs, and returns who, where and when as properties.</para>
 /// </example>
 /// <example>
-///   <summary>Reuse a discoverable typed filter</summary>
+///   <summary>Filter by the fields of an event type</summary>
 ///   <code>$filter = New-EVXFilter -Type ADUserLogonFailed; $filter.AllOf($filter.Fields.Who.MatchesWildcard('EVOTEC\*'), $filter.Fields.IPAddress.MatchesSubnet('10.0.0.0/8')); Get-EVXEvent -Filter $filter -TimePeriod Last7Days</code>
-///   <para>The filter retains its type and exact predicate, so the query does not repeat either one.</para>
+///   <para>The filter knows its event type, so the query needs no -Type.</para>
 /// </example>
 /// <example>
-///   <summary>Describe one typed event contract</summary>
+///   <summary>See which fields an event type has</summary>
 ///   <code>Get-EVXEvent -Type ADUserLogonFailed -Describe</code>
-///   <para>Returns the source, field, alias, type, and filter-stage metadata without reading events.</para>
+///   <para>Lists the logs, event IDs and fields, and where each filter runs, without reading events.</para>
 /// </example>
 /// <example>
 ///   <summary>Use a custom JSON definition against an offline file</summary>
@@ -54,13 +53,19 @@ namespace PSEventViewer;
 /// <example>
 ///   <summary>Parallel query across servers</summary>
 ///   <code>Get-EVXEvent -LogName Security -MachineName DC1,DC2 -EventId 4740 -MaxConcurrency 8</code>
-///   <para>Retrieves account lockouts from multiple domain controllers with bounded concurrent source setup.</para>
+///   <para>Reads the account lockouts of several domain controllers side by side.</para>
 /// </example>
 /// <example>
 ///   <summary>Stream core metadata from a large EVTX file</summary>
 ///   <code>Get-EVXEvent -Path C:\Logs\Security.evtx -Oldest -ReadMode Metadata | Select-Object TimeCreated, RecordId, Id, ProviderName, MachineName | Export-Csv C:\Logs\Security-metadata.csv -NoTypeInformation</code>
 ///   <para>Skips provider message formatting, XML parsing, attachments, and bookmarks while streaming every record.</para>
 /// </example>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXEvent.md">Online version</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Show-EVXEvent.md">Show-EVXEvent</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Watch-EVXEvent.md">Watch-EVXEvent</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Export-EVXEvent.md">Export-EVXEvent</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Measure-EVXEvent.md">Measure-EVXEvent</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Docs/PowerShell-Guide.md">PowerShell guide</seealso>
 [OutputType(typeof(EventObject), ParameterSetName = new string[] { "Channel" })]
 [OutputType(typeof(EventObject), ParameterSetName = new string[] { "Path" })]
 [OutputType(typeof(EventObject), ParameterSetName = new string[] { "Hashtable" })]
@@ -118,8 +123,7 @@ public sealed partial class CmdletGetEVXEvent : AsyncPSCmdlet {
     public string[] Path { get; set; } = Array.Empty<string>();
 
     /// <summary>
-    /// Uses the dependency-isolated cross-platform EVTX parser for saved files instead of the Windows Eventing API.
-    /// Provider messages are unavailable and the portable parser has a higher allocation cost.
+    /// Reads saved files with the reader of EventViewerX instead of the one in Windows. It also works on Linux and macOS and with damaged files, but returns no message texts.
     /// </summary>
     [Parameter(Mandatory = false, ParameterSetName = "Path")]
     [Parameter(Mandatory = false, ParameterSetName = "Type")]
@@ -129,8 +133,7 @@ public sealed partial class CmdletGetEVXEvent : AsyncPSCmdlet {
     public SwitchParameter PortableEvtx { get; set; }
 
     /// <summary>
-    /// Uses the high-performance command-backed portable reader at the supplied evtx_dump executable path.
-    /// The executable remains caller-owned and is never downloaded or updated by EventViewerX.
+    /// Path of the evtx_dump program, to read saved files with it. EventViewerX never downloads or updates it.
     /// </summary>
     [Parameter(Mandatory = false, ParameterSetName = "Path")]
     [Parameter(Mandatory = false, ParameterSetName = "Type")]
@@ -205,8 +208,7 @@ public sealed partial class CmdletGetEVXEvent : AsyncPSCmdlet {
     public List<string?>? MachineName { get; set; }
 
     /// <summary>
-    /// Windows Event Collector computers from which typed events are read through ForwardedEvents.
-    /// The selected Type still owns each event's original source channel and identifiers.
+    /// Windows Event Collectors to read from. The events come from their Forwarded Events log.
     /// </summary>
     [Parameter(Mandatory = false, ParameterSetName = "Type")]
     [Parameter(Mandatory = false, ParameterSetName = "Preset")]
@@ -332,9 +334,7 @@ public sealed partial class CmdletGetEVXEvent : AsyncPSCmdlet {
     public long MaxEvents { get; set; }
 
     /// <summary>
-    /// Maximum number of merged candidate events delivered for message and checkpoint filtering.
-    /// Zero continues until the output limit is satisfied or the query is exhausted. Native selection may perform
-    /// one initial lookahead per machine/XPath chunk plus bounded page prefetch; those rows are not evaluated by the cmdlet.
+    /// How many events to look at, at most, when a filter can not run in Windows itself, such as MessageRegex. Zero has no limit.
     /// </summary>
     [Parameter(Mandatory = false, ParameterSetName = "Channel")]
     [Parameter(Mandatory = false, ParameterSetName = "Type")]
@@ -349,8 +349,7 @@ public sealed partial class CmdletGetEVXEvent : AsyncPSCmdlet {
     public long MaxEventsScanned { get; set; }
 
     /// <summary>
-    /// Resolves reverse-DNS names for supported typed events after projection. DNS failures remain visible on the
-    /// event and never remove the event from the pipeline.
+    /// Looks up the names of IP addresses in event types that support it. When that fails, the event says so and is still returned.
     /// </summary>
     [Parameter(Mandatory = false, ParameterSetName = "Type")]
     [Parameter(Mandatory = false, ParameterSetName = "Preset")]
@@ -373,10 +372,7 @@ public sealed partial class CmdletGetEVXEvent : AsyncPSCmdlet {
     public int DnsMaxConcurrency { get; set; } = 8;
 
     /// <summary>
-    /// Controls per-event materialization. Metadata skips provider messages, XML, attachments, and bookmarks;
-    /// Message formats the provider message; StructuredData parses XML without formatting the message;
-    /// StructuredDataAndMessage includes both without decoding attachments; Full includes all data.
-    /// Typed queries default to StructuredDataAndMessage; other query sets default to Message.
+    /// How much to read of each event. Less is faster. Metadata: ID, time, computer and level. Message: also the text. StructuredData: also the fields, without the text. StructuredDataAndMessage: both, the default for event types. Full: everything. Other queries use Message by default.
     /// </summary>
     [Parameter(Mandatory = false, ParameterSetName = "Channel")]
     [Parameter(Mandatory = false, ParameterSetName = "Type")]
@@ -434,7 +430,7 @@ public sealed partial class CmdletGetEVXEvent : AsyncPSCmdlet {
             : Settings.QuerySessionTimeoutMs;
 
     /// <summary>
-    /// Maximum number of projected events buffered between parallel readers and the PowerShell pipeline. Zero selects a bounded default.
+    /// How many events may wait in memory between the readers and the pipeline. Zero uses the default.
     /// </summary>
     [Parameter(Mandatory = false, ParameterSetName = "Channel")]
     [Parameter(Mandatory = false, ParameterSetName = "Type")]
@@ -510,13 +506,13 @@ public sealed partial class CmdletGetEVXEvent : AsyncPSCmdlet {
     public SwitchParameter DisableParallel { get; set; }
 
     /// <summary>
-    /// One or more built-in typed event definitions to query. Each type owns its source channels and event identifiers.
+    /// One or more built-in event types, such as ADUserLogonFailed. Each knows its logs and event IDs.
     /// </summary>
     [Alias("NamedEvent", "NamedEvents")]
     [Parameter(Mandatory = true, Position = 0, ParameterSetName = "Type")]
     public EventType[] Type { get; set; } = Array.Empty<EventType>();
 
-    /// <summary>Built-in monitoring preset combining canonical event types with exact semantic filtering.</summary>
+    /// <summary>Ready question that combines event types and a filter, such as AuthenticationHealth.</summary>
     [Parameter(Mandatory = true, Position = 0, ParameterSetName = "Preset")]
     public EventMonitoringPreset? Preset { get; set; }
 
@@ -537,7 +533,7 @@ public sealed partial class CmdletGetEVXEvent : AsyncPSCmdlet {
     [FileSystemPath(ExistingFileOnly = true)]
     public object? Definition { get; set; }
 
-    /// <summary>Reusable typed EventPredicate, predicate JSON, or predicate JSON file.</summary>
+    /// <summary>Condition on the fields of the event type: a script block, a condition from New-EVXFilter, JSON text or a JSON file.</summary>
     [Parameter(ParameterSetName = "Type")]
     [Parameter(ParameterSetName = "Preset")]
     [Parameter(ParameterSetName = "Definition")]
@@ -563,6 +559,7 @@ public sealed partial class CmdletGetEVXEvent : AsyncPSCmdlet {
         if (OutputLimitReached) {
             return;
         }
+        if (_resolvedSavedEventReader != null) { RequirePortablePath(); }
         ValidateCheckpointFile();
         _checkpointSources = null;
         _findsLogs = false;

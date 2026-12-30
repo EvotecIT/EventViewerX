@@ -6,9 +6,7 @@ schema: 2.0.0
 ---
 # Clear-EVXLog
 ## SYNOPSIS
-Clears Windows Event Log channels through the native engine.
-
-Supports local or remote channels, explicit credentials, and an optional native EVTX backup. A target that fails is reported as an error, and the others are still cleared.
+Clears Windows event logs, after a backup if you want one.
 
 ## SYNTAX
 ### __AllParameterSets
@@ -17,9 +15,7 @@ Clear-EVXLog [-LogName] <string[]> [-MachineName <string[]>] [-BackupPath <strin
 ```
 
 ## DESCRIPTION
-Clears Windows Event Log channels through the native engine.
-
-Supports local or remote channels, explicit credentials, and an optional native EVTX backup. A target that fails is reported as an error, and the others are still cleared.
+Works on this computer and on others, with other credentials if needed. The backup is a normal EVTX file. A log that can not be cleared is reported as an error, and the others are still cleared.
 
 ## EXAMPLES
 
@@ -141,4 +137,9 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## RELATED LINKS
 
-- None
+- [Online version](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Clear-EVXLog.md)
+- [Get-EVXLog](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXLog.md)
+- [New-EVXLog](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/New-EVXLog.md)
+- [Set-EVXLog](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Set-EVXLog.md)
+- [Remove-EVXLog](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Remove-EVXLog.md)
+- [PowerShell guide](https://github.com/EvotecIT/EventViewerX/blob/master/Docs/PowerShell-Guide.md)

@@ -2,14 +2,12 @@ using System.Globalization;
 
 namespace PSEventViewer;
 
-/// <summary>
-/// <para type="synopsis">Creates a typed collector- or source-initiated WEC subscription definition.</para>
-/// <para type="description">Builds safe Windows Event Collector XML from typed reports, custom definitions, a QueryList, or common event filters. The command does not change the collector; pipe the definition to Set-EVXCollectorSubscription to apply it.</para>
-/// </summary>
+/// <summary>Creates the definition of an event subscription for a Windows Event Collector.</summary>
+/// <para>Builds it from built-in event types, custom definitions, a query or ordinary event filters. Nothing is changed on the collector until the definition is piped to Set-EVXCollectorSubscription. For most cases Install-EVXCollector is easier: it also sets up the computers that send the events.</para>
 /// <example>
 ///   <summary>Create and apply a failed-logon collector subscription</summary>
 ///   <code>New-EVXCollectorSubscription -Name FailedLogons -SourceComputer DC1,DC2 -LogName Security -EventId 4625 | Set-EVXCollectorSubscription</code>
-///   <para>Builds a typed definition and creates or updates the local collector subscription.</para>
+///   <para>Creates the subscription on this collector, or updates it.</para>
 /// </example>
 /// <example>
 ///   <summary>Create a source-initiated domain-controller subscription</summary>
@@ -21,6 +19,12 @@ namespace PSEventViewer;
 ///   <code>New-EVXCollectorSubscription -Name SystemErrors -SourceComputer SRV01 -LogName System -Level Error -Enabled $false -OutputPath .\SystemErrors.xml</code>
 ///   <para>Writes inbox-compatible XML without changing the collector.</para>
 /// </example>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/New-EVXCollectorSubscription.md">Online version</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXCollectorSubscription.md">Get-EVXCollectorSubscription</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Set-EVXCollectorSubscription.md">Set-EVXCollectorSubscription</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Enable-EVXCollectorSubscription.md">Enable-EVXCollectorSubscription</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Disable-EVXCollectorSubscription.md">Disable-EVXCollectorSubscription</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Docs/Forwarding.md">Event forwarding guide</seealso>
 [Cmdlet(VerbsCommon.New, "EVXCollectorSubscription", DefaultParameterSetName = "Filter", SupportsShouldProcess = true)]
 [OutputType(typeof(CollectorSubscriptionDefinition), typeof(FileInfo))]
 public sealed class CmdletNewEVXCollectorSubscription : PSCmdlet {
@@ -34,7 +38,7 @@ public sealed class CmdletNewEVXCollectorSubscription : PSCmdlet {
     [Alias("ComputerName", "MachineName", "ServerName")]
     public string[] SourceComputer { get; set; } = Array.Empty<string>();
 
-    /// <summary>CollectorInitiated for explicit sources, or SourceInitiated for policy-discovered sources.</summary>
+    /// <summary>CollectorInitiated: the collector asks the listed computers. SourceInitiated: computers send by themselves, as a policy tells them.</summary>
     [Parameter]
     public CollectorSubscriptionType SubscriptionType { get; set; } =
         CollectorSubscriptionType.CollectorInitiated;
@@ -48,7 +52,7 @@ public sealed class CmdletNewEVXCollectorSubscription : PSCmdlet {
     public string AllowedSourceDomainComputersSddl { get; set; } =
         "O:NSG:NSD:(A;;GA;;;DC)(A;;GA;;;NS)";
 
-    /// <summary>Explicit computer or group SIDs authorized for source-initiated forwarding. This is a simpler alternative to AllowedSourceDomainComputersSddl.</summary>
+    /// <summary>SIDs of the computers or groups that may send events. Simpler than AllowedSourceDomainComputersSddl.</summary>
     [Parameter]
     public string[] AllowedSourceSid { get; set; } = Array.Empty<string>();
 
@@ -66,12 +70,12 @@ public sealed class CmdletNewEVXCollectorSubscription : PSCmdlet {
     [Parameter(Mandatory = true, Position = 2, ParameterSetName = "Type")]
     public EventType[] Type { get; set; } = Array.Empty<EventType>();
 
-    /// <summary>Custom typed definition or JSON definition path.</summary>
+    /// <summary>Your own event definition, or the path of its JSON file.</summary>
     [Parameter(Mandatory = true, Position = 2, ParameterSetName = "Definition")]
     [FileSystemPath(ExistingFileOnly = true)]
     public object? Definition { get; set; }
 
-    /// <summary>Reusable typed event filter.</summary>
+    /// <summary>Filter from New-EVXFilter.</summary>
     [Parameter(Mandatory = true, ParameterSetName = "TypedFilter")]
     public EventFilter? Filter { get; set; }
 
@@ -143,7 +147,7 @@ public sealed class CmdletNewEVXCollectorSubscription : PSCmdlet {
     [ValidateSet("HTTP", "HTTPS", IgnoreCase = true)]
     public string TransportName { get; set; } = "HTTP";
 
-    /// <summary>Explicit transport port. Zero uses the Windows default.</summary>
+    /// <summary>Port of the connection. Zero uses the default of Windows.</summary>
     [Parameter]
     [ValidateRange(0, ushort.MaxValue)]
     public int TransportPort { get; set; }
@@ -173,7 +177,7 @@ public sealed class CmdletNewEVXCollectorSubscription : PSCmdlet {
     [Parameter]
     public SwitchParameter Force { get; set; }
 
-    /// <summary>Also emits the typed definition when OutputPath is used.</summary>
+    /// <summary>Returns the definition also when OutputPath is used.</summary>
     [Parameter]
     public SwitchParameter PassThru { get; set; }
 

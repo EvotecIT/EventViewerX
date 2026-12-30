@@ -6,11 +6,7 @@ schema: 2.0.0
 ---
 # Invoke-EVXDetection
 ## SYNOPSIS
-Evaluates EventViewerX events with native detection and correlation rules.
-
-Compiles one immutable indexed plan, projects each raw event once, and emits explainable findings with evidence and pack provenance.
-
-Storage is optional. Pipe events directly from Get-EVXEvent, supply detached EventObject instances, or use FromStore to rebuild stateful correlation across process restarts.
+Looks for suspicious activity in events, with built-in rules, your own rules or Sigma rules.
 
 ## SYNTAX
 ### __AllParameterSets
@@ -19,11 +15,9 @@ Invoke-EVXDetection [-InputObject <Object>] [-FromStore <string>] [-StartTime <D
 ```
 
 ## DESCRIPTION
-Evaluates EventViewerX events with native detection and correlation rules.
+Returns findings that say what was found, how serious it is, which events prove it and which rule found it. Some rules look at a single event, others at many together, such as one address that fails to sign in to many accounts.
 
-Compiles one immutable indexed plan, projects each raw event once, and emits explainable findings with evidence and pack provenance.
-
-Storage is optional. Pipe events directly from Get-EVXEvent, supply detached EventObject instances, or use FromStore to rebuild stateful correlation across process restarts.
+Pipe events from Get-EVXEvent, or read them from an event store with FromStore. A store is optional.
 
 ## EXAMPLES
 
@@ -32,14 +26,14 @@ Storage is optional. Pipe events directly from Get-EVXEvent, supply detached Eve
 Get-EVXEvent -Type ActiveDirectoryAuthentication -TimePeriod Last24Hours -Oldest | Invoke-EVXDetection
 ```
 
-Evaluates the built-in native packs and emits findings as typed objects. Materialized input is normalized to deterministic event-time order before correlation.
+Checks the sign-ins of the last day with all built-in rules and returns the findings.
 
 ### EXAMPLE 2
 ```powershell
 Invoke-EVXDetection -FromStore C:\Data\events.db -StartTime (Get-Date).AddHours(-1)
 ```
 
-Replays the selected retained history from its beginning for stateful rules, preserving evidence consumed by earlier findings. Emits matched findings ending in the requested window and retains incomplete diagnostics. Candidate and observation bounds apply to the whole replay.
+Returns the findings of the last hour. Earlier events in the store are read too, because some rules need what happened before.
 
 ### EXAMPLE 3
 ```powershell
@@ -53,12 +47,12 @@ Disables a rule without changing the versioned pack content.
 Invoke-EVXDetection -Explain
 ```
 
-Returns selectors, state requirements, and required typed projections without processing events.
+Shows which events each rule reads and what it needs, without reading any.
 
 ## PARAMETERS
 
 ### -AbsenceWindow
-Explicit as-of time and complete source-window receipts for absence rules.
+Time range that was read completely, for rules that report a missing event.
 
 ```yaml
 Type: EventDetectionAbsenceWindow
@@ -170,7 +164,7 @@ Accept wildcard characters: False
 ```
 
 ### -IncludeBuiltIn
-Adds the built-in packs when explicit Rule or Pack values are supplied.
+Uses the built-in packs too when Rule or Pack is given.
 
 ```yaml
 Type: SwitchParameter
@@ -186,7 +180,7 @@ Accept wildcard characters: False
 ```
 
 ### -InputObject
-Detached, typed, or custom EventViewerX event to evaluate.
+Event from Get-EVXEvent to check.
 
 ```yaml
 Type: Object
@@ -282,7 +276,7 @@ Accept wildcard characters: False
 ```
 
 ### -Pack
-Explicit versioned packs. Without Rule and Pack, the built-in packs are used. Empty lists alone are an error unless IncludeBuiltIn is set.
+Packs to use, such as imported Sigma rules. Without Rule and Pack, the built-in packs are used. Empty lists alone are an error unless IncludeBuiltIn is set.
 
 ```yaml
 Type: EventDetectionPack[]
@@ -330,7 +324,7 @@ Accept wildcard characters: False
 ```
 
 ### -Rule
-Explicit native rules. Without Rule and Pack, the built-in packs are used. Empty lists alone are an error unless IncludeBuiltIn is set.
+Your own rules. Without Rule and Pack, the built-in packs are used. Empty lists alone are an error unless IncludeBuiltIn is set.
 
 ```yaml
 Type: IEventDetectionRule[]
@@ -346,7 +340,7 @@ Accept wildcard characters: False
 ```
 
 ### -SourceIdentity
-Stable identity of the exact ordered source and query contract.
+Name of the source and the query, by which a saved position is recognized.
 
 ```yaml
 Type: String
@@ -441,4 +435,9 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## RELATED LINKS
 
-- None
+- [Online version](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Invoke-EVXDetection.md)
+- [Get-EVXDetectionPack](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXDetectionPack.md)
+- [Test-EVXDetectionPack](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Test-EVXDetectionPack.md)
+- [Compare-EVXDetectionPack](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Compare-EVXDetectionPack.md)
+- [Get-EVXDetectionCoverage](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXDetectionCoverage.md)
+- [Sigma compatibility](https://github.com/EvotecIT/EventViewerX/blob/master/Docs/Sigma-Compatibility.md)

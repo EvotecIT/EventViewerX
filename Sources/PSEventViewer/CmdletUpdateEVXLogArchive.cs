@@ -2,15 +2,17 @@ using System.Globalization;
 
 namespace PSEventViewer;
 
-/// <summary>
-/// <para type="synopsis">Archives provider resources beside exported EVTX files.</para>
-/// <para type="description">Creates localized message resources in the adjacent LocaleMetaData directory. Keep that directory alongside the EVTX when copying the archive to computers that do not have the source provider installed.</para>
-/// </summary>
+/// <summary>Adds the message texts to an exported EVTX file, so it can be read on other computers.</summary>
+/// <para>Creates a LocaleMetaData folder beside the file. Copy that folder together with the file to computers that do not have the program that wrote the events.</para>
 /// <example>
 ///   <summary>Archive English provider resources</summary>
 ///   <code>Update-EVXLogArchive -Path C:\Exports\Security.evtx -Culture en-US</code>
 ///   <para>Archives message resources through EvtArchiveExportedLog while preserving the exported log.</para>
 /// </example>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Update-EVXLogArchive.md">Online version</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Export-EVXEvent.md">Export-EVXEvent</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXEvent.md">Get-EVXEvent</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Docs/PowerShell-Guide.md">PowerShell guide</seealso>
 [Cmdlet(
     VerbsData.Update,
     "EVXLogArchive",

@@ -6,9 +6,7 @@ schema: 2.0.0
 ---
 # Remove-EVXSource
 ## SYNOPSIS
-Removes an event source from Windows Event Log.
-
-Deletes the provider registration locally or on a remote machine with optional log scoping.
+Removes an event source.
 
 ## SYNTAX
 ### __AllParameterSets
@@ -17,9 +15,7 @@ Remove-EVXSource [-SourceName] <string[]> [-LogName <string>] [-MachineName <str
 ```
 
 ## DESCRIPTION
-Removes an event source from Windows Event Log.
-
-Deletes the provider registration locally or on a remote machine with optional log scoping.
+Works on this computer and on others. With a log name, the source is removed only when it belongs to that log.
 
 ## EXAMPLES
 
@@ -107,4 +103,9 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## RELATED LINKS
 
-- None
+- [Online version](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Remove-EVXSource.md)
+- [Get-EVXLog](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXLog.md)
+- [New-EVXLog](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/New-EVXLog.md)
+- [Set-EVXLog](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Set-EVXLog.md)
+- [Clear-EVXLog](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Clear-EVXLog.md)
+- [PowerShell guide](https://github.com/EvotecIT/EventViewerX/blob/master/Docs/PowerShell-Guide.md)

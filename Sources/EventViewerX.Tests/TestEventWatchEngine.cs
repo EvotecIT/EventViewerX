@@ -113,6 +113,22 @@ public sealed class TestEventWatchEngine {
     }
 
     [Fact]
+    public async Task ALogIsReleasedAtItsScanLimitWhileTheOthersAreStillWatched() {
+        EventLogBatchQuery query = Channels("ForwardedEvents", "System");
+        query.ChannelQueries.Single(static channel => channel.LogName == "ForwardedEvents").ManagedMaxEventsScanned = 1;
+        var logs = new FakeLogs();
+        logs.Started += log => {
+            if (log.Query.LogName == "ForwardedEvents") { log.Received(Event(1)); }
+        };
+
+        await foreach (EventObject _ in EventWatchEngine.WatchAsync(query, null, logs.Subscribe, Timeout())) {
+            Assert.True(SpinWait.SpinUntil(() => logs.Open.Any(static log => log.Query.LogName == "ForwardedEvents" && log.Disposed), TimeSpan.FromSeconds(10)));
+            Assert.DoesNotContain(logs.Open, static log => log.Query.LogName == "System" && log.Disposed);
+            break;
+        }
+    }
+
+    [Fact]
     public async Task ADefinitionWatchEndsWithItsLastCandidateEvenWhenThatIsDropped() {
         if (!OperatingSystem.IsWindows()) { return; }
         EventObject newest = EventLogEngine.ReadChannel(new EventLogChannelQuery("System") { MaxEvents = 1 }).Single();

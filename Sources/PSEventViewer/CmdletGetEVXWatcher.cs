@@ -4,10 +4,8 @@ using System.Management.Automation;
 using EventViewerX;
 
 namespace PSEventViewer {
-    /// <summary>
-    /// <para type="synopsis">Retrieves information about active EVX watchers.</para>
-    /// <para type="description">Filters by watcher Id or Name and returns watcher metadata such as log, machine, filters, and runtime state.</para>
-    /// </summary>
+    /// <summary>Lists the running event watchers.</summary>
+    /// <para>Shows the log, computer, filters and state of each watcher of this PowerShell session, by ID or name.</para>
     /// <example>
     ///   <summary>List all watchers</summary>
     ///   <code>Get-EVXWatcher</code>
@@ -23,6 +21,11 @@ namespace PSEventViewer {
     ///   <code>Get-EVXWatcher -Id 'd9b0e4d1-2d0e-4fa2-9b8f-5b6d2a0ad111'</code>
     ///   <para>Retrieves a specific watcher instance using its identifier.</para>
     /// </example>
+    /// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXWatcher.md">Online version</seealso>
+    /// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Start-EVXWatcher.md">Start-EVXWatcher</seealso>
+    /// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Stop-EVXWatcher.md">Stop-EVXWatcher</seealso>
+    /// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Watch-EVXEvent.md">Watch-EVXEvent</seealso>
+    /// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Docs/PowerShell-Guide.md">PowerShell guide</seealso>
     [Cmdlet(VerbsCommon.Get, "EVXWatcher")]
     [OutputType(typeof(WatcherInfo))]
     public sealed class CmdletGetEVXWatcher : PSCmdlet {

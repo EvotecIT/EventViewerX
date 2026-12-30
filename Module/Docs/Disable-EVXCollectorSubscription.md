@@ -15,7 +15,7 @@ Disable-EVXCollectorSubscription [-Name] <string[]> [-WhatIf] [-Confirm] [<Commo
 ```
 
 ## DESCRIPTION
-Turns subscriptions of this collector off without deleting them.
+The subscription and its computers stay configured. Enable-EVXCollectorSubscription turns it on again.
 
 ## EXAMPLES
 
@@ -24,6 +24,7 @@ Turns subscriptions of this collector off without deleting them.
 Disable-EVXCollectorSubscription -Name DomainControllers
 ```
 
+Keeps the subscription, so it can be turned on again.
 
 ## PARAMETERS
 
@@ -56,4 +57,9 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## RELATED LINKS
 
-- None
+- [Online version](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Disable-EVXCollectorSubscription.md)
+- [Get-EVXCollectorSubscription](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXCollectorSubscription.md)
+- [New-EVXCollectorSubscription](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/New-EVXCollectorSubscription.md)
+- [Set-EVXCollectorSubscription](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Set-EVXCollectorSubscription.md)
+- [Enable-EVXCollectorSubscription](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Enable-EVXCollectorSubscription.md)
+- [Event forwarding guide](https://github.com/EvotecIT/EventViewerX/blob/master/Docs/Forwarding.md)

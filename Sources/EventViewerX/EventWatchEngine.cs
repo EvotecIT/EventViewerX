@@ -79,9 +79,18 @@ public static class EventWatchEngine {
         int maxConcurrency,
         CancellationToken cancellationToken,
         Subscribe? subscribe = null) =>
+        WatchAsync(plans.Select(plan => (plan, options.IncludeExisting)), options, maxConcurrency, cancellationToken, subscribe);
+
+    /// <summary>Every plan says whether it also returns what is already in its logs. <paramref name="options"/> does not decide that.</summary>
+    internal static IAsyncEnumerable<EventObject> WatchAsync(
+        IEnumerable<(Plan Plan, bool IncludeExisting)> plans,
+        EventWatchOptions options,
+        int maxConcurrency,
+        CancellationToken cancellationToken,
+        Subscribe? subscribe = null) =>
         ReadAsync(
-            plans.Select(plan => new Func<Action<EventLogSubscriptionFailure>, CancellationToken, IReadOnlyList<Source>>((failed, token) =>
-                plan(failed, token) is { } batch ? CreateSources(batch, options.IncludeExisting) : Array.Empty<Source>())).ToArray(),
+            plans.Select(item => new Func<Action<EventLogSubscriptionFailure>, CancellationToken, IReadOnlyList<Source>>((failed, token) =>
+                item.Plan(failed, token) is { } batch ? CreateSources(batch, item.IncludeExisting) : Array.Empty<Source>())).ToArray(),
             maxEvents: 0,
             maxConcurrency,
             options.FailureHandler,
@@ -285,7 +294,7 @@ public static class EventWatchEngine {
         private readonly Subscribe _subscribe;
         private readonly CancellationTokenSource _stop;
         private readonly CancellationToken _stopToken;
-        private readonly List<IDisposable> _subscriptions = new();
+        private readonly Dictionary<Source, IDisposable> _subscriptions = new();
         private readonly Channel<EventObject> _events = Channel.CreateBounded<EventObject>(
             new BoundedChannelOptions(Buffered) { SingleReader = true, FullMode = BoundedChannelFullMode.Wait });
         // Plans and sources that can still deliver events.
@@ -343,7 +352,9 @@ public static class EventWatchEngine {
         private void Start(Source source) {
             try {
                 IDisposable subscription = _subscribe(source.Query, item => Receive(source, item), failure => Fail(source, failure), _stopToken);
-                lock (_subscriptions) { _subscriptions.Add(subscription); }
+                lock (_subscriptions) { _subscriptions.Add(source, subscription); }
+                // It can reach its limit before it is known here.
+                if (source.Ended) { Release(source); }
             } catch (Exception exception) {
                 Fail(source, new EventLogSubscriptionFailure(source.Query.LogName, source.Query.MachineName, exception, terminal: true));
             }
@@ -355,7 +366,21 @@ public static class EventWatchEngine {
             if (source.Matches(item) && !_events.Writer.TryWrite(item)) {
                 _events.Writer.WriteAsync(item, _stopToken).AsTask().GetAwaiter().GetResult();
             }
-            if (source.ReachesLimit() && source.End()) { Leave(); }
+            if (source.ReachesLimit() && source.End()) {
+                Release(source);
+                Leave();
+            }
+        }
+
+        /// <summary>Stops reading a log that has nothing more to say while others are still watched.</summary>
+        private void Release(Source source) {
+            IDisposable? subscription;
+            lock (_subscriptions) {
+                if (!_subscriptions.TryGetValue(source, out subscription)) { return; }
+                _subscriptions.Remove(source);
+            }
+            // A subscription waits for its own handler when it is disposed, and this can run inside that handler.
+            _ = Task.Run(subscription.Dispose);
         }
 
         private void Fail(Source source, EventLogSubscriptionFailure failure) {
@@ -389,7 +414,7 @@ public static class EventWatchEngine {
         public void Dispose() {
             _stop.Cancel();
             lock (_subscriptions) {
-                foreach (IDisposable subscription in _subscriptions) { subscription.Dispose(); }
+                foreach (IDisposable subscription in _subscriptions.Values) { subscription.Dispose(); }
                 _subscriptions.Clear();
             }
             _stop.Dispose();

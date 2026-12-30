@@ -2,15 +2,19 @@ using EventViewerX.Providers;
 
 namespace PSEventViewer;
 
-/// <summary>
-/// <para type="synopsis">Validates a custom Windows event provider definition.</para>
-/// <para type="description">Checks provider identity, channels, event versions, field references, maps, localization, Windows limits, and schema compatibility before any native build tools or machine registration are used.</para>
-/// </summary>
+/// <summary>Checks the definition of a custom event provider.</summary>
+/// <para>Finds mistakes in names, channels, events, fields, translations and Windows limits, and changes that would break events written with an earlier version. Nothing is built or installed.</para>
 /// <example>
 ///   <summary>Check a definition before building it</summary>
 ///   <code>(Test-EVXProviderDefinition -Path .\CustomProvider.definition.json).Issues</code>
 ///   <para>Lists every error and warning with its place in the file.</para>
 /// </example>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Test-EVXProviderDefinition.md">Online version</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/New-EVXProviderPackage.md">New-EVXProviderPackage</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Install-EVXProviderPackage.md">Install-EVXProviderPackage</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Uninstall-EVXProviderPackage.md">Uninstall-EVXProviderPackage</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXProvider.md">Get-EVXProvider</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Docs/Custom-Providers.md">Custom provider guide</seealso>
 [Cmdlet(VerbsDiagnostic.Test, "EVXProviderDefinition")]
 [OutputType(typeof(EventProviderValidationResult))]
 public sealed class CmdletTestEVXProviderDefinition : PSCmdlet {

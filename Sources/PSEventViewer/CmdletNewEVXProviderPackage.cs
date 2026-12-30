@@ -3,15 +3,20 @@ using System.Security.Cryptography.X509Certificates;
 
 namespace PSEventViewer;
 
-/// <summary>
-/// <para type="synopsis">Compiles a portable custom Windows event provider package.</para>
-/// <para type="description">Validates the schema, optionally compares a compatibility baseline, compiles the Windows event metadata and localized messages in-process, hashes every file, optionally signs package identity and hashes, and emits one portable .evxprovider file.</para>
-/// <para type="description">No Windows SDK, Visual Studio, native compiler, generated source, or external build tool is required.</para>
-/// </summary>
+/// <summary>Builds a package with your own event provider from a JSON definition.</summary>
+/// <para>Checks the definition, compiles the events and their messages in every language, and writes one .evxprovider file that Install-EVXProviderPackage installs on any computer. The package can be signed, and compared with an earlier version so that existing events stay readable.</para>
+/// <para>No Windows SDK, compiler or generated code is needed.</para>
 /// <example>
 ///   <summary>Build a provider package from a JSON definition</summary>
 ///   <code>New-EVXProviderPackage -DefinitionPath .\CustomProvider.definition.json -OutputPath .\Contoso.evxprovider</code>
+///   <para>Creates one file that can be installed on any computer.</para>
 /// </example>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/New-EVXProviderPackage.md">Online version</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Install-EVXProviderPackage.md">Install-EVXProviderPackage</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Uninstall-EVXProviderPackage.md">Uninstall-EVXProviderPackage</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Test-EVXProviderDefinition.md">Test-EVXProviderDefinition</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXProvider.md">Get-EVXProvider</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Docs/Custom-Providers.md">Custom provider guide</seealso>
 [Cmdlet(
     VerbsCommon.New,
     "EVXProviderPackage",
@@ -19,7 +24,7 @@ namespace PSEventViewer;
 [OutputType(typeof(EventProviderPackageBuildResult))]
 public sealed class CmdletNewEVXProviderPackage : PSCmdlet {
     /// <summary>
-    /// <para>Typed definition or friendly PowerShell hashtable.</para>
+    /// <para>The definition as a hashtable or object.</para>
     /// </summary>
     [Parameter(
         Mandatory = true,

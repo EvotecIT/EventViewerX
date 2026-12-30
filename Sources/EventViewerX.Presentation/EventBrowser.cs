@@ -61,7 +61,7 @@ public sealed class EventBrowser {
         }
         var severalActions = new HashSet<EventReportSection>(report.Sections.Where(static section => section.Rows.Select(static row => EventViewFeed.Action(row)).Distinct(StringComparer.Ordinal).Skip(1).Any()));
         var rows = new List<(object Item, string[] Values)>(layouts.Count);
-        foreach (KeyValuePair<EventReportRow, EventReportSection> item in layouts.OrderByDescending(static item => item.Key.TimeCreated)) {
+        foreach (KeyValuePair<EventReportRow, EventReportSection> item in layouts.OrderByDescending(static item => item.Key.TimeCreated.ToUniversalTime())) {
             EventReportRow row = item.Key;
             rows.Add((row, new[] { EventViewText.Time(row.TimeCreated), EventViewText.LevelName(row), EventViewFeed.Name(item.Value, row),
                 EventViewFeed.Text(item.Value, row, severalActions.Contains(item.Value)), EventViewText.ShortName(row.SourceComputer) }));

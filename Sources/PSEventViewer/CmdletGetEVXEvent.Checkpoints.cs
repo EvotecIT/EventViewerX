@@ -24,11 +24,8 @@ public sealed partial class CmdletGetEVXEvent {
                 "PortableEvtx and PortableEvtxExecutable are mutually exclusive. Select one portable EVTX engine.");
         }
         if (PortableEvtx.IsPresent || !string.IsNullOrWhiteSpace(PortableEvtxExecutable)) {
-            if (Path.Length == 0) {
-                throw new PSArgumentException(
-                    "Portable EVTX parsing requires at least one -Path source.",
-                    nameof(Path));
-            }
+            // Files from the pipeline are not known yet.
+            if (!MyInvocation.ExpectingInput) { RequirePortablePath(); }
             _resolvedSavedEventReader = string.IsNullOrWhiteSpace(PortableEvtxExecutable)
                 ? _portableSavedEventReader
                 : new EvtxDumpSavedEventReader(PortableEvtxExecutable!);
@@ -54,6 +51,14 @@ public sealed partial class CmdletGetEVXEvent {
             }
         }
         return Task.CompletedTask;
+    }
+
+    private void RequirePortablePath() {
+        if (Path.Length == 0) {
+            throw new PSArgumentException(
+                "Portable EVTX parsing requires at least one -Path source.",
+                nameof(Path));
+        }
     }
 
     private void ValidateCheckpointFile() {

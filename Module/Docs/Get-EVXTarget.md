@@ -6,9 +6,7 @@ schema: 2.0.0
 ---
 # Get-EVXTarget
 ## SYNOPSIS
-Discovers local or explicitly selected Active Directory event targets.
-
-Returns the local machine by default. Current-domain, current-forest, named-domain, named-forest, and trusted-forest discovery are opt-in and preserve per-domain successes and failures.
+Finds the computers to read events from, such as the domain controllers of a domain or forest.
 
 ## SYNTAX
 ### __AllParameterSets
@@ -17,9 +15,7 @@ Get-EVXTarget [[-ActiveDirectory] <EventTargetDiscoveryScope>] [-Name <string>] 
 ```
 
 ## DESCRIPTION
-Discovers local or explicitly selected Active Directory event targets.
-
-Returns the local machine by default. Current-domain, current-forest, named-domain, named-forest, and trusted-forest discovery are opt-in and preserve per-domain successes and failures.
+Returns this computer by default. The current domain, the current forest, named domains and forests, and trusted forests are searched only when asked for. A domain that can not be reached is reported, and the others are still returned.
 
 ## EXAMPLES
 
@@ -35,19 +31,19 @@ No Active Directory discovery occurs.
 Get-EVXTarget -ActiveDirectory CurrentForest
 ```
 
-Returns one bounded result with domain controllers and any per-domain failures.
+Returns the domain controllers, and the domains that could not be read.
 
 ### EXAMPLE 3
 ```powershell
 Get-EVXTarget -ActiveDirectory Domain -Name ad.example.com -Credential (Get-Credential)
 ```
 
-The credential is used only for this explicitly named directory scope.
+The credential is used only for this domain.
 
 ## PARAMETERS
 
 ### -ActiveDirectory
-Explicit discovery scope. The default is LocalMachine.
+Where to look for computers. Without it, only this computer.
 
 ```yaml
 Type: EventTargetDiscoveryScope
@@ -95,7 +91,7 @@ Accept wildcard characters: False
 ```
 
 ### -MaximumDomainCount
-Maximum domains retained by one explicit discovery.
+Most domains to look at.
 
 ```yaml
 Type: Int32
@@ -111,7 +107,7 @@ Accept wildcard characters: False
 ```
 
 ### -MaximumTargetCount
-Maximum distinct event-log targets retained by one explicit discovery.
+Most computers to return.
 
 ```yaml
 Type: Int32
@@ -171,4 +167,8 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## RELATED LINKS
 
-- None
+- [Online version](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXTarget.md)
+- [Test-EVXReadiness](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Test-EVXReadiness.md)
+- [Get-EVXRequirement](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXRequirement.md)
+- [Get-EVXKerberosImpact](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXKerberosImpact.md)
+- [PowerShell guide](https://github.com/EvotecIT/EventViewerX/blob/master/Docs/PowerShell-Guide.md)

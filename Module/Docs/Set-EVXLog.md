@@ -6,9 +6,7 @@ schema: 2.0.0
 ---
 # Set-EVXLog
 ## SYNOPSIS
-Updates Windows Event Log channel policy.
-
-Configures enabled state, maximum size, retention mode, file path, or security descriptor and returns a detailed per-log result.
+Changes the settings of event logs.
 
 ## SYNTAX
 ### __AllParameterSets
@@ -17,9 +15,7 @@ Set-EVXLog [-LogName] <string[]> [-MachineName <string[]>] [-Credential <pscrede
 ```
 
 ## DESCRIPTION
-Updates Windows Event Log channel policy.
-
-Configures enabled state, maximum size, retention mode, file path, or security descriptor and returns a detailed per-log result.
+Turns a log on or off, and sets its maximum size, what happens when it is full, its file and its permissions. Returns a result for each log.
 
 ## EXAMPLES
 
@@ -228,4 +224,9 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## RELATED LINKS
 
-- None
+- [Online version](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Set-EVXLog.md)
+- [Get-EVXLog](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXLog.md)
+- [New-EVXLog](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/New-EVXLog.md)
+- [Clear-EVXLog](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Clear-EVXLog.md)
+- [Remove-EVXLog](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Remove-EVXLog.md)
+- [PowerShell guide](https://github.com/EvotecIT/EventViewerX/blob/master/Docs/PowerShell-Guide.md)

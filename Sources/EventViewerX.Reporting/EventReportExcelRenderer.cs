@@ -41,8 +41,8 @@ public static class EventReportExcelRenderer {
         document.ApplicationProperties.Company = "Evotec";
         document.ApplicationProperties.ApplicationName = "EventViewerX.Reporting";
 
-        DateTime? firstEvent = report.Rows.Count == 0 ? null : report.Rows.Min(static row => row.TimeCreated);
-        DateTime? lastEvent = report.Rows.Count == 0 ? null : report.Rows.Max(static row => row.TimeCreated);
+        DateTime? firstEvent = report.Rows.Count == 0 ? null : report.Rows.Min(static row => EventAggregationEngine.NormalizeDateTimeUtc(row.TimeCreated));
+        DateTime? lastEvent = report.Rows.Count == 0 ? null : report.Rows.Max(static row => EventAggregationEngine.NormalizeDateTimeUtc(row.TimeCreated));
 
         var summary = EventReportWorkbook.AddReportSheet(document, "Summary");
         summary.Title(report.Title, $"Generated {report.GeneratedAt:u}")

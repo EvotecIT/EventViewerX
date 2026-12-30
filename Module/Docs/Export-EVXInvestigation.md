@@ -6,7 +6,7 @@ schema: 2.0.0
 ---
 # Export-EVXInvestigation
 ## SYNOPSIS
-Captures a reproducible investigation with copied input evidence, canonical observations, effective rules, and verified outputs.
+Saves the events, rules and results of an investigation together, so it can be checked and repeated later.
 
 ## SYNTAX
 ### Events (Default)
@@ -20,7 +20,7 @@ Export-EVXInvestigation [-Path] <string> -EndpointCapture <EventEndpointCapture>
 ```
 
 ## DESCRIPTION
-Use a new directory. The manifest declares the full input window, including correlation warm-up. Existing evidence is never overwritten.
+Writes a copy of the input, the events that were evaluated, the rules in use and the findings to a new directory, with a manifest that lists every file and its checksum. The manifest also names the time range that was read, including the time before the incident that correlation rules need. Existing files are never overwritten.
 
 ## EXAMPLES
 
@@ -66,7 +66,7 @@ Accept wildcard characters: False
 ```
 
 ### -InputObject
-Canonical observation or detached event to retain.
+Event from Get-EVXEvent, or observation, to save.
 
 ```yaml
 Type: Object
@@ -158,4 +158,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## RELATED LINKS
 
-- None
+- [Online version](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Export-EVXInvestigation.md)
+- [Open-EVXInvestigation](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Open-EVXInvestigation.md)
+- [Invoke-EVXInvestigation](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Invoke-EVXInvestigation.md)
+- [Investigations guide](https://github.com/EvotecIT/EventViewerX/blob/master/Docs/Investigations.md)

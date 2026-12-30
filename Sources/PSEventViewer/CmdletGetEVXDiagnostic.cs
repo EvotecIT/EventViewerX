@@ -1,15 +1,20 @@
 namespace PSEventViewer;
 
-/// <summary>Reads one bounded captured-log batch or interprets a diagnostic code in its declared context.</summary>
-/// <para>Checkpoints preserve complete-frame boundaries. The command never executes a collection command or changes the endpoint.</para>
+/// <summary>Reads diagnostic log files, or explains an error code.</summary>
+/// <para>Reads text logs such as those of Configuration Manager and Intune in parts, and returns a position from which the next call continues. With -Code it explains an error number; -Kind tells what sort of number it is, because the same value means different things in different places. Nothing on the computer is changed.</para>
 /// <example>
 ///   <summary>Explain an error code</summary>
 ///   <code>Get-EVXDiagnostic -Code 0x80070005 -Kind HResult</code>
+///   <para>Returns the name and the meaning of the code.</para>
 /// </example>
 /// <example>
 ///   <summary>Read a Configuration Manager or Intune log</summary>
 ///   <code>Get-EVXDiagnostic -Path .\IntuneManagementExtension.log</code>
+///   <para>Returns the entries of the file with time, component and severity.</para>
 /// </example>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXDiagnostic.md">Online version</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXEvent.md">Get-EVXEvent</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Docs/PowerShell-Guide.md">PowerShell guide</seealso>
 [Cmdlet(VerbsCommon.Get, "EVXDiagnostic", DefaultParameterSetName = "Log")]
 [OutputType(typeof(EventDiagnosticReadResult), typeof(EventDiagnosticCode))]
 public sealed class CmdletGetEVXDiagnostic : AsyncPSCmdlet {
@@ -19,7 +24,7 @@ public sealed class CmdletGetEVXDiagnostic : AsyncPSCmdlet {
     /// <para>Previous batch restart position.</para>
     [Parameter(ParameterSetName = "Log")]
     public EventDiagnosticCheckpoint? Checkpoint { get; set; }
-    /// <para>Finite bounds, declared writer offset, and final-file behavior.</para>
+    /// <para>Limits for one batch, the time zone of the program that wrote the log, and whether the file is complete.</para>
     [Parameter(ParameterSetName = "Log")]
     public EventDiagnosticReadOptions? Options { get; set; }
     /// <para>Signed decimal, unsigned decimal, or 0x-prefixed hexadecimal number.</para>

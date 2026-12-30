@@ -6,9 +6,7 @@ schema: 2.0.0
 ---
 # Set-EVXCollectorSubscription
 ## SYNOPSIS
-Applies a typed local WEC subscription definition or changes its enabled state.
-
-Definition input creates or updates a subscription through the Windows inbox collector utility. The state set uses the supported WEC API. Both paths verify persisted state. Definition apply is cancellable and time-bounded; failed apply is rolled back and reports explicitly when rollback cannot establish a known persisted state.
+Creates or changes an event subscription on this collector, or turns it on or off.
 
 ## SYNTAX
 ### Enabled
@@ -32,9 +30,7 @@ Set-EVXCollectorSubscription -InitializeCollector [-SkipWinRmQuickConfig] [-What
 ```
 
 ## DESCRIPTION
-Applies a typed local WEC subscription definition or changes its enabled state.
-
-Definition input creates or updates a subscription through the Windows inbox collector utility. The state set uses the supported WEC API. Both paths verify persisted state. Definition apply is cancellable and time-bounded; failed apply is rolled back and reports explicitly when rollback cannot establish a known persisted state.
+Applies a definition from New-EVXCollectorSubscription and reads it back to check it. When applying fails, the previous state is put back, and the command says so if that did not work either.
 
 ## EXAMPLES
 
@@ -43,14 +39,14 @@ Definition input creates or updates a subscription through the Windows inbox col
 Set-EVXCollectorSubscription -Name 'Domain Controllers' -Enabled $false
 ```
 
-Returns before and after snapshots plus whether the persisted state changed.
+Returns the state before and after.
 
 ### EXAMPLE 2
 ```powershell
 New-EVXCollectorSubscription -Name FailedLogons -SourceComputer DC01,DC02 -LogName Security -EventId 4625 | Set-EVXCollectorSubscription
 ```
 
-Applies the typed definition transactionally and verifies the persisted Windows configuration.
+Applies the definition, and puts the previous state back when that fails.
 
 ### EXAMPLE 3
 ```powershell
@@ -69,7 +65,7 @@ Runs the inbox collector quick configuration, verifies readiness, and then trans
 ## PARAMETERS
 
 ### -Definition
-Typed subscription definition produced by New-EVXCollectorSubscription.
+Definition from New-EVXCollectorSubscription.
 
 ```yaml
 Type: CollectorSubscriptionDefinition
@@ -181,4 +177,9 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## RELATED LINKS
 
-- None
+- [Online version](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Set-EVXCollectorSubscription.md)
+- [Get-EVXCollectorSubscription](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXCollectorSubscription.md)
+- [New-EVXCollectorSubscription](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/New-EVXCollectorSubscription.md)
+- [Enable-EVXCollectorSubscription](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Enable-EVXCollectorSubscription.md)
+- [Disable-EVXCollectorSubscription](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Disable-EVXCollectorSubscription.md)
+- [Event forwarding guide](https://github.com/EvotecIT/EventViewerX/blob/master/Docs/Forwarding.md)

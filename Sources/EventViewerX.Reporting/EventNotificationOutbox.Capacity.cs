@@ -56,7 +56,7 @@ public static partial class EventNotificationOutbox {
             }
             if (name.Contains(".pending-", StringComparison.Ordinal)) {
                 usage.StagingBytes += bytes;
-                if (name.Contains(RemovedMarker, StringComparison.Ordinal)) {
+                if (GetRemovedIdentifier(directory) != null) {
                     usage.Removed.Add((directory, bytes));
                 }
                 continue;
@@ -96,7 +96,7 @@ public static partial class EventNotificationOutbox {
                 return freed;
             }
             // Until this file is written, the names of the renamed directories tell that the batches were sent.
-            RememberDelivered(root, removed.Select(static batch => GetRemovedIdentifier(batch.Directory)));
+            RememberDelivered(root, removed.Select(static batch => GetRemovedIdentifier(batch.Directory)!));
             freed += removed.Where(static batch => TryDelete(batch.Directory)).Sum(static batch => batch.Bytes);
             removed.Clear();
             if (freed >= requiredBytes) {
@@ -107,19 +107,28 @@ public static partial class EventNotificationOutbox {
 
     /// <summary>Whether a batch was delivered and then removed to make room.</summary>
     private static bool WasDeliveredAndRemoved(string root, string batchId) =>
-        ReadDeliveredIdentifiers(root).Contains(batchId, StringComparer.OrdinalIgnoreCase) ||
-        Directory.GetDirectories(root).Any(directory =>
-            Path.GetFileName(directory).Contains(RemovedMarker, StringComparison.Ordinal) &&
-            string.Equals(GetRemovedIdentifier(directory), batchId, StringComparison.OrdinalIgnoreCase));
+        ReadDeliveredIdentifiers(root).Contains(batchId, IdentifierComparer(root)) ||
+        Directory.GetDirectories(root).Any(directory => IdentifierComparer(root).Equals(GetRemovedIdentifier(directory), batchId));
 
-    private static string GetRemovedIdentifier(string directory) {
+    /// <summary>
+    /// The batch that a directory held before it was renamed for removal. Null for every other directory: version 5.0.0
+    /// accepted batch names that contain the marker, and such a batch may not have been sent.
+    /// </summary>
+    private static string? GetRemovedIdentifier(string directory) {
         string name = Path.GetFileName(directory);
-        return name.Substring(0, name.IndexOf(RemovedMarker, StringComparison.Ordinal));
+        int marker = name.LastIndexOf(RemovedMarker, StringComparison.Ordinal);
+        return marker > 0 && Guid.TryParseExact(name.Substring(marker + RemovedMarker.Length), "N", out _)
+            ? name.Substring(0, marker)
+            : null;
     }
+
+    /// <summary>Batches are directories, so their names are equal when the file system says so.</summary>
+    private static StringComparer IdentifierComparer(string root) =>
+        FileSystemPathIdentity.IsCaseSensitive(root) ? StringComparer.Ordinal : StringComparer.OrdinalIgnoreCase;
 
     private static void RememberDelivered(string root, IEnumerable<string> batchIds) {
         string[] known = ReadDeliveredIdentifiers(root);
-        string[] all = known.Concat(batchIds).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        string[] all = known.Concat(batchIds).Distinct(IdentifierComparer(root)).ToArray();
         if (all.Length == known.Length) {
             return;
         }

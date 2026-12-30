@@ -6,9 +6,7 @@ schema: 2.0.0
 ---
 # Write-EVXEvent
 ## SYNOPSIS
-Writes classic Event Log entries or registered manifest/ETW events.
-
-The Classic parameter set writes through a registered classic source. Manifest parameter sets resolve the registered event schema, validate native values, and write positional, named, or typed payloads. Classic messages and -Data values can be piped, and all piped events reuse one connection.
+Writes events to a classic event log, or as events of a registered provider.
 
 ## SYNTAX
 ### ByIdPayload (Default)
@@ -32,9 +30,7 @@ Write-EVXEvent [-LogName] <string> [-ProviderName] <string> [-Id] <int> [-Messag
 ```
 
 ## DESCRIPTION
-Writes classic Event Log entries or registered manifest/ETW events.
-
-The Classic parameter set writes through a registered classic source. Manifest parameter sets resolve the registered event schema, validate native values, and write positional, named, or typed payloads. Classic messages and -Data values can be piped, and all piped events reuse one connection.
+Classic events need a registered source, see New-EVXSource. For events of a provider, the values are checked against its definition before anything is written; they can be given by position, by name or as an object. Classic messages and -Data values can be piped, and all piped events use one connection.
 
 ## EXAMPLES
 
@@ -321,4 +317,9 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## RELATED LINKS
 
-- None
+- [Online version](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Write-EVXEvent.md)
+- [New-EVXProviderPackage](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/New-EVXProviderPackage.md)
+- [Install-EVXProviderPackage](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Install-EVXProviderPackage.md)
+- [Uninstall-EVXProviderPackage](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Uninstall-EVXProviderPackage.md)
+- [Test-EVXProviderDefinition](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Test-EVXProviderDefinition.md)
+- [Custom provider guide](https://github.com/EvotecIT/EventViewerX/blob/master/Docs/Custom-Providers.md)

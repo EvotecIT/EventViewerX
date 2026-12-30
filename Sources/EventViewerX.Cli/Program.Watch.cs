@@ -602,7 +602,8 @@ internal static partial class Program {
         Task outboxRetryTask = Task.CompletedTask;
         try {
             TimeSpan initialOutboxRetryDelay = await ResumeOutboxAsync().ConfigureAwait(false);
-            if (checkpointStore != null && definition == null) {
+            // A dry run leaves saved positions as they are, also their names.
+            if (checkpointStore != null && definition == null && !mailDryRun) {
                 IReadOnlyDictionary<string, IReadOnlyCollection<string>> checkpointMigrations = sourcePlans
                     .Where(static plan => plan.LegacyCheckpointContainers.Length > 0)
                     .GroupBy(
@@ -627,6 +628,14 @@ internal static partial class Program {
                         checkpointConsumer,
                         targetComputer,
                         plan.CheckpointContainer).ConfigureAwait(false);
+                if (mailDryRun && checkpointStore != null) {
+                    foreach (string legacyContainer in plan.LegacyCheckpointContainers) {
+                        savedCheckpoint ??= await checkpointStore.GetCheckpointAsync(
+                            checkpointConsumer,
+                            targetComputer,
+                            legacyContainer).ConfigureAwait(false);
+                    }
+                }
                 var checkpoint = new WatchCheckpointContext(
                     targetComputer,
                     plan.CheckpointContainer,

@@ -6,9 +6,7 @@ schema: 2.0.0
 ---
 # Reset-EVXEventCheckpoint
 ## SYNOPSIS
-Resets persisted event-query checkpoint progress safely.
-
-Starts a new checkpoint generation under the shared file lock so an in-flight query from the previous generation cannot restore stale progress. Use this cmdlet instead of deleting only the RecordIdFile compatibility file because generation state is stored in a visible companion .state.json file.
+Makes the next Get-EVXEvent run with a record ID file start from the beginning.
 
 ## SYNTAX
 ### __AllParameterSets
@@ -17,9 +15,7 @@ Reset-EVXEventCheckpoint [-Path] <string> [[-Key] <string>] [-PassThru] [-WhatIf
 ```
 
 ## DESCRIPTION
-Resets persisted event-query checkpoint progress safely.
-
-Starts a new checkpoint generation under the shared file lock so an in-flight query from the previous generation cannot restore stale progress. Use this cmdlet instead of deleting only the RecordIdFile compatibility file because generation state is stored in a visible companion .state.json file.
+Use it instead of deleting the file: the position is also kept in a .state.json file beside it, and a query that is still running could write its old position back.
 
 ## EXAMPLES
 
@@ -35,7 +31,7 @@ Starts a new generation for every checkpoint key stored in the file.
 Reset-EVXEventCheckpoint -Path C:\State\security.json -Key security-failures -PassThru
 ```
 
-Resets only the selected key and returns a snapshot containing CheckpointPath, StatePath, and LockPath.
+Resets only this key, and returns the paths of the files.
 
 ## PARAMETERS
 
@@ -56,7 +52,7 @@ Accept wildcard characters: False
 ```
 
 ### -PassThru
-Returns the persisted checkpoint snapshot, including companion state and lock paths.
+Returns the positions that are left, and the paths of the files.
 
 ```yaml
 Type: SwitchParameter
@@ -100,4 +96,6 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## RELATED LINKS
 
-- None
+- [Online version](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Reset-EVXEventCheckpoint.md)
+- [Get-EVXEvent](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXEvent.md)
+- [PowerShell guide](https://github.com/EvotecIT/EventViewerX/blob/master/Docs/PowerShell-Guide.md)

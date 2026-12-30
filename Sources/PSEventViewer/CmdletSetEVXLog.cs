@@ -2,10 +2,8 @@ using System.Diagnostics.Eventing.Reader;
 
 namespace PSEventViewer;
 
-/// <summary>
-/// <para type="synopsis">Updates Windows Event Log channel policy.</para>
-/// <para type="description">Configures enabled state, maximum size, retention mode, file path, or security descriptor and returns a detailed per-log result.</para>
-/// </summary>
+/// <summary>Changes the settings of event logs.</summary>
+/// <para>Turns a log on or off, and sets its maximum size, what happens when it is full, its file and its permissions. Returns a result for each log.</para>
 /// <example>
 ///   <summary>Increase Security and System logs to 1 GB</summary>
 ///   <code>Set-EVXLog -LogName Security,System -MaximumSizeMB 1024</code>
@@ -16,6 +14,12 @@ namespace PSEventViewer;
 ///   <code>Set-EVXLog -LogName 'Microsoft-Windows-TaskScheduler/Operational' -Enabled $true</code>
 ///   <para>Returns which properties were applied, skipped, or failed.</para>
 /// </example>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Set-EVXLog.md">Online version</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXLog.md">Get-EVXLog</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/New-EVXLog.md">New-EVXLog</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Clear-EVXLog.md">Clear-EVXLog</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Remove-EVXLog.md">Remove-EVXLog</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Docs/PowerShell-Guide.md">PowerShell guide</seealso>
 [Cmdlet(VerbsCommon.Set, "EVXLog", SupportsShouldProcess = true)]
 [OutputType(typeof(ChannelPolicyApplyResult))]
 public sealed class CmdletSetEVXLog : AsyncPSCmdlet {
