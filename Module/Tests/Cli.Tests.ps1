@@ -798,7 +798,7 @@ level: medium
         [IO.File]::WriteAllText($Pack, $Definition.ToJson())
         $null = & $script:CliPath detect --pack $Pack --log Application --since 00:00:01 --json
         $LASTEXITCODE | Should -Be 0
-        $null = & $script:CliPath detect --pack $Pack --log Application --provider Application --since 00:00:01 --json 2>$null
+        $null = & $script:CliPath detect --pack $Pack --log Application --provider Application --since 00:00:01 --json
         $LASTEXITCODE | Should -Be 2
     }
 
