@@ -113,6 +113,95 @@ public sealed class TestEventWatchEngine {
     }
 
     [Fact]
+    public async Task ALogIsReleasedAtItsScanLimitWhileTheOthersAreStillWatched() {
+        EventLogBatchQuery query = Channels("ForwardedEvents", "System");
+        query.ChannelQueries.Single(static channel => channel.LogName == "ForwardedEvents").ManagedMaxEventsScanned = 1;
+        var logs = new FakeLogs();
+        FakeLog Log(string name) {
+            Assert.True(SpinWait.SpinUntil(() => logs.Open.Any(log => log.Query.LogName == name), TimeSpan.FromSeconds(10)));
+            return logs.Open.Single(log => log.Query.LogName == name);
+        }
+
+        await using IAsyncEnumerator<EventObject> watch = EventWatchEngine.WatchAsync(query, null, logs.Subscribe, Timeout()).GetAsyncEnumerator();
+        ValueTask<bool> next = watch.MoveNextAsync();
+        FakeLog forwarded = Log("ForwardedEvents");
+        FakeLog system = Log("System");
+        forwarded.Received(Event(1));
+        Assert.True(await next);
+        Assert.True(SpinWait.SpinUntil(() => forwarded.Disposed, TimeSpan.FromSeconds(10)));
+
+        Assert.False(system.Disposed);
+        system.Received(Event(2));
+        Assert.True(await watch.MoveNextAsync());
+        Assert.Equal(2, watch.Current.Id);
+    }
+
+    [Fact]
+    public async Task AWatchCanEndWhileALogReachesItsScanLimit() {
+        EventLogBatchQuery query = Channels("System");
+        query.MaxEvents = 1;
+        query.ChannelQueries.Single().ManagedMaxEventsScanned = 1;
+        // Like a real subscription, this one waits for its handler when it is disposed.
+        IDisposable Subscribe(EventLogSubscriptionQuery _, Action<EventObject> received, Action<EventLogSubscriptionFailure> failed, CancellationToken stop) {
+            Task handler = Task.Run(() => received(Event(1)));
+            return new WaitsForHandler(handler);
+        }
+
+        for (int round = 0; round < 200; round++) {
+            await Read(EventWatchEngine.WatchAsync(query, null, Subscribe, Timeout())).WaitAsync(TimeSpan.FromSeconds(10));
+        }
+    }
+
+    [Fact]
+    public async Task AnEventThatMatchesAnOldAndANewWatchOfALogIsReturnedOnce() {
+        EventWatchEngine.Plan plan = (_, _) => Channels("System");
+        var logs = new FakeLogs();
+        logs.Started += log => log.Received(Event(1));
+
+        await using IAsyncEnumerator<EventObject> watch = EventWatchEngine.WatchAsync(
+            new[] { (plan, true), (plan, false) }, new EventWatchOptions(), 2, Timeout(), logs.Subscribe).GetAsyncEnumerator();
+        Assert.True(await watch.MoveNextAsync());
+        Assert.True(SpinWait.SpinUntil(() => logs.Open.Count == 2, TimeSpan.FromSeconds(10)));
+        logs.Open.First().Received(Event(2));
+
+        Assert.True(await watch.MoveNextAsync());
+        Assert.Equal(2, watch.Current.Id);
+
+        // Forwarded events keep the record ID of their own computer and log.
+        logs.Open.First().Received(Event(2, "DC02"));
+        logs.Open.First().Received(Event(2, "DC02", "Security"));
+        Assert.True(await watch.MoveNextAsync());
+        Assert.Equal("DC02", watch.Current.ComputerName);
+        Assert.True(await watch.MoveNextAsync());
+        Assert.Equal("Security", watch.Current.OriginalLogName);
+    }
+
+    [Fact]
+    public async Task ALongReplayOfOldEventsDoesNotRepeatANewEvent() {
+        const int Replayed = 100_001;
+        EventWatchEngine.Plan plan = (_, _) => Channels("System");
+        var logs = new FakeLogs();
+
+        await using IAsyncEnumerator<EventObject> watch = EventWatchEngine.WatchAsync(
+            new[] { (plan, true), (plan, false) }, new EventWatchOptions(), 2, Timeout(), logs.Subscribe).GetAsyncEnumerator();
+        ValueTask<bool> first = watch.MoveNextAsync();
+        Assert.True(SpinWait.SpinUntil(() => logs.Open.Count == 2, TimeSpan.FromSeconds(10)));
+        DateTime now = DateTime.UtcNow;
+        Task delivery = Task.Run(() => {
+            logs.Open.First().Received(Event(1, time: now));
+            for (int id = 2; id < Replayed + 2; id++) { logs.Open.Last().Received(Event(id)); }
+            logs.Open.Last().Received(Event(1, time: now));
+            logs.Open.Last().Received(Event(Replayed + 2));
+        });
+
+        Assert.True(await first);
+        int repeated = 0;
+        while (await watch.MoveNextAsync() && watch.Current.RecordId != Replayed + 2) { repeated += watch.Current.RecordId == 1 ? 1 : 0; }
+        await delivery;
+        Assert.Equal(0, repeated);
+    }
+
+    [Fact]
     public async Task ADefinitionWatchEndsWithItsLastCandidateEvenWhenThatIsDropped() {
         if (!OperatingSystem.IsWindows()) { return; }
         EventObject newest = EventLogEngine.ReadChannel(new EventLogChannelQuery("System") { MaxEvents = 1 }).Single();
@@ -239,10 +328,14 @@ public sealed class TestEventWatchEngine {
         return read;
     }
 
-    private static EventObject Event(int id) => new SavedEventRecord {
-        ProviderName = "Example", Channel = "System", EventId = id, RecordId = id, Computer = "DC01",
-        TimeCreatedUtc = new DateTime(2026, 8, 16, 10, 0, 0, DateTimeKind.Utc)
+    private static EventObject Event(int id, string computer = "DC01", string log = "System", DateTime? time = null) => new SavedEventRecord {
+        ProviderName = "Example", Channel = log, EventId = id, RecordId = id, Computer = computer,
+        TimeCreatedUtc = time ?? new DateTime(2026, 8, 16, 10, 0, 0, DateTimeKind.Utc)
     }.ToEventObject("System", EventReadMode.Metadata);
+
+    private sealed class WaitsForHandler(Task handler) : IDisposable {
+        public void Dispose() => handler.Wait();
+    }
 
     private sealed class FakeLogs {
         internal string? Refused { get; init; }

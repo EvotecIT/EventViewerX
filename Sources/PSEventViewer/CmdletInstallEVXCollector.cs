@@ -1,13 +1,12 @@
 namespace PSEventViewer;
 
-/// <summary>
-/// <para type="synopsis">Collects events of other computers in the Forwarded Events log of this one.</para>
-/// <para type="description">Sets this computer up as a Windows Event Collector, creates a subscription, sets up the computers that send the events, and waits until they report. Run it as administrator on the collector. The other computers need nothing installed, only an account with administrator rights, a running Remote Registry service, and a firewall that lets the collector manage their services and event logs remotely.</para>
-/// <para type="description">What was changed is remembered, so Uninstall-EVXCollector undoes these changes and leaves everything else alone. Two things stay: Windows Remote Management keeps accepting connections on the collector, and a subscription that -Force replaced does not come back.</para>
-/// </summary>
+/// <summary>Collects events of other computers in the Forwarded Events log of this one.</summary>
+/// <para>Sets this computer up as a Windows Event Collector, creates a subscription, sets up the computers that send the events, and waits until they report. Run it as administrator on the collector. The other computers need nothing installed, only an account with administrator rights, a running Remote Registry service, and a firewall that lets the collector manage their services and event logs remotely.</para>
+/// <para>What was changed is remembered, so Uninstall-EVXCollector undoes these changes and leaves everything else alone. Two things stay: Windows Remote Management keeps accepting connections on the collector, and a subscription that -Force replaced does not come back.</para>
 /// <example>
 ///   <summary>See what would change</summary>
 ///   <code>Install-EVXCollector -Name DomainControllers -Type ActiveDirectoryAuthentication -SourceComputer DC01,DC02 -WhatIf</code>
+///   <para>Lists the planned changes on the collector and on the computers. Nothing is changed.</para>
 /// </example>
 /// <example>
 ///   <summary>Collect sign-in events of two domain controllers</summary>
@@ -19,6 +18,12 @@ namespace PSEventViewer;
 ///   <code>Install-EVXCollector -Name Servers -LogName System -EventId 41,6008 -SourceGroup 'Member Servers'</code>
 ///   <para>Allows the group and shows the group policy setting that its computers need.</para>
 /// </example>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Install-EVXCollector.md">Online version</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Uninstall-EVXCollector.md">Uninstall-EVXCollector</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Test-EVXCollector.md">Test-EVXCollector</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Add-EVXCollectorSource.md">Add-EVXCollectorSource</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Remove-EVXCollectorSource.md">Remove-EVXCollectorSource</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Docs/Forwarding.md">Event forwarding guide</seealso>
 [Cmdlet(VerbsLifecycle.Install, "EVXCollector", SupportsShouldProcess = true, DefaultParameterSetName = "Type")]
 [OutputType(typeof(EventForwardingCheckResult))]
 public sealed class CmdletInstallEVXCollector : EventForwardingCmdlet {

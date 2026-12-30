@@ -8,8 +8,6 @@ schema: 2.0.0
 ## SYNOPSIS
 Adds computers to a subscription of this collector.
 
-Allows the computers to send events and sets them up. The other computers of the subscription stay as they are.
-
 ## SYNTAX
 ### __AllParameterSets
 ```powershell
@@ -17,8 +15,6 @@ Add-EVXCollectorSource [-Name] <string> [-SourceComputer] <string[]> [-Collector
 ```
 
 ## DESCRIPTION
-Adds computers to a subscription of this collector.
-
 Allows the computers to send events and sets them up. The other computers of the subscription stay as they are.
 
 ## EXAMPLES
@@ -28,6 +24,7 @@ Allows the computers to send events and sets them up. The other computers of the
 Add-EVXCollectorSource -Name DomainControllers -SourceComputer DC03
 ```
 
+Sets DC03 up and lets it send events. The subscription must exist already.
 
 ## PARAMETERS
 
@@ -108,4 +105,9 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## RELATED LINKS
 
-- None
+- [Online version](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Add-EVXCollectorSource.md)
+- [Install-EVXCollector](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Install-EVXCollector.md)
+- [Uninstall-EVXCollector](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Uninstall-EVXCollector.md)
+- [Test-EVXCollector](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Test-EVXCollector.md)
+- [Remove-EVXCollectorSource](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Remove-EVXCollectorSource.md)
+- [Event forwarding guide](https://github.com/EvotecIT/EventViewerX/blob/master/Docs/Forwarding.md)

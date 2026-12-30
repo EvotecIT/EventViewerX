@@ -6,9 +6,7 @@ schema: 2.0.0
 ---
 # Remove-EVXLog
 ## SYNOPSIS
-Removes an event log from the system.
-
-Supports local or remote removal with ShouldProcess confirmation; useful for cleanup of custom logs. Application, System, Security, Setup, ForwardedEvents, HardwareEvents and Windows PowerShell belong to Windows and are refused.
+Removes a custom event log.
 
 ## SYNTAX
 ### __AllParameterSets
@@ -17,9 +15,7 @@ Remove-EVXLog [-LogName] <string[]> [-MachineName <string[]>] [-WhatIf] [-Confir
 ```
 
 ## DESCRIPTION
-Removes an event log from the system.
-
-Supports local or remote removal with ShouldProcess confirmation; useful for cleanup of custom logs. Application, System, Security, Setup, ForwardedEvents, HardwareEvents and Windows PowerShell belong to Windows and are refused.
+Works on this computer and on others. The log and its events are gone without a question, so use -WhatIf to see what would happen, or -Confirm to be asked. Application, System, Security, Setup, ForwardedEvents, HardwareEvents and Windows PowerShell belong to Windows and are refused.
 
 ## EXAMPLES
 
@@ -91,4 +87,9 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## RELATED LINKS
 
-- None
+- [Online version](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Remove-EVXLog.md)
+- [Get-EVXLog](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXLog.md)
+- [New-EVXLog](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/New-EVXLog.md)
+- [Set-EVXLog](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Set-EVXLog.md)
+- [Clear-EVXLog](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Clear-EVXLog.md)
+- [PowerShell guide](https://github.com/EvotecIT/EventViewerX/blob/master/Docs/PowerShell-Guide.md)

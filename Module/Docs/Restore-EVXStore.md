@@ -6,9 +6,7 @@ schema: 2.0.0
 ---
 # Restore-EVXStore
 ## SYNOPSIS
-Restores an EventViewerX store from a validated backup.
-
-Validates the backup before replacement, uses an atomic recovery file, and restores the original database automatically when post-replacement validation fails. A damaged store is renamed and kept. Stop active readers and writers first.
+Restores an event store from a backup.
 
 ## SYNTAX
 ### __AllParameterSets
@@ -17,9 +15,7 @@ Restore-EVXStore [-Path] <string> [-BackupPath] <string> [-WhatIf] [-Confirm] [<
 ```
 
 ## DESCRIPTION
-Restores an EventViewerX store from a validated backup.
-
-Validates the backup before replacement, uses an atomic recovery file, and restores the original database automatically when post-replacement validation fails. A damaged store is renamed and kept. Stop active readers and writers first.
+Checks the backup first, and puts the previous store back when the restored one does not work. A damaged store is renamed and kept. Stop everything that reads or writes the store before.
 
 ## EXAMPLES
 
@@ -77,4 +73,9 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## RELATED LINKS
 
-- None
+- [Online version](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Restore-EVXStore.md)
+- [Get-EVXStoredEvent](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXStoredEvent.md)
+- [Test-EVXStore](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Test-EVXStore.md)
+- [Backup-EVXStore](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Backup-EVXStore.md)
+- [Invoke-EVXStoreRetention](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Invoke-EVXStoreRetention.md)
+- [PowerShell guide](https://github.com/EvotecIT/EventViewerX/blob/master/Docs/PowerShell-Guide.md)

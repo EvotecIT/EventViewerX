@@ -100,6 +100,8 @@ public sealed partial class TestEventDetection {
         }).ToArray();
 
         Assert.Equal("10.20.4.17", Assert.Single(EvaluateBuiltIn(failures)).Entities["SignInSource"]);
+        // A store keeps the columns of the type, so the address has to be one of them.
+        Assert.Equal("10.20.4.17", new Rules.ActiveDirectory.ADUserLogonFailed(failures[0]).IpAddress);
     }
 
     [Fact]
@@ -162,6 +164,14 @@ public sealed partial class TestEventDetection {
 
         Assert.Equal(2, findings.Length);
         Assert.All(findings, static finding => Assert.Equal(EventDetectionFindingStatus.Matched, finding.Status));
+    }
+
+    [Fact]
+    public void LinkChangesWithoutAnOperationIdAreNotTakenForOne() {
+        EventObservation Change(int second, string unit) => SecurityObservation(5136, second, EventType.ADGroupPolicyLinks,
+            ("ObjectClass", "organizationalUnit"), ("AttributeLDAPDisplayName", "gpLink"), ("ObjectDN", $"OU={unit},DC=contoso,DC=com"));
+
+        Assert.Equal(2, EvaluateBuiltIn(Change(0, "PCs"), Change(1, "Servers")).Count(static finding => finding.RuleId == "EVX-GOVERNANCE-0002"));
     }
 
     [Fact]

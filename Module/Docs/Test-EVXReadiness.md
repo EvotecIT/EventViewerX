@@ -6,9 +6,7 @@ schema: 2.0.0
 ---
 # Test-EVXReadiness
 ## SYNOPSIS
-Assesses EventViewerX prerequisites without changing Windows configuration.
-
-Composes explicit target discovery, native Event Log probes, effective local audit policy, observed-event evidence, and safe provider configuration checks. Permission-limited evidence remains Unknown instead of being guessed.
+Checks whether computers are set up to log and deliver the events you need.
 
 ## SYNTAX
 ### Type (Default)
@@ -22,9 +20,7 @@ Test-EVXReadiness [-Scenario] <EventReadinessScenario> [-ActiveDirectory <EventT
 ```
 
 ## DESCRIPTION
-Assesses EventViewerX prerequisites without changing Windows configuration.
-
-Composes explicit target discovery, native Event Log probes, effective local audit policy, observed-event evidence, and safe provider configuration checks. Permission-limited evidence remains Unknown instead of being guessed.
+Looks at the logs, the audit policy, events that were really written and the settings of providers, and changes nothing. What can not be read for lack of permission is reported as Unknown.
 
 ## EXAMPLES
 
@@ -40,19 +36,19 @@ No Active Directory discovery occurs when a target is omitted.
 Test-EVXReadiness -Scenario DailyActiveDirectoryReport -ActiveDirectory CurrentForest
 ```
 
-Each discovered domain and domain controller retains its own success or failure evidence.
+Returns a result for each domain and each domain controller.
 
 ### EXAMPLE 3
 ```powershell
 Test-EVXReadiness -Scenario AuthenticationMonitoring -Collector WEC01 -SubscriptionName EventViewerX-Authentication -ActiveDirectory CurrentForest
 ```
 
-Queries ForwardedEvents and, when run locally on the collector, compares explicitly discovered DCs with subscription runtime enrollment.
+Reads the Forwarded Events log. On the collector itself, it also shows which domain controllers do not take part in the subscriptions.
 
 ## PARAMETERS
 
 ### -ActiveDirectory
-Explicit directory discovery scope. The default is LocalMachine.
+Where to look for computers. Without it, only this computer.
 
 ```yaml
 Type: EventTargetDiscoveryScope
@@ -196,7 +192,7 @@ Accept wildcard characters: False
 ```
 
 ### -MaximumDomainCount
-Maximum domains retained by one explicit discovery.
+Most domains to look at.
 
 ```yaml
 Type: Int32
@@ -230,7 +226,7 @@ Accept wildcard characters: False
 ```
 
 ### -MaximumTargetCount
-Maximum distinct event-log targets retained by one explicit discovery.
+Most computers to return.
 
 ```yaml
 Type: Int32
@@ -310,7 +306,7 @@ Accept wildcard characters: False
 ```
 
 ### -Type
-Explicit event types to assess.
+Event types that you want to collect.
 
 ```yaml
 Type: EventType[]
@@ -338,4 +334,8 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## RELATED LINKS
 
-- None
+- [Online version](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Test-EVXReadiness.md)
+- [Get-EVXRequirement](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXRequirement.md)
+- [Get-EVXTarget](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXTarget.md)
+- [Get-EVXKerberosImpact](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXKerberosImpact.md)
+- [PowerShell guide](https://github.com/EvotecIT/EventViewerX/blob/master/Docs/PowerShell-Guide.md)

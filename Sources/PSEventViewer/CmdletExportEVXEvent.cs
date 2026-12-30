@@ -2,14 +2,12 @@ using System.Globalization;
 
 namespace PSEventViewer;
 
-/// <summary>
-/// <para type="synopsis">Streams Windows events directly to CSV, JSON Lines, XML, or native EVTX.</para>
-/// <para type="description">Uses the EventViewerX native engine and writes directly to the destination without materializing PowerShell objects. Completed output is promoted atomically, so cancellation or failure does not replace an existing file.</para>
-/// </summary>
+/// <summary>Exports events to CSV, JSON Lines, XML or EVTX.</summary>
+/// <para>Reads live logs, remote logs and saved files, and writes straight to the destination without creating an object per event, so large logs need little memory. The destination appears only when the export is complete: a cancelled or failed export does not replace an existing file.</para>
 /// <example>
 ///   <summary>Export a complete EVTX file as JSON Lines with English messages</summary>
 ///   <code>Export-EVXEvent -Path C:\Logs\Security.evtx -OutputPath C:\Exports\Security.jsonl -Format JsonLines -MessageCulture en-US</code>
-///   <para>Streams complete projected events directly to one JSON object per line.</para>
+///   <para>Writes one JSON object per line and event.</para>
 /// </example>
 /// <example>
 ///   <summary>Export only core metadata at maximum throughput</summary>
@@ -24,8 +22,14 @@ namespace PSEventViewer;
 /// <example>
 ///   <summary>Export English messages directly from a remote Security log</summary>
 ///   <code>Export-EVXEvent -LogName Security -MachineName DC1 -OutputPath C:\Exports\DC1-Security.jsonl -Format JsonLines -ReadMode Full -MessageCulture en-US</code>
-///   <para>Uses the bounded native remote reader and avoids a PowerShell object-to-file pipeline.</para>
+///   <para>Reads the events over the network and writes them straight to the file.</para>
 /// </example>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Export-EVXEvent.md">Online version</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXEvent.md">Get-EVXEvent</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Show-EVXEvent.md">Show-EVXEvent</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Watch-EVXEvent.md">Watch-EVXEvent</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Measure-EVXEvent.md">Measure-EVXEvent</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Docs/PowerShell-Guide.md">PowerShell guide</seealso>
 [OutputType(typeof(EventExportResult))]
 [Cmdlet(
     VerbsData.Export,
@@ -106,8 +110,7 @@ public sealed class CmdletExportEVXEvent : PSCmdlet {
     public EventExportFormat Format { get; set; } = EventExportFormat.JsonLines;
 
     /// <summary>
-    /// Amount of event data projected into CSV or JSON Lines records.
-    /// XML always streams the raw native event XML and ignores this value.
+    /// How much of each event goes into CSV or JSON Lines. XML always has the complete event and ignores this.
     /// </summary>
     [Parameter]
     public EventReadMode ReadMode { get; set; } = EventReadMode.Full;
@@ -120,7 +123,7 @@ public sealed class CmdletExportEVXEvent : PSCmdlet {
     [Alias("XPath")]
     public string? FilterXPath { get; set; }
 
-    /// <summary>Reusable typed filter produced by New-EVXFilter or EventViewerX.</summary>
+    /// <summary>Filter from New-EVXFilter.</summary>
     [Parameter(ParameterSetName = "Path")]
     [Parameter(ParameterSetName = "Channel")]
     [Parameter(ParameterSetName = "Provider")]
@@ -183,7 +186,7 @@ public sealed class CmdletExportEVXEvent : PSCmdlet {
     public int RemoteConnectionTimeoutMilliseconds { get; set; } = 5000;
 
     /// <summary>
-    /// Maximum time without remote read progress. Zero keeps the read unbounded.
+    /// Longest time to wait for the next events of a remote computer. Zero waits without a limit.
     /// </summary>
     [Parameter(ParameterSetName = "Channel")]
     [Parameter(ParameterSetName = "Xml")]
@@ -192,7 +195,7 @@ public sealed class CmdletExportEVXEvent : PSCmdlet {
     public int RemoteReadTimeoutMilliseconds { get; set; }
 
     /// <summary>
-    /// Maximum number of detached remote events buffered between the native reader and exporter.
+    /// How many events of a remote computer may wait in memory to be written.
     /// </summary>
     [Parameter(ParameterSetName = "Channel")]
     [Parameter(ParameterSetName = "Xml")]

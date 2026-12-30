@@ -6,11 +6,7 @@ schema: 2.0.0
 ---
 # New-EVXProviderPackage
 ## SYNOPSIS
-Compiles a portable custom Windows event provider package.
-
-Validates the schema, optionally compares a compatibility baseline, compiles the Windows event metadata and localized messages in-process, hashes every file, optionally signs package identity and hashes, and emits one portable .evxprovider file.
-
-No Windows SDK, Visual Studio, native compiler, generated source, or external build tool is required.
+Builds a package with your own event provider from a JSON definition.
 
 ## SYNTAX
 ### Definition
@@ -24,11 +20,9 @@ New-EVXProviderPackage [-DefinitionPath] <string> [-OutputPath] <string> [-Basel
 ```
 
 ## DESCRIPTION
-Compiles a portable custom Windows event provider package.
+Checks the definition, compiles the events and their messages in every language, and writes one .evxprovider file that Install-EVXProviderPackage installs on any computer. The package can be signed, and compared with an earlier version so that existing events stay readable.
 
-Validates the schema, optionally compares a compatibility baseline, compiles the Windows event metadata and localized messages in-process, hashes every file, optionally signs package identity and hashes, and emits one portable .evxprovider file.
-
-No Windows SDK, Visual Studio, native compiler, generated source, or external build tool is required.
+No Windows SDK, compiler or generated code is needed.
 
 ## EXAMPLES
 
@@ -37,6 +31,7 @@ No Windows SDK, Visual Studio, native compiler, generated source, or external bu
 New-EVXProviderPackage -DefinitionPath .\CustomProvider.definition.json -OutputPath .\Contoso.evxprovider
 ```
 
+Creates one file that can be installed on any computer.
 
 ## PARAMETERS
 
@@ -73,7 +68,7 @@ Accept wildcard characters: False
 ```
 
 ### -Definition
-Typed definition or friendly PowerShell hashtable.
+The definition as a hashtable or object.
 
 ```yaml
 Type: Object
@@ -165,4 +160,9 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## RELATED LINKS
 
-- None
+- [Online version](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/New-EVXProviderPackage.md)
+- [Install-EVXProviderPackage](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Install-EVXProviderPackage.md)
+- [Uninstall-EVXProviderPackage](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Uninstall-EVXProviderPackage.md)
+- [Test-EVXProviderDefinition](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Test-EVXProviderDefinition.md)
+- [Get-EVXProvider](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXProvider.md)
+- [Custom provider guide](https://github.com/EvotecIT/EventViewerX/blob/master/Docs/Custom-Providers.md)

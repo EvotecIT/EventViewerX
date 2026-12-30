@@ -6,11 +6,7 @@ schema: 2.0.0
 ---
 # Show-EVXEvent
 ## SYNOPSIS
-Queries or accepts EventViewerX events and creates polished HTML, Excel, or email output.
-
-Show-EVXEvent uses one normalized report snapshot for every selected output. A Type owns its source channels and event IDs; LogName is reserved for generic event queries.
-
-Typed and custom definitions render only their domain fields. Composite types keep each leaf schema in a separate table and Excel worksheet, while Event Provenance retains the technical Windows event context.
+Turns events into HTML, Excel or email reports.
 
 ## SYNTAX
 ### Input (Default)
@@ -44,11 +40,9 @@ Show-EVXEvent [-Definition] <Object> [-Path <string[]>] [-Where <Object>] [-Even
 ```
 
 ## DESCRIPTION
-Queries or accepts EventViewerX events and creates polished HTML, Excel, or email output.
+Reads events itself with the parameters of Get-EVXEvent, or takes them from the pipeline. One call can create several outputs from the same events.
 
-Show-EVXEvent uses one normalized report snapshot for every selected output. A Type owns its source channels and event IDs; LogName is reserved for generic event queries.
-
-Typed and custom definitions render only their domain fields. Composite types keep each leaf schema in a separate table and Excel worksheet, while Event Provenance retains the technical Windows event context.
+Built-in and custom event types show their own fields, such as who, where and when. A type that consists of several others gets a table and an Excel worksheet for each. The technical details of the Windows events are kept in a separate section.
 
 ## EXAMPLES
 
@@ -92,7 +86,7 @@ Accept wildcard characters: False
 ```
 
 ### -Collector
-Windows Event Collector targets. Typed source channels are matched inside ForwardedEvents.
+Windows Event Collectors to read from. The events come from their Forwarded Events log.
 
 ```yaml
 Type: String[]
@@ -157,7 +151,7 @@ Accept wildcard characters: False
 ```
 
 ### -CsvPath
-Homogeneous CSV path with a .metadata.json companion containing completion evidence and the CSV checksum, or a .zip bundle path when the report contains multiple typed schemas.
+CSV file to create. A .metadata.json file beside it says what was read. Use a .zip path when the report has several event types.
 
 ```yaml
 Type: String
@@ -285,7 +279,7 @@ Accept wildcard characters: False
 ```
 
 ### -FromStore
-Reads normalized rows from a local EventViewerX SQLite store instead of querying event logs.
+Event store to read from instead of event logs.
 
 ```yaml
 Type: String
@@ -493,7 +487,7 @@ Accept wildcard characters: False
 ```
 
 ### -PassThru
-Returns the normalized report snapshot in addition to generated output.
+Also returns the report object.
 
 ```yaml
 Type: SwitchParameter
@@ -509,7 +503,7 @@ Accept wildcard characters: False
 ```
 
 ### -Path
-One or more offline EVTX files. Type or Definition may be supplied to apply typed semantics; Path alone creates a generic report.
+Saved EVTX files. Add Type or Definition for a report about those events. Path alone reports all events.
 
 ```yaml
 Type: String[]
@@ -525,7 +519,7 @@ Accept wildcard characters: False
 ```
 
 ### -Privacy
-Creates a detached export using an explicit payload omission or pseudonymization policy. StorePath retains the original snapshot.
+Leaves out names, addresses and other values, or replaces them with others, before a report is shared. StorePath still gets the original events.
 
 ```yaml
 Type: EventReportPrivacyOptions
@@ -573,7 +567,7 @@ Accept wildcard characters: False
 ```
 
 ### -ResolveDns
-Enriches typed IP-address properties through DnsClientX.
+Looks up the names of IP addresses.
 
 ```yaml
 Type: SwitchParameter
@@ -621,7 +615,7 @@ Accept wildcard characters: False
 ```
 
 ### -StorePath
-Persists the normalized report rows in an optional local EventViewerX SQLite store.
+Event store to save the events in.
 
 ```yaml
 Type: String
@@ -701,7 +695,7 @@ Accept wildcard characters: False
 ```
 
 ### -Where
-Reusable typed EventPredicate, restricted ScriptBlock, predicate JSON, or predicate JSON file.
+Condition on the fields of the event type: a script block, a condition from New-EVXFilter, JSON text or a JSON file.
 
 ```yaml
 Type: Object
@@ -733,4 +727,9 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## RELATED LINKS
 
-- None
+- [Online version](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Show-EVXEvent.md)
+- [Get-EVXEvent](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXEvent.md)
+- [Watch-EVXEvent](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Watch-EVXEvent.md)
+- [Export-EVXEvent](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Export-EVXEvent.md)
+- [Measure-EVXEvent](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Measure-EVXEvent.md)
+- [PowerShell guide](https://github.com/EvotecIT/EventViewerX/blob/master/Docs/PowerShell-Guide.md)

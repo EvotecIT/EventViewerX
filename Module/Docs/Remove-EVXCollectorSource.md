@@ -8,8 +8,6 @@ schema: 2.0.0
 ## SYNOPSIS
 Removes computers from a subscription of this collector.
 
-The computers may no longer send events for it, and their settings are undone unless another subscription of this collector needs them. A computer whose settings have to be undone, but that can not be reached, stays in the subscription, so that the command can be repeated.
-
 ## SYNTAX
 ### __AllParameterSets
 ```powershell
@@ -17,8 +15,6 @@ Remove-EVXCollectorSource [-Name] <string> [-SourceComputer] <string[]> [-Subscr
 ```
 
 ## DESCRIPTION
-Removes computers from a subscription of this collector.
-
 The computers may no longer send events for it, and their settings are undone unless another subscription of this collector needs them. A computer whose settings have to be undone, but that can not be reached, stays in the subscription, so that the command can be repeated.
 
 ## EXAMPLES
@@ -28,6 +24,7 @@ The computers may no longer send events for it, and their settings are undone un
 Remove-EVXCollectorSource -Name DomainControllers -SourceComputer DC01
 ```
 
+DC01 no longer sends events for this subscription. It keeps sending those that another subscription needs. The other computers are not touched.
 
 ## PARAMETERS
 
@@ -92,4 +89,9 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## RELATED LINKS
 
-- None
+- [Online version](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Remove-EVXCollectorSource.md)
+- [Install-EVXCollector](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Install-EVXCollector.md)
+- [Uninstall-EVXCollector](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Uninstall-EVXCollector.md)
+- [Test-EVXCollector](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Test-EVXCollector.md)
+- [Add-EVXCollectorSource](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Add-EVXCollectorSource.md)
+- [Event forwarding guide](https://github.com/EvotecIT/EventViewerX/blob/master/Docs/Forwarding.md)

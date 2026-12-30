@@ -81,6 +81,7 @@ public sealed class EventObservation {
             AddTypedMembers(fields, typedRecord);
         }
         string identity = EventCheckpointBoundaryIdentity.Create(source);
+        SeparateLinkChanges(fields, typeName, identity);
         return new EventObservation(
             source,
             identity,
@@ -115,11 +116,7 @@ public sealed class EventObservation {
             fields[field.Key] = EventsHelper.NameOrCode(field.Value);
         }
         string restoredIdentity = identity.Trim();
-        if (restoredTypeName == nameof(EventType.ADGroupPolicyLinks) &&
-            (!fields.TryGetValue("OpCorrelationID", out object? operation) || operation == null)) {
-            // Version 5.0.0 didn't store which events belong to one change, so each of them counts.
-            fields["OpCorrelationID"] = restoredIdentity;
-        }
+        SeparateLinkChanges(fields, restoredTypeName, restoredIdentity);
         return new EventObservation(
             source,
             restoredIdentity,
@@ -197,6 +194,17 @@ public sealed class EventObservation {
     /// <summary>Original detached event snapshot for evidence drill-down.</summary>
     public EventObject SourceEvent => _sourceEvent
         ?? throw new InvalidOperationException("The event was released after its rules were evaluated.");
+
+    /// <summary>
+    /// The operation ID tells which events belong to one change of Group Policy links. Without it, as in events that
+    /// version 5.0.0 stored, each event counts, because unrelated changes must not be taken for one.
+    /// </summary>
+    private static void SeparateLinkChanges(IDictionary<string, object?> fields, string typeName, string identity) {
+        if (typeName == nameof(EventType.ADGroupPolicyLinks) &&
+            (!fields.TryGetValue("OpCorrelationID", out object? operation) || string.IsNullOrWhiteSpace(operation as string))) {
+            fields["OpCorrelationID"] = identity;
+        }
+    }
 
     private static void AddTypedMembers(IDictionary<string, object?> fields, EventTypeRecord typedRecord) {
         TypedMemberAccessor[] accessors = TypedMemberAccessors.GetOrAdd(

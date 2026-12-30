@@ -2,14 +2,19 @@ using EventViewerX.Providers;
 
 namespace PSEventViewer;
 
-/// <summary>
-/// <para type="synopsis">Unregisters an EventViewerX-managed custom event provider.</para>
-/// <para type="description">Removes the active manifest registration. Package and schema files are retained by default so archived EVTX records remain renderable and the provider can be restored; use RemoveFiles only when that history is no longer required.</para>
-/// </summary>
+/// <summary>Removes a custom event provider that EventViewerX installed.</summary>
+/// <para>Its files are kept, so that old events stay readable and the provider can be installed again. Use RemoveFiles when that history is no longer needed.</para>
 /// <example>
 ///   <summary>Remove a provider but keep its old events readable</summary>
 ///   <code>Uninstall-EVXProviderPackage -ProviderName Contoso-Orders</code>
+///   <para>The provider can no longer write events. Saved ones keep their messages.</para>
 /// </example>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Uninstall-EVXProviderPackage.md">Online version</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/New-EVXProviderPackage.md">New-EVXProviderPackage</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Install-EVXProviderPackage.md">Install-EVXProviderPackage</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Test-EVXProviderDefinition.md">Test-EVXProviderDefinition</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXProvider.md">Get-EVXProvider</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Docs/Custom-Providers.md">Custom provider guide</seealso>
 [Cmdlet(
     VerbsLifecycle.Uninstall,
     "EVXProviderPackage",

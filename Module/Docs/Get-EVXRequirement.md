@@ -6,9 +6,7 @@ schema: 2.0.0
 ---
 # Get-EVXRequirement
 ## SYNOPSIS
-Returns event channels, IDs, audit policies, and configuration requirements.
-
-Uses the same compiled requirement catalog intended for readiness checks and generated onboarding guidance.
+Shows which logs, event IDs and audit policies an event type needs.
 
 ## SYNTAX
 ### __AllParameterSets
@@ -17,9 +15,7 @@ Get-EVXRequirement [[-Type] <EventType[]>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
-Returns event channels, IDs, audit policies, and configuration requirements.
-
-Uses the same compiled requirement catalog intended for readiness checks and generated onboarding guidance.
+Use it to find out what has to be turned on before events can be collected. Test-EVXReadiness checks the same requirements on real computers.
 
 ## EXAMPLES
 
@@ -68,4 +64,8 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## RELATED LINKS
 
-- None
+- [Online version](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXRequirement.md)
+- [Test-EVXReadiness](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Test-EVXReadiness.md)
+- [Get-EVXTarget](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXTarget.md)
+- [Get-EVXKerberosImpact](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXKerberosImpact.md)
+- [PowerShell guide](https://github.com/EvotecIT/EventViewerX/blob/master/Docs/PowerShell-Guide.md)

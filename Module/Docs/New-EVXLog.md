@@ -6,9 +6,7 @@ schema: 2.0.0
 ---
 # New-EVXLog
 ## SYNOPSIS
-Creates a new Windows event log with optional size and retention settings.
-
-Applies explicit desired state through ClassicEventLogManager and reports exactly what changed.
+Creates an event log, with its size and retention if you want.
 
 ## SYNTAX
 ### __AllParameterSets
@@ -17,9 +15,7 @@ New-EVXLog [-LogName] <string> [[-ProviderName] <string>] [-MachineName <string[
 ```
 
 ## DESCRIPTION
-Creates a new Windows event log with optional size and retention settings.
-
-Applies explicit desired state through ClassicEventLogManager and reports exactly what changed.
+Creates only what is missing, and reports what was changed. If the log exists already, a size or overflow action that you give is applied to it.
 
 ## EXAMPLES
 
@@ -158,4 +154,9 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## RELATED LINKS
 
-- None
+- [Online version](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/New-EVXLog.md)
+- [Get-EVXLog](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXLog.md)
+- [Set-EVXLog](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Set-EVXLog.md)
+- [Clear-EVXLog](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Clear-EVXLog.md)
+- [Remove-EVXLog](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Remove-EVXLog.md)
+- [PowerShell guide](https://github.com/EvotecIT/EventViewerX/blob/master/Docs/PowerShell-Guide.md)

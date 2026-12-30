@@ -1,9 +1,7 @@
 namespace PSEventViewer;
 
-/// <summary>
-/// <para type="synopsis">Stops running EVX watchers by identifier, name, or en masse.</para>
-/// <para type="description">Requires exactly one selector and reports missing identifiers or names instead of silently doing nothing. Use PassThru to return each watcher that was stopped.</para>
-/// </summary>
+/// <summary>Stops event watchers.</summary>
+/// <para>Choose them by ID or name, or stop all. An ID or name that does not exist is reported. Use PassThru to get the watchers that were stopped.</para>
 /// <example>
 ///   <summary>Stop by Id</summary>
 ///   <code>Stop-EVXWatcher -Id 7b4b6d2c-6c2e-47e1-9c3a-1b5a0a4b9d11</code>
@@ -19,6 +17,11 @@ namespace PSEventViewer;
 ///   <code>Stop-EVXWatcher -All -Confirm:$false</code>
 ///   <para>Stops every running watcher after ShouldProcess confirmation.</para>
 /// </example>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Stop-EVXWatcher.md">Online version</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Start-EVXWatcher.md">Start-EVXWatcher</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXWatcher.md">Get-EVXWatcher</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Watch-EVXEvent.md">Watch-EVXEvent</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Docs/PowerShell-Guide.md">PowerShell guide</seealso>
 [Cmdlet(
     VerbsLifecycle.Stop,
     "EVXWatcher",

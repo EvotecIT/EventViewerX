@@ -25,9 +25,7 @@ public sealed partial class CmdletGetEVXEvent {
     public SwitchParameter RemoteMessageText { get; set; }
 
     /// <summary>
-    /// Culture used when provider resources do not contain MessageCulture.
-    /// Get-EVXEvent requests en-US by default, then falls back to the current UI culture
-    /// so deterministic English is preferred without discarding locally available messages.
+    /// Language to use when a provider has no texts in MessageCulture. Get-EVXEvent asks for en-US first and then for the language of the current user.
     /// </summary>
     [Parameter(Mandatory = false, ParameterSetName = "Channel")]
     [Parameter(Mandatory = false, ParameterSetName = "Type")]
@@ -71,7 +69,7 @@ public sealed partial class CmdletGetEVXEvent {
     [Parameter(Mandatory = false, ParameterSetName = "Path")]
     public string? FilterXPath { get; set; }
 
-    /// <summary>Reusable typed filter produced by New-EVXFilter or EventViewerX.</summary>
+    /// <summary>Filter from New-EVXFilter.</summary>
     [Parameter(Mandatory = false, ParameterSetName = "Channel")]
     [Parameter(Mandatory = false, ParameterSetName = "Path")]
     [Parameter(Mandatory = false, ParameterSetName = "Provider")]
@@ -164,8 +162,7 @@ public sealed partial class CmdletGetEVXEvent {
     public SwitchParameter Force { get; set; }
 
     /// <summary>
-    /// Materializes a native bookmark for each returned event. This is disabled by
-    /// default because bookmark creation adds native handle and render work per record.
+    /// Adds a Windows bookmark to every event, from which a later query can continue. It costs time for each event, so it is off by default.
     /// </summary>
     [Parameter(Mandatory = false, ParameterSetName = "Channel")]
     [Parameter(Mandatory = false, ParameterSetName = "Type")]

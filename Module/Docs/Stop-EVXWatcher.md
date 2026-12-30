@@ -6,9 +6,7 @@ schema: 2.0.0
 ---
 # Stop-EVXWatcher
 ## SYNOPSIS
-Stops running EVX watchers by identifier, name, or en masse.
-
-Requires exactly one selector and reports missing identifiers or names instead of silently doing nothing. Use PassThru to return each watcher that was stopped.
+Stops event watchers.
 
 ## SYNTAX
 ### ById (Default)
@@ -27,9 +25,7 @@ Stop-EVXWatcher -All [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
-Stops running EVX watchers by identifier, name, or en masse.
-
-Requires exactly one selector and reports missing identifiers or names instead of silently doing nothing. Use PassThru to return each watcher that was stopped.
+Choose them by ID or name, or stop all. An ID or name that does not exist is reported. Use PassThru to get the watchers that were stopped.
 
 ## EXAMPLES
 
@@ -133,4 +129,8 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## RELATED LINKS
 
-- None
+- [Online version](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Stop-EVXWatcher.md)
+- [Start-EVXWatcher](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Start-EVXWatcher.md)
+- [Get-EVXWatcher](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXWatcher.md)
+- [Watch-EVXEvent](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Watch-EVXEvent.md)
+- [PowerShell guide](https://github.com/EvotecIT/EventViewerX/blob/master/Docs/PowerShell-Guide.md)

@@ -6,9 +6,7 @@ schema: 2.0.0
 ---
 # Test-EVXDetectionPack
 ## SYNOPSIS
-Runs the executable fixture contracts shipped with built-in EventViewerX detection packs.
-
-Runs positive, negative, exact-boundary, and known-benign scenarios against each rule in isolation.
+Runs the tests of the built-in detections.
 
 ## SYNTAX
 ### __AllParameterSets
@@ -17,9 +15,7 @@ Test-EVXDetectionPack [[-RuleId] <string[]>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
-Runs the executable fixture contracts shipped with built-in EventViewerX detection packs.
-
-Runs positive, negative, exact-boundary, and known-benign scenarios against each rule in isolation.
+Every rule comes with sample events: some that must be found, some that must not, and some right at the limit.
 
 ## EXAMPLES
 
@@ -61,4 +57,9 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## RELATED LINKS
 
-- None
+- [Online version](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Test-EVXDetectionPack.md)
+- [Invoke-EVXDetection](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Invoke-EVXDetection.md)
+- [Get-EVXDetectionPack](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXDetectionPack.md)
+- [Compare-EVXDetectionPack](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Compare-EVXDetectionPack.md)
+- [Get-EVXDetectionCoverage](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXDetectionCoverage.md)
+- [Sigma compatibility](https://github.com/EvotecIT/EventViewerX/blob/master/Docs/Sigma-Compatibility.md)

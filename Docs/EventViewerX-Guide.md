@@ -504,9 +504,9 @@ ceiling for the same purpose.
 ## Catalog, health, and administration
 
 ```csharp
-foreach (EventLogDetails log in EventLogCatalog.DisplayEventLogs()) {
+foreach (EventLogDetailsResult result in EventLogCatalog.DisplayEventLogResults()) {
     Console.WriteLine(
-        $"{log.LogName} Enabled={log.IsEnabled}");
+        $"{result.LogName} Enabled={result.Details?.IsEnabled} {result.Status}");
 }
 
 EventLogProbeResult health = EventLogProbe.ProbeLatestEvent(
@@ -515,7 +515,7 @@ EventLogProbeResult health = EventLogProbe.ProbeLatestEvent(
 ChannelPolicy? policy = EventLogChannelPolicyService.Get(
     "System");
 
-EventLogChannelPolicyService.Apply(new ChannelPolicy {
+ChannelPolicyApplyResult applied = EventLogChannelPolicyService.ApplyDetailed(new ChannelPolicy {
     LogName = "System",
     MaximumSizeInBytes = 64L * 1024 * 1024,
     Mode = System.Diagnostics.Eventing.Reader.EventLogMode.Circular

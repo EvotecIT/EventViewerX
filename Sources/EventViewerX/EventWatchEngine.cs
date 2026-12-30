@@ -79,14 +79,50 @@ public static class EventWatchEngine {
         int maxConcurrency,
         CancellationToken cancellationToken,
         Subscribe? subscribe = null) =>
-        ReadAsync(
-            plans.Select(plan => new Func<Action<EventLogSubscriptionFailure>, CancellationToken, IReadOnlyList<Source>>((failed, token) =>
-                plan(failed, token) is { } batch ? CreateSources(batch, options.IncludeExisting) : Array.Empty<Source>())).ToArray(),
+        WatchAsync(plans.Select(plan => (plan, options.IncludeExisting)), options, maxConcurrency, cancellationToken, subscribe);
+
+    /// <summary>Every plan says whether it also returns what is already in its logs. <paramref name="options"/> does not decide that.</summary>
+    internal static IAsyncEnumerable<EventObject> WatchAsync(
+        IEnumerable<(Plan Plan, bool IncludeExisting)> plans,
+        EventWatchOptions options,
+        int maxConcurrency,
+        CancellationToken cancellationToken,
+        Subscribe? subscribe = null) {
+        (Plan Plan, bool IncludeExisting)[] items = plans.ToArray();
+        IAsyncEnumerable<EventObject> events = ReadAsync(
+            items.Select(item => new Func<Action<EventLogSubscriptionFailure>, CancellationToken, IReadOnlyList<Source>>((failed, token) =>
+                item.Plan(failed, token) is { } batch ? CreateSources(batch, item.IncludeExisting) : Array.Empty<Source>())).ToArray(),
             maxEvents: 0,
             maxConcurrency,
             options.FailureHandler,
             subscribe ?? StartSubscription,
             cancellationToken);
+        // The same log can then have two subscriptions, and both return a new event that matches their filters.
+        return items.Select(static item => item.IncludeExisting).Distinct().Count() > 1 ? DistinctAsync(events, cancellationToken) : events;
+    }
+
+    private static async IAsyncEnumerable<EventObject> DistinctAsync(
+        IAsyncEnumerable<EventObject> events, [EnumeratorCancellation] CancellationToken cancellationToken) {
+        const int Remembered = 100_000;
+        // A forwarded event keeps the record ID of its own computer and log, so the collector's log can hold the same ID many times.
+        var seen = new HashSet<(string, string, string, string, long, DateTime)>();
+        // Old events are counted on their own. Replaying many of them must not push out a new event that the other subscription already returned.
+        var old = new Queue<(string, string, string, string, long, DateTime)>();
+        var recent = new Queue<(string, string, string, string, long, DateTime)>();
+        // The clock of the other computer can be behind.
+        DateTime started = DateTime.UtcNow.AddHours(-1);
+        await foreach (EventObject item in events.WithCancellation(cancellationToken).ConfigureAwait(false)) {
+            if (item.RecordId is long record) {
+                var key = (item.QueriedMachine.ToUpperInvariant(), item.ContainerLog.ToUpperInvariant(),
+                    item.ComputerName.ToUpperInvariant(), item.OriginalLogName.ToUpperInvariant(), record, item.TimeCreated);
+                if (!seen.Add(key)) { continue; }
+                var order = item.TimeCreated.ToUniversalTime() < started ? old : recent;
+                order.Enqueue(key);
+                if (order.Count > Remembered) { seen.Remove(order.Dequeue()); }
+            }
+            yield return item;
+        }
+    }
 
     /// <summary>A period says when to start here. It can't also say when to stop, because that moment is now.</summary>
     internal static DateTime? ResolveStart(DateTime? startTime, DateTime? endTime, TimePeriod? period) {
@@ -285,7 +321,7 @@ public static class EventWatchEngine {
         private readonly Subscribe _subscribe;
         private readonly CancellationTokenSource _stop;
         private readonly CancellationToken _stopToken;
-        private readonly List<IDisposable> _subscriptions = new();
+        private readonly Dictionary<Source, IDisposable> _subscriptions = new();
         private readonly Channel<EventObject> _events = Channel.CreateBounded<EventObject>(
             new BoundedChannelOptions(Buffered) { SingleReader = true, FullMode = BoundedChannelFullMode.Wait });
         // Plans and sources that can still deliver events.
@@ -343,7 +379,9 @@ public static class EventWatchEngine {
         private void Start(Source source) {
             try {
                 IDisposable subscription = _subscribe(source.Query, item => Receive(source, item), failure => Fail(source, failure), _stopToken);
-                lock (_subscriptions) { _subscriptions.Add(subscription); }
+                lock (_subscriptions) { _subscriptions.Add(source, subscription); }
+                // It can reach its limit before it is known here.
+                if (source.Ended) { Release(source); }
             } catch (Exception exception) {
                 Fail(source, new EventLogSubscriptionFailure(source.Query.LogName, source.Query.MachineName, exception, terminal: true));
             }
@@ -355,7 +393,21 @@ public static class EventWatchEngine {
             if (source.Matches(item) && !_events.Writer.TryWrite(item)) {
                 _events.Writer.WriteAsync(item, _stopToken).AsTask().GetAwaiter().GetResult();
             }
-            if (source.ReachesLimit() && source.End()) { Leave(); }
+            if (source.ReachesLimit() && source.End()) {
+                Release(source);
+                Leave();
+            }
+        }
+
+        /// <summary>Stops reading a log that has nothing more to say while others are still watched.</summary>
+        private void Release(Source source) {
+            IDisposable? subscription;
+            lock (_subscriptions) {
+                if (!_subscriptions.TryGetValue(source, out subscription)) { return; }
+                _subscriptions.Remove(source);
+            }
+            // A subscription waits for its own handler when it is disposed, and this can run inside that handler.
+            _ = Task.Run(subscription.Dispose);
         }
 
         private void Fail(Source source, EventLogSubscriptionFailure failure) {
@@ -388,10 +440,13 @@ public static class EventWatchEngine {
 
         public void Dispose() {
             _stop.Cancel();
+            IDisposable[] subscriptions;
             lock (_subscriptions) {
-                foreach (IDisposable subscription in _subscriptions) { subscription.Dispose(); }
+                subscriptions = _subscriptions.Values.ToArray();
                 _subscriptions.Clear();
             }
+            // A subscription waits for its handler, which can be waiting for the lock to release a log.
+            foreach (IDisposable subscription in subscriptions) { subscription.Dispose(); }
             _stop.Dispose();
         }
     }

@@ -6,9 +6,7 @@ schema: 2.0.0
 ---
 # Get-EVXLog
 ## SYNOPSIS
-Retrieves event log details by name.
-
-Lists log metadata (size, record count, status) on local or remote machines; supports wildcards.
+Lists event logs with their size, record count and settings.
 
 ## SYNTAX
 ### Channel (Default)
@@ -22,9 +20,7 @@ Get-EVXLog [-Path] <string[]> [<CommonParameters>]
 ```
 
 ## DESCRIPTION
-Retrieves event log details by name.
-
-Lists log metadata (size, record count, status) on local or remote machines; supports wildcards.
+Works on this computer and on others, by exact name or with wildcards.
 
 ## EXAMPLES
 
@@ -52,7 +48,7 @@ Lists all Microsoft-Windows prefixed logs.
 ## PARAMETERS
 
 ### -AsResult
-Returns typed diagnostic results for successful, inaccessible, missing, and partially readable logs.
+Returns a result for every log, also for missing and unreadable ones, instead of an error.
 
 ```yaml
 Type: SwitchParameter
@@ -210,4 +206,9 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## RELATED LINKS
 
-- None
+- [Online version](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXLog.md)
+- [New-EVXLog](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/New-EVXLog.md)
+- [Set-EVXLog](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Set-EVXLog.md)
+- [Clear-EVXLog](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Clear-EVXLog.md)
+- [Remove-EVXLog](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Remove-EVXLog.md)
+- [PowerShell guide](https://github.com/EvotecIT/EventViewerX/blob/master/Docs/PowerShell-Guide.md)

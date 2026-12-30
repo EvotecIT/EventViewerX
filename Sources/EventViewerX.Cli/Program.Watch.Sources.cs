@@ -40,6 +40,16 @@ internal static partial class Program {
         string.Join(',', (filter.Levels ?? []).Order())
     ];
 
+    /// <summary>
+    /// Writes the events of a source as XPath, which is part of saved positions. Windows never runs this text,
+    /// so a source with more event IDs than one XPath can hold is written in several parts.
+    /// </summary>
+    internal static string DescribeSource(string logName, IReadOnlyList<int> eventIds, IReadOnlyList<string> providers, bool isCollector) =>
+        string.Join('\n', EventFilterPartitioner.Partition(new EventFilter {
+            EventIds = eventIds.Distinct().Order().ToArray(),
+            ProviderNames = providers
+        }).Select(part => EventDefinitionCompiler.BuildSourceXPath(logName, part.EventIds!, part.ProviderNames, isCollector)));
+
     private static WatchSource[] CreateTypedWatchSources(
         EventType[] types, EventDefinition? definition, EventMonitoringPreset? preset, bool isCollector) {
 
@@ -52,13 +62,13 @@ internal static partial class Program {
             : new Dictionary<string, HashSet<int>>(StringComparer.OrdinalIgnoreCase);
         return sources.Select(source => {
             string targetLog = isCollector ? ForwardedEventsQuerySafety.ChannelName : source.LogName;
-            string xpath = EventDefinitionCompiler.BuildSourceXPath(source.LogName, source.EventIds, source.Providers, isCollector);
+            string xpath = DescribeSource(source.LogName, source.EventIds, source.Providers, isCollector);
             string? legacyLog = legacyEventIds.Keys.FirstOrDefault(log => string.Equals(log, source.LogName, StringComparison.OrdinalIgnoreCase));
             string[] legacyContainers = legacyLog == null
                 ? []
                 : [CreateWatchCheckpointContainer(
                     isCollector ? ForwardedEventsQuerySafety.ChannelName : legacyLog,
-                    EventDefinitionCompiler.BuildSourceXPath(legacyLog, legacyEventIds[legacyLog].Order().ToArray(), [], isCollector))];
+                    DescribeSource(legacyLog, legacyEventIds[legacyLog].ToArray(), [], isCollector))];
             return new WatchSource(
                 targetLog,
                 isCollector ? source.LogName : null,

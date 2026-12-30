@@ -47,7 +47,7 @@ public abstract class PowerShellScriptQueryCmdletBase : AsyncPSCmdlet {
     [ValidateRange(0, int.MaxValue)]
     public int MaxEventsScanned { get; set; }
 
-    /// <summary>Emits a machine-readable completion record after each computer.</summary>
+    /// <summary>Returns a record after each computer that says what was read.</summary>
     [Parameter]
     public SwitchParameter IncludeQueryInfo { get; set; }
 

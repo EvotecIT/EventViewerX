@@ -40,7 +40,7 @@ Install-Module PSEventViewer -Scope CurrentUser
 | You want | Get |
 | --- | --- |
 | PowerShell commands | [`PSEventViewer`](https://www.powershellgallery.com/packages/PSEventViewer) for Windows PowerShell 5.1 (64-bit) and PowerShell 7.6 or later |
-| A command line tool without PowerShell | `evx` for Windows, Linux and macOS, from the [releases page](https://github.com/EvotecIT/EventViewerX/releases) |
+| A command line tool without PowerShell | `evx` for Windows, Linux and macOS: `dotnet tool install -g EventViewerX.Cli` with the .NET 10 SDK, or a ZIP from the [releases page](https://github.com/EvotecIT/EventViewerX/releases) |
 | A .NET library | [`EventViewerX`](https://www.nuget.org/packages/EventViewerX) and its [add-on packages](#use-it-from-net) for .NET 10 and .NET Framework 4.7.2 |
 
 ## Ask a question
@@ -204,7 +204,7 @@ The [website](https://testimox.com/eventviewerx/) gives an overview. Everything 
 | [PowerShell guide](Docs/PowerShell-Guide.md) | Every task with examples |
 | [.NET guide](Docs/EventViewerX-Guide.md) | The library |
 | [Feature guide](Docs/Feature-Guide.md) | Every feature in detail, including read modes and the comparison with `Get-WinEvent` |
-| [Command reference](Module/Docs/README.md) | All 51 commands |
+| [Command reference](Module/Docs/README.md) | All 62 commands |
 | [Investigation workflows](Docs/Investigation-Workflows.md) | Lockouts, authentication, Group Policy and collector health |
 | [Troubleshooting](Docs/Troubleshooting.md) | Permissions, remote access, missing messages and speed |
 

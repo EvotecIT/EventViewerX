@@ -1006,7 +1006,7 @@ escalation, incident assignment, fleet policy, or delivery credentials.
 
 The optional `evx` command is the low-startup, no-module host for Task Scheduler,
 event-triggered tasks, services, containers, and portable automation. It is
-available from source builds or qualified tool packages and platform archives.
+available as the .NET tool `EventViewerX.Cli` and as archives for each platform.
 The release configuration defines a smaller framework-dependent build and a
 runtime-bundled `PortableCompat` build. The CLI provides `types`, `query`, `report`, `watch`,
 `store`, `collector`, and `provider` workflows over the same EventViewerX engines; they

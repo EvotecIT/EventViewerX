@@ -48,8 +48,8 @@ public sealed class EventLiveView {
             _parts.Insert(0, part);
             part.Summary.Add(section);
             part.Actions.Add(EventViewFeed.Action(row));
-            Keep(part.Newest, row, static item => item.TimeCreated);
-            Keep(_newest, (section, row), static item => item.Item2.TimeCreated);
+            Keep(part.Newest, row, static item => item.TimeCreated.ToUniversalTime());
+            Keep(_newest, (section, row), static item => item.Item2.TimeCreated.ToUniversalTime());
             EventWeight weight = EventSummary.Weight(row);
             _activity.Add(row.TimeCreated, weight);
             _types.Add(EventViewFeed.Name(section, row), weight);

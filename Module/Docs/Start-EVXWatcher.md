@@ -6,9 +6,7 @@ schema: 2.0.0
 ---
 # Start-EVXWatcher
 ## SYNOPSIS
-Starts real-time monitoring of Windows Event Logs with customizable filters and actions.
-
-Supports explicit event IDs or EventType, provider-side filtering, optional staging events, auto-stop conditions, and a callback for each match.
+Runs a script block for every new event that matches, in the background.
 
 ## SYNTAX
 ### EventId (Default)
@@ -42,9 +40,7 @@ Start-EVXWatcher [-Definition] <Object> [-Action] <scriptblock> [-MachineName <s
 ```
 
 ## DESCRIPTION
-Starts real-time monitoring of Windows Event Logs with customizable filters and actions.
-
-Supports explicit event IDs or EventType, provider-side filtering, optional staging events, auto-stop conditions, and a callback for each match.
+Choose events by ID or by event type. The watcher can stop by itself after a number of events or a time. To look at new events on the screen instead, use Watch-EVXEvent.
 
 ## EXAMPLES
 
@@ -160,7 +156,7 @@ Accept wildcard characters: False
 ```
 
 ### -BufferCapacity
-Maximum detached snapshots buffered before delivery stops rather than dropping data.
+How many events may wait in memory. When that many wait, reading pauses until there is room. Windows keeps the events in the log meanwhile.
 
 ```yaml
 Type: Int32
@@ -256,7 +252,7 @@ Accept wildcard characters: False
 ```
 
 ### -Filter
-Reusable typed filter produced by New-EVXFilter or EventViewerX.
+Filter from New-EVXFilter.
 
 ```yaml
 Type: EventFilter
@@ -385,7 +381,7 @@ Accept wildcard characters: False
 ```
 
 ### -ReadMode
-Amount of event data projected for every delivered event.
+How much to read of each event.
 
 ```yaml
 Type: EventReadMode
@@ -513,7 +509,7 @@ Accept wildcard characters: False
 ```
 
 ### -Type
-One or more built-in typed event definitions to monitor.
+One or more built-in event types to watch.
 
 ```yaml
 Type: EventType[]
@@ -541,4 +537,8 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## RELATED LINKS
 
-- None
+- [Online version](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Start-EVXWatcher.md)
+- [Get-EVXWatcher](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXWatcher.md)
+- [Stop-EVXWatcher](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Stop-EVXWatcher.md)
+- [Watch-EVXEvent](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Watch-EVXEvent.md)
+- [PowerShell guide](https://github.com/EvotecIT/EventViewerX/blob/master/Docs/PowerShell-Guide.md)

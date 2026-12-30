@@ -445,16 +445,26 @@ public sealed class TestEventNotificationOutbox {
                 byteBound);
 
             // An earlier removal that could not finish is tried again.
-            Directory.Move(first.DirectoryPath, Path.Combine(outbox, "bounded-001.pending-removed-1"));
-            string removed = Path.Combine(outbox, "bounded-001.pending-removed-1");
+            string removed = first.DirectoryPath + ".pending-removed-" + Guid.NewGuid().ToString("N");
+            Directory.Move(first.DirectoryPath, removed);
             Assert.Equal(first.DirectoryPath, SaveBounded("bounded-001"));
             Assert.Equal(new[] { removed }, Directory.GetDirectories(outbox));
 
             string second = SaveBounded("bounded-002");
             Assert.Equal(new[] { second }, Directory.GetDirectories(outbox));
 
+            // Version 5.0.0 accepted this name. The batch was never sent, and it says nothing about "bounded-004".
+            string unsent = Path.Combine(outbox, "bounded-004.pending-removed-old");
+            Directory.CreateDirectory(unsent);
+            EventNotificationOutbox.MarkDelivered(EventNotificationOutbox.GetPending(outbox).Single());
+            string fourth = SaveBounded("bounded-004");
+            Assert.True(Directory.Exists(fourth));
+            Assert.True(Directory.Exists(unsent));
+            Directory.Delete(unsent);
+            second = fourth;
+
             // The batch that made room was sent, so its identifier must not start another delivery.
-            Assert.Equal(first.DirectoryPath, SaveBounded("BOUNDED-001"), ignoreCase: true);
+            Assert.Equal(first.DirectoryPath, SaveBounded(OperatingSystem.IsWindows() ? "BOUNDED-001" : "bounded-001"), ignoreCase: true);
             Assert.Equal(new[] { second }, Directory.GetDirectories(outbox));
 
             InvalidOperationException byteException =

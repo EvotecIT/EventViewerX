@@ -4,10 +4,8 @@ using EventViewerX;
 
 namespace PSEventViewer;
 
-/// <summary>
-/// <para type="synopsis">Removes an event log from the system.</para>
-/// <para type="description">Supports local or remote removal with ShouldProcess confirmation; useful for cleanup of custom logs. Application, System, Security, Setup, ForwardedEvents, HardwareEvents and Windows PowerShell belong to Windows and are refused.</para>
-/// </summary>
+/// <summary>Removes a custom event log.</summary>
+/// <para>Works on this computer and on others. The log and its events are gone without a question, so use -WhatIf to see what would happen, or -Confirm to be asked. Application, System, Security, Setup, ForwardedEvents, HardwareEvents and Windows PowerShell belong to Windows and are refused.</para>
 /// <example>
 ///   <summary>Remove local custom log</summary>
 ///   <code>Remove-EVXLog -LogName MyApp</code>
@@ -23,6 +21,12 @@ namespace PSEventViewer;
 ///   <code>Remove-EVXLog -LogName MyApp -Confirm</code>
 ///   <para>Asks for confirmation prior to deletion.</para>
 /// </example>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Remove-EVXLog.md">Online version</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXLog.md">Get-EVXLog</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/New-EVXLog.md">New-EVXLog</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Set-EVXLog.md">Set-EVXLog</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Clear-EVXLog.md">Clear-EVXLog</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Docs/PowerShell-Guide.md">PowerShell guide</seealso>
 [Cmdlet(VerbsCommon.Remove, "EVXLog", SupportsShouldProcess = true)]
 [OutputType(typeof(bool))]
 public sealed class CmdletRemoveEVXLog : AsyncPSCmdlet {

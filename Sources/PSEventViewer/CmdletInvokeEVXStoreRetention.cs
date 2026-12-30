@@ -1,14 +1,18 @@
 namespace PSEventViewer;
 
-/// <summary>
-/// <para type="synopsis">Applies explicit EventViewerX event and finding retention.</para>
-/// <para type="description">Prunes source events and durable findings independently and can compact free SQLite pages after deletion.</para>
-/// </summary>
+/// <summary>Deletes old events and findings from an event store.</summary>
+/// <para>Events and findings have their own retention in days. With -Vacuum the file is made smaller afterwards.</para>
 /// <example>
 ///   <summary>Retain 30 days of events and 90 days of findings</summary>
 ///   <code>Invoke-EVXStoreRetention -Path C:\Data\events.db -EventRetention 30 -FindingRetention 90 -Vacuum</code>
 ///   <para>Returns deleted row counts and database sizes before and after maintenance.</para>
 /// </example>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Invoke-EVXStoreRetention.md">Online version</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXStoredEvent.md">Get-EVXStoredEvent</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Test-EVXStore.md">Test-EVXStore</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Backup-EVXStore.md">Backup-EVXStore</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Restore-EVXStore.md">Restore-EVXStore</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Docs/PowerShell-Guide.md">PowerShell guide</seealso>
 [Cmdlet(VerbsLifecycle.Invoke, "EVXStoreRetention", SupportsShouldProcess = true)]
 [OutputType(typeof(EventStoreRetentionResult))]
 public sealed class CmdletInvokeEVXStoreRetention : AsyncPSCmdlet {

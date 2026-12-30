@@ -1,19 +1,23 @@
 namespace PSEventViewer;
 
-/// <summary>
-/// <para type="synopsis">Runs a bounded Windows Event Log connectivity and query probe.</para>
-/// <para type="description">Executes a metadata-only query through the same owned native reader used by Get-EVXEvent, within a fixed budget, and returns the newest matching timestamp plus optional channel metadata.</para>
-/// </summary>
+/// <summary>Checks whether an event log can be read, and how current it is.</summary>
+/// <para>Reads the newest matching event without its details, within a fixed time, and can return the settings of the log too. Use it to test remote access and permissions before a large query.</para>
 /// <example>
 ///   <summary>Probe the local System log</summary>
 ///   <code>Test-EVXLog -LogName System</code>
-///   <para>Returns a typed status, duration, record count, and newest event timestamp.</para>
+///   <para>Returns whether the log can be read, how long it took, the number of events and the time of the newest one.</para>
 /// </example>
 /// <example>
 ///   <summary>Probe a remote Security log with an indexed filter</summary>
 ///   <code>Test-EVXLog -LogName Security -MachineName DC1 -XPath '*[System[EventID=4624]]' -TimeoutMs 5000</code>
 ///   <para>Bounds session setup and event reading while distinguishing access, timeout, query, and no-event outcomes.</para>
 /// </example>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Test-EVXLog.md">Online version</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXLog.md">Get-EVXLog</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/New-EVXLog.md">New-EVXLog</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Set-EVXLog.md">Set-EVXLog</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Clear-EVXLog.md">Clear-EVXLog</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Docs/PowerShell-Guide.md">PowerShell guide</seealso>
 [Cmdlet(VerbsDiagnostic.Test, "EVXLog")]
 [OutputType(typeof(EventLogProbeResult))]
 public sealed class CmdletTestEVXLog : AsyncPSCmdlet {

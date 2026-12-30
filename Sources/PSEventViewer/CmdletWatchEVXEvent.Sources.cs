@@ -71,8 +71,8 @@ public sealed partial class CmdletWatchEVXEvent {
             };
             await foreach (EventTypeRecord record in EventWatchEngine.WatchAsync(query, options, token)) { yield return (record, record.SourceEvent); }
         } else {
-            EventQueryDefinition[] queries = CreateNativeQueries(start, out bool includeExisting);
-            options.IncludeExisting = includeExisting;
+            (EventQueryDefinition Query, bool IncludeExisting)[] selections = CreateNativeQueries(start);
+            EventQueryDefinition[] queries = selections.Select(static selection => selection.Query).ToArray();
             // Windows never lets anyone subscribe to an analytic or debug log. Many providers have one beside their other logs.
             var unsupported = new List<EventLogSubscriptionFailure>();
             var named = new HashSet<string>(queries.SelectMany(static query => query.LogNames ?? Array.Empty<string>()), StringComparer.OrdinalIgnoreCase);
@@ -80,8 +80,10 @@ public sealed partial class CmdletWatchEVXEvent {
             options.FailureHandler = failure => {
                 if (providers && CannotSubscribe(failure.Exception) && !named.Contains(failure.LogName)) { unsupported.Add(failure); } else { lost(failure); }
             };
-            IEnumerable<EventWatchEngine.Plan> plans = EventLogTarget.NormalizeMachineNames(MachineName)
-                .Select(machine => new EventWatchEngine.Plan((failed, stop) => Plan(queries, machine, failed, stop)));
+            // A start time of one filter must not bring back the old events of the others.
+            IEnumerable<(EventWatchEngine.Plan, bool)> plans = EventLogTarget.NormalizeMachineNames(MachineName).SelectMany(machine => selections
+                .GroupBy(static selection => selection.IncludeExisting, static selection => selection.Query)
+                .Select(group => (new EventWatchEngine.Plan((failed, stop) => Plan(group.ToArray(), machine, failed, stop)), group.Key)));
             await foreach (EventObject record in EventWatchEngine.WatchAsync(plans, options, MaxConcurrency, token)) {
                 if (Matches(record)) { yield return (record, record); }
             }
@@ -119,6 +121,7 @@ public sealed partial class CmdletWatchEVXEvent {
                 ReadMode = ReadMode,
                 MessageCulture = MessageCulture,
                 FallbackMessageCulture = FallbackMessageCulture,
+                RemoteMessageText = RemoteMessageText,
                 Credential = local ? null : Credential?.GetNetworkCredential(),
                 Authentication = Authentication,
                 RemoteConnectionTimeoutMilliseconds = ConnectionTimeout
@@ -126,34 +129,31 @@ public sealed partial class CmdletWatchEVXEvent {
         }, token);
     }
 
-    private EventQueryDefinition[] CreateNativeQueries(DateTime? start, out bool includeExisting) {
+    private (EventQueryDefinition Query, bool IncludeExisting)[] CreateNativeQueries(DateTime? start) {
         switch (ParameterSetName) {
             case "Hashtable":
                 PowerShellEventFilterBinding[] bindings = FilterHashtable!.Select(PowerShellEventFilterAdapter.Bind).ToArray();
-                includeExisting = bindings.Any(static binding => binding.Select.StartTime.HasValue);
                 return bindings.Select(static binding => {
                     if (binding.UsesFiles) { throw new PSArgumentException("Saved event files can't be watched. Use Get-EVXEvent to read them.", nameof(FilterHashtable)); }
                     if (binding.Select.EndTime.HasValue) { throw new PSArgumentException("A watch has no EndTime. Use -TimeOut or -MaxEvents.", nameof(FilterHashtable)); }
                     if (binding.ProviderOnly && binding.Suppress?.HasAny == true) { throw new PSArgumentException("SuppressHashFilter needs a LogName in a watch.", nameof(FilterHashtable)); }
-                    return new EventQueryDefinition {
+                    return (new EventQueryDefinition {
                         LogNames = binding.ProviderOnly ? null : binding.LogNames,
                         ProviderNames = binding.ProviderOnly ? binding.Select.ProviderNames : null,
                         Filter = binding.Select,
                         Suppress = binding.Suppress
-                    };
+                    }, binding.Select.StartTime.HasValue);
                 }).ToArray();
             case "Xml":
-                includeExisting = false;
-                return new[] { new EventQueryDefinition { QueryXml = FilterXml!.OuterXml } };
+                return new[] { (new EventQueryDefinition { QueryXml = FilterXml!.OuterXml }, false) };
             default:
                 EventFilter filter = CreateFilter(start);
-                includeExisting = filter.StartTime.HasValue || TimePeriod.HasValue;
-                return new[] { new EventQueryDefinition {
+                return new[] { (new EventQueryDefinition {
                     LogNames = ParameterSetName == "Channel" ? LogName : null,
                     ProviderNames = ParameterSetName == "Provider" ? ProviderName : null,
                     Filter = filter,
                     FilterXPath = FilterXPath
-                } };
+                }, filter.StartTime.HasValue || TimePeriod.HasValue) };
         }
     }
 

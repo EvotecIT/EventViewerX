@@ -6,9 +6,7 @@ schema: 2.0.0
 ---
 # Export-EVXEvent
 ## SYNOPSIS
-Streams Windows events directly to CSV, JSON Lines, XML, or native EVTX.
-
-Uses the EventViewerX native engine and writes directly to the destination without materializing PowerShell objects. Completed output is promoted atomically, so cancellation or failure does not replace an existing file.
+Exports events to CSV, JSON Lines, XML or EVTX.
 
 ## SYNTAX
 ### Path (Default)
@@ -32,9 +30,7 @@ Export-EVXEvent [-FilterXml] <string> [-OutputPath] <string> [-MachineName <stri
 ```
 
 ## DESCRIPTION
-Streams Windows events directly to CSV, JSON Lines, XML, or native EVTX.
-
-Uses the EventViewerX native engine and writes directly to the destination without materializing PowerShell objects. Completed output is promoted atomically, so cancellation or failure does not replace an existing file.
+Reads live logs, remote logs and saved files, and writes straight to the destination without creating an object per event, so large logs need little memory. The destination appears only when the export is complete: a cancelled or failed export does not replace an existing file.
 
 ## EXAMPLES
 
@@ -43,7 +39,7 @@ Uses the EventViewerX native engine and writes directly to the destination witho
 Export-EVXEvent -Path C:\Logs\Security.evtx -OutputPath C:\Exports\Security.jsonl -Format JsonLines -MessageCulture en-US
 ```
 
-Streams complete projected events directly to one JSON object per line.
+Writes one JSON object per line and event.
 
 ### EXAMPLE 2
 ```powershell
@@ -64,7 +60,7 @@ Writes matching native event XML fragments inside one well-formed Events documen
 Export-EVXEvent -LogName Security -MachineName DC1 -OutputPath C:\Exports\DC1-Security.jsonl -Format JsonLines -ReadMode Full -MessageCulture en-US
 ```
 
-Uses the bounded native remote reader and avoids a PowerShell object-to-file pipeline.
+Reads the events over the network and writes them straight to the file.
 
 ## PARAMETERS
 
@@ -103,7 +99,7 @@ Accept wildcard characters: False
 ```
 
 ### -BufferCapacity
-Maximum number of detached remote events buffered between the native reader and exporter.
+How many events of a remote computer may wait in memory to be written.
 
 ```yaml
 Type: Int32
@@ -183,7 +179,7 @@ Accept wildcard characters: False
 ```
 
 ### -Filter
-Reusable typed filter produced by New-EVXFilter or EventViewerX.
+Filter from New-EVXFilter.
 
 ```yaml
 Type: EventFilter
@@ -408,8 +404,7 @@ Accept wildcard characters: False
 ```
 
 ### -ReadMode
-Amount of event data projected into CSV or JSON Lines records.
-XML always streams the raw native event XML and ignores this value.
+How much of each event goes into CSV or JSON Lines. XML always has the complete event and ignores this.
 
 ```yaml
 Type: EventReadMode
@@ -460,7 +455,7 @@ Accept wildcard characters: False
 ```
 
 ### -RemoteReadTimeoutMilliseconds
-Maximum time without remote read progress. Zero keeps the read unbounded.
+Longest time to wait for the next events of a remote computer. Zero waits without a limit.
 
 ```yaml
 Type: Int32
@@ -553,4 +548,9 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## RELATED LINKS
 
-- None
+- [Online version](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Export-EVXEvent.md)
+- [Get-EVXEvent](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXEvent.md)
+- [Show-EVXEvent](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Show-EVXEvent.md)
+- [Watch-EVXEvent](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Watch-EVXEvent.md)
+- [Measure-EVXEvent](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Measure-EVXEvent.md)
+- [PowerShell guide](https://github.com/EvotecIT/EventViewerX/blob/master/Docs/PowerShell-Guide.md)

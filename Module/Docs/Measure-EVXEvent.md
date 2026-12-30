@@ -6,11 +6,7 @@ schema: 2.0.0
 ---
 # Measure-EVXEvent
 ## SYNOPSIS
-Computes bounded event counts, distinct values, first/last observations, rates, and time trends.
-
-Uses the shared deterministic aggregation contract for pipeline events and safe SQLite pushdown for stored history.
-
-A single EventReport preserves its source-coverage evidence. Individual pipeline rows have unknown completeness because a pipeline cannot prove that it contains the complete source query.
+Counts events: how many, how often, by whom and when.
 
 ## SYNTAX
 ### Input (Default)
@@ -24,11 +20,9 @@ Measure-EVXEvent -FromStore <string> [-Type <EventType[]>] [-Preset <EventMonito
 ```
 
 ## DESCRIPTION
-Computes bounded event counts, distinct values, first/last observations, rates, and time trends.
+Returns totals, groups, distinct values, the first and last time, rates and trends over time, for events from the pipeline or from an event store. A store does the counting itself, so large histories stay fast.
 
-Uses the shared deterministic aggregation contract for pipeline events and safe SQLite pushdown for stored history.
-
-A single EventReport preserves its source-coverage evidence. Individual pipeline rows have unknown completeness because a pipeline cannot prove that it contains the complete source query.
+For a report object, the result also says whether all sources were read. For single events from a pipeline that is unknown, because nobody can tell whether some are missing.
 
 ## EXAMPLES
 
@@ -37,21 +31,21 @@ A single EventReport preserves its source-coverage evidence. Individual pipeline
 Get-EVXEvent -Type ADUserLogonFailed -TimePeriod Last24Hours | Measure-EVXEvent -GroupBy Who
 ```
 
-Returns one completeness-aware aggregation result containing deterministic rows.
+Returns a row for each account with its number of failed sign-ins.
 
 ### EXAMPLE 2
 ```powershell
 Measure-EVXEvent -FromStore C:\EventViewerX\events.db -Preset AuthenticationHealth -Bucket Hour -GroupBy Type
 ```
 
-Applies the exact weak-authentication preset predicate and uses SQLite pushdown only when the selected fields preserve the shared semantics.
+Counts the events of the preset for every hour, from an event store.
 
 ### EXAMPLE 3
 ```powershell
 Get-EVXEvent -Preset AuthenticationHealth -TimePeriod Last7Days | Measure-EVXEvent -GroupBy Type -Measure 'Count', 'DistinctCount:SourceComputer:Sources'
 ```
 
-String measure specifications use Operation:Field:OutputName:RateUnit and can be mixed with typed measure objects or hashtables.
+A measure is written as Operation:Field:OutputName:RateUnit. Hashtables work too.
 
 ## PARAMETERS
 
@@ -136,7 +130,7 @@ Accept wildcard characters: False
 ```
 
 ### -GroupBy
-Canonical dimensions forming each group key.
+Fields to group by, such as Who or Computer.
 
 ```yaml
 Type: String[]
@@ -152,7 +146,7 @@ Accept wildcard characters: False
 ```
 
 ### -InputObject
-Event rows, typed EventViewerX records, or one EventReport to aggregate. Supply an EventReport alone to preserve its completeness envelope.
+Events to count, or one report. Only a report can say whether all sources were read.
 
 ```yaml
 Type: Object
@@ -216,7 +210,7 @@ Accept wildcard characters: False
 ```
 
 ### -Measure
-Typed measures, hashtables, or Operation:Field:OutputName:RateUnit strings. Count is used by default.
+What to calculate, as Operation:Field:OutputName:RateUnit or a hashtable. Without it, the number of events.
 
 ```yaml
 Type: Object[]
@@ -232,7 +226,7 @@ Accept wildcard characters: False
 ```
 
 ### -Preset
-Stored monitoring preset whose event types and exact semantic predicate are applied together.
+Preset whose events to count in the store.
 
 ```yaml
 Type: EventMonitoringPreset
@@ -296,7 +290,7 @@ Accept wildcard characters: False
 ```
 
 ### -TimeZoneId
-Timezone used for calendar buckets. UTC enables stored pushdown.
+Time zone for hours and days. UTC is the fastest for a store.
 
 ```yaml
 Type: String
@@ -360,7 +354,7 @@ Accept wildcard characters: False
 ```
 
 ### -WindowEnd
-Explicit unbucketed rate interval end.
+End of the time range for a rate without buckets.
 
 ```yaml
 Type: DateTime
@@ -376,7 +370,7 @@ Accept wildcard characters: False
 ```
 
 ### -WindowStart
-Explicit unbucketed rate interval start.
+Start of the time range for a rate without buckets.
 
 ```yaml
 Type: DateTime
@@ -405,4 +399,9 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## RELATED LINKS
 
-- None
+- [Online version](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Measure-EVXEvent.md)
+- [Get-EVXEvent](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXEvent.md)
+- [Show-EVXEvent](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Show-EVXEvent.md)
+- [Watch-EVXEvent](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Watch-EVXEvent.md)
+- [Export-EVXEvent](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Export-EVXEvent.md)
+- [PowerShell guide](https://github.com/EvotecIT/EventViewerX/blob/master/Docs/PowerShell-Guide.md)

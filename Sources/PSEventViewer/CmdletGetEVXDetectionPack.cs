@@ -1,9 +1,7 @@
 namespace PSEventViewer;
 
-/// <summary>
-/// <para type="synopsis">Gets the built-in versioned EventViewerX detection packs.</para>
-/// <para type="description">Returns signed-content-ready pack manifests with rule provenance, versions, hashes, licenses, and ATT&amp;CK tags.</para>
-/// </summary>
+/// <summary>Lists the built-in detection packs and their rules.</summary>
+/// <para>Each pack shows its version, content hash, license, the origin of its rules and their MITRE ATT&amp;CK techniques.</para>
 /// <example>
 ///   <summary>List every built-in detection pack</summary>
 ///   <code>Get-EVXDetectionPack</code>
@@ -14,6 +12,12 @@ namespace PSEventViewer;
 ///   <code>Get-EVXDetectionPack -PackId '*authentication*'</code>
 ///   <para>Uses PowerShell wildcard matching against stable pack identifiers.</para>
 /// </example>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXDetectionPack.md">Online version</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Invoke-EVXDetection.md">Invoke-EVXDetection</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Test-EVXDetectionPack.md">Test-EVXDetectionPack</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Compare-EVXDetectionPack.md">Compare-EVXDetectionPack</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXDetectionCoverage.md">Get-EVXDetectionCoverage</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Docs/Sigma-Compatibility.md">Sigma compatibility</seealso>
 [Cmdlet(VerbsCommon.Get, "EVXDetectionPack")]
 [OutputType(typeof(EventDetectionPack))]
 public sealed class CmdletGetEVXDetectionPack : PSCmdlet {

@@ -83,7 +83,7 @@ public static partial class EventConsoleViews {
                 new(section.Rows.Count.ToString("N0", System.Globalization.CultureInfo.CurrentCulture))
             };
             if (strips) { cells.Add(TableCell.FromValue(EventStrip.Bars(activity.Totals(first, last, StripParts), EventTimeline.Role(weight)))); }
-            cells.Add(new TableCell(EventViewText.Time(section.Rows.Max(static row => row.TimeCreated))));
+            cells.Add(new TableCell(EventViewText.Time(section.Rows.Max(static row => row.TimeCreated.ToUniversalTime()))));
             string[] computers = EventViewText.ShortNames(section.Rows.Select(static row => row.SourceComputer));
             cells.Add(EventViewText.Cell(string.Join(", ", computers.Take(4)) + (computers.Length > 4 ? " and " + Count(computers.Length - 4, "other") : string.Empty)));
             table.Row(cells.ToArray());
@@ -99,8 +99,8 @@ public static partial class EventConsoleViews {
     private static string Order(IReadOnlyList<EventReportRow> rows) {
         bool newest = true, oldest = true;
         for (int index = 1; index < rows.Count; index++) {
-            newest &= rows[index].TimeCreated <= rows[index - 1].TimeCreated;
-            oldest &= rows[index].TimeCreated >= rows[index - 1].TimeCreated;
+            newest &= rows[index].TimeCreated.ToUniversalTime() <= rows[index - 1].TimeCreated.ToUniversalTime();
+            oldest &= rows[index].TimeCreated.ToUniversalTime() >= rows[index - 1].TimeCreated.ToUniversalTime();
         }
         return newest ? "Newest events" : oldest ? "Oldest events" : "Events";
     }
@@ -128,7 +128,7 @@ public static partial class EventConsoleViews {
             .GroupBy(static row => (row.EventId, row.Provider, Weight: EventSummary.Weight(row)))
             .OrderBy(static kind => kind.Key.Weight).ThenByDescending(static kind => kind.Count()).ToArray();
         if (kinds.Length == 0) { return; }
-        DateTime first = rows.Min(static row => row.TimeCreated).ToUniversalTime(), last = rows.Max(static row => row.TimeCreated).ToUniversalTime();
+        DateTime first = rows.Min(static row => row.TimeCreated.ToUniversalTime()), last = rows.Max(static row => row.TimeCreated.ToUniversalTime());
         Table table = NewTable();
         table.Column(new TableColumn("Level") { Priority = 100, MinWidth = 11 });
         table.Column(new TableColumn("Id") { Priority = 90, MinWidth = 5, Alignment = HorizontalAlignment.Right });
@@ -138,7 +138,7 @@ public static partial class EventConsoleViews {
         table.Column(new TableColumn("Over time") { Priority = 50, MinWidth = StripParts, Presenter = new EventStrip.Presenter() });
         table.Column(new TableColumn("Last") { Priority = 70, MinWidth = 19 });
         foreach (var kind in kinds.Take(limit)) {
-            EventReportRow newest = kind.OrderByDescending(static row => row.TimeCreated).First();
+            EventReportRow newest = kind.OrderByDescending(static row => row.TimeCreated.ToUniversalTime()).First();
             var activity = new EventActivity(500);
             foreach (EventReportRow row in kind) { activity.Add(row.TimeCreated); }
             table.Row(EventViewText.Level(newest.LevelValue, newest.Level, newest.AuditSucceeded == false), new TableCell(EventViewText.Number(newest.EventId)),

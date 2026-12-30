@@ -3,11 +3,9 @@ using EventViewerX.Forwarding;
 
 namespace PSEventViewer;
 
-/// <summary>
-/// <para type="synopsis">Sends events and detection findings to Splunk, Microsoft Sentinel or a syslog server.</para>
-/// <para type="description">Accepts events from Get-EVXEvent and findings from Invoke-EVXDetection, sends them in batches and repeats a batch after a failure that can pass, such as throttling or a lost connection. A batch whose answer was lost is sent again, so a target can receive a record twice.</para>
-/// <para type="description">Splunk is reached through its HTTP Event Collector, Microsoft Sentinel through the Azure Monitor Logs Ingestion API, and syslog servers with RFC 5424 messages that contain JSON. To forward a log continuously, use the evx forward command.</para>
-/// </summary>
+/// <summary>Sends events and detection findings to Splunk, Microsoft Sentinel or a syslog server.</summary>
+/// <para>Accepts events from Get-EVXEvent and findings from Invoke-EVXDetection, sends them in batches and repeats a batch after a failure that can pass, such as throttling or a lost connection. A batch whose answer was lost is sent again, so a target can receive a record twice.</para>
+/// <para>Splunk is reached through its HTTP Event Collector, Microsoft Sentinel through the Azure Monitor Logs Ingestion API, and syslog servers with RFC 5424 messages that contain JSON. To forward a log continuously, use the evx forward command.</para>
 /// <example>
 ///   <summary>Send failed sign-ins of the last hour to Splunk</summary>
 ///   <code>Get-EVXEvent -LogName Security -EventId 4625 -TimePeriod Last1Hour | Send-EVXEvent -SplunkUri https://splunk.example.com:8088 -SplunkToken (Read-Host -AsSecureString)</code>
@@ -23,6 +21,9 @@ namespace PSEventViewer;
 ///   <code>Get-EVXEvent -LogName System -MaxEvents 100 | Send-EVXEvent -SyslogServer syslog.example.com</code>
 ///   <para>Uses port 6514 and checks the server certificate.</para>
 /// </example>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Send-EVXEvent.md">Online version</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXEvent.md">Get-EVXEvent</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Docs/PowerShell-Guide.md">PowerShell guide</seealso>
 [Cmdlet(VerbsCommunications.Send, "EVXEvent", DefaultParameterSetName = "Splunk", SupportsShouldProcess = true)]
 [OutputType(typeof(EventForwardStatistics))]
 public sealed class CmdletSendEVXEvent : AsyncPSCmdlet {

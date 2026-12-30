@@ -8,8 +8,6 @@ schema: 2.0.0
 ## SYNOPSIS
 Sets computers up to send their events to a collector.
 
-Adds the collector to the event forwarding settings, starts Windows Remote Management, and lets the forwarding service read the given logs. Works on this computer and, through the Remote Registry service, on others. A group policy that sets the same list replaces it at the next refresh.
-
 ## SYNTAX
 ### __AllParameterSets
 ```powershell
@@ -17,8 +15,6 @@ Enable-EVXForwarding [-Collector] <string> [[-ComputerName] <string[]>] [-LogNam
 ```
 
 ## DESCRIPTION
-Sets computers up to send their events to a collector.
-
 Adds the collector to the event forwarding settings, starts Windows Remote Management, and lets the forwarding service read the given logs. Works on this computer and, through the Remote Registry service, on others. A group policy that sets the same list replaces it at the next refresh.
 
 ## EXAMPLES
@@ -28,12 +24,14 @@ Adds the collector to the event forwarding settings, starts Windows Remote Manag
 Enable-EVXForwarding -Collector wec01.contoso.com
 ```
 
+The collector also has to accept this computer; Add-EVXCollectorSource on the collector does both.
 
 ### EXAMPLE 2
 ```powershell
 Enable-EVXForwarding -ComputerName DC01,DC02 -Collector wec01.contoso.com -LogName Security
 ```
 
+The Security log usually needs a permission for the forwarding service, which -LogName sets.
 
 ## PARAMETERS
 
@@ -130,4 +128,9 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## RELATED LINKS
 
-- None
+- [Online version](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Enable-EVXForwarding.md)
+- [Install-EVXCollector](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Install-EVXCollector.md)
+- [Uninstall-EVXCollector](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Uninstall-EVXCollector.md)
+- [Test-EVXCollector](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Test-EVXCollector.md)
+- [Add-EVXCollectorSource](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Add-EVXCollectorSource.md)
+- [Event forwarding guide](https://github.com/EvotecIT/EventViewerX/blob/master/Docs/Forwarding.md)

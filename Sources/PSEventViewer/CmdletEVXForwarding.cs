@@ -1,17 +1,23 @@
 namespace PSEventViewer;
 
-/// <summary>
-/// <para type="synopsis">Sets computers up to send their events to a collector.</para>
-/// <para type="description">Adds the collector to the event forwarding settings, starts Windows Remote Management, and lets the forwarding service read the given logs. Works on this computer and, through the Remote Registry service, on others. A group policy that sets the same list replaces it at the next refresh.</para>
-/// </summary>
+/// <summary>Sets computers up to send their events to a collector.</summary>
+/// <para>Adds the collector to the event forwarding settings, starts Windows Remote Management, and lets the forwarding service read the given logs. Works on this computer and, through the Remote Registry service, on others. A group policy that sets the same list replaces it at the next refresh.</para>
 /// <example>
 ///   <summary>Send events of this computer to a collector</summary>
 ///   <code>Enable-EVXForwarding -Collector wec01.contoso.com</code>
+///   <para>The collector also has to accept this computer; Add-EVXCollectorSource on the collector does both.</para>
 /// </example>
 /// <example>
 ///   <summary>Set up two domain controllers, including the Security log</summary>
 ///   <code>Enable-EVXForwarding -ComputerName DC01,DC02 -Collector wec01.contoso.com -LogName Security</code>
+///   <para>The Security log usually needs a permission for the forwarding service, which -LogName sets.</para>
 /// </example>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Enable-EVXForwarding.md">Online version</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Install-EVXCollector.md">Install-EVXCollector</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Uninstall-EVXCollector.md">Uninstall-EVXCollector</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Test-EVXCollector.md">Test-EVXCollector</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Add-EVXCollectorSource.md">Add-EVXCollectorSource</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Docs/Forwarding.md">Event forwarding guide</seealso>
 [Cmdlet(VerbsLifecycle.Enable, "EVXForwarding", SupportsShouldProcess = true)]
 [OutputType(typeof(EventForwardingChange))]
 public sealed class CmdletEnableEVXForwarding : EventForwardingCmdlet {
@@ -50,14 +56,19 @@ public sealed class CmdletEnableEVXForwarding : EventForwardingCmdlet {
     }
 }
 
-/// <summary>
-/// <para type="synopsis">Stops computers from sending their events to a collector.</para>
-/// <para type="description">Removes the collector from the event forwarding settings. When no collector is left, the changes that Enable-EVXForwarding made to the service and to log permissions are undone too.</para>
-/// </summary>
+/// <summary>Stops computers from sending their events to a collector.</summary>
+/// <para>Removes the collector from the event forwarding settings. When no collector is left, the changes that Enable-EVXForwarding made to the service and to log permissions are undone too.</para>
 /// <example>
 ///   <summary>Stop sending events of two computers to one collector</summary>
 ///   <code>Disable-EVXForwarding -ComputerName DC01,DC02 -Collector wec01.contoso.com</code>
+///   <para>Other collectors of the two computers stay as they are.</para>
 /// </example>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Disable-EVXForwarding.md">Online version</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Install-EVXCollector.md">Install-EVXCollector</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Uninstall-EVXCollector.md">Uninstall-EVXCollector</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Test-EVXCollector.md">Test-EVXCollector</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Add-EVXCollectorSource.md">Add-EVXCollectorSource</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Docs/Forwarding.md">Event forwarding guide</seealso>
 [Cmdlet(VerbsLifecycle.Disable, "EVXForwarding", SupportsShouldProcess = true)]
 [OutputType(typeof(EventForwardingChange))]
 public sealed class CmdletDisableEVXForwarding : EventForwardingCmdlet {

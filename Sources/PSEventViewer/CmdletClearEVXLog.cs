@@ -1,14 +1,18 @@
 namespace PSEventViewer;
 
-/// <summary>
-/// <para type="synopsis">Clears Windows Event Log channels through the native engine.</para>
-/// <para type="description">Supports local or remote channels, explicit credentials, and an optional native EVTX backup. A target that fails is reported as an error, and the others are still cleared.</para>
-/// </summary>
+/// <summary>Clears Windows event logs, after a backup if you want one.</summary>
+/// <para>Works on this computer and on others, with other credentials if needed. The backup is a normal EVTX file. A log that can not be cleared is reported as an error, and the others are still cleared.</para>
 /// <example>
 ///   <summary>Back up and clear Application</summary>
 ///   <code>Clear-EVXLog -LogName Application -BackupPath C:\Backups\Application.evtx</code>
 ///   <para>Windows writes the backup before clearing the channel.</para>
 /// </example>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Clear-EVXLog.md">Online version</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXLog.md">Get-EVXLog</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/New-EVXLog.md">New-EVXLog</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Set-EVXLog.md">Set-EVXLog</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Remove-EVXLog.md">Remove-EVXLog</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Docs/PowerShell-Guide.md">PowerShell guide</seealso>
 [Cmdlet(
     VerbsCommon.Clear,
     "EVXLog",

@@ -6,11 +6,7 @@ schema: 2.0.0
 ---
 # Install-EVXProviderPackage
 ## SYNOPSIS
-Installs or upgrades a portable custom Windows event provider package.
-
-Verifies package hashes and signatures before changing machine state, enforces schema and version compatibility, stages resources under ProgramData, registers the manifest, verifies Windows metadata and channels, and rolls back to the previous provider if activation fails.
-
-The target machine does not require the Windows SDK, Visual Studio, a C# compiler, generated source, or package build tools.
+Installs or updates a custom event provider from a package file.
 
 ## SYNTAX
 ### __AllParameterSets
@@ -19,11 +15,9 @@ Install-EVXProviderPackage [-Path] <string> [-TrustMode <EventProviderPackageTru
 ```
 
 ## DESCRIPTION
-Installs or upgrades a portable custom Windows event provider package.
+Checks the hashes and the signature of the package before anything is changed, then registers the provider with Windows and checks that it works. When that fails, the previous version is put back.
 
-Verifies package hashes and signatures before changing machine state, enforces schema and version compatibility, stages resources under ProgramData, registers the manifest, verifies Windows metadata and channels, and rolls back to the previous provider if activation fails.
-
-The target machine does not require the Windows SDK, Visual Studio, a C# compiler, generated source, or package build tools.
+The computer needs no Windows SDK, compiler or build tools.
 
 ## EXAMPLES
 
@@ -39,6 +33,7 @@ Shows the provider, its version and who signed the package.
 Install-EVXProviderPackage -Path .\Contoso.evxprovider -TrustMode RequireTrustedSignature -TrustedSignerThumbprint $thumbprint
 ```
 
+Refuses packages without a valid signature of that certificate.
 
 ## PARAMETERS
 
@@ -59,7 +54,7 @@ Accept wildcard characters: False
 ```
 
 ### -AllowSameVersionReplacement
-Allow different package bytes to reuse the active version. Prefer publishing a new immutable version.
+Replaces an installed package that has the same version but other content. A new version number is the better way.
 
 ```yaml
 Type: SwitchParameter
@@ -135,4 +130,9 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## RELATED LINKS
 
-- None
+- [Online version](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Install-EVXProviderPackage.md)
+- [New-EVXProviderPackage](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/New-EVXProviderPackage.md)
+- [Uninstall-EVXProviderPackage](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Uninstall-EVXProviderPackage.md)
+- [Test-EVXProviderDefinition](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Test-EVXProviderDefinition.md)
+- [Get-EVXProvider](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXProvider.md)
+- [Custom provider guide](https://github.com/EvotecIT/EventViewerX/blob/master/Docs/Custom-Providers.md)

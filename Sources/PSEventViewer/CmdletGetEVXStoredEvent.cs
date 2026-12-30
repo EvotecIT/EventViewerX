@@ -1,13 +1,18 @@
 namespace PSEventViewer;
 
-/// <summary>
-/// <para type="synopsis">Streams filtered rows from an EventViewerX history store.</para>
-/// <para type="description">Emits each normalized row as it is read, keeping memory bounded for large histories. MaxEvents and MaxCandidates report when a result is incomplete.</para>
-/// </summary>
+/// <summary>Reads events from an event store.</summary>
+/// <para>Filters by type, computer, time and more, and returns each row as it is read, so a large history needs little memory. When MaxEvents or MaxCandidates ends the search early, the command says so.</para>
 /// <example>
 ///   <summary>Read recent stored authentication events</summary>
 ///   <code>Get-EVXStoredEvent -Path C:\Data\events.db -Type ActiveDirectoryAuthentication -StartTime (Get-Date).AddDays(-1) -MaxEvents 1000</code>
+///   <para>Returns at most 1000 events of the last day.</para>
 /// </example>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXStoredEvent.md">Online version</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Test-EVXStore.md">Test-EVXStore</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Backup-EVXStore.md">Backup-EVXStore</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Restore-EVXStore.md">Restore-EVXStore</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Invoke-EVXStoreRetention.md">Invoke-EVXStoreRetention</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Docs/PowerShell-Guide.md">PowerShell guide</seealso>
 [Cmdlet(VerbsCommon.Get, "EVXStoredEvent")]
 [OutputType(typeof(EventReportRow))]
 public sealed class CmdletGetEVXStoredEvent : AsyncPSCmdlet {

@@ -58,7 +58,7 @@ public static class EventOccurrenceEngine {
         }
         EventOccurrenceGroup[] results = grouped
             .Select(CreateResult)
-            .OrderBy(static group => group.Representative.TimeCreated)
+            .OrderBy(static group => EventAggregationEngine.NormalizeDateTimeUtc(group.Representative.TimeCreated))
             .ThenBy(static group => group.Identity, StringComparer.Ordinal)
             .ToArray();
         return new EventOccurrenceResult(
@@ -214,7 +214,7 @@ public static class EventOccurrenceEngine {
             .First();
         EventReportRow[] observations = candidates
             .SelectMany(static candidate => candidate.Group.Observations)
-            .OrderBy(static observation => observation.TimeCreated)
+            .OrderBy(static observation => EventAggregationEngine.NormalizeDateTimeUtc(observation.TimeCreated))
             .ThenBy(static observation => observation.SourceComputer, StringComparer.OrdinalIgnoreCase)
             .ThenBy(static observation => observation.RecordId)
             .ThenBy(CreateObservationFingerprint, StringComparer.Ordinal)
@@ -237,7 +237,7 @@ public static class EventOccurrenceEngine {
 
     private static EventOccurrenceGroup CreateResult(WorkingGroup group) {
         EventReportRow[] observations = group.Observations
-            .OrderBy(static observation => observation.TimeCreated)
+            .OrderBy(static observation => EventAggregationEngine.NormalizeDateTimeUtc(observation.TimeCreated))
             .ThenBy(static observation => observation.SourceComputer, StringComparer.OrdinalIgnoreCase)
             .ThenBy(static observation => observation.RecordId)
             .ThenBy(CreateObservationFingerprint, StringComparer.Ordinal)
@@ -255,7 +255,7 @@ public static class EventOccurrenceEngine {
     private static EventReportRow SelectRepresentative(IReadOnlyList<EventReportRow> observations) => observations
         .OrderByDescending(CountRepresentativeEvidence)
         .ThenByDescending(static observation => IsDirect(observation))
-        .ThenBy(static observation => observation.TimeCreated)
+        .ThenBy(static observation => EventAggregationEngine.NormalizeDateTimeUtc(observation.TimeCreated))
         .ThenBy(static observation => observation.SourceComputer, StringComparer.OrdinalIgnoreCase)
         .ThenBy(static observation => observation.RecordId)
         .ThenBy(CreateObservationFingerprint, StringComparer.Ordinal)

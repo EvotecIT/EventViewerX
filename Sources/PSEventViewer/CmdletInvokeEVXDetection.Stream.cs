@@ -14,13 +14,13 @@ public sealed partial class CmdletInvokeEVXDetection {
     /// <summary>New checkpoint file written after successful streaming input and due AbsenceWindow decisions. Later triggers remain pending. Existing files are never replaced.</summary>
     [Parameter]
     public string? CheckpointOut { get; set; }
-    /// <summary>Stable identity of the exact ordered source and query contract.</summary>
+    /// <summary>Name of the source and the query, by which a saved position is recognized.</summary>
     [Parameter]
     public string? SourceIdentity { get; set; }
     /// <summary>Source generation that changes after retention, replacement, or historical correction.</summary>
     [Parameter]
     public string? RetentionIdentity { get; set; }
-    /// <summary>Explicit as-of time and complete source-window receipts for absence rules.</summary>
+    /// <summary>Time range that was read completely, for rules that report a missing event.</summary>
     [Parameter]
     public EventDetectionAbsenceWindow? AbsenceWindow { get; set; }
 

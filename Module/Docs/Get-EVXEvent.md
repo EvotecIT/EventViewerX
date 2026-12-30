@@ -6,9 +6,7 @@ schema: 2.0.0
 ---
 # Get-EVXEvent
 ## SYNOPSIS
-Enhanced event querying cmdlet that replaces and extends Get-WinEvent functionality.
-
-Supports local and remote logs, built-in event types, custom JSON definitions, record ID resumes, parallel queries, and rich filtering.
+Reads Windows events: live, remote, saved or forwarded, by built-in event type, preset or filter.
 
 ## SYNTAX
 ### TypedFilter (Default)
@@ -57,9 +55,9 @@ Get-EVXEvent [-FilterXml] <xml> [-RecordIdFile <string>] [-RecordIdKey <string>]
 ```
 
 ## DESCRIPTION
-Enhanced event querying cmdlet that replaces and extends Get-WinEvent functionality.
+Replaces Get-WinEvent and Get-EventLog. Ask for a built-in type such as ADUserLogonFailed and get rows with who, where and when, or read any log by event ID, provider, level, time and field value.
 
-Supports local and remote logs, built-in event types, custom JSON definitions, record ID resumes, parallel queries, and rich filtering.
+Several computers and logs are read side by side. Event types can also come from your own JSON definitions, and a record ID file lets the next run continue where the last one stopped.
 
 ## EXAMPLES
 
@@ -89,21 +87,21 @@ Continues from the last processed record and updates the checkpoint file.
 Get-EVXEvent -Type ADUserLogonFailed -StartTime (Get-Date).AddDays(-1)
 ```
 
-The event type owns its source channel, event IDs, filters, and typed projection.
+The event type knows its log and event IDs, and returns who, where and when as properties.
 
 ### EXAMPLE 5
 ```powershell
 $filter = New-EVXFilter -Type ADUserLogonFailed; $filter.AllOf($filter.Fields.Who.MatchesWildcard('EVOTEC\*'), $filter.Fields.IPAddress.MatchesSubnet('10.0.0.0/8')); Get-EVXEvent -Filter $filter -TimePeriod Last7Days
 ```
 
-The filter retains its type and exact predicate, so the query does not repeat either one.
+The filter knows its event type, so the query needs no -Type.
 
 ### EXAMPLE 6
 ```powershell
 Get-EVXEvent -Type ADUserLogonFailed -Describe
 ```
 
-Returns the source, field, alias, type, and filter-stage metadata without reading events.
+Lists the logs, event IDs and fields, and where each filter runs, without reading events.
 
 ### EXAMPLE 7
 ```powershell
@@ -117,7 +115,7 @@ Applies the definition-owned sources and fields while the path supplies the even
 Get-EVXEvent -LogName Security -MachineName DC1,DC2 -EventId 4740 -MaxConcurrency 8
 ```
 
-Retrieves account lockouts from multiple domain controllers with bounded concurrent source setup.
+Reads the account lockouts of several domain controllers side by side.
 
 ### EXAMPLE 9
 ```powershell
@@ -178,7 +176,7 @@ Accept wildcard characters: False
 ```
 
 ### -BufferCapacity
-Maximum number of projected events buffered between parallel readers and the PowerShell pipeline. Zero selects a bounded default.
+How many events may wait in memory between the readers and the pipeline. Zero uses the default.
 
 ```yaml
 Type: Int32
@@ -194,8 +192,7 @@ Accept wildcard characters: False
 ```
 
 ### -Collector
-Windows Event Collector computers from which typed events are read through ForwardedEvents.
-The selected Type still owns each event's original source channel and identifiers.
+Windows Event Collectors to read from. The events come from their Forwarded Events log.
 
 ```yaml
 Type: List`1
@@ -453,9 +450,7 @@ Accept wildcard characters: False
 ```
 
 ### -FallbackMessageCulture
-Culture used when provider resources do not contain MessageCulture.
-Get-EVXEvent requests en-US by default, then falls back to the current UI culture
-so deterministic English is preferred without discarding locally available messages.
+Language to use when a provider has no texts in MessageCulture. Get-EVXEvent asks for en-US first and then for the language of the current user.
 
 ```yaml
 Type: CultureInfo
@@ -471,7 +466,7 @@ Accept wildcard characters: False
 ```
 
 ### -Filter
-Reusable typed filter produced by New-EVXFilter or EventViewerX.
+Filter from New-EVXFilter.
 
 ```yaml
 Type: Object
@@ -571,8 +566,7 @@ Accept wildcard characters: False
 ```
 
 ### -IncludeBookmark
-Materializes a native bookmark for each returned event. This is disabled by
-default because bookmark creation adds native handle and render work per record.
+Adds a Windows bookmark to every event, from which a later query can continue. It costs time for each event, so it is off by default.
 
 ```yaml
 Type: SwitchParameter
@@ -685,9 +679,7 @@ Accept wildcard characters: False
 ```
 
 ### -MaxEventsScanned
-Maximum number of merged candidate events delivered for message and checkpoint filtering.
-Zero continues until the output limit is satisfied or the query is exhausted. Native selection may perform
-one initial lookahead per machine/XPath chunk plus bounded page prefetch; those rows are not evaluated by the cmdlet.
+How many events to look at, at most. It is meant for filters that can not run in Windows itself, such as MessageRegex, but limits every query. Zero has no limit.
 
 ```yaml
 Type: Int64
@@ -800,8 +792,7 @@ Accept wildcard characters: False
 ```
 
 ### -PortableEvtx
-Uses the dependency-isolated cross-platform EVTX parser for saved files instead of the Windows Eventing API.
-Provider messages are unavailable and the portable parser has a higher allocation cost.
+Reads saved files with the reader of EventViewerX instead of the one in Windows. It also works on Linux and macOS and with damaged files, but returns no message texts.
 
 ```yaml
 Type: SwitchParameter
@@ -817,8 +808,7 @@ Accept wildcard characters: False
 ```
 
 ### -PortableEvtxExecutable
-Uses the high-performance command-backed portable reader at the supplied evtx_dump executable path.
-The executable remains caller-owned and is never downloaded or updated by EventViewerX.
+Path of the evtx_dump program, to read saved files with it. EventViewerX never downloads or updates it.
 
 ```yaml
 Type: String
@@ -834,7 +824,7 @@ Accept wildcard characters: False
 ```
 
 ### -Preset
-Built-in monitoring preset combining canonical event types with exact semantic filtering.
+Ready question that combines event types and a filter, such as AuthenticationHealth.
 
 ```yaml
 Type: EventMonitoringPreset
@@ -866,10 +856,7 @@ Accept wildcard characters: False
 ```
 
 ### -ReadMode
-Controls per-event materialization. Metadata skips provider messages, XML, attachments, and bookmarks;
-Message formats the provider message; StructuredData parses XML without formatting the message;
-StructuredDataAndMessage includes both without decoding attachments; Full includes all data.
-Typed queries default to StructuredDataAndMessage; other query sets default to Message.
+How much to read of each event. Less is faster. Metadata: ID, time, computer and level. Message: also the text. StructuredData: also the fields, without the text. StructuredDataAndMessage: both, the default for event types. Full: everything. Other queries use Message by default.
 
 ```yaml
 Type: EventReadMode
@@ -936,8 +923,7 @@ Accept wildcard characters: False
 ```
 
 ### -ResolveDns
-Resolves reverse-DNS names for supported typed events after projection. DNS failures remain visible on the
-event and never remove the event from the pipeline.
+Looks up the names of IP addresses in event types that support it. When that fails, the event says so and is still returned.
 
 ```yaml
 Type: SwitchParameter
@@ -1019,7 +1005,7 @@ Accept wildcard characters: False
 ```
 
 ### -Type
-One or more built-in typed event definitions to query. Each type owns its source channels and event identifiers.
+One or more built-in event types, such as ADUserLogonFailed. Each knows its logs and event IDs.
 
 ```yaml
 Type: EventType[]
@@ -1051,7 +1037,7 @@ Accept wildcard characters: False
 ```
 
 ### -Where
-Reusable typed EventPredicate, predicate JSON, or predicate JSON file.
+Condition on the fields of the event type: a script block, a condition from New-EVXFilter, JSON text or a JSON file.
 
 ```yaml
 Type: Object
@@ -1084,4 +1070,9 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## RELATED LINKS
 
-- None
+- [Online version](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXEvent.md)
+- [Show-EVXEvent](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Show-EVXEvent.md)
+- [Watch-EVXEvent](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Watch-EVXEvent.md)
+- [Export-EVXEvent](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Export-EVXEvent.md)
+- [Measure-EVXEvent](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Measure-EVXEvent.md)
+- [PowerShell guide](https://github.com/EvotecIT/EventViewerX/blob/master/Docs/PowerShell-Guide.md)

@@ -7,12 +7,10 @@ using PSEventViewer.ConsoleViews;
 
 namespace PSEventViewer;
 
-/// <summary>
-/// <para type="synopsis">Shows events while they happen, until you press Ctrl+C.</para>
-/// <para type="description">Takes the logs, event types, presets, definitions and filters of Get-EVXEvent, but no saved files and no end time. At the prompt it fills the screen with a live view: how many events arrive, the newest ones, and who and what appears most. Ctrl+C closes the view and leaves a summary.</para>
-/// <para type="description">In a pipeline, a variable or a script it returns the same objects as Get-EVXEvent, one by one as they arrive. Use MaxEvents or TimeOut to end it there.</para>
-/// <para type="description">Every log of every computer is watched on its own. One that can't be opened or stops answering is reported, and the others go on.</para>
-/// </summary>
+/// <summary>Shows events while they happen, until you press Ctrl+C.</summary>
+/// <para>Takes the logs, event types, presets, definitions and filters of Get-EVXEvent, but no saved files and no end time. At the prompt it fills the screen with a live view: how many events arrive, the newest ones, and who and what appears most. Ctrl+C closes the view and leaves a summary.</para>
+/// <para>In a pipeline, a variable or a script it returns the same objects as Get-EVXEvent, one by one as they arrive. Use MaxEvents or TimeOut to end it there.</para>
+/// <para>Every log of every computer is watched on its own. One that can't be opened or stops answering is reported, and the others go on.</para>
 /// <example>
 ///   <summary>Watch failed sign-ins on two domain controllers</summary>
 ///   <code>Watch-EVXEvent -Type ADUserLogonFailed -MachineName DC01, DC02</code>
@@ -38,6 +36,12 @@ namespace PSEventViewer;
 ///   <code>$shutdown = Watch-EVXEvent -LogName System -EventId 1074 -MaxEvents 1 -TimeOut 01:00:00</code>
 ///   <para>Waits up to an hour for a planned restart or shutdown and returns its event.</para>
 /// </example>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Watch-EVXEvent.md">Online version</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXEvent.md">Get-EVXEvent</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Show-EVXEvent.md">Show-EVXEvent</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Export-EVXEvent.md">Export-EVXEvent</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Measure-EVXEvent.md">Measure-EVXEvent</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Docs/PowerShell-Guide.md">PowerShell guide</seealso>
 [Cmdlet(VerbsCommon.Watch, "EVXEvent", DefaultParameterSetName = "TypedFilter")]
 [OutputType(typeof(EventObject), ParameterSetName = new[] { "Channel", "Provider", "Hashtable", "Xml" })]
 [OutputType(typeof(EventTypeRecord), ParameterSetName = new[] { "Type", "Preset", "TypedFilter" })]

@@ -8,10 +8,6 @@ schema: 2.0.0
 ## SYNOPSIS
 Removes a subscription and everything that was set up for it.
 
-The computers stop sending events to this collector, the subscription is deleted, and with the last subscription this computer stops being a collector. Only changes that Install-EVXCollector and Add-EVXCollectorSource made are undone. A subscription that existed before stays, unless Install-EVXCollector -Force replaced it, and a computer that was set up with Enable-EVXForwarding needs Disable-EVXForwarding. Events that were already collected stay in the log, and Windows Remote Management keeps accepting connections on the collector.
-
-When the settings of a computer have to be undone and it can not be reached, the subscription stays, so that the command can be repeated.
-
 ## SYNTAX
 ### __AllParameterSets
 ```powershell
@@ -19,8 +15,6 @@ Uninstall-EVXCollector [-Name] <string[]> [-Force] [-WhatIf] [-Confirm] [<Common
 ```
 
 ## DESCRIPTION
-Removes a subscription and everything that was set up for it.
-
 The computers stop sending events to this collector, the subscription is deleted, and with the last subscription this computer stops being a collector. Only changes that Install-EVXCollector and Add-EVXCollectorSource made are undone. A subscription that existed before stays, unless Install-EVXCollector -Force replaced it, and a computer that was set up with Enable-EVXForwarding needs Disable-EVXForwarding. Events that were already collected stay in the log, and Windows Remote Management keeps accepting connections on the collector.
 
 When the settings of a computer have to be undone and it can not be reached, the subscription stays, so that the command can be repeated.
@@ -32,12 +26,14 @@ When the settings of a computer have to be undone and it can not be reached, the
 Uninstall-EVXCollector -Name DomainControllers -WhatIf
 ```
 
+Lists what would be undone. Nothing is changed.
 
 ### EXAMPLE 2
 ```powershell
 Uninstall-EVXCollector -Name DomainControllers
 ```
 
+Undoes only what EventViewerX set up.
 
 ## PARAMETERS
 
@@ -86,4 +82,9 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## RELATED LINKS
 
-- None
+- [Online version](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Uninstall-EVXCollector.md)
+- [Install-EVXCollector](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Install-EVXCollector.md)
+- [Test-EVXCollector](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Test-EVXCollector.md)
+- [Add-EVXCollectorSource](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Add-EVXCollectorSource.md)
+- [Remove-EVXCollectorSource](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Remove-EVXCollectorSource.md)
+- [Event forwarding guide](https://github.com/EvotecIT/EventViewerX/blob/master/Docs/Forwarding.md)

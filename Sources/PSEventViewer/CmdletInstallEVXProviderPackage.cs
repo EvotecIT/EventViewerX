@@ -2,11 +2,9 @@ using EventViewerX.Providers;
 
 namespace PSEventViewer;
 
-/// <summary>
-/// <para type="synopsis">Installs or upgrades a portable custom Windows event provider package.</para>
-/// <para type="description">Verifies package hashes and signatures before changing machine state, enforces schema and version compatibility, stages resources under ProgramData, registers the manifest, verifies Windows metadata and channels, and rolls back to the previous provider if activation fails.</para>
-/// <para type="description">The target machine does not require the Windows SDK, Visual Studio, a C# compiler, generated source, or package build tools.</para>
-/// </summary>
+/// <summary>Installs or updates a custom event provider from a package file.</summary>
+/// <para>Checks the hashes and the signature of the package before anything is changed, then registers the provider with Windows and checks that it works. When that fails, the previous version is put back.</para>
+/// <para>The computer needs no Windows SDK, compiler or build tools.</para>
 /// <example>
 ///   <summary>See what a package would install</summary>
 ///   <code>Install-EVXProviderPackage -Path .\Contoso.evxprovider -WhatIf</code>
@@ -15,7 +13,14 @@ namespace PSEventViewer;
 /// <example>
 ///   <summary>Install a package that a known certificate signed</summary>
 ///   <code>Install-EVXProviderPackage -Path .\Contoso.evxprovider -TrustMode RequireTrustedSignature -TrustedSignerThumbprint $thumbprint</code>
+///   <para>Refuses packages without a valid signature of that certificate.</para>
 /// </example>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Install-EVXProviderPackage.md">Online version</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/New-EVXProviderPackage.md">New-EVXProviderPackage</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Uninstall-EVXProviderPackage.md">Uninstall-EVXProviderPackage</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Test-EVXProviderDefinition.md">Test-EVXProviderDefinition</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXProvider.md">Get-EVXProvider</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Docs/Custom-Providers.md">Custom provider guide</seealso>
 [Cmdlet(
     VerbsLifecycle.Install,
     "EVXProviderPackage",
@@ -56,7 +61,7 @@ public sealed class CmdletInstallEVXProviderPackage : PSCmdlet {
     public SwitchParameter AllowDowngrade { get; set; }
 
     /// <summary>
-    /// <para>Allow different package bytes to reuse the active version. Prefer publishing a new immutable version.</para>
+    /// <para>Replaces an installed package that has the same version but other content. A new version number is the better way.</para>
     /// </summary>
     [Parameter]
     public SwitchParameter AllowSameVersionReplacement { get; set; }

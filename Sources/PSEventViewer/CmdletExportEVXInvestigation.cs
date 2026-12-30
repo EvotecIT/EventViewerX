@@ -1,19 +1,23 @@
 namespace PSEventViewer;
 
-/// <summary>Captures a reproducible investigation with copied input evidence, canonical observations, effective rules, and verified outputs.</summary>
-/// <para>Use a new directory. The manifest declares the full input window, including correlation warm-up. Existing evidence is never overwritten.</para>
+/// <summary>Saves the events, rules and results of an investigation together, so it can be checked and repeated later.</summary>
+/// <para>Writes a copy of the input, the events that were evaluated, the rules in use and the findings to a new directory, with a manifest that lists every file and its checksum. The manifest also names the time range that was read, including the time before the incident that correlation rules need. Existing files are never overwritten.</para>
 /// <example>
 ///   <summary>Keep the events of an incident together with the rules that were used</summary>
 ///   <code>Get-EVXEvent -Path .\Security.evtx -Oldest -ReadMode StructuredDataAndMessage | Export-EVXInvestigation -Path .\Case-001 -Manifest $manifest -Plan $plan -InputPath .\Security.evtx</code>
 ///   <para>The manifest names the time range and the query. The guide "Investigations" shows how to create it and the plan.</para>
 /// </example>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Export-EVXInvestigation.md">Online version</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Open-EVXInvestigation.md">Open-EVXInvestigation</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Invoke-EVXInvestigation.md">Invoke-EVXInvestigation</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Docs/Investigations.md">Investigations guide</seealso>
 [Cmdlet(VerbsData.Export, "EVXInvestigation", SupportsShouldProcess = true, DefaultParameterSetName = "Events")]
 [OutputType(typeof(EventInvestigationSession))]
 public sealed class CmdletExportEVXInvestigation : AsyncPSCmdlet {
     private readonly List<EventObservation> _observations = new();
     private EventTypeProjectionPlan? _projection;
     private bool _warnedAboutFields;
-    /// <para>Canonical observation or detached event to retain.</para>
+    /// <para>Event from Get-EVXEvent, or observation, to save.</para>
     [Parameter(Mandatory = true, ValueFromPipeline = true, ParameterSetName = "Events")]
     [Parameter(ValueFromPipeline = true, ParameterSetName = "Endpoint")]
     public object InputObject { get; set; } = null!;

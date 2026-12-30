@@ -6,9 +6,7 @@ schema: 2.0.0
 ---
 # Test-EVXLog
 ## SYNOPSIS
-Runs a bounded Windows Event Log connectivity and query probe.
-
-Executes a metadata-only query through the same owned native reader used by Get-EVXEvent, within a fixed budget, and returns the newest matching timestamp plus optional channel metadata.
+Checks whether an event log can be read, and how current it is.
 
 ## SYNTAX
 ### __AllParameterSets
@@ -17,9 +15,7 @@ Test-EVXLog [-LogName] <string[]> [-MachineName <string[]>] [-XPath <string>] [-
 ```
 
 ## DESCRIPTION
-Runs a bounded Windows Event Log connectivity and query probe.
-
-Executes a metadata-only query through the same owned native reader used by Get-EVXEvent, within a fixed budget, and returns the newest matching timestamp plus optional channel metadata.
+Reads the newest matching event without its details, within a fixed time, and can return the settings of the log too. Use it to test remote access and permissions before a large query.
 
 ## EXAMPLES
 
@@ -28,7 +24,7 @@ Executes a metadata-only query through the same owned native reader used by Get-
 Test-EVXLog -LogName System
 ```
 
-Returns a typed status, duration, record count, and newest event timestamp.
+Returns whether the log can be read, how long it took, the number of events and the time of the newest one.
 
 ### EXAMPLE 2
 ```powershell
@@ -164,4 +160,9 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## RELATED LINKS
 
-- None
+- [Online version](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Test-EVXLog.md)
+- [Get-EVXLog](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXLog.md)
+- [New-EVXLog](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/New-EVXLog.md)
+- [Set-EVXLog](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Set-EVXLog.md)
+- [Clear-EVXLog](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Clear-EVXLog.md)
+- [PowerShell guide](https://github.com/EvotecIT/EventViewerX/blob/master/Docs/PowerShell-Guide.md)

@@ -1,11 +1,9 @@
 
 namespace PSEventViewer;
 
-/// <summary>
-/// <para type="synopsis">Queries or accepts EventViewerX events and creates polished HTML, Excel, or email output.</para>
-/// <para type="description">Show-EVXEvent uses one normalized report snapshot for every selected output. A Type owns its source channels and event IDs; LogName is reserved for generic event queries.</para>
-/// <para type="description">Typed and custom definitions render only their domain fields. Composite types keep each leaf schema in a separate table and Excel worksheet, while Event Provenance retains the technical Windows event context.</para>
-/// </summary>
+/// <summary>Turns events into HTML, Excel or email reports.</summary>
+/// <para>Reads events itself with the parameters of Get-EVXEvent, or takes them from the pipeline. One call can create several outputs from the same events.</para>
+/// <para>Built-in and custom event types show their own fields, such as who, where and when. A type that consists of several others gets a table and an Excel worksheet for each. The technical details of the Windows events are kept in a separate section.</para>
 /// <example>
 ///   <summary>Open a failed-logon report</summary>
 ///   <code>Show-EVXEvent -Type ADUserLogonFailed -TimePeriod Last24Hours</code>
@@ -21,6 +19,12 @@ namespace PSEventViewer;
 ///   <code>Get-EVXEvent -LogName System -EventId 41,6008 | Show-EVXEvent -HtmlPath .\Startup.html</code>
 ///   <para>Does not query the event log again.</para>
 /// </example>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Show-EVXEvent.md">Online version</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXEvent.md">Get-EVXEvent</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Watch-EVXEvent.md">Watch-EVXEvent</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Export-EVXEvent.md">Export-EVXEvent</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Measure-EVXEvent.md">Measure-EVXEvent</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Docs/PowerShell-Guide.md">PowerShell guide</seealso>
 [OutputType(typeof(EventReport))]
 [OutputType(typeof(EventAggregationResult))]
 [OutputType(typeof(EventOccurrenceResult))]
@@ -42,7 +46,7 @@ public sealed class CmdletShowEVXEvent : AsyncPSCmdlet {
     [ArgumentCompleter(typeof(LogNameCompleter))]
     public string[] LogName { get; set; } = Array.Empty<string>();
 
-    /// <summary>One or more offline EVTX files. Type or Definition may be supplied to apply typed semantics; Path alone creates a generic report.</summary>
+    /// <summary>Saved EVTX files. Add Type or Definition for a report about those events. Path alone reports all events.</summary>
     [Alias("PSPath")]
     [Parameter(Mandatory = true, Position = 0, ParameterSetName = "Path", ValueFromPipelineByPropertyName = true)]
     [Parameter(ParameterSetName = "Type", ValueFromPipelineByPropertyName = true)]
@@ -56,7 +60,7 @@ public sealed class CmdletShowEVXEvent : AsyncPSCmdlet {
     [FileSystemPath(ExistingFileOnly = true, AcceptsNames = true)]
     public object? Definition { get; set; }
 
-    /// <summary>Reusable typed EventPredicate, restricted ScriptBlock, predicate JSON, or predicate JSON file.</summary>
+    /// <summary>Condition on the fields of the event type: a script block, a condition from New-EVXFilter, JSON text or a JSON file.</summary>
     [Parameter(ParameterSetName = "Type")]
     [Parameter(ParameterSetName = "Definition")]
     [Parameter(ParameterSetName = "Store")]
@@ -79,7 +83,7 @@ public sealed class CmdletShowEVXEvent : AsyncPSCmdlet {
     [Parameter(ParameterSetName = "Store")]
     public long[]? EventRecordId { get; set; }
 
-    /// <summary>Reads normalized rows from a local EventViewerX SQLite store instead of querying event logs.</summary>
+    /// <summary>Event store to read from instead of event logs.</summary>
     [Parameter(Mandatory = true, Position = 0, ParameterSetName = "Store")]
     [FileSystemPath]
     public string? FromStore { get; set; }
@@ -104,7 +108,7 @@ public sealed class CmdletShowEVXEvent : AsyncPSCmdlet {
     [Parameter(ParameterSetName = "Definition")]
     public string?[]? MachineName { get; set; }
 
-    /// <summary>Windows Event Collector targets. Typed source channels are matched inside ForwardedEvents.</summary>
+    /// <summary>Windows Event Collectors to read from. The events come from their Forwarded Events log.</summary>
     [Parameter(ParameterSetName = "Type")]
     [Parameter(ParameterSetName = "Definition")]
     public string?[]? Collector { get; set; }
@@ -171,7 +175,7 @@ public sealed class CmdletShowEVXEvent : AsyncPSCmdlet {
     [Parameter(ParameterSetName = "Store")]
     public EventStoreSummaryPeriod? SummaryPeriod { get; set; }
 
-    /// <summary>Enriches typed IP-address properties through DnsClientX.</summary>
+    /// <summary>Looks up the names of IP addresses.</summary>
     [Parameter(ParameterSetName = "Type")]
     public SwitchParameter ResolveDns { get; set; }
 
@@ -214,12 +218,12 @@ public sealed class CmdletShowEVXEvent : AsyncPSCmdlet {
     [FileSystemPath]
     public string? ExcelPath { get; set; }
 
-    /// <summary>Homogeneous CSV path with a .metadata.json companion containing completion evidence and the CSV checksum, or a .zip bundle path when the report contains multiple typed schemas.</summary>
+    /// <summary>CSV file to create. A .metadata.json file beside it says what was read. Use a .zip path when the report has several event types.</summary>
     [Parameter]
     [FileSystemPath]
     public string? CsvPath { get; set; }
 
-    /// <summary>Persists the normalized report rows in an optional local EventViewerX SQLite store.</summary>
+    /// <summary>Event store to save the events in.</summary>
     [Parameter]
     [FileSystemPath]
     public string? StorePath { get; set; }
@@ -228,7 +232,7 @@ public sealed class CmdletShowEVXEvent : AsyncPSCmdlet {
     [Parameter]
     public SwitchParameter EmailPackage { get; set; }
 
-    /// <para>Creates a detached export using an explicit payload omission or pseudonymization policy. StorePath retains the original snapshot.</para>
+    /// <para>Leaves out names, addresses and other values, or replaces them with others, before a report is shared. StorePath still gets the original events.</para>
     [Parameter]
     public EventReportPrivacyOptions? Privacy { get; set; }
 
@@ -240,7 +244,7 @@ public sealed class CmdletShowEVXEvent : AsyncPSCmdlet {
     [Parameter]
     public SwitchParameter Open { get; set; }
 
-    /// <summary>Returns the normalized report snapshot in addition to generated output.</summary>
+    /// <summary>Also returns the report object.</summary>
     [Parameter]
     public SwitchParameter PassThru { get; set; }
 

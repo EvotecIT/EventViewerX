@@ -6,9 +6,7 @@ schema: 2.0.0
 ---
 # Get-EVXKerberosImpact
 ## SYNOPSIS
-Summarizes observed KDCsvc RC4 enforcement impact by domain controller, account, and service.
-
-Distinguishes audit warnings, requests already blocked, and explicit insecure defaults. Event evidence does not certify complete domain coverage.
+Shows which accounts and services are affected by the Kerberos RC4 hardening of domain controllers.
 
 ## SYNTAX
 ### Store (Default)
@@ -22,9 +20,7 @@ Get-EVXKerberosImpact -Report <Object> [-MaximumGroups <int>] [-MaximumEvidenceP
 ```
 
 ## DESCRIPTION
-Summarizes observed KDCsvc RC4 enforcement impact by domain controller, account, and service.
-
-Distinguishes audit warnings, requests already blocked, and explicit insecure defaults. Event evidence does not certify complete domain coverage.
+Groups the events of the Key Distribution Center by domain controller, account and service, and keeps apart what will be blocked later, what is already blocked, and insecure defaults that somebody set. Only what was logged can be shown, so an empty result does not prove that a domain is ready.
 
 ## EXAMPLES
 
@@ -33,6 +29,7 @@ Distinguishes audit warnings, requests already blocked, and explicit insecure de
 Get-EVXKerberosImpact -FromStore C:\Data\events.db -StartTime (Get-Date).AddDays(-7)
 ```
 
+Reads the last seven days from an event store.
 
 ## PARAMETERS
 
@@ -85,7 +82,7 @@ Accept wildcard characters: False
 ```
 
 ### -MaximumEvidencePerGroup
-Maximum evidence identities retained per impact group.
+How many event references to keep for each group.
 
 ```yaml
 Type: Int32
@@ -161,4 +158,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## RELATED LINKS
 
-- None
+- [Online version](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXKerberosImpact.md)
+- [Invoke-EVXDetection](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Invoke-EVXDetection.md)
+- [Get-EVXStoredEvent](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXStoredEvent.md)
+- [PowerShell guide](https://github.com/EvotecIT/EventViewerX/blob/master/Docs/PowerShell-Guide.md)

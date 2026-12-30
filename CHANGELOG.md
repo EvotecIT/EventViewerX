@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 5.1.0
 
 - **Breaking:** .NET 8 and PowerShell 7.4 and 7.5 are no longer supported. The libraries target .NET Framework 4.7.2 and .NET 10, and PSEventViewer runs in Windows PowerShell 5.1 and PowerShell 7.6 or later.
 - Events, typed records and detection findings appear as a summary with a table in a local console, instead of a list of about 40 properties for every event. Variables, the pipeline, files and remote sessions get the same objects as before. Set `CONSOLEMONSTER_DEFAULT_VIEWS` to `0` to turn it off.
@@ -53,7 +53,7 @@
 - Distinct-value detection rules have an optional `Cooldown`, the time in which the same group gives no further finding.
 - **Breaking:** reading an event store that does not exist is an error. Before, a mistyped path created an empty store and the command reported no events. A file that is not an event store is refused and left unchanged.
 - **Breaking:** `Get-EVXLog` and `Get-EVXProvider` report a log or provider that does not exist as an error, so `-ErrorAction Stop` works. Before, it was a warning or nothing. `Get-EVXCollectorSubscription` and `Reset-EVXEventCheckpoint` do the same.
-- **Breaking:** `Get-EVXKerberosImpact` returns the report object, and errors have a category and an ID such as `EVXPermissionDenied`.
+- **Breaking:** `Get-EVXKerberosImpact` returns the report object. Errors of all commands have a category and an ID such as `EVXPermissionDenied` or `EVXObjectNotFound` instead of the name of the exception, so change scripts that compare `FullyQualifiedErrorId`.
 - `Invoke-EVXStoreRetention -EventRetention 90` means 90 days. PowerShell read a plain number as a tiny fraction of a second, which deleted every event. `-WhatIf` and the confirmation show the date before which events are deleted.
 - `Restore-EVXStore` can replace a damaged store. The damaged file is kept beside it.
 - One computer that can't be reached no longer stops `Get-EVXEvent`, `Watch-EVXEvent`, `Export-EVXEvent` or `Show-EVXEvent` for the others. `Show-EVXEvent` warns about every log that is missing from the report.
@@ -166,6 +166,15 @@
 - A CSV export and its metadata file are replaced together or not at all, and large exports hold less memory.
 - `Remove-EVXSource -LogName` refuses a source that other logs have too. Before, it could remove the source of another log.
 - Members of the libraries that only repeat others are marked obsolete, with the name of the one to use. They keep working until the next major version.
+- The help of every command is rewritten in plain language, explains every example and links to related commands and guides. `Get-Help <command> -Online` opens the page on GitHub.
+- `Get-ChildItem *.evtx | Get-EVXEvent -PortableEvtx` works. Before, it asked for a path.
+- A damaged file in one hashtable of `-FilterHashtable` no longer stops `Get-EVXEvent` from reading the files of the others.
+- `evx watch --mail-dry-run` leaves all saved positions as they are. Before, it could rename the position of another watch in the same store.
+- The Excel report shows the first and last event in UTC, as its label says. Before, it wrote the local time there.
+- `ADUserLogonFailed` has the address in `IpAddress` also when the event names it `SourceNetworkAddress`.
+- `evx` can be installed with `dotnet tool install -g EventViewerX.Cli`.
+- `Get-EVXEvent -Path` uses the reader that `-PortableEvtx` or `-PortableEvtxExecutable` asks for. Before, it read the files with Windows unless a hashtable or a saved position was used.
+- `evx watch --type` works for `ActiveDirectoryChanges`, `ActiveDirectoryAccountLifecycle`, `GroupPolicyActivity` and `ClientGroupPoliciesApplication`. Before, it stopped with an error about too many XPath expressions.
 
 ## 5.0.0
 

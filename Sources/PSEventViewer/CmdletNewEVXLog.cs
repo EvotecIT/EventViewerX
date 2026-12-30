@@ -5,10 +5,8 @@ using EventViewerX;
 
 namespace PSEventViewer;
 
-/// <summary>
-/// <para type="synopsis">Creates a new Windows event log with optional size and retention settings.</para>
-/// <para type="description">Applies explicit desired state through ClassicEventLogManager and reports exactly what changed.</para>
-/// </summary>
+/// <summary>Creates an event log, with its size and retention if you want.</summary>
+/// <para>Creates only what is missing, and reports what was changed. If the log exists already, a size or overflow action that you give is applied to it.</para>
 /// <example>
 ///   <summary>Create custom log</summary>
 ///   <code>New-EVXLog -LogName MyApp -ProviderName MyApp</code>
@@ -24,6 +22,12 @@ namespace PSEventViewer;
 ///   <code>New-EVXLog -LogName MyApp -ProviderName MyApp -MachineName SRV01</code>
 ///   <para>Creates the log on SRV01.</para>
 /// </example>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/New-EVXLog.md">Online version</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXLog.md">Get-EVXLog</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Set-EVXLog.md">Set-EVXLog</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Clear-EVXLog.md">Clear-EVXLog</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Remove-EVXLog.md">Remove-EVXLog</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Docs/PowerShell-Guide.md">PowerShell guide</seealso>
 [Cmdlet(VerbsCommon.New, "EVXLog", SupportsShouldProcess = true)]
 [OutputType(typeof(ClassicEventLogEnsureResult))]
 public sealed class CmdletNewEVXLog : AsyncPSCmdlet {

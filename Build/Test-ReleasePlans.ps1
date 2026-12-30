@@ -14,8 +14,8 @@ if ($null -eq $modulePlan.ModulePlan -or
     $modulePlan.ModulePlan.IncludesProjectPackages -ne $true) {
     throw 'The module/package release plan must include EventViewerX NuGet packages.'
 }
-if (@($modulePlan.ModuleAssets | Where-Object { $_ -like '*EventViewerX.Cli.*.nupkg' }).Count -ne 0) {
-    throw 'The module/package release plan must exclude the EventViewerX.Cli .NET tool package.'
+if (@($modulePlan.ModuleAssets | Where-Object { $_ -like '*EventViewerX.Cli.*.nupkg' }).Count -ne 1) {
+    throw 'The module/package release plan must include the EventViewerX.Cli .NET tool package.'
 }
 if ($null -ne $modulePlan.DotNetToolPlan -or
     $modulePlan.ModulePlan.UnifiedGitHubRelease -ne $true) {
@@ -54,7 +54,7 @@ if ($cliPlan.DotNetToolPlan.MsBuildProperties['Version'] -cne $cliVersion -or
 
 [pscustomobject] @{
     ModulePackages = $modulePlan.ModulePlan.IncludesProjectPackages
-    ModuleCliAssets = 0
+    ModuleCliArchives = 0
     FullCliAssets = @($fullPlan.DotNetToolPlan.Targets.Combinations).Count
     FullUnifiedGitHubRelease = $fullPlan.ModulePlan.UnifiedGitHubRelease
     CliOnlyAssets = @($cliPlan.DotNetToolPlan.Targets.Combinations).Count

@@ -6,9 +6,7 @@ schema: 2.0.0
 ---
 # Get-EVXDetectionPack
 ## SYNOPSIS
-Gets the built-in versioned EventViewerX detection packs.
-
-Returns signed-content-ready pack manifests with rule provenance, versions, hashes, licenses, and ATT&CK tags.
+Lists the built-in detection packs and their rules.
 
 ## SYNTAX
 ### __AllParameterSets
@@ -17,9 +15,7 @@ Get-EVXDetectionPack [[-PackId] <string[]>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
-Gets the built-in versioned EventViewerX detection packs.
-
-Returns signed-content-ready pack manifests with rule provenance, versions, hashes, licenses, and ATT&CK tags.
+Each pack shows its version, content hash, license, the origin of its rules and their MITRE ATT&CK techniques.
 
 ## EXAMPLES
 
@@ -68,4 +64,9 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## RELATED LINKS
 
-- None
+- [Online version](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXDetectionPack.md)
+- [Invoke-EVXDetection](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Invoke-EVXDetection.md)
+- [Test-EVXDetectionPack](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Test-EVXDetectionPack.md)
+- [Compare-EVXDetectionPack](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Compare-EVXDetectionPack.md)
+- [Get-EVXDetectionCoverage](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXDetectionCoverage.md)
+- [Sigma compatibility](https://github.com/EvotecIT/EventViewerX/blob/master/Docs/Sigma-Compatibility.md)

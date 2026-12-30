@@ -6,9 +6,7 @@ schema: 2.0.0
 ---
 # Update-EVXLogArchive
 ## SYNOPSIS
-Archives provider resources beside exported EVTX files.
-
-Creates localized message resources in the adjacent LocaleMetaData directory. Keep that directory alongside the EVTX when copying the archive to computers that do not have the source provider installed.
+Saves the message texts beside an exported EVTX file, so it can be read on other computers.
 
 ## SYNTAX
 ### __AllParameterSets
@@ -17,9 +15,7 @@ Update-EVXLogArchive [-Path] <string[]> [-Culture <cultureinfo>] [-WhatIf] [-Con
 ```
 
 ## DESCRIPTION
-Archives provider resources beside exported EVTX files.
-
-Creates localized message resources in the adjacent LocaleMetaData directory. Keep that directory alongside the EVTX when copying the archive to computers that do not have the source provider installed.
+Creates a LocaleMetaData folder beside the file. Copy that folder together with the file to computers that do not have the program that wrote the events.
 
 ## EXAMPLES
 
@@ -77,4 +73,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## RELATED LINKS
 
-- None
+- [Online version](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Update-EVXLogArchive.md)
+- [Export-EVXEvent](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Export-EVXEvent.md)
+- [Get-EVXEvent](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXEvent.md)
+- [PowerShell guide](https://github.com/EvotecIT/EventViewerX/blob/master/Docs/PowerShell-Guide.md)

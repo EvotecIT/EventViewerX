@@ -6,7 +6,7 @@ schema: 2.0.0
 ---
 # Get-EVXPowerShellScript
 ## SYNOPSIS
-Retrieves reconstructed PowerShell scripts or execution-context records from event logs.
+Recovers PowerShell scripts that ran on a computer from its event logs.
 
 ## SYNTAX
 ### Script (Default)
@@ -20,7 +20,7 @@ Get-EVXPowerShellScript [-Edition] <PowerShellEdition> -Execution [-MaxEvents <i
 ```
 
 ## DESCRIPTION
-Retrieves reconstructed PowerShell scripts or execution-context records from event logs.
+Puts script blocks that Windows logged in several parts together again, and returns them or saves them as files. With -Execution it returns who ran what, and in which host, instead of the script text. Script block logging has to be on for the scripts to be there.
 
 ## EXAMPLES
 
@@ -138,7 +138,7 @@ Accept wildcard characters: False
 ```
 
 ### -IncludeQueryInfo
-Emits a machine-readable completion record after each computer.
+Returns a record after each computer that says what was read.
 
 ```yaml
 Type: SwitchParameter
@@ -315,4 +315,6 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## RELATED LINKS
 
-- None
+- [Online version](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXPowerShellScript.md)
+- [Get-EVXEvent](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXEvent.md)
+- [PowerShell guide](https://github.com/EvotecIT/EventViewerX/blob/master/Docs/PowerShell-Guide.md)

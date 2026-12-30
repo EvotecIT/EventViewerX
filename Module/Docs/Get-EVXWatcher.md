@@ -6,9 +6,7 @@ schema: 2.0.0
 ---
 # Get-EVXWatcher
 ## SYNOPSIS
-Retrieves information about active EVX watchers.
-
-Filters by watcher Id or Name and returns watcher metadata such as log, machine, filters, and runtime state.
+Lists the running event watchers.
 
 ## SYNTAX
 ### __AllParameterSets
@@ -17,9 +15,7 @@ Get-EVXWatcher [[-Id] <guid[]>] [-Name <string>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
-Retrieves information about active EVX watchers.
-
-Filters by watcher Id or Name and returns watcher metadata such as log, machine, filters, and runtime state.
+Shows the log, computer, filters and state of each watcher of this PowerShell session, by ID or name.
 
 ## EXAMPLES
 
@@ -91,4 +87,8 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## RELATED LINKS
 
-- None
+- [Online version](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXWatcher.md)
+- [Start-EVXWatcher](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Start-EVXWatcher.md)
+- [Stop-EVXWatcher](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Stop-EVXWatcher.md)
+- [Watch-EVXEvent](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Watch-EVXEvent.md)
+- [PowerShell guide](https://github.com/EvotecIT/EventViewerX/blob/master/Docs/PowerShell-Guide.md)

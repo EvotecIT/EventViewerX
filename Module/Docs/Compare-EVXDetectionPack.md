@@ -6,7 +6,7 @@ schema: 2.0.0
 ---
 # Compare-EVXDetectionPack
 ## SYNOPSIS
-Compares detection pack content or previews changes against bounded historical observations.
+Compares two versions of a detection pack.
 
 ## SYNTAX
 ### __AllParameterSets
@@ -15,7 +15,7 @@ Compare-EVXDetectionPack -Previous <EventDetectionPack> -Current <EventDetection
 ```
 
 ## DESCRIPTION
-Compares detection pack content or previews changes against bounded historical observations.
+Lists the rules that were added, removed or changed. With -Historical and events from the pipeline it also runs both versions on the same events and shows which findings would appear or disappear, so a change can be judged before it is used.
 
 ## EXAMPLES
 
@@ -154,4 +154,9 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## RELATED LINKS
 
-- None
+- [Online version](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Compare-EVXDetectionPack.md)
+- [Invoke-EVXDetection](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Invoke-EVXDetection.md)
+- [Get-EVXDetectionPack](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXDetectionPack.md)
+- [Test-EVXDetectionPack](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Test-EVXDetectionPack.md)
+- [Get-EVXDetectionCoverage](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXDetectionCoverage.md)
+- [Sigma compatibility](https://github.com/EvotecIT/EventViewerX/blob/master/Docs/Sigma-Compatibility.md)

@@ -6,9 +6,7 @@ schema: 2.0.0
 ---
 # New-EVXCollectorSubscription
 ## SYNOPSIS
-Creates a typed collector- or source-initiated WEC subscription definition.
-
-Builds safe Windows Event Collector XML from typed reports, custom definitions, a QueryList, or common event filters. The command does not change the collector; pipe the definition to Set-EVXCollectorSubscription to apply it.
+Creates the definition of an event subscription for a Windows Event Collector.
 
 ## SYNTAX
 ### Filter (Default)
@@ -37,9 +35,7 @@ New-EVXCollectorSubscription [-Name] <string> [[-SourceComputer] <string[]>] [-Q
 ```
 
 ## DESCRIPTION
-Creates a typed collector- or source-initiated WEC subscription definition.
-
-Builds safe Windows Event Collector XML from typed reports, custom definitions, a QueryList, or common event filters. The command does not change the collector; pipe the definition to Set-EVXCollectorSubscription to apply it.
+Builds it from built-in event types, custom definitions, a query or ordinary event filters. Nothing is changed on the collector until the definition is piped to Set-EVXCollectorSubscription. For most cases Install-EVXCollector is easier: it also sets up the computers that send the events.
 
 ## EXAMPLES
 
@@ -48,7 +44,7 @@ Builds safe Windows Event Collector XML from typed reports, custom definitions, 
 New-EVXCollectorSubscription -Name FailedLogons -SourceComputer DC1,DC2 -LogName Security -EventId 4625 | Set-EVXCollectorSubscription
 ```
 
-Builds a typed definition and creates or updates the local collector subscription.
+Creates the subscription on this collector, or updates it.
 
 ### EXAMPLE 2
 ```powershell
@@ -83,7 +79,7 @@ Accept wildcard characters: False
 ```
 
 ### -AllowedSourceSid
-Explicit computer or group SIDs authorized for source-initiated forwarding. This is a simpler alternative to AllowedSourceDomainComputersSddl.
+SIDs of the computers or groups that may send events. Simpler than AllowedSourceDomainComputersSddl.
 
 ```yaml
 Type: String[]
@@ -131,7 +127,7 @@ Accept wildcard characters: False
 ```
 
 ### -Definition
-Custom typed definition or JSON definition path.
+Your own event definition, or the path of its JSON file.
 
 ```yaml
 Type: Object
@@ -243,7 +239,7 @@ Accept wildcard characters: False
 ```
 
 ### -Filter
-Reusable typed event filter.
+Filter from New-EVXFilter.
 
 ```yaml
 Type: EventFilter
@@ -403,7 +399,7 @@ Accept wildcard characters: False
 ```
 
 ### -PassThru
-Also emits the typed definition when OutputPath is used.
+Returns the definition also when OutputPath is used.
 
 ```yaml
 Type: SwitchParameter
@@ -531,7 +527,7 @@ Accept wildcard characters: False
 ```
 
 ### -SubscriptionType
-CollectorInitiated for explicit sources, or SourceInitiated for policy-discovered sources.
+CollectorInitiated: the collector asks the listed computers. SourceInitiated: computers send by themselves, as a policy tells them.
 
 ```yaml
 Type: CollectorSubscriptionType
@@ -579,7 +575,7 @@ Accept wildcard characters: False
 ```
 
 ### -TransportPort
-Explicit transport port. Zero uses the Windows default.
+Port of the connection. Zero uses the default of Windows.
 
 ```yaml
 Type: Int32
@@ -624,4 +620,9 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## RELATED LINKS
 
-- None
+- [Online version](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/New-EVXCollectorSubscription.md)
+- [Get-EVXCollectorSubscription](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXCollectorSubscription.md)
+- [Set-EVXCollectorSubscription](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Set-EVXCollectorSubscription.md)
+- [Enable-EVXCollectorSubscription](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Enable-EVXCollectorSubscription.md)
+- [Disable-EVXCollectorSubscription](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Disable-EVXCollectorSubscription.md)
+- [Event forwarding guide](https://github.com/EvotecIT/EventViewerX/blob/master/Docs/Forwarding.md)

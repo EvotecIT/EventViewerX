@@ -1,14 +1,18 @@
 namespace PSEventViewer;
 
-/// <summary>
-/// <para type="synopsis">Registers a classic Windows Event Log source explicitly.</para>
-/// <para type="description">Creates only the requested source registration and supports provider message, parameter, and category resource files. The command reports whether it created anything.</para>
-/// </summary>
+/// <summary>Registers an event source for a classic event log.</summary>
+/// <para>Message, parameter and category files can be given too. The command says whether it created the source or found it already there.</para>
 /// <example>
 ///   <summary>Register a source for an application log</summary>
 ///   <code>New-EVXSource -SourceName MyApp -LogName Application</code>
-///   <para>Registers MyApp explicitly so later Write-EVXEvent calls do not need administrative configuration behavior.</para>
+///   <para>Needs administrator rights once. Afterwards Write-EVXEvent can use the source without them.</para>
 /// </example>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/New-EVXSource.md">Online version</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXLog.md">Get-EVXLog</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/New-EVXLog.md">New-EVXLog</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Set-EVXLog.md">Set-EVXLog</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Clear-EVXLog.md">Clear-EVXLog</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Docs/PowerShell-Guide.md">PowerShell guide</seealso>
 [Cmdlet(VerbsCommon.New, "EVXSource", SupportsShouldProcess = true)]
 [OutputType(typeof(bool))]
 public sealed class CmdletNewEVXSource : AsyncPSCmdlet {

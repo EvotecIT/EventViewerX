@@ -6,7 +6,7 @@ schema: 2.0.0
 ---
 # Invoke-EVXInvestigation
 ## SYNOPSIS
-Replays a verified investigation without rewriting its original evidence or generated outputs.
+Runs a saved investigation again.
 
 ## SYNTAX
 ### Events (Default)
@@ -20,7 +20,7 @@ Invoke-EVXInvestigation [-Session] <EventInvestigationSession> -Endpoint [-Allow
 ```
 
 ## DESCRIPTION
-Replays a verified investigation without rewriting its original evidence or generated outputs.
+Uses the events and rules that Export-EVXInvestigation saved, and leaves them unchanged. Compare the result with the saved findings to see whether they appear again.
 
 ## EXAMPLES
 
@@ -66,7 +66,7 @@ Accept wildcard characters: False
 ```
 
 ### -HtmlPath
-New HTML presentation export outside the immutable session directory. Existing files are rejected.
+HTML report to create, outside the folder of the investigation. An existing file is not replaced.
 
 ```yaml
 Type: String
@@ -127,4 +127,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## RELATED LINKS
 
-- None
+- [Online version](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Invoke-EVXInvestigation.md)
+- [Export-EVXInvestigation](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Export-EVXInvestigation.md)
+- [Open-EVXInvestigation](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Open-EVXInvestigation.md)
+- [Investigations guide](https://github.com/EvotecIT/EventViewerX/blob/master/Docs/Investigations.md)

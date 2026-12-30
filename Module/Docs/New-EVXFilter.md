@@ -6,9 +6,7 @@ schema: 2.0.0
 ---
 # New-EVXFilter
 ## SYNOPSIS
-Creates a reusable typed Windows Event Log filter or compiles it to native query text.
-
-The default output is EventViewerX.EventFilter for native event metadata. Supply Type or Definition to discover typed domain fields and build a reusable EventPredicate. Use AsXPath, LogName, or Path when native query text is required by Get-WinEvent, Event Viewer, or WEC.
+Creates a filter that can be used again, or the query text for other tools.
 
 ## SYNTAX
 ### Object (Default)
@@ -42,9 +40,9 @@ New-EVXFilter [-Path] <string[]> [-EventId <int[]>] [-RecordId <long[]>] [-Provi
 ```
 
 ## DESCRIPTION
-Creates a reusable typed Windows Event Log filter or compiles it to native query text.
+With -Type or -Definition the filter knows the fields of the event type, such as Who or IPAddress, and offers conditions for them. The other EventViewerX commands accept it with -Filter.
 
-The default output is EventViewerX.EventFilter for native event metadata. Supply Type or Definition to discover typed domain fields and build a reusable EventPredicate. Use AsXPath, LogName, or Path when native query text is required by Get-WinEvent, Event Viewer, or WEC.
+With -AsXPath, -LogName or -Path it returns query text for Get-WinEvent, Event Viewer or an event subscription.
 
 ## EXAMPLES
 
@@ -53,14 +51,14 @@ The default output is EventViewerX.EventFilter for native event metadata. Supply
 $filter = New-EVXFilter -EventId 4625 -TimePeriod Last24Hours
 ```
 
-Returns an EventFilter rather than opaque query text.
+Returns a filter that Get-EVXEvent, Watch-EVXEvent and others accept with -Filter.
 
 ### EXAMPLE 2
 ```powershell
 Get-WinEvent -LogName Security -FilterXPath (New-EVXFilter -EventId 4625 -AsXPath)
 ```
 
-Compiles the same typed filter to native XPath.
+Returns the filter as XPath text.
 
 ### EXAMPLE 3
 ```powershell
@@ -74,14 +72,14 @@ Returns QueryList XML with native Select and Suppress clauses.
 $filter = New-EVXFilter -Type ADUserLogonFailed; $filter.AllOf($filter.Fields.Who.In('EVOTEC\Alice', 'EVOTEC\Bob'), $filter.Fields.IPAddress.MatchesSubnet('10.0.0.0/8')); Get-EVXEvent -Filter $filter -TimePeriod Last7Days
 ```
 
-The builder retains both the typed definition and selected predicate, so Filter is sufficient to execute the query.
+The filter knows its event type, so the query needs no -Type.
 
 ### EXAMPLE 5
 ```powershell
 New-EVXFilter -Type ADUserLogonFailed -Where { $_.Who -like 'EVOTEC\*' } -Explain
 ```
 
-Returns native and managed predicate stages without reading events.
+Shows which part Windows filters and which part EventViewerX does, without reading events.
 
 ## PARAMETERS
 
@@ -118,7 +116,7 @@ Accept wildcard characters: False
 ```
 
 ### -Definition
-Custom EventDefinition instance or JSON file whose typed fields should be exposed.
+Your own event definition, or its JSON file, whose fields the filter offers.
 
 ```yaml
 Type: Object
@@ -358,7 +356,7 @@ Accept wildcard characters: False
 ```
 
 ### -Type
-Built-in event type whose typed fields should be exposed for predicate construction.
+Built-in event type whose fields the filter offers.
 
 ```yaml
 Type: EventType
@@ -390,7 +388,7 @@ Accept wildcard characters: False
 ```
 
 ### -Where
-Optional restricted typed predicate expression stored in the returned reusable filter.
+Condition on the fields, as a script block. Only comparisons are allowed.
 
 ```yaml
 Type: Object
@@ -420,4 +418,9 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## RELATED LINKS
 
-- None
+- [Online version](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/New-EVXFilter.md)
+- [Get-EVXEvent](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXEvent.md)
+- [Show-EVXEvent](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Show-EVXEvent.md)
+- [Watch-EVXEvent](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Watch-EVXEvent.md)
+- [Export-EVXEvent](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Export-EVXEvent.md)
+- [PowerShell guide](https://github.com/EvotecIT/EventViewerX/blob/master/Docs/PowerShell-Guide.md)

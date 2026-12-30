@@ -6,7 +6,8 @@ using System.Threading.Tasks;
 
 namespace PSEventViewer;
 
-/// <summary>Retrieves reconstructed PowerShell scripts or execution-context records from event logs.</summary>
+/// <summary>Recovers PowerShell scripts that ran on a computer from its event logs.</summary>
+/// <para>Puts script blocks that Windows logged in several parts together again, and returns them or saves them as files. With -Execution it returns who ran what, and in which host, instead of the script text. Script block logging has to be on for the scripts to be there.</para>
 /// <example>
 ///   <summary>Recover script blocks from two computers</summary>
 ///   <code>Get-EVXPowerShellScript -Edition WindowsPowerShell -MachineName DC01,DC02 -OutputPath C:\RecoveredScripts -MaxScripts 100</code>
@@ -17,6 +18,9 @@ namespace PSEventViewer;
 ///   <code>Get-EVXPowerShellScript -Execution -Edition WindowsPowerShell -MachineName DC01 -MaxEvents 100</code>
 ///   <para>Selects the execution parameter set without introducing another cmdlet.</para>
 /// </example>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXPowerShellScript.md">Online version</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXEvent.md">Get-EVXEvent</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Docs/PowerShell-Guide.md">PowerShell guide</seealso>
 [Cmdlet(VerbsCommon.Get, "EVXPowerShellScript", DefaultParameterSetName = "Script")]
 [OutputType(typeof(RestoredPowerShellScript), typeof(PowerShellScriptExecutionInfo), typeof(PowerShellScriptQueryExecutionInfo), typeof(string))]
 public sealed class CmdletGetEVXPowerShellScript : PowerShellScriptQueryCmdletBase {

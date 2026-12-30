@@ -1,18 +1,16 @@
 namespace PSEventViewer;
 
-/// <summary>
-/// <para type="synopsis">Applies a typed local WEC subscription definition or changes its enabled state.</para>
-/// <para type="description">Definition input creates or updates a subscription through the Windows inbox collector utility. The state set uses the supported WEC API. Both paths verify persisted state. Definition apply is cancellable and time-bounded; failed apply is rolled back and reports explicitly when rollback cannot establish a known persisted state.</para>
-/// </summary>
+/// <summary>Creates or changes an event subscription on this collector, or turns it on or off.</summary>
+/// <para>Applies a definition from New-EVXCollectorSubscription and reads it back to check it. When applying fails, the previous state is put back, and the command says so if that did not work either.</para>
 /// <example>
 ///   <summary>Disable a subscription on the current collector</summary>
 ///   <code>Set-EVXCollectorSubscription -Name 'Domain Controllers' -Enabled $false</code>
-///   <para>Returns before and after snapshots plus whether the persisted state changed.</para>
+///   <para>Returns the state before and after.</para>
 /// </example>
 /// <example>
-///   <summary>Create or update a typed collector subscription</summary>
+///   <summary>Create or update a subscription</summary>
 ///   <code>New-EVXCollectorSubscription -Name FailedLogons -SourceComputer DC01,DC02 -LogName Security -EventId 4625 | Set-EVXCollectorSubscription</code>
-///   <para>Applies the typed definition transactionally and verifies the persisted Windows configuration.</para>
+///   <para>Applies the definition, and puts the previous state back when that fails.</para>
 /// </example>
 /// <example>
 ///   <summary>Remove a collector subscription</summary>
@@ -24,6 +22,12 @@ namespace PSEventViewer;
 ///   <code>$definition | Set-EVXCollectorSubscription -InitializeCollector -Confirm:$false</code>
 ///   <para>Runs the inbox collector quick configuration, verifies readiness, and then transactionally applies the definition.</para>
 /// </example>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Set-EVXCollectorSubscription.md">Online version</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXCollectorSubscription.md">Get-EVXCollectorSubscription</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/New-EVXCollectorSubscription.md">New-EVXCollectorSubscription</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Enable-EVXCollectorSubscription.md">Enable-EVXCollectorSubscription</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Disable-EVXCollectorSubscription.md">Disable-EVXCollectorSubscription</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Docs/Forwarding.md">Event forwarding guide</seealso>
 [Cmdlet(
     VerbsCommon.Set,
     "EVXCollectorSubscription",
@@ -61,7 +65,7 @@ public sealed class CmdletSetEVXCollectorSubscription :
     [Parameter(Mandatory = true, ParameterSetName = "Remove")]
     public SwitchParameter Remove { get; set; }
 
-    /// <summary>Typed subscription definition produced by New-EVXCollectorSubscription.</summary>
+    /// <summary>Definition from New-EVXCollectorSubscription.</summary>
     [Parameter(Mandatory = true, ValueFromPipeline = true, ParameterSetName = "Definition")]
     public CollectorSubscriptionDefinition? Definition { get; set; }
 

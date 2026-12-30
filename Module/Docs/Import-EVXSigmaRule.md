@@ -6,11 +6,7 @@ schema: 2.0.0
 ---
 # Import-EVXSigmaRule
 ## SYNOPSIS
-Imports supported Sigma YAML as native EventViewerX detection rules.
-
-The YAML adapter is separate from the detection engine because it adds a YAML dependency. Imported rules execute in the same bounded native engine as built-in rules.
-
-Rules that EventViewerX does not support, and malformed files, are skipped with a warning that names the file, the rule and the reason. The import fails when no rule can run. Use RequireAll to fail when any rule is skipped, and Test-EVXSigmaRule to get the skipped rules as objects.
+Loads Sigma rules, so that Invoke-EVXDetection can run them.
 
 ## SYNTAX
 ### Rule (Default)
@@ -24,9 +20,7 @@ Import-EVXSigmaRule [-Path] <string[]> -AsPack -PackId <string> -Version <string
 ```
 
 ## DESCRIPTION
-Imports supported Sigma YAML as native EventViewerX detection rules.
-
-The YAML adapter is separate from the detection engine because it adds a YAML dependency. Imported rules execute in the same bounded native engine as built-in rules.
+Imported rules run in the same engine as the built-in ones.
 
 Rules that EventViewerX does not support, and malformed files, are skipped with a warning that names the file, the rule and the reason. The import fails when no rule can run. Use RequireAll to fail when any rule is skipped, and Test-EVXSigmaRule to get the skipped rules as objects.
 
@@ -139,7 +133,7 @@ Accept wildcard characters: False
 ```
 
 ### -Version
-Semantic pack version used with AsPack.
+Version of the pack that AsPack returns.
 
 ```yaml
 Type: String
@@ -168,4 +162,9 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## RELATED LINKS
 
-- None
+- [Online version](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Import-EVXSigmaRule.md)
+- [Invoke-EVXDetection](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Invoke-EVXDetection.md)
+- [Get-EVXDetectionPack](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXDetectionPack.md)
+- [Test-EVXDetectionPack](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Test-EVXDetectionPack.md)
+- [Compare-EVXDetectionPack](https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Compare-EVXDetectionPack.md)
+- [Sigma compatibility](https://github.com/EvotecIT/EventViewerX/blob/master/Docs/Sigma-Compatibility.md)

@@ -2,10 +2,8 @@ using System.ComponentModel;
 
 namespace PSEventViewer;
 
-/// <summary>
-/// <para type="synopsis">Writes classic Event Log entries or registered manifest/ETW events.</para>
-/// <para type="description">The Classic parameter set writes through a registered classic source. Manifest parameter sets resolve the registered event schema, validate native values, and write positional, named, or typed payloads. Classic messages and -Data values can be piped, and all piped events reuse one connection.</para>
-/// </summary>
+/// <summary>Writes events to a classic event log, or as events of a registered provider.</summary>
+/// <para>Classic events need a registered source, see New-EVXSource. For events of a provider, the values are checked against its definition before anything is written; they can be given by position, by name or as an object. Classic messages and -Data values can be piped, and all piped events use one connection.</para>
 /// <example>
 ///   <summary>Write a package-managed event by friendly name</summary>
 ///   <prefix>PS> </prefix>
@@ -30,6 +28,12 @@ namespace PSEventViewer;
 ///   <code>Write-EVXEvent -ProviderName Microsoft-Windows-PowerShell -Id 45090 -Payload Workflow, Running</code>
 ///   <para>Uses the positional compatibility surface for an existing Windows provider.</para>
 /// </example>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Write-EVXEvent.md">Online version</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/New-EVXProviderPackage.md">New-EVXProviderPackage</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Install-EVXProviderPackage.md">Install-EVXProviderPackage</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Uninstall-EVXProviderPackage.md">Uninstall-EVXProviderPackage</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Test-EVXProviderDefinition.md">Test-EVXProviderDefinition</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Docs/Custom-Providers.md">Custom provider guide</seealso>
 [Cmdlet(
     VerbsCommunications.Write,
     "EVXEvent",

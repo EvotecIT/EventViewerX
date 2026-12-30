@@ -1,9 +1,7 @@
 namespace PSEventViewer;
 
-/// <summary>
-/// <para type="synopsis">Validates and compiles Sigma YAML against the EventViewerX supported subset.</para>
-/// <para type="description">Returns structured diagnostics and native rules without executing them. Unsupported behavior is reported explicitly and is never weakened silently.</para>
-/// </summary>
+/// <summary>Checks whether Sigma rules can run in EventViewerX.</summary>
+/// <para>Returns the rules that work and a reason for each one that does not. Nothing is skipped silently, and no rule is run.</para>
 /// <example>
 ///   <summary>Validate a Sigma rule file</summary>
 ///   <code>Test-EVXSigmaRule -Path .\rules\suspicious-logon.yml</code>
@@ -14,6 +12,12 @@ namespace PSEventViewer;
 ///   <code>(Test-EVXSigmaRule -Path .\rules -TelemetryProfile WindowsSecurity).SkippedRules | Export-Csv .\skipped.csv -NoTypeInformation</code>
 ///   <para>SkippedRules holds the file, title, ID and reason of each skipped rule. Rules holds the ones that can run.</para>
 /// </example>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Test-EVXSigmaRule.md">Online version</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Invoke-EVXDetection.md">Invoke-EVXDetection</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXDetectionPack.md">Get-EVXDetectionPack</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Test-EVXDetectionPack.md">Test-EVXDetectionPack</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Compare-EVXDetectionPack.md">Compare-EVXDetectionPack</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Docs/Sigma-Compatibility.md">Sigma compatibility</seealso>
 [Cmdlet(VerbsDiagnostic.Test, "EVXSigmaRule")]
 [OutputType(typeof(SigmaCompilationResult))]
 public sealed class CmdletTestEVXSigmaRule : PSCmdlet {

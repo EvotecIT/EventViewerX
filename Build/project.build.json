@@ -3,18 +3,19 @@
   "RootPath": "../Sources",
   "ExpectedVersion": null,
   "ExpectedVersionMap": {
-    "EventViewerX": "5.0.X",
-    "EventViewerX.Detection": "5.0.X",
-    "EventViewerX.Evtx": "5.0.X",
-    "EventViewerX.Reporting": "5.0.X",
-    "EventViewerX.Storage": "5.0.X"
+    "EventViewerX": "5.1.X",
+    "EventViewerX.Cli": "5.1.X",
+    "EventViewerX.Detection": "5.1.X",
+    "EventViewerX.Evtx": "5.1.X",
+    "EventViewerX.Reporting": "5.1.X",
+    "EventViewerX.Storage": "5.1.X"
   },
   "ExpectedVersionMapAsInclude": true,
   "ExpectedVersionMapUseWildcards": false,
   "AlignPackageVersions": true,
   "VersionBindings": [
     {
-      "Path": "EventViewerX.Cli/EventViewerX.Cli.csproj",
+      "Path": "EventViewerX.Presentation/EventViewerX.Presentation.csproj",
       "Project": "EventViewerX",
       "Pattern": "<VersionPrefix>[^<]+</VersionPrefix>",
       "Replacement": "<VersionPrefix>{Version}</VersionPrefix>"

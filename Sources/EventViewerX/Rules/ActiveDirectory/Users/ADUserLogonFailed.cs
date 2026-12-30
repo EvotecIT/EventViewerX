@@ -139,6 +139,7 @@ public class ADUserLogonFailed : EventRuleBase {
         Who = SourceEvent.GetDataValueOrEmpty(KnownEventField.WorkstationName);
         ObjectAffected = SourceEvent.GetTargetAccountOrEmpty();
         IpAddress = SourceEvent.GetDataValueOrEmpty(KnownEventField.IpAddress);
+        if (string.IsNullOrWhiteSpace(IpAddress)) { IpAddress = SourceEvent.GetDataValueOrEmpty("SourceNetworkAddress"); }
         IpPort = SourceEvent.GetDataValueOrEmpty(KnownEventField.IpPort);
         //WorkstationName = SourceEvent.GetDataValueOrEmpty(KnownEventField.WorkstationName);
         LogonProcessName = SourceEvent.GetDataValueOrEmpty(KnownEventField.LogonProcessName);

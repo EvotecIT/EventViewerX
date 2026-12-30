@@ -1,13 +1,16 @@
 namespace PSEventViewer;
 
-/// <summary>
-/// <para type="synopsis">Summarizes observed KDCsvc RC4 enforcement impact by domain controller, account, and service.</para>
-/// <para type="description">Distinguishes audit warnings, requests already blocked, and explicit insecure defaults. Event evidence does not certify complete domain coverage.</para>
-/// </summary>
+/// <summary>Shows which accounts and services are affected by the Kerberos RC4 hardening of domain controllers.</summary>
+/// <para>Groups the events of the Key Distribution Center by domain controller, account and service, and keeps apart what will be blocked later, what is already blocked, and insecure defaults that somebody set. Only what was logged can be shown, so an empty result does not prove that a domain is ready.</para>
 /// <example>
 ///   <summary>Assess stored KDC observations</summary>
 ///   <code>Get-EVXKerberosImpact -FromStore C:\Data\events.db -StartTime (Get-Date).AddDays(-7)</code>
+///   <para>Reads the last seven days from an event store.</para>
 /// </example>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXKerberosImpact.md">Online version</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Invoke-EVXDetection.md">Invoke-EVXDetection</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Get-EVXStoredEvent.md">Get-EVXStoredEvent</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Docs/PowerShell-Guide.md">PowerShell guide</seealso>
 [Cmdlet(VerbsCommon.Get, "EVXKerberosImpact", DefaultParameterSetName = "Store")]
 [OutputType(typeof(KerberosRc4ImpactReport))]
 public sealed class CmdletGetEVXKerberosImpact : AsyncPSCmdlet {
@@ -38,7 +41,7 @@ public sealed class CmdletGetEVXKerberosImpact : AsyncPSCmdlet {
     [Parameter]
     public int MaximumGroups { get; set; } = 10_000;
 
-    /// <summary>Maximum evidence identities retained per impact group.</summary>
+    /// <summary>How many event references to keep for each group.</summary>
     [Parameter]
     public int MaximumEvidencePerGroup { get; set; } = 25;
 
