@@ -97,7 +97,7 @@ queries and construct the same typed records.
 Configure discovery once, before the first event-type query:
 
 ```csharp
-// Roots all 89 built-in typed projectors without Assembly.GetTypes().
+// Roots all built-in typed projectors without Assembly.GetTypes().
 EventTypeCatalog.RegisterBuiltInRules();
 
 // Optional application-owned projector.

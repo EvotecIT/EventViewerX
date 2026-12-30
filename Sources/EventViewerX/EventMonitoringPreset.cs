@@ -8,10 +8,28 @@ public enum EventMonitoringPreset {
     ScheduledTaskActivity,
     /// <summary>Windows Firewall rule lifecycle events 4946 through 4948.</summary>
     FirewallRuleActivity,
-    /// <summary>Microsoft Defender events 1116, 1117, and 5007.</summary>
+    /// <summary>Microsoft Defender events 1116, 1117, and 5007, and protection that was turned off.</summary>
     DefenderSecurity,
     /// <summary>Account lockouts and unlocks with the failed sign-ins (4625) and Kerberos failures (4771) around them.</summary>
-    AccountLockouts
+    AccountLockouts,
+    /// <summary>Who restarted a computer and why, when it started and stopped, crashes, and the updates installed before.</summary>
+    RestartHistory,
+    /// <summary>Which programs, accounts and computers still use NTLM.</summary>
+    NtlmRetirement,
+    /// <summary>Trusts, domain policy, recovery passwords, SID history, user rights and memberships of privileged groups.</summary>
+    TierZeroChanges,
+    /// <summary>Replication, SYSVOL and backup problems of a domain controller.</summary>
+    DirectoryHealth,
+    /// <summary>Changes and problems of a certification authority, its templates and its revocation list.</summary>
+    CertificateAuthority,
+    /// <summary>Remote Desktop connections, sessions and failed sign-ins with the address they came from.</summary>
+    RemoteAccess,
+    /// <summary>Failed backups, damaged or full databases and failed sign-ins of SQL Server.</summary>
+    SqlServerHealth,
+    /// <summary>Virtual machines that stopped, failed, moved or were deleted, and replication problems of a Hyper-V host.</summary>
+    HyperVHealth,
+    /// <summary>Lost nodes, failed resources, networks and storage of a failover cluster, and roles that moved.</summary>
+    ClusterHealth
 }
 
 /// <summary>Resolved event types and optional exact predicate for a built-in monitoring preset.</summary>
@@ -64,8 +82,38 @@ public static class EventMonitoringPresetCatalog {
             preset,
             new[] { EventType.ADUserLockouts, EventType.ADUserUnlocked, EventType.ADUserLogonFailed, EventType.KerberosTicketFailure },
             predicate: null),
+        EventMonitoringPreset.RestartHistory => Combined(preset, EventType.RestartRequested, EventType.OSStartup, EventType.OSShutdown,
+            EventType.OSUncleanShutdown, EventType.OSCrash, EventType.OSBugCheck, EventType.WindowsUpdateInstalled),
+        EventMonitoringPreset.NtlmRetirement => Combined(preset, EventType.NtlmUsage, EventType.NtlmDomainUsage, EventType.NtlmRestriction),
+        EventMonitoringPreset.TierZeroChanges => new EventMonitoringPresetDefinition(
+            preset,
+            new[] {
+                EventType.TrustChanged, EventType.DomainPolicyChanged, EventType.DsrmPasswordChanged, EventType.SidHistoryChanged,
+                EventType.ADUserRightsAssignment, EventType.ADGroupMembershipChange
+            },
+            EventPredicate.AnyOf(
+                EventPredicate.Not(TypeIs(nameof(EventType.ADGroupMembershipChange))),
+                EventPrivilegedGroups.CreatePredicate("GroupSid", "GroupName"))),
+        EventMonitoringPreset.DirectoryHealth => Combined(preset, EventType.ADReplicationProblem, EventType.SysvolReplicationState, EventType.ADDatabaseNotBackedUp),
+        EventMonitoringPreset.CertificateAuthority => Combined(preset, EventType.CertificateAuthorityChanged, EventType.CertificateTemplateChanged,
+            EventType.CertificateRevoked, EventType.CertificateAuthorityProblem),
+        EventMonitoringPreset.RemoteAccess => Combined(preset, EventType.RemoteDesktopSession, EventType.RemoteDesktopConnection, EventType.RemoteDesktopSignInFailed),
+        EventMonitoringPreset.SqlServerHealth => new EventMonitoringPresetDefinition(
+            preset,
+            new[] { EventType.SqlBackup, EventType.SqlDatabaseProblem, EventType.SqlLoginFailed },
+            EventPredicate.Not(EventPredicate.AllOf(
+                TypeIs(nameof(EventType.SqlBackup)),
+                EventPredicate.Compare("Succeeded", EventPredicateOperator.Equal, true)))),
+        EventMonitoringPreset.HyperVHealth => Combined(preset, EventType.HyperVVirtualMachineShutdown, EventType.HyperVVirtualMachineStateChanged,
+            EventType.HyperVVirtualMachineFailure, EventType.HyperVVirtualMachineLifecycle, EventType.HyperVOperationFailed,
+            EventType.HyperVMigration, EventType.HyperVReplicationProblem),
+        EventMonitoringPreset.ClusterHealth => Combined(preset, EventType.ClusterNodeLost, EventType.ClusterResourceFailed,
+            EventType.ClusterStorageProblem, EventType.ClusterNetworkProblem, EventType.ClusterRoleMoved),
         _ => throw new ArgumentOutOfRangeException(nameof(preset))
     };
+
+    private static EventMonitoringPresetDefinition Combined(EventMonitoringPreset preset, params EventType[] types) =>
+        new(preset, types, predicate: null);
 
     private static EventMonitoringPresetDefinition Simple(EventMonitoringPreset preset, EventType type) =>
         new(preset, new[] { type }, predicate: null);

@@ -845,8 +845,9 @@ public sealed class TestEventDefinitionAndReporting {
             found.Add(record);
         }
 
-        // The file holds only service start type changes (7040), which no built-in type describes.
-        Assert.Empty(found);
+        // The file holds only service start type changes.
+        Assert.NotEmpty(found);
+        Assert.All(found, static record => Assert.IsType<EventViewerX.Rules.Windows.ServiceStartTypeChanged>(record));
     }
 
     [Fact]

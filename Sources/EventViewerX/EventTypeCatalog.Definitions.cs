@@ -35,7 +35,11 @@ public static partial class EventTypeCatalog {
                 EventType.ActiveDirectoryAccountLifecycle,
                 EventType.GroupPolicyActivity,
                 EventType.ADUserRightsAssignment,
-                EventType.AuditPolicyChange
+                EventType.AuditPolicyChange,
+                EventType.TrustChanged,
+                EventType.DomainPolicyChanged,
+                EventType.DsrmPasswordChanged,
+                EventType.SidHistoryChanged
             },
             [EventType.GroupPolicyActivity] = new[] {
                 EventType.ADGroupPolicyChanges,
@@ -78,7 +82,8 @@ public static partial class EventTypeCatalog {
             [EventType.DefenderSecurity] = new[] {
                 EventType.DefenderThreatDetected,
                 EventType.DefenderThreatAction,
-                EventType.DefenderConfigurationChanged
+                EventType.DefenderConfigurationChanged,
+                EventType.DefenderProtectionChanged
             },
             [EventType.OperatingSystemLifecycle] = new[] {
                 EventType.OSStartup,

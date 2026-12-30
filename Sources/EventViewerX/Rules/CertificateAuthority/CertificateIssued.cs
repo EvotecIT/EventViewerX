@@ -48,23 +48,23 @@ public class CertificateIssued : EventRuleBase {
         RequestId = Value("RequestId");
         Subject = Value("Subject", "RequestSubjectName");
         Attributes = Value("Attributes");
-        CertificateTemplate = Value("CertificateTemplate", "CertificateTemplateOid");
-        if (CertificateTemplate.Length == 0) {
-            foreach (string attribute in Attributes.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)) {
-                string text = attribute.Trim();
-                const string prefix = "CertificateTemplate:";
-                if (text.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) {
-                    CertificateTemplate = text.Substring(prefix.Length).Trim();
-                    break;
-                }
-            }
-        }
+        CertificateTemplate = ReadTemplate(SourceEvent);
         Requester = Value("Requester");
         SerialNumber = Value("SerialNumber");
         Who = SourceEvent.GetSubjectAccountOrEmpty();
         When = SourceEvent.TimeCreated;
     }
 
+    /// <summary>Older Windows versions name the template only among the attributes of the request.</summary>
+    internal static string ReadTemplate(EventObject source) {
+        foreach (string field in new[] { "CertificateTemplate", "CertificateTemplateOid" }) {
+            if (source.TryGetDataValue(field, out string template) && !string.IsNullOrWhiteSpace(template)) { return template; }
+        }
+        const string prefix = "CertificateTemplate:";
+        return (source.TryGetDataValue("Attributes", out string attributes) ? attributes : string.Empty)
+            .Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries).Select(static attribute => attribute.Trim())
+            .FirstOrDefault(static attribute => attribute.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))?.Substring(prefix.Length).Trim() ?? string.Empty;
+    }
 }
 
 

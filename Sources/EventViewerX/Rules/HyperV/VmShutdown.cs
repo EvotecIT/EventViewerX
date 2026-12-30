@@ -1,12 +1,15 @@
 namespace EventViewerX.Rules.HyperV;
 
 /// <summary>
-/// Hyper-V VM shutdown event
-/// 18502: The virtual machine was turned off
+/// A virtual machine was turned off or shut down
+/// 18502: Turned off
+/// 18504: Shut down from the host
+/// 18508: Shut down by the guest operating system
+/// 18528: Turned off after an error it couldn't recover from
 /// </summary>
 public class VmShutdown : EventRuleBase {
     /// <inheritdoc />
-    public override List<int> EventIds => new() { 18502 };
+    public override List<int> EventIds => new() { 18502, 18504, 18508, 18528 };
     /// <inheritdoc />
     public override string LogName => "Microsoft-Windows-Hyper-V-Worker-Admin";
     /// <inheritdoc />
@@ -27,6 +30,10 @@ public class VmShutdown : EventRuleBase {
     public string VirtualMachineId;
     /// <summary>User or account that initiated the shutdown.</summary>
     public string User;
+    /// <summary>TurnedOff, ShutDownFromHost, ShutDownByGuest or TurnedOffAfterError.</summary>
+    public string Action;
+    /// <summary>Reason that was given for a shutdown from the host.</summary>
+    public string Reason;
     /// <summary>Timestamp of the shutdown event.</summary>
     public DateTime When;
 
@@ -54,6 +61,8 @@ public class VmShutdown : EventRuleBase {
         if (string.IsNullOrEmpty(User)) {
             User = SourceEvent.GetSubjectAccountOrEmpty();
         }
+        Action = eventObject.Id switch { 18502 => "TurnedOff", 18504 => "ShutDownFromHost", 18508 => "ShutDownByGuest", 18528 => "TurnedOffAfterError", _ => string.Empty };
+        Reason = Value("Reason");
         When = SourceEvent.TimeCreated;
     }
 }

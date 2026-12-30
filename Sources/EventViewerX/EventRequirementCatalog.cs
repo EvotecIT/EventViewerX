@@ -90,7 +90,56 @@ public static class EventRequirementCatalog {
                     "Domain controllers",
                     "https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/enable-ldap-signing-in-windows-server")
             },
-            [EventType.ADLdapBindingSummary] = new[] { DomainControllerRole() }
+            [EventType.ADLdapBindingSummary] = new[] { DomainControllerRole() },
+            [EventType.ADReplicationProblem] = new[] { DomainControllerRole() },
+            [EventType.ADDatabaseNotBackedUp] = new[] { DomainControllerRole() },
+            [EventType.LdapChannelBindingSummary] = new[] { DomainControllerRole() },
+            [EventType.ManagedServiceAccountPasswordRead] = new[] { DomainControllerRole() },
+            [EventType.SamRequestBlocked] = new[] { DomainControllerRole() },
+            [EventType.NetlogonWeakConnection] = new[] { DomainControllerRole() },
+            [EventType.KerberosCertificateMappingProblem] = new[] { DomainControllerRole() },
+            [EventType.LdapChannelBindingFailed] = new[] {
+                DomainControllerRole(),
+                Configuration(
+                    "ldap-channel-binding",
+                    "LDAP channel binding",
+                    "Events 3074 and 3075 need the audit setting for channel binding, and 3039 needs channel binding to be enforced. The LDAP Interface Events diagnostic level must be 2.",
+                    "Domain controllers",
+                    "https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/enable-ldap-signing-in-windows-server")
+            },
+            [EventType.LdapExpensiveSearch] = new[] {
+                DomainControllerRole(),
+                Configuration(
+                    "ntds-field-engineering-5",
+                    "NTDS Field Engineering diagnostic level 5",
+                    "Event 1644 requires the domain controller registry value '15 Field Engineering' at level 5. Its thresholds decide which searches count as expensive.",
+                    "Domain controllers",
+                    "https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/event1644reader-analyze-ldap-query-performance")
+            },
+            [EventType.TrustChanged] = new[] { Audit("authentication-policy-change", "Audit Authentication Policy Change", EventAuditOutcome.Success, "Domain controllers", "audit-authentication-policy-change") },
+            [EventType.DomainPolicyChanged] = new[] { Audit("authentication-policy-change", "Audit Authentication Policy Change", EventAuditOutcome.Success, "Domain controllers", "audit-authentication-policy-change") },
+            [EventType.DsrmPasswordChanged] = new[] { Audit("user-account-management", "Audit User Account Management", EventAuditOutcome.Success | EventAuditOutcome.Failure, "Domain controllers", "audit-user-account-management") },
+            [EventType.SidHistoryChanged] = new[] { Audit("user-account-management", "Audit User Account Management", EventAuditOutcome.Success | EventAuditOutcome.Failure, "Domain controllers", "audit-user-account-management") },
+            [EventType.NtlmCredentialValidation] = new[] { Audit("credential-validation", "Audit Credential Validation", EventAuditOutcome.Success | EventAuditOutcome.Failure, "Target computer", "audit-credential-validation", EventRequirementVolume.VeryHigh) },
+            [EventType.AuthenticationPolicyFailure] = new[] {
+                Audit("credential-validation", "Audit Credential Validation", EventAuditOutcome.Failure, "Domain controllers", "audit-credential-validation"),
+                Audit("kerberos-authentication", "Audit Kerberos Authentication Service", EventAuditOutcome.Failure, "Domain controllers", "audit-kerberos-authentication-service"),
+                Audit("kerberos-service-ticket", "Audit Kerberos Service Ticket Operations", EventAuditOutcome.Failure, "Domain controllers", "audit-kerberos-service-ticket-operations")
+            },
+            [EventType.ServiceInstalledSecurity] = new[] { Audit("security-system-extension", "Audit Security System Extension", EventAuditOutcome.Success, "Target computer", "audit-security-system-extension") },
+            [EventType.CertificateRequested] = CertificateIssuance(),
+            [EventType.CertificateRevoked] = CertificateAuthorityAuditing(),
+            [EventType.CertificateAuthorityChanged] = CertificateAuthorityAuditing(),
+            [EventType.CertificateTemplateChanged] = CertificateAuthorityAuditing(),
+            [EventType.CertificateAuthorityProblem] = new[] { CertificateAuthorityRole() },
+            [EventType.SmbClientNotProtected] = new[] {
+                Configuration(
+                    "smb-client-protection-auditing",
+                    "SMB signing and encryption auditing",
+                    "Set-SmbServerConfiguration must turn on AuditClientDoesNotSupportSigning or AuditClientDoesNotSupportEncryption. Windows Server 2025 and Windows 11 24H2 have these settings.",
+                    "SMB server",
+                    "https://learn.microsoft.com/en-us/windows-server/storage/file-server/smb-signing-overview")
+            }
         };
 
     /// <summary>Returns requirements for all built-in event types.</summary>
@@ -274,9 +323,22 @@ public static class EventRequirementCatalog {
             "https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-server-2012-r2-and-2012/dn786422(v=ws.11)")
     };
 
+    private static EventPrerequisite[] CertificateAuthorityAuditing() => new[] {
+        CertificateAuthorityRole(),
+        Audit("certification-services", "Audit Certification Services", EventAuditOutcome.Success, "Certification Authority servers", "audit-certification-services", EventRequirementVolume.Medium),
+        Configuration(
+            "certification-authority-audit-filter",
+            "Certification Authority audit filter",
+            "The audit filter of the Certification Authority decides which groups of events it writes: database, revocation, security and configuration changes. A filter of 127 includes all of them.",
+            "Certification Authority servers",
+            "https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-server-2012-r2-and-2012/dn786422(v=ws.11)")
+    };
+
     private static Guid ResolveAuditSubcategoryGuid(string key) => key switch {
         "logon-success" or "logon-failure" => new Guid("0CCE9215-69AE-11D9-BED3-505054503030"),
         "security-state-change" => new Guid("0CCE9210-69AE-11D9-BED3-505054503030"),
+        "security-system-extension" => new Guid("0CCE9211-69AE-11D9-BED3-505054503030"),
+        "credential-validation" => new Guid("0CCE923F-69AE-11D9-BED3-505054503030"),
         "special-logon" => new Guid("0CCE921B-69AE-11D9-BED3-505054503030"),
         "certification-services" => new Guid("0CCE9221-69AE-11D9-BED3-505054503030"),
         "other-object-access" => new Guid("0CCE9227-69AE-11D9-BED3-505054503030"),

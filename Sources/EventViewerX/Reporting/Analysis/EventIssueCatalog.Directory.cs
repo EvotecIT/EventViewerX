@@ -34,6 +34,7 @@ internal static partial class EventIssueCatalog {
             text.LikelyCause = events.Only(2087, 2088).Count > 0
                 ? "A replication partner's name couldn't be resolved in DNS."
                 : "A replication partner can't be reached, or the sites and links don't connect every domain controller.";
+            text.Fact("Partner", events.Summary(ReplicationPartner));
             text.Step("Run repadmin /replsummary to see which partners fail and why.");
             text.Step("Run dcdiag /test:dns on the domain controllers named there.");
         }).Also(Replication, 1311, 1864, 1925, 2087, 2088).Also("NTDS KCC", 1311, 1925);
