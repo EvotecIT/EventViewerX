@@ -36,7 +36,7 @@ Returns the name and the meaning of the code.
 Get-EVXDiagnostic -Path .\IntuneManagementExtension.log
 ```
 
-Returns one result with the entries in Records, each with time, component and severity. A large file comes in parts: when HasMore is true, pass the Checkpoint of the result to the next call.
+Returns one result with the entries in Records, each with time, component and severity. A large file comes in parts: when HasMore is true, pass the Checkpoint of the result to the next call. When the returned Checkpoint is the one you passed, the last entry isn't complete yet: wait, or allow a larger batch.
 
 ## PARAMETERS
 

@@ -166,6 +166,14 @@ public sealed class TestEventWatchEngine {
 
         Assert.True(await watch.MoveNextAsync());
         Assert.Equal(2, watch.Current.Id);
+
+        // Forwarded events keep the record ID of their own computer and log.
+        logs.Open.First().Received(Event(2, "DC02"));
+        logs.Open.First().Received(Event(2, "DC02", "Security"));
+        Assert.True(await watch.MoveNextAsync());
+        Assert.Equal("DC02", watch.Current.ComputerName);
+        Assert.True(await watch.MoveNextAsync());
+        Assert.Equal("Security", watch.Current.OriginalLogName);
     }
 
     [Fact]
@@ -295,8 +303,8 @@ public sealed class TestEventWatchEngine {
         return read;
     }
 
-    private static EventObject Event(int id) => new SavedEventRecord {
-        ProviderName = "Example", Channel = "System", EventId = id, RecordId = id, Computer = "DC01",
+    private static EventObject Event(int id, string computer = "DC01", string log = "System") => new SavedEventRecord {
+        ProviderName = "Example", Channel = log, EventId = id, RecordId = id, Computer = computer,
         TimeCreatedUtc = new DateTime(2026, 8, 16, 10, 0, 0, DateTimeKind.Utc)
     }.ToEventObject("System", EventReadMode.Metadata);
 

@@ -104,11 +104,13 @@ public static class EventWatchEngine {
     private static async IAsyncEnumerable<EventObject> DistinctAsync(
         IAsyncEnumerable<EventObject> events, [EnumeratorCancellation] CancellationToken cancellationToken) {
         const int Remembered = 100_000;
-        var seen = new HashSet<(string, string, long)>();
-        var order = new Queue<(string, string, long)>();
+        // A forwarded event keeps the record ID of its own computer and log, so the collector's log can hold the same ID many times.
+        var seen = new HashSet<(string, string, string, string, long, DateTime)>();
+        var order = new Queue<(string, string, string, string, long, DateTime)>();
         await foreach (EventObject item in events.WithCancellation(cancellationToken).ConfigureAwait(false)) {
             if (item.RecordId is long record) {
-                var key = (item.QueriedMachine.ToUpperInvariant(), item.ContainerLog.ToUpperInvariant(), record);
+                var key = (item.QueriedMachine.ToUpperInvariant(), item.ContainerLog.ToUpperInvariant(),
+                    item.ComputerName.ToUpperInvariant(), item.OriginalLogName.ToUpperInvariant(), record, item.TimeCreated);
                 if (!seen.Add(key)) { continue; }
                 order.Enqueue(key);
                 if (order.Count > Remembered) { seen.Remove(order.Dequeue()); }
