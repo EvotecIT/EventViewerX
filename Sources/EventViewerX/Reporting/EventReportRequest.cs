@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 
 namespace EventViewerX.Reporting;
@@ -51,6 +52,12 @@ public sealed class EventReportRequest {
     /// <see cref="EventLogQueryOptions.RemoteMessageText"/>.
     /// </summary>
     public bool RemoteMessageText { get; set; }
+
+    /// <summary>Language of the messages. Without it, the language of this program, or else what the computer has.</summary>
+    public CultureInfo? MessageCulture { get; set; }
+
+    /// <summary>Language of messages that don't exist in <see cref="MessageCulture"/>.</summary>
+    public CultureInfo? FallbackMessageCulture { get; set; }
 
     /// <summary>Optional corruption and fidelity diagnostic sink for saved-event paths.</summary>
     public Action<SavedEventReadDiagnostic>? SavedEventDiagnosticHandler { get; set; }

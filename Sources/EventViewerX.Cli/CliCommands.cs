@@ -90,6 +90,7 @@ internal static partial class CliCommands {
             Choice("read-mode", "MODE", "How much of each event to read.", Enum.GetNames<EventReadMode>().Where(static mode => mode != nameof(EventReadMode.RawXml)).ToArray()) with {
                 ChoiceType = typeof(EventReadMode), Default = nameof(EventReadMode.StructuredDataAndMessage)
             },
+            Text("language", "LANGUAGE", "Language of the messages, such as de-DE. It has to be installed where they are written.") with { Aliases = ["message-culture"] },
             Switch("remote-message-text", "Take messages as the other computer writes them."),
             Switch("resolve-dns", "Look up the names of IP addresses.")),
         .. In(SavedFiles, Portable, PortableExecutable),
