@@ -245,7 +245,7 @@ public static class EventLogExporter {
             });
     }
 
-    private static string LogKey(string? machineName, string source) => machineName + "\0" + source;
+    private static string LogKey(string? machineName, string source) => machineName?.Trim() + "\0" + source;
 
     /// <summary>
     /// Checks whether at least one query read a log. One structured query can read several, and each of them can fail alone.
