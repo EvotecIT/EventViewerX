@@ -164,6 +164,15 @@ public class TestServerEventTypes {
             ("Username", "alice"), ("DomainName", "CORP"), ("NegotiatedFlags", flags), ("Status", status), ("SessionKeyStatus", key), ("TargetMachine", "Not Found"), ("NtlmUsageId", "2")
         }, @"Signing=" + expected + @"|AccountName=CORP\alice|Peer=");
 
+    [Theory]
+    [InlineData(4021, "Not Found", "CORP", @"Workstation=PC01|TargetNameMissing=True|Peer=")]
+    [InlineData(4021, "SRV01", "CORP", @"Workstation=PC01|TargetNameMissing=False|Peer=SRV01")]
+    [InlineData(4023, "Not Found", "CORP", @"Workstation=PC02|TargetNameMissing=False|Peer=PC02")]
+    public void NtlmSessionsNameTheComputerThatStartedThem(int eventId, string machine, string domain, string expected) =>
+        AssertFields(EventType.NtlmUsage, Ntlm, eventId, new[] {
+            ("Hostname", "PC01"), ("RemoteClientMachine", "PC02"), ("TargetMachine", machine), ("TargetDomain", domain)
+        }, expected);
+
     [Fact]
     public void ANullSessionIsAnonymousWhateverItNegotiated() =>
         AssertFields(EventType.NtlmUsage, Ntlm, 4021, new[] { ("NtlmUsageId", "11"), ("NegotiatedFlags", "0x60088215"), ("SessionKeyStatus", "Present") }, "Signing=Anonymous");
