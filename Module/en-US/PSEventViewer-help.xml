@@ -4142,7 +4142,7 @@ already provides integrity validation.</maml:para>
         <maml:title>Read a saved log with these texts</maml:title>
         <dev:code>Get-EVXEvent -Path .\Security.evtx -MessageFile .\Contoso.evxmessages</dev:code>
         <dev:remarks>
-          <maml:para>Shows the messages as the domain controller would.</maml:para>
+          <maml:para>Shows the texts of the domain controller for events that have none on this computer.</maml:para>
         </dev:remarks>
       </command:example>
     </command:examples>
@@ -25728,6 +25728,18 @@ overwrite older events.</maml:para>
           <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
           <dev:type>
             <maml:name>Int32</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>MessageFile</maml:name>
+          <maml:description>
+            <maml:para>File with message texts from Export-EVXProviderMessage. It is used for messages that Windows does not have here, or not in the language of MessageCulture. The portable reader has no other messages.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>

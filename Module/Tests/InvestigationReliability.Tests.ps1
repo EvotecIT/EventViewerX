@@ -60,7 +60,7 @@ Describe 'Investigation and incremental detection workflows' {
         $Saved.RecordId = 1
         $Saved.TimeCreatedUtc = [DateTime]::UtcNow.AddMinutes(-1)
         $RestoreFixture = [EventViewerX.SavedEventRecord].GetMethod('ToEventObject', [Reflection.BindingFlags]'Instance,NonPublic')
-        $Source = $RestoreFixture.Invoke($Saved, @('System', [EventViewerX.EventReadMode]::Full))
+        $Source = $RestoreFixture.Invoke($Saved, @('System', [EventViewerX.EventReadMode]::Full, $null, $null, $null))
         $TypedDefinition = [EventViewerX.EventDetectionRuleDefinition]::new()
         $TypedDefinition.RuleId = 'test:typed-startup'
         $TypedDefinition.Title = 'Startup'

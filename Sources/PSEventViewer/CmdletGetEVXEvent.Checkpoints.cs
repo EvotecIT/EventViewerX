@@ -73,6 +73,7 @@ public sealed partial class CmdletGetEVXEvent {
             .QueryInput("-FilterXml", FilterXml?.OuterXml)
             .Input("-Definition", PowerShellEventPredicateAdapter.GetFile(Definition))
             .Input("-Where", PowerShellEventPredicateAdapter.GetFile(Where))
+            .Input("-MessageFile", MessageFile)
             .Store("-RecordIdFile", RecordIdFile)
             .Store("-RecordIdFile (state file)", EventCheckpointStore.GetStateFilePath(RecordIdFile!))
             .Validate();

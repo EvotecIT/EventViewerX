@@ -13,7 +13,7 @@ namespace PSEventViewer;
 /// <example>
 ///   <summary>Read a saved log with these texts</summary>
 ///   <code>Get-EVXEvent -Path .\Security.evtx -MessageFile .\Contoso.evxmessages</code>
-///   <para>Shows the messages as the domain controller would.</para>
+///   <para>Shows the texts of the domain controller for events that have none on this computer.</para>
 /// </example>
 /// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Export-EVXProviderMessage.md">Online version</seealso>
 /// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Compare-EVXProviderMessage.md">Compare-EVXProviderMessage</seealso>

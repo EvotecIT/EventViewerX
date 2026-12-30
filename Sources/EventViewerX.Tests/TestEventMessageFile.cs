@@ -93,6 +93,78 @@ public class TestEventMessageFile {
         Assert.Equal("zh-Hans", file.Find("Contoso", null, "srv1", "de-DE", "zh-Hans", 8, 0, null)!.Culture);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AFailedReadKeepsTheEarlierTextsWhateverOtherComputersHave(bool otherFirst) {
+        EventProviderMessages other = Messages("SRV2", "new");
+        EventProviderMessages earlier = Messages("SRV1", "old");
+        earlier.Events.Add(new EventProviderMessage { Id = 8, Version = 0, Text = "eight" });
+        earlier.Events.Add(new EventProviderMessage { Id = 9, Version = 0, Text = "State: %1", ValueNames = new() { [1] = "State" } });
+        earlier.ValueNames["State"] = new EventValueNames { Names = { [1] = "Running" } };
+        var file = new EventMessageFile { Providers = otherFirst ? new() { other, earlier } : new() { earlier, other } };
+        EventProviderMessages partial = Messages("SRV1", "new");
+        partial.ValueNames["State"] = new EventValueNames();
+        partial.Events.Add(new EventProviderMessage { Id = 9, Version = 0, Text = "State: %1" });
+        partial.Diagnostics = new[] { "Its message table could not be read." };
+
+        file.Add(partial);
+
+        EventProviderMessages kept = Assert.Single(file.Providers, static item => item.Computers.Contains("SRV1"));
+        Assert.Equal(new[] { "new", "State: %1", "eight" }, kept.Events.Select(static item => item.Text));
+        Assert.Equal("State: Running", kept.Format(9, 0, null, new[] { "1" }));
+        Assert.Equal(new[] { "SRV2" }, other.Computers);
+    }
+
+    [Fact]
+    public void AFileThatCouldNotBeOpenedAgainIsNotWritten() {
+        string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + EventMessageFile.Extension);
+        try {
+            var file = new EventMessageFile();
+            file.Add(Messages("SRV1", "old"));
+            file.Save(path);
+            file.Add(Messages("SRV2", new string('x', 20_000)));
+
+            Assert.Throws<InvalidDataException>(() => file.Save(path, maximumSize: 10_000));
+            Assert.Equal("old", Assert.Single(EventMessageFile.Open(path).Providers).Events[0].Text);
+        } finally {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public void ATextWithoutVersionAndQualifiersIsFound() {
+        var messages = new EventProviderMessages { ProviderName = "Contoso", Events = { new EventProviderMessage { Id = 7, Text = "seven" } } };
+
+        Assert.Equal("seven", messages.Format(7, null, null, Array.Empty<string>()));
+    }
+
+    [Theory]
+    [InlineData("Started 100%% by %1.", "Started 100% by %1.", EventMessageRenderStatus.MessageResourceUnavailable)]
+    [InlineData("Started 100%%.", "Started 100%.", EventMessageRenderStatus.Rendered)]
+    [InlineData("Started.%0 Not shown %1", "Started.", EventMessageRenderStatus.Rendered)]
+    public void AnEventWithoutItsXmlSaysWhetherItsMessageIsComplete(string text, string expected, EventMessageRenderStatus status) {
+        var file = new EventMessageFile();
+        file.Add(Messages("SRV1", text));
+        var record = new SavedEventRecord {
+            EventId = 7, Version = 1, ProviderName = file.Providers[0].ProviderName, Channel = "System", Computer = "SRV1", TimeCreatedUtc = new DateTime(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc)
+        };
+
+        EventObject shown = record.ToEventObject("fixture.evtx", EventReadMode.Message, file);
+
+        Assert.Equal((expected, status), (shown.Message, shown.MessageRenderStatus));
+        // A reader can return the same record for the next query.
+        Assert.Equal(string.Empty, record.Message);
+        Assert.Equal(string.Empty, record.ToEventObject("fixture.evtx", EventReadMode.Message).Message);
+    }
+
+    [Theory]
+    [InlineData(false, 5000, 5000)]
+    [InlineData(true, 5000, 120000)]
+    [InlineData(true, 300000, 300000)]
+    public void EventsOfAProviderGetTheLongerTimeLimit(bool includeEvents, int connection, int expected) =>
+        Assert.Equal(expected, new EventLogCatalogQuery { IncludeEvents = includeEvents, ConnectionTimeoutMilliseconds = connection }.ProviderTimeoutMilliseconds);
+
     [Fact]
     public void AFailedReadKeepsTheEarlierTexts() {
         var file = new EventMessageFile();
@@ -118,6 +190,8 @@ public class TestEventMessageFile {
     [InlineData("{\"Format\":1,\"Providers\":[null]}")]
     [InlineData("{\"Format\":1,\"Providers\":[{\"ProviderName\":\"Contoso\",\"Computers\":null}]}")]
     [InlineData("{\"Format\":1,\"Providers\":[{\"ProviderName\":\"Contoso\",\"Events\":[{\"Id\":1,\"Text\":null}]}]}")]
+    [InlineData("{\"Format\":1,\"Providers\":[{\"ProviderName\":\"Contoso\",\"Events\":[{\"Id\":1,\"Text\":\"%1\",\"ValueNames\":{\"1\":null}}]}]}")]
+    [InlineData("{\"Format\":1,\"Providers\":[{\"ProviderName\":\"Contoso\",\"Tasks\":{\"1\":null}}]}")]
     public void AnIncompleteFileIsRefused(string json) {
         string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + EventMessageFile.Extension);
         try {

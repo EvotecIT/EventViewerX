@@ -29,19 +29,21 @@ public sealed class EventMessageFile {
     public void Add(EventProviderMessages messages) {
         if (messages == null) { throw new ArgumentNullException(nameof(messages)); }
         if (messages.Events.Count == 0 || Providers.Contains(messages)) { return; }
-        foreach (EventProviderMessages earlier in Providers.Where(messages.IsSameProvider).ToArray()) {
-            if (messages.Diagnostics.Count > 0 && earlier.Computers.Any(name => messages.Computers.Contains(name, StringComparer.OrdinalIgnoreCase))) {
-                messages.FillFrom(earlier);
-            }
-            earlier.Computers.RemoveAll(name => messages.Computers.Contains(name, StringComparer.OrdinalIgnoreCase));
-            if (earlier.HasSameTexts(messages)) {
-                earlier.Computers.AddRange(messages.Computers);
-                messages = earlier;
-            } else if (earlier.Computers.Count == 0) {
-                Providers.Remove(earlier);
+        bool IsRead(string name) => messages.Computers.Contains(name, StringComparer.OrdinalIgnoreCase);
+        EventProviderMessages[] earlier = Providers.Where(messages.IsSameProvider).ToArray();
+        // The gaps are filled before anything is compared or removed, so the order of the providers makes no difference.
+        if (messages.Diagnostics.Count > 0) {
+            foreach (EventProviderMessages item in earlier.Where(item => item.Computers.Any(IsRead))) {
+                messages.FillFrom(item);
             }
         }
-        if (!Providers.Contains(messages)) {
+        foreach (EventProviderMessages item in earlier) {
+            item.Computers.RemoveAll(IsRead);
+        }
+        EventProviderMessages? shared = earlier.FirstOrDefault(item => item.HasSameTexts(messages));
+        shared?.Computers.AddRange(messages.Computers);
+        Providers.RemoveAll(item => item != shared && item.Computers.Count == 0 && item.IsSameProvider(messages));
+        if (shared == null) {
             Providers.Add(messages);
         }
     }
@@ -114,7 +116,7 @@ public sealed class EventMessageFile {
             : throw new InvalidDataException($"'{path}' was written by a newer version of EventViewerX.");
     }
 
-    /// <summary>A small packed file can hold gigabytes of nothing.</summary>
+    /// <summary>A small packed file can hold gigabytes of nothing. A file that is too large to open isn't written either.</summary>
     private sealed class LimitedStream : Stream {
         private readonly Stream _source;
         private long _left;
@@ -123,7 +125,7 @@ public sealed class EventMessageFile {
 
         public override bool CanRead => true;
         public override bool CanSeek => false;
-        public override bool CanWrite => false;
+        public override bool CanWrite => _source.CanWrite;
         public override long Length => throw new NotSupportedException();
         public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
 
@@ -132,21 +134,27 @@ public sealed class EventMessageFile {
             return (_left -= read) >= 0 ? read : throw new InvalidDataException("The file has more data than message texts need.");
         }
 
-        public override void Flush() { }
+        public override void Flush() => _source.Flush();
         public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
         public override void SetLength(long value) => throw new NotSupportedException();
-        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+        public override void Write(byte[] buffer, int offset, int count) {
+            if ((_left -= count) < 0) { throw new InvalidDataException("These are more message texts than one file can hold. Save them in several files."); }
+            _source.Write(buffer, offset, count);
+        }
     }
 
     /// <summary>Saves the file. An existing one is only replaced once the new one is complete.</summary>
     /// <param name="path">Path of the file.</param>
-    public void Save(string path) {
+    public void Save(string path) => Save(path, MaximumSize);
+
+    internal void Save(string path, long maximumSize) {
         string full = Path.GetFullPath(path);
         string temporary = $"{full}.{Guid.NewGuid():N}.tmp";
         try {
             using (var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write))
-            using (var packed = new GZipStream(stream, CompressionLevel.Optimal)) {
-                JsonSerializer.Serialize(packed, this, EventJsonContext.Default.EventMessageFile);
+            using (var packed = new GZipStream(stream, CompressionLevel.Optimal))
+            using (var limited = new LimitedStream(packed, maximumSize)) {
+                JsonSerializer.Serialize(limited, this, EventJsonContext.Default.EventMessageFile);
             }
             FilePublication.Promote(temporary, full, overwrite: true);
         } finally {

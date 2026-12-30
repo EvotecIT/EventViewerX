@@ -11,7 +11,7 @@ Turns events into HTML, Excel or email reports.
 ## SYNTAX
 ### Input (Default)
 ```powershell
-Show-EVXEvent -InputObject <Object> [-Title <string>] [-HtmlPath <string>] [-ExcelPath <string>] [-CsvPath <string>] [-StorePath <string>] [-EmailPackage] [-Privacy <EventReportPrivacyOptions>] [-PseudonymizationKey <byte[]>] [-Open] [-PassThru] [-DuplicateMode <EventDuplicateMode>] [-OccurrenceWindow <timespan>] [-MaximumOccurrenceObservations <int>] [-MaximumOccurrenceGroups <int>] [<CommonParameters>]
+Show-EVXEvent -InputObject <Object> [-MessageFile <string>] [-Title <string>] [-HtmlPath <string>] [-ExcelPath <string>] [-CsvPath <string>] [-StorePath <string>] [-EmailPackage] [-Privacy <EventReportPrivacyOptions>] [-PseudonymizationKey <byte[]>] [-Open] [-PassThru] [-DuplicateMode <EventDuplicateMode>] [-OccurrenceWindow <timespan>] [-MaximumOccurrenceObservations <int>] [-MaximumOccurrenceGroups <int>] [<CommonParameters>]
 ```
 
 ### Type
@@ -475,7 +475,7 @@ File with message texts from Export-EVXProviderMessage. It is used for messages 
 
 ```yaml
 Type: String
-Parameter Sets: Type, Log, Path, Definition
+Parameter Sets: Input, Type, Log, Path, Definition
 Aliases: None
 Possible values:
 

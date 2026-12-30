@@ -176,6 +176,7 @@ public sealed class CmdletShowEVXEvent : AsyncPSCmdlet {
     [Parameter(ParameterSetName = "Log")]
     [Parameter(ParameterSetName = "Path")]
     [Parameter(ParameterSetName = "Definition")]
+    [Parameter(ParameterSetName = "Input")]
     [FileSystemPath]
     public string? MessageFile { get; set; }
 
@@ -330,10 +331,14 @@ public sealed class CmdletShowEVXEvent : AsyncPSCmdlet {
         if (readsPipedFiles && _input.Count > 0) {
             throw new PSArgumentException("Pipe either files or events, not both.", nameof(InputObject));
         }
+        if (MessageFile != null && _input.Count > 0) {
+            throw new PSArgumentException("The piped events already have their messages. Use -MessageFile with files, or with Get-EVXEvent.", nameof(MessageFile));
+        }
         new OutputFileGuard()
             .Input("-Path", Path)
             .Input("-Definition", PowerShellEventPredicateAdapter.GetFile(Definition))
             .Input("-Where", PowerShellEventPredicateAdapter.GetFile(Where))
+            .Input("-MessageFile", MessageFile)
             .Store("-FromStore", FromStore)
             .Store("-ContextStorePath", ContextStorePath)
             .Store("-StorePath", StorePath)

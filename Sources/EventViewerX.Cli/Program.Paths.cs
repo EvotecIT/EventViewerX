@@ -19,6 +19,7 @@ internal static partial class Program {
                 Input("definition");
                 Input("portable-evtx-executable");
                 Input("privacy-key-file");
+                Input("messages");
                 if (options.Get("where") is string predicate && File.Exists(predicate)) { Input("where"); }
                 AddMailProfileStores(files, options);
                 Store("store");

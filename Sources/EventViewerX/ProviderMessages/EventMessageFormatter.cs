@@ -61,6 +61,18 @@ internal static class EventMessageFormatter {
         return End(result);
     }
 
+    /// <summary>Whether a text has places such as %1 for values.</summary>
+    internal static bool HasPlaces(string text) {
+        for (int index = 0; index + 1 < text.Length; index++) {
+            if (text[index] != '%') { continue; }
+            char next = text[++index];
+            if (next is >= '1' and <= '9') { return true; }
+            // Windows ends the text here.
+            if (next == '0') { return false; }
+        }
+        return false;
+    }
+
     /// <summary>A number in the form that Windows uses for a hexadecimal one. Other values stay as they are.</summary>
     internal static string ToHex(string value) =>
         value.StartsWith("0x", StringComparison.OrdinalIgnoreCase) ? "0x" + value.Substring(2).ToUpperInvariant()

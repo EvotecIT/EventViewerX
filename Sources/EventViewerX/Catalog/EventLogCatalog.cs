@@ -77,7 +77,7 @@ public static partial class EventLogCatalog {
                         return ReadDetails(metadata, query.IncludeEvents);
                     },
                     names[index],
-                    query.ConnectionTimeoutMilliseconds,
+                    query.ProviderTimeoutMilliseconds,
                     CancellationToken.None,
                     session);
             } catch (Exception exception) when (exception is not OutOfMemoryException) {
@@ -152,9 +152,7 @@ public static partial class EventLogCatalog {
                             return read(metadata);
                         },
                         providerName,
-                        snapshot.IncludeEvents
-                            ? snapshot.EventReadTimeoutMilliseconds
-                            : snapshot.ConnectionTimeoutMilliseconds,
+                        snapshot.ProviderTimeoutMilliseconds,
                         cancellationToken,
                         sessionLifetime.Retain()),
                     null);

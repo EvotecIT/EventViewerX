@@ -19,9 +19,15 @@ public sealed class EventLogCatalogQuery {
 
     /// <summary>
     /// Maximum time for one provider when <see cref="IncludeEvents"/> is set. A large one, such as
-    /// Microsoft-Windows-Security-Auditing, takes many requests to another computer.
+    /// Microsoft-Windows-Security-Auditing, takes many requests to another computer. A longer
+    /// <see cref="ConnectionTimeoutMilliseconds"/> applies here too.
     /// </summary>
     public int EventReadTimeoutMilliseconds { get; set; } = 120000;
+
+    /// <summary>Maximum time to read the details of one provider.</summary>
+    internal int ProviderTimeoutMilliseconds => IncludeEvents
+        ? Math.Max(EventReadTimeoutMilliseconds, ConnectionTimeoutMilliseconds)
+        : ConnectionTimeoutMilliseconds;
 
     /// <summary>Culture requested for provider display metadata.</summary>
     public CultureInfo? Culture { get; set; }
