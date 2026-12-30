@@ -190,6 +190,8 @@ public class TestEventMessageFile {
     [InlineData("{\"Format\":1,\"Providers\":[null]}")]
     [InlineData("{\"Format\":1,\"Providers\":[{\"ProviderName\":\"Contoso\",\"Computers\":null}]}")]
     [InlineData("{\"Format\":1,\"Providers\":[{\"ProviderName\":\"Contoso\",\"Events\":[{\"Id\":1,\"Text\":null}]}]}")]
+    [InlineData("{\"Format\":1,\"Providers\":[{\"ProviderName\":\"Contoso\",\"Events\":[{\"Id\":1,\"Text\":\"%1\",\"ValueNames\":{\"1\":null}}]}]}")]
+    [InlineData("{\"Format\":1,\"Providers\":[{\"ProviderName\":\"Contoso\",\"Tasks\":{\"1\":null}}]}")]
     public void AnIncompleteFileIsRefused(string json) {
         string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + EventMessageFile.Extension);
         try {

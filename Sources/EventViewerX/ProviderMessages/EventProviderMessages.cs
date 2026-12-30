@@ -156,9 +156,9 @@ public sealed class EventProviderMessages {
 
     /// <summary>Whether a file that somebody else made has everything that reading it needs.</summary>
     internal bool IsComplete => ProviderName != null && Culture != null && Computers != null && !Computers.Contains(null!)
-        && Events != null && Events.All(static item => item?.Text != null) && Codes != null && !Codes.ContainsValue(null!)
+        && Events != null && Events.All(static item => item?.Text != null && item.ValueNames?.ContainsValue(null!) != true) && Codes != null && !Codes.ContainsValue(null!)
         && ValueNames != null && ValueNames.Values.All(static item => item?.Names != null && !item.Names.ContainsValue(null!))
-        && Levels != null && Tasks != null && Opcodes != null && Keywords != null;
+        && new[] { Levels, Tasks, Opcodes, Keywords }.All(static names => names != null && !names.ContainsValue(null!));
 
     private static bool Same<TKey, TValue>(Dictionary<TKey, TValue> left, Dictionary<TKey, TValue> right) where TKey : notnull =>
         left.Count == right.Count && left.All(pair => right.TryGetValue(pair.Key, out TValue? value) && EqualityComparer<TValue>.Default.Equals(value, pair.Value));
