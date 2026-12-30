@@ -11,9 +11,16 @@ internal static class EventViewRegistrations {
     private static readonly Version ViewVersion = new(1, 0);
     private static readonly Type[] Listed = { typeof(EventObject), typeof(EventTypeRecord), typeof(EventDetectionFinding), typeof(EventReportRow) };
 
-    /// <summary>ConsoleMonster measures the objects of a list before it draws them, and gives up on these: a watcher refers to its
-    /// session, and the rules of a pack are nested too deep. The table of the module shows them without an attempt.</summary>
-    private static readonly Type[] TableOnly = { typeof(WatcherInfo), typeof(EventDetectionPack) };
+    /// <summary>
+    /// What a view holds for a result. Without it, ConsoleMonster measures everything that a result refers to, such as the
+    /// session of a watcher or the events of a finding, and leaves large ones to the table of PowerShell.
+    /// </summary>
+    private static readonly Dictionary<Type, Func<object, long>> Sizes = new() {
+        [typeof(EventDetectionFinding)] = static value => 4096 + ((EventDetectionFinding)value).Evidence.Count * 1024L,
+        [typeof(EventDetectionFixtureResult)] = static _ => 4096,
+        [typeof(EventDetectionPack)] = static _ => 4096,
+        [typeof(WatcherInfo)] = static _ => 4096
+    };
 
     /// <summary>One result that holds everything there is to show.</summary>
     private static readonly Dictionary<Type, Func<object, IWidget>> Whole = new() {
@@ -27,9 +34,9 @@ internal static class EventViewRegistrations {
 
     [MethodImpl(MethodImplOptions.NoInlining)]
     internal static IDisposable Create() {
-        (Type Type, bool IsAlone, bool IsWhole)[] results = EventConsoleViews.ResultTypes.Where(static item => !Listed.Contains(item.Type) && !TableOnly.Contains(item.Type) && !Whole.ContainsKey(item.Type)).ToArray();
+        (Type Type, bool IsAlone, bool IsWhole)[] results = EventConsoleViews.ResultTypes.Where(static item => !Listed.Contains(item.Type) && !Whole.ContainsKey(item.Type)).ToArray();
         ModuleLease lease = DefaultDisplay.RegisterModule("PSEventViewer", ViewVersion,
-            Listed.Concat(Whole.Keys).Concat(results.Select(static item => item.Type)).Select(static type => type.FullName!).ToArray(), minimumFeatureLevel: 5);
+            Listed.Concat(Whole.Keys).Concat(results.Select(static item => item.Type)).Select(static type => type.FullName!).ToArray(), minimumFeatureLevel: 6);
         try {
             Events(lease, typeof(EventObject), "PSEventViewer.Events", scope: null);
             // Each event type has its own columns, so records of different types are never put in one table.
@@ -38,7 +45,9 @@ internal static class EventViewRegistrations {
             Findings(lease);
             Stored(lease);
             foreach (KeyValuePair<Type, Func<object, IWidget>> view in Whole) {
-                lease.Register(view.Key.FullName!, View(view.Key), ViewVersion, DefaultDisplayBatch.Single, null, (batch, _) => view.Value(batch[0]), runtimeType: view.Key);
+                lease.Register(view.Key.FullName!, View(view.Key), ViewVersion, DefaultDisplayBatch.Single, null, (batch, _) => view.Value(batch[0]), runtimeType: view.Key)
+                    // The result is drawn at once, so its size does not matter.
+                    .RecordSize = static _ => 4096;
             }
             foreach ((Type type, bool alone, bool whole) in results) { Results(lease, type, alone, whole); }
             DefaultDisplayGenericView generic = lease.RegisterGenericView("PSEventViewer.Generic", ViewVersion, new[] { "EventViewerX", "PSEventViewer" });
@@ -72,6 +81,7 @@ internal static class EventViewRegistrations {
     private static void Findings(ModuleLease lease) {
         DefaultDisplayRegistration registration = lease.Register(typeof(EventDetectionFinding).FullName!, "PSEventViewer.Findings", ViewVersion,
             DefaultDisplayBatch.Stream, null, static (batch, _) => EventConsoleViews.FindingRows(batch.Cast<EventDetectionFinding>()), runtimeType: typeof(EventDetectionFinding));
+        registration.RecordSize = Sizes[typeof(EventDetectionFinding)];
         registration.SingleRecordBuilder = static (value, _) => EventConsoleViews.Finding((EventDetectionFinding)value);
         registration.CollectedBuilder = static (batch, _) => EventConsoleViews.Findings(batch.Cast<EventDetectionFinding>().ToArray());
         registration.StreamingHeaderBuilder = static (_, _) => Header("Detections");
@@ -93,12 +103,15 @@ internal static class EventViewRegistrations {
 
     /// <summary>A verdict waits for the complete result. Everything else is listed while it arrives when it takes longer.</summary>
     private static void Results(ModuleLease lease, Type type, bool alone, bool whole) {
+        Sizes.TryGetValue(type, out Func<object, long>? size);
         if (alone || whole) {
-            lease.Register(type.FullName!, View(type), ViewVersion, alone ? DefaultDisplayBatch.Single : DefaultDisplayBatch.Collect, null, static (batch, _) => EventConsoleViews.Results(batch), runtimeType: type);
+            lease.Register(type.FullName!, View(type), ViewVersion, alone ? DefaultDisplayBatch.Single : DefaultDisplayBatch.Collect, null, static (batch, _) => EventConsoleViews.Results(batch), runtimeType: type)
+                .RecordSize = size;
             return;
         }
         DefaultDisplayRegistration registration = lease.Register(type.FullName!, View(type), ViewVersion, DefaultDisplayBatch.Stream, null,
             static (batch, _) => EventConsoleViews.ResultRows(batch), runtimeType: type);
+        registration.RecordSize = size;
         registration.SingleRecordBuilder = static (value, _) => EventConsoleViews.Results(new[] { value });
         registration.CollectedBuilder = static (batch, _) => EventConsoleViews.Results(batch);
         registration.StreamingHeaderBuilder = (_, _) => Header(EventConsoleViews.ResultTitle(type));

@@ -12,6 +12,7 @@
 - `Watch-EVXEvent` refuses `-MessageRegex` and `-ExpandData` with a read mode that lacks the message or the data. Before, it stayed silent.
 - `Get-EVXEvent -Type <type> -Describe` explains every event type and field.
 - `ScheduledTaskFailed` also reads tasks whose program ended with an error code (201), `SqlDatabaseProblem` only checks that found errors, and `NtlmRestriction` names the process account in `ProcessAccount`.
+- `Test-EVXDetectionPack`, `Get-EVXDetectionPack` and `Get-EVXWatcher` show their results as a view in a local console, whatever their size.
 - Every built-in detection rule has an explanation in the report. An anonymous connection no longer counts as an NTLMv1 sign-in, a refused change of the directory recovery password no longer counts as a change, and `EVX-ENDPOINT-0014` also reads services from the Security log.
 - An export of several sources that all fail leaves an existing file as it is, a subscription that ends still delivers the events it already had, and reading a checkpoint no longer creates a store.
 - `Export-EVXProviderMessage` and `evx provider messages` save the message texts of providers from one or more computers in one file. `Get-EVXEvent`, `Show-EVXEvent` and `Export-EVXEvent` with `-MessageFile`, and `evx` with `--messages`, then show the messages of saved logs on any computer. The portable reader shows messages with such a file too. `Compare-EVXProviderMessage` and `evx provider compare-messages` list texts that are new, gone or different.

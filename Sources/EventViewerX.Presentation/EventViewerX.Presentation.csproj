@@ -15,7 +15,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Using Include="EventViewerX.Reporting" />
-    <PackageReference Include="ConsoleMonster" Version="3.3.0" />
+    <PackageReference Include="ConsoleMonster" Version="3.4.0" />
     <ProjectReference Include="..\EventViewerX\EventViewerX.csproj" />
     <ProjectReference Include="..\EventViewerX.Detection\EventViewerX.Detection.csproj" />
     <ProjectReference Include="..\EventViewerX.Reporting\EventViewerX.Reporting.csproj" />
