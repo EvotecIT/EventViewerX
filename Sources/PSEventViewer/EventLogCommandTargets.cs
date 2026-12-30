@@ -35,7 +35,7 @@ internal static class EventLogCommandTargets {
                       exception is Win32Exception { NativeErrorCode: 5 } ||
                       exception.InnerException is Win32Exception { NativeErrorCode: 5 } or UnauthorizedAccessException or SecurityException;
         var record = new ErrorRecord(exception, id, denied ? ErrorCategory.PermissionDenied : ErrorCategory.InvalidOperation, target);
-        string advice = !denied ? string.Empty : machine == null
+        string advice = !denied || exception.Message.StartsWith("Run PowerShell as administrator", StringComparison.Ordinal) ? string.Empty : machine == null
             ? " Run PowerShell as administrator."
             : $" Your account needs administrator rights on {machine}.";
         record.ErrorDetails = new ErrorDetails($"{target}: {exception.Message}{advice}");

@@ -14,6 +14,10 @@ public sealed partial class CmdletGetEVXEvent {
             ExecutionInfo.Value = info;
         }
         long delivered = 0;
+        bool limitReached = false;
+        foreach (EventLogChannelQuery query in batch.ChannelQueries.Where(static query => query.ManagedMaxEventsScanned > 0)) {
+            query.ManagedScanLimitReached = () => Volatile.Write(ref limitReached, true);
+        }
         try {
             foreach (EventObject eventObject in info == null
                 ? EventLogBatchEngine.Read(batch, cancellationToken)
@@ -29,6 +33,10 @@ public sealed partial class CmdletGetEVXEvent {
             if (info != null) {
                 info.EventsEmitted = delivered - info.ManagedRejections;
             }
+        }
+        if (!OutputLimitReached && MaxEventsScanned > 0 && (delivered >= MaxEventsScanned || Volatile.Read(ref limitReached))) {
+            if (info != null) { info.ScanLimitReached = true; }
+            WarnAboutScanLimit();
         }
     }
 
@@ -65,9 +73,13 @@ public sealed partial class CmdletGetEVXEvent {
         }
     }
 
+    private void WarnAboutScanLimit() =>
+        WriteWarning($"The limit of {MaxEventsScanned} checked events was reached, so matching events may be missing. Raise -MaxEventsScanned or narrow the query.");
+
     private bool RequiresSpecializedBatch() {
         return UsesCheckpoint ||
                ParameterSetName == "Hashtable" ||
+               (ParameterSetName == "Channel" && ContainsWildcard(ProviderName)) ||
                (ParameterSetName == "Path" &&
                 (_resolvedSavedEventReader != null ||
                  ContainsWildcard(

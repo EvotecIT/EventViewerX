@@ -222,9 +222,10 @@ public sealed partial class CmdletGetEVXEvent : AsyncPSCmdlet {
     public List<string?>? Collector { get; set; }
 
     /// <summary>
-    /// Event provider name to filter results.
+    /// Event provider name to filter results. With LogName or Path it narrows them; alone it reads every log the provider writes to.
     /// </summary>
     [Alias("Source", "Provider")]
+    [Parameter(Mandatory = false, ParameterSetName = "Channel")]
     [Parameter(Mandatory = false, ParameterSetName = "Path")]
     [Parameter(Mandatory = true, ParameterSetName = "Provider")]
     [ArgumentCompleter(typeof(ProviderNameCompleter))]
@@ -273,7 +274,7 @@ public sealed partial class CmdletGetEVXEvent : AsyncPSCmdlet {
     public DateTime? EndTime { get; set; }
 
     /// <summary>
-    /// Relative time period for filtering events.
+    /// Relative time period for filtering events. Periods in days, such as Last7Days, start at midnight, so today comes on top. Last24Hours and the other periods in hours go back exactly that long.
     /// </summary>
     [Parameter(Mandatory = false, ParameterSetName = "Channel")]
     [Parameter(Mandatory = false, ParameterSetName = "Type")]

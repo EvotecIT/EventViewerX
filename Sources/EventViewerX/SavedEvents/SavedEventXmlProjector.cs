@@ -103,7 +103,7 @@ public static class SavedEventXmlProjector {
             RelatedActivityId = Attribute(correlation, "RelatedActivityID")
         };
         foreach (XElement element in document.Descendants().FirstOrDefault(Is("EventData"))?.Elements() ?? []) {
-            fields.AddEventData(Attribute(element, "Name"), element.Value);
+            fields.AddEventData(element.Name.LocalName, Attribute(element, "Name"), element.Value);
         }
         XElement? userData = document.Descendants().FirstOrDefault(Is("UserData"));
         // Paths come only from the first container, as EventObject reads the event.

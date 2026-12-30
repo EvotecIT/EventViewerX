@@ -107,6 +107,7 @@ public sealed partial class CmdletGetEVXEvent {
                 break;
             }
         }
+        if (typeQueryInfo.ScanLimitReached && !OutputLimitReached) { WarnAboutScanLimit(); }
         WriteNamedTargetFailures(
             typeQueryInfo.TargetFailures);
     }
@@ -181,6 +182,7 @@ public sealed partial class CmdletGetEVXEvent {
                 break;
             }
         }
+        if (info.ScanLimitReached && !OutputLimitReached) { WarnAboutScanLimit(); }
         WriteNamedTargetFailures(info.TargetFailures);
     }
 

@@ -15,10 +15,10 @@ public sealed partial class CmdletGetEVXEvent {
 
     /// <summary>
     /// A log that nobody named, but that a pattern or a provider brought in, must not keep the others from being read.
-    /// Neither must one of several computers or files, also when the pipeline gives the files one by one.
+    /// Neither must one of several logs, computers or files, also when the pipeline gives the files one by one.
     /// </summary>
     private bool ReportsUnreadableLogs => ContinueOnError.IsPresent || _findsLogs || _readsSeveralFiles || (MachineName?.Count ?? 0) > 1 ||
-        ParameterSetName == "Provider" || (ParameterSetName == "Channel" && ContainsWildcard(LogName));
+        ParameterSetName == "Provider" || (ParameterSetName == "Channel" && (LogName.Length > 1 || ContainsWildcard(LogName)));
 
     private Action<EventLogQueryFailure>? FileFailureHandler => ContinueOnError.IsPresent || _readsSeveralFiles
         ? failure => WriteError(EventReadError.ForSource(failure.Exception, "EVXEventQuerySourceFailed", failure.Source, failure.MachineName))
@@ -26,6 +26,7 @@ public sealed partial class CmdletGetEVXEvent {
 
     private bool _findsLogs;
     private bool _readsSeveralFiles;
+    private readonly HashSet<string> _missingFiles = new(FileSystemPathIdentity.Comparer);
 
     private EventFilter CreateCommandFilter() {
         EventFilter? nativeFilter = ResolveNativeFilter();
@@ -33,6 +34,7 @@ public sealed partial class CmdletGetEVXEvent {
             string[] conflicting = new[] {
                     nameof(EventId),
                     nameof(EventRecordId),
+                    ParameterSetName == "Provider" ? null : nameof(ProviderName),
                     nameof(Keywords),
                     nameof(Level),
                     nameof(StartTime),
@@ -42,7 +44,8 @@ public sealed partial class CmdletGetEVXEvent {
                     nameof(NamedDataFilter),
                     nameof(NamedDataExcludeFilter)
                 }
-                .Where(MyInvocation.BoundParameters.ContainsKey)
+                .Where(name => name != null && MyInvocation.BoundParameters.ContainsKey(name))
+                .Select(static name => name!)
                 .ToArray();
             if (conflicting.Length > 0) {
                 throw new PSArgumentException(
@@ -158,7 +161,13 @@ public sealed partial class CmdletGetEVXEvent {
     private IReadOnlyList<string> ExpandFilePaths(IEnumerable<string> values, string parameterName) {
         string[] files = PowerShellEventFiles.Expand(SessionState, values, parameterName);
         _readsSeveralFiles = files.Length > 1 || MyInvocation.ExpectingInput;
-        return files;
+        string[] missing = files.Where(static file => !File.Exists(file) && !Directory.Exists(file)).ToArray();
+        // When nothing is left to read, the reader reports the missing file itself.
+        if (missing.Length == 0 || missing.Length == files.Length) { return files; }
+        foreach (string file in missing.Where(_missingFiles.Add)) {
+            WriteError(EventReadError.ForSource(new FileNotFoundException($"Event log file '{file}' was not found.", file), "EVXEventQuerySourceFailed", file, null));
+        }
+        return files.Except(missing).ToArray();
     }
 
     private IReadOnlyList<string> ExpandChannelPatterns(

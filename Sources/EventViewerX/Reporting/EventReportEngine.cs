@@ -49,6 +49,8 @@ public static partial class EventReportEngine {
         return categories.Length == 1 ? categories[0] + " events" : "Windows event report";
     }
 
+    internal const string SuppliedEventsDiagnostic = "The events were passed to the report, so it doesn't know whether their logs were read completely.";
+
     /// <summary>Creates a report snapshot from previously queried EventViewerX objects without reading logs again.</summary>
     public static EventReport Create(IEnumerable<object> input, string? title = null) =>
         Create(input, title, coverage: null, completenessDiagnostic: null);

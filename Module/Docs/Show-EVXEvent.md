@@ -311,7 +311,7 @@ Accept wildcard characters: False
 ```
 
 ### -HtmlPath
-Self-contained interactive HTML output path.
+Self-contained interactive HTML output path. An existing file is replaced.
 
 ```yaml
 Type: String

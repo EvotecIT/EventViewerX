@@ -57,8 +57,9 @@ public sealed class CmdletExportEVXEvent : PSCmdlet {
     [ArgumentCompleter(typeof(LogNameCompleter))]
     public string[] LogName { get; set; } = Array.Empty<string>();
 
-    /// <summary>Registered provider names or wildcard patterns.</summary>
+    /// <summary>Registered provider names or wildcard patterns. With LogName only their events in these logs are exported.</summary>
     [Parameter(Mandatory = true, Position = 0, ParameterSetName = "Provider")]
+    [Parameter(ParameterSetName = "Channel")]
     [Alias("Source", "Provider")]
     [ArgumentCompleter(typeof(ProviderNameCompleter))]
     public string[] ProviderName { get; set; } = Array.Empty<string>();
@@ -321,10 +322,10 @@ public sealed class CmdletExportEVXEvent : PSCmdlet {
 
     private EventQueryDefinition CreateQueryDefinition() {
         if (Filter != null &&
-            new[] { nameof(EventId), nameof(Level), nameof(StartTime), nameof(EndTime), nameof(TimePeriod) }
-                .Any(MyInvocation.BoundParameters.ContainsKey)) {
+            (new[] { nameof(EventId), nameof(Level), nameof(StartTime), nameof(EndTime), nameof(TimePeriod) }
+                .Any(MyInvocation.BoundParameters.ContainsKey) || ParameterSetName == "Channel" && ProviderName.Length > 0)) {
             throw new PSArgumentException(
-                "Filter cannot be combined with EventId, Level, StartTime, EndTime, or TimePeriod.");
+                "Filter cannot be combined with EventId, ProviderName, Level, StartTime, EndTime, or TimePeriod.");
         }
         if (ParameterSetName == "Provider" &&
             (Filter?.ProviderNames?.Count ?? 0) > 0) {
@@ -345,6 +346,7 @@ public sealed class CmdletExportEVXEvent : PSCmdlet {
                 ? null
                 : Filter ?? new EventFilter {
                     EventIds = EventId,
+                    ProviderNames = ParameterSetName == "Channel" && ProviderName.Length > 0 ? ProviderName : null,
                     Levels = Level?.Select(static value => (byte)value).ToArray(),
                     StartTime = start,
                     EndTime = end

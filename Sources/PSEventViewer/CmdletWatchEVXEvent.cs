@@ -58,8 +58,9 @@ public sealed partial class CmdletWatchEVXEvent : AsyncPSCmdlet {
     [Parameter(Position = 1, ParameterSetName = "Provider")]
     public int[]? EventId { get; set; }
 
-    /// <summary>Event providers to watch in every log they write to. Wildcards select several.</summary>
+    /// <summary>Event providers to watch, in every log they write to or only in those of LogName. Wildcards select several.</summary>
     [Alias("Source", "Provider")]
+    [Parameter(ParameterSetName = "Channel")]
     [Parameter(Mandatory = true, ParameterSetName = "Provider")]
     [ArgumentCompleter(typeof(ProviderNameCompleter))]
     public string[]? ProviderName { get; set; }

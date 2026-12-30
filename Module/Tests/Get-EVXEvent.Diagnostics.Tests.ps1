@@ -24,7 +24,7 @@ Describe 'Resolved event query plans and execution diagnostics' {
         $plan.CandidateLimit | Should -Be 10
     }
     It 'explains a typed query without requiring a predicate' {
-        $plan = Get-EVXEvent -Type OSStartup -ReadMode Metadata -MaxEvents 3 -MaxEventsScanned 10 -Explain
+        $plan = Get-EVXEvent -Type OSStartup -ReadMode StructuredData -MaxEvents 3 -MaxEventsScanned 10 -Explain
         $plan | Should -BeOfType ([EventViewerX.EventQueryExplanation])
         $plan.Sources.Count | Should -BeGreaterThan 0
         $plan.ManagedStages[0] | Should -Match 'Typed projection'

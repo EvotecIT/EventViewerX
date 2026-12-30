@@ -29,6 +29,8 @@ public sealed class EventQueryExecutionInfo {
     public TimeSpan Duration { get; internal set; }
     /// <summary>Whether the query reached its configured end rather than being stopped by the consumer.</summary>
     public bool Completed { get; internal set; }
+    /// <summary>Whether the limit of checked events was reached, so that matching events may be missing.</summary>
+    public bool ScanLimitReached { get; internal set; }
     /// <summary>Whether request cancellation stopped the query.</summary>
     public bool Canceled { get; internal set; }
     internal void RecordNativeEvent() => Interlocked.Increment(ref _nativeEventsRead);

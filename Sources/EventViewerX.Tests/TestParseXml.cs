@@ -58,6 +58,13 @@ namespace EventViewerX.Tests {
             Assert.DoesNotContain("NoNameA1", result.Keys);
         }
 
+        [Theory]
+        [InlineData(@"C:\Windows\System32")]
+        [InlineData("http://contoso.example:8080/")]
+        [InlineData("2026-12-11T15:30:00")]
+        public void AColonInsideAValueMakesNoField(string value) =>
+            Assert.Equal(new[] { "Name" }, Parse($"<Event><EventData><Data Name=\"Name\">{value}</Data></EventData></Event>").Keys);
+
         [Fact]
         public void RepeatedColonSeparatedFieldsKeepTheLastValue() {
             const string xml = """

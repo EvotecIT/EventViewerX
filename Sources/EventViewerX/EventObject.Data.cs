@@ -237,7 +237,7 @@ namespace EventViewerX {
         }
 
         /// <summary>
-        /// Parses lines containing colon separated key/value pairs.
+        /// Parses lines such as "Name: value". A colon without a space after it belongs to the text.
         /// </summary>
         /// <param name="data">Dictionary that receives keys that are not already present.</param>
         /// <param name="text">Text to parse</param>
@@ -269,7 +269,8 @@ namespace EventViewerX {
                 int colonIndex = contentStart < lineEnd
                     ? text.IndexOf(':', contentStart, lineEnd - contentStart)
                     : -1;
-                if (colonIndex >= 0) {
+                // "C:\Windows", "http://" and "15:30" have no name before the colon.
+                if (colonIndex >= 0 && (colonIndex + 1 == lineEnd || char.IsWhiteSpace(text[colonIndex + 1]))) {
                     int keyEnd = colonIndex;
                     while (keyEnd > contentStart && char.IsWhiteSpace(text[keyEnd - 1])) {
                         keyEnd--;
