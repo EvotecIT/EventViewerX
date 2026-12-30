@@ -76,6 +76,10 @@ public static class EventReportAnalyzer {
             var context = new EventIssueContext(group.Subject, group.Rows, group.Related);
             var text = new EventIssueText();
             group.Definition.Describe(context, text);
+            if (group.Definition.Id == EventIssueCatalog.FileReplicationId) {
+                var rows = new HashSet<EventReportRow>(group.Rows);
+                EventIssueCatalog.DescribeOutages(outages.Where(outage => outage.Rows.Any(rows.Contains)).ToArray(), text);
+            }
             issues.Add(new EventReportIssue(ClaimId(ids, group.Definition.Id + "-" + group.Subject), group.Definition.Id,
                 group.Definition.Area, group.Definition.Kind, isRecognized: true, text, context));
         }

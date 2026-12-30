@@ -169,7 +169,7 @@ EventType.SqlRestore	A SQL Server database or log was restored. (18267, 18268).
 EventType.StartupDegradation	Windows attributed startup degradation to a component or startup phase (101–110).
 EventType.StorageReset	The NVMe storage driver issued a controller/device reset (129).
 EventType.SyncCompleted	Synchronization finished successfully.
-EventType.SysvolReplicationState	DFS Replication stopped, recovered, waits for a partner or finished. SYSVOL uses it on domain controllers. (2104, 2212, 2213, 2214, 4004, 4012, 4602, 4604, 4612, 4614, 5008, 5014).
+EventType.SysvolReplicationState	DFS Replication stopped, recovered, waits for a partner or finished. SYSVOL uses it on domain controllers. (2104, 2106, 2212, 2213, 2214, 4004, 4012, 4602, 4604, 4612, 4614, 5002, 5004, 5008, 5014).
 EventType.TemporaryProfileUsed	A person was signed in with a temporary profile, so changes are lost at sign-out. (1511, 1515, 1518).
 EventType.TrustChanged	A trust, or a name that a forest trust routes, was added, changed or removed. (4706, 4707, 4716, 4865, 4866, 4867).
 EventType.WindowsSecurityChanges	Composite view of Windows security-control changes and sensitive activity.
@@ -548,7 +548,7 @@ Rules.ActiveDirectory.SysvolReplicationState.Folder	Local path of the replicated
 Rules.ActiveDirectory.SysvolReplicationState.Healthy	Whether the event reports a good state.
 Rules.ActiveDirectory.SysvolReplicationState.Partner	Replication partner.
 Rules.ActiveDirectory.SysvolReplicationState.ReplicationGroup	Replication group. SYSVOL belongs to Domain System Volume.
-Rules.ActiveDirectory.SysvolReplicationState.State	Stopped, Recovering, Recovered, OfflineTooLong, WaitingForPartner, Ready or PartnerUnavailable.
+Rules.ActiveDirectory.SysvolReplicationState.State	Stopped, Recovering, Recovered, OfflineTooLong, WaitingForPartner, Ready, PartnerUnavailable or PartnerReady.
 Rules.ActiveDirectory.SysvolReplicationState.Volume	Volume.
 Rules.ActiveDirectory.TrustChanged.Action	TrustCreated, TrustRemoved, TrustChanged, NameAdded, NameRemoved or NameChanged.
 Rules.ActiveDirectory.TrustChanged.Attributes	Trust attributes as a number.

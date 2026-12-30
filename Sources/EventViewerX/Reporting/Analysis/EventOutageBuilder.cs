@@ -1,3 +1,4 @@
+using EventViewerX.Rules;
 using EventViewerX.Rules.ActiveDirectory;
 using static EventViewerX.Reporting.EventIssueContext;
 

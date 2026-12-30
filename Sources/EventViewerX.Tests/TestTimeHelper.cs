@@ -26,12 +26,14 @@ namespace EventViewerX.Tests {
             Assert.InRange((DateTime.Now - start).TotalDays, 0, 7.05);
         }
 
-        [Fact]
-        public void LastSevenDaysStartsFromLocal() {
+        [Theory]
+        [InlineData(TimePeriod.Last7Days, 7)]
+        [InlineData(TimePeriod.Last30Days, 30)]
+        public void LastDaysStartFromLocal(TimePeriod period, int days) {
             var now = DateTime.Now;
-            var expectedStart = now.Date.AddDays(-7);
+            var expectedStart = now.Date.AddDays(-days);
 
-            var result = TimeHelper.GetTimePeriod(TimePeriod.Last7Days);
+            var result = TimeHelper.GetTimePeriod(period);
 
             Assert.Equal(expectedStart, result.StartTime);
             Assert.Null(result.EndTime);

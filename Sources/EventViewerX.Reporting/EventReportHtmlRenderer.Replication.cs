@@ -35,7 +35,9 @@ public static partial class EventReportHtmlRenderer {
         });
         page.Section("Computers", section => RenderReplicationComputers(section, outages));
         page.Section("Outages", section => RenderOutageGrid(section, outages, open.Length > 0, lasting.Length, brief));
-        page.Section("By computer and day", section => RenderOutageMatrix(section, outages));
+        if (lasting.Length > 0) {
+            page.Section("By computer and day", section => RenderOutageMatrix(section, lasting));
+        }
     }
 
     private static string ReplicationVerdict(EventReportOutage[] open) {
@@ -54,14 +56,14 @@ public static partial class EventReportHtmlRenderer {
                      .OrderByDescending(static group => group.Any(static item => item.State == EventReportOutageState.NotRecovered))
                      .ThenBy(static group => group.Key.Computer, StringComparer.OrdinalIgnoreCase).ThenBy(static group => group.Key.Subject, StringComparer.OrdinalIgnoreCase)
                      .Take(MaximumDrawers)) {
-            // The newest outage that isn't over says more than one that began later and ended.
+            // One that isn't over says more than one that began later and ended, and an outage more than a pause for a backup.
             EventReportOutage shown = group.OrderBy(static item => item.State switch {
                 EventReportOutageState.NotRecovered => 0, EventReportOutageState.NotReportedSince => 1, _ => 2
-            }).ThenByDescending(static item => item.StartedUtc).First();
+            }).ThenBy(static item => item.IsBrief).ThenByDescending(static item => item.StartedUtc).First();
             list.Status(ShortName(group.Key.Computer) + ": " + group.Key.Subject, OutageStateText(shown), status => {
                 status.Tone = OutageTone(shown);
                 status.Detail = shown.Problem + (shown.Partner == null ? string.Empty : " (" + ShortName(shown.Partner) + ")") + ", "
-                    + (shown.EndedUtc.HasValue ? "last on " : "since ") + Time(shown.StartedUtc) + " UTC. "
+                    + (shown.State == EventReportOutageState.Recovered ? "last on " : "since ") + Time(shown.StartedUtc) + " UTC. "
                     + (OutageCause(shown) is { } cause ? cause + "." : "The events don't say why.");
                 status.Target = DatasetView.ViewTarget(OutageGrid, AllView, target => {
                     target.Filter("computer", FilterOperator.Equal, group.Key.Computer);
@@ -85,17 +87,20 @@ public static partial class EventReportHtmlRenderer {
                 column.Wrap = true;
                 column.MaxLines = 2;
             });
-            columns.Column("partner", static item => item.Value.Partner, static column => column.Label = "Partner");
-            columns.Column("state", static item => ReportCell.Toned(OutageStateText(item.Value), OutageTone(item.Value)), static column => column.Label = "Result");
-            columns.Column("started", static item => Utc(item.Value.StartedUtc), static column => column.Label = "First reported");
-            columns.Column("ended", static item => item.Value.EndedUtc is { } ended ? Utc(ended) : (DateTimeOffset?)null, static column => column.Label = "Recovered");
-            columns.Column("length", static item => item.Value.Duration is { } duration ? Length(duration) : null, static column => column.Label = "Lasted");
             columns.Column("why", static item => OutageCause(item.Value), static column => {
                 column.Label = "Why";
                 column.Wrap = true;
                 column.MaxLines = 3;
             });
+            columns.Column("partner", static item => item.Value.Partner, static column => column.Label = "Partner");
+            columns.Column("state", static item => ReportCell.Toned(OutageStateText(item.Value), OutageTone(item.Value)), static column => {
+                column.Label = "Result";
+                column.Wrap = true;
+            });
+            columns.Column("started", static item => Utc(item.Value.StartedUtc), static column => column.Label = "First reported");
+            columns.Column("length", static item => item.Value.Duration is { } duration ? Length(duration) : null, static column => column.Label = "Lasted");
             columns.Column("kind", static item => item.Value.IsBrief ? "Short pause" : "Outage", static column => Hide(column, "Kind"));
+            columns.Column("ended", static item => item.Value.EndedUtc is { } ended ? Utc(ended) : (DateTimeOffset?)null, static column => Hide(column, "Recovered"));
             columns.Column("last", static item => Utc(item.Value.LastSeenUtc), static column => Hide(column, "Last reported"));
             columns.Column("events", static item => EventList(item.Value.Rows), static column => Hide(column, "Windows events"));
         });
@@ -128,8 +133,8 @@ public static partial class EventReportHtmlRenderer {
     private static void RenderOutageMatrix(Content content, IReadOnlyList<EventReportOutage> outages) {
         DateTime[] days = Days(outages.Select(static item => item.StartedUtc), 14).ToArray();
         IGrouping<string, EventReportOutage>[] computers = outages.GroupBy(static item => item.Computer, StringComparer.OrdinalIgnoreCase)
-            .OrderByDescending(static group => group.Count(static item => !item.IsBrief)).ThenBy(static group => group.Key, StringComparer.OrdinalIgnoreCase).Take(MatrixRows).ToArray();
-        content.Text("Counted on the day they were first reported. Grey cells had only short pauses.", Quiet);
+            .OrderByDescending(static group => group.Count()).ThenBy(static group => group.Key, StringComparer.OrdinalIgnoreCase).Take(MatrixRows).ToArray();
+        content.Text("Outages longer than five minutes, on the day they were first reported.", Quiet);
         content.CountMatrix(matrix => {
             matrix.Title = "Replication outages per computer and day";
             matrix.Density = Density.Compact;
@@ -143,7 +148,7 @@ public static partial class EventReportHtmlRenderer {
                     EventReportOutage[] items = computers[row].Where(item => item.StartedUtc.Date == days[column]).ToArray();
                     if (items.Length > 0) {
                         matrix.Cell(row, column, items.Length, cell => {
-                            cell.Tone = items.Where(static item => !item.IsBrief).Select(OutageTone).DefaultIfEmpty(Tone.Muted).OrderBy(static tone => tone == Tone.Danger ? 0 : tone == Tone.Warning ? 1 : 2).First();
+                            cell.Tone = items.Select(OutageTone).OrderBy(static tone => tone == Tone.Danger ? 0 : tone == Tone.Warning ? 1 : 2).First();
                             cell.Target = ActionsTarget(OutageGrid, "computer", computer);
                         });
                     }

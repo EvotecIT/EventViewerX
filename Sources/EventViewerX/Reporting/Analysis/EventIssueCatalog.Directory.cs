@@ -1,3 +1,5 @@
+using System.Globalization;
+using EventViewerX.Rules;
 using EventViewerX.Rules.ActiveDirectory;
 using static EventViewerX.Reporting.EventIssueContext;
 
@@ -39,7 +41,7 @@ internal static partial class EventIssueCatalog {
             text.Step("Run dcdiag /test:dns on the domain controllers named there.");
         }).Also(Replication, 1311, 1864, 1925, 2087, 2088).Also("NTDS KCC", 1311, 1925);
 
-        yield return Problem("dfs-replication", DirectoryArea, "DFSR", new[] { 2104, 2213, 4004, 4012, 5002, 5008, 5014 }, (events, text) => {
+        yield return Problem(FileReplicationId, DirectoryArea, "DFSR", new[] { 2104, 2213, 4004, 4012, 5002, 5008, 5014 }, (events, text) => {
             bool offline = events.Only(4012).Count > 0;
             bool failed = events.Only(2104, 4004).Count > 0;
             bool stopped = offline || failed || events.Only(2213).Count > 0;
@@ -133,6 +135,26 @@ internal static partial class EventIssueCatalog {
     /// <summary>Whether an outage is over and needs no attention: a short one, or one that belongs to starting up.</summary>
     internal static bool IsInterruption(EventReportOutage outage) => outage.State == EventReportOutageState.Recovered
         && (outage.IsBrief || outage.Rows.All(static row => row.EventId is 2212 or 4612 or 4614));
+
+    internal const string FileReplicationId = "dfs-replication";
+
+    /// <summary>Adds what the outages say about the events: whether replication works again and how many a restart explains.</summary>
+    internal static void DescribeOutages(IReadOnlyList<EventReportOutage> outages, EventIssueText text) {
+        if (outages.Count == 0) {
+            return;
+        }
+        int open = outages.Count(static outage => outage.State != EventReportOutageState.Recovered);
+        if (open == 0) {
+            text.Title += " and works again";
+        }
+        text.Fact("Outages", outages.Count.ToString(CultureInfo.InvariantCulture) + (open == 0 ? ", all recovered" : ", " + open.ToString(CultureInfo.InvariantCulture) + " without a recorded recovery"));
+        int restarted = outages.Count(static outage => outage.Restart != null);
+        if (restarted > 0) {
+            text.LikelyCause = restarted == outages.Count
+                ? "A domain controller or its partner restarted at that time."
+                : $"A domain controller or its partner restarted at the time of {restarted.ToString(CultureInfo.InvariantCulture)} of the {outages.Count.ToString(CultureInfo.InvariantCulture)} outages.";
+        }
+    }
 
     /// <summary>Replication that stopped for a moment and works again. The events alone look like failures.</summary>
     internal static readonly EventIssueDefinition ReplicationInterruption = Problem("replication-interruption", DirectoryArea, "DFSR", Array.Empty<int>(), (events, text) => {

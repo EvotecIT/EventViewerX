@@ -29,7 +29,9 @@ public class TestEventReplicationOutages {
         Assert.Equal(TimeSpan.FromHours(2), outage.Duration);
         Assert.Equal(3, outage.Rows.Count);
         Assert.Equal("The connection broke", outage.Reason);
-        Assert.Contains(analysis.Problems, static issue => issue.NeedsAttention);
+        EventReportIssue problem = Assert.Single(analysis.Problems, static issue => issue.NeedsAttention);
+        Assert.EndsWith("and works again", problem.Title, StringComparison.Ordinal);
+        Assert.Contains(problem.Evidence, static fact => fact.Label == "Outages" && fact.Value == "1, all recovered");
     }
 
     [Fact]
