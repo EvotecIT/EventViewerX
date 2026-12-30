@@ -929,6 +929,19 @@ public sealed class TestEventReportAnalysis {
     }
 
     [Fact]
+    public void ServiceSignInFailure_RightAfterATimeout_IsPartOfTheSameFailure() {
+        EventReportIssue issue = Assert.Single(Analyze(new[] {
+            Row("Service Control Manager", 7009, 0, ("param1", "30000"), ("param2", "Agent")),
+            Row("Service Control Manager", 7038, 1, ("param1", "Agent"), ("param2", "svc"), ("param3", "%%1326"))
+        }).Problems);
+
+        Assert.Equal(1, issue.Count);
+        Assert.Contains("sign in", issue.LikelyCause, StringComparison.Ordinal);
+        Assert.DoesNotContain("At another time", issue.LikelyCause, StringComparison.Ordinal);
+        Assert.Contains(issue.Evidence, static fact => fact.Label == "Error" && fact.Value.Contains("1326", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void ServiceSignInFailure_LongAfterAFailedStart_CountsAgain() => Assert.Equal(2, Assert.Single(Analyze(new[] {
         Row("Service Control Manager", 7000, 1, ("param1", "Agent"), ("param2", "%%1069")),
         Row("Service Control Manager", 7038, 0, ("param1", "Agent"), ("param2", "svc"), ("param3", "%%1326")),

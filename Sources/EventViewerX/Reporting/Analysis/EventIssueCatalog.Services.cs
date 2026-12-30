@@ -14,15 +14,16 @@ internal static partial class EventIssueCatalog {
             text.Impact = "Whatever depends on this service isn't available until it starts.";
             EventIssueContext failures = events.Only(7000);
             // Event 7038 comes with the failed start and names the account. Without one at that time, it is a failed start itself.
-            bool signInFailed = events.Only(7038).Count > 0;
             var signIns = new EventIssueContext(null, events.Rows.Concat(events.RelatedRows).Where(static row => row.EventId == 7038).ToArray(), Array.Empty<EventReportRow>());
+            bool signInFailed = signIns.Count > 0;
             string? error = failures.Common(ServiceError);
             string cause = ServiceErrorMeaning(error) ?? (failures.Count == 0 && events.Only(7009, 7022).Count > 0
                 ? "The service didn't answer Windows within the start timeout, which usually means a slow or busy start."
                 : string.Empty);
             string signIn = ServiceErrorMeaning("1069")!;
-            text.LikelyCause = !signInFailed || cause == signIn ? cause : cause.Length == 0 ? signIn : cause + " At another time: " + signIn;
-            text.Fact("Error", events.Only(7000, 7038).Summary(static row => EventIssueContext.Field(row, "Error", row.EventId == 7038 ? "param3" : "param2"), ServiceErrorText));
+            text.LikelyCause = !signInFailed || cause == signIn ? cause : cause.Length == 0 ? signIn : cause + (events.Only(7038).Count > 0 ? " At another time: " : " ") + signIn;
+            text.Fact("Error", new EventIssueContext(null, failures.Rows.Concat(signIns.Rows).ToArray(), Array.Empty<EventReportRow>())
+                .Summary(static row => EventIssueContext.Field(row, "Error", row.EventId == 7038 ? "param3" : "param2"), ServiceErrorText));
             text.Fact("Account", signIns.Summary(new[] { "ServiceAccount", "param2" }));
             bool wrongPassword = ErrorNumber(error) == 1069;
             if (signInFailed || wrongPassword) {
