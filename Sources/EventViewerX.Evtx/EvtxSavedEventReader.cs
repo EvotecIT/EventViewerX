@@ -145,7 +145,7 @@ public sealed class EvtxSavedEventReader : ISavedEventReader, ISavedEventXmlRead
         int parallelism = MaximumParallelism > 0
             ? MaximumParallelism
             : Math.Min(Environment.ProcessorCount, AutomaticParallelism);
-        var damages = new List<EvtxDamage>();
+        var damages = new EvtxDamageSummary();
         try {
             foreach (EvtxEvent item in ReadChunks(
                          stream, context, matcher, parallelism, damages, diagnosticHandler, cancellationToken)) {
@@ -154,7 +154,7 @@ public sealed class EvtxSavedEventReader : ISavedEventReader, ISavedEventXmlRead
         } finally {
             // The consumer can stop at MaxEvents or dispose early. Known parser failures
             // must survive both paths.
-            ReportDamage(damages, diagnosticHandler);
+            damages.Report(diagnosticHandler);
         }
     }
 
@@ -163,7 +163,7 @@ public sealed class EvtxSavedEventReader : ISavedEventReader, ISavedEventXmlRead
         EvtxReadContext context,
         EvtxXPathMatcher matcher,
         int parallelism,
-        List<EvtxDamage> damages,
+        EvtxDamageSummary damages,
         Action<SavedEventReadDiagnostic>? diagnosticHandler,
         CancellationToken cancellationToken) {
 
@@ -274,6 +274,7 @@ public sealed class EvtxSavedEventReader : ISavedEventReader, ISavedEventXmlRead
             });
         }
         var signature = new byte[8];
+        byte[]? region = null;
         int emptyChunks = 0;
         long? firstEmptyOffset = null;
         // Records are read from every region of the file, so regions beyond the declared count are checked too.
@@ -297,7 +298,8 @@ public sealed class EvtxSavedEventReader : ISavedEventReader, ISavedEventXmlRead
             }
             stream.Position = offset;
             int read = stream.Read(signature, 0, signature.Length);
-            if (read == signature.Length && signature.All(static value => value == 0)) {
+            if (read == signature.Length && signature.All(static value => value == 0) &&
+                IsEmpty(stream, offset, region ??= new byte[EvtxContainer.ChunkSize])) {
                 if (declared) {
                     emptyChunks++;
                     firstEmptyOffset ??= offset;
@@ -326,39 +328,16 @@ public sealed class EvtxSavedEventReader : ISavedEventReader, ISavedEventXmlRead
         }
     }
 
-    private static void ReportDamage(
-        List<EvtxDamage> damages,
-        Action<SavedEventReadDiagnostic>? diagnosticHandler) {
-
-        // The reports name the first damage in the file, whichever end was read first.
-        damages = damages.OrderBy(static item => item.FileOffset).ToList();
-        foreach (IGrouping<EvtxDamageKind, EvtxDamage> group in damages
-                     .Where(static item => item.Kind != EvtxDamageKind.Record)
-                     .GroupBy(static item => item.Kind)) {
-            bool layout = group.Key == EvtxDamageKind.ChunkLayout;
-            EvtxDamage first = group.First();
-            diagnosticHandler?.Invoke(new SavedEventReadDiagnostic {
-                Code = layout ? "EVXEVTX003" : "EVXEVTX006",
-                Severity = SavedEventReadDiagnosticSeverity.Warning,
-                Message = $"{group.Count()} chunk(s) are damaged: {first.Message} Parseable records were retained.",
-                FileOffset = first.FileOffset,
-                Recovered = true,
-                AffectsCompleteness = layout
-            });
+    /// <summary>A region without a signature is unused when it is empty. Otherwise its header was lost.</summary>
+    private static bool IsEmpty(Stream stream, long offset, byte[] buffer) {
+        stream.Position = offset;
+        int read = 0;
+        for (int count; read < buffer.Length && (count = stream.Read(buffer, read, buffer.Length - read)) > 0;) {
+            read += count;
         }
-        foreach (IGrouping<string, EvtxDamage> group in damages
-                     .Where(static item => item.Kind == EvtxDamageKind.Record)
-                     .OrderBy(static item => item.RecordNumber)
-                     .GroupBy(static item => item.Message, StringComparer.Ordinal)) {
-            EvtxDamage first = group.First();
-            diagnosticHandler?.Invoke(new SavedEventReadDiagnostic {
-                Code = "EVXEVTX202",
-                Severity = SavedEventReadDiagnosticSeverity.Warning,
-                Message = $"The parser skipped {group.Count()} record(s); first record number {first.RecordNumber}: {first.Message}",
-                FileOffset = first.FileOffset,
-                Recovered = true,
-                AffectsCompleteness = true
-            });
+        for (int index = 0; index < read; index++) {
+            if (buffer[index] != 0) { return false; }
         }
+        return true;
     }
 }

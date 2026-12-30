@@ -84,8 +84,8 @@ public sealed partial class TestEventDetection {
             EventObject source = CreateEvent(eventId, Utc(10, 0).AddSeconds(second), index, "Tasks", "Provider");
             source.Data["TaskId"] = random.Next(0, 9).ToString();
             source.Data["User"] = random.Next(0, 4) == 0 ? "service" : "user" + random.Next(0, 3);
-            input.Add(source, typedRecord: null);
-            findingsOnly.Add(source, typedRecord: null);
+            input.Add(source, projection: null);
+            findingsOnly.Add(source, projection: null);
             all.Add(EventObservation.Create(source));
         }
 
@@ -122,7 +122,7 @@ public sealed partial class TestEventDetection {
         foreach (string payload in new[] { "b", new string('a', 30000) + "!", "b" }) {
             EventObject source = CreateEvent(4624, Utc(10, 0).AddSeconds(input.Count), (int)input.Count + 1, "Security", "Provider");
             source.Data["Payload"] = payload;
-            input.Add(source, typedRecord: null);
+            input.Add(source, projection: null);
         }
 
         // Only running the rule shows that the last event does not match, so it is kept.
@@ -146,7 +146,7 @@ public sealed partial class TestEventDetection {
         foreach ((string payload, int second) in events) {
             EventObject source = CreateEvent(4624, Utc(10, 0).AddSeconds(second), second, "Security", "Provider");
             source.Data["Payload"] = payload;
-            input.Add(source, typedRecord: null);
+            input.Add(source, projection: null);
         }
 
         Assert.Equal(
@@ -162,7 +162,7 @@ public sealed partial class TestEventDetection {
             // One event for rules that look at single events, and three that reach the threshold.
             EventObject source = CreateEvent(index == 0 ? 7 : 3, Utc(10, 0).AddSeconds(index), index, "Tasks", "Provider");
             source.Data["User"] = "user1";
-            input.Add(source, typedRecord: null);
+            input.Add(source, projection: null);
         }
 
         EventDetectionFinding[] findings = input.Stream(EventDetectionCoverage.Create()).ToArray();
@@ -213,7 +213,7 @@ public sealed partial class TestEventDetection {
             "<Event><EventData><Data Name=\"Payload\">x</Data></EventData></Event>",
             new Dictionary<string, string>(), time: Utc(10, 0).AddMinutes(index))).ToArray();
         foreach (EventObject source in events) {
-            input.Add(source, typedRecord: null);
+            input.Add(source, projection: null);
         }
 
         input.Evaluate(EventDetectionCoverage.Create());
@@ -296,12 +296,12 @@ public sealed partial class TestEventDetection {
         var filtered = new EventDetectionInput(plan, options, keepAll: false);
 
         foreach (EventObject source in all) {
-            complete.Add(source, typedRecord: null);
+            complete.Add(source, projection: null);
         }
         int rejected = 0;
         foreach (EventObject source in EventLogEngine.ReadFile(CreateQuery(filtered.RuleFilter))) {
             rejected += source.IsUsedByRule == false ? 1 : 0;
-            filtered.Add(source, typedRecord: null);
+            filtered.Add(source, projection: null);
         }
 
         Assert.Null(complete.RuleFilter);

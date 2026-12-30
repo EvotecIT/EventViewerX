@@ -27,7 +27,7 @@ internal static class PowerShellEventInput {
         CustomEventRecord custom => EventObservation.FromCustomRecord(custom),
         EventTypeRecord typed when projection == null => EventObservation.Create(typed.SourceEvent, typed),
         _ => Source(value) is EventObject source
-            ? EventObservation.Create(source, projection == null ? null : EventTypeCatalog.CreateEventRule(source, projection))
+            ? EventObservation.Create(source, projection)
             : throw Unsupported(value)
     };
 

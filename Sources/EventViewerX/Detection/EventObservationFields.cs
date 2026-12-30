@@ -102,12 +102,25 @@ internal sealed class EventObservationFields : IReadOnlyDictionary<string, objec
         name = key;
         commonName = null;
         if (!key.StartsWith(EventDataPrefix, StringComparison.OrdinalIgnoreCase) ||
-            !EventDataFields.TryGetValue(key, out (string Name, string? Common) field)) {
+            key.Length == EventDataPrefix.Length || key == EventDataText) {
             return false;
         }
-        (name, commonName) = field;
+        if (EventDataFields.TryGetValue(key, out (string Name, string? Common) field)) {
+            (name, commonName) = field;
+        } else {
+            name = commonName = key.Substring(EventDataPrefix.Length);
+        }
         return true;
     }
+
+    /// <summary>
+    /// Gets the name under which a rule reads the value that the event itself holds. A type can replace it with a readable
+    /// text, such as the reason of a failed logon. Fields that every event has keep their name.
+    /// </summary>
+    internal static string ToEventDataField(string name) =>
+        CanonicalByName.ContainsKey(name) || name.StartsWith(EventDataPrefix, StringComparison.OrdinalIgnoreCase)
+            ? name
+            : EventDataPrefix + name;
 
     public bool TryGetValue(string key, out object? value) {
         if (string.Equals(key, EventDataText, StringComparison.Ordinal)) {

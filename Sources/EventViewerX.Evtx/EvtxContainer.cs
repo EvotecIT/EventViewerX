@@ -299,7 +299,9 @@ internal enum EvtxDamageKind {
     /// <summary>The file ends before the used space of the chunk does.</summary>
     Truncation,
     /// <summary>Chunk data changed after its checksum was written; its records are still read.</summary>
-    ChunkChecksum
+    ChunkChecksum,
+    /// <summary>Text of a record has characters that XML cannot represent. They were replaced.</summary>
+    ReplacedText
 }
 
 /// <summary>Damage found while reading a container.</summary>

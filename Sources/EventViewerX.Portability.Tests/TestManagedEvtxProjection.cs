@@ -69,15 +69,17 @@ public sealed class TestManagedEvtxProjection {
     }
 
     [Fact]
-    public void XmlInvalidStringPayloadReportsFidelityFailureInsteadOfReplacingCharacters() {
+    public void ACharacterThatXmlCannotRepresentIsReplacedAndReported() {
         string path = CreateStringFixture("A\u0001Bxxxxxx");
         var diagnostics = new List<SavedEventReadDiagnostic>();
         try {
-            Assert.Throws<InvalidDataException>(() => new EvtxSavedEventReader()
-                .Read(new EventLogFileQuery(path) { Oldest = true }, diagnostics.Add).ToArray());
-            SavedEventReadDiagnostic diagnostic = Assert.Single(diagnostics, static item => item.Code == "EVXEVTX201");
+            SavedEventRecord[] records = new EvtxSavedEventReader()
+                .Read(new EventLogFileQuery(path) { Oldest = true }, diagnostics.Add).ToArray();
+            Assert.Equal([37L, 56L], records.Take(2).Select(static record => record.RecordId!.Value));
+            Assert.Equal("A\uFFFDBxxxxxx", records[0].Data["param1"]);
+            SavedEventReadDiagnostic diagnostic = Assert.Single(diagnostics, static item => item.Code == "EVXEVTX203");
             Assert.Equal(4608, diagnostic.FileOffset);
-            Assert.Equal(SavedEventReadDiagnosticSeverity.Error, diagnostic.Severity);
+            Assert.False(diagnostic.AffectsCompleteness);
 
             // The text belongs to record 37. A filter that rules this record out does not read it.
             Assert.Equal(56, new EvtxSavedEventReader().Read(

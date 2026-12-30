@@ -123,11 +123,8 @@ public sealed class TestManagedEvtxDamage {
                 text.Substitution(0, 0x0E);
             }
         }), (0x0E, new byte[40_000]));
-        var diagnostics = new List<SavedEventReadDiagnostic>();
 
-        Assert.Throws<InvalidDataException>(() => TemporaryEvtx.Read(file.ToArray(), diagnostics.Add));
-
-        Assert.Contains("bound", Assert.Single(diagnostics).Message, StringComparison.Ordinal);
+        AssertSkips(file, "bound");
     }
 
     [Fact]
@@ -140,7 +137,7 @@ public sealed class TestManagedEvtxDamage {
             element.Substitution(1, optional: true);
         }, references: 1_000, records: 1);
 
-        AssertStopsAt(file, "tokens");
+        AssertSkips(file, "tokens");
     }
 
     [Fact]
@@ -149,7 +146,7 @@ public sealed class TestManagedEvtxDamage {
         SyntheticEvtx file = CreateSharedTemplate(
             element => element.Text(new string('x', 5_000)), references: 700, records: 20);
 
-        AssertStopsAt(file, "chunk");
+        AssertSkips(file, "chunk");
     }
 
     [Fact]
@@ -163,7 +160,7 @@ public sealed class TestManagedEvtxDamage {
             }
         }, (0x21, headers));
 
-        AssertStopsAt(file, "exceeds");
+        AssertSkips(file, "exceeds");
     }
 
     [Fact]
@@ -175,13 +172,13 @@ public sealed class TestManagedEvtxDamage {
         var file = new SyntheticEvtx();
         file.AddTemplateEvent(data => Nest(data, 70));
 
-        AssertStopsAt(file, "exceeds");
+        AssertSkips(file, "exceeds");
     }
 
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void ForbiddenCharactersInLiteralContentStopTheRead(bool asReference) {
+    public void ForbiddenCharactersInLiteralContentAreReplaced(bool asReference) {
         var file = new SyntheticEvtx();
         file.AddTemplateEvent(data => data.Element("Data", text => {
             if (asReference) {
@@ -191,7 +188,7 @@ public sealed class TestManagedEvtxDamage {
             }
         }));
 
-        AssertStopsAt(file, "");
+        AssertReplaced(file);
     }
 
     [Fact]
@@ -349,7 +346,7 @@ public sealed class TestManagedEvtxDamage {
         var file = new SyntheticEvtx();
         file.AddTemplateEvent(data => Nest(data, 200));
 
-        Assert.Throws<InvalidDataException>(() => TemporaryEvtx.Read(file.ToArray()));
+        AssertSkips(file, "nests more than");
 
         static void Nest(SyntheticEvtx target, int depth) =>
             target.Element("N", depth == 0 ? null : child => Nest(child, depth - 1));
@@ -399,10 +396,24 @@ public sealed class TestManagedEvtxDamage {
         return file;
     }
 
-    private static void AssertStopsAt(SyntheticEvtx file, string bound) {
+    /// <summary>Checks that the records above a bound are skipped and reported, and that the next chunk is still read.</summary>
+    private static void AssertSkips(SyntheticEvtx file, string bound) {
+        file.EndChunk();
+        AddPlainEvent(file);
         var diagnostics = new List<SavedEventReadDiagnostic>();
-        Assert.Throws<InvalidDataException>(() => TemporaryEvtx.Read(file.ToArray(), diagnostics.Add));
-        Assert.Contains(bound, Assert.Single(diagnostics, static item => item.Code == "EVXEVTX201").Message, StringComparison.Ordinal);
+        SavedEventRecord[] records = TemporaryEvtx.Read(file.ToArray(), diagnostics.Add);
+        Assert.Equal("v", records[^1].Data.Values.Single());
+        Assert.Contains(diagnostics, item => item.Code == "EVXEVTX202" && item.AffectsCompleteness &&
+            item.Message.Contains(bound, StringComparison.Ordinal));
+    }
+
+    private static void AssertReplaced(SyntheticEvtx file) {
+        AddPlainEvent(file);
+        var diagnostics = new List<SavedEventReadDiagnostic>();
+        SavedEventRecord[] records = TemporaryEvtx.Read(file.ToArray(), diagnostics.Add);
+        Assert.Equal(2, records.Length);
+        Assert.Contains("\uFFFD", records[0].RawXml, StringComparison.Ordinal);
+        Assert.False(Assert.Single(diagnostics, static item => item.Code == "EVXEVTX203").AffectsCompleteness);
     }
 
     private static void AddPlainEvent(SyntheticEvtx file) =>

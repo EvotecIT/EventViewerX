@@ -114,10 +114,7 @@ public static partial class EventDetectionEngine {
             if (source == null) {
                 throw new ArgumentException("Events cannot contain null values.", nameof(events));
             }
-            EventTypeRecord? typed = projectionPlan == null
-                ? null
-                : EventTypeCatalog.CreateEventRule(source, projectionPlan);
-            return EventObservation.Create(source, typed);
+            return EventObservation.Create(source, projectionPlan);
         });
         return Stream(observations, plan, options);
     }
@@ -214,10 +211,7 @@ public static partial class EventDetectionEngine {
             if (source == null) {
                 throw new ArgumentException("Events cannot contain null values.", nameof(events));
             }
-            EventTypeRecord? typed = projectionPlan == null
-                ? null
-                : EventTypeCatalog.CreateEventRule(source, projectionPlan);
-            EventObservation observation = EventObservation.Create(source, typed);
+            EventObservation observation = EventObservation.Create(source, projectionPlan);
             foreach (EventDetectionFinding finding in evaluator.Process(observation)) {
                 cancellationToken.ThrowIfCancellationRequested();
                 yield return finding;
@@ -346,10 +340,7 @@ public static partial class EventDetectionEngine {
             : EventTypeCatalog.CompileProjectionPlan(plan.RequiredEventTypes);
         EventObservation[] observations = snapshot.Select(source => {
             cancellationToken.ThrowIfCancellationRequested();
-            EventTypeRecord? typed = projectionPlan == null
-                ? null
-                : EventTypeCatalog.CreateEventRule(source, projectionPlan);
-            return EventObservation.Create(source, typed);
+            return EventObservation.Create(source, projectionPlan);
         }).ToArray();
         EventDetectionFinding[] findings = StreamCore(observations, plan, options, cancellationToken).ToArray();
         return new EventDetectionExecutionResult(

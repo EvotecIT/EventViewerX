@@ -156,6 +156,14 @@ public sealed partial class EventDetectionPlan {
             snapshot.Where(static rule => rule.IndexProviders.Count == 0).ToArray());
     }
 
+    /// <summary>
+    /// Gets the rules for the same event as another type: those that ask for this type and not for the first one,
+    /// so that no rule sees an event twice.
+    /// </summary>
+    internal CompiledRule[] GetCandidates(EventObservation other, EventObservation first) => GetCandidates(other)
+        .Where(rule => rule.IndexEventTypeNames.Count > 0 && !rule.IndexEventTypeNames.Contains(first.TypeName))
+        .ToArray();
+
     internal CompiledRule[] GetCandidates(EventObservation observation) {
         _byEventId.TryGetValue(observation.EventId, out CompiledRule[]? byId);
         _byType.TryGetValue(observation.TypeName, out CompiledRule[]? byType);
@@ -195,7 +203,12 @@ public sealed partial class EventDetectionPlan {
     /// again here, because a failure can be a slow regular expression.
     /// </summary>
     internal bool CanUse(EventObservation observation, int maximumCandidateRules, ConcurrentDictionary<CompiledRule, bool> failedRules) {
-        CompiledRule[] candidates = GetCandidates(observation);
+        return CanUse(observation, GetCandidates(observation), maximumCandidateRules, failedRules) ||
+            observation.OtherTypes.Any(other => CanUse(other, GetCandidates(other, observation), maximumCandidateRules, failedRules));
+    }
+
+    private static bool CanUse(EventObservation observation, CompiledRule[] candidates, int maximumCandidateRules,
+        ConcurrentDictionary<CompiledRule, bool> failedRules) {
         if (candidates.Length > maximumCandidateRules) {
             return true;
         }

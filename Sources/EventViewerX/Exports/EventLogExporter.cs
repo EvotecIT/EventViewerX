@@ -219,11 +219,22 @@ public static class EventLogExporter {
             overwrite,
             computeSha256,
             cancellationToken,
-            stream => WriteBatch(
-                query,
-                format,
-                stream,
-                cancellationToken));
+            stream => {
+                EventLogBatchQuery observed = EventLogBatchQuery.Combine(new[] { query });
+                observed.MaxEvents = query.MaxEvents;
+                observed.MaxConcurrency = query.MaxConcurrency;
+                observed.ContinueOnError = query.ContinueOnError;
+                int failures = 0;
+                observed.FailureHandler = failure => {
+                    failures++;
+                    query.FailureHandler?.Invoke(failure);
+                };
+                long count = WriteBatch(observed, format, stream, cancellationToken);
+                // An empty file would replace an earlier export although nothing was read.
+                return count > 0 || failures < query.ChannelQueries.Count + query.FileQueries.Count + query.StructuredQueries.Count
+                    ? count
+                    : throw new InvalidOperationException("None of the requested logs could be read, so nothing was exported.");
+            });
     }
 
     internal static EventExportResult ExportEvtxCore(

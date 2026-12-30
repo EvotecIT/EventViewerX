@@ -104,7 +104,7 @@ public sealed class TestManagedEvtxNewestFirst {
     [Theory]
     [InlineData(1)]
     [InlineData(8)]
-    public void AnErrorFollowsTheNewerChunks(int parallelism) {
+    public void AReplacedCharacterKeepsEveryRecordOfTheChunk(int parallelism) {
         var file = new SyntheticEvtx();
         for (int chunk = 0; chunk < 12; chunk++) {
             AddEvent(file, "v");
@@ -116,15 +116,13 @@ public sealed class TestManagedEvtxNewestFirst {
         try {
             var records = new List<long?>();
             var diagnostics = new List<SavedEventReadDiagnostic>();
-            Assert.Throws<InvalidDataException>(() => {
-                foreach (SavedEventRecord record in new EvtxSavedEventReader { MaximumParallelism = parallelism }
-                             .Read(new EventLogFileQuery(path), diagnostics.Add)) {
-                    records.Add(record.RecordId);
-                }
-            });
+            foreach (SavedEventRecord record in new EvtxSavedEventReader { MaximumParallelism = parallelism }
+                         .Read(new EventLogFileQuery(path), diagnostics.Add)) {
+                records.Add(record.RecordId);
+            }
 
-            Assert.Equal(Enumerable.Range(13, 24).Reverse().Select(static number => (long?)number), records);
-            Assert.Equal("EVXEVTX201", Assert.Single(diagnostics).Code);
+            Assert.Equal(Enumerable.Range(1, 36).Reverse().Select(static number => (long?)number), records);
+            Assert.Equal("EVXEVTX203", Assert.Single(diagnostics).Code);
         } finally {
             File.Delete(path);
         }

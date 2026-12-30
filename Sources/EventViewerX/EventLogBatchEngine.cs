@@ -36,6 +36,17 @@ public static partial class EventLogBatchEngine {
         }
         ValidateReadModes(query);
         ValidateConcurrency(query.MaxConcurrency);
+        // The limits of the batch would hide wrong ones of a source.
+        foreach ((long maxEvents, int maxConcurrency) in query.ChannelQueries.Select(static source => (source.MaxEvents, source.MaxConcurrency))
+                     .Concat(query.FileQueries.Select(static source => (source.MaxEvents, source.MaxConcurrency)))
+                     .Concat(query.StructuredQueries.Select(static source => (source.MaxEvents, source.MaxConcurrency)))) {
+            if (maxEvents < 0) {
+                throw new ArgumentOutOfRangeException(
+                    nameof(query),
+                    "Maximum events must be greater than or equal to zero.");
+            }
+            ValidateConcurrency(maxConcurrency);
+        }
 
         Action<EventLogQueryFailure>? failureHandler =
             CreateSerializedFailureHandler(

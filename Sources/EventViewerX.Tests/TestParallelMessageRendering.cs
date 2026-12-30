@@ -92,20 +92,23 @@ public sealed class TestParallelMessageRendering {
     }
 
     [Fact]
-    public void ASubscriptionThatFailsWithinABatchReportsItAndStops() {
+    public void ASubscriptionThatFailsWithinABatchDeliversTheEarlierEventsReportsItAndStops() {
         int seen = 0;
+        int delivered = 0;
+        int deliveredBeforeFailure = -1;
         using var failed = new ManualResetEventSlim();
         EventLogSubscriptionFailure? failure = null;
         using (new EventLogSubscription(new EventLogSubscriptionQuery("System") {
             Start = EventLogSubscriptionStart.Oldest,
             ManagedPredicate = _ => ++seen < 10 ? true : throw new InvalidDataException("event 10")
-        }, static _ => { }, reported => { failure = reported; failed.Set(); })) {
+        }, _ => { Thread.Sleep(10); delivered++; }, reported => { failure = reported; deliveredBeforeFailure = delivered; failed.Set(); })) {
             Assert.True(failed.Wait(TimeSpan.FromSeconds(30)));
         }
 
         Assert.True(failure!.Terminal);
         Assert.Equal("event 10", failure.Exception.Message);
         Assert.Equal(10, seen);
+        Assert.Equal(9, deliveredBeforeFailure);
     }
 
     [Fact]

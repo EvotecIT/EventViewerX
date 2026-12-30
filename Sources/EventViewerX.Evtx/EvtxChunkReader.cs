@@ -56,6 +56,8 @@ internal readonly struct EvtxEvent {
 internal sealed class EvtxChunkReader {
     // A crafted chunk can describe far more text than it holds. The rest is then read when the caller asks for it.
     private const int MaximumBufferedCharacters = 1024 * 1024;
+    // A crafted record can take much time before a limit rejects it, and a chunk holds thousands of records.
+    private const int MaximumRejectedRecords = 8;
     private readonly EvtxReadContext _context;
     private readonly EvtxXPathMatcher _matcher;
     private readonly EvtxBinXmlRenderer _renderer = new();
@@ -71,6 +73,7 @@ internal sealed class EvtxChunkReader {
     private int _nextBuffered;
     private int _reportedDamages;
     private int _bufferedCharacters;
+    private int _rejectedRecords;
 
     internal EvtxChunkReader(EvtxReadContext context, EvtxXPathMatcher? matcher = null) {
         _context = context;
@@ -86,7 +89,7 @@ internal sealed class EvtxChunkReader {
     internal void Open(int length, long chunkIndex, CancellationToken cancellationToken) {
         _damages.Clear();
         _buffered.Clear();
-        _nextBuffered = _reportedDamages = _bufferedCharacters = _xmlLength = 0;
+        _nextBuffered = _reportedDamages = _bufferedCharacters = _xmlLength = _rejectedRecords = 0;
         _error = null;
         _failure = null;
         _task = null;
@@ -112,7 +115,7 @@ internal sealed class EvtxChunkReader {
     /// read before its last record is returned, so its damage is complete and an error leaves out all its records.
     /// </summary>
     internal bool TryRead(
-        List<EvtxDamage> damages,
+        EvtxDamageSummary damages,
         Action<SavedEventReadDiagnostic>? diagnosticHandler,
         CancellationToken cancellationToken,
         out EvtxEvent output) {
@@ -150,7 +153,7 @@ internal sealed class EvtxChunkReader {
         return false;
     }
 
-    private void ReportDamages(List<EvtxDamage> damages, int count) {
+    private void ReportDamages(EvtxDamageSummary damages, int count) {
         for (; _reportedDamages < count; _reportedDamages++) {
             damages.Add(_damages[_reportedDamages]);
         }
@@ -184,7 +187,7 @@ internal sealed class EvtxChunkReader {
     }
 
     private void AddDamage(EvtxDamage damage) {
-        if (_context.IsLiteral && damage.Kind != EvtxDamageKind.ChunkChecksum) {
+        if (_context.IsLiteral && damage.Kind is not (EvtxDamageKind.ChunkChecksum or EvtxDamageKind.ReplacedText)) {
             throw new InvalidDataException(
                 $"Literal BinXML record {damage.RecordNumber} at file offset 0x{damage.FileOffset:X} is damaged. {damage.Message}");
         }
@@ -197,6 +200,11 @@ internal sealed class EvtxChunkReader {
     private IEnumerable<BufferedRecord> Decode(int length, long chunkIndex, CancellationToken cancellationToken) {
         foreach (EvtxRecord source in EvtxContainer.ReadRecords(
                      Buffer, length, chunkIndex, AddDamage, cancellationToken, _context.VerifyChecksums)) {
+            if (_rejectedRecords >= MaximumRejectedRecords) {
+                AddDamage(new EvtxDamage(EvtxDamageKind.Record, source.RecordNumber, source.FileOffset,
+                    "The chunk has too many records that exceed a size bound."));
+                continue;
+            }
             if (_context.WritesXml) {
                 int start = _xmlLength;
                 if (TryWriteXml(source)) {
@@ -224,6 +232,7 @@ internal sealed class EvtxChunkReader {
             if (isMatch == true && _context.RuleFilter != null) {
                 isUsedByRule = AskRules(source, fields, out SavedEventRecord? rejected);
                 if (rejected != null) {
+                    ReportReplacedText(source);
                     return rejected;
                 }
             }
@@ -238,6 +247,9 @@ internal sealed class EvtxChunkReader {
             AddDamage(new EvtxDamage(
                 EvtxDamageKind.Record, source.RecordNumber, source.FileOffset, exception.Message));
             return null;
+        } catch (InvalidDataException exception) {
+            Reject(source, exception);
+            return null;
         } catch (Exception exception) {
             throw CreateFailure(source, exception);
         }
@@ -250,6 +262,7 @@ internal sealed class EvtxChunkReader {
                 : SavedEventXmlProjector.Create(xml, document, source.RecordNumber, source.WrittenUtc);
             record.IsFinal = _context.IsEngineRead;
             record.IsAcceptedByRule = isUsedByRule == true;
+            ReportReplacedText(source);
             return record;
         } catch (InvalidDataException exception) {
             AddDamage(new EvtxDamage(
@@ -327,14 +340,30 @@ internal sealed class EvtxChunkReader {
                     throw new EvtxDamagedDataException(exception.Message);
                 }
             }
+            ReportReplacedText(source);
             _xmlLength += _renderer.CopyUtf8To(ref _xml, _xmlLength);
             return true;
         } catch (EvtxDamagedDataException exception) {
             AddDamage(new EvtxDamage(
                 EvtxDamageKind.Record, source.RecordNumber, source.FileOffset, exception.Message));
             return false;
+        } catch (InvalidDataException exception) {
+            Reject(source, exception);
+            return false;
         } catch (Exception exception) {
             throw CreateFailure(source, exception);
+        }
+    }
+
+    /// <summary>Skips a record that exceeds a bound, and says so. The other records do not depend on it.</summary>
+    private void Reject(in EvtxRecord source, InvalidDataException exception) {
+        _rejectedRecords++;
+        AddDamage(new EvtxDamage(EvtxDamageKind.Record, source.RecordNumber, source.FileOffset, exception.Message));
+    }
+
+    private void ReportReplacedText(in EvtxRecord source) {
+        if (!_renderer.Projector.IsReadable && _renderer.GetXml().IndexOf('\uFFFD') >= 0) {
+            AddDamage(new EvtxDamage(EvtxDamageKind.ReplacedText, source.RecordNumber, source.FileOffset, string.Empty));
         }
     }
 
@@ -350,15 +379,11 @@ internal sealed class EvtxChunkReader {
             exception);
     }
 
-    /// <summary>
-    /// Separates a damaged structure, such as a repeated attribute, from text that XML cannot represent.
-    /// Only the first one can be skipped as damage.
-    /// </summary>
+    /// <summary>A record can be damaged in a way that only shows in its XML, such as a repeated attribute.</summary>
     private static System.Xml.Linq.XDocument ParseDocument(string xml) {
         try {
             return SavedEventXmlProjector.ParseDocument(xml);
         } catch (InvalidDataException exception) when (exception.InnerException is System.Xml.XmlException error) {
-            System.Xml.XmlConvert.VerifyXmlChars(xml);
             throw new EvtxDamagedDataException($"The record is not well-formed XML: {error.Message}");
         }
     }

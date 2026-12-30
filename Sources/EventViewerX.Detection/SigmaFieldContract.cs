@@ -75,7 +75,9 @@ internal sealed class SigmaFieldContract {
                 "EVXSIGMA025",
                 $"The rule needs data that {source} does not provide: {problem}.");
         }
-        return SystemFields.TryGetValue(name, out string? system) ? system : fields[name].EventField;
+        return SystemFields.TryGetValue(name, out string? system)
+            ? system
+            : EventObservationFields.ToEventDataField(fields[name].EventField);
     }
 
     /// <summary>Writes a rule value the way the event does. Several results are alternatives.</summary>

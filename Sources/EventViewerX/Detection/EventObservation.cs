@@ -4,7 +4,7 @@ namespace EventViewerX;
 
 /// <summary>Canonical report-neutral event view consumed by detection and correlation engines.</summary>
 public sealed class EventObservation {
-    private const string GenericTypeName = "Generic";
+    internal const string GenericTypeName = "Generic";
     private static readonly ConcurrentDictionary<Type, TypedMemberAccessor[]> TypedMemberAccessors = new();
 
     private string? _identity;
@@ -47,6 +47,21 @@ public sealed class EventObservation {
     internal static EventObservation CreateDeferred(EventObject source, ISavedEventData? data = null) {
         DateTime now = DateTime.UtcNow;
         return new EventObservation(source, identity: null, GenericTypeName, now, now, fields: null, data) { _isDeferred = true };
+    }
+
+    /// <summary>
+    /// Creates an observation with the typed properties that the rules of a plan need. An event can be of several types,
+    /// such as an installed service that is also a packet capture driver, and each rule asks for one of them.
+    /// </summary>
+    internal static EventObservation Create(EventObject source, EventTypeProjectionPlan? projection) {
+        EventTypeRecord? first = projection == null ? null : EventTypeCatalog.CreateEventRule(source, projection);
+        EventObservation observation = Create(source, first);
+        if (first != null) {
+            observation.OtherTypes = EventTypeCatalog.CreateOtherEventRules(first, projection!)
+                .Select(record => Create(source, record, observation.ReceivedTimeUtc, observation.ProcessedTimeUtc))
+                .ToArray();
+        }
+        return observation;
     }
 
     /// <summary>Creates a canonical observation from a raw event and optional typed projection.</summary>
@@ -161,6 +176,8 @@ public sealed class EventObservation {
     public IReadOnlyDictionary<string, object?> Fields => RuleFields;
     /// <summary>The same fields for rules. Reading one of them does not create all of them.</summary>
     internal EventObservationFields RuleFields { get; }
+    /// <summary>The same event as its other types. Only rules that ask for one of these types look at them.</summary>
+    internal IReadOnlyList<EventObservation> OtherTypes { get; private set; } = Array.Empty<EventObservation>();
     /// <summary>The size that rule state counts for this observation, once something asked for it.</summary>
     internal long? EstimatedBytes { get; set; }
     /// <summary>

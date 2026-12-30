@@ -14,8 +14,6 @@ internal static class SigmaSelectionCompiler {
             ["ProviderName"] = "ProviderName",
             // The event's own field comes first. See EventObservationFields for the common field that replaces a missing one.
             ["User"] = "EventData.User",
-            ["TargetUserName"] = "TargetUserName",
-            ["IpAddress"] = "IpAddress",
             ["SourceIp"] = "EventData.SourceIp",
             ["ProcessId"] = "EventData.ProcessId",
             ["Type"] = "EventData.Type"
@@ -214,7 +212,9 @@ internal static class SigmaSelectionCompiler {
         if (field.Length == 0) {
             throw new SigmaConditionException("EVXSIGMA124", "Sigma selection field cannot be empty.");
         }
-        return CanonicalFields.TryGetValue(field, out string? canonical) ? canonical : field;
+        return CanonicalFields.TryGetValue(field, out string? canonical)
+            ? canonical
+            : EventObservationFields.ToEventDataField(field);
     }
 
     private static string Scalar(YamlNode node, string description) {

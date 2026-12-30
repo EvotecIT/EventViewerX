@@ -55,13 +55,22 @@ internal sealed class EventDetectionInput {
     internal IReadOnlyList<string> ProviderNames => _providerNames.Values;
 
     /// <summary>Adds an event, which must not change until the evaluation is finished.</summary>
-    internal void Add(EventObject source, EventTypeRecord? typedRecord) {
-        // Most events match no rule, so their fields and identity are created only when something reads them.
-        EventObservation observation = typedRecord == null
+    /// <param name="source">The event.</param>
+    /// <param name="projection">The types that the rules need, or null when no rule asks for a type.</param>
+    internal void Add(EventObject source, EventTypeProjectionPlan? projection) {
+        EventObservation observation = projection == null
             ? EventObservation.CreateDeferred(source)
-            : EventObservation.Create(source, typedRecord);
+            : EventObservation.Create(source, projection);
+        // Most events match no rule, so their fields and identity are created only when something reads them.
+        bool isTyped = projection != null && observation.TypeName != EventObservation.GenericTypeName;
+        if (projection != null && !isTyped) {
+            observation = EventObservation.CreateDeferred(source);
+        }
         Count++;
         _typeNames.Add(observation.TypeName);
+        foreach (EventObservation other in observation.OtherTypes) {
+            _typeNames.Add(other.TypeName);
+        }
         _sourceLogs.Add(observation.SourceLog);
         _providerNames.Add(observation.ProviderName);
         // The evaluation looks at one event beyond its limit, to report that the limit was reached.
@@ -73,7 +82,7 @@ internal sealed class EventDetectionInput {
             _kept.Add(observation);
             // Another record can use the event of a typed one, and reordering counts the size of its fields.
             EventDetectionPlan.CompiledRule[]? matches =
-                _findingsOnly && typedRecord == null && _options.EventTimeOrdering == null
+                _findingsOnly && !isTyped && _options.EventTimeOrdering == null
                     ? _plan.GetSettledMatches(observation, _options.MaximumCandidateRules, _failedRules)
                     : null;
             if (matches != null) {

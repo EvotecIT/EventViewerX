@@ -756,6 +756,31 @@ public sealed class TestEventLogExporter {
     }
 
     [Fact]
+    public void ABatchWhereEveryLogFailsKeepsTheFileThatIsThere() {
+        if (!OperatingSystem.IsWindows()) return;
+        string directory = Directory.CreateTempSubdirectory("evx-export-").FullName;
+        try {
+            string destination = Path.Combine(directory, "events.csv");
+            File.WriteAllText(destination, "earlier export");
+            int failures = 0;
+            EventLogBatchQuery query = EventLogBatchQuery.ForFiles(new[] {
+                new EventLogFileQuery(Path.Combine(directory, "first.evtx")),
+                new EventLogFileQuery(Path.Combine(directory, "second.evtx"))
+            });
+            query.ContinueOnError = true;
+            query.FailureHandler = _ => failures++;
+
+            Assert.Throws<InvalidOperationException>(() =>
+                EventLogExporter.ExportBatch(query, destination, EventExportFormat.Csv, overwrite: true));
+
+            Assert.Equal(2, failures);
+            Assert.Equal("earlier export", File.ReadAllText(destination));
+        } finally {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
     public void BatchWithoutSourcesKeepsTheFileThatIsThere() {
         string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".jsonl");
         File.WriteAllText(path, "earlier export");
