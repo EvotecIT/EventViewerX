@@ -175,7 +175,7 @@ public class TestServerEventTypes {
 
     [Fact]
     public void ANullSessionIsAnonymousWhateverItNegotiated() =>
-        AssertFields(EventType.NtlmUsage, Ntlm, 4021, new[] { ("NtlmUsageId", "11"), ("NegotiatedFlags", "0x60088215"), ("SessionKeyStatus", "Present") }, "Signing=Anonymous");
+        AssertFields(EventType.NtlmUsage, Ntlm, 4021, new[] { ("NtlmUsageId", "11"), ("NegotiatedFlags", "0x60088215"), ("SessionKeyStatus", "Present") }, "Signing=Anonymous|Workstation=server-fixture");
 
     [Theory]
     [InlineData("DC02", true)]

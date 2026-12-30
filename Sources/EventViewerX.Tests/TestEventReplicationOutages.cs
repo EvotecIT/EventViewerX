@@ -44,6 +44,32 @@ public class TestEventReplicationOutages {
             outages.Select(static item => item.Partner + " " + item.Subject + " " + item.State).OrderBy(static text => text));
     }
 
+    [Theory]
+    [InlineData(5014)]
+    [InlineData(5008)]
+    public void ABackupIsNamedAsTheCauseOfAPause(int eventId) =>
+        Assert.Contains("backup", Assert.Single(Analyze(Partner(eventId, 0, 9036), Partner(5004, 4)).Problems).LikelyCause, StringComparison.Ordinal);
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ARepairThatIsDoneNeedsNoWaiting(bool done) {
+        EventReportRow Volume(int eventId, int second) => Row("DFSR", eventId, second, "DC01.corp.example.com", ("NoNameA1", "C:"));
+        EventReportRow[] rows = { Volume(2213, 0), Volume(2212, 60), Volume(2214, 600) };
+
+        EventReportIssue repair = Assert.Single(Analyze(done ? rows : rows.Take(2).ToArray()).Problems, static issue => issue.RuleId == "dfs-replication-repair");
+
+        Assert.Equal(done, repair.Title.EndsWith("and works again", StringComparison.Ordinal));
+        Assert.Equal(!done, repair.NextSteps.Any(static step => step.StartsWith("Wait", StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    public void AGroupNamedLikeAnEventIdDoesNotEndADirectoryOutage() {
+        EventReportRow directory = Row(DirectoryService, 2042, 0, "DC01.corp.example.com", ("NoNameA2", "DC02"));
+
+        Assert.Equal(EventReportOutageState.NotRecovered, Assert.Single(Analyze(directory, Partner(5004, 60, group: "2042")).ReplicationOutages).State);
+    }
+
     [Fact]
     public void AShortPauseWithSeveralEventsCountsOnce() {
         EventReportAnalysis analysis = Analyze(Partner(5008, 0, 1722), Partner(5008, 60, 1722), Partner(5008, 120, 1722), Partner(5004, 240));

@@ -38,8 +38,8 @@ internal static class EventOutageBuilder {
         partner = partner is "0" or "1" ? null : partner;
         string subject = directory ? "Active Directory" : FileSubject(row);
         // Partners fail one by one, a volume or folder as a whole.
-        string key = directory ? row.EventId + "\0" + partner
-            : state is "PartnerUnavailable" or "PartnerReady" ? FileGroup(row) + "\0" + partner
+        string key = directory ? "AD\0" + row.EventId + "\0" + partner
+            : state is "PartnerUnavailable" or "PartnerReady" ? "Partner\0" + FileGroup(row) + "\0" + partner
             : Field(row, "Volume", "Folder") ?? FileField(row, "NoNameA" + (SysvolReplicationState.FolderField(row.EventId) ?? 1)) ?? subject;
         open.TryGetValue(key, out Pending? pending);
         if (state is "PartnerReady" or "Recovered" or "Ready") {

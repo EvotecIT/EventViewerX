@@ -11,7 +11,18 @@ internal sealed class EventIssueText {
     internal List<string> NextSteps { get; } = new();
     internal List<EventReportIssueFact> Evidence { get; } = new();
 
+    private string? _waitStep;
+
     internal void Step(string text) => NextSteps.Add(text);
+
+    /// <summary>Adds a step that only makes sense until it works again.</summary>
+    internal void WaitStep(string text) => NextSteps.Add(_waitStep = text);
+
+    internal void RemoveWaitStep() {
+        if (_waitStep != null) {
+            NextSteps.Remove(_waitStep);
+        }
+    }
 
     internal void Fact(string label, string? value) {
         if (!string.IsNullOrWhiteSpace(value)) {

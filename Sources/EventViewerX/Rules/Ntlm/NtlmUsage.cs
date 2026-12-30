@@ -56,7 +56,7 @@ public sealed class NtlmUsage : ProviderEventRule {
         Peer = Inbound ? Text("RemoteClientMachine") : Target("TargetMachine");
         PeerAddress = Inbound ? Text("ClientIP") : Text("TargetIP");
         TargetDomain = Inbound ? string.Empty : Target("TargetDomain");
-        Workstation = Text(Inbound ? "RemoteClientMachine" : "Hostname");
+        Workstation = Inbound ? Peer : Text("Hostname") is { Length: > 0 } name ? name : Computer;
         TargetNameMissing = !Inbound && (NotFound(Text("TargetMachine")) || NotFound(Text("TargetDomain")));
         TargetService = Text("TargetService");
         Reason = Value("NtlmUsageReason");
