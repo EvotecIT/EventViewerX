@@ -24,10 +24,10 @@ public sealed class MemoryExhausted : ProviderEventRule {
 
     /// <summary>Reads the fields from the event data, never from the localized message.</summary>
     public MemoryExhausted(EventObject source) : base(source, nameof(MemoryExhausted)) {
-        CommitLimitBytes = Number("SystemCommitLimit");
-        CommitChargeBytes = Number("SystemCommitCharge");
-        LargestProcess = Value("ProcessName_1", "ProcessName1");
-        LargestProcessId = Number("ProcessId_1", "ProcessId1");
-        LargestProcessBytes = Number("CommitCharge_1", "CommitCharge1");
+        CommitLimitBytes = Number("SystemInfo/SystemCommitLimit", "SystemCommitLimit");
+        CommitChargeBytes = Number("SystemInfo/SystemCommitCharge", "SystemCommitCharge");
+        LargestProcess = Value("ProcessInfo/Process_1/Name", "Process_1_Name");
+        LargestProcessId = Number("ProcessInfo/Process_1/ID", "Process_1_ID");
+        LargestProcessBytes = Number("ProcessInfo/Process_1/CommitCharge", "Process_1_CommitCharge");
     }
 }

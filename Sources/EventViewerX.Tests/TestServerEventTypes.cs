@@ -21,6 +21,7 @@ public class TestServerEventTypes {
     [InlineData(EventType.ManagedServiceAccountPasswordRead, Directory, 2947, "CN=gmsa,DC=corp|S-1-5-21-1000-2000-3000-1105|192.0.2.10:49152|8995", "Succeeded=False|CallerSid=S-1-5-21-1000-2000-3000-1105|ClientAddress=192.0.2.10|ErrorCode=8995")]
     [InlineData(EventType.NetlogonWeakConnection, "NETLOGON", 5828, "client|CORP2$|CORP2|192.0.2.10", "Denied=True|AccountName=CORP2$|Domain=CORP2|ClientAddress=192.0.2.10")]
     [InlineData(EventType.SqlBackup, "MSSQLSERVER", 3041, "BACKUP DATABASE [Sales]]EU] TO DISK = 'x'", "Succeeded=False|Database=Sales]EU|Instance=MSSQLSERVER")]
+    [InlineData(EventType.SqlBackup, "MSSQLSERVER", 3041, "BACKUP DATABASE \"Sales \"\"EU\"\"\" TO DISK = 'x'", "Database=Sales \"EU\"")]
     [InlineData(EventType.SqlDatabaseProblem, "MSSQL$PROD", 9002, "Sales|LOG_BACKUP", "Problem=LogFull|Database=Sales|Reason=LOG_BACKUP|Instance=PROD")]
     [InlineData(EventType.SqlLoginFailed, "MSSQL$PROD", 18456, "app| Reason: Password did not match.| [CLIENT: 192.0.2.10]", "Reason=Refused|AccountName=app|ClientAddress=192.0.2.10|Detail=Reason: Password did not match.")]
     public void NumberedValuesGetTheirMeaning(EventType type, string provider, int eventId, string values, string expected) =>
@@ -67,8 +68,10 @@ public class TestServerEventTypes {
     [InlineData("dc02.corp.example.com", true)]
     [InlineData("DC0", false)]
     [InlineData("", false)]
-    public void AReplicationProblemConcernsOnlyTheControllerItNames(string controller, bool expected) {
-        EventObject source = Create(EventType.ADReplicationProblem, Directory, 2087, new[] { ("NoNameA0", "DC02"), ("NoNameA1", "guid._msdcs.corp.example.com") });
+    [InlineData("DC03", true, "CN=NTDS Settings,CN=DC03,CN=Servers,CN=DC01,CN=Sites,CN=Configuration,DC=corp")]
+    [InlineData("DC01", false, "CN=NTDS Settings,CN=DC03,CN=Servers,CN=DC01,CN=Sites,CN=Configuration,DC=corp")]
+    public void AReplicationProblemConcernsOnlyTheControllerItNames(string controller, bool expected, string partner = "DC02") {
+        EventObject source = Create(EventType.ADReplicationProblem, Directory, 2087, new[] { ("NoNameA0", partner), ("NoNameA1", "guid._msdcs.corp.example.com") });
         Assert.Equal(expected, new Rules.ActiveDirectory.ADReplicationProblem(source).Concerns(controller));
     }
 
@@ -91,6 +94,21 @@ public class TestServerEventTypes {
             EventMonitoringPresetDefinition definition = EventMonitoringPresetCatalog.Get(preset);
             Assert.NotEmpty(EventTypeCatalog.GetSources(definition.Types));
             Assert.NotNull(new EventTypeQuery(definition.Types) { Predicate = definition.Predicate });
+        }
+    }
+
+    [Fact]
+    public void ExhaustedMemoryNamesTheLargestProgram() {
+        // Windows nests these values and gives every program the same names.
+        const string xml = """
+            <Event xmlns="http://schemas.microsoft.com/win/2004/08/events/event"><System><Provider Name="Microsoft-Windows-Resource-Exhaustion-Detector" /><EventID>2004</EventID><Channel>System</Channel><Computer>server-fixture</Computer><TimeCreated SystemTime="2026-12-01T08:00:00Z" /></System>
+            <UserData><MemoryExhaustionInfo xmlns="urn:example"><SystemInfo><SystemCommitLimit>1000</SystemCommitLimit><SystemCommitCharge>990</SystemCommitCharge></SystemInfo><ProcessInfo>
+            <Process_1><Name>first.exe</Name><ID>10</ID><CommitCharge>500</CommitCharge></Process_1><Process_2><Name>second.exe</Name><ID>20</ID><CommitCharge>300</CommitCharge></Process_2></ProcessInfo></MemoryExhaustionInfo></UserData></Event>
+            """;
+        Dictionary<string, string> live = TestParseXml.Parse(xml);
+        foreach (IEnumerable<KeyValuePair<string, string>> data in new IEnumerable<KeyValuePair<string, string>>[] { live, SavedEventXmlProjector.Create(xml).Data }) {
+            AssertFields(EventType.MemoryExhausted, "Microsoft-Windows-Resource-Exhaustion-Detector", 2004, data.Select(static item => (item.Key, item.Value)),
+                "CommitLimitBytes=1000|CommitChargeBytes=990|LargestProcess=first.exe|LargestProcessId=10|LargestProcessBytes=500");
         }
     }
 

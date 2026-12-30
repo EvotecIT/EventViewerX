@@ -95,7 +95,14 @@ public static class EventRequirementCatalog {
             [EventType.ADDatabaseNotBackedUp] = new[] { DomainControllerRole() },
             [EventType.LdapChannelBindingSummary] = new[] { DomainControllerRole() },
             [EventType.ManagedServiceAccountPasswordRead] = new[] { DomainControllerRole() },
-            [EventType.SamRequestBlocked] = new[] { DomainControllerRole() },
+            [EventType.SamRequestBlocked] = new[] {
+                Configuration(
+                    "sam-remote-calls",
+                    "Restriction of remote calls to the account database",
+                    "Events 16965 and 16968 come from any computer that restricts or audits remote calls to its account database. Events 16990, 16991 and 16998 come only from domain controllers and need no setting.",
+                    "Target computer",
+                    "https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/security-policy-settings/network-access-restrict-clients-allowed-to-make-remote-sam-calls")
+            },
             [EventType.NetlogonWeakConnection] = new[] { DomainControllerRole() },
             [EventType.KerberosCertificateMappingProblem] = new[] { DomainControllerRole() },
             [EventType.LdapChannelBindingFailed] = new[] {

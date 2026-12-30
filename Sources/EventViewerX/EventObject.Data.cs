@@ -360,6 +360,9 @@ namespace EventViewerX {
             }
         }
 
+        /// <summary>Deeper values keep only the text of the element above them.</summary>
+        internal const int MaximumNestedLevels = 8;
+
         private static void ParseUserData(
             XmlReader reader,
             Dictionary<string, string> data,
@@ -376,7 +379,7 @@ namespace EventViewerX {
                     break;
                 }
                 if (reader.NodeType == XmlNodeType.Element && reader.Depth == userDataDepth + 1) {
-                    ParsePayloadContainer(reader, data, ref attachments, includeAttachments);
+                    ParsePayloadContainer(reader, data, ref attachments, includeAttachments, includeNested: true);
                     break;
                 }
             }
@@ -386,7 +389,8 @@ namespace EventViewerX {
             XmlReader reader,
             Dictionary<string, string> data,
             ref List<byte[]>? attachments,
-            bool includeAttachments) {
+            bool includeAttachments,
+            bool includeNested = false) {
 
             int containerDepth = reader.Depth;
             int noNameIndex = 0;
@@ -405,7 +409,7 @@ namespace EventViewerX {
                 string localName = reader.LocalName;
                 string? name = reader.GetAttribute("Name");
                 string? type = reader.GetAttribute("Type");
-                string value = ReadElementText(reader);
+                string value = includeNested ? ReadNestedText(reader, localName, data) : ReadElementText(reader);
                 AddPayloadValue(localName, name, type, value, ref noNameIndex, data, ref attachments, includeAttachments);
             }
         }
@@ -441,6 +445,35 @@ namespace EventViewerX {
                 attachments ??= new List<byte[]>();
                 attachments.Add(bytes);
             }
+        }
+
+        /// <summary>Reads the whole text of an element. Values below it also get their own name, such as SystemInfo/SystemCommitLimit.</summary>
+        private static string ReadNestedText(XmlReader reader, string path, Dictionary<string, string> data, int level = 1) {
+            if (level == MaximumNestedLevels) {
+                return ReadElementText(reader);
+            }
+            if (reader.IsEmptyElement) {
+                if (level > 1) {
+                    data[path] = string.Empty;
+                }
+                return string.Empty;
+            }
+            int depth = reader.Depth;
+            bool hasElements = false;
+            var text = new StringBuilder();
+            while (reader.Read() && !(reader.NodeType == XmlNodeType.EndElement && reader.Depth == depth)) {
+                if (reader.NodeType == XmlNodeType.Element) {
+                    hasElements = true;
+                    text.Append(ReadNestedText(reader, path + "/" + reader.LocalName, data, level + 1));
+                } else if (reader.NodeType is XmlNodeType.Text or XmlNodeType.CDATA or XmlNodeType.Whitespace or XmlNodeType.SignificantWhitespace) {
+                    text.Append(reader.Value);
+                }
+            }
+            string value = text.ToString();
+            if (level > 1 && !hasElements) {
+                data[path] = value;
+            }
+            return value;
         }
 
         private static string ReadElementText(XmlReader reader) {

@@ -215,7 +215,23 @@ internal sealed class EvtxEventProjector {
                 fields.Data[_elements[index].Name] = ReadValue(index);
             }
         }
+        for (int container = userData < 0 ? -1 : FirstChild(userData); container >= 0; container = NextChild(userData, container)) {
+            ReadNested(container, string.Empty, 1, fields);
+        }
         return true;
+    }
+
+    /// <summary>Values below the second level also get the names above them, such as SystemInfo/SystemCommitLimit.</summary>
+    private void ReadNested(int parent, string path, int level, SavedEventXmlFields fields) {
+        for (int child = FirstChild(parent); child >= 0; child = NextChild(parent, child)) {
+            if (_elements[child].HasChildren) {
+                if (level < EventObject.MaximumNestedLevels - 1) {
+                    ReadNested(child, path + _elements[child].Name + "/", level + 1, fields);
+                }
+            } else if (level > 1) {
+                fields.Data[path + _elements[child].Name] = ReadValue(child);
+            }
+        }
     }
 
     private void ReadSystem(int system, SavedEventXmlFields fields) {

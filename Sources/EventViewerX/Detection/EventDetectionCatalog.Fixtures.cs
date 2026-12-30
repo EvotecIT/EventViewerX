@@ -140,6 +140,7 @@ public static partial class EventDetectionCatalog {
     /// <summary>The event for rules that tell the events of one type apart. Null for the first event of the type.</summary>
     private static int? GetEventId(EventType eventType, bool matches) => eventType switch {
         EventType.TrustChanged => matches ? 4706 : 4716,
+        EventType.SidHistoryChanged => matches ? 4765 : 4766,
         EventType.ManagedServiceAccountPasswordRead => matches ? 2947 : 2946,
         EventType.DefenderProtectionChanged => matches ? 5001 : 5013,
         EventType.SqlDatabaseProblem => matches ? 823 : 9002,

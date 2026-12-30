@@ -30,7 +30,9 @@ Get-EVXEvent -Type NtlmUsage -MachineName SRV01 -TimePeriod Last7Days |
 | `HyperVHealth` | Virtual machines that stopped, failed, moved or were deleted, and Hyper-V Replica | Hyper-V hosts |
 | `ClusterHealth` | Lost nodes and quorum, failed resources, networks and storage, and roles that moved | Cluster nodes |
 
-A preset for a role needs a computer with that role. On another one, the logs are missing and the command says so.
+A preset for a role needs a computer with that role. When the role has its own log, the command says that the log is missing.
+SQL Server, failover clusters and parts of other roles write to the Application and System logs, which every computer has. An
+empty result there doesn't show that the role is installed, so check that you asked the right computer.
 
 ## Event types
 
@@ -56,9 +58,14 @@ A preset for a role needs a computer with that role. On another one, the logs ar
 
 ## Settings that some events need
 
-Windows writes most of these events without any setting. These need one:
+Windows writes most of these events without any setting. `Get-EVXRequirement -Type LdapChannelBindingFailed` lists what a
+type needs. The ones that are often missing:
 
 - **Active Directory changes**: the audit policies "Audit Authentication Policy Change" and "Audit User Account Management".
+- **Services in the Security log**: the audit policy "Audit Security System Extension".
+- **NTLM sign-ins that a computer checked**: the audit policy "Audit Credential Validation".
+- **LDAP channel binding**: the diagnostic value `16 LDAP Interface Events` at level 2, and channel binding that is audited or
+  enforced.
 - **Certification authority**: "Audit Certification Services" and the audit filter of the authority. Changed templates also
   need `certutil -setreg policy\EditFlags +EDITF_AUDITCERTTEMPLATELOAD` and a restart of the service.
 - **Expensive LDAP searches**: the diagnostic value `15 Field Engineering` at level 5.

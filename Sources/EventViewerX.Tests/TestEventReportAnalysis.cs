@@ -878,6 +878,31 @@ public sealed class TestEventReportAnalysis {
         Row(Security, 5136, 0, ("ObjectDN", "CN=x,DC=corp"), ("AttributeLDAPDisplayName", "displayName"), ("Actor", @"CORP\adm.robin"))
     }).Actions).Actor);
 
+    [Theory]
+    [InlineData(Security, 4766, "tried to add SID history")]
+    [InlineData("Microsoft-Windows-LAPS", 10031, "stopped somebody from changing")]
+    [InlineData("Microsoft-Windows-LAPS", 10028, "couldn't manage")]
+    [InlineData("Microsoft-Windows-FailoverClustering", 1564, "witness")]
+    [InlineData("Microsoft-Windows-FailoverClustering", 1135, "dropped out")]
+    public void ServerProblems_SayWhatHappened(string provider, int eventId, string expected) {
+        EventReportRow row = Row(provider, eventId, 0);
+        // Windows records a refused SID history as a failure.
+        if (eventId == 4766) { row.AuditSucceeded = false; }
+
+        Assert.Contains(expected, Assert.Single(Analyze(new[] { row }).Problems).Title, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ServiceSignInFailure_WithoutTheFailedStart_NamesTheAccountAndTheCause() {
+        EventReportIssue issue = Assert.Single(Analyze(new[] {
+            Row("Service Control Manager", 7038, 0, ("param1", "Agent"), ("param2", @"CORP\svc"), ("param3", "%%1326"))
+        }).Problems);
+
+        Assert.Contains("sign in", issue.LikelyCause, StringComparison.Ordinal);
+        Assert.Contains(issue.Evidence, static fact => fact.Label == "Account" && fact.Value == @"CORP\svc");
+        Assert.Contains(issue.Evidence, static fact => fact.Label == "Error" && fact.Value == "1326");
+    }
+
     private static EventReportRow Title(int second, string operation, string value, string correlation, string unit = "OU=People") => Row(Security, 5136, second,
         ("ObjectDN", "CN=Jamie Stone," + unit + ",DC=corp"), ("ObjectClass", "user"), ("AttributeLDAPDisplayName", "title"),
         ("OperationType", operation), ("AttributeValue", value), ("OpCorrelationID", correlation));

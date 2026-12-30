@@ -59,9 +59,13 @@ public sealed class ADReplicationProblem : ProviderEventRule {
         if (string.IsNullOrWhiteSpace(domainController)) { return false; }
         string shortName = domainController.Split('.')[0];
         // The partner can be a name, a DNS name or a directory path such as CN=NTDS Settings,CN=DC02,CN=Servers.
-        return new[] { Partner, PartnerDnsName }.SelectMany(static name => name.Split(',')).Select(static part => part.Trim())
-            .Select(static part => part.StartsWith("CN=", StringComparison.OrdinalIgnoreCase) ? part.Substring(3) : part)
+        return new[] { ServerName(Partner), PartnerDnsName }
             .Any(part => part.Equals(domainController, StringComparison.OrdinalIgnoreCase) || part.Equals(shortName, StringComparison.OrdinalIgnoreCase)
                 || domainController.IndexOf('.') < 0 && part.StartsWith(shortName + ".", StringComparison.OrdinalIgnoreCase));
     }
+
+    // A path goes on with the site and the domain, which can have the name of another domain controller.
+    private static string ServerName(string partner) => partner.Split(',').Select(static part => part.Trim())
+        .Select(static part => part.StartsWith("CN=", StringComparison.OrdinalIgnoreCase) ? part.Substring(3) : part)
+        .FirstOrDefault(static part => !part.StartsWith("NTDS Settings", StringComparison.OrdinalIgnoreCase)) ?? string.Empty;
 }

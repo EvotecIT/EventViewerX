@@ -1,6 +1,6 @@
 namespace EventViewerX.Rules.ActiveDirectory;
 
-/// <summary>A domain controller blocked a risky account request, or would have.</summary>
+/// <summary>Windows blocked a risky request to its account database, or would have.</summary>
 public sealed class SamRequestBlocked : ProviderEventRule {
     /// <inheritdoc />
     public override List<int> EventIds => new() { 16965, 16968, 16990, 16991, 16998 };

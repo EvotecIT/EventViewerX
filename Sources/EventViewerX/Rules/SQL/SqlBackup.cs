@@ -34,7 +34,8 @@ public sealed class SqlBackup : SqlServerEvent {
 
     // The command starts with BACKUP DATABASE name or BACKUP LOG name.
     private static string DatabaseOf(string command) {
-        Match match = Regex.Match(command, @"^\s*BACKUP\s+(?:DATABASE|LOG)\s+(?:\[(?<name>(?:[^\]]|\]\])+)\]|(?<name>[^\s;]+))", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        Match match = Regex.Match(command, @"^\s*BACKUP\s+(?:DATABASE|LOG)\s+(?:\[(?<name>(?:[^\]]|\]\])+)\]|""(?<quoted>(?:[^""]|"""")+)""|(?<name>[^\s;]+))", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        if (match.Groups["quoted"].Success) { return match.Groups["quoted"].Value.Replace("\"\"", "\""); }
         return match.Success ? match.Groups["name"].Value.Replace("]]", "]") : string.Empty;
     }
 }

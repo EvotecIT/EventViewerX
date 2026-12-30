@@ -13,14 +13,16 @@ internal static partial class EventIssueCatalog {
             text.Severity = EventDetectionSeverity.High;
             text.Impact = "Whatever depends on this service isn't available until it starts.";
             EventIssueContext failures = events.Only(7000);
+            // Event 7038 comes with the failed start and names the account. Alone, it is the failed start.
+            var signIns = new EventIssueContext(null, events.Rows.Concat(events.RelatedRows).Where(static row => row.EventId == 7038).ToArray(), Array.Empty<EventReportRow>());
+            bool signInFailed = failures.Count == 0 && signIns.Count > 0;
             string? error = failures.Common(ServiceError);
-            text.LikelyCause = ServiceErrorMeaning(error) ?? (failures.Count == 0
+            text.LikelyCause = signInFailed ? ServiceErrorMeaning("1069")! : ServiceErrorMeaning(error) ?? (failures.Count == 0
                 ? "The service didn't answer Windows within the start timeout, which usually means a slow or busy start."
                 : string.Empty);
-            text.Fact("Error", failures.Summary(ServiceError, ServiceErrorText));
-            // Event 7038 comes with the failed start and names the account.
-            text.Fact("Account", new EventIssueContext(null, events.RelatedRows, Array.Empty<EventReportRow>()).Summary(new[] { "ServiceAccount", "param2" }));
-            text.Step(ErrorNumber(error) == 1069
+            text.Fact("Error", signInFailed ? signIns.Summary(new[] { "Error", "param3" }, ServiceErrorText) : failures.Summary(ServiceError, ServiceErrorText));
+            text.Fact("Account", signIns.Summary(new[] { "ServiceAccount", "param2" }));
+            text.Step(signInFailed || ErrorNumber(error) == 1069
                 ? "Set the current password on the service's Log On tab, or check that the account isn't locked or disabled."
                 : $"Start {service} by hand and read the error it returns.");
             text.Step("Check the Application log for the service's own errors at the same time.");

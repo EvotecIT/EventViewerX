@@ -267,6 +267,9 @@ public sealed class TestManagedEvtxProjection {
         }
         file.AddTemplateEvent(data => data.Element("UserData", user => user
             .Element("Outer", outer => outer.Element("Leaf", leaf => leaf.Text("1")).Element("Empty"), [("xmlns", name => name.Text("urn:example"))])));
+        file.AddTemplateEvent(data => data.Element("UserData", user => user.Element("Outer", outer => outer
+            .Element("First", first => first.Element("Name", leaf => leaf.Text("1")).Element("Deep", deep => deep.Element("Name", leaf => leaf.Text("2"))))
+            .Element("Second", second => second.Element("Name", leaf => leaf.Text("3")).Element("Empty")))));
         file.AddTemplateEvent(data => data.Element("Data", text => text.Text("v"), [("xml:space", name => name.Text("preserve"))]));
         return file;
     }

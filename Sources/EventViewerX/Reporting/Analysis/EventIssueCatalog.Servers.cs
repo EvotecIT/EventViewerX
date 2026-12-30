@@ -14,6 +14,8 @@ internal static partial class EventIssueCatalog {
     private const string HyperVManagement = "Microsoft-Windows-Hyper-V-VMMS";
     private const string Clustering = "Microsoft-Windows-FailoverClustering";
 
+    private static readonly int[] LapsBlockedChanges = { 10031, 10040 };
+
     /// <summary>Named SQL Server instances write the same events under their own provider names.</summary>
     private static string ProviderFamily(string provider) =>
         provider.StartsWith("MSSQL$", StringComparison.OrdinalIgnoreCase) ? SqlServer : provider;
@@ -48,14 +50,22 @@ internal static partial class EventIssueCatalog {
             text.Step("Confirm that an administrator did this on purpose. If not, treat the domain controller as compromised.");
         });
 
-        yield return Change("sid-history", DirectoryArea, Security, new[] { 4765, 4766 }, (events, text) => {
-            bool added = events.Only(4765).Count > 0;
-            text.Title = added ? "SID history was added to an account" : "Adding SID history to an account failed";
+        yield return Change("sid-history", DirectoryArea, Security, new[] { 4765 }, (events, text) => {
+            text.Title = "SID history was added to an account";
             text.Severity = EventDetectionSeverity.High;
             text.Impact = "SID history gives an account the rights of another one without any group membership.";
             text.Fact("By", Actors(events));
             text.Fact("Account", events.Summary(new[] { "AccountAffected", "TargetUserName" }));
             text.Step("Outside of a domain migration, find out who did this and remove the entry.");
+        });
+
+        yield return Problem("sid-history-refused", DirectoryArea, Security, new[] { 4766 }, (events, text) => {
+            text.Title = $"Somebody tried to add SID history to an account {events.Times}, and Windows refused it";
+            text.Severity = EventDetectionSeverity.High;
+            text.Impact = "SID history gives an account the rights of another one, so attackers use it to become an administrator.";
+            text.Fact("By", Actors(events));
+            text.Fact("Account", events.Summary(new[] { "AccountAffected", "TargetUserName" }));
+            text.Step("Outside of a domain migration, find out who did this and what else the account did.");
         });
 
         yield return Change("certification-authority", CertificateAuthorityArea, Security, new[] { 4882, 4885, 4890, 4891, 4892, 4896 }, (events, text) => {
@@ -131,7 +141,7 @@ internal static partial class EventIssueCatalog {
                 : "Check that the authority's computer account can write to the location, then run certutil -crl.");
         });
 
-        yield return Problem("laps-failed", "LAPS", "Microsoft-Windows-LAPS", Rules.LapsFailures, (events, text) => {
+        yield return Problem("laps-failed", "LAPS", "Microsoft-Windows-LAPS", Rules.LapsFailures.Except(LapsBlockedChanges).ToArray(), (events, text) => {
             text.Title = $"Windows LAPS couldn't manage a password {events.Times}{events.OnComputers}";
             text.Severity = EventDetectionSeverity.Medium;
             text.Impact = "The local administrator password stays the same, or the one in the directory is out of date.";
@@ -139,6 +149,14 @@ internal static partial class EventIssueCatalog {
                 : events.Only(10065, 10066).Count > 0 ? "The computer may not write its own password to the directory." : string.Empty;
             text.Step("Run Get-LapsDiagnostics on one of the computers.");
             text.Step("Check the rights that Set-LapsADComputerSelfPermission gives on the organizational unit.");
+        });
+
+        yield return Problem("laps-change-blocked", "LAPS", "Microsoft-Windows-LAPS", LapsBlockedChanges, (events, text) => {
+            text.Title = $"Windows LAPS stopped somebody from changing a password that it manages {events.Times}{events.OnComputers}";
+            text.Severity = EventDetectionSeverity.Low;
+            text.Impact = "The managed password didn't change, so the one in the directory is still right.";
+            text.Fact("Account", events.Summary(new[] { "AccountName", "Data1" }));
+            text.Step("Find the person or script that sets this password, and let Reset-LapsPassword change it instead.");
         });
 
         yield return Problem("memory-exhausted", "Memory", "Microsoft-Windows-Resource-Exhaustion-Detector", new[] { 2004 }, (events, text) => {
@@ -232,13 +250,23 @@ internal static partial class EventIssueCatalog {
             text.Step(suspended ? "Correct the failure, then resume the replication." : "Check the connection to the Replica server and its free disk space.");
         }).GroupBy("VmName");
 
-        yield return Problem("cluster-node", ClusterArea, Clustering, new[] { 1135, 1177, 1561, 1564, 1573, 1653, 1672, 1673 }, (events, text) => {
+        yield return Problem("cluster-node", ClusterArea, Clustering, new[] { 1135, 1177, 1561, 1653, 1672, 1673 }, (events, text) => {
             bool quorum = events.Only(1177).Count > 0;
             text.Title = quorum ? $"A failover cluster lost its quorum{events.OnComputers}" : $"A node dropped out of a failover cluster or couldn't join it {events.Times}";
             text.Severity = quorum ? EventDetectionSeverity.Critical : EventDetectionSeverity.High;
             text.Impact = quorum ? "All roles of the cluster stopped." : "Its roles moved to other nodes, and one more failure can stop the cluster.";
             text.Fact("Node", events.Summary(new[] { "Node", "NodeName" }));
             text.Step("Check the network between the nodes and the witness at that time.");
+        });
+
+        yield return Problem("cluster-witness", ClusterArea, Clustering, new[] { 1564, 1573 }, (events, text) => {
+            bool notStarted = events.Only(1573).Count > 0;
+            text.Title = $"The witness of a failover cluster wasn't available {events.Times}{events.OnComputers}";
+            text.Severity = notStarted ? EventDetectionSeverity.High : EventDetectionSeverity.Medium;
+            text.Impact = notStarted ? "A node couldn't start the cluster without it." : "Without its witness, the cluster can stop when it loses another node.";
+            text.Fact("Witness", events.Summary(new[] { "Witness", "ShareName" }));
+            text.Fact("Node", events.Summary(new[] { "Node", "NodeName" }));
+            text.Step("Check that the witness is online and that the cluster's computer account can write to it.");
         });
 
         yield return Problem("cluster-resource", ClusterArea, Clustering, new[] { 1069, 1146, 1205, 1230, 1254 }, (events, text) => {

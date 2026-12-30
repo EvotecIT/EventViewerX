@@ -534,7 +534,7 @@ namespace EventViewerX {
         LdapChannelBindingSummary,
         /// <summary>A client ran an LDAP search that cost the domain controller a lot of work. (1644)</summary>
         LdapExpensiveSearch,
-        /// <summary>A domain controller blocked a risky account request, or would have. (16965, 16968, 16990, 16991, 16998)</summary>
+        /// <summary>Windows blocked a risky request to its account database, or would have. (16965, 16968, 16990, 16991, 16998)</summary>
         SamRequestBlocked,
         /// <summary>A computer or trust used, or was refused, a weak Netlogon connection. (5827, 5828, 5829, 5830, 5831, 5838, 5839, 5840, 5841)</summary>
         NetlogonWeakConnection,

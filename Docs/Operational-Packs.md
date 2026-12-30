@@ -5,7 +5,7 @@ a PowerShell command for every administrative scenario. A pack owns rule IDs,
 versions, hashes, provenance, source coverage, executable fixtures, and tuning.
 The PowerShell module and CLI remain thin surfaces over the same core plan.
 
-The source currently includes five packs:
+The source currently includes six packs:
 
 | Pack ID | Operational focus |
 | --- | --- |
