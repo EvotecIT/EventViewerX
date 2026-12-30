@@ -802,6 +802,25 @@ public sealed class TestEventLogExporter {
     }
 
     [Fact]
+    public void ALogThatOneOfTwoQueriesReadCountsAsRead() {
+        if (!OperatingSystem.IsWindows()) return;
+        string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".csv");
+        int failures = 0;
+        EventLogBatchQuery query = EventLogBatchQuery.ForChannels(new[] {
+            new EventLogChannelQuery("System") { XPath = "*[System[(EventID=]]" },
+            new EventLogChannelQuery("System") { XPath = "*[System[(EventID=65000)]]" }
+        });
+        query.ContinueOnError = true;
+        query.FailureHandler = _ => failures++;
+        try {
+            Assert.Equal(0, EventLogExporter.ExportBatch(query, path, EventExportFormat.Csv).EventCount);
+            Assert.Equal(1, failures);
+        } finally {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
     public void ATolerantQueryWithItsOwnHandlerThatReadsNothingKeepsTheFileThatIsThere() {
         if (!OperatingSystem.IsWindows()) return;
         string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".csv");
