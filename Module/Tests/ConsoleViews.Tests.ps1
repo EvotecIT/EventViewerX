@@ -77,8 +77,10 @@ Clear-Host
         $Parts[7] | Should -Not -Match 'passed'
         # A pack has its rules and a watcher its session, so both count as one small record in a view.
         $Parts[8] | Should -Match 'Detection packs? · \d+'
-        # The typed command names the watcher too, so only what follows it counts.
-        ($Parts[9] -split '-Action \{ \}', 2)[1] | Should -Match 'Quiet'
+        # The typed command names the watcher too, so only what follows it counts. The table of PowerShell has no title.
+        $Watcher = ($Parts[9] -split '-Action \{ \}', 2)[1]
+        $Watcher | Should -Match 'Watcher'
+        $Watcher | Should -Match 'Quiet'
     }
 
     It 'prints one line per event when the output is redirected' {

@@ -320,8 +320,14 @@ public sealed partial class TestEventDetection {
 
     [Fact]
     public void EventsAreOrderedByTheMomentTheyHappenedNotByTheClock() {
-        EventObject later = CreateEvent(4625, Utc(10, 10), 2, "Security", "Microsoft-Windows-Security-Auditing");
-        EventObject earlier = CreateEvent(4625, Utc(10, 5).ToLocalTime(), 1, "Security", "Microsoft-Windows-Security-Auditing");
+        // Whichever side of UTC this computer is on, the clock puts one of the two pairs in the wrong order.
+        AssertOrder(Utc(10, 5).ToLocalTime(), Utc(10, 10));
+        AssertOrder(Utc(10, 5), Utc(10, 10).ToLocalTime());
+    }
+
+    private static void AssertOrder(DateTime first, DateTime second) {
+        EventObject later = CreateEvent(4625, second, 2, "Security", "Microsoft-Windows-Security-Auditing");
+        EventObject earlier = CreateEvent(4625, first, 1, "Security", "Microsoft-Windows-Security-Auditing");
         EventDetectionPlan plan = EventDetectionPlan.Compile(new[] { new EventDetectionRule(TypedRule("TEST-TIME", null)) });
 
         Assert.Equal(new long?[] { 1, 2 }, EventDetectionEngine.Evaluate(new[] { later, earlier }, plan).Observations.Select(static item => item.RecordId));
