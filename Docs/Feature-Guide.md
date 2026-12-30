@@ -219,6 +219,13 @@ Get-EVXEvent -LogName Application -ReadMode Message `
     -MessageCulture en-US -FallbackMessageCulture de-DE
 ```
 
+`Show-EVXEvent` has the same two parameters, and `evx query` and `evx measure`
+have `--language`. The language has to be installed on the computer that writes
+the message. `-FallbackMessageCulture` is used for each event without a text in
+the first language, and any language the computer has when both are missing.
+`Get-EVXEvent` asks for English first and then for your language. The other
+commands start with the language of the program.
+
 An event exposes message-render status, so a missing provider resource is not
 silently treated as a valid empty message.
 

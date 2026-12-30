@@ -158,7 +158,7 @@ internal static class WindowsEventArchive {
                 targetPath,
                 WindowsEventNativeMethods.ExportLogFlags.FilePath,
                 archiveResources,
-                query.MessageCulture?.LCID ?? 0);
+                WindowsMessageLanguage.Number(query.MessageCulture));
         }
         cancellationToken.ThrowIfCancellationRequested();
     }
@@ -207,7 +207,7 @@ internal static class WindowsEventArchive {
                 targetPath,
                 WindowsEventNativeMethods.ExportLogFlags.ChannelPath,
                 archiveResources,
-                query.MessageCulture?.LCID ?? 0);
+                WindowsMessageLanguage.Number(query.MessageCulture));
         } finally {
             session?.Dispose();
         }
@@ -297,7 +297,7 @@ internal static class WindowsEventArchive {
                     targetPath,
                     flags,
                     archiveResources,
-                    query.MessageCulture?.LCID ?? 0);
+                    WindowsMessageLanguage.Number(query.MessageCulture));
             } else {
                 Export(
                     sessionHandle,
@@ -306,7 +306,7 @@ internal static class WindowsEventArchive {
                     targetPath,
                     flags,
                     archiveResources,
-                    query.MessageCulture?.LCID ?? 0);
+                    WindowsMessageLanguage.Number(query.MessageCulture));
             }
         } finally {
             session?.Dispose();

@@ -4,33 +4,33 @@ using System.Threading;
 
 namespace EventViewerX.Native;
 
-/// <summary>The opened metadata of one provider, in the requested and the fallback culture.</summary>
+/// <summary>The opened metadata of one provider in the requested culture. The fallback culture opens when a text is missing.</summary>
 internal sealed class WindowsEventProviderHandles : IDisposable {
+    private readonly Lazy<WindowsEventProviderHandles>? _fallback;
+
     internal WindowsEventProviderHandles(
         WindowsEventNativeMethods.EventHandle handle,
         int openErrorCode,
         string cultureName,
-        WindowsEventNativeMethods.EventHandle? fallbackHandle,
-        int fallbackOpenErrorCode,
-        string fallbackCultureName) {
+        Func<WindowsEventProviderHandles>? openFallback = null) {
 
         Handle = handle;
         OpenErrorCode = openErrorCode;
         CultureName = cultureName;
-        FallbackHandle = fallbackHandle;
-        FallbackOpenErrorCode = fallbackOpenErrorCode;
-        FallbackCultureName = fallbackCultureName;
+        _fallback = openFallback == null ? null : new Lazy<WindowsEventProviderHandles>(openFallback, LazyThreadSafetyMode.ExecutionAndPublication);
     }
 
     internal WindowsEventNativeMethods.EventHandle Handle { get; }
     internal int OpenErrorCode { get; }
     internal string CultureName { get; }
-    internal WindowsEventNativeMethods.EventHandle? FallbackHandle { get; }
-    internal int FallbackOpenErrorCode { get; }
-    internal string FallbackCultureName { get; }
+
+    /// <summary>The provider in the fallback culture. Opening it takes time, on another computer above all.</summary>
+    internal WindowsEventProviderHandles? Fallback => _fallback?.Value;
 
     public void Dispose() {
-        FallbackHandle?.Dispose();
+        if (_fallback?.IsValueCreated == true) {
+            _fallback.Value.Dispose();
+        }
         Handle.Dispose();
     }
 }

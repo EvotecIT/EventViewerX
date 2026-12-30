@@ -88,6 +88,8 @@ public static partial class EventReportEngine {
                 Oldest = request.Oldest,
                 ReadMode = request.ReadMode,
                 RemoteMessageText = request.RemoteMessageText,
+                MessageCulture = request.MessageCulture,
+                FallbackMessageCulture = request.FallbackMessageCulture,
                 Credential = request.Credential,
                 Authentication = request.Authentication,
                 ContinueOnRemoteFailure = request.ContinueOnRemoteFailure,
@@ -152,6 +154,8 @@ public static partial class EventReportEngine {
             Oldest = request.Oldest,
             ReadMode = request.ReadMode,
             RemoteMessageText = request.RemoteMessageText,
+            MessageCulture = request.MessageCulture,
+            FallbackMessageCulture = request.FallbackMessageCulture,
             Credential = request.Credential,
             Authentication = request.Authentication,
             ContinueOnRemoteFailure = request.ContinueOnRemoteFailure,
@@ -255,6 +259,8 @@ public static partial class EventReportEngine {
                         Oldest = request.Oldest,
                         ReadMode = request.ReadMode,
                         RemoteMessageText = request.RemoteMessageText,
+                        MessageCulture = request.MessageCulture,
+                        FallbackMessageCulture = request.FallbackMessageCulture,
                         BookmarkXml = request.BookmarkXmlResolver?.Invoke(target, group[0])
                     }));
             }

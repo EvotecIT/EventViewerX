@@ -1,4 +1,6 @@
+using System.Globalization;
 using EventViewerX.Evtx;
+using EventViewerX.Native;
 using EventViewerX.Reporting;
 
 namespace EventViewerX.Cli;
@@ -72,9 +74,9 @@ internal static partial class Program {
             throw new ArgumentException(
                 "--checkpoint is only valid for live collector ingestion with --write-store.");
         }
-        if (stored && (options.Has("resolve-dns") || options.Has("concurrency") || options.Has("read-mode") || options.Has("remote-message-text"))) {
+        if (stored && (options.Has("resolve-dns") || options.Has("concurrency") || options.Has("read-mode") || options.Has("remote-message-text") || options.Has("language"))) {
             throw new ArgumentException(
-                "--resolve-dns, --concurrency, --read-mode, and --remote-message-text are live event-source options and cannot be combined with --store.");
+                "--resolve-dns, --concurrency, --read-mode, --language, and --remote-message-text are live event-source options and cannot be combined with --store.");
         }
         if (!stored && (options.Get("definition-name") != null || options.Get("source") != null ||
                         options.Get("summary") != null)) {
@@ -165,6 +167,7 @@ internal static partial class Program {
         request.Oldest = options.Has("oldest");
         request.ReadMode = options.GetEnum("read-mode", EventReadMode.StructuredDataAndMessage);
         request.RemoteMessageText = options.Has("remote-message-text");
+        (request.MessageCulture, request.FallbackMessageCulture) = ParseLanguage(options.Get("language"));
         request.ResolveDns = options.Has("resolve-dns");
         request.Title = options.Get("title");
         request.Predicate = CombinePredicates(preset?.Predicate, ParsePredicate(options.Get("where")));
@@ -176,6 +179,19 @@ internal static partial class Program {
     private static byte[]? ParseLevels(CliArguments options) => options.GetMany("level") is { Length: > 0 } levels
         ? levels.Select(static level => (byte)Enum.Parse<Level>(level)).Distinct().ToArray()
         : null;
+
+    /// <summary>Events without a text in the language come in the one of this program, or in English.</summary>
+    private static (CultureInfo? Language, CultureInfo? Fallback) ParseLanguage(string? value) {
+        if (value == null) { return default; }
+        try {
+            CultureInfo language = CultureInfo.GetCultureInfo(value.Trim(), predefinedOnly: true);
+            if (language.Name.Length > 0 && WindowsMessageLanguage.Number(language) != WindowsMessageLanguage.NoNumber) {
+                CultureInfo own = CultureInfo.CurrentUICulture;
+                return (language, own.Name.Length == 0 || own.Name == language.Name ? CultureInfo.GetCultureInfo("en-US") : own);
+            }
+        } catch (CultureNotFoundException) { }
+        throw new CliUsageException($"--language accepts a language such as en-US or de-DE, not '{value}'.");
+    }
 
     private static EventMonitoringPresetDefinition? ParsePreset(string? value) {
         if (string.IsNullOrWhiteSpace(value)) {

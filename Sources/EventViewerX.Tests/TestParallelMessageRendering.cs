@@ -269,7 +269,7 @@ public sealed class TestParallelMessageRendering {
         WindowsEventProviderHandles Open() {
             Interlocked.Increment(ref opened);
             return new WindowsEventProviderHandles(
-                new WindowsEventNativeMethods.EventHandle(), 0, "en-US", null, 0, string.Empty);
+                new WindowsEventNativeMethods.EventHandle(), 0, "en-US");
         }
     }
 
