@@ -387,6 +387,8 @@ internal static partial class Program {
         string? csv = options.Get("report-csv");
         string? excel = options.Get("report-excel");
         if (html != null || csv != null || excel != null) {
+            // With --json, standard output has only findings.
+            TextWriter reports = options.Has("json") ? Console.Error : Console.Out;
             var reportOptions = new EventDetectionReportOptions(
                 options.Get("title") ?? "EventViewerX detection report",
                 storedSource
@@ -408,13 +410,13 @@ internal static partial class Program {
                     packs,
                     reportOptions);
             if (html != null) {
-                Console.WriteLine(EventReportHtmlRenderer.Save(snapshot.PresentationReport, html));
+                reports.WriteLine(EventReportHtmlRenderer.Save(snapshot.PresentationReport, html));
             }
             if (csv != null) {
-                Console.WriteLine(EventReportCsvRenderer.Save(snapshot.PresentationReport, csv));
+                reports.WriteLine(EventReportCsvRenderer.Save(snapshot.PresentationReport, csv));
             }
             if (excel != null) {
-                Console.WriteLine(EventReportExcelRenderer.Save(snapshot.PresentationReport, excel));
+                reports.WriteLine(EventReportExcelRenderer.Save(snapshot.PresentationReport, excel));
             }
         }
         // Last, so that an unavailable target does not cost the reports.
