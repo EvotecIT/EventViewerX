@@ -19,21 +19,33 @@ internal static class WindowsMessageTable {
     /// Reads the texts of one file in one language, or in the language that Windows chooses for the number 0. The file
     /// is opened as data, so none of its code runs. Returns nothing when the file or its table is missing.
     /// </summary>
-    internal static IReadOnlyDictionary<uint, string> Read(string path, int language = 0) {
+    internal static IReadOnlyDictionary<uint, string> Read(string path, int language = 0) => Parse(ReadResource(path, (IntPtr)MessageTableType, language));
+
+    /// <summary>Reads the compiled manifest of the providers in a program file, or nothing when it has none.</summary>
+    internal static byte[] ReadManifest(string path) {
+        IntPtr type = Marshal.StringToHGlobalUni("WEVT_TEMPLATE");
+        try {
+            return ReadResource(path, type, 0);
+        } finally {
+            Marshal.FreeHGlobal(type);
+        }
+    }
+
+    private static byte[] ReadResource(string path, IntPtr type, int language) {
         IntPtr module = LoadLibraryEx(Environment.ExpandEnvironmentVariables(path), IntPtr.Zero, AsImageResource | AsDataFile);
         if (module == IntPtr.Zero) {
-            return new Dictionary<uint, string>();
+            return Array.Empty<byte>();
         }
         try {
-            IntPtr resource = FindResourceEx(module, (IntPtr)MessageTableType, (IntPtr)1, unchecked((ushort)language));
+            IntPtr resource = FindResourceEx(module, type, (IntPtr)1, unchecked((ushort)language));
             IntPtr loaded = resource == IntPtr.Zero ? IntPtr.Zero : LoadResource(module, resource);
             IntPtr data = loaded == IntPtr.Zero ? IntPtr.Zero : LockResource(loaded);
             if (data == IntPtr.Zero) {
-                return new Dictionary<uint, string>();
+                return Array.Empty<byte>();
             }
             var bytes = new byte[SizeofResource(module, resource)];
             Marshal.Copy(data, bytes, 0, bytes.Length);
-            return Parse(bytes);
+            return bytes;
         } finally {
             FreeLibrary(module);
         }

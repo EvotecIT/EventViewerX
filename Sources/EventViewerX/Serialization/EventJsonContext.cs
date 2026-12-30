@@ -446,6 +446,7 @@ namespace EventViewerX;
 [JsonSerializable(typeof(GroupPolicy))]
 [JsonSerializable(typeof(List<GroupPolicyLinks>))]
 [JsonSerializable(typeof(Dictionary<string, int>))]
+[JsonSerializable(typeof(EventMessageFile))]
 internal partial class EventJsonContext : JsonSerializerContext {
     internal Type? GetTypeByName(string name) => name switch {
         "EventViewerX.EventType" => typeof(EventType),
