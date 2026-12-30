@@ -4,10 +4,11 @@ namespace EventViewerX.Native;
 
 /// <summary>Windows chooses message texts by a number that mixtures such as English (Germany) don't have.</summary>
 internal static class WindowsMessageLanguage {
-    private const int NoNumber = 0x1000;
+    /// <summary>What .NET returns for a language that Windows has no number for.</summary>
+    internal const int NoNumber = 0x1000;
 
-    /// <summary>Gets the number of the language, 0 for no choice, or null when Windows has no texts in this language.</summary>
-    internal static int? Find(CultureInfo? culture) {
+    /// <summary>Gets the number of the language, 0 for no choice, or <see cref="NoNumber"/> when Windows has no texts in it.</summary>
+    internal static int Number(CultureInfo? culture) {
         if (culture == null) {
             return 0;
         }
@@ -20,13 +21,6 @@ internal static class WindowsMessageLanguage {
                 return number;
             }
         }
-        return null;
+        return NoNumber;
     }
-
-    /// <summary>Gets the number of a language that somebody chose.</summary>
-    internal static int Choice(CultureInfo? culture) => Find(culture) ??
-        throw new CultureNotFoundException(nameof(culture), culture!.Name, "Windows has no event messages in this language.");
-
-    /// <summary>Gets the number of a fallback. One without texts is the same as none.</summary>
-    internal static int Fallback(CultureInfo? culture) => Find(culture) ?? 0;
 }

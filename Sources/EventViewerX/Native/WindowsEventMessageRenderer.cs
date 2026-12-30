@@ -40,13 +40,17 @@ internal sealed class WindowsEventMessageRenderer : IDisposable {
         : this(
             session,
             filePath,
-            locale == 0
-                ? WindowsMessageLanguage.Fallback(CultureInfo.CurrentUICulture)
-                : CultureInfo.GetCultureInfo(locale).LCID,
+            locale switch {
+                0 => WindowsMessageLanguage.Number(CultureInfo.CurrentUICulture) is var own and not WindowsMessageLanguage.NoNumber ? own : 0,
+                WindowsMessageLanguage.NoNumber => throw new CultureNotFoundException("Windows has no event messages in the chosen language."),
+                _ => CultureInfo.GetCultureInfo(locale).LCID
+            },
             // Without any choice, take what the computer has. A language chosen without a fallback never returns another one.
-            fallbackLocale != 0
-                ? CultureInfo.GetCultureInfo(fallbackLocale).LCID
-                : locale == 0 ? SystemChoice : null,
+            fallbackLocale switch {
+                0 => locale == 0 ? SystemChoice : null,
+                WindowsMessageLanguage.NoNumber => SystemChoice,
+                _ => CultureInfo.GetCultureInfo(fallbackLocale).LCID
+            },
             preferLocalText && session != IntPtr.Zero && filePath == null
                 ? new WindowsEventLocalMessageText()
                 : null,

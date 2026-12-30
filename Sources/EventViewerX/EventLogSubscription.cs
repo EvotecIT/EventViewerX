@@ -93,8 +93,8 @@ public sealed class EventLogSubscription : IDisposable {
                 _structuredQuery
                     ? string.Empty
                     : _query.LogName,
-                WindowsMessageLanguage.Choice(_query.MessageCulture),
-                WindowsMessageLanguage.Fallback(_query.FallbackMessageCulture),
+                WindowsMessageLanguage.Number(_query.MessageCulture),
+                WindowsMessageLanguage.Number(_query.FallbackMessageCulture),
                 remoteMessageText: _query.RemoteMessageText,
                 maximumConcurrency: _query.MaxConcurrency);
             SafeHandleOperationLease operationLease =

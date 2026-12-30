@@ -36,6 +36,7 @@ public class TestMessageLanguages {
     [Theory]
     [InlineData("fo-FO", "en-US")]
     [InlineData("fo-FO", "kl-GL")]
+    [InlineData("fo-FO", "eo")]
     [InlineData(null, null)]
     public void EventsHaveTheirTextWhenTheLanguageIsNotInstalled(string? language, string? fallback) {
         CultureInfo before = CultureInfo.CurrentUICulture;
@@ -65,7 +66,18 @@ public class TestMessageLanguages {
     [InlineData("de-DE", 0x407)]
     [InlineData(null, 0)]
     public void ALanguageWithoutANumberUsesTheTextsOfItsParent(string? name, int expected) =>
-        Assert.Equal(expected, WindowsMessageLanguage.Find(name == null ? null : CultureInfo.GetCultureInfo(name)));
+        Assert.Equal(expected, WindowsMessageLanguage.Number(name == null ? null : CultureInfo.GetCultureInfo(name)));
+
+    [Theory]
+    [InlineData(EventReadMode.Metadata, false)]
+    [InlineData(EventReadMode.StructuredData, false)]
+    [InlineData(EventReadMode.Message, true)]
+    public void ALanguageThatWindowsDoesNotHaveOnlyMattersForMessages(EventReadMode mode, bool fails) {
+        var query = new EventLogChannelQuery("System") { MaxEvents = 1, ReadMode = mode, MessageCulture = CultureInfo.GetCultureInfo("eo") };
+        Exception? error = Record.Exception(() => Assert.Single(EventLogEngine.ReadChannel(query)));
+        Assert.Equal(fails, error is CultureNotFoundException);
+        if (!fails) { Assert.Null(error); }
+    }
 
     [Fact]
     public void AMixedLanguageOfTheProgramStillReadsEvents() {
