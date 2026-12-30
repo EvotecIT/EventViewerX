@@ -1,9 +1,11 @@
 using System.Diagnostics.Eventing.Reader;
 using System.Security.Principal;
 using ConsoleMonster;
+using ConsoleMonster.Canvas;
 using ConsoleMonster.Capabilities;
 using ConsoleMonster.Input;
 using ConsoleMonster.Interactive;
+using ConsoleMonster.Frames;
 using ConsoleMonster.Layout;
 using EventViewerX.Presentation;
 using EventViewerX.Reporting;
@@ -300,6 +302,51 @@ public class TestEventConsoleViews {
         Assert.DoesNotContain("Number30.", filtered);
         Assert.Contains(frames, static frame => frame.Contains("Second line [red]of 28[/].", StringComparison.Ordinal));
         Assert.DoesNotContain("11 of 40", frames[frames.Length - 1]);
+    }
+
+    [Theory]
+    [InlineData(40)]
+    [InlineData(60)]
+    public void BrowserWorksInANarrowWindow(int width) {
+        object[] events = Enumerable.Range(1, 40).Select(static id => (object)Event(id, $"Number{id}")).ToArray();
+        var screens = new ScreenCapture(width, 20);
+        var options = new InteractiveOptions {
+            Capture = screens, Mode = InteractionMode.Rich, Profile = TerminalProfile.Fixed(width, 20, ColorDepth.None),
+            Input = new ScriptedInput("wait:300 Escape") { RealTime = true }
+        };
+
+        EventBrowser.For(EventReportEngine.Create(events)).Run(options, CancellationToken.None);
+
+        string[] frames = screens.Frames.Select(static frame => frame.ToPlainText()).ToArray();
+        Assert.Contains(frames, static frame => frame.Contains("Number40", StringComparison.Ordinal) && frame.Contains("esc close", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData(50)]
+    [InlineData(60)]
+    [InlineData(80)]
+    public void AListSaysWhatHappenedAtEveryWidth(int width) {
+        IWidget view = EventConsoleViews.Report(EventReportEngine.Create(Enumerable.Range(1, 5).Select(static id => (object)Event(id, $"Number{id}")).ToArray()));
+
+        Assert.Contains("Number3", Terminal.Render(view, TerminalProfile.Fixed(width, 60, ColorDepth.None, mode: OutputMode.Plain)).ToPlainText());
+    }
+
+    [Theory]
+    [InlineData(1, false)]
+    [InlineData(5, true)]
+    public void AColorNeedsHalfOfTheCountedEvents(int errors, bool colored) {
+        var counts = new EventValueCounts();
+        for (int index = 0; index < 10; index++) { counts.Add("DC01", index < errors ? EventWeight.Serious : EventWeight.Other); }
+        counts.Add("DC02");
+        var view = new Panel(title: "Computer").Content(content => counts.Chart(content));
+
+        CellBuffer cells = Terminal.Render(view, TerminalProfile.Fixed(60, 10, ColorDepth.TrueColor));
+
+        IEnumerable<object> Styles(string computer) {
+            int row = Enumerable.Range(0, cells.Height).First(y => string.Concat(Enumerable.Range(0, cells.Width).Select(x => cells[x, y].Glyph)).Contains(computer));
+            return Enumerable.Range(0, cells.Width).Select(x => (object)cells[x, row].Style);
+        }
+        Assert.Equal(colored, Styles("DC01").Except(Styles("DC02")).Any());
     }
 
     [Fact]

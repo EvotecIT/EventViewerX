@@ -252,7 +252,7 @@ public static partial class EventConsoleViews {
         table.Column(new TableColumn("Level") { Priority = 80, MinWidth = 11 });
         table.Column(new TableColumn("Id") { Priority = 90, MinWidth = 5, Alignment = HorizontalAlignment.Right });
         table.Column(new TableColumn("Provider") { Priority = 60, MinWidth = 12, MaxWidth = 28, MaxLines = 1 });
-        table.Column(new TableColumn("Message") { Priority = 70, MinWidth = 24, Flexible = true, MaxLines = 1 });
+        table.Column(new TableColumn("Message") { Priority = 95, MinWidth = 24, Flexible = true, MaxLines = 1 });
         bool counts = AddCount(table, rows);
         if (computers) { table.Column(ComputerColumn()); }
         foreach ((EventReportRow row, int count) in rows) {
