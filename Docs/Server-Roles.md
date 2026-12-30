@@ -23,7 +23,7 @@ Get-EVXEvent -Type NtlmUsage -MachineName SRV01 -TimePeriod Last7Days |
 | `RestartHistory` | Who or what restarted the computer, crashes, power loss and the updates installed before | Any computer |
 | `NtlmRetirement` | Programs, accounts and computers that still use NTLM, and what a restriction would block or blocked | Domain controllers and servers |
 | `TierZeroChanges` | Trusts, domain password policy, recovery passwords, SID history, user rights and members of privileged groups | Domain controllers |
-| `DirectoryHealth` | Replication that failed or stopped, SYSVOL, and a directory without a backup | Domain controllers |
+| `DirectoryHealth` | Replication and SYSVOL that failed or stopped, since when, why and whether they work again, and a directory without a backup | Domain controllers |
 | `CertificateAuthority` | Changed settings and templates, revoked certificates, and a revocation list that can't be published | Certification authorities |
 | `RemoteAccess` | Remote Desktop connections, sessions and failed sign-ins, with their address | Remote Desktop hosts and servers |
 | `SqlServerHealth` | Failed backups, damaged or full databases and failed sign-ins | SQL Server |

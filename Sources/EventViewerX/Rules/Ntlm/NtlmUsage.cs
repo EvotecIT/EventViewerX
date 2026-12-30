@@ -25,6 +25,10 @@ public sealed class NtlmUsage : ProviderEventRule {
     public string Peer;
     /// <summary>Address of the other computer.</summary>
     public string PeerAddress;
+    /// <summary>Computer that started the sign-in: the other one for incoming sign-ins, this one for outgoing sign-ins.</summary>
+    public string Workstation;
+    /// <summary>True when an outgoing sign-in got no name for the other computer or its domain. Some proxies and appliances don't send one.</summary>
+    public bool TargetNameMissing;
     /// <summary>Domain of the other computer, for outgoing sign-ins.</summary>
     public string TargetDomain;
     /// <summary>Service that was asked for, for outgoing sign-ins.</summary>
@@ -52,6 +56,8 @@ public sealed class NtlmUsage : ProviderEventRule {
         Peer = Inbound ? Text("RemoteClientMachine") : Target("TargetMachine");
         PeerAddress = Inbound ? Text("ClientIP") : Text("TargetIP");
         TargetDomain = Inbound ? string.Empty : Target("TargetDomain");
+        Workstation = Inbound ? Peer : Text("Hostname") is { Length: > 0 } name ? name : Computer;
+        TargetNameMissing = !Inbound && (NotFound(Text("TargetMachine")) || NotFound(Text("TargetDomain")));
         TargetService = Text("TargetService");
         Reason = Value("NtlmUsageReason");
         NtlmVersion = Value("NtlmVersion");
@@ -67,7 +73,8 @@ public sealed class NtlmUsage : ProviderEventRule {
         or NtlmSigningEvidence.Incomplete or NtlmSigningEvidence.UnsupportedFunction;
 
     // Windows writes this when the other computer didn't tell its name.
-    private string Target(string key) => Text(key) is var value && value.Equals("Not Found", StringComparison.OrdinalIgnoreCase) ? string.Empty : value;
+    private static bool NotFound(string value) => value.Equals("Not Found", StringComparison.OrdinalIgnoreCase);
+    private string Target(string key) => Text(key) is var value && NotFound(value) ? string.Empty : value;
 
     private NtlmSigningEvidence ReadSigning() {
         uint? status = RuleHelpers.ParseCode(Status);

@@ -1948,6 +1948,7 @@ already provides integrity validation.</maml:para>
             <command:parameterValue required="false" variableLength="false">TillLastSunday</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Last15Minutes</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Last30Minutes</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last30Days</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>TimePeriod</maml:name>
@@ -2352,6 +2353,7 @@ already provides integrity validation.</maml:para>
             <command:parameterValue required="false" variableLength="false">TillLastSunday</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Last15Minutes</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Last30Minutes</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last30Days</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>TimePeriod</maml:name>
@@ -2744,6 +2746,7 @@ already provides integrity validation.</maml:para>
             <command:parameterValue required="false" variableLength="false">TillLastSunday</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Last15Minutes</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Last30Minutes</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last30Days</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>TimePeriod</maml:name>
@@ -3476,6 +3479,7 @@ already provides integrity validation.</maml:para>
           <command:parameterValue required="false" variableLength="false">TillLastSunday</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Last15Minutes</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Last30Minutes</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Last30Days</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>TimePeriod</maml:name>
@@ -5398,6 +5402,7 @@ Settings.QuerySessionTimeoutMs for reading.</maml:para>
             <command:parameterValue required="false" variableLength="false">TillLastSunday</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Last15Minutes</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Last30Minutes</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last30Days</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>TimePeriod</maml:name>
@@ -5934,6 +5939,7 @@ Settings.QuerySessionTimeoutMs for reading.</maml:para>
             <command:parameterValue required="false" variableLength="false">TillLastSunday</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Last15Minutes</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Last30Minutes</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last30Days</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>TimePeriod</maml:name>
@@ -6446,6 +6452,7 @@ For example, use en-US for deterministic English output.</maml:para>
             <command:parameterValue required="false" variableLength="false">TillLastSunday</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Last15Minutes</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Last30Minutes</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last30Days</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>TimePeriod</maml:name>
@@ -6960,6 +6967,7 @@ Settings.QuerySessionTimeoutMs for reading.</maml:para>
             <command:parameterValue required="false" variableLength="false">TillLastSunday</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Last15Minutes</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Last30Minutes</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last30Days</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>TimePeriod</maml:name>
@@ -7668,6 +7676,7 @@ Settings.QuerySessionTimeoutMs for reading.</maml:para>
             <command:parameterValue required="false" variableLength="false">TillLastSunday</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Last15Minutes</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Last30Minutes</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last30Days</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>TimePeriod</maml:name>
@@ -8133,6 +8142,7 @@ Settings.QuerySessionTimeoutMs for reading.</maml:para>
             <command:parameterValue required="false" variableLength="false">TillLastSunday</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Last15Minutes</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Last30Minutes</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last30Days</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>TimePeriod</maml:name>
@@ -8668,6 +8678,7 @@ Settings.QuerySessionTimeoutMs for reading.</maml:para>
             <command:parameterValue required="false" variableLength="false">TillLastSunday</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Last15Minutes</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Last30Minutes</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last30Days</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>TimePeriod</maml:name>
@@ -10178,6 +10189,7 @@ Settings.QuerySessionTimeoutMs for reading.</maml:para>
           <command:parameterValue required="false" variableLength="false">TillLastSunday</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Last15Minutes</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Last30Minutes</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Last30Days</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>TimePeriod</maml:name>
@@ -11466,6 +11478,7 @@ A file with other content is never replaced: the command reports an error for th
             <command:parameterValue required="false" variableLength="false">TillLastSunday</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Last15Minutes</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Last30Minutes</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last30Days</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>TimePeriod</maml:name>
@@ -11627,6 +11640,7 @@ This cannot be combined with EventLogPath.</maml:para>
             <command:parameterValue required="false" variableLength="false">TillLastSunday</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Last15Minutes</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Last30Minutes</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last30Days</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>TimePeriod</maml:name>
@@ -11861,6 +11875,7 @@ A file with other content is never replaced: the command reports an error for th
           <command:parameterValue required="false" variableLength="false">TillLastSunday</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Last15Minutes</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Last30Minutes</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Last30Days</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>TimePeriod</maml:name>
@@ -12987,6 +13002,7 @@ A file with other content is never replaced: the command reports an error for th
             <command:parameterValue required="false" variableLength="false">TillLastSunday</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Last15Minutes</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Last30Minutes</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last30Days</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>TimePeriod</maml:name>
@@ -13381,6 +13397,7 @@ A file with other content is never replaced: the command reports an error for th
           <command:parameterValue required="false" variableLength="false">TillLastSunday</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Last15Minutes</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Last30Minutes</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Last30Days</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>TimePeriod</maml:name>
@@ -18141,6 +18158,7 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
             <command:parameterValue required="false" variableLength="false">TillLastSunday</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Last15Minutes</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Last30Minutes</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last30Days</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>TimePeriod</maml:name>
@@ -20125,6 +20143,7 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
           <command:parameterValue required="false" variableLength="false">TillLastSunday</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Last15Minutes</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Last30Minutes</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Last30Days</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>TimePeriod</maml:name>
@@ -20619,6 +20638,7 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
             <command:parameterValue required="false" variableLength="false">TillLastSunday</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Last15Minutes</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Last30Minutes</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last30Days</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>TimePeriod</maml:name>
@@ -21087,6 +21107,7 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
             <command:parameterValue required="false" variableLength="false">TillLastSunday</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Last15Minutes</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Last30Minutes</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last30Days</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>TimePeriod</maml:name>
@@ -21298,6 +21319,7 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
             <command:parameterValue required="false" variableLength="false">TillLastSunday</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Last15Minutes</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Last30Minutes</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last30Days</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>TimePeriod</maml:name>
@@ -21509,6 +21531,7 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
             <command:parameterValue required="false" variableLength="false">TillLastSunday</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Last15Minutes</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Last30Minutes</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last30Days</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>TimePeriod</maml:name>
@@ -21768,6 +21791,7 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
           <command:parameterValue required="false" variableLength="false">TillLastSunday</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Last15Minutes</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Last30Minutes</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Last30Days</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>TimePeriod</maml:name>
@@ -26252,6 +26276,7 @@ This is available only with -Type GroupPolicyDirectoryAudit and never performs d
             <command:parameterValue required="false" variableLength="false">TillLastSunday</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Last15Minutes</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Last30Minutes</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last30Days</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>TimePeriod</maml:name>
@@ -26837,6 +26862,7 @@ This is available only with -Type GroupPolicyDirectoryAudit and never performs d
             <command:parameterValue required="false" variableLength="false">TillLastSunday</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Last15Minutes</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Last30Minutes</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last30Days</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>TimePeriod</maml:name>
@@ -27434,6 +27460,7 @@ This is available only with -Type GroupPolicyDirectoryAudit and never performs d
             <command:parameterValue required="false" variableLength="false">TillLastSunday</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Last15Minutes</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Last30Minutes</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last30Days</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>TimePeriod</maml:name>
@@ -27786,6 +27813,7 @@ This is available only with -Type GroupPolicyDirectoryAudit and never performs d
             <command:parameterValue required="false" variableLength="false">TillLastSunday</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Last15Minutes</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Last30Minutes</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last30Days</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>TimePeriod</maml:name>
@@ -28204,6 +28232,7 @@ This is available only with -Type GroupPolicyDirectoryAudit and never performs d
             <command:parameterValue required="false" variableLength="false">TillLastSunday</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Last15Minutes</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Last30Minutes</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last30Days</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>TimePeriod</maml:name>
@@ -28761,6 +28790,7 @@ This is available only with -Type GroupPolicyDirectoryAudit and never performs d
           <command:parameterValue required="false" variableLength="false">TillLastSunday</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Last15Minutes</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Last30Minutes</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Last30Days</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>TimePeriod</maml:name>
@@ -34434,6 +34464,7 @@ has shown that both write the same text for that kind of event.</maml:para>
             <command:parameterValue required="false" variableLength="false">TillLastSunday</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Last15Minutes</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Last30Minutes</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last30Days</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>TimePeriod</maml:name>
@@ -34768,6 +34799,7 @@ has shown that both write the same text for that kind of event.</maml:para>
             <command:parameterValue required="false" variableLength="false">TillLastSunday</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Last15Minutes</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Last30Minutes</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last30Days</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>TimePeriod</maml:name>
@@ -35102,6 +35134,7 @@ has shown that both write the same text for that kind of event.</maml:para>
             <command:parameterValue required="false" variableLength="false">TillLastSunday</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Last15Minutes</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Last30Minutes</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last30Days</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>TimePeriod</maml:name>
@@ -35728,6 +35761,7 @@ has shown that both write the same text for that kind of event.</maml:para>
             <command:parameterValue required="false" variableLength="false">TillLastSunday</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Last15Minutes</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Last30Minutes</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last30Days</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>TimePeriod</maml:name>
@@ -36201,6 +36235,7 @@ has shown that both write the same text for that kind of event.</maml:para>
             <command:parameterValue required="false" variableLength="false">TillLastSunday</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Last15Minutes</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Last30Minutes</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last30Days</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>TimePeriod</maml:name>
@@ -36467,6 +36502,7 @@ has shown that both write the same text for that kind of event.</maml:para>
             <command:parameterValue required="false" variableLength="false">TillLastSunday</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Last15Minutes</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Last30Minutes</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Last30Days</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>TimePeriod</maml:name>
@@ -36901,6 +36937,7 @@ has shown that both write the same text for that kind of event.</maml:para>
           <command:parameterValue required="false" variableLength="false">TillLastSunday</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Last15Minutes</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Last30Minutes</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Last30Days</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>TimePeriod</maml:name>

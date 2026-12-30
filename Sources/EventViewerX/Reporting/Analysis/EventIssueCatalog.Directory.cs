@@ -1,3 +1,5 @@
+using System.Globalization;
+using EventViewerX.Rules;
 using EventViewerX.Rules.ActiveDirectory;
 using static EventViewerX.Reporting.EventIssueContext;
 
@@ -39,7 +41,7 @@ internal static partial class EventIssueCatalog {
             text.Step("Run dcdiag /test:dns on the domain controllers named there.");
         }).Also(Replication, 1311, 1864, 1925, 2087, 2088).Also("NTDS KCC", 1311, 1925);
 
-        yield return Problem("dfs-replication", DirectoryArea, "DFSR", new[] { 2104, 2213, 4004, 4012, 5002, 5008, 5014 }, (events, text) => {
+        yield return Problem(FileReplicationId, DirectoryArea, "DFSR", new[] { 2104, 2213, 4004, 4012, 5002, 5008, 5014 }, (events, text) => {
             bool offline = events.Only(4012).Count > 0;
             bool failed = events.Only(2104, 4004).Count > 0;
             bool stopped = offline || failed || events.Only(2213).Count > 0;
@@ -59,6 +61,25 @@ internal static partial class EventIssueCatalog {
                 ? "Back up the replicated folder, then follow the recovery command given in the event's own message."
                 : "Check that the partner is running and that its DFS Replication service is started.");
             text.Step("Run dfsrdiag backlog to see what is still waiting to replicate.");
+        });
+
+        yield return Problem(FileReplicationRepairId, DirectoryArea, "DFSR", new[] { 2212 }, (events, text) => {
+            text.Title = $"DFS Replication repairs its database after an unclean shutdown{events.OnComputers}";
+            text.Severity = EventDetectionSeverity.Medium;
+            text.Impact = "Nothing replicates on the volume until the repair is done.";
+            text.LikelyCause = "The computer or the service stopped without shutting down.";
+            text.WaitStep("Wait for event 2214, which says that the repair is done. With many files it can take hours.");
+            text.Step("Find out why the computer stopped.");
+        });
+
+        yield return Problem(SysvolWaitingId, DirectoryArea, "DFSR", new[] { 4612, 4614 }, (events, text) => {
+            text.Title = $"SYSVOL is waiting for its first replication{events.OnComputers}";
+            text.Severity = EventDetectionSeverity.High;
+            text.Impact = "The domain controller doesn't offer sign-ins and Group Policy until it has SYSVOL from a partner.";
+            text.LikelyCause = "It is new or was reset, and no partner with a complete SYSVOL can be reached.";
+            text.Fact("Folder", events.Summary(new[] { "Folder", "NoNameA1" }));
+            text.Step("Check that the partner is running and that its own SYSVOL replicates.");
+            text.WaitStep("Wait for event 4604, which says that SYSVOL is ready.");
         });
 
         yield return Problem("ldap-unprotected", DirectoryArea, DirectoryService, new[] { 2887 }, (events, text) => {
@@ -110,6 +131,54 @@ internal static partial class EventIssueCatalog {
             text.Step("Confirm the change was planned.");
         }).GroupBy("ObjectDN", "ObjectName", "User", "Group", "ComputerObject", "OrganizationalUnit", "LinkedTo", "GpoName", "GroupPolicyDisplayName");
     }
+
+    /// <summary>Whether an outage is over and needs no attention: a short one, or one that belongs to starting up.</summary>
+    internal static bool IsInterruption(EventReportOutage outage) => outage.State == EventReportOutageState.Recovered
+        && (outage.IsBrief || outage.Rows.All(static row => row.EventId is 2212 or 4612 or 4614));
+
+    internal const string FileReplicationId = "dfs-replication";
+    private const string FileReplicationRepairId = "dfs-replication-repair", SysvolWaitingId = "sysvol-waiting";
+
+    /// <summary>Whether outages say how the issue ended.</summary>
+    internal static bool HasOutages(EventIssueDefinition definition) => definition.Id is FileReplicationId or FileReplicationRepairId or SysvolWaitingId;
+
+    /// <summary>Adds what the outages say about the events: whether replication works again and how many a restart explains.</summary>
+    internal static void DescribeOutages(EventIssueDefinition definition, IReadOnlyList<EventReportOutage> outages, EventIssueText text) {
+        if (outages.Count == 0) {
+            return;
+        }
+        int open = outages.Count(static outage => outage.State != EventReportOutageState.Recovered);
+        if (open == 0) {
+            text.Title += " and works again";
+            text.RemoveWaitStep();
+        }
+        text.Fact("Outages", outages.Count.ToString(CultureInfo.InvariantCulture) + (open == 0 ? ", all recovered" : ", " + open.ToString(CultureInfo.InvariantCulture) + " without a recorded recovery"));
+        int restarted = outages.Count(static outage => outage.Restart != null);
+        if (restarted > 0) {
+            string restart = restarted == outages.Count
+                ? "A domain controller or its partner restarted at that time."
+                : $"A domain controller or its partner restarted at the time of {restarted.ToString(CultureInfo.InvariantCulture)} of the {outages.Count.ToString(CultureInfo.InvariantCulture)} outages.";
+            // Only a lost partner needs the restart as its cause. The other events say themselves what happened.
+            if (definition.Id == FileReplicationId && outages.All(static outage => outage.Rows.All(static row => row.EventId is 5002 or 5008 or 5014))) {
+                text.LikelyCause = restart;
+            } else {
+                text.Fact("Restart", restart);
+            }
+        }
+    }
+
+    /// <summary>Counts the pauses. One pause can have several events.</summary>
+    internal static void DescribeInterruptions(int pauses, EventIssueContext events, EventIssueText text) =>
+        text.Title = $"DFS Replication paused {TimesText(pauses)}{events.OnComputers} and continued";
+
+    /// <summary>Replication that stopped for a moment and works again. The events alone look like failures.</summary>
+    internal static readonly EventIssueDefinition ReplicationInterruption = Problem("replication-interruption", DirectoryArea, "DFSR", Array.Empty<int>(), (events, text) => {
+        text.Severity = EventDetectionSeverity.Informational;
+        bool backup = events.Common(static row => RuleHelpers.ParseCode(Field(row, "ErrorCode", "NoNameA" + SysvolReplicationState.ErrorField(row.EventId))) == 9036 ? "backup" : null) != null;
+        text.LikelyCause = backup ? "A backup pauses it for a moment." : "A partner restarted, or its service did.";
+        text.Fact("Partner", events.Summary(static row => Field(row, "Partner") ?? (row.EventId is 5002 or 5008 or 5014 ? Field(row, "NoNameA1") : null)));
+        text.Step("Nothing to do. Look at the replication page if it happens at unexpected times.");
+    });
 
     private static int Total(EventIssueContext events, params string[] fields) =>
         events.Rows.Sum(row => int.TryParse(Field(row, fields), out int value) ? value : 0);

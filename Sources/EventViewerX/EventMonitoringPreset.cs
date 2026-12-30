@@ -18,7 +18,7 @@ public enum EventMonitoringPreset {
     NtlmRetirement,
     /// <summary>Trusts, domain policy, recovery passwords, SID history, user rights and memberships of privileged groups.</summary>
     TierZeroChanges,
-    /// <summary>Replication, SYSVOL and backup problems of a domain controller.</summary>
+    /// <summary>Replication, SYSVOL and backup problems of a domain controller, and the restarts and crashes that explain them.</summary>
     DirectoryHealth,
     /// <summary>Changes and problems of a certification authority, its templates and its revocation list.</summary>
     CertificateAuthority,
@@ -94,7 +94,8 @@ public static class EventMonitoringPresetCatalog {
             EventPredicate.AnyOf(
                 EventPredicate.Not(TypeIs(nameof(EventType.ADGroupMembershipChange))),
                 EventPrivilegedGroups.CreatePredicate("GroupSid", "GroupName"))),
-        EventMonitoringPreset.DirectoryHealth => Combined(preset, EventType.ADReplicationProblem, EventType.SysvolReplicationState, EventType.ADDatabaseNotBackedUp),
+        EventMonitoringPreset.DirectoryHealth => Combined(preset, EventType.ADReplicationProblem, EventType.SysvolReplicationState, EventType.ADDatabaseNotBackedUp,
+            EventType.RestartRequested, EventType.OSStartup, EventType.OSShutdown, EventType.OSUncleanShutdown, EventType.OSCrash, EventType.OSBugCheck),
         EventMonitoringPreset.CertificateAuthority => Combined(preset, EventType.CertificateAuthorityChanged, EventType.CertificateTemplateChanged,
             EventType.CertificateRevoked, EventType.CertificateAuthorityProblem),
         EventMonitoringPreset.RemoteAccess => Combined(preset, EventType.RemoteDesktopSession, EventType.RemoteDesktopConnection, EventType.RemoteDesktopSignInFailed),

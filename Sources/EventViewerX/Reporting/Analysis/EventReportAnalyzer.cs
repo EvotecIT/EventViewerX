@@ -23,6 +23,20 @@ public static class EventReportAnalyzer {
         EventReportRow[] recorded = events.Where(static row => row.Type != "DetectionFinding").ToArray();
         var accounts = new EventAccountNames(recorded);
         EventPasswordSpray[] sprays = EventPasswordSpray.Find(recorded, accounts);
+        // The timeline of a detection report also holds the events no rule matched, so it knows the whole period.
+        DateTime[] times = report.Rows.Select(static row => row.Event).Where(static row => IsEvent(row) || row.Type == "IncidentTimeline")
+            .Select(static row => EventAggregationEngine.NormalizeDateTimeUtc(row.TimeCreated)).ToArray();
+        DateTime? first = times.Length == 0 ? null : times.Min();
+        DateTime? last = times.Length == 0 ? null : times.Max();
+        DateTime? start = Earlier(report.PeriodStartUtc, first);
+        // A period such as "today" ends in the future; nothing can have happened there yet.
+        DateTime? requestedEnd = report.PeriodStartUtc.HasValue || report.PeriodEndUtc.HasValue
+            ? Earlier(report.PeriodEndUtc, EventAggregationEngine.NormalizeDateTimeUtc(report.GeneratedAt))
+            : null;
+        DateTime? end = Later(requestedEnd, last);
+        EventReportRestart[] restarts = EventActivityBuilder.BuildRestarts(recorded);
+        EventReportOutage[] outages = EventOutageBuilder.Build(recorded, restarts, end);
+        var interruptions = new HashSet<EventReportRow>(outages.Where(EventIssueCatalog.IsInterruption).SelectMany(static outage => outage.Rows));
         // The attempts on each account and their consequences are one problem, not one for every account.
         var explained = new HashSet<EventReportRow>(sprays.SelectMany(static spray => spray.Failures.Concat(spray.FollowUps)));
         foreach (EventReportRow row in events) {
@@ -33,6 +47,10 @@ public static class EventReportAnalyzer {
                 string rule = EventIssueContext.Field(row, nameof(EventDetectionFinding.RuleId)) ?? row.Message;
                 Add(known, "detection\0" + rule + "\0" + EventIssueContext.Field(row, nameof(EventDetectionFinding.Status)),
                     EventIssueCatalog.DetectionFinding, rule, row, related: false);
+                continue;
+            }
+            if (interruptions.Contains(row)) {
+                Add(known, EventIssueCatalog.ReplicationInterruption.Id, EventIssueCatalog.ReplicationInterruption, null, row, related: false);
                 continue;
             }
             if (!EventIssueCatalog.TryFind(row, out EventIssueDefinition? definition, out bool related)
@@ -58,6 +76,12 @@ public static class EventReportAnalyzer {
             var context = new EventIssueContext(group.Subject, group.Rows, group.Related);
             var text = new EventIssueText();
             group.Definition.Describe(context, text);
+            if (EventIssueCatalog.HasOutages(group.Definition)) {
+                var rows = new HashSet<EventReportRow>(group.Rows);
+                EventIssueCatalog.DescribeOutages(group.Definition, outages.Where(outage => outage.Rows.Any(rows.Contains)).ToArray(), text);
+            } else if (group.Definition == EventIssueCatalog.ReplicationInterruption) {
+                EventIssueCatalog.DescribeInterruptions(outages.Count(EventIssueCatalog.IsInterruption), context, text);
+            }
             issues.Add(new EventReportIssue(ClaimId(ids, group.Definition.Id + "-" + group.Subject), group.Definition.Id,
                 group.Definition.Area, group.Definition.Kind, isRecognized: true, text, context));
         }
@@ -97,22 +121,11 @@ public static class EventReportAnalyzer {
             .ThenByDescending(static issue => issue.Count)
             .ThenBy(static issue => issue.Title, StringComparer.OrdinalIgnoreCase)
             .ToArray();
-        // The timeline of a detection report also holds the events no rule matched, so it knows the whole period.
-        DateTime[] times = report.Rows.Select(static row => row.Event).Where(static row => IsEvent(row) || row.Type == "IncidentTimeline")
-            .Select(static row => EventAggregationEngine.NormalizeDateTimeUtc(row.TimeCreated)).ToArray();
-        DateTime? first = times.Length == 0 ? null : times.Min();
-        DateTime? last = times.Length == 0 ? null : times.Max();
-        DateTime? start = Earlier(report.PeriodStartUtc, first);
-        // A period such as "today" ends in the future; nothing can have happened there yet.
-        DateTime? requestedEnd = report.PeriodStartUtc.HasValue || report.PeriodEndUtc.HasValue
-            ? Earlier(report.PeriodEndUtc, EventAggregationEngine.NormalizeDateTimeUtc(report.GeneratedAt))
-            : null;
-        DateTime? end = Later(requestedEnd, last);
         EventReportAction[] actions = EventActivityBuilder.BuildActions(recorded);
         (EventReportTimeBucket[] timeline, TimeSpan step) = BuildTimeline(events, ordered, actions, start, end);
         return new EventReportAnalysis(ordered,
             activity.OrderByDescending(static item => item.Count).ThenBy(static item => item.Title, StringComparer.OrdinalIgnoreCase).ToArray(),
-            timeline, step, start, end, EventIssueContext.CountComputers(events), accounts, recorded, actions);
+            timeline, step, start, end, EventIssueContext.CountComputers(events), accounts, recorded, actions, restarts, outages);
     }
 
     // Timeline entries repeat the observations behind findings, and metrics aren't events.

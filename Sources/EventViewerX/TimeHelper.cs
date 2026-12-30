@@ -65,6 +65,8 @@ namespace EventViewerX {
         Last15Minutes,
         /// <summary>Rolling thirty-minute window ending now.</summary>
         Last30Minutes,
+        /// <summary>From midnight thirty days ago, without an end.</summary>
+        Last30Days,
     }
 
     internal static class TimeHelper {
@@ -123,6 +125,9 @@ namespace EventViewerX {
                     break;
                 case TimePeriod.Last14Days:
                     startTime = now.Date.AddDays(-14);
+                    break;
+                case TimePeriod.Last30Days:
+                    startTime = now.Date.AddDays(-30);
                     break;
                 case TimePeriod.Last1Hour:
                     lastPeriod = TimeSpan.FromHours(1);

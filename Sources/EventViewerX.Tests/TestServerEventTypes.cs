@@ -24,6 +24,9 @@ public class TestServerEventTypes {
     [InlineData(EventType.ADReplicationProblem, "NTDS KCC", 1925, "DC=corp|x|Access is denied.|CN=NTDS Settings,CN=DC03|y|5", "Problem=LinkFailed|Partition=DC=corp|Partner=CN=NTDS Settings,CN=DC03|ErrorCode=5|Error=Access is denied.")]
     [InlineData(EventType.ADReplicationProblem, Directory, 2087, "DC02|guid._msdcs.corp|11004|No data", "Problem=NameNotResolved|Partner=DC02|PartnerDnsName=guid._msdcs.corp|ErrorCode=11004")]
     [InlineData(EventType.SysvolReplicationState, "DFSR", 5014, "g|DC02|Domain System Volume|9036|Paused", "State=PartnerUnavailable|Healthy=False|Partner=DC02|ReplicationGroup=Domain System Volume|ErrorCode=9036")]
+    [InlineData(EventType.SysvolReplicationState, "DFSR", 5002, "g|DC02|Files|dc02.corp|DC02|192.0.2.10|1753|No endpoints", "State=PartnerUnavailable|Partner=DC02|ReplicationGroup=Files|ErrorCode=1753|Error=No endpoints")]
+    [InlineData(EventType.SysvolReplicationState, "DFSR", 5004, "g|DC02|Files|dc02.corp|h", "State=PartnerReady|Healthy=True|Partner=DC02|ReplicationGroup=Files|ErrorCode=")]
+    [InlineData(EventType.SysvolReplicationState, "DFSR", 2106, "g|C:|x", "State=Recovered|Healthy=True|Volume=C:")]
     [InlineData(EventType.SysvolReplicationState, "DFSR", 4604, @"g|C:\SYSVOL|SYSVOL Share|Domain System Volume|i|m|0", @"State=Ready|Healthy=True|Folder=C:\SYSVOL|Partner=")]
     [InlineData(EventType.ManagedServiceAccountPasswordRead, Directory, 2947, "CN=gmsa,DC=corp|S-1-5-21-1000-2000-3000-1105|192.0.2.10:49152|8995", "Succeeded=False|CallerSid=S-1-5-21-1000-2000-3000-1105|ClientAddress=192.0.2.10|ErrorCode=8995")]
     [InlineData(EventType.NetlogonWeakConnection, "NETLOGON", 5828, "client|CORP2$|CORP2|192.0.2.10", "Denied=True|AccountName=CORP2$|Domain=CORP2|ClientAddress=192.0.2.10")]
@@ -161,9 +164,18 @@ public class TestServerEventTypes {
             ("Username", "alice"), ("DomainName", "CORP"), ("NegotiatedFlags", flags), ("Status", status), ("SessionKeyStatus", key), ("TargetMachine", "Not Found"), ("NtlmUsageId", "2")
         }, @"Signing=" + expected + @"|AccountName=CORP\alice|Peer=");
 
+    [Theory]
+    [InlineData(4021, "Not Found", "CORP", @"Workstation=PC01|TargetNameMissing=True|Peer=")]
+    [InlineData(4021, "SRV01", "CORP", @"Workstation=PC01|TargetNameMissing=False|Peer=SRV01")]
+    [InlineData(4023, "Not Found", "CORP", @"Workstation=PC02|TargetNameMissing=False|Peer=PC02")]
+    public void NtlmSessionsNameTheComputerThatStartedThem(int eventId, string machine, string domain, string expected) =>
+        AssertFields(EventType.NtlmUsage, Ntlm, eventId, new[] {
+            ("Hostname", "PC01"), ("RemoteClientMachine", "PC02"), ("TargetMachine", machine), ("TargetDomain", domain)
+        }, expected);
+
     [Fact]
     public void ANullSessionIsAnonymousWhateverItNegotiated() =>
-        AssertFields(EventType.NtlmUsage, Ntlm, 4021, new[] { ("NtlmUsageId", "11"), ("NegotiatedFlags", "0x60088215"), ("SessionKeyStatus", "Present") }, "Signing=Anonymous");
+        AssertFields(EventType.NtlmUsage, Ntlm, 4021, new[] { ("NtlmUsageId", "11"), ("NegotiatedFlags", "0x60088215"), ("SessionKeyStatus", "Present") }, "Signing=Anonymous|Workstation=server-fixture");
 
     [Theory]
     [InlineData("DC02", true)]

@@ -41,6 +41,44 @@ the gap because Windows provider work becomes a larger part of the total cost.
 | Large-Scale-100000-StructuredDataAndMessage | Core-7.6.4 | Scan | 1.00x (14.44s) | 3.00x (43.27s) | 0.73x (10.56s) | 3.37x (48.65s) | Fastest: EventViewerX |
 <!-- event-log-scale-benchmark:end -->
 
+### Query options
+
+Each row reads the same 5,000 events of a local System log with `Get-EVXEvent`
+and changes one option. The time is the median of seven rounds in rotated order
+with PowerShell 7.6.4. A second run gave the same picture, so read differences
+below about 10% as noise.
+
+| Option | Events | Time | Events per second | Compared with the default |
+| --- | ---: | ---: | ---: | ---: |
+| Default (message, without fields) | 5,000 | 220 ms | 22,701 | 1.00x |
+| ReadMode Metadata | 5,000 | 69 ms | 72,378 | 0.31x |
+| ReadMode RawXml | 5,000 | 92 ms | 54,085 | 0.42x |
+| ReadMode StructuredData | 5,000 | 106 ms | 47,340 | 0.48x |
+| ReadMode Message | 5,000 | 220 ms | 22,766 | 1.00x |
+| ReadMode Full | 5,000 | 250 ms | 20,010 | 1.13x |
+| MessageCulture not installed, with fallback | 5,000 | 281 ms | 17,823 | 1.27x |
+| DisableParallel | 5,000 | 424 ms | 11,792 | 1.93x |
+| Oldest | 5,000 | 219 ms | 22,780 | 1.00x |
+| IncludeBookmark | 5,000 | 230 ms | 21,735 | 1.04x |
+| EventId, most frequent event | 1,018 | 66 ms | 15,494 | 1.47x |
+| MessageRegex that matches every message | 5,000 | 216 ms | 23,121 | 0.98x |
+
+- Leaving out the message saves the most time. Use `-ReadMode Metadata` for
+  counts and times, and `StructuredData` when you need the fields. The default
+  reads the message but not the fields; `Full` reads both.
+- Asking for a language that isn't installed costs about 30% here, because each
+  message is looked up twice. Only English was installed on this computer, so the
+  cost of choosing between two installed languages isn't measured.
+- `-DisableParallel` takes about twice as long. It leaves more of the processor
+  to other work.
+- The `EventId` row reads only the 1,018 matching events. The query takes less
+  time in total but more for each event, so don't compare its last column with
+  the other rows.
+
+[Invoke-QueryOptionBenchmark.ps1](../Benchmarks/EventLogParsing/Invoke-QueryOptionBenchmark.ps1)
+measures the same options on your own log, or on a remote computer with
+`-MachineName`.
+
 ### Remote queries
 
 Remote measurements include connection, session, and network cost. The suite
