@@ -43,13 +43,6 @@ internal static partial class Program {
             requestedTargets = paths.Count > 0 ? paths.ToArray() : new[] { Environment.MachineName };
         }
         EventType[] expectedTypes = plan.RequiredEventTypes.ToArray();
-        EventType[] successfulTypes = selectedTypes.Count > 0
-            ? EventTypeCatalog.Expand(selectedTypes).Where(expectedTypes.Contains).ToArray()
-            : input.TypeNames.Select(static name => Enum.TryParse(name, ignoreCase: true, out EventType type) ? (EventType?)type : null)
-                .Where(static type => type.HasValue)
-                .Select(static type => type!.Value)
-                .Distinct()
-                .ToArray();
         EventSourceDefinition[] selectedSources = selectedTypes.Count > 0
             ? EventTypeCatalog.GetSources(selectedTypes).ToArray()
             : Array.Empty<EventSourceDefinition>();
@@ -81,6 +74,14 @@ internal static partial class Program {
             : requestedEventIds.Length == 0
                 ? expectedEventIds
                 : expectedEventIds.Where(requestedEventIds.Contains).ToArray();
+        // A type without an event was still checked when everything that could hold one was read.
+        EventType[] successfulTypes = selectedTypes.Count > 0
+            ? EventTypeCatalog.Expand(selectedTypes).Where(expectedTypes.Contains).ToArray()
+            : expectedTypes.Where(type => input.TypeNames.Contains(type.ToString(), StringComparer.OrdinalIgnoreCase)
+                || EventTypeCatalog.GetSources(new[] { type }).All(source =>
+                    successfulChannels.Contains(source.LogName, StringComparer.OrdinalIgnoreCase)
+                    && source.EventIds.All(successfulEventIds.Contains)
+                    && source.ProviderNames.All(provider => successfulProviders.Contains(provider, StringComparer.OrdinalIgnoreCase)))).ToArray();
         return EventDetectionCoverage.Create(
             expectedTargets: requestedTargets,
             observedTargets: requestedTargets,

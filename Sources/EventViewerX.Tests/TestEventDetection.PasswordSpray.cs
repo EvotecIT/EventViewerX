@@ -307,7 +307,24 @@ public sealed partial class TestEventDetection {
         source.Data["ImagePath"] = @"\SystemRoot\system32\DRIVERS\npcap.sys";
         source.Data["AccountName"] = "LocalSystem";
 
-        Assert.Single(Evaluate(source, TypedRule("TEST-ORDER", field, first, second)));
+        EventDetectionPlan plan = EventDetectionPlan.Compile(new[] { new EventDetectionRule(TypedRule("TEST-ORDER", field, first, second)) });
+        EventDetectionExecutionResult result = EventDetectionEngine.Evaluate(new[] { source }, plan);
+
+        Assert.Single(result.Findings);
+        // The trace and a saved investigation look at the same types as the rule did.
+        Assert.True(Assert.Single(EventDetectionEngine.Explain(Assert.Single(result.Observations), plan)).Accepted);
+        EventObservationSnapshot snapshot = EventObservationSnapshot.Capture(result.Observations[0], includeOtherTypes: true);
+        EventObservation restored = EventJson.Deserialize<EventObservationSnapshot>(EventJson.Serialize(snapshot, EventAnalysisJson.CreateSerializerOptions()), EventAnalysisJson.CreateSerializerOptions())!.Restore();
+        Assert.Single(EventDetectionEngine.Evaluate(new[] { restored }, plan).Findings);
+    }
+
+    [Fact]
+    public void EventsAreOrderedByTheMomentTheyHappenedNotByTheClock() {
+        EventObject later = CreateEvent(4625, Utc(10, 10), 2, "Security", "Microsoft-Windows-Security-Auditing");
+        EventObject earlier = CreateEvent(4625, Utc(10, 5).ToLocalTime(), 1, "Security", "Microsoft-Windows-Security-Auditing");
+        EventDetectionPlan plan = EventDetectionPlan.Compile(new[] { new EventDetectionRule(TypedRule("TEST-TIME", null)) });
+
+        Assert.Equal(new long?[] { 1, 2 }, EventDetectionEngine.Evaluate(new[] { later, earlier }, plan).Observations.Select(static item => item.RecordId));
     }
 
     [Fact]
@@ -323,7 +340,7 @@ public sealed partial class TestEventDetection {
 
     private static EventDetectionRuleDefinition TypedRule(string id, string? field, params EventType[] types) => new() {
         RuleId = id, Title = id, Description = id, EventTypes = types,
-        Predicate = field == null ? null : EventPredicate.Compare(field, EventPredicateOperator.NotEqual, string.Empty)
+        Predicate = field == null ? null : EventPredicate.Compare(field, EventPredicateOperator.IsNotNull)
     };
 
     private static IReadOnlyList<EventDetectionFinding> Evaluate(EventObject source, params EventDetectionRuleDefinition[] rules) =>

@@ -286,7 +286,7 @@ internal static partial class EventIssueCatalog {
             text.Title = $"Virtual machine {events.Subject ?? "with no recorded name"} couldn't be moved to another host {events.Times}";
             text.Severity = EventDetectionSeverity.Medium;
             text.Impact = "It stays where it is, so work that needs the host empty can't go on.";
-            text.Fact("Host", events.Summary(new[] { "PartnerHost" }));
+            text.Fact("Host", events.Summary(static row => Field(row, "PartnerHost") ?? (row.EventId is 21024 or 21026 ? Field(row, "Parameter0") : null)));
             text.Fact("Error", events.Summary(new[] { "ErrorCode", "ErrorMessage" }));
             text.Step("Read the error on both hosts. Check their processor compatibility, delegation settings and network.");
         }).GroupBy("VmName");
