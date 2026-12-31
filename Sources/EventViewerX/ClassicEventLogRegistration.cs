@@ -58,22 +58,24 @@ internal static class ClassicEventLogRegistration {
         logName,
         machineName,
         writable: false,
-        log => {
-            int? retention = log.GetValue("Retention") as int?;
-            return new Settings(
-                ReadDisplayName(log) ?? logName,
-                log.GetValue("MaxSize") is int size ? unchecked((uint)size) / 1024 : DefaultMaximumBytes / 1024,
-                retention switch {
-                    0 => OverflowAction.OverwriteAsNeeded,
-                    -1 => OverflowAction.DoNotOverwrite,
-                    _ => OverflowAction.OverwriteOlder
-                },
-                retention switch {
-                    null => 7,
-                    0 or -1 => retention.Value,
-                    _ => retention.Value / SecondsPerDay
-                });
-        });
+        log => ReadSettings(log, logName));
+
+    internal static Settings ReadSettings(RegistryKey log, string logName) {
+        int? retention = log.GetValue("Retention") as int?;
+        return new Settings(
+            ReadDisplayName(log) ?? logName,
+            log.GetValue("MaxSize") is int size ? unchecked((uint)size) / 1024 : DefaultMaximumBytes / 1024,
+            retention switch {
+                0 => OverflowAction.OverwriteAsNeeded,
+                -1 => OverflowAction.DoNotOverwrite,
+                _ => OverflowAction.OverwriteOlder
+            },
+            retention switch {
+                null => 7,
+                0 or -1 => retention.Value,
+                _ => retention.Value / SecondsPerDay
+            });
+    }
 
     internal static void SetMaximumSize(string logName, string? machineName, long kilobytes) => UseLog(
         logName,
@@ -89,12 +91,14 @@ internal static class ClassicEventLogRegistration {
         machineName,
         writable: true,
         log => {
-            log.SetValue(
-                "Retention",
-                action == OverflowAction.OverwriteOlder ? retentionDays * SecondsPerDay : (int)action,
-                RegistryValueKind.DWord);
+            SetOverflowAction(log, action, retentionDays);
             return true;
         });
+
+    internal static void SetOverflowAction(RegistryKey log, OverflowAction action, int retentionDays) => log.SetValue(
+        "Retention",
+        action == OverflowAction.OverwriteOlder ? retentionDays * SecondsPerDay : (int)action,
+        RegistryValueKind.DWord);
 
     /// <summary>Registers a source and, when needed, its log.</summary>
     /// <param name="configuration">Source to register.</param>
@@ -125,25 +129,34 @@ internal static class ClassicEventLogRegistration {
                 if (root == null) {
                     throw MissingRoot(configuration.MachineName);
                 }
-                RegistryKey? log = root.OpenSubKey(logName, writable: true);
-                try {
-                    if (log == null) {
-                        CheckNewLogName(logName, findSourceLog);
-                        log = root.CreateSubKey(logName);
-                        SetLogDefaults(log);
-                        // Windows expects each log to have a source with its own name.
-                        WriteSource(log, logName, configuration);
-                    }
-                    if (!string.Equals(logName, sourceName, StringComparison.Ordinal)) {
-                        SetLogDefaults(log);
-                        WriteSource(log, sourceName, configuration);
-                    }
-                } finally {
-                    log?.Dispose();
-                }
+                WriteLogAndSource(root, configuration, findSourceLog);
                 return true;
             });
         });
+    }
+
+    internal static void WriteLogAndSource(
+        RegistryKey root,
+        ClassicEventSourceConfiguration configuration,
+        Func<string, string?> findSourceLog) {
+
+        string logName = configuration.LogName;
+        RegistryKey? log = root.OpenSubKey(logName, writable: true);
+        try {
+            if (log == null) {
+                CheckNewLogName(logName, findSourceLog);
+                log = root.CreateSubKey(logName);
+                SetLogDefaults(log);
+                // Windows expects each log to have a source with its own name.
+                WriteSource(log, logName, configuration);
+            }
+            if (!string.Equals(logName, configuration.SourceName, StringComparison.Ordinal)) {
+                SetLogDefaults(log);
+                WriteSource(log, configuration.SourceName, configuration);
+            }
+        } finally {
+            log?.Dispose();
+        }
     }
 
     /// <summary>Clears a log and removes it with all its sources.</summary>

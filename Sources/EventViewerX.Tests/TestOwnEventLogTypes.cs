@@ -105,4 +105,20 @@ public class TestOwnEventLogTypes {
         Assert.Equal(any.Tasks.Select(static task => task.DisplayName), missing.Tasks.Select(static task => task.DisplayName));
         Assert.Equal(any.Events.Count, missing.Events.Count);
     }
+
+    [Fact]
+    public void AProgramCanCreateAnEventFromItsXml() {
+        EventObject created = new SavedEventRecord {
+            Channel = "Security",
+            ProviderName = "Microsoft-Windows-Security-Auditing",
+            EventId = 4625,
+            TimeCreatedUtc = new DateTime(2026, 8, 18, 10, 0, 0, DateTimeKind.Utc),
+            RawXml = "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System/><EventData><Data Name='TargetUserName'>alex</Data></EventData></Event>"
+        }.ToEventObject("DC01", EventReadMode.StructuredData);
+
+        Assert.Equal(4625, created.Id);
+        Assert.Equal("Security", created.LogName);
+        Assert.Equal("DC01", created.QueriedMachine);
+        Assert.Equal("alex", created.Data["TargetUserName"]);
+    }
 }

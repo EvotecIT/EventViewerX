@@ -561,7 +561,8 @@ public static class ClassicEventLogManager {
             hasSource(expectedLogName!)) {
             return expectedLogName;
         }
-        SecurityException? inaccessible = null;
+        var inaccessible = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
+        SecurityException? denied = null;
         for (int listing = 0; listing < 2; listing++) {
             foreach (string logName in listLogNames()) {
                 try {
@@ -569,13 +570,16 @@ public static class ClassicEventLogManager {
                         return logName;
                     }
                 } catch (SecurityException exception) {
-                    inaccessible ??= exception;
+                    inaccessible.Add(logName);
+                    denied = exception;
                 }
             }
         }
-        if (inaccessible != null) {
+        if (denied != null) {
             // The source can be registered to the log this account cannot read, such as Security.
-            throw inaccessible;
+            throw new SecurityException(
+                $"The event source was not found, but this account cannot search all logs. Logs without access: {string.Join(", ", inaccessible)}.",
+                denied);
         }
         return null;
     }
@@ -594,7 +598,7 @@ public static class ClassicEventLogManager {
             try {
                 if (hasSource(other)) {
                     throw new InvalidOperationException(
-                        $"Event source '{sourceName}' is registered to '{other}' as well as '{logName}', and Windows does not let the caller choose which one is deleted. Nothing was deleted.");
+                        $"Event source '{sourceName}' is registered to '{other}' as well as '{logName}', so it is not clear which one is meant. Nothing was deleted.");
                 }
             } catch (SecurityException) {
                 // A log this account cannot read is not one it can delete from.
