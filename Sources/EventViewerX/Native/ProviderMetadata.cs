@@ -67,7 +67,7 @@ internal sealed class ProviderMetadata : IDisposable {
 
         internal byte Opcode { get; set; }
 
-        internal short Task { get; set; }
+        internal ushort Task { get; set; }
 
         /// <summary>One value for each keyword, the highest first.</summary>
         internal long[] Keywords { get; set; } = Array.Empty<long>();
@@ -263,7 +263,7 @@ internal sealed class ProviderMetadata : IDisposable {
                 LogName = LogLinks.FirstOrDefault(link => link.Id == channelId)?.LogName,
                 Level = unchecked((byte)ReadNumber(EventMetadataPropertyId.Level)),
                 Opcode = unchecked((byte)ReadNumber(EventMetadataPropertyId.Opcode)),
-                Task = unchecked((short)ReadNumber(EventMetadataPropertyId.Task)),
+                Task = unchecked((ushort)ReadNumber(EventMetadataPropertyId.Task)),
                 Keywords = SplitKeywords(WindowsEventPropertyValue.ReadUInt64(ReadProperty(EventMetadataPropertyId.Keyword))),
                 Template = WindowsEventPropertyValue.Read(ReadProperty(EventMetadataPropertyId.Template)) as string,
                 Description = ReadText(_handle, ReadNumber(EventMetadataPropertyId.MessageId))

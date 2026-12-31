@@ -147,6 +147,7 @@ internal static class ClassicEventLogRegistration {
 
         string logName = configuration.LogName;
         RegistryKey? log = root.OpenSubKey(logName, writable: true);
+        bool isWritten = false;
         try {
             if (log == null) {
                 CheckNewLogName(logName, findSourceLog);
@@ -154,8 +155,9 @@ internal static class ClassicEventLogRegistration {
                 SetLogDefaults(log);
                 // Windows expects each log to have a source with its own name.
                 WriteSource(log, logName, configuration);
+                isWritten = string.Equals(logName, configuration.SourceName, StringComparison.OrdinalIgnoreCase);
             }
-            if (!string.Equals(logName, configuration.SourceName, StringComparison.OrdinalIgnoreCase)) {
+            if (!isWritten) {
                 SetLogDefaults(log);
                 WriteSource(log, configuration.SourceName, configuration);
             }

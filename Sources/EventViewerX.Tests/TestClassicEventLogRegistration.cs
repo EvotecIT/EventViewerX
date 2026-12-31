@@ -66,6 +66,19 @@ public sealed class TestClassicEventLogRegistration : IDisposable {
     }
 
     [Fact]
+    public void AnExistingLogGetsTheSourceOfItsOwnNameThatItLacks() {
+        _root.CreateSubKey("Contoso").Dispose();
+
+        ClassicEventLogRegistration.WriteLogAndSource(
+            _root,
+            new ClassicEventSourceConfiguration { LogName = "Contoso", SourceName = "contoso" },
+            static _ => null);
+
+        using RegistryKey log = _root.OpenSubKey("Contoso")!;
+        Assert.Equal(new[] { "contoso" }, log.GetSubKeyNames());
+    }
+
+    [Fact]
     public void AnExistingLogKeepsItsSettings() {
         using (RegistryKey log = _root.CreateSubKey("Contoso")) {
             log.SetValue("MaxSize", 1048576, RegistryValueKind.DWord);
