@@ -79,7 +79,9 @@ internal static partial class Program {
         if (mailDelivery != null) {
             await mailDelivery.ValidateAsync(mailProfile!, mailRecipients).ConfigureAwait(false);
         }
-        using StreamWriter? jsonLines = CreateJsonLinesWriter(options.Get("jsonl"));
+        using WatchJsonLines? jsonLines = options.Get("jsonl") is { } jsonLinesPath && !string.IsNullOrWhiteSpace(jsonLinesPath)
+            ? new WatchJsonLines(jsonLinesPath)
+            : null;
         EventWatchScreen? screen = ShowsViews(options) && EventWatchScreen.IsSupported
             ? new EventWatchScreen(new EventLiveView(definition?.Name ?? preset?.Preset.ToString() ?? string.Join(", ", logs.Length > 0 ? logs : types.Select(static type => type.ToString())), string.IsNullOrWhiteSpace(machine) ? Environment.MachineName : machine!))
             : null;
@@ -186,6 +188,8 @@ internal static partial class Program {
                     batch.Select(static item => item.Delivery));
                 EventNotificationOutboxBatch? durableBatch = null;
                 if (!string.IsNullOrWhiteSpace(outbox)) {
+                    // After a restart the saved batch moves the position, so its lines have to be in the file.
+                    jsonLines?.Flush();
                     EventNotificationOutbox.Save(
                         outbox!,
                         batchStem,
@@ -257,6 +261,7 @@ internal static partial class Program {
             if (checkpointStore == null || mailDryRun) {
                 return;
             }
+            jsonLines?.Flush();
             foreach (IGrouping<WatchCheckpointContext, WatchDelivery> group in deliveries
                          .Where(static delivery => !string.IsNullOrWhiteSpace(delivery.Source.BookmarkXml))
                          .GroupBy(static delivery => delivery.Checkpoint)) {
@@ -557,9 +562,7 @@ internal static partial class Program {
                 ? string.Empty
                 : JsonSerializer.Serialize(ProjectWatched(projected, sections), JsonOptions);
             if (jsonLines != null) {
-                lock (jsonLines) {
-                    jsonLines.WriteLine(serialized);
-                }
+                jsonLines.WriteLine(serialized);
             } else if (screen == null) {
                 lock (Console.Out) {
                     Console.WriteLine(serialized);
@@ -580,10 +583,11 @@ internal static partial class Program {
         await using var deliveryQueue = new EventDeliveryQueue<WatchDelivery>(
             deliveryQueueCapacity,
             ProcessAsync);
+        var admission = new WatchAdmission<WatchDelivery>(deliveryQueue);
 
         void Accept(EventObject source, WatchCheckpointContext checkpoint) {
             Interlocked.Increment(ref received);
-            if (!deliveryQueue.TryWrite(new WatchDelivery(source, checkpoint))) {
+            if (!admission.TryAccept(new WatchDelivery(source, checkpoint))) {
                 completed.TrySetException(new InvalidOperationException(
                     $"The watcher delivery queue reached its capacity of {deliveryQueueCapacity} events. " +
                     "No event was silently discarded; the watcher is stopping."));
@@ -621,6 +625,7 @@ internal static partial class Program {
                     targetComputer,
                     checkpointMigrations).ConfigureAwait(false);
             }
+            var checkpoints = new List<WatchCheckpointContext>(sourcePlans.Length);
             foreach (WatchSource plan in sourcePlans) {
                 EventStoreCheckpoint? savedCheckpoint = checkpointStore == null
                     ? null
@@ -636,20 +641,21 @@ internal static partial class Program {
                             legacyContainer).ConfigureAwait(false);
                     }
                 }
-                var checkpoint = new WatchCheckpointContext(
-                    targetComputer,
-                    plan.CheckpointContainer,
-                    savedCheckpoint);
+                checkpoints.Add(new WatchCheckpointContext(targetComputer, plan.CheckpointContainer, savedCheckpoint));
+            }
+            jsonLines?.Begin(continues: checkpoints.Exists(static checkpoint => checkpoint.Current != null));
+            foreach ((WatchSource plan, WatchCheckpointContext checkpoint) in sourcePlans.Zip(checkpoints)) {
+                string? savedBookmark = checkpoint.Current?.BookmarkXml;
                 IReadOnlyList<EventLogSubscriptionQuery> queries = EventSubscriptionPlanner.CreateQueries(new EventSubscriptionDefinition {
                     LogName = plan.TargetLog,
                     MachineName = machine,
                     Filter = plan.Filter,
                     OriginalLogName = plan.OriginalLogName,
                     ReadMode = EventReadMode.StructuredDataAndMessage,
-                    Start = savedCheckpoint?.BookmarkXml == null
+                    Start = savedBookmark == null
                         ? EventLogSubscriptionStart.Future
                         : EventLogSubscriptionStart.AfterBookmark,
-                    BookmarkXml = savedCheckpoint?.BookmarkXml,
+                    BookmarkXml = savedBookmark,
                     StrictBookmark = !ignoreStaleBookmark
                 });
                 WatcherInfo watcher = WatcherManager.StartWatcher(

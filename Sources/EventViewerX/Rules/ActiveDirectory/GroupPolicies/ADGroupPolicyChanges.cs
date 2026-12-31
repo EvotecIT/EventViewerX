@@ -37,10 +37,12 @@ public class ADGroupPolicyChanges : EventRuleBase {
 
     /// <summary>Handles groupPolicyContainer or container objects in the Security log.</summary>
     public override bool CanHandle(EventObject eventObject) {
-        // Check if this is a group policy container or container object
+        // A policy keeps its settings in containers below it. Any other container has nothing to do with policies.
         return eventObject.TryGetDataValue("ObjectClass", out var objectClass) &&
                (objectClass.Equals("groupPolicyContainer", StringComparison.OrdinalIgnoreCase) ||
-                objectClass.Equals("container", StringComparison.OrdinalIgnoreCase));
+                objectClass.Equals("container", StringComparison.OrdinalIgnoreCase) &&
+                eventObject.TryGetDataValue("ObjectDN", out var distinguishedName) &&
+                distinguishedName.IndexOf(",CN=Policies,CN=System,", StringComparison.OrdinalIgnoreCase) >= 0);
     }
 
     /// <summary>Initialises a group policy change wrapper from an event record.</summary>

@@ -49,8 +49,7 @@ public static class EventMessageCapture {
         }
         var problems = new List<string>(provider.Diagnostics);
         messages.ProviderId = provider.Id;
-        messages.Events.AddRange(provider.Events.Where(static item => !string.IsNullOrEmpty(item.Description)).Select(static item =>
-            new EventProviderMessage { Id = (int)(item.Id & 0xFFFF), Version = item.Version, Text = item.Description.TrimEnd('\0'), Formats = Formats(item.Template) }));
+        messages.Events.AddRange(Texts(provider.Events));
         var known = new HashSet<int>(messages.Events.Select(static item => item.Id));
         // Windows lists no texts for older providers. Their numbers are the qualifiers followed by the identifier.
         if (known.Count == 0) {
@@ -108,6 +107,21 @@ public static class EventMessageCapture {
             return texts;
         }
     }
+
+    /// <summary>
+    /// The texts of events. Some providers use an identifier and version for several events, which only differ in the
+    /// qualifiers above the identifier.
+    /// </summary>
+    internal static IEnumerable<EventProviderMessage> Texts(IEnumerable<EventProviderEventMetadataSnapshot> events) => events
+        .Where(static item => !string.IsNullOrEmpty(item.Description))
+        .GroupBy(static item => ((int)(item.Id & 0xFFFF), item.Version))
+        .SelectMany(static group => {
+            bool isShared = group.Select(static item => item.Id).Distinct().Skip(1).Any();
+            return group.Select(item => new EventProviderMessage {
+                Id = group.Key.Item1, Version = item.Version, Qualifiers = isShared ? (ushort)(item.Id >> 16) : null,
+                Text = item.Description.TrimEnd('\0'), Formats = Formats(item.Template)
+            });
+        });
 
     /// <summary>The values that the template of an event shows in a form of their own.</summary>
     internal static Dictionary<int, EventValueFormat>? Formats(string template) {

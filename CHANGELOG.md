@@ -14,6 +14,19 @@
 - The HTML report is more careful: a clock that was set back no longer ends a replication outage, an old restart request no longer explains a later crash, a failed sign-in without an account is no longer blamed on the caller, and a change of the recovery password without a recorded result says so. Event forwarding that could not read some logs counts as a problem.
 - `evx detect` needs about half the memory for events that its built-in rules use: 733 MB instead of 1,468 MB for 80,000 sign-ins, with the same findings. `Get-EVXLog` uses about a quarter less processor time to list all logs, and replication outages with many restarts no longer take ever longer.
 - Lists in a narrow console keep the message. A color in the breakdowns needs at least half of the events, so one error no longer colors a thousand. `evx query --browse` shows levels in color, works from 40 columns, and uses much less processor time with long events.
+- `Get-EVXEvent -ProviderName` works again for providers that also have analytic or debug logs, such as Task Scheduler. Before, it could return nothing, because Windows reads those logs only from the oldest event. With `-Oldest` they are included.
+- An analytic or debug log among several logs is reported with an error that names the `Oldest` option, and the other logs are read. Before, one of them ended the read of all.
+- The portable reader compares stored numbers as Windows does, so `16`, `'16'` and `'0x10'` find the same value, also with `>` and `<`.
+- The portable reader no longer takes names and texts from the unused end of a block in a saved file.
+- Saved message files keep the texts of events that share a number and version, such as those of the software protection service. Before, one text was shown for all of them. Save the texts again to get the others.
+- NAS port types 23 to 36 have their registered names, so 25 is `IAPP` and 26 is `FTTP`. `WirelessCDPD` and `WirelessIDEN` are obsolete, because no number has these names.
+- A Kerberos ticket renewal (4770) with the usual options no longer counts as `UnusualTicketOptions`, and `PreAuthType` reads values such as `0x10`.
+- `ADGroupPolicyChanges` no longer includes changes of containers that don't belong to a policy, and `ADUserRightsAssignment` lists each user right on its own.
+- `OSCrash` reads the time of a crash on another computer from its UTC value. Without one, `ActionTimestampUtc` is empty instead of a time in the wrong time zone, and `When` is the time of the event. A restart in the report no longer goes down after it came up.
+- `evx watch` with `--checkpoint-store` adds to the `--jsonl` file when it continues, instead of emptying it. The saved position moves only after the lines are in the file, and never past an event that the full queue refused.
+- CSV and JSON Lines exports on Linux and macOS have the SID of the user.
+- Failed sign-ins and sign-ins without a domain are counted under the same account name, not once as `\alex` and once as `alex`.
+- Filters accept repeated providers, users and values, and a value with line ends finds its events.
 
 ## 5.1.0
 

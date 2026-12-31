@@ -12,7 +12,7 @@ public sealed class TestOsCrashRules {
     [InlineData(0x2066, "complete")]
     [InlineData(0x200e, "missing-date")]
     [InlineData(0x200e, "missing-time")]
-    public void OSCrash_UsesShutdownTimeOrEventTimeForIncompleteFragments(int markCode, string fragments) {
+    public void OSCrash_KnowsNoShutdownTimeForIncompleteFragments(int markCode, string fragments) {
         char mark = (char)markCode;
         string time = fragments == "missing-time" ? $"{mark}" : $"{mark}10:06:28 AM{mark}";
         string date = fragments == "missing-date" ? $"{mark}" : $"{mark}11/{mark}5/{mark}2026";
@@ -22,14 +22,13 @@ public sealed class TestOsCrashRules {
             """);
 
         var crash = new OSCrash(source);
-        DateTime expected = fragments == "complete"
+        DateTime? expected = fragments == "complete"
             ? new DateTime(2026, 11, 5, 10, 6, 28, DateTimeKind.Local).ToUniversalTime()
-            : source.TimeCreated.ToUniversalTime();
+            : null;
 
         Assert.True(crash.CanHandle(source));
         Assert.Equal(expected, crash.ActionTimestampUtc);
-        Assert.Equal(DateTimeKind.Utc, crash.ActionTimestampUtc!.Value.Kind);
-        Assert.Equal(expected, crash.When);
+        Assert.Equal(expected ?? source.TimeCreated, crash.When);
     }
 
     [Theory]
@@ -46,10 +45,21 @@ public sealed class TestOsCrashRules {
     public void OSCrash_ReadsTheDateInTheOrderOfTheComputersLanguage(string date, string time, bool readable) {
         EventObject source = CreateEvent(6008, "EventLog", $"<Data>{time}</Data><Data>{date}</Data>");
 
-        DateTime expected = readable
+        DateTime? expected = readable
             ? new DateTime(2026, 11, 5, 10, 6, 28, DateTimeKind.Local).ToUniversalTime()
-            : source.TimeCreated.ToUniversalTime();
+            : null;
         Assert.Equal(expected, new OSCrash(source).ActionTimestampUtc);
+    }
+
+    [Theory]
+    // The same moment as local time (UTC+9) and as UTC, followed by numbers that are not used.
+    [InlineData("EA070B0004000500120006001C000000EA070B0004000500090006001C000000600900003C000000", true)]
+    [InlineData("EA070B0004000500120006001C000000", false)]
+    [InlineData("", false)]
+    public void OSCrash_OfAnotherComputerHasItsTimeOnlyFromTheBinaryData(string binary, bool isKnown) {
+        EventObject source = CreateEvent(6008, "EventLog", $"<Data>6:06:28 PM</Data><Data>11/5/2026</Data><Binary>{binary}</Binary>", "srv1.contoso.com");
+
+        Assert.Equal(isKnown ? new DateTime(2026, 11, 5, 9, 6, 28, DateTimeKind.Utc) : null, new OSCrash(source).ActionTimestampUtc);
     }
 
     [Theory]
@@ -99,19 +109,20 @@ public sealed class TestOsCrashRules {
         Assert.Equal(source.TimeCreated, bugcheck.When);
     }
 
-    private static EventObject CreateEvent(int id, string provider, string data) {
+    private static EventObject CreateEvent(int id, string provider, string data, string? computer = null) {
+        computer ??= Environment.MachineName;
         var metadata = new NativeEventMetadata(
             provider, providerId: null, id, qualifiers: null, level: 2,
             task: null, opcode: null, keywords: null,
             timeCreated: new DateTime(2026, 11, 5, 10, 9, 31, DateTimeKind.Local),
             recordId: id, activityId: null, relatedActivityId: null,
-            processId: null, threadId: null, logName: "System", machineName: "test-pc",
+            processId: null, threadId: null, logName: "System", machineName: computer,
             userId: null, version: null);
         string xml = $"""
             <Event xmlns="http://schemas.microsoft.com/win/2004/08/events/event">
               <EventData>{data}</EventData>
             </Event>
             """;
-        return new EventObject(metadata, xml, bookmark: null, queriedMachine: "test-pc", containerLog: "System");
+        return new EventObject(metadata, xml, bookmark: null, queriedMachine: computer, containerLog: "System");
     }
 }

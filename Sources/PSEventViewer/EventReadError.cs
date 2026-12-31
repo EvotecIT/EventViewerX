@@ -6,6 +6,9 @@ namespace PSEventViewer;
 internal static class EventReadError {
     internal static string Reason(Exception exception) => WindowsCode(exception) switch {
         5 => "access is denied. Reading it needs administrator rights or membership in Event Log Readers.",
+        50 when exception.Message.StartsWith("Failed to query", StringComparison.Ordinal) ||
+                exception.Message.StartsWith("Windows reads the analytic or debug log", StringComparison.Ordinal) =>
+            "Windows reads an analytic or debug log only from its oldest event. Use -Oldest.",
         15009 or 50 => "Windows can't send its events live, as with every analytic and debug log. Get-EVXEvent can read it.",
         1500 or 38 => new Win32Exception(WindowsCode(exception)!.Value).Message.TrimEnd('.', ' ') + ". Get-EVXEvent -PortableEvtx can read past damaged parts.",
         int code when exception is Win32Exception => new Win32Exception(code).Message,

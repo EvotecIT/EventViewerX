@@ -57,7 +57,7 @@ public class ADUserRightsAssignment : EventRuleBase {
 
         var privileges = SourceEvent.GetDataValueOrEmpty(KnownEventField.PrivilegeList);
         if (!string.IsNullOrEmpty(privileges)) {
-            Rights = privileges.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries).ToList();
+            Rights = privileges.Split(new[] { ' ', '\t', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries).ToList();
             RightsTranslated = Rights.Select(EventsHelper.TranslatePrivilege).ToList();
         } else {
             Rights = new List<string>();

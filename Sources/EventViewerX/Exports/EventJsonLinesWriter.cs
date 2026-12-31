@@ -41,7 +41,7 @@ internal sealed class EventJsonLinesWriter : IEventExportWriter {
         EventJsonFields.WriteStrings(_writer, eventObject.KeywordsDisplayNames);
         if (eventObject.ProcessId.HasValue) _writer.WriteNumber("processId", eventObject.ProcessId.Value);
         if (eventObject.ThreadId.HasValue) _writer.WriteNumber("threadId", eventObject.ThreadId.Value);
-        if (eventObject.UserId != null) _writer.WriteString("userId", eventObject.UserId.Value);
+        if (eventObject.UserIdText != null) _writer.WriteString("userId", eventObject.UserIdText);
         _writer.WriteString("messageCulture", eventObject.MessageCulture);
         _writer.WriteString("messageRenderStatus", eventObject.MessageRenderStatus.ToString());
         _writer.WriteNumber("messageRenderErrorCode", eventObject.MessageRenderErrorCode);

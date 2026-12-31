@@ -296,7 +296,8 @@ public static class EventFilterCompiler {
         var builder = new StringBuilder();
         var settings = new XmlWriterSettings {
             OmitXmlDeclaration = true,
-            Indent = false
+            Indent = false,
+            NewLineHandling = NewLineHandling.None
         };
         using (XmlWriter writer = XmlWriter.Create(builder, settings)) {
             writer.WriteStartElement("QueryList");

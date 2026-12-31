@@ -92,6 +92,16 @@ internal sealed class EvtxEventProjector {
         _elements[_current].EndAttribute = _attributeCount;
     }
 
+    /// <summary>Notes that the only text of the current element is a value of this type.</summary>
+    internal void SetValueType(byte type) {
+        if (!_isStopped) {
+            _elements[_current].ValueType = type;
+        }
+    }
+
+    /// <summary>Returns whether the value of an element is stored as a whole number, which text can show as decimal or hex.</summary>
+    internal bool IsWholeNumber(int element) => EvtxValueType.IsWholeNumber(_elements[element].ValueType);
+
     /// <summary>Marks the end of a start tag.</summary>
     internal void BeginContent() => _textStart = _xml.Length;
 
@@ -423,6 +433,7 @@ internal sealed class EvtxEventProjector {
         internal int EndText;
         internal int EndElement;
         internal bool HasChildren;
+        internal byte ValueType;
     }
 
     private readonly struct Attribute {

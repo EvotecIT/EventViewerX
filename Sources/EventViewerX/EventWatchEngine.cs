@@ -270,7 +270,7 @@ public static class EventWatchEngine {
             }
         }
         foreach (IGrouping<string, (string Log, XElement Query)> group in queries.GroupBy(static item => item.Log, StringComparer.OrdinalIgnoreCase)) {
-            yield return (group.Key, new XElement("QueryList", group.Select(static item => item.Query)).ToString(SaveOptions.DisableFormatting));
+            yield return (group.Key, EventLogStructuredQueryParser.ToXml(new XElement("QueryList", group.Select(static item => item.Query))));
         }
     }
 

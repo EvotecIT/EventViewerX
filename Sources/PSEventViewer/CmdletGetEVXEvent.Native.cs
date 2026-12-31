@@ -298,6 +298,31 @@ public sealed partial class CmdletGetEVXEvent {
                     .Concat(namedDataSuppressions)
                     .ToArray();
             }
+            string[] linkedLogs = successful
+                .SelectMany(static provider => provider.LogLinks)
+                .Select(static link => link.LogName)
+                .Where(static log => !string.IsNullOrWhiteSpace(log))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToArray();
+            var readableLogs = new HashSet<string>(linkedLogs, StringComparer.OrdinalIgnoreCase);
+            // Windows reads analytic and debug logs only from the oldest event, and a pattern needs Force for them.
+            // When there is no other log, the error says so.
+            string[] exactLogs = !EffectiveOldest
+                ? Array.Empty<string>()
+                : successful
+                    .Where(provider => providerPatterns.Contains(provider.Name, StringComparer.OrdinalIgnoreCase))
+                    .SelectMany(static provider => provider.LogLinks)
+                    .Select(static link => link.LogName)
+                    .ToArray();
+            string[] otherLogs = linkedLogs.Except(exactLogs, StringComparer.OrdinalIgnoreCase).ToArray();
+            if (!Force.IsPresent && otherLogs.Length > 0) {
+                string[] readable = exactLogs
+                    .Concat(EventLogCatalog.WithoutAnalyticAndDebug(catalogQuery, otherLogs, CancelToken))
+                    .ToArray();
+                if (readable.Length > 0) {
+                    readableLogs.IntersectWith(readable);
+                }
+            }
             foreach (IGrouping<string, EventProviderMetadataSnapshot> group in
                      successful
                          .SelectMany(
@@ -312,16 +337,7 @@ public sealed partial class CmdletGetEVXEvent {
                              static item => item.Link.LogName,
                              static item => item.Provider,
                              StringComparer.OrdinalIgnoreCase)) {
-                if (!Force.IsPresent &&
-                    providerPatterns.Any(
-                        WildcardPattern
-                            .ContainsWildcardCharacters) &&
-                    EventLogCatalog.GetChannelNames(
-                        catalogQuery,
-                        new[] { group.Key },
-                        includeAnalyticDebug: false,
-                        cancellationToken: CancelToken)
-                    .Count == 0) {
+                if (!readableLogs.Contains(group.Key)) {
                     continue;
                 }
                 EventFilter sourceFilter = WithProviders(

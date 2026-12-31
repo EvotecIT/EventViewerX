@@ -40,6 +40,22 @@ namespace EventViewerX.Tests;
     }
 
     [Fact]
+    public void ADebugLogIsReportedAndTheOtherLogsAreRead() {
+        var failures = new List<EventLogQueryFailure>();
+        EventLogBatchQuery batch = EventQueryPlanner.CreateBatch(new EventQueryDefinition {
+            LogNames = new[] { "Application", "Microsoft-Windows-TaskScheduler/Debug" },
+            Options = new EventLogQueryOptions { MaxEvents = 5, ContinueOnError = true, FailureHandler = failures.Add }
+        });
+
+        EventObject[] events = EventLogBatchEngine.Read(batch).ToArray();
+
+        Assert.Equal(5, events.Length);
+        EventLogQueryFailure failure = Assert.Single(failures);
+        Assert.Equal("Microsoft-Windows-TaskScheduler/Debug", failure.Source);
+        Assert.Contains("oldest", failure.Exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void CombineRejectsConflictingBatchControls() {
         EventLogBatchQuery first =
             EventLogBatchQuery.ForChannels(

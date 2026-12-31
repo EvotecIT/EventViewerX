@@ -128,7 +128,10 @@ public class KerberosServiceTicket : EventRuleBase
 
         // Clients normally ask for a forwardable, renewable ticket, with or without canonicalize and renewable-ok.
         const uint common = 0x40800000, optional = 0x00010010;
-        UnusualTicketOptions = EventsHelper.GetTicketOptions(TicketOptions) is { } options && ((uint)options & ~optional) != common;
+        // A renewal (4770) always asks for renew, and the other usual options can be missing there.
+        const uint renewal = common | optional | 0x00000002;
+        UnusualTicketOptions = EventsHelper.GetTicketOptions(TicketOptions) is { } options &&
+            (SourceEvent.Id == 4770 ? ((uint)options & ~renewal) != 0 : ((uint)options & ~optional) != common);
     }
 }
 

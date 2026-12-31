@@ -10,7 +10,7 @@ namespace EventViewerX.Evtx;
 /// </summary>
 internal sealed class EvtxFieldFilter {
     private const int MaximumNesting = 32;
-    // Larger numbers do not convert to a double exactly.
+    // Larger numbers in text do not convert to a double exactly.
     private const int MaximumNumberLength = 15;
     private readonly string _xpath;
     private int _position;
@@ -104,7 +104,7 @@ internal sealed class EvtxFieldFilter {
                     ? new ValueCondition(name, isAttribute, predicate, comparison, null, null, time)
                     : null;
             }
-            return comparison is "=" or "!=" && text.IndexOf("@SystemTime", StringComparison.Ordinal) < 0
+            return text.IndexOf("@SystemTime", StringComparison.Ordinal) < 0
                 ? new ValueCondition(name, isAttribute, predicate, comparison, text, null, null)
                 : null;
         }
@@ -113,8 +113,9 @@ internal sealed class EvtxFieldFilter {
             _position++;
         }
         // A decimal point, a sign or an operator after the digits makes the caller fail at the next character.
-        return TryReadNumber(_xpath.Substring(start, _position - start), out double number)
-            ? new ValueCondition(name, isAttribute, predicate, comparison, null, number, null)
+        string digits = _xpath.Substring(start, _position - start);
+        return TryReadWholeNumber(digits, out decimal whole)
+            ? new ValueCondition(name, isAttribute, predicate, comparison, null, TryReadNumber(digits, out double number) ? number : double.NaN, null, whole)
             : null;
     }
 
@@ -183,6 +184,16 @@ internal sealed class EvtxFieldFilter {
             number = number * 10 + (character - '0');
         }
         return true;
+    }
+
+    /// <summary>Reads a decimal or hexadecimal number of up to 64 bits.</summary>
+    private static bool TryReadWholeNumber(string text, out decimal number) {
+        if (text.StartsWith("0x", StringComparison.OrdinalIgnoreCase)) {
+            bool isHex = ulong.TryParse(text.Substring(2), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out ulong bits);
+            number = bits;
+            return isHex;
+        }
+        return decimal.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out number);
     }
 
     private static bool TryReadTime(string text, out DateTime time) {
@@ -260,9 +271,10 @@ internal sealed class EvtxFieldFilter {
         private readonly string? _text;
         private readonly double? _number;
         private readonly DateTime? _time;
+        private readonly decimal? _whole;
 
         internal ValueCondition(string name, bool isAttribute, Condition? predicate, string? comparison,
-            string? text, double? number, DateTime? time) {
+            string? text, double? number, DateTime? time, decimal? whole = null) {
 
             _name = name;
             _isAttribute = isAttribute;
@@ -271,19 +283,20 @@ internal sealed class EvtxFieldFilter {
             _text = text;
             _number = number;
             _time = time;
+            _whole = text == null ? whole : TryReadWholeNumber(text, out decimal value) ? value : null;
         }
 
         internal override bool? IsMatch(EvtxEventProjector source, int element) {
             if (_isAttribute) {
                 string? value = source.FindAttribute(element, _name);
-                return value == null ? false : IsValueMatch(value);
+                return value == null ? false : IsValueMatch(value, isWholeNumber: false);
             }
             bool? result = false;
             for (int child = source.FindChild(element, _name); child >= 0;
                  child = source.FindChild(element, _name, child)) {
                 bool? matched = _predicate == null ? true : _predicate.IsMatch(source, child);
                 if (matched != false && _comparison != null) {
-                    bool? isValue = IsValueMatch(source.ReadValue(child));
+                    bool? isValue = IsValueMatch(source.ReadValue(child), source.IsWholeNumber(child));
                     matched = isValue == false ? false : matched == null ? null : isValue;
                 }
                 if (matched == true) {
@@ -310,11 +323,21 @@ internal sealed class EvtxFieldFilter {
             }
         }
 
-        private bool? IsValueMatch(string value) {
+        private bool? IsValueMatch(string value, bool isWholeNumber) {
             if (_comparison == null) {
                 return true;
             }
+            if (_number is { } expected && !double.IsNaN(expected) && TryReadNumber(value, out double number)) {
+                return Compare(number.CompareTo(expected), _comparison);
+            }
+            // Windows compares a stored number as a number, so 16, '16' and '0x10' all find 0x10. Text stays text.
+            if (isWholeNumber && _whole.HasValue && TryReadWholeNumber(value, out decimal stored)) {
+                return Compare(stored.CompareTo(_whole.Value), _comparison);
+            }
             if (_text != null) {
+                if (_comparison is not ("=" or "!=")) {
+                    return null;
+                }
                 return WindowsTextComparer.Instance.Equals(value, _text) == (_comparison == "=");
             }
             if (_time.HasValue) {
@@ -322,9 +345,7 @@ internal sealed class EvtxFieldFilter {
                     ? Compare(time.Ticks.CompareTo(_time.Value.Ticks), _comparison)
                     : null;
             }
-            return TryReadNumber(value, out double number)
-                ? Compare(number.CompareTo(_number!.Value), _comparison)
-                : null;
+            return null;
         }
     }
 }

@@ -82,7 +82,7 @@ internal sealed class EventCsvWriter : IEventExportWriter {
         WriteSeparator();
         WriteField(eventObject.ThreadId?.ToString(CultureInfo.InvariantCulture));
         WriteSeparator();
-        WriteField(eventObject.UserId?.Value);
+        WriteField(eventObject.UserIdText);
         WriteSeparator();
         WriteField(eventObject.MessageCulture);
         WriteSeparator();

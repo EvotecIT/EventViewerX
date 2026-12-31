@@ -295,6 +295,17 @@ public sealed class TestEventFilterCompiler {
     }
 
     [Fact]
+    public void PartitionerIgnoresRepeatedValues() {
+        string[] providers = Enumerable.Range(1, 23).Select(static value => $"Provider-{value}").Append("provider-1").ToArray();
+
+        IReadOnlyList<EventFilter> partitions = EventFilterPartitioner.Partition(new EventFilter { ProviderNames = providers });
+
+        Assert.All(partitions, static partition =>
+            Assert.InRange(EventFilterCompiler.CountExpressions(partition), 1, EventFilterCompiler.MaximumXPathExpressions));
+        Assert.Equal(providers.Take(23), partitions.SelectMany(static partition => partition.ProviderNames!).OrderBy(static name => int.Parse(name.Split('-')[1])));
+    }
+
+    [Fact]
     public void ChannelUnionQueryUsesOneQueryWithSeveralSelectClauses() {
         string xml =
             EventFilterCompiler

@@ -74,7 +74,7 @@ internal static partial class CliCommands {
                 Duration("timeout", "Stop after this time, such as 30m or 24h.") with { Aliases = ["time-out"] }),
             .. In(Output,
                 Json, Title with { Description = "Subject of the mail and title of the report.", Needs = ["mail-profile", "outbox"] },
-                File("jsonl", "Write the events to this file, one line of JSON each."),
+                File("jsonl", "Write the events to this file, one line of JSON each. A watch that continues from --checkpoint-store adds to it."),
                 File("ready-file", "Write this file when watching has started."),
                 File("summary-file", "Write counts to this JSON file at the end.")),
             .. In("Continue after a restart",

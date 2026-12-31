@@ -26,13 +26,13 @@ public class OSCrash : EventRuleBase {
     public string ObjectAffected;
     /// <summary>Additional details from the event message.</summary>
     public string ActionDetails;
-    /// <summary>Crash timestamp in UTC.</summary>
+    /// <summary>When Windows last noted that it was running before the crash, in UTC. Null when the event doesn't say it in a usable form.</summary>
     public DateTime? ActionTimestampUtc;
     /// <summary>Crash timestamp in ISO-8601 format.</summary>
     public string ActionTimestampIso => ActionTimestampUtc?.ToString("o") ?? string.Empty;
     /// <summary>User field if available (often empty for system crashes).</summary>
     public string Who { get; set; } = string.Empty;
-    /// <summary>Event time used for ordering.</summary>
+    /// <summary>The crash timestamp, or the time of the event when it is unknown.</summary>
     public DateTime When;
 
     /// <summary>Initialises an OS crash wrapper from an event record.</summary>
@@ -44,7 +44,7 @@ public class OSCrash : EventRuleBase {
         Action = SourceEvent.GetValueFromDataDictionary("EventAction");
         ObjectAffected = SourceEvent.MachineName;
         ActionDetails = SourceEvent.MessageSubject;
-        ActionTimestampUtc = RuleHelpers.ReadOsTimestamp(SourceEvent);
+        ActionTimestampUtc = RuleHelpers.ReadLastRunning(SourceEvent);
 
         When = ActionTimestampUtc ?? SourceEvent.TimeCreated;
 

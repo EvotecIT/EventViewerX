@@ -30,10 +30,14 @@ internal static class SecurityEventText {
         }
         var v = value!.Trim();
         var idx = v.IndexOf('\\');
-        if (idx <= 0 || idx == v.Length - 1) {
+        if (v.Length == 1 && idx == 0) {
+            return (string.Empty, string.Empty);
+        }
+        if (idx < 0 || idx == v.Length - 1) {
             return (string.Empty, v);
         }
-        return (v.Substring(0, idx), v.Substring(idx + 1));
+        // An event without a domain gives \user, which is the same account name as user.
+        return (v.Substring(0, idx).Trim(), v.Substring(idx + 1).Trim());
     }
 
     /// <summary>
