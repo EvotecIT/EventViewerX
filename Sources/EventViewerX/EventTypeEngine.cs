@@ -360,7 +360,10 @@ public static partial class EventTypeEngine {
         batch.FailureHandler =
             failure => HandleFailure(
                 failure,
-                executionInfo);
+                executionInfo,
+                readsOthers: channelQueries
+                    .Select(static channel => (channel.MachineName, channel.LogName.ToUpperInvariant()))
+                    .Distinct().Skip(1).Any());
         return EventLogBatchConsolidator.Consolidate(
             batch);
     }
@@ -453,7 +456,8 @@ public static partial class EventTypeEngine {
         batch.ContinueOnError = query.ContinueOnRemoteFailure;
         batch.FailureHandler = failure => HandleFailure(
             failure,
-            executionInfo);
+            executionInfo,
+            readsOthers: channelQueries.Count > 1);
         return batch;
     }
 
@@ -534,21 +538,17 @@ public static partial class EventTypeEngine {
 
     internal static void HandleFailure(
         EventLogQueryFailure failure,
-        EventTypeQueryExecutionInfo executionInfo) {
+        EventTypeQueryExecutionInfo executionInfo,
+        bool readsOthers = false) {
 
-        if (EventLogRemoteQueryFailureClassifier.TryClassify(
-                failure.MachineName,
-                failure.Exception,
-                out EventLogRemoteQueryFailureKind kind)) {
-            executionInfo.RecordTargetFailure(
-                new EventLogQueryTargetFailure(
-                    failure.MachineName!,
-                    failure.Source,
-                    kind,
-                    failure.Exception.Message));
-            return;
+        IReadOnlyList<EventLogQueryTargetFailure> failures =
+            EventLogRemoteQueryFailureClassifier.GetTargetFailures(failure, readsOthers);
+        if (failures.Count == 0) {
+            throw failure.Exception;
         }
-        throw failure.Exception;
+        foreach (EventLogQueryTargetFailure item in failures) {
+            executionInfo.RecordTargetFailure(item);
+        }
     }
 
     private static string?[] NormalizeTargets(

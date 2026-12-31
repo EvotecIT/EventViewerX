@@ -20,15 +20,12 @@ public sealed class TestUnavailableEventSources {
         Assert.Contains(EventRequirementCatalog.GetRequirement(type).Prerequisites,
             item => item.Key == "unavailable-source:" + type && item.Description == definition.UnavailableReason);
     }
-    [Theory]
-    [InlineData(EventType.NetworkSecurity, "NetworkPromiscuousMode")]
-    [InlineData(EventType.InfrastructureHealth, "SqlDatabaseCreated")]
-    [InlineData(EventType.EntraConnectHealth, "AADConnectRunProfile")]
-    public void CompositeQueryCannotSilentlyOmitUnavailableMembers(EventType type, string member) {
-        Assert.Contains(member, EventTypeCatalog.GetDefinition(type).UnavailableReason);
-        Assert.Contains(member, Assert.Throws<NotSupportedException>(() =>
-            EventTypeCatalog.GetSources(new[] { type })).Message);
-    }
+    [Fact]
+    public void EveryCombinedTypeCanBeQueried() =>
+        Assert.All(EventTypeCatalog.GetDefinitions().Where(static item => item.IsComposite), static item => {
+            Assert.Null(item.UnavailableReason);
+            Assert.NotEmpty(EventTypeCatalog.GetSources(new[] { item.Type }));
+        });
 
     [Theory]
     [InlineData(17137)]

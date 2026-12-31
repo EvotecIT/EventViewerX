@@ -4,8 +4,7 @@ using Xunit;
 namespace EventViewerX.Tests;
 
 public sealed class TestEventTypeDefinitions {
-    private static EventType[] SupportedEntraTypes() => EventTypeCatalog.Expand(new[] { EventType.EntraConnectHealth })
-        .Where(type => type != EventType.AADConnectRunProfile).ToArray();
+    private static EventType[] SupportedEntraTypes() => EventTypeCatalog.Expand(new[] { EventType.EntraConnectHealth }).ToArray();
 
     [Fact]
     public void CatalogDescribesEveryEnumValueAndEveryLeafHasARecordType() {

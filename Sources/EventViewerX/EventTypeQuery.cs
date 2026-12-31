@@ -210,8 +210,8 @@ public sealed class EventTypeQuery {
     internal Action<EventLogQueryFailure>? FileFailureHandler { get; set; }
 
     /// <summary>
-    /// Continues healthy remote targets after an expected remote-target failure.
-    /// Local and programming failures always terminate.
+    /// Reads on when a remote computer fails, or when one of several logs is missing or refused. The execution
+    /// information names what wasn't read. Every other failure ends the query.
     /// </summary>
     public bool ContinueOnRemoteFailure { get; set; } = true;
 }

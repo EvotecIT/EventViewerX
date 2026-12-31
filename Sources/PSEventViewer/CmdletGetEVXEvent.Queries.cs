@@ -81,7 +81,8 @@ public sealed partial class CmdletGetEVXEvent {
                 FileFailureHandler = FileFailureHandler,
                 ContinueOnRemoteFailure =
                     ContinueOnError.IsPresent ||
-                    ((Collector ?? MachineName)?.Count ?? 0) > 1,
+                    ((Collector ?? MachineName)?.Count ?? 0) > 1 ||
+                    Collector == null && HasSeveralLogs(EventTypeCatalog.GetSources(typeList).Select(static source => source.LogName)),
                 IncludeBookmark =
                     IncludeBookmark.IsPresent || UsesCheckpoint && Collector != null,
                 BookmarkXmlResolver = GetCheckpointBookmark,
@@ -113,6 +114,10 @@ public sealed partial class CmdletGetEVXEvent {
         WriteNamedTargetFailures(
             typeQueryInfo.TargetFailures);
     }
+
+    // One missing log doesn't hide the events of the others. It becomes an error of its own, as with several -LogName values.
+    private static bool HasSeveralLogs(IEnumerable<string> logNames) =>
+        logNames.Distinct(StringComparer.OrdinalIgnoreCase).Skip(1).Any();
 
     private async Task ProcessDefinitionAsync(CancellationToken token, EventPredicate? predicate) {
         EventDefinition definition = ResolveEventDefinition();
@@ -152,7 +157,8 @@ public sealed partial class CmdletGetEVXEvent {
             MinimumRecordIdExclusiveResolver = GetCheckpointLowerBound,
             CandidateObserver = candidate => TrackCheckpointProgress(candidate),
             FileFailureHandler = FileFailureHandler,
-            ContinueOnRemoteFailure = ContinueOnError.IsPresent || ((Collector ?? MachineName)?.Count ?? 0) > 1
+            ContinueOnRemoteFailure = ContinueOnError.IsPresent || ((Collector ?? MachineName)?.Count ?? 0) > 1 ||
+                Collector == null && HasSeveralLogs(definition.Sources.Select(static source => source.LogName))
         };
         var info = new EventDefinitionQueryExecutionInfo();
         if (Explain.IsPresent) {

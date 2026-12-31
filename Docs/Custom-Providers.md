@@ -1,13 +1,12 @@
 # Custom Windows Event providers
 
-EventViewerX makes a real manifest-based Windows Event provider a build-once,
-deploy-many artifact without requiring a Windows development toolchain.
+Your scripts and programs can write real Windows events with named fields, as
+Windows itself does. You describe the events in a PowerShell hashtable, JSON or
+C#, build one `.evxprovider` file and install it on your servers.
 
-You define named and typed fields in a PowerShell hashtable, JSON, or C# model.
-Any Windows machine running EventViewerX or PSEventViewer can compile one
-`.evxprovider` package in-process. The build and target machines do not need
-the Windows SDK, Visual Studio, MSVC, a C# compiler, generated source, or a
-package repository. Windows' own `wevtutil` registers the finished files.
+Any Windows computer with EventViewerX or PSEventViewer can build the file. You
+don't need the Windows SDK, Visual Studio or a C# compiler, neither there nor on
+the servers. Windows' own `wevtutil` registers the finished files.
 
 ## When to use it, and when not
 

@@ -249,15 +249,15 @@ public static class EventRequirementCatalog {
     private static EventPrerequisite DomainControllerRole() => new(
         "target-role:domain-controller",
         EventRequirementKind.TargetRole,
-        "Domain controller source role",
-        "The selected events are emitted by a domain controller, so querying another Windows role cannot prove coverage.",
+        "Domain controller",
+        "Only domain controllers write these events, so other computers have none.",
         "Event source computer");
 
     private static EventPrerequisite CertificateAuthorityRole() => new(
         "target-role:certification-authority",
         EventRequirementKind.TargetRole,
-        "Certification Authority source role",
-        "Certificate request and issuance events are emitted by an Active Directory Certificate Services Certification Authority.",
+        "Certification authority",
+        "Only a certification authority of Active Directory Certificate Services writes these events.",
         "Event source computer");
 
     private static EventPrerequisite NetworkPolicyServerRole() => new(

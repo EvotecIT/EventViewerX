@@ -79,7 +79,7 @@ internal static class WindowsEventQueryDiagnostics {
                 eventQuery.MachineName,
                 new Win32Exception(
                     status,
-                    $"Windows could not evaluate event query path '{source}': {new Win32Exception(status).Message}")));
+                    $"The log '{source}' can't be read: {new Win32Exception(status).Message}")));
         }
         return failures;
     }

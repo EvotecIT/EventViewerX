@@ -73,7 +73,7 @@ public static class GroupPolicyAuditReportEngine {
         return targets.Select(target => {
             string machine = string.IsNullOrWhiteSpace(target) ? Environment.MachineName : target!;
             EventLogQueryTargetFailure? failure = failures.FirstOrDefault(item =>
-                string.Equals(item.MachineName, machine, StringComparison.OrdinalIgnoreCase) &&
+                EventLogTarget.IsSameComputer(item.MachineName, machine) &&
                 string.Equals(item.LogName, queriedLog, StringComparison.OrdinalIgnoreCase));
             return new EventReportCoverage {
                 MachineName = machine,

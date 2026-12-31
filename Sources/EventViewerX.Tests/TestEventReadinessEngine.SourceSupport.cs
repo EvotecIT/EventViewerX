@@ -6,7 +6,7 @@ public sealed partial class TestEventReadinessEngine {
     [Theory]
     [InlineData(EventType.SqlDatabaseCreated, false)]
     [InlineData(EventType.SqlDatabaseCreated, true)]
-    [InlineData(EventType.NetworkSecurity, false)]
+    [InlineData(EventType.NetworkPromiscuousMode, false)]
     public void UnavailableSourcesFailReadinessBeforeMachineQueries(EventType type, bool includeSupported) {
         var evidence = new FakeEvidenceProvider();
         EventReadinessReport report = EventReadinessEngine.Evaluate(

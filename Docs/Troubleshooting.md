@@ -1,5 +1,8 @@
 # Troubleshooting
 
+What to check when a query is slow or refused, a message is missing, or a
+checkpoint, watcher, saved file or provider package causes trouble.
+
 ## A query is slow
 
 1. Use a native filter (`EventId`, provider, time, level, named data) instead of

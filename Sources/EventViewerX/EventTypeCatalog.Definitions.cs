@@ -113,7 +113,6 @@ public static partial class EventTypeCatalog {
                 EventType.AADConnectStagingEnabled,
                 EventType.AADConnectStagingDisabled,
                 EventType.AADConnectPasswordSyncFailed,
-                EventType.AADConnectRunProfile,
                 EventType.AADSyncCycleStage,
                 EventType.AADSyncProvisionCredentialsPing,
                 EventType.AADSyncPasswordHashSyncStatus,
@@ -125,9 +124,7 @@ public static partial class EventTypeCatalog {
                 EventType.NetworkAccessAuthenticationPolicy,
                 EventType.FirewallRuleActivity,
                 EventType.ADSMBServerAuditV1,
-                EventType.NetworkMonitorDriverLoaded,
-                EventType.NetworkPromiscuousMode,
-                EventType.DhcpLeaseCreated
+                EventType.NetworkMonitorDriverLoaded
             },
             [EventType.InfrastructureHealth] = new[] {
                 EventType.OperatingSystemLifecycle,
@@ -135,11 +132,9 @@ public static partial class EventTypeCatalog {
                 EventType.DfsReplicationError,
                 EventType.HyperVVirtualMachineStarted,
                 EventType.HyperVVirtualMachineShutdown,
-                EventType.HyperVCheckpointCreated,
                 EventType.IISSiteBindingFailure,
                 EventType.IISSiteStopped,
                 EventType.ExchangeDatabaseMounted,
-                EventType.SqlDatabaseCreated,
                 EventType.EntraConnectHealth
             }
         };
@@ -246,6 +241,9 @@ public static partial class EventTypeCatalog {
         string displayName = type switch {
             EventType.IISSiteStopped => "IIS WWW service stopped",
             EventType.NetworkMonitorDriverLoaded => "Packet-monitor driver service activity",
+            EventType.ADSMBServerAuditV1 => "SMB1 Server Audit",
+            EventType.AADSyncPasswordHashSyncStatus => "Entra Connect Password Hash Sync Status",
+            EventType.SyncCompleted => "Entra Connect Sync Completed",
             _ => SplitWords(type.ToString())
         };
         string category = ResolveCategory(type);
@@ -265,10 +263,8 @@ public static partial class EventTypeCatalog {
             : GetFields(recordType);
         string? unavailableReason = GetUnavailableSourceReason(type);
         string description = unavailableReason != null
-            ? "Unavailable source. " + unavailableReason
-            : includedTypes.Length == 0
-            ? EventTypeDescriptions.Get(type) is { Length: > 0 } text ? text : $"Typed projection for {displayName} events."
-            : $"Composite view combining {Expand(new[] { type }).Count} typed event definitions.";
+            ? "Not available: Windows records no reliable event for this."
+            : EventTypeDescriptions.Get(type) is { Length: > 0 } text ? text : displayName + " events.";
 
         return new EventTypeDefinition(
             type,
@@ -322,32 +318,23 @@ public static partial class EventTypeCatalog {
 
     private static string ResolveCategory(EventType type) {
         string name = type.ToString();
-        if (name.StartsWith("AD", StringComparison.Ordinal) ||
-            name.StartsWith("Gpo", StringComparison.Ordinal) ||
-            name.StartsWith("Kerberos", StringComparison.Ordinal) ||
-            name.StartsWith("ActiveDirectory", StringComparison.Ordinal) ||
-            name.StartsWith("GroupPolicy", StringComparison.Ordinal)) {
-            return "Active Directory";
-        }
-        if (name.StartsWith("AAD", StringComparison.Ordinal) ||
-            name.StartsWith("Entra", StringComparison.Ordinal) ||
-            name == nameof(EventType.SyncCompleted)) {
-            return "Entra Connect";
-        }
-        if (name.StartsWith("OS", StringComparison.Ordinal) ||
-            name.StartsWith("Windows", StringComparison.Ordinal) ||
-            name.StartsWith("Logs", StringComparison.Ordinal) ||
-            name.StartsWith("ScheduledTask", StringComparison.Ordinal) ||
-            name.StartsWith("Defender", StringComparison.Ordinal)) {
-            return "Windows";
-        }
-        if (name.Contains("Network", StringComparison.Ordinal) ||
-            name.Contains("Firewall", StringComparison.Ordinal) ||
-            name.Contains("Dhcp", StringComparison.Ordinal) ||
-            name.Contains("SMB", StringComparison.Ordinal)) {
+        if (type == EventType.ADSMBServerAuditV1 || Has("Firewall", "Dhcp", "Dns", "Smb", "NetworkAccess", "NetworkSecurity", "NetworkMonitor", "NetworkPromiscuous")) {
             return "Network";
         }
-        return "Infrastructure";
+        if (Has("Certificate")) { return "Certificate Services"; }
+        if (Has("AAD", "Entra", "SyncCompleted")) { return "Entra Connect"; }
+        if (Has("HyperV", "Cluster")) { return "Hyper-V and clusters"; }
+        if (Has("Sql")) { return "SQL Server"; }
+        if (Has("IIS", "Exchange", "InfrastructureHealth")) { return "Servers"; }
+        if (Has("ADUserLogon", "ADUserPrivilegeUse", "ActiveDirectoryAuthentication", "Authentication", "Kerberos", "Ntlm", "ADLdap", "LdapChannel", "NetlogonWeak", "RemoteDesktop")) {
+            return "Sign-in";
+        }
+        if (Has("AD", "ActiveDirectory", "Gpo", "GroupPolicy", "DomainPolicy", "DsrmPassword", "LdapExpensive", "ManagedServiceAccount", "SamRequest", "SidHistory", "SysvolReplication", "DfsReplication", "TrustChanged")) {
+            return "Active Directory";
+        }
+        return "Windows";
+
+        bool Has(params string[] starts) => starts.Any(start => name.StartsWith(start, StringComparison.Ordinal));
     }
 
     private static string SplitWords(string value) {
@@ -355,7 +342,8 @@ public static partial class EventTypeCatalog {
             value,
             "(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])",
             " ");
-        separated = separated.Replace("NTL Mv1", "NTLMv1").Replace("Bit Locker", "BitLocker");
+        separated = separated.Replace("NTL Mv1", "NTLMv1").Replace("Bit Locker", "BitLocker").Replace("Hyper V", "Hyper-V")
+            .Replace("AAD Connect", "Entra Connect").Replace("AAD Sync", "Entra Connect");
         return string.Join(" ", separated.Split(' ').Select(static word => word switch {
             "Ldap" => "LDAP",
             "Dfs" => "DFS",
@@ -364,6 +352,14 @@ public static partial class EventTypeCatalog {
             "Gpo" => "GPO",
             "Guid" => "GUID",
             "Id" => "ID",
+            "Dsrm" => "DSRM",
+            "Kdc" => "KDC",
+            "Laps" => "LAPS",
+            "Ntlm" => "NTLM",
+            "Rc4" => "RC4",
+            "Sam" => "SAM",
+            "Sql" => "SQL",
+            "Sysvol" => "SYSVOL",
             "Ip" => "IP",
             "Rdp" => "RDP",
             "Sid" => "SID",
