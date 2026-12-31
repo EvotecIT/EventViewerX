@@ -99,9 +99,26 @@ public sealed partial class EventStore {
             bounds.MaximumCandidateRules,
             coverage).WithAbsenceWindow(bounds.AbsenceWindow);
         EventDetectionExecutionResult evaluated = EventDetectionEngine.Evaluate(
-            read.Observations, plan, engineOptions, cancellationToken);
+            CombineTypes(read.Observations), plan, engineOptions, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         return evaluated.From(resultStart);
+    }
+
+    /// <summary>
+    /// A store has a row for each type under which an event was written. For the rules it is one event with several
+    /// types, as it is when a log is read. The row without a type comes first, because it has the data of the event.
+    /// </summary>
+    private static IReadOnlyList<EventObservation> CombineTypes(IReadOnlyList<EventObservation> observations) {
+        EventObservation[][] events = observations.GroupBy(static item => item.Identity, StringComparer.Ordinal)
+            .Select(static rows => rows.ToArray()).ToArray();
+        if (events.Length == observations.Count) {
+            return observations;
+        }
+        return events.Select(static rows => {
+            EventObservation first = Array.Find(rows, static row => row.TypeName == EventObservation.GenericTypeName) ?? rows[0];
+            first.OtherTypes = rows.Where(row => row != first && row.TypeName != first.TypeName).ToArray();
+            return first;
+        }).ToArray();
     }
 
     private static void ApplySafeDetectionSelectors(EventStoreQuery query, EventDetectionPlan plan) {

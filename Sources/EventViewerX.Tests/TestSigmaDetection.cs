@@ -641,6 +641,57 @@ public sealed partial class TestSigmaDetection {
         return EventObservation.Create(source, receivedTimeUtc: time, processedTimeUtc: time);
     }
 
+    private const string GroupedSignIns = """
+            title: Sign-in
+            id: 81818181-8181-4181-8181-818181818181
+            name: sign_in
+            logsource:
+              product: windows
+              service: security
+            detection:
+              selection:
+                EventID: 4624
+              condition: selection
+            ---
+            title: Repeated sign-ins
+            id: 82828282-8282-4282-8282-828282828282
+            correlation:
+              type: event_count
+              rules:
+                - sign_in
+              group-by:
+                - UserName
+              timespan: 1h
+              condition:
+                gte: __COUNT__
+            """;
+
+    [Fact]
+    public void ACorrelationThatTheEngineRefusesSkipsOnlyItself() {
+        SigmaCompilationResult compilation = SigmaRuleCompiler.CompileYaml(
+            GroupedSignIns.Replace("__COUNT__", "1") + "\n---\n" + GroupedSignIns.Replace("__COUNT__", "2")
+                .Replace("81818181", "83838383").Replace("82828282", "84848484").Replace("sign_in", "sign_in_again"));
+
+        Assert.StartsWith("SIGMA-84848484-", Assert.Single(compilation.Rules).Definition.RuleId);
+        Assert.Contains(compilation.Diagnostics, static diagnostic => diagnostic.Severity == SigmaDiagnosticSeverity.Error);
+    }
+
+    [Theory]
+    [InlineData("UserName")]
+    [InlineData("User")]
+    public void GroupingByUserNameReadsTheFieldThatASelectionReads(string field) {
+        EventDetectionPlan plan = SigmaRuleCompiler.CompileYaml(GroupedSignIns.Replace("__COUNT__", "2")).CompilePlan();
+        EventObservation[] observations = new[] { "alex", "alex", "sam" }.Select((name, index) => {
+            EventObject item = CreateEvent(4624, index + 1);
+            item.Data[field] = name;
+            return EventObservation.Create(item);
+        }).ToArray();
+
+        EventDetectionFinding finding = Assert.Single(EventDetectionEngine.Evaluate(observations, plan).Findings);
+
+        Assert.Equal(2, finding.Evidence.Count);
+    }
+
     private static EventObject CreateEvent(int eventId, long recordId, string? message = null) {
         DateTime time = new DateTime(2026, 8, 28, 10, 0, 0, DateTimeKind.Utc).AddMinutes(recordId);
         var metadata = new NativeEventMetadata(

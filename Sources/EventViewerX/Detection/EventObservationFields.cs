@@ -53,6 +53,7 @@ internal sealed class EventObservationFields : IReadOnlyDictionary<string, objec
     // Security events hold the account in SubjectUserName, and ProcessId and Type mean something else in every event.
     private static readonly Dictionary<string, (string Name, string? Common)> EventDataFields = new(StringComparer.OrdinalIgnoreCase) {
         [EventDataPrefix + "User"] = ("User", "Who"),
+        [EventDataPrefix + "UserName"] = ("UserName", EventDataPrefix + "User"),
         [EventDataPrefix + "SourceIp"] = ("SourceIp", "IpAddress"),
         [EventDataPrefix + "ProcessId"] = ("ProcessId", null),
         [EventDataPrefix + "Type"] = ("Type", null)

@@ -49,6 +49,10 @@
 - CSV and JSON Lines exports on Linux and macOS have the SID of the user.
 - Failed sign-ins and sign-ins without a domain are counted under the same account name, not once as `\alex` and once as `alex`.
 - Filters accept repeated providers, users and values, and a value with line ends finds its events.
+- An event that a store keeps under several event types counts once for a detection rule. Before, one failed sign-in could count twice towards a threshold.
+- Detection rules find the numbers of stored typed events, such as `LogonType` 3 or `SubStatus` 0xc000006a, as they do when they read a log.
+- A Sigma correlation that groups by `UserName` reads the same field as a selection. A rule or correlation with settings that the engine doesn't support skips only itself, not all rules of the file.
+- `not(...)` in an XPath filter compares numbers in the portable reader as it does without `not`, so `not(Data='0x10')` leaves out an event with 16.
 
 ## 5.1.0
 

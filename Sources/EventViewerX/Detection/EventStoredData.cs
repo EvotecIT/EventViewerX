@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace EventViewerX;
 
 /// <summary>
@@ -5,10 +7,31 @@ namespace EventViewerX;
 /// the event, so a rule about the account or the source of a sign-in would find nothing.
 /// </summary>
 internal static class EventStoredData {
+    private static readonly (string Column, string Field, string Prefix)[] Codes = {
+        ("LogonType", "LogonType", string.Empty),
+        ("ImpersonationLevel", "ImpersonationLevel", "%%"),
+        ("VirtualAccount", "VirtualAccount", "%%"),
+        ("ElevatedToken", "ElevatedToken", "%%"),
+        ("FailureReason", "FailureReason", "%%"),
+        ("Status", "Status", "0x"),
+        ("SubStatus", "SubStatus", "0x"),
+        ("EncryptionType", "TicketEncryptionType", "0x"),
+        ("SessionKeyEncryptionType", "SessionKeyEncryptionType", "0x"),
+        ("PreAuthEncryptionType", "PreAuthEncryptionType", "0x"),
+        ("PreAuthType", "PreAuthType", string.Empty)
+    };
+
     /// <summary>Fills in what the columns of the type say. Data that the event still has stays as it is.</summary>
     internal static void Complete(string typeName, IReadOnlyDictionary<string, object?> columns, IDictionary<string, string> data) {
         if (!Enum.TryParse(typeName, out EventType type) || type.ToString() != typeName) {
             return;
+        }
+        // The columns show readable names, and the event holds a number.
+        foreach ((string column, string field, string prefix) in Codes) {
+            if (columns.TryGetValue(column, out object? value) && value is Enum code) {
+                long number = Convert.ToInt64(code, CultureInfo.InvariantCulture);
+                data[field] = prefix + number.ToString(prefix == "0x" ? "x" : "D", CultureInfo.InvariantCulture);
+            }
         }
         switch (type) {
             case EventType.ADUserLockouts:

@@ -4,7 +4,7 @@ namespace EventViewerX.Evtx;
 
 /// <summary>
 /// Evaluates common event filters on the fields that the renderer reported, without building a document.
-/// It covers comparisons of elements and attributes below the event, combined with "and", "or" and parentheses.
+/// It covers comparisons of elements and attributes below the event, combined with "and", "or", "not" and parentheses.
 /// Every other expression, and every value that XPath would have to convert in an unusual way, is left to the
 /// XPath engine.
 /// </summary>
@@ -77,6 +77,14 @@ internal sealed class EvtxFieldFilter {
         string? name = ReadName();
         if (name == null || (isAttribute && name == "xmlns")) {
             return null;
+        }
+        if (!isAttribute && name == "not" && TryRead('(')) {
+            if (++_nesting > MaximumNesting) {
+                return null;
+            }
+            Condition? inner = ReadOr(isEvent);
+            _nesting--;
+            return inner != null && TryRead(')') ? new NotCondition(inner) : null;
         }
         Condition? predicate = null;
         if (!isAttribute && TryRead('[')) {
@@ -260,6 +268,19 @@ internal sealed class EvtxFieldFilter {
                 item.AddNames(names);
             }
         }
+    }
+
+    private sealed class NotCondition : Condition {
+        private readonly Condition _item;
+
+        internal NotCondition(Condition item) => _item = item;
+
+        internal override bool? IsMatch(EvtxEventProjector source, int element) => !_item.IsMatch(source, element);
+
+        // Other fields could still make the condition inside false, so System alone can't reject an event.
+        internal override Condition? GetSystemPart(HashSet<string> names) => null;
+
+        internal override void AddNames(HashSet<string> names) => _item.AddNames(names);
     }
 
     /// <summary>Tests an attribute or the children with one name. XPath needs only one of them to match.</summary>

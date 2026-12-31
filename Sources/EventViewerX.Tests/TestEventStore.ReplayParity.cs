@@ -172,6 +172,62 @@ public sealed partial class TestEventStore {
         Assert.Equal(live, restored.Fields["ObjectAffected"]);
     }
 
+    [Theory]
+    [InlineData(false, 0)]
+    [InlineData(true, 1)]
+    public async Task AnEventStoredUnderSeveralTypesCountsOnce(bool another, int expected) {
+        string path = CreateStorePath();
+        try {
+            EventObject source = SecurityEvent(1, 4624, ("TargetUserName", "alex"), ("LogonType", "3"));
+            EventObject second = SecurityEvent(2, 4624, ("TargetUserName", "alex"), ("LogonType", "3"));
+            var store = new EventStore(path);
+            await store.WriteAsync(EventReportEngine.Create(new object[] { source }));
+            await store.WriteAsync(EventReportEngine.Create(new object[] {
+                EventTypeCatalog.CreateEventRule(source, new[] { EventType.ADUserLogon })!
+            }));
+            if (another) {
+                await store.WriteAsync(EventReportEngine.Create(new object[] { second }));
+            }
+            EventDetectionPlan plan = EventDetectionPlan.Compile(new[] {
+                new EventDetectionRule(new EventDetectionRuleDefinition {
+                    RuleId = "EVX-STORED-TWICE", Title = "Two sign-ins", Kind = EventDetectionRuleKind.Threshold,
+                    EventIds = new[] { 4624 }, Threshold = 2, Window = TimeSpan.FromMinutes(30)
+                })
+            });
+
+            EventDetectionExecutionResult result = await store.EvaluateDetectionAsync(new EventStoreQuery(), plan);
+
+            Assert.Equal(expected, result.Findings.Count(static finding => finding.Status == EventDetectionFindingStatus.Matched));
+        } finally {
+            DeleteStore(path);
+        }
+    }
+
+    [Theory]
+    [InlineData(EventType.ADUserLogon, 4624, "LogonType", "3")]
+    [InlineData(EventType.ADUserLogon, 4624, "ImpersonationLevel", "%%1833")]
+    [InlineData(EventType.ADUserLogon, 4624, "ElevatedToken", "%%1842")]
+    [InlineData(EventType.ADUserLogonFailed, 4625, "LogonType", "10")]
+    [InlineData(EventType.ADUserLogonFailed, 4625, "FailureReason", "%%2305")]
+    [InlineData(EventType.ADUserLogonFailed, 4625, "SubStatus", "0xc000006a")]
+    [InlineData(EventType.KerberosServiceTicket, 4769, "TicketEncryptionType", "0x17")]
+    [InlineData(EventType.KerberosTGTRequest, 4768, "PreAuthType", "2")]
+    public async Task StoredTypedEventsKeepTheNumbersOfTheEvent(EventType type, int eventId, string field, string value) {
+        string path = CreateStorePath();
+        try {
+            EventObject source = SecurityEvent(1, eventId, ("TargetUserName", "alex"), ("TargetDomainName", "CONTOSO"),
+                ("Status", "0x0"), (field, value));
+            var store = new EventStore(path);
+            await store.WriteAsync(EventReportEngine.Create(new object[] { EventTypeCatalog.CreateEventRule(source, new[] { type })! }));
+
+            EventObservation stored = Assert.Single((await store.ReadObservationsAsync(new EventStoreQuery())).Observations);
+
+            Assert.Equal(value, stored.Fields["EventData." + field]);
+        } finally {
+            DeleteStore(path);
+        }
+    }
+
     private static async Task AssertStoredLikeLive(string name, string ruleId, object[] records) {
         string path = CreateStorePath();
         try {
