@@ -69,6 +69,10 @@ public static partial class EventProviderDefinitionValidator {
     private static void RejectArrayReference(
         string expression, string name, IReadOnlyList<EventProviderFieldDefinition> fields, string path, List<EventProviderValidationIssue> issues) {
 
+        // A number is a size, also when a field has it as its name.
+        if (int.TryParse(expression, NumberStyles.Integer, CultureInfo.InvariantCulture, out _)) {
+            return;
+        }
         EventProviderFieldDefinition? reference = fields.FirstOrDefault(field => string.Equals(field.Name, expression, StringComparison.Ordinal));
         if (reference != null && ReadDimension(reference.Count) is not (null or 1)) {
             Error($"Field{name}ReferenceIsArray", path + "." + name, $"{name} needs one number, but the field '{expression}' is an array.", issues);

@@ -6,7 +6,7 @@ namespace PSEventViewer;
 /// <para>Windows can no longer show the messages of its old events afterwards; their fields stay readable. To keep the messages, run Export-EVXProviderMessage before and read with -MessageFile. The package files are kept, so that the provider can be installed again, unless you use RemoveFiles.</para>
 /// <example>
 ///   <summary>Remove a provider but keep the messages of its old events</summary>
-///   <code>Export-EVXProviderMessage -Name Contoso-Orders -Path .\Contoso-Orders.evxmessages; Uninstall-EVXProviderPackage -ProviderName Contoso-Orders</code>
+///   <code>$Saved = Export-EVXProviderMessage -Name Contoso-Orders -Path .\Contoso-Orders.evxmessages; if ($Saved) { Uninstall-EVXProviderPackage -ProviderName Contoso-Orders }</code>
 ///   <para>The provider can no longer write events. Get-EVXEvent shows the messages of old ones with -MessageFile .\Contoso-Orders.evxmessages.</para>
 /// </example>
 /// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Uninstall-EVXProviderPackage.md">Online version</seealso>

@@ -11,7 +11,7 @@ overview, start with the [README](../README.md).
 - [Checkpoints, bookmarks, and real-time events](#checkpoints-bookmarks-and-real-time-events)
 - [Provider, channel, classic log, and collector administration](#provider-channel-classic-log-and-collector-administration)
 - [Writing events](#writing-events)
-- [Custom providers without the Windows SDK](#custom-providers-without-sdk-work-on-target-machines)
+- [Custom providers without the Windows SDK](#custom-providers-without-the-windows-sdk)
 - [C# quick start](#c-quick-start)
 - [Detection, Sigma, and correlation](#detection-sigma-and-correlation)
 - [Typed reports, Excel, HTML, and email](#typed-reports-excel-html-and-email)
@@ -574,7 +574,7 @@ before the write, and `Write-EVXEvent` shows a warning.
 
 | You want | Use | Time per event |
 | --- | --- | ---: |
-| Named, typed fields that people can filter on | [Your own provider](#custom-providers-without-sdk-work-on-target-machines) and `Write-EVXEvent -Data` | 491 µs |
+| Named, typed fields that people can filter on | [Your own provider](#custom-providers-without-the-windows-sdk) and `Write-EVXEvent -Data` | 491 µs |
 | Many of those events | Pipe the hashtables to one `Write-EVXEvent`, or keep a `ResolvedManifestEventWriter` open in C# | 4.7 µs, C# 2 µs |
 | A text message in a classic log such as Application | `Write-EVXEvent -LogName` | 279 µs |
 | Many text messages | Pipe them to one `Write-EVXEvent`, or keep a `ClassicEventWriter` open in C# | 39 µs, C# 32 µs |

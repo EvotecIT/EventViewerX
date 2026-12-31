@@ -21,7 +21,7 @@ Windows can no longer show the messages of its old events afterwards; their fiel
 
 ### EXAMPLE 1
 ```powershell
-Export-EVXProviderMessage -Name Contoso-Orders -Path .\Contoso-Orders.evxmessages; Uninstall-EVXProviderPackage -ProviderName Contoso-Orders
+$Saved = Export-EVXProviderMessage -Name Contoso-Orders -Path .\Contoso-Orders.evxmessages; if ($Saved) { Uninstall-EVXProviderPackage -ProviderName Contoso-Orders }
 ```
 
 The provider can no longer write events. Get-EVXEvent shows the messages of old ones with -MessageFile .\Contoso-Orders.evxmessages.

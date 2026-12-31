@@ -631,8 +631,10 @@ public static partial class EventProviderDefinitionValidator {
                     _ = EventProviderMessageTemplateCompiler.Compile(
                         EventProviderManifestGenerator
                             .CreateFallbackEventMessage(
-                                eventDefinition),
-                        eventDefinition.Fields);
+                                eventDefinition,
+                                earlierForm: true),
+                        eventDefinition.Fields,
+                        earlierForm: true);
                 } catch (FormatException exception) {
                     Error(
                         "EventFallbackMessageInvalid",
