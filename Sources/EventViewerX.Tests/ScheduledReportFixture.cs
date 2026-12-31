@@ -1,0 +1,157 @@
+using System.Net;
+using System.Net.Sockets;
+using System.Text;
+using EventViewerX.Reporting;
+using EventViewerX.Reporting.Scheduling;
+
+namespace EventViewerX.Tests;
+
+/// <summary>Scheduled reports in a temporary folder, with logs, a clock and a mail server of their own.</summary>
+internal sealed class ScheduledReportFixture : IDisposable {
+    internal static readonly DateTime Start = new(2026, 3, 2, 6, 0, 0, DateTimeKind.Utc);
+
+    internal ScheduledReportFixture() {
+        Folder = Directory.CreateTempSubdirectory("evx-scheduled-").FullName;
+        Store = new ScheduledReportStore(Path.Combine(Folder, "setup"), new OpenGuard());
+        Runner = new ScheduledReportRunner(Store, Logs, () => Now);
+    }
+
+    internal string Folder { get; }
+    internal string Saved => Path.Combine(Folder, "saved");
+    internal DateTime Now { get; set; } = Start;
+    internal FakeLogs Logs { get; } = new();
+    internal ScheduledReportStore Store { get; }
+    internal ScheduledReportRunner Runner { get; }
+
+    internal ScheduledReportPlan Plan(LoopbackSmtpServer? mail = null, bool save = true, params string[] computers) => new() {
+        Name = "AD changes",
+        Source = new ScheduledReportSource { Kind = ScheduledReportSourceKind.Computers, Computers = computers.Length > 0 ? computers : new[] { "DC1" } },
+        Sections = new[] { new ScheduledReportSection { Types = new[] { EventType.ADUserLockouts } } },
+        Deliveries = new ScheduledReportDeliveries {
+            Folder = save ? new ScheduledReportFolderDelivery { Path = Saved } : null,
+            Mail = mail == null ? null : new ScheduledReportMailDelivery {
+                To = new[] { "admins@contoso.com" }, From = "evx@contoso.com", Server = "127.0.0.1", Port = mail.Port, Tls = false
+            }
+        }
+    };
+
+    internal void Setup(ScheduledReportPlan plan, byte[]? logo = null) {
+        Store.WriteNew(new ScheduledReportSetup(plan, null, logo));
+        Store.ActivateNew(plan.Name, static () => { });
+    }
+
+    internal Task<ScheduledReportRunResult> RunAsync(bool test = false) => Runner.RunAsync("AD changes", test, isNew: false, CancellationToken.None);
+
+    /// <summary>Record IDs in the last report that was created.</summary>
+    internal long[] LastReport => Logs.Reports[Logs.Reports.Count - 1];
+
+    public void Dispose() => Directory.Delete(Folder, recursive: true);
+
+    /// <summary>A temporary folder belongs to the user of the test. The rules for the real folder have their own test.</summary>
+    internal sealed class OpenGuard : IScheduledReportGuard {
+        public void Prepare(string root, IEnumerable<string> runAs) => Directory.CreateDirectory(root);
+        public void PrepareReport(string reportFolder, string stateFolder, IEnumerable<string> runAs) => Directory.CreateDirectory(stateFolder);
+        public void Verify(string root, string? reportFolder) { }
+    }
+}
+
+/// <summary>Logs with events that a test adds, clears or makes unreadable. The query applies the same limits as Windows would.</summary>
+internal sealed class FakeLogs : IScheduledReportLogs {
+    private readonly Dictionary<string, List<(long Id, DateTime Time, string Identity)>> _events = new(StringComparer.OrdinalIgnoreCase);
+
+    internal HashSet<string> Unreadable { get; } = new(StringComparer.OrdinalIgnoreCase);
+    internal List<long[]> Reports { get; } = new();
+    internal Action? BeforeQuery { get; set; }
+
+    internal void Add(string computer, long id, DateTime time, string? identity = null) => Events(computer).Add((id, time, identity ?? "event " + id));
+    internal void Remove(string computer, Func<long, bool> which) => Events(computer).RemoveAll(item => which(item.Id));
+
+    private List<(long Id, DateTime Time, string Identity)> Events(string? computer) =>
+        _events.TryGetValue(computer ?? "", out var found) ? found : _events[computer ?? ""] = new();
+
+    private IEnumerable<LogPoint> Read(string? computer) {
+        if (Unreadable.Contains(computer ?? "")) { throw new UnauthorizedAccessException("Attempted to perform an unauthorized operation."); }
+        return Events(computer).OrderBy(static item => item.Id).Select(static item => new LogPoint(item.Id, item.Identity));
+    }
+
+    public IReadOnlyList<string> FindDomainControllers(ICollection<string> problems, CancellationToken cancellationToken) => _events.Keys.ToArray();
+    public (LogPoint? Oldest, LogPoint? Newest) ReadRange(string? machine, string log, CancellationToken cancellationToken) => (Read(machine).FirstOrDefault(), Read(machine).LastOrDefault());
+    public LogPoint? Find(string? machine, string log, long position, CancellationToken cancellationToken) => Read(machine).FirstOrDefault(item => item.Position == position);
+    public LogPoint? FindSince(string? machine, string log, DateTime sinceUtc, CancellationToken cancellationToken) =>
+        Events(machine).Where(item => item.Time >= sinceUtc).OrderBy(static item => item.Id).Select(static item => new LogPoint(item.Id, item.Identity)).FirstOrDefault();
+
+    public Task<EventReport> QueryAsync(IReadOnlyList<EventReportRequest> requests, string title, IReadOnlyList<EventReportCoverage> unread, string? diagnostic, CancellationToken cancellationToken) {
+        BeforeQuery?.Invoke();
+        var found = new List<EventObject>();
+        var coverage = new List<EventReportCoverage>(unread);
+        foreach (EventReportRequest request in requests) {
+            foreach (string? machine in request.MachineNames!) {
+                long after = request.MinimumRecordIdExclusiveResolver!(machine, "Security") ?? 0;
+                found.AddRange(Events(machine).Where(item => item.Id > after).Select(item => new TestEventObject(new Record(item.Id, machine!, item.Time), machine!)).Where(request.SourcePredicate!));
+                coverage.Add(new EventReportCoverage { MachineName = machine!, LogName = "Security", Succeeded = true, Status = "Succeeded" });
+            }
+        }
+        Reports.Add(found.Select(static item => item.RecordId!.Value).ToArray());
+        return Task.FromResult(EventReportEngine.Create(found, title, coverage, diagnostic));
+    }
+
+    private sealed class Record(long id, string computer, DateTime time) : TestEventRecord {
+        public override long? RecordId => id;
+        public override string MachineName => computer;
+        public override DateTime? TimeCreated => time;
+        public override string ToXml() => "<Event><EventData><Data Name=\"TargetUserName\">&lt;script&gt;alert(1)&lt;/script&gt;</Data></EventData></Event>";
+    }
+}
+
+/// <summary>A mail server on this computer that keeps what it gets. It never offers STARTTLS.</summary>
+internal sealed class LoopbackSmtpServer : IDisposable {
+    private readonly TcpListener _listener = new(IPAddress.Loopback, 0);
+
+    internal LoopbackSmtpServer() {
+        _listener.Start();
+        _ = AcceptAsync();
+    }
+
+    internal int Port => ((IPEndPoint)_listener.LocalEndpoint).Port;
+    internal List<string> Messages { get; } = new();
+    internal List<string> Commands { get; } = new();
+    internal bool RefusesMail { get; set; }
+
+    public void Dispose() => _listener.Stop();
+
+    private async Task AcceptAsync() {
+        try {
+            while (true) {
+                using TcpClient client = await _listener.AcceptTcpClientAsync();
+                await ServeAsync(client);
+            }
+        } catch (Exception exception) when (exception is SocketException or ObjectDisposedException or IOException) {
+        }
+    }
+
+    private async Task ServeAsync(TcpClient client) {
+        using var reader = new StreamReader(client.GetStream(), Encoding.ASCII);
+        using var writer = new StreamWriter(client.GetStream(), new ASCIIEncoding()) { NewLine = "\r\n", AutoFlush = true };
+        await writer.WriteLineAsync("220 mail.contoso.com");
+        while (await reader.ReadLineAsync() is { } command) {
+            lock (Commands) { Commands.Add(command); }
+            if (command.StartsWith("EHLO", StringComparison.Ordinal)) {
+                await writer.WriteLineAsync("250-mail.contoso.com");
+                await writer.WriteLineAsync("250 AUTH LOGIN PLAIN");
+            } else if (command.StartsWith("MAIL", StringComparison.Ordinal) && RefusesMail) {
+                await writer.WriteLineAsync("451 try later");
+            } else if (command == "DATA") {
+                await writer.WriteLineAsync("354 go on");
+                var message = new StringBuilder();
+                while (await reader.ReadLineAsync() is { } line && line != ".") { message.Append(line.StartsWith("..", StringComparison.Ordinal) ? line.Substring(1) : line).Append("\r\n"); }
+                Messages.Add(message.ToString());
+                await writer.WriteLineAsync("250 kept");
+            } else if (command == "QUIT") {
+                await writer.WriteLineAsync("221 bye");
+                return;
+            } else {
+                await writer.WriteLineAsync("250 ok");
+            }
+        }
+    }
+}

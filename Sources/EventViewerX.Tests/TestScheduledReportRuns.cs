@@ -1,0 +1,156 @@
+using EventViewerX.Reporting.Scheduling;
+using Xunit;
+
+namespace EventViewerX.Tests;
+
+/// <summary>A scheduled report has every event once, or says that some are missing.</summary>
+public sealed class TestScheduledReportRuns : IDisposable {
+    private readonly ScheduledReportFixture _fixture = new();
+
+    public void Dispose() => _fixture.Dispose();
+
+    private void Event(long id, double day, string computer = "DC1") => _fixture.Logs.Add(computer, id, ScheduledReportFixture.Start.AddDays(day));
+
+    private async Task<ScheduledReportRunResult> RunAsync(double day, bool test = false) {
+        _fixture.Now = ScheduledReportFixture.Start.AddDays(day);
+        return await _fixture.RunAsync(test);
+    }
+
+    [Fact]
+    public async Task AReportContinuesAfterThePreviousOneAlsoWhenTheComputerWasOff() {
+        _fixture.Setup(_fixture.Plan());
+        Event(1, -3);
+        Event(2, -0.5);
+        Assert.True((await RunAsync(0)).Succeeded);
+        Assert.Equal(new long[] { 2 }, _fixture.LastReport);
+
+        Event(3, 0.5);
+        Event(4, 4);
+        ScheduledReportRunResult afterFiveDays = await RunAsync(5);
+
+        Assert.Equal(new long[] { 3, 4 }, _fixture.LastReport);
+        Assert.Empty(afterFiveDays.Notes);
+    }
+
+    [Fact]
+    public async Task AnEventThatArrivesWhileTheLogIsReadIsInTheNextReport() {
+        _fixture.Setup(_fixture.Plan());
+        Event(1, -0.5);
+        _fixture.Logs.BeforeQuery = () => { Event(2, 0); _fixture.Logs.BeforeQuery = null; };
+        await RunAsync(0);
+        Assert.Equal(new long[] { 1 }, _fixture.LastReport);
+
+        await RunAsync(1);
+        Assert.Equal(new long[] { 2 }, _fixture.LastReport);
+    }
+
+    [Fact]
+    public async Task AFailedEmailIsRepeatedWithoutSavingItsEventsTwice() {
+        using var server = new LoopbackSmtpServer { RefusesMail = true };
+        _fixture.Setup(_fixture.Plan(server));
+        Event(1, -0.5);
+        ScheduledReportRunResult failed = await RunAsync(0);
+        Assert.False(failed.Succeeded);
+        Assert.Single(failed.SavedFiles);
+        Assert.Contains("127.0.0.1", failed.Error);
+
+        server.RefusesMail = false;
+        Event(2, 0.5);
+        Assert.True((await RunAsync(1)).Succeeded);
+        // The folder gets the new event, and the email also the one that it missed.
+        Assert.Equal(new[] { new long[] { 2 }, new long[] { 1, 2 } }, _fixture.Logs.Reports.Skip(1));
+
+        Event(3, 1.5);
+        await RunAsync(2);
+        Assert.Equal(4, _fixture.Logs.Reports.Count);
+        Assert.Equal(new long[] { 3 }, _fixture.LastReport);
+    }
+
+    [Fact]
+    public async Task AComputerThatCannotBeReadIsNamedAndCaughtUp() {
+        _fixture.Setup(_fixture.Plan(null, true, "DC1", "DC2"));
+        Event(1, -0.5);
+        Event(1, -0.5, "DC2");
+        _fixture.Logs.Unreadable.Add("DC2");
+        ScheduledReportRunResult partial = await RunAsync(0);
+        Assert.True(partial.Succeeded);
+        ScheduledReportUnreadLog unread = Assert.Single(partial.NotRead);
+        Assert.Equal("DC2", unread.Computer);
+        Assert.Contains("Event Log Readers", unread.Reason);
+
+        _fixture.Logs.Unreadable.Clear();
+        Event(2, 2.5, "DC2");
+        Assert.Empty((await RunAsync(3)).NotRead);
+        // Two days later, the first event is older than one period. It still belongs to a report.
+        Assert.Equal(new long[] { 1, 2 }, _fixture.LastReport);
+    }
+
+    [Theory]
+    [InlineData("cleared")]
+    [InlineData("cleared and refilled")]
+    [InlineData("overwritten")]
+    public async Task LostEventsAreReported(string change) {
+        _fixture.Setup(_fixture.Plan());
+        for (int id = 1; id <= 5; id++) { Event(id, -0.5); }
+        await RunAsync(0);
+        _fixture.Logs.Remove("DC1", static _ => true);
+        switch (change) {
+            case "cleared":
+                Event(1, 0.5);
+                break;
+            case "cleared and refilled":
+                for (int id = 1; id <= 8; id++) { _fixture.Logs.Add("DC1", id, ScheduledReportFixture.Start.AddDays(0.5), "another event " + id); }
+                break;
+            default:
+                Event(9, 0.5);
+                break;
+        }
+        ScheduledReportRunResult result = await RunAsync(1);
+
+        Assert.Contains("Events are missing", Assert.Single(result.Notes));
+        Assert.Contains(change == "overwritten" ? 9L : 1L, _fixture.LastReport);
+        // The gap is reported once, and reading goes on from there.
+        Event(10, 1.5);
+        Assert.Empty((await RunAsync(2)).Notes);
+        Assert.Equal(new long[] { 10 }, _fixture.LastReport);
+    }
+
+    [Fact]
+    public async Task ATestLeavesTheNextReportAlone() {
+        _fixture.Setup(_fixture.Plan());
+        Event(1, -0.5);
+        await RunAsync(0);
+        Event(2, 0.5);
+        ScheduledReportRunResult test = await RunAsync(0.6, test: true);
+        Assert.Equal(new long[] { 2 }, _fixture.LastReport.Except(new long[] { 1 }));
+        Assert.EndsWith(" test.html", Assert.Single(test.SavedFiles));
+
+        await RunAsync(1);
+        Assert.Equal(new long[] { 2 }, _fixture.LastReport);
+    }
+
+    [Fact]
+    public async Task ASecondRunAtTheSameTimeEndsWithAMessage() {
+        _fixture.Setup(_fixture.Plan());
+        using (_fixture.Store.Lock("AD changes")) {
+            var exception = await Assert.ThrowsAsync<InvalidOperationException>(() => RunAsync(0));
+            Assert.Contains("being created right now", exception.Message);
+        }
+    }
+
+    [Fact]
+    public async Task OnlyOldFilesOfTheReportAreDeleted() {
+        ScheduledReportPlan plan = _fixture.Plan();
+        plan.Deliveries.Folder!.KeepDays = 30;
+        _fixture.Setup(plan);
+        Directory.CreateDirectory(_fixture.Saved);
+        string[] kept = { "AD changes 2026-02-27 060000.html", "AD changes notes.html", "AD changes extra 2020-01-01 060000.html", "Other 2020-01-01 060000.html", "AD changes 2020-01-01 060000.docx" };
+        foreach (string name in kept.Append("AD changes 2020-01-01 060000.html").Append("AD changes 2020-01-01 060000 test.xlsx")) { File.WriteAllText(Path.Combine(_fixture.Saved, name), ""); }
+        Directory.CreateDirectory(Path.Combine(_fixture.Saved, "AD changes 2020-01-02 060000.html"));
+
+        ScheduledReportRunResult result = await RunAsync(0);
+
+        Assert.Equal(kept.Append(Path.GetFileName(Assert.Single(result.SavedFiles))).Order(), Directory.GetFiles(_fixture.Saved).Select(Path.GetFileName).Order());
+        Assert.Single(Directory.GetDirectories(_fixture.Saved));
+    }
+}

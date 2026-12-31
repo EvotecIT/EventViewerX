@@ -1,0 +1,84 @@
+using System.Text;
+using System.Text.RegularExpressions;
+using EventViewerX.Reporting;
+using EventViewerX.Reporting.Scheduling;
+using Xunit;
+
+namespace EventViewerX.Tests;
+
+public sealed class TestScheduledReportMail : IDisposable {
+    // A PNG with one pixel.
+    private static readonly byte[] Logo = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==");
+    private readonly ScheduledReportFixture _fixture = new();
+    private readonly LoopbackSmtpServer _server = new();
+
+    public void Dispose() {
+        _server.Dispose();
+        _fixture.Dispose();
+    }
+
+    [Fact]
+    public async Task TheEmailHasTextHtmlLogoButtonAndAttachment() {
+        ScheduledReportPlan plan = _fixture.Plan(_server);
+        plan.Title = "Directory changes";
+        plan.Deliveries.Folder!.Url = "https://reports.contoso.com/events/";
+        plan.Deliveries.Mail!.Attach = new[] { ScheduledReportFormat.Html };
+        plan.Deliveries.Mail.Intro = "Questions? Ask <ops> & friends.";
+        plan.Deliveries.Mail.HasLogo = true;
+        _fixture.Setup(plan, Logo);
+        _fixture.Logs.Add("DC1", 1, ScheduledReportFixture.Start.AddHours(-1));
+
+        ScheduledReportRunResult result = await _fixture.RunAsync(test: true);
+
+        Assert.True(result.Succeeded, result.Error);
+        string message = Assert.Single(_server.Messages);
+        string file = Path.GetFileName(Assert.Single(result.SavedFiles));
+        Assert.Matches(@"(?m)^Subject: Test: Directory changes", message);
+        string text = Part(message, "text/plain");
+        string html = Part(message, "text/html");
+        Assert.Contains("Questions? Ask <ops> & friends.", text);
+        Assert.Contains("Questions? Ask &lt;ops&gt; &amp; friends.", html);
+        Assert.Contains("https://reports.contoso.com/events/" + Uri.EscapeDataString(file), html);
+        Assert.Contains("Open the full report", html);
+        Assert.DoesNotContain("<script>alert", html);
+        string id = Regex.Match(html, "src=\"cid:([^\"]+)\"").Groups[1].Value;
+        Assert.Matches(@"(?i)content-id: <" + Regex.Escape(id) + ">", message);
+        Assert.Contains(Convert.ToBase64String(Logo).Substring(0, 60), message);
+        Assert.Matches(@"(?is)content-disposition: attachment.*AD changes.*\.html", message);
+    }
+
+    [Fact]
+    public async Task AnEmptyDayStillSendsAnEmail() {
+        _fixture.Setup(_fixture.Plan(_server, false, "DC1", "DC2"));
+
+        Assert.True((await _fixture.RunAsync()).Succeeded);
+
+        Assert.Contains("Nothing to report, 2 computers read", Part(Assert.Single(_server.Messages), "text/plain"));
+    }
+
+    [Fact]
+    public async Task APasswordIsNeverSentWithoutEncryption() {
+        ScheduledReportMailDelivery mail = _fixture.Plan(_server).Deliveries.Mail!;
+        mail.Tls = true;
+        mail.UserName = "evx";
+        EventEmailPackage content = await EventReportEmailRenderer.RenderAsync(EventReportEngine.Create(Array.Empty<object>(), "Empty"));
+
+        Exception refused = await Assert.ThrowsAnyAsync<Exception>(() => ScheduledReportMailer.SendAsync(mail, "Pa55word-test", content, Array.Empty<string>(), default));
+
+        Assert.Contains("-NoTls", refused.Message);
+        Assert.DoesNotContain("Pa55word-test", refused.ToString());
+        Assert.DoesNotContain(_server.Commands, static command => command.StartsWith("AUTH", StringComparison.Ordinal));
+        Assert.Empty(_server.Messages);
+        mail.Tls = false;
+        await Assert.ThrowsAsync<InvalidOperationException>(() => ScheduledReportMailer.SendAsync(mail, "Pa55word-test", content, Array.Empty<string>(), default));
+    }
+
+    private static string Part(string message, string type) {
+        Match part = Regex.Match(message, $@"(?is)content-type: {type}; charset=utf-8(?<headers>.*?)\r\n\r\n(?<body>.*?)\r\n--");
+        Assert.True(part.Success, type);
+        string body = part.Groups["body"].Value;
+        return part.Groups["headers"].Value.Contains("base64", StringComparison.OrdinalIgnoreCase)
+            ? Encoding.UTF8.GetString(Convert.FromBase64String(body))
+            : Encoding.UTF8.GetString(Regex.Replace(body.Replace("=\r\n", ""), "=([0-9A-F]{2})", static code => ((char)Convert.ToByte(code.Groups[1].Value, 16)).ToString()).Select(static item => (byte)item).ToArray());
+    }
+}

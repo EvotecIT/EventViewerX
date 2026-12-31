@@ -119,6 +119,12 @@ public sealed class EventReportRequest {
     /// </summary>
     public Func<string?, string, string?>? BookmarkXmlResolver { get; set; }
 
+    /// <summary>
+    /// Leaves out events of built-in types by what is known about the event itself, such as its position in the log.
+    /// Forwarded events then have their bookmark.
+    /// </summary>
+    internal Func<EventObject, bool>? SourcePredicate { get; set; }
+
     /// <summary>Resolves IP addresses through DnsClientX after typed projection.</summary>
     public bool ResolveDns { get; set; }
 

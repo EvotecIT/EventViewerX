@@ -1,0 +1,154 @@
+using System.Security.AccessControl;
+using System.Security.Principal;
+using System.Xml.Linq;
+using EventViewerX.Reporting.Scheduling;
+using Xunit;
+
+namespace EventViewerX.Tests;
+
+public sealed class TestScheduledReportSetup : IDisposable {
+    private readonly ScheduledReportFixture _fixture = new();
+
+    public void Dispose() => _fixture.Dispose();
+
+    [Theory]
+    [InlineData("AD changes", true)]
+    [InlineData("a_b-c.d 1", true)]
+    [InlineData("", false)]
+    [InlineData(" lead", false)]
+    [InlineData("trail ", false)]
+    [InlineData("trail.", false)]
+    [InlineData("..", false)]
+    [InlineData("a..b", false)]
+    [InlineData(@"a\b", false)]
+    [InlineData("a/b", false)]
+    [InlineData("a'; exit; '", false)]
+    [InlineData("line\nbreak", false)]
+    [InlineData("CON", false)]
+    [InlineData("nul.txt", false)]
+    [InlineData("Zmiany\u2019", false)]
+    public void ANameIsSafeInPathsAndCommands(string name, bool isAllowed) =>
+        Assert.Equal(isAllowed, Record.Exception(() => ScheduledReportPlanValidator.RequireName(name)) == null);
+
+    [Fact]
+    public async Task ThePasswordStaysOutOfPlanOutputAndErrors() {
+        using var server = new LoopbackSmtpServer();
+        ScheduledReportPlan plan = _fixture.Plan(server);
+        plan.Deliveries.Mail!.Tls = true;
+        plan.Deliveries.Mail.UserName = "evx";
+        var scheduler = new FakeScheduler();
+        ScheduledReportManager manager = Manager(scheduler);
+
+        ScheduledReportRegistrationResult result = await manager.RegisterAsync(plan, new ScheduledReportRegistration { ModuleFolder = _fixture.Folder, MailPassword = "Pa55word-test" });
+
+        Assert.False(result.Test!.Succeeded);
+        byte[] secret = File.ReadAllBytes(Path.Combine(_fixture.Folder, "setup", "AD changes", "mail.bin"));
+        Assert.Equal("Pa55word-test", MachineSecret.Unprotect(secret));
+        string written = string.Concat(Directory.GetFiles(_fixture.Folder, "*", SearchOption.AllDirectories).Select(File.ReadAllText)) +
+            result.Test.Error + System.Text.Json.JsonSerializer.Serialize(result.Report) + string.Concat(scheduler.Xml.Values);
+        Assert.DoesNotContain("Pa55word-test", written);
+        Assert.DoesNotContain(Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes("Pa55word-test")), written);
+    }
+
+    [Fact]
+    public async Task AChangeThatFailsItsTestKeepsTheEarlierReport() {
+        var scheduler = new FakeScheduler();
+        ScheduledReportManager manager = Manager(scheduler);
+        var options = new ScheduledReportRegistration { ModuleFolder = _fixture.Folder };
+        ScheduledReportRegistrationResult first = await manager.RegisterAsync(_fixture.Plan(), options);
+        Assert.True(first.Report.IsScheduled, first.Test!.Error);
+        string task = scheduler.Xml["AD changes"];
+
+        ScheduledReportPlan broken = _fixture.Plan();
+        File.WriteAllText(Path.Combine(_fixture.Folder, "file"), "");
+        broken.Deliveries.Folder!.Path = Path.Combine(_fixture.Folder, "file");
+        broken.Trigger.At = TimeSpan.FromHours(9);
+        ScheduledReportRegistrationResult second = await manager.RegisterAsync(broken, options);
+
+        Assert.False(second.IsApplied);
+        Assert.Contains("wasn't saved", second.Test!.Error);
+        Assert.Equal(_fixture.Saved, manager.Get("AD changes").SaveTo);
+        Assert.Equal(task, Assert.Single(scheduler.Xml).Value);
+    }
+
+    [Fact]
+    public async Task ANewReportThatFailsItsTestIsKeptWithoutASchedule() {
+        var scheduler = new FakeScheduler();
+        ScheduledReportManager manager = Manager(scheduler);
+        _fixture.Logs.Unreadable.Add("DC1");
+
+        ScheduledReportRegistrationResult result = await manager.RegisterAsync(_fixture.Plan(), new ScheduledReportRegistration { ModuleFolder = _fixture.Folder });
+
+        Assert.Contains("Event Log Readers", result.Test!.Error);
+        Assert.Empty(scheduler.Xml);
+        ScheduledReportInfo info = manager.Get("AD changes");
+        Assert.Equal(("Not scheduled", "Test failed"), (info.Schedule, info.LastResult));
+
+        manager.Unregister("AD changes");
+        Assert.Empty(manager.GetNames());
+        Assert.Throws<FileNotFoundException>(() => manager.Unregister("AD changes"));
+    }
+
+    [Fact]
+    public void TheTaskRunsOnlyTheNamedReportOfTheModule() {
+        ScheduledReportPlan plan = _fixture.Plan();
+        plan.RunAs = @"CONTOSO\evx$";
+        plan.Trigger = new ScheduledReportTrigger { At = TimeSpan.FromHours(7.5), Days = new[] { DayOfWeek.Friday, DayOfWeek.Monday } };
+        // 4 March 2026 is a Wednesday.
+        XElement task = XElement.Parse(ScheduledReportTask.CreateXml(plan, @"C:\Module's & more\PSEventViewer.psd1", testNew: false, new DateTime(2026, 3, 4, 8, 0, 0)));
+        string Value(string name) => task.Descendants().Single(item => item.Name.LocalName == name).Value;
+
+        Assert.Equal("2026-03-06T07:30:00", Value("StartBoundary"));
+        Assert.Equal(new[] { "Monday", "Friday" }, task.Descendants().Single(static item => item.Name.LocalName == "DaysOfWeek").Elements().Select(static day => day.Name.LocalName));
+        Assert.Equal((@"CONTOSO\evx$", "Password"), (Value("UserId"), Value("LogonType")));
+        Assert.EndsWith(@"\System32\WindowsPowerShell\v1.0\powershell.exe", Value("Command"), StringComparison.OrdinalIgnoreCase);
+        Assert.Contains(@"Import-Module -Name 'C:\Module''s & more\PSEventViewer.psd1' -ErrorAction Stop; Invoke-EVXReport -Name 'AD changes' -ErrorAction Stop", Value("Arguments"));
+        Assert.Equal(("IgnoreNew", "true", "PT4H"), (Value("MultipleInstancesPolicy"), Value("StartWhenAvailable"), Value("ExecutionTimeLimit")));
+    }
+
+    [Theory]
+    [InlineData("O:BAD:(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;0x1200a9;;;BU)", null)]
+    // Rules that apply only to what is created later say nothing about this folder.
+    [InlineData("O:SYD:(A;OICI;FA;;;SY)(A;OICIIO;GA;;;CO)", null)]
+    [InlineData("O:BAD:(A;OICI;FA;;;BA)(A;;0x100116;;;BU)", "can change")]
+    [InlineData("O:BAD:(A;OICI;FA;;;BA)(A;;WD;;;AU)", "can change")]
+    [InlineData("O:BUD:(A;OICI;FA;;;BA)", "is the owner of")]
+    [InlineData("O:BAD:(A;OICI;FA;;;BA)(A;OICI;0x1301bf;;;S-1-5-21-1-2-3-1105)", "can change")]
+    public void OnlyAdministratorsMayBeAbleToChangeAFolder(string sddl, string? weakness) {
+        var security = new DirectorySecurity();
+        security.SetSecurityDescriptorSddlForm(sddl);
+        using WindowsIdentity identity = WindowsIdentity.GetCurrent();
+        string? found = AdministratorOnlyAccess.FindWeakness(security, null, identity);
+        if (weakness == null) { Assert.Null(found); } else { Assert.EndsWith(weakness, found); }
+    }
+
+    [Fact]
+    public void AFolderOfANormalUserIsRefusedForTheSetupAndTheModule() {
+        // The account of the test owns its temporary folder, or can at least change it.
+        var security = new DirectorySecurity();
+        security.SetAccessRule(new FileSystemAccessRule(new SecurityIdentifier(WellKnownSidType.BuiltinUsersSid, null), FileSystemRights.Modify, AccessControlType.Allow));
+        string root = Path.Combine(_fixture.Folder, "root");
+        new DirectoryInfo(root).Create(security);
+        File.WriteAllText(Path.Combine(root, "PSEventViewer.psd1"), "");
+
+        Assert.Contains("aren't safe to use", Assert.Throws<UnauthorizedAccessException>(() => new ScheduledReportGuard().Verify(root, null)).Message);
+        Assert.Contains("-Scope AllUsers", Assert.Throws<UnauthorizedAccessException>(() => ScheduledReportModule.RequireSafe(root)).Message);
+    }
+
+    private ScheduledReportManager Manager(FakeScheduler scheduler) {
+        var manager = new ScheduledReportManager(_fixture.Store, scheduler, _fixture.Logs, static _ => { }, TimeSpan.FromSeconds(30), TimeSpan.FromMilliseconds(10));
+        scheduler.Run = () => manager.RunNewSetupAsync("AD changes", CancellationToken.None).GetAwaiter().GetResult();
+        return manager;
+    }
+
+    /// <summary>Keeps tasks and runs a test task at once, as the Task Scheduler would do in another process.</summary>
+    private sealed class FakeScheduler : IReportTaskScheduler {
+        internal Dictionary<string, string> Xml { get; } = new();
+        internal Action Run { get; set; } = static () => { };
+
+        public void Register(string name, string xml, string? runAs) => Xml[name] = xml;
+        public void Start(string name) => Run();
+        public void Delete(string name) => Xml.Remove(name);
+        public ReportTaskState? Get(string name) => Xml.ContainsKey(name) ? new ReportTaskState(false, true, null, null, 0) : null;
+    }
+}

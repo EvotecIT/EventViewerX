@@ -167,6 +167,8 @@ public static partial class EventReportEngine {
             ContinueOnRemoteFailure = request.ContinueOnRemoteFailure,
             Enrichment = request.ResolveDns ? new EventEnrichmentOptions { ResolveDns = true } : null,
             Predicate = request.Predicate?.Clone(),
+            ResultPredicate = request.SourcePredicate is { } accepts ? record => accepts(record.SourceEvent) : null,
+            IncludeBookmark = collectors && request.SourcePredicate != null,
             MinimumRecordIdExclusiveResolver =
                 request.MinimumRecordIdExclusiveResolver,
             BookmarkXmlResolver = request.BookmarkXmlResolver

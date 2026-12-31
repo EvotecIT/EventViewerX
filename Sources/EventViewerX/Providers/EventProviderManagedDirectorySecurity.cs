@@ -303,7 +303,7 @@ internal static class EventProviderManagedDirectorySecurity {
     /// The administrator groups of a domain count only when the installing account belongs to them. Every domain has groups with
     /// these numbers, also one that is merely trusted, and their members have no rights here.
     /// </summary>
-    private static bool IsAdministrativeOwner(string? owner, WindowsIdentity identity) {
+    internal static bool IsAdministrativeOwner(string? owner, WindowsIdentity identity) {
         if (owner is null or AdministratorsSid or SystemSid or TrustedInstallerSid) {
             return owner != null;
         }

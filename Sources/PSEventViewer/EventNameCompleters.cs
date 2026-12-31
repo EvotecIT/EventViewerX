@@ -44,3 +44,8 @@ internal sealed class WatcherNameCompleter : NameCompleter {
     protected override IEnumerable<string> GetNames() => WatcherManager.GetWatchers()
         .Select(static watcher => watcher.Name).Where(static name => !string.IsNullOrWhiteSpace(name)).Distinct(StringComparer.OrdinalIgnoreCase)!;
 }
+
+/// <summary>Scheduled reports of this computer.</summary>
+internal sealed class ReportNameCompleter : NameCompleter {
+    protected override IEnumerable<string> GetNames() => new ScheduledReportManager().GetNames();
+}
