@@ -11,6 +11,10 @@ public static class EventLogTarget {
     public static string LocalMachineName =>
         LocalMachineNameValue.Value;
 
+    /// <summary>Compares two computer names. All names of this computer are the same.</summary>
+    internal static bool IsSameComputer(string? left, string? right) =>
+        string.Equals(left, right, StringComparison.OrdinalIgnoreCase) || IsLocalMachine(left) && IsLocalMachine(right);
+
     /// <summary>Returns true when a computer name identifies the current Windows host.</summary>
     public static bool IsLocalMachine(string? machineName) {
         if (string.IsNullOrWhiteSpace(machineName)) {

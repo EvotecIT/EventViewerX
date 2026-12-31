@@ -376,10 +376,6 @@ public static partial class EventReportEngine {
             };
         }).ToList();
 
-    private static bool IsSameComputer(string? left, string? right) =>
-        string.Equals(left, right, StringComparison.OrdinalIgnoreCase) ||
-        EventLogTarget.IsLocalMachine(left) && EventLogTarget.IsLocalMachine(right);
-
     private static List<EventReportCoverage> BuildCustomCoverage(
         EventReportRequest request,
         EventDefinitionQueryExecutionInfo info,
@@ -393,7 +389,7 @@ public static partial class EventReportEngine {
                 let machine = string.IsNullOrWhiteSpace(target) ? Environment.MachineName : target!
                 let queriedLog = request.Collectors != null ? request.CollectorLogName : source.LogName
                 let failure = info.TargetFailures.FirstOrDefault(item =>
-                    IsSameComputer(item.MachineName, machine) &&
+                    EventLogTarget.IsSameComputer(item.MachineName, machine) &&
                     string.Equals(item.LogName, queriedLog, StringComparison.OrdinalIgnoreCase))
                 select new EventReportCoverage {
                     MachineName = machine,
@@ -417,7 +413,7 @@ public static partial class EventReportEngine {
             string machine = string.IsNullOrWhiteSpace(target) ? Environment.MachineName : target!;
             foreach (EventSourceDefinition source in sources) {
                 EventLogQueryTargetFailure? failure = failures.FirstOrDefault(item =>
-                    IsSameComputer(item.MachineName, machine) &&
+                    EventLogTarget.IsSameComputer(item.MachineName, machine) &&
                     string.Equals(item.LogName, request.Collectors != null ? request.CollectorLogName : source.LogName, StringComparison.OrdinalIgnoreCase));
                 result.Add(new EventReportCoverage {
                     MachineName = machine,
