@@ -51,6 +51,14 @@ publish it to an untrusted web origin without the controls expected for that
 origin. EventViewerX does not upload telemetry or customer event content by
 default.
 
+A [scheduled report](Scheduled-Reports.md) runs as Local System or a managed
+service account. Its setup is in `%ProgramData%\EventViewerX\ScheduledReports`,
+which only administrators can change; the account of a report can read its own
+setup. Before each run the report checks the owner and the rights of that folder.
+Registering checks the module folder in the same way. The mail password is
+encrypted for the computer and is sent only over TLS. Saved reports get the
+rights of the folder they are saved in.
+
 ## Local storage, encryption, and backup
 
 `EventViewerX.Storage` uses the shared DbaClientX SQLite owner for optional
