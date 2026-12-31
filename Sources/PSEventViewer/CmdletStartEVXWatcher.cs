@@ -369,6 +369,9 @@ namespace PSEventViewer {
             if (TimeOut.HasValue && TimeOut.Value <= TimeSpan.Zero) {
                 throw new PSArgumentOutOfRangeException(nameof(TimeOut), TimeOut, "TimeOut must be greater than zero when provided.");
             }
+            if (MyInvocation.BoundParameters.ContainsKey(nameof(ReadMode))) {
+                CmdletGetEVXEvent.RequireReadMode(ReadMode, expandsData: false, searchesMessage: false, typed: true);
+            }
             EventDefinition? definition = null;
             EventTypeProjectionPlan? projectionPlan = null;
             IReadOnlyList<EventType> leaves = Array.Empty<EventType>();

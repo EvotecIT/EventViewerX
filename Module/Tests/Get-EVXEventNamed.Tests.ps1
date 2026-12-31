@@ -59,6 +59,20 @@ Describe 'Get-EVXEvent - Type' {
         Test-Path -LiteralPath $ContextPath | Should -BeFalse
     }
 
+    It 'rejects <Name> with a persistent Group Policy context' -ForEach @(
+        @{ Name = 'ReadMode'; Options = @{ ReadMode = 'Metadata' } }
+        @{ Name = 'PortableEvtx'; Options = @{ PortableEvtx = $true } }
+        @{ Name = 'ExpandData'; Options = @{ ExpandData = $true } }
+    ) {
+        $Fixture = Join-Path $PSScriptRoot '..\..\Tests\Logs\NamedFilterExamples.evtx'
+        $ContextPath = Join-Path $TestDrive 'ignored-option-context.db'
+
+        {
+            Get-EVXEvent -Type GroupPolicyDirectoryAudit -Path $Fixture -ContextStorePath $ContextPath @Options -ErrorAction Stop
+        } | Should -Throw "*ContextStorePath cannot be combined with $Name*"
+        Test-Path -LiteralPath $ContextPath | Should -BeFalse
+    }
+
     It 'rejects context authorization without a persistent context store' {
         $Fixture = Join-Path $PSScriptRoot '..\..\Tests\Logs\NamedFilterExamples.evtx'
 
