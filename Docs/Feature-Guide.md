@@ -11,7 +11,7 @@ overview, start with the [README](../README.md).
 - [Checkpoints, bookmarks, and real-time events](#checkpoints-bookmarks-and-real-time-events)
 - [Provider, channel, classic log, and collector administration](#provider-channel-classic-log-and-collector-administration)
 - [Writing events](#writing-events)
-- [Custom providers without SDK work on target machines](#custom-providers-without-sdk-work-on-target-machines)
+- [Custom providers without the Windows SDK](#custom-providers-without-the-windows-sdk)
 - [C# quick start](#c-quick-start)
 - [Detection, Sigma, and correlation](#detection-sigma-and-correlation)
 - [Typed reports, Excel, HTML, and email](#typed-reports-excel-html-and-email)
@@ -180,7 +180,7 @@ Managed template records use compact XML with the original event namespace.
 Use namespace-aware XML queries or the normalized `Data` and metadata fields;
 raw XML whitespace and namespace declarations are not a stable serialization
 contract. The adapter preserves special
-characters and XML-valid whitespace instead of applying the dependency's
+characters and XML-valid whitespace instead of applying a
 display-oriented string cleanup.
 
 The managed adapter also recognizes literal BinXML records produced by rendered
@@ -224,8 +224,9 @@ Get-EVXEvent -LogName Application -ReadMode Message `
 have `--language`. The language has to be installed on the computer that writes
 the message. `-FallbackMessageCulture` is used for each event without a text in
 the first language, and any language the computer has when both are missing.
-`Get-EVXEvent` asks for English first and then for your language. The other
-commands start with the language of the program.
+`Get-EVXEvent`, `Export-EVXEvent`, `Watch-EVXEvent` and `Start-EVXWatcher` ask for
+English first and then for your language. The other commands and `evx` start with
+the language of the program.
 
 An event exposes message-render status, so a missing provider resource is not
 silently treated as a valid empty message.
@@ -573,7 +574,7 @@ before the write, and `Write-EVXEvent` shows a warning.
 
 | You want | Use | Time per event |
 | --- | --- | ---: |
-| Named, typed fields that people can filter on | [Your own provider](#custom-providers-without-sdk-work-on-target-machines) and `Write-EVXEvent -Data` | 491 µs |
+| Named, typed fields that people can filter on | [Your own provider](#custom-providers-without-the-windows-sdk) and `Write-EVXEvent -Data` | 491 µs |
 | Many of those events | Pipe the hashtables to one `Write-EVXEvent`, or keep a `ResolvedManifestEventWriter` open in C# | 4.7 µs, C# 2 µs |
 | A text message in a classic log such as Application | `Write-EVXEvent -LogName` | 279 µs |
 | Many text messages | Pipe them to one `Write-EVXEvent`, or keep a `ClassicEventWriter` open in C# | 39 µs, C# 32 µs |
@@ -589,7 +590,7 @@ Get-Content .\import.log |
     Write-EVXEvent -LogName Application -ProviderName Contoso-App -Id 1000
 ```
 
-## Custom providers without SDK work on target machines
+## Custom providers without the Windows SDK
 
 Describe named, typed fields once in a PowerShell hashtable, JSON file, or C#
 model. Build one signed `.evxprovider` on any Windows host that has the module
@@ -1210,7 +1211,8 @@ but before local acknowledgement is durable.
 In the exact-artifact, five-launch cold-start matrix, the framework-dependent
 and portable hosts reached their command in 115 ms and 116 ms median. Importing
 the unpacked PSEventViewer module and a fresh `Get-WinEvent` process both took
-590 ms median. Use the module for interactive composition and the CLI—about
+590 ms median. That was version 5.0. Since 5.1 the module also loads its views, so
+`Get-WinEvent` starts faster when a new process reads only a few events. Use the module for interactive composition and the CLI—about
 5.1 times faster in this startup workload—where task-trigger latency matters.
 
 ## Native PowerShell parity
@@ -1222,9 +1224,9 @@ library and module, then a stronger reusable surface. A GUI clone of
 | Native surface | PSEventViewer/EventViewerX status | Added capability |
 | --- | --- | --- |
 | `Get-WinEvent` live, remote, path, XPath, hashtable, XML, list log/provider | Covered | Bounded multi-source engine, named data filters, deterministic culture, typed filters, explicit diagnostics, direct exports. |
-| `Get-WinEvent` provider messages and raw event data | Covered | Five explicit read modes, render status, event-specific fallback culture, lazy expensive projections. |
+| `Get-WinEvent` provider messages and raw event data | Covered | Six explicit read modes, render status, event-specific fallback culture, lazy expensive projections. |
 | `New-WinEvent` manifest provider writes | Exceeded by `Write-EVXEvent` | Positional compatibility plus named dictionaries, typed payloads, cached registration, package event names, strict schema conversion, structured result. |
-| Custom manifest provider authoring and deployment | Additional capability | Typed/hashtable definitions, localization/maps, deterministic SDK build, signed portable package, SDK-free transactional install/upgrade/rollback/uninstall, immutable schema checks. |
+| Custom manifest provider authoring and deployment | Additional capability | Typed/hashtable definitions, localization/maps, deterministic builds, signed portable package, SDK-free transactional install/upgrade/rollback/uninstall, immutable schema checks. |
 | `Get/New/Remove/Clear/Limit/Write-EventLog` classic APIs | Covered by canonical EVX administration cmdlets | Explicit source ownership, verification results, backup-before-clear, consistent local/remote boundaries. |
 | `EventLogWatcher` / native subscription | Covered | Bounded backpressure, cancellation, bookmarks, watcher lifecycle and PowerShell actions. |
 | `wevtutil` channel/export work | Covered for query, policy, archive, and export | Atomic output, hashes, culture/projection choices, compiled streaming. |

@@ -255,7 +255,7 @@ internal static class EventProviderResourcePeWriter {
         return output.ToArray();
     }
 
-    private static ushort LanguageId(string culture) {
+    internal static ushort LanguageId(string culture) {
         int lcid = CultureInfo.GetCultureInfo(culture).LCID;
         if (lcid < 0 || lcid > ushort.MaxValue) {
             throw new InvalidDataException(

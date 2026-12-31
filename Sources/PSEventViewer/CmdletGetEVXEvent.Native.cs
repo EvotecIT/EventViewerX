@@ -589,6 +589,11 @@ public sealed partial class CmdletGetEVXEvent {
         }
         EventFilter source = CopyFilterWithCheckpoint(filter, machine, logName);
         EventLogQueryOptions options = CreateChannelFactoryOptions(machine);
+        if (UsesCheckpoint) {
+            options.IncludeBookmark = true;
+            options.BookmarkXml = GetCheckpointBookmark(machine, logName);
+            options.StrictBookmark = false;
+        }
         return (suppress == null
             ? EventLogQueryFactory.ForChannels(new[] { logName }, new[] { machine }, source, options)
             : EventLogQueryFactory.ForForwardedEvents(machine, source, suppress, options)).ChannelQueries;

@@ -15,16 +15,16 @@ Uninstall-EVXProviderPackage [-ProviderName] <string> [-RemoveFiles] [-WhatIf] [
 ```
 
 ## DESCRIPTION
-Its files are kept, so that old events stay readable and the provider can be installed again. Use RemoveFiles when that history is no longer needed.
+Windows can no longer show the messages of its old events afterwards; their fields stay readable. To keep the messages, run Export-EVXProviderMessage before and read with -MessageFile. The package files are kept, so that the provider can be installed again, unless you use RemoveFiles.
 
 ## EXAMPLES
 
 ### EXAMPLE 1
 ```powershell
-Uninstall-EVXProviderPackage -ProviderName Contoso-Orders
+$Saved = Export-EVXProviderMessage -Name Contoso-Orders -Path .\Contoso-Orders.evxmessages; if ($Saved) { Uninstall-EVXProviderPackage -ProviderName Contoso-Orders }
 ```
 
-The provider can no longer write events. Saved ones keep their messages.
+The provider can no longer write events. Get-EVXEvent shows the messages of old ones with -MessageFile .\Contoso-Orders.evxmessages.
 
 ## PARAMETERS
 
@@ -45,7 +45,7 @@ Accept wildcard characters: False
 ```
 
 ### -RemoveFiles
-Delete retained packages and schemas after unregistering. Old EVTX messages may no longer render on this machine.
+Delete the kept package files too. The provider can then be installed again only from its original package.
 
 ```yaml
 Type: SwitchParameter

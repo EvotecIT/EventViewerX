@@ -1,7 +1,7 @@
 namespace PSEventViewer;
 
 /// <summary>Sets computers up to send their events to a collector.</summary>
-/// <para>Adds the collector to the event forwarding settings, starts Windows Remote Management, and lets the forwarding service read the given logs. Works on this computer and, through the Remote Registry service, on others. A group policy that sets the same list replaces it at the next refresh.</para>
+/// <para>Adds the collector to the event forwarding settings, starts Windows Remote Management, and lets the forwarding service read the given logs. On other computers, a new or changed collector setting restarts Windows Remote Management, which closes open remote sessions. Works on this computer and, through the Remote Registry service, on others. A group policy that sets the same list replaces it at the next refresh.</para>
 /// <example>
 ///   <summary>Send events of this computer to a collector</summary>
 ///   <code>Enable-EVXForwarding -Collector wec01.contoso.com</code>
@@ -17,7 +17,7 @@ namespace PSEventViewer;
 /// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Uninstall-EVXCollector.md">Uninstall-EVXCollector</seealso>
 /// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Test-EVXCollector.md">Test-EVXCollector</seealso>
 /// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Add-EVXCollectorSource.md">Add-EVXCollectorSource</seealso>
-/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Docs/Forwarding.md">Event forwarding guide</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Docs/PowerShell-Guide.md#windows-event-collector">Event forwarding guide</seealso>
 [Cmdlet(VerbsLifecycle.Enable, "EVXForwarding", SupportsShouldProcess = true)]
 [OutputType(typeof(EventForwardingChange))]
 public sealed class CmdletEnableEVXForwarding : EventForwardingCmdlet {
@@ -68,7 +68,7 @@ public sealed class CmdletEnableEVXForwarding : EventForwardingCmdlet {
 /// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Uninstall-EVXCollector.md">Uninstall-EVXCollector</seealso>
 /// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Test-EVXCollector.md">Test-EVXCollector</seealso>
 /// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Add-EVXCollectorSource.md">Add-EVXCollectorSource</seealso>
-/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Docs/Forwarding.md">Event forwarding guide</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Docs/PowerShell-Guide.md#windows-event-collector">Event forwarding guide</seealso>
 [Cmdlet(VerbsLifecycle.Disable, "EVXForwarding", SupportsShouldProcess = true)]
 [OutputType(typeof(EventForwardingChange))]
 public sealed class CmdletDisableEVXForwarding : EventForwardingCmdlet {

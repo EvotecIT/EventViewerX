@@ -10,7 +10,7 @@ multi-source reads, projection, message rendering, export, subscriptions,
 catalog/administration, and event writing.
 
 ```xml
-<PackageReference Include="EventViewerX" Version="4.0.0" />
+<PackageReference Include="EventViewerX" Version="5.1.0" />
 ```
 
 The examples below use:
@@ -399,7 +399,7 @@ coupling EventViewerX.Reporting to credentials or delivery policy.
 Reference `EventViewerX.Storage` when a host needs durable local history:
 
 ```xml
-<PackageReference Include="EventViewerX.Storage" Version="4.0.0" />
+<PackageReference Include="EventViewerX.Storage" Version="5.1.0" />
 ```
 
 The package uses DbaClientX for SQLite access and preserves the same normalized

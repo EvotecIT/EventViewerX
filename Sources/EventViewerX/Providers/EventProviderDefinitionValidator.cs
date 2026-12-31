@@ -18,6 +18,14 @@ public static partial class EventProviderDefinitionValidator {
     public static EventProviderValidationResult Validate(
         EventProviderDefinition definition) {
 
+        List<EventProviderValidationIssue> issues = ValidateSchema(definition);
+        if (issues.All(static issue => issue.Severity != EventProviderValidationSeverity.Error)) {
+            ValidateNewPackage(definition, issues);
+        }
+        return new EventProviderValidationResult(issues);
+    }
+
+    private static List<EventProviderValidationIssue> ValidateSchema(EventProviderDefinition definition) {
         if (definition == null) {
             throw new ArgumentNullException(nameof(definition));
         }
@@ -25,8 +33,7 @@ public static partial class EventProviderDefinitionValidator {
         if (!ValidateObjectGraph(
                 definition,
                 issues)) {
-            return new EventProviderValidationResult(
-                issues);
+            return issues;
         }
         ValidateProvider(definition, issues);
         ValidateChannels(definition, issues);
@@ -34,7 +41,7 @@ public static partial class EventProviderDefinitionValidator {
         ValidateMaps(definition, issues);
         ValidateEvents(definition, issues);
         ValidateGeneratedNames(definition, issues);
-        return new EventProviderValidationResult(issues);
+        return issues;
     }
 
     /// <summary>Throws when the definition contains one or more errors.</summary>
@@ -606,7 +613,8 @@ public static partial class EventProviderDefinitionValidator {
                     if (canCompileMessages) {
                         _ = EventProviderMessageTemplateCompiler.Compile(
                             message.Value,
-                            eventDefinition.Fields);
+                            eventDefinition.Fields,
+                            earlierForm: true);
                     }
                 } catch (Exception exception)
                     when (exception is CultureNotFoundException ||
@@ -623,8 +631,10 @@ public static partial class EventProviderDefinitionValidator {
                     _ = EventProviderMessageTemplateCompiler.Compile(
                         EventProviderManifestGenerator
                             .CreateFallbackEventMessage(
-                                eventDefinition),
-                        eventDefinition.Fields);
+                                eventDefinition,
+                                earlierForm: true),
+                        eventDefinition.Fields,
+                        earlierForm: true);
                 } catch (FormatException exception) {
                     Error(
                         "EventFallbackMessageInvalid",

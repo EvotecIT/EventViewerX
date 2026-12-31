@@ -1,7 +1,7 @@
 namespace PSEventViewer;
 
 /// <summary>Adds computers to a subscription of this collector.</summary>
-/// <para>Allows the computers to send events and sets them up. The other computers of the subscription stay as they are.</para>
+/// <para>Allows the computers to send events and sets them up. Windows Remote Management restarts on them, which closes open remote sessions. The other computers of the subscription stay as they are.</para>
 /// <example>
 ///   <summary>Add a domain controller</summary>
 ///   <code>Add-EVXCollectorSource -Name DomainControllers -SourceComputer DC03</code>
@@ -12,7 +12,7 @@ namespace PSEventViewer;
 /// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Uninstall-EVXCollector.md">Uninstall-EVXCollector</seealso>
 /// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Test-EVXCollector.md">Test-EVXCollector</seealso>
 /// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Remove-EVXCollectorSource.md">Remove-EVXCollectorSource</seealso>
-/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Docs/Forwarding.md">Event forwarding guide</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Docs/PowerShell-Guide.md#windows-event-collector">Event forwarding guide</seealso>
 [Cmdlet(VerbsCommon.Add, "EVXCollectorSource", SupportsShouldProcess = true)]
 [OutputType(typeof(EventForwardingChange))]
 public sealed class CmdletAddEVXCollectorSource : EventForwardingCmdlet {
@@ -54,7 +54,7 @@ public sealed class CmdletAddEVXCollectorSource : EventForwardingCmdlet {
 /// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Uninstall-EVXCollector.md">Uninstall-EVXCollector</seealso>
 /// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Test-EVXCollector.md">Test-EVXCollector</seealso>
 /// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Add-EVXCollectorSource.md">Add-EVXCollectorSource</seealso>
-/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Docs/Forwarding.md">Event forwarding guide</seealso>
+/// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Docs/PowerShell-Guide.md#windows-event-collector">Event forwarding guide</seealso>
 [Cmdlet(VerbsCommon.Remove, "EVXCollectorSource", SupportsShouldProcess = true)]
 [OutputType(typeof(EventForwardingChange))]
 public sealed class CmdletRemoveEVXCollectorSource : EventForwardingCmdlet {

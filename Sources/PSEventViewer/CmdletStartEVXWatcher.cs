@@ -141,7 +141,7 @@ namespace PSEventViewer {
         [Parameter]
         public EventReadMode ReadMode { get; set; } = EventReadMode.Full;
 
-        /// <summary>Primary culture for message and provider-label rendering.</summary>
+        /// <summary>Language of the messages and display names, such as de-DE. The default is en-US.</summary>
         [Parameter]
         public CultureInfo? MessageCulture { get; set; } =
             CultureInfo.GetCultureInfo("en-US");
@@ -368,6 +368,9 @@ namespace PSEventViewer {
             }
             if (TimeOut.HasValue && TimeOut.Value <= TimeSpan.Zero) {
                 throw new PSArgumentOutOfRangeException(nameof(TimeOut), TimeOut, "TimeOut must be greater than zero when provided.");
+            }
+            if (MyInvocation.BoundParameters.ContainsKey(nameof(ReadMode))) {
+                CmdletGetEVXEvent.RequireReadMode(ReadMode, expandsData: false, searchesMessage: false, typed: true);
             }
             EventDefinition? definition = null;
             EventTypeProjectionPlan? projectionPlan = null;

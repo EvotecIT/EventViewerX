@@ -310,9 +310,13 @@ public static partial class EventLogEngine {
 
         query = PrepareSavedFileQuery(query);
         long returned = 0;
+        Action<SavedEventReadDiagnostic>? diagnosticHandler = query.SavedEventDiagnosticHandler;
         foreach (SavedEventRecord record in query.SavedEventReader!.Read(
                      query,
-                     query.SavedEventDiagnosticHandler,
+                     diagnosticHandler == null ? null : diagnostic => {
+                         diagnostic.Path ??= query.Path;
+                         diagnosticHandler(diagnostic);
+                     },
                      cancellationToken)) {
             cancellationToken.ThrowIfCancellationRequested();
             if (record == null) {
@@ -325,6 +329,9 @@ public static partial class EventLogEngine {
             }
         }
     }
+
+    /// <summary>Returns one more than a limit, so that a reader notices whether more events exist. Zero stays unlimited.</summary>
+    internal static long GetProbeLimit(long maximum) => maximum is > 0 and < long.MaxValue ? maximum + 1 : maximum;
 
     /// <summary>Checks a query and returns the one for its saved-event reader, which names the checked file by its full path.</summary>
     private static EventLogFileQuery PrepareSavedFileQuery(EventLogFileQuery query) {

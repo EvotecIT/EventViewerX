@@ -43,9 +43,10 @@ internal static partial class Program {
             }
             if (options.Get("preset") != null || options.Get("definition") != null || options.Get("log") != null ||
                 options.Get("where") != null || options.GetMany("event-id").Length > 0 ||
-                options.GetMany("record-id").Length > 0 || options.Has("resolve-dns") || options.Has("read-mode") || options.Get("checkpoint") != null) {
+                options.GetMany("record-id").Length > 0 || options.Has("resolve-dns") || options.Has("read-mode") || options.Get("checkpoint") != null ||
+                options.Has("portable-evtx") || options.Get("portable-evtx-executable") != null) {
                 throw new ArgumentException(
-                    "--context-store cannot be combined with --preset, --definition, --log, --where, --event-id, --record-id, --resolve-dns, --read-mode, or --checkpoint.");
+                    "--context-store cannot be combined with --preset, --definition, --log, --where, --event-id, --record-id, --resolve-dns, --read-mode, --checkpoint, --portable-evtx, or --portable-evtx-executable.");
             }
         } else if (options.Get("context-authorization") != null) {
             throw new ArgumentException("--context-authorization requires --context-store.");

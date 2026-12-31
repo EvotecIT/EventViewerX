@@ -3,7 +3,21 @@
 ## 5.1.1
 
 - `evx.exe` in the Windows downloads is signed.
-- `Get-EVXEvent` and `Watch-EVXEvent` refuse typed events with `-ReadMode Message` or `Metadata`, as `evx` does. Without their fields a filter such as `-Where` could return events that don't match.
+- `Get-EVXEvent` warns when the portable reader is used with `-MessageRegex` but without `-MessageFile`. Before, it silently found nothing.
+- When Windows denies access to a log, the error says which rights are needed. Writing to a provider whose package isn't installed says how to install it.
+- The help and guides say what was missing or wrong: that messages are gone after a provider is uninstalled unless they were exported, that a plain query has no fields, which language is used, and that setting up event forwarding restarts Windows Remote Management.
+- `Get-EVXEvent` and `Watch-EVXEvent` refuse typed events with `-ReadMode Message` or `Metadata`, as `evx` does. Without their fields a filter such as `-Where` could return events that don't match. `Start-EVXWatcher` and the library do the same.
+- `Get-EVXEvent -Preset` with a checkpoint keeps a position for each log it reads. Before, all logs shared one, so events could be missed. A checkpoint that a preset saved earlier starts once more from the oldest event.
+- Checkpoints of `ForwardedEvents` follow the order in which events arrived. Before, they followed the record IDs of the source computers, so events of a computer with lower IDs were missed. The first run with an existing checkpoint can return events once more.
+- `Get-EVXEvent -ProviderName` with `-ContinueOnError` returns the events of the other computers when one can't be read.
+- `Get-EVXEvent -ContextStorePath` refuses `-PortableEvtx`, `-PortableEvtxExecutable`, `-ExpandData` and other read modes, which it ignored before, and warns when `-MaxEventsScanned` ended the search. `evx --context-store` refuses the portable reader too.
+- When one of several saved files is damaged, a report marks only that file as incomplete. In the library, `SavedEventReadDiagnostic.Path` names it.
+- The portable reader keeps to `MaxEvents` when it is used directly with `Oldest`, and `MaxEventsScanned` limits what it keeps in memory for typed events.
+- On .NET Framework and in Windows PowerShell 5.1 the packages for event logs, directory services and access control are gone, because Windows already has that code.
+- `evx measure` counts events while it reads them instead of keeping them all, and leaves out the messages of plain events when nothing asks for them.
+- Messages of your own provider show a value correctly when a digit or `!` follows it, such as `{Name}!`. Build and install the package again to get this.
+- A new package version can't move an existing channel, because Windows would show older events in the wrong log. Add new channels at the end.
+- Building a package refuses what Windows can't write or show: fields that need more than 65,448 bytes, a length or count that names an array, a length for a `Sid`, a message with more than 99 fields or 32,761 characters, and two languages with the same Windows number. Packages that already exist stay usable and can be upgraded.
 - `Get-EVXEvent` and `Show-EVXEvent` warn when `-MaxEventsScanned` ended the search, and `EventQueryExecutionInfo.ScanLimitReached` says so.
 - A report of events from the pipeline says that it doesn't know whether their logs were read completely. Before, it said that nothing was left out.
 - When one of several logs or files can't be read, `Get-EVXEvent` reports an error for it and reads the others. `-ErrorAction Stop` still stops.

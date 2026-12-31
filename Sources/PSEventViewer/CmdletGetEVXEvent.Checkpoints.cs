@@ -10,6 +10,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Threading;
+using EventViewerX.Native;
 
 namespace PSEventViewer;
 
@@ -29,6 +30,9 @@ public sealed partial class CmdletGetEVXEvent {
             _resolvedSavedEventReader = string.IsNullOrWhiteSpace(PortableEvtxExecutable)
                 ? _portableSavedEventReader
                 : new EvtxDumpSavedEventReader(PortableEvtxExecutable!);
+            if (MessageRegex != null && MessageFile == null) {
+                WriteWarning("The portable reader has no message texts, so -MessageRegex finds only events that carry their own text. Add -MessageFile, or leave out the portable reader on Windows.");
+            }
         }
         // Initialize the logger to be able to see verbose, warning, debug, error, progress, and information messages.
         var internalLogger = new InternalLogger(false);
@@ -111,7 +115,7 @@ public sealed partial class CmdletGetEVXEvent {
     private string BuildDefaultCheckpointKey(EventPredicate? typedPredicate) {
         IReadOnlyList<string?> checkpointMachines = GetEffectiveCheckpointMachines();
         string sourceIdentity = ParameterSetName switch {
-            "Type" => "Named:" +
+            "Type" or "Preset" => "Named:" +
                              string.Join(",", Type.OrderBy(static value => value)) +
                              "|Log:" +
                              string.Join(",", LogName
@@ -360,7 +364,7 @@ public sealed partial class CmdletGetEVXEvent {
 
     /// <summary>Refuses a read mode that leaves out what the other parameters need.</summary>
     internal static void RequireReadMode(EventReadMode mode, bool expandsData, bool searchesMessage, bool typed = false) {
-        bool fields = mode is EventReadMode.StructuredData or EventReadMode.StructuredDataAndMessage or EventReadMode.Full;
+        bool fields = EventReadModeValidation.HasFields(mode);
         if (expandsData && !fields) {
             throw new PSArgumentException("-ExpandData requires -ReadMode StructuredData, StructuredDataAndMessage, or Full.");
         }
@@ -379,12 +383,11 @@ public sealed partial class CmdletGetEVXEvent {
     }
 
     private bool TrackCheckpointProgress(EventObject eventObject) {
-        if (!eventObject.RecordId.HasValue) {
+        if (!UsesCheckpoint || EventCheckpointBoundaryIdentity.GetPosition(eventObject) is not long recordId) {
             return true;
         }
 
         string checkpointKey = GetCheckpointKey(eventObject);
-        long recordId = eventObject.RecordId.Value;
         bool hasCheckpoint = _recordMap.TryGetValue(checkpointKey, out long previousRecordId);
         if (hasCheckpoint && recordId <= previousRecordId) {
             return false;
@@ -422,7 +425,7 @@ public sealed partial class CmdletGetEVXEvent {
         string logName,
         bool sourceIsFile) {
 
-        if (string.IsNullOrWhiteSpace(RecordIdFile)) {
+        if (!UsesCheckpoint || !sourceIsFile && ForwardedEventsQuerySafety.IsForwardedLog(logName)) {
             return null;
         }
 
@@ -438,6 +441,13 @@ public sealed partial class CmdletGetEVXEvent {
             ? checkpoint
             : null;
     }
+
+    /// <summary>Continues ForwardedEvents after the saved arrival, because its record IDs belong to the source computers.</summary>
+    private string? GetCheckpointBookmark(string? machineName, string logName) =>
+        UsesCheckpoint && ForwardedEventsQuerySafety.IsForwardedLog(logName) &&
+        TryGetCheckpoint(machineName, logName, out _, out long position)
+            ? EventBookmarkXml.Create(logName, position)
+            : null;
 
     private bool TryGetCheckpoint(string? machineName, string logName, out string checkpointKey, out long checkpoint) {
         checkpointKey = _recordIdKey;
@@ -461,6 +471,7 @@ public sealed partial class CmdletGetEVXEvent {
 
     private bool UsesDerivedCheckpointKeys() {
         return ParameterSetName == "Type" ||
+               ParameterSetName == "Preset" ||
                ParameterSetName == "Definition" ||
                ParameterSetName == "TypedFilter" ||
                GetCheckpointSourceCount() > 1 ||
@@ -539,7 +550,7 @@ public sealed partial class CmdletGetEVXEvent {
                 }
 
                 try {
-                    bool forwarded = string.Equals(log, "ForwardedEvents", StringComparison.OrdinalIgnoreCase);
+                    bool forwarded = ForwardedEventsQuerySafety.IsForwardedLog(log);
                     EventObject? boundaryEvent = null;
                     if (checkpoint > 0) {
                         long forwardedProbeLimit = MaxEventsScanned > 0 ? MaxEventsScanned : 100_000;
@@ -568,10 +579,16 @@ public sealed partial class CmdletGetEVXEvent {
                                     BufferCapacity > 0
                                         ? BufferCapacity
                                         : 64,
+                                IncludeBookmark = forwarded,
                                 ReadMode =
                                     EventReadMode.Metadata
                             },
                             cancellationToken);
+                        if (forwarded && !(_checkpointBoundaries.TryGetValue(checkpointKey, out string? saved) &&
+                                           EventCheckpointBoundaryIdentity.IsArrival(saved))) {
+                            UpgradeForwardedCheckpoint(checkpointKey, checkpoint, saved, boundaryEvents);
+                            continue;
+                        }
                         if (forwarded) {
                             EventCheckpointBoundaryProbeResult probe = EventCheckpointBoundaryProbe.Find(
                                 boundaryEvents,
@@ -605,6 +622,20 @@ public sealed partial class CmdletGetEVXEvent {
         }
     }
 
+    /// <summary>Replaces the record ID that versions before 5.1.1 saved for ForwardedEvents with the arrival of that event.</summary>
+    private void UpgradeForwardedCheckpoint(string checkpointKey, long recordId, string? identity, IEnumerable<EventObject> newestFirst) {
+        EventObject? saved = identity == null ? null : newestFirst.FirstOrDefault(item =>
+            item.RecordId == recordId && EventCheckpointBoundaryIdentity.Create(item) == identity);
+        ResetCheckpointForSafeReplay(checkpointKey, saved == null
+            ? $"Checkpoint {recordId} for '{checkpointKey}' is a record ID of a source computer and its event was not found in ForwardedEvents. Restarting from the oldest event."
+            : $"Checkpoint {recordId} for '{checkpointKey}' was a record ID of a source computer. It now follows the arrival in ForwardedEvents, so events that arrived after that one are returned once more.");
+        if (saved != null && EventCheckpointBoundaryIdentity.GetPosition(saved) is long position) {
+            _recordMap[checkpointKey] = position;
+            _highestRecordIds[checkpointKey] = position;
+            _highestCheckpointEvents[checkpointKey] = saved;
+        }
+    }
+
     private void EvaluateCheckpointBoundary(
         string checkpointKey,
         long checkpoint,
@@ -617,7 +648,7 @@ public sealed partial class CmdletGetEVXEvent {
 
         string? actualBoundary = boundaryEvent == null
             ? null
-            : EventCheckpointBoundaryIdentity.Create(boundaryEvent);
+            : EventCheckpointBoundaryIdentity.CreateForPosition(boundaryEvent);
         if (!_checkpointBoundaries.TryGetValue(checkpointKey, out string? expectedBoundary)) {
             if (actualBoundary != null) {
                 _checkpointBoundaryMigrations[checkpointKey] = actualBoundary;
@@ -666,7 +697,7 @@ public sealed partial class CmdletGetEVXEvent {
                     GetInitialCheckpointGeneration(resetKey),
                     startsNewGeneration: true,
                     boundaryIdentity: _highestCheckpointEvents.TryGetValue(resetKey, out EventObject? resetBoundaryEvent)
-                        ? EventCheckpointBoundaryIdentity.Create(resetBoundaryEvent)
+                        ? EventCheckpointBoundaryIdentity.CreateForPosition(resetBoundaryEvent)
                         : null));
             }
             foreach (KeyValuePair<string, long> checkpoint in _highestRecordIds) {
@@ -678,7 +709,7 @@ public sealed partial class CmdletGetEVXEvent {
                     checkpoint.Value,
                     GetInitialCheckpointGeneration(checkpoint.Key),
                     boundaryIdentity: _highestCheckpointEvents.TryGetValue(checkpoint.Key, out EventObject? boundaryEvent)
-                        ? EventCheckpointBoundaryIdentity.Create(boundaryEvent)
+                        ? EventCheckpointBoundaryIdentity.CreateForPosition(boundaryEvent)
                         : null));
             }
             foreach (KeyValuePair<string, string> migration in _checkpointBoundaryMigrations) {

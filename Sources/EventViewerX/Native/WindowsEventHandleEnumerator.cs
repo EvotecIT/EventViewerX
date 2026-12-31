@@ -35,7 +35,7 @@ internal sealed class WindowsEventHandleEnumerator : IDisposable {
             _query.Dispose();
             throw new Win32Exception(
                 error,
-                $"Failed to query Windows event source '{WindowsEventQueryDiagnostics.DescribeFailedSources(eventQuery)}': {new Win32Exception(error).Message}{(error is 1500 or 38 ? PortableHint(eventQuery) : string.Empty)}");
+                $"Failed to query Windows event source '{WindowsEventQueryDiagnostics.DescribeFailedSources(eventQuery)}': {new Win32Exception(error).Message}{(error is 1500 or 38 ? PortableHint(eventQuery) : error == 5 ? " An elevated session or membership in the Event Log Readers group is needed." : string.Empty)}");
         }
         _cancellationRegistration = cancellationToken.Register(
             static state =>

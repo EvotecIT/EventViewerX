@@ -113,6 +113,7 @@ public sealed partial class CmdletGetEVXEvent {
                     "Typed Filter checkpoint sources require a retained Type or Definition.",
                     nameof(Filter));
             case "Type":
+            case "Preset":
                 if (Path.Length > 0) {
                     return ExpandFilePaths(Path, nameof(Path))
                         .Select(static path => new CheckpointSource(path, isFile: true))

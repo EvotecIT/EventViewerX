@@ -19,6 +19,10 @@ Describe 'Start-EVXWatcher - Parameter validation' {
         { Start-EVXWatcher -MachineName $env:COMPUTERNAME -LogName 'Application' -EventId 1 -Action {} -NumberOfThreads 2000 } | Should -Throw
     }
 
+    It 'refuses typed events without their fields' {
+        { Start-EVXWatcher -Type OSStartup -ReadMode Metadata -Action {} -ErrorAction Stop } | Should -Throw '*Typed events need their fields*'
+    }
+
     It 'accepts event ID zero in an explicit watcher filter' {
         $Watcher = $null
         try {

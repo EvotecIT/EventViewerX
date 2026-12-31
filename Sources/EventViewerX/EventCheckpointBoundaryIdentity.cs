@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using EventViewerX.Native;
 
 namespace EventViewerX;
 
@@ -41,6 +42,20 @@ public static class EventCheckpointBoundaryIdentity {
         byte[] hash = sha256.ComputeHash(Encoding.UTF8.GetBytes(EventJson.Serialize(identity)));
         return BitConverter.ToString(hash).Replace("-", string.Empty);
     }
+
+    /// <summary>Marks a saved position in ForwardedEvents. Before 5.1.1 the record ID of the source computer was saved instead.</summary>
+    private const string ArrivalPrefix = "arrival:";
+
+    /// <summary>Position of an event in the log it was read from, which has to be read with its bookmark for ForwardedEvents.</summary>
+    internal static long? GetPosition(EventObject eventObject) =>
+        !ForwardedEventsQuerySafety.IsForwardedLog(eventObject.ContainerLog) ? eventObject.RecordId
+            : eventObject.BookmarkXml is string bookmark ? EventBookmarkXml.GetRecordId(bookmark) : null;
+
+    /// <summary>Creates the identity that is saved with <see cref="GetPosition"/>.</summary>
+    internal static string CreateForPosition(EventObject eventObject) =>
+        (ForwardedEventsQuerySafety.IsForwardedLog(eventObject.ContainerLog) ? ArrivalPrefix : string.Empty) + Create(eventObject);
+
+    internal static bool IsArrival(string? identity) => identity?.StartsWith(ArrivalPrefix, StringComparison.Ordinal) == true;
 
     private static string NormalizeSource(string? source) {
         return (source ?? string.Empty)

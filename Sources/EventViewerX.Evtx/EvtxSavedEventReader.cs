@@ -37,8 +37,7 @@ public sealed class EvtxSavedEventReader : ISavedEventReader, ISavedEventXmlRead
         long count = 0;
         foreach (EvtxEvent item in ReadEvents(stream, context, matcher, diagnosticHandler, cancellationToken)) {
             yield return item.Record!;
-            // Oldest-first callers count the events themselves.
-            if (context.NewestFirst && ++count == query.MaxEvents) {
+            if (++count == query.MaxEvents) {
                 yield break;
             }
         }

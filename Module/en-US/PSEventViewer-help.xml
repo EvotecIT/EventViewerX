@@ -10,7 +10,7 @@
       </maml:description>
     </command:details>
     <maml:description>
-      <maml:para>Allows the computers to send events and sets them up. The other computers of the subscription stay as they are.</maml:para>
+      <maml:para>Allows the computers to send events and sets them up. Windows Remote Management restarts on them, which closes open remote sessions. The other computers of the subscription stay as they are.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem parameterSetName="__AllParameterSets">
@@ -1418,7 +1418,7 @@
       </maml:description>
     </command:details>
     <maml:description>
-      <maml:para>Adds the collector to the event forwarding settings, starts Windows Remote Management, and lets the forwarding service read the given logs. Works on this computer and, through the Remote Registry service, on others. A group policy that sets the same list replaces it at the next refresh.</maml:para>
+      <maml:para>Adds the collector to the event forwarding settings, starts Windows Remote Management, and lets the forwarding service read the given logs. On other computers, a new or changed collector setting restarts Windows Remote Management, which closes open remote sessions. Works on this computer and, through the Remote Registry service, on others. A group policy that sets the same list replaces it at the next refresh.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem parameterSetName="__AllParameterSets">
@@ -1794,7 +1794,7 @@ Keep that directory alongside the exported EVTX when copying it.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>MessageCulture</maml:name>
           <maml:description>
-            <maml:para>Culture used for provider messages and display names, for example en-US.</maml:para>
+            <maml:para>Language of the messages and display names, such as de-DE. The default is en-US.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">CultureInfo</command:parameterValue>
           <dev:type>
@@ -2187,7 +2187,7 @@ Keep that directory alongside the exported EVTX when copying it.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>MessageCulture</maml:name>
           <maml:description>
-            <maml:para>Culture used for provider messages and display names, for example en-US.</maml:para>
+            <maml:para>Language of the messages and display names, such as de-DE. The default is en-US.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">CultureInfo</command:parameterValue>
           <dev:type>
@@ -2580,7 +2580,7 @@ Keep that directory alongside the exported EVTX when copying it.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>MessageCulture</maml:name>
           <maml:description>
-            <maml:para>Culture used for provider messages and display names, for example en-US.</maml:para>
+            <maml:para>Language of the messages and display names, such as de-DE. The default is en-US.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">CultureInfo</command:parameterValue>
           <dev:type>
@@ -2929,7 +2929,7 @@ Keep that directory alongside the exported EVTX when copying it.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>MessageCulture</maml:name>
           <maml:description>
-            <maml:para>Culture used for provider messages and display names, for example en-US.</maml:para>
+            <maml:para>Language of the messages and display names, such as de-DE. The default is en-US.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">CultureInfo</command:parameterValue>
           <dev:type>
@@ -3301,7 +3301,7 @@ Keep that directory alongside the exported EVTX when copying it.</maml:para>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>MessageCulture</maml:name>
         <maml:description>
-          <maml:para>Culture used for provider messages and display names, for example en-US.</maml:para>
+          <maml:para>Language of the messages and display names, such as de-DE. The default is en-US.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">CultureInfo</command:parameterValue>
         <dev:type>
@@ -4979,6 +4979,8 @@ already provides integrity validation.</maml:para>
     <maml:description>
       <maml:para>Replaces Get-WinEvent and Get-EventLog. Ask for a built-in type such as ADUserLogonFailed and get rows with who, where and when, or read any log by event ID, provider, level, time and field value.</maml:para>
       <maml:para>Several computers and logs are read side by side. Event types can also come from your own JSON definitions, and a record ID file lets the next run continue where the last one stopped.</maml:para>
+      <maml:para>By default an event has its message but not its fields, which is faster. Add -ReadMode Full to get Data and Properties. Event types, presets and definitions always read their fields.</maml:para>
+      <maml:para>Messages are in English when Windows has them, on every computer, so that filters behave the same everywhere. Use -MessageCulture for another language.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem parameterSetName="TypedFilter">
@@ -5016,7 +5018,8 @@ already provides integrity validation.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Collector</maml:name>
           <maml:description>
-            <maml:para>Windows Event Collectors to read from. The events come from their Forwarded Events log.</maml:para>
+            <maml:para>Windows Event Collectors to read from. The events come from their Forwarded Events log, which is read completely and filtered afterwards, so a large one takes longer.&#xD;
+-MaxEventsScanned limits the search.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">List`1</command:parameterValue>
           <dev:type>
@@ -5222,8 +5225,7 @@ Events keep their order.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>MessageCulture</maml:name>
           <maml:description>
-            <maml:para>Culture used to format provider messages and display names for offline EVTX queries.&#xD;
-For example, use en-US for deterministic English output.</maml:para>
+            <maml:para>Language of the messages and display names, for live logs and saved files, such as de-DE. The default is en-US.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">CultureInfo</command:parameterValue>
           <dev:type>
@@ -5271,7 +5273,7 @@ For example, use en-US for deterministic English output.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>PortableEvtx</maml:name>
           <maml:description>
-            <maml:para>Reads saved files with the reader of EventViewerX instead of the one in Windows. It also works on Linux and macOS and with damaged files, but returns no message texts.</maml:para>
+            <maml:para>Reads saved files with the reader of EventViewerX instead of the one in Windows. It also works on Linux and macOS and with damaged files. Without -MessageFile it has no message texts, so -MessageRegex finds only events that carry their own text.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -5760,8 +5762,7 @@ Events keep their order.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>MessageCulture</maml:name>
           <maml:description>
-            <maml:para>Culture used to format provider messages and display names for offline EVTX queries.&#xD;
-For example, use en-US for deterministic English output.</maml:para>
+            <maml:para>Language of the messages and display names, for live logs and saved files, such as de-DE. The default is en-US.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">CultureInfo</command:parameterValue>
           <dev:type>
@@ -6266,8 +6267,7 @@ Events keep their order.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>MessageCulture</maml:name>
           <maml:description>
-            <maml:para>Culture used to format provider messages and display names for offline EVTX queries.&#xD;
-For example, use en-US for deterministic English output.</maml:para>
+            <maml:para>Language of the messages and display names, for live logs and saved files, such as de-DE. The default is en-US.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">CultureInfo</command:parameterValue>
           <dev:type>
@@ -6351,7 +6351,7 @@ For example, use en-US for deterministic English output.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>PortableEvtx</maml:name>
           <maml:description>
-            <maml:para>Reads saved files with the reader of EventViewerX instead of the one in Windows. It also works on Linux and macOS and with damaged files, but returns no message texts.</maml:para>
+            <maml:para>Reads saved files with the reader of EventViewerX instead of the one in Windows. It also works on Linux and macOS and with damaged files. Without -MessageFile it has no message texts, so -MessageRegex finds only events that carry their own text.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -6533,7 +6533,8 @@ For example, use en-US for deterministic English output.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Collector</maml:name>
           <maml:description>
-            <maml:para>Windows Event Collectors to read from. The events come from their Forwarded Events log.</maml:para>
+            <maml:para>Windows Event Collectors to read from. The events come from their Forwarded Events log, which is read completely and filtered afterwards, so a large one takes longer.&#xD;
+-MaxEventsScanned limits the search.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">List`1</command:parameterValue>
           <dev:type>
@@ -6776,8 +6777,7 @@ Events keep their order.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>MessageCulture</maml:name>
           <maml:description>
-            <maml:para>Culture used to format provider messages and display names for offline EVTX queries.&#xD;
-For example, use en-US for deterministic English output.</maml:para>
+            <maml:para>Language of the messages and display names, for live logs and saved files, such as de-DE. The default is en-US.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">CultureInfo</command:parameterValue>
           <dev:type>
@@ -6837,7 +6837,7 @@ For example, use en-US for deterministic English output.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>PortableEvtx</maml:name>
           <maml:description>
-            <maml:para>Reads saved files with the reader of EventViewerX instead of the one in Windows. It also works on Linux and macOS and with damaged files, but returns no message texts.</maml:para>
+            <maml:para>Reads saved files with the reader of EventViewerX instead of the one in Windows. It also works on Linux and macOS and with damaged files. Without -MessageFile it has no message texts, so -MessageRegex finds only events that carry their own text.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -7239,7 +7239,8 @@ Settings.QuerySessionTimeoutMs for reading.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Collector</maml:name>
           <maml:description>
-            <maml:para>Windows Event Collectors to read from. The events come from their Forwarded Events log.</maml:para>
+            <maml:para>Windows Event Collectors to read from. The events come from their Forwarded Events log, which is read completely and filtered afterwards, so a large one takes longer.&#xD;
+-MaxEventsScanned limits the search.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">List`1</command:parameterValue>
           <dev:type>
@@ -7457,8 +7458,7 @@ Events keep their order.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>MessageCulture</maml:name>
           <maml:description>
-            <maml:para>Culture used to format provider messages and display names for offline EVTX queries.&#xD;
-For example, use en-US for deterministic English output.</maml:para>
+            <maml:para>Language of the messages and display names, for live logs and saved files, such as de-DE. The default is en-US.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">CultureInfo</command:parameterValue>
           <dev:type>
@@ -7518,7 +7518,7 @@ For example, use en-US for deterministic English output.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>PortableEvtx</maml:name>
           <maml:description>
-            <maml:para>Reads saved files with the reader of EventViewerX instead of the one in Windows. It also works on Linux and macOS and with damaged files, but returns no message texts.</maml:para>
+            <maml:para>Reads saved files with the reader of EventViewerX instead of the one in Windows. It also works on Linux and macOS and with damaged files. Without -MessageFile it has no message texts, so -MessageRegex finds only events that carry their own text.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -7757,7 +7757,8 @@ Settings.QuerySessionTimeoutMs for reading.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Collector</maml:name>
           <maml:description>
-            <maml:para>Windows Event Collectors to read from. The events come from their Forwarded Events log.</maml:para>
+            <maml:para>Windows Event Collectors to read from. The events come from their Forwarded Events log, which is read completely and filtered afterwards, so a large one takes longer.&#xD;
+-MaxEventsScanned limits the search.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">List`1</command:parameterValue>
           <dev:type>
@@ -7963,8 +7964,7 @@ Events keep their order.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>MessageCulture</maml:name>
           <maml:description>
-            <maml:para>Culture used to format provider messages and display names for offline EVTX queries.&#xD;
-For example, use en-US for deterministic English output.</maml:para>
+            <maml:para>Language of the messages and display names, for live logs and saved files, such as de-DE. The default is en-US.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">CultureInfo</command:parameterValue>
           <dev:type>
@@ -8024,7 +8024,7 @@ For example, use en-US for deterministic English output.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>PortableEvtx</maml:name>
           <maml:description>
-            <maml:para>Reads saved files with the reader of EventViewerX instead of the one in Windows. It also works on Linux and macOS and with damaged files, but returns no message texts.</maml:para>
+            <maml:para>Reads saved files with the reader of EventViewerX instead of the one in Windows. It also works on Linux and macOS and with damaged files. Without -MessageFile it has no message texts, so -MessageRegex finds only events that carry their own text.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -8500,8 +8500,7 @@ Events keep their order.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>MessageCulture</maml:name>
           <maml:description>
-            <maml:para>Culture used to format provider messages and display names for offline EVTX queries.&#xD;
-For example, use en-US for deterministic English output.</maml:para>
+            <maml:para>Language of the messages and display names, for live logs and saved files, such as de-DE. The default is en-US.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">CultureInfo</command:parameterValue>
           <dev:type>
@@ -8970,8 +8969,7 @@ Events keep their order.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>MessageCulture</maml:name>
           <maml:description>
-            <maml:para>Culture used to format provider messages and display names for offline EVTX queries.&#xD;
-For example, use en-US for deterministic English output.</maml:para>
+            <maml:para>Language of the messages and display names, for live logs and saved files, such as de-DE. The default is en-US.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">CultureInfo</command:parameterValue>
           <dev:type>
@@ -9357,8 +9355,7 @@ Events keep their order.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>MessageCulture</maml:name>
           <maml:description>
-            <maml:para>Culture used to format provider messages and display names for offline EVTX queries.&#xD;
-For example, use en-US for deterministic English output.</maml:para>
+            <maml:para>Language of the messages and display names, for live logs and saved files, such as de-DE. The default is en-US.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">CultureInfo</command:parameterValue>
           <dev:type>
@@ -9549,7 +9546,8 @@ structured QueryList session and cannot be fanned out across several independent
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Collector</maml:name>
         <maml:description>
-          <maml:para>Windows Event Collectors to read from. The events come from their Forwarded Events log.</maml:para>
+          <maml:para>Windows Event Collectors to read from. The events come from their Forwarded Events log, which is read completely and filtered afterwards, so a large one takes longer.&#xD;
+-MaxEventsScanned limits the search.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">List`1</command:parameterValue>
         <dev:type>
@@ -9937,8 +9935,7 @@ Events keep their order.</maml:para>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>MessageCulture</maml:name>
         <maml:description>
-          <maml:para>Culture used to format provider messages and display names for offline EVTX queries.&#xD;
-For example, use en-US for deterministic English output.</maml:para>
+          <maml:para>Language of the messages and display names, for live logs and saved files, such as de-DE. The default is en-US.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">CultureInfo</command:parameterValue>
         <dev:type>
@@ -10022,7 +10019,7 @@ For example, use en-US for deterministic English output.</maml:para>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>PortableEvtx</maml:name>
         <maml:description>
-          <maml:para>Reads saved files with the reader of EventViewerX instead of the one in Windows. It also works on Linux and macOS and with damaged files, but returns no message texts.</maml:para>
+          <maml:para>Reads saved files with the reader of EventViewerX instead of the one in Windows. It also works on Linux and macOS and with damaged files. Without -MessageFile it has no message texts, so -MessageRegex finds only events that carry their own text.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
@@ -14401,7 +14398,7 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
       </maml:description>
     </command:details>
     <maml:description>
-      <maml:para>Sets this computer up as a Windows Event Collector, creates a subscription, sets up the computers that send the events, and waits until they report. Run it as administrator on the collector. The other computers need nothing installed, only an account with administrator rights, a running Remote Registry service, and a firewall that lets the collector manage their services and event logs remotely.</maml:para>
+      <maml:para>Sets this computer up as a Windows Event Collector, creates a subscription, sets up the computers that send the events, and waits until they report. Run it as administrator on the collector. The other computers need nothing installed, only an account with administrator rights, a running Remote Registry service, and a firewall that lets the collector manage their services and event logs remotely. Windows Remote Management restarts on them, which closes open remote sessions.</maml:para>
       <maml:para>What was changed is remembered, so Uninstall-EVXCollector undoes these changes and leaves everything else alone. Two things stay: Windows Remote Management keeps accepting connections on the collector, and a subscription that -Force replaced does not come back.</maml:para>
     </maml:description>
     <command:syntax>
@@ -15312,7 +15309,7 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>TrustMode</maml:name>
           <maml:description>
-            <maml:para>Package trust policy. RequireTrustedSignature requires an exact configured signer thumbprint when pins are supplied; otherwise it requires a Windows-trusted certificate with the Code Signing EKU.</maml:para>
+            <maml:para>Package trust policy. The default, AllowUnsigned, accepts packages without a signature. RequireTrustedSignature requires an exact configured signer thumbprint when pins are supplied; otherwise it requires a Windows-trusted certificate with the Code Signing EKU.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">EventProviderPackageTrustMode</command:parameterValue>
           <command:parameterValueGroup>
@@ -15402,7 +15399,7 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>TrustMode</maml:name>
         <maml:description>
-          <maml:para>Package trust policy. RequireTrustedSignature requires an exact configured signer thumbprint when pins are supplied; otherwise it requires a Windows-trusted certificate with the Code Signing EKU.</maml:para>
+          <maml:para>Package trust policy. The default, AllowUnsigned, accepts packages without a signature. RequireTrustedSignature requires an exact configured signer thumbprint when pins are supplied; otherwise it requires a Windows-trusted certificate with the Code Signing EKU.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">EventProviderPackageTrustMode</command:parameterValue>
         <command:parameterValueGroup>
@@ -29300,7 +29297,7 @@ Omit this parameter to reject reuse when the action delegate is not the same ins
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>MessageCulture</maml:name>
           <maml:description>
-            <maml:para>Primary culture for message and provider-label rendering.</maml:para>
+            <maml:para>Language of the messages and display names, such as de-DE. The default is en-US.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">CultureInfo</command:parameterValue>
           <dev:type>
@@ -29588,7 +29585,7 @@ LogName and Path are not included because this watcher targets one LogName.</mam
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>MessageCulture</maml:name>
           <maml:description>
-            <maml:para>Primary culture for message and provider-label rendering.</maml:para>
+            <maml:para>Language of the messages and display names, such as de-DE. The default is en-US.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">CultureInfo</command:parameterValue>
           <dev:type>
@@ -29863,7 +29860,7 @@ Omit this parameter to reject reuse when the action delegate is not the same ins
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>MessageCulture</maml:name>
           <maml:description>
-            <maml:para>Primary culture for message and provider-label rendering.</maml:para>
+            <maml:para>Language of the messages and display names, such as de-DE. The default is en-US.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">CultureInfo</command:parameterValue>
           <dev:type>
@@ -30138,7 +30135,7 @@ Omit this parameter to reject reuse when the action delegate is not the same ins
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>MessageCulture</maml:name>
           <maml:description>
-            <maml:para>Primary culture for message and provider-label rendering.</maml:para>
+            <maml:para>Language of the messages and display names, such as de-DE. The default is en-US.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">CultureInfo</command:parameterValue>
           <dev:type>
@@ -30401,7 +30398,7 @@ Omit this parameter to reject reuse when the action delegate is not the same ins
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>MessageCulture</maml:name>
           <maml:description>
-            <maml:para>Primary culture for message and provider-label rendering.</maml:para>
+            <maml:para>Language of the messages and display names, such as de-DE. The default is en-US.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">CultureInfo</command:parameterValue>
           <dev:type>
@@ -30867,7 +30864,7 @@ Omit this parameter to reject reuse when the action delegate is not the same ins
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>MessageCulture</maml:name>
           <maml:description>
-            <maml:para>Primary culture for message and provider-label rendering.</maml:para>
+            <maml:para>Language of the messages and display names, such as de-DE. The default is en-US.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">CultureInfo</command:parameterValue>
           <dev:type>
@@ -31203,7 +31200,7 @@ LogName and Path are not included because this watcher targets one LogName.</mam
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>MessageCulture</maml:name>
         <maml:description>
-          <maml:para>Primary culture for message and provider-label rendering.</maml:para>
+          <maml:para>Language of the messages and display names, such as de-DE. The default is en-US.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">CultureInfo</command:parameterValue>
         <dev:type>
@@ -33961,7 +33958,7 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
       </maml:description>
     </command:details>
     <maml:description>
-      <maml:para>Its files are kept, so that old events stay readable and the provider can be installed again. Use RemoveFiles when that history is no longer needed.</maml:para>
+      <maml:para>Windows can no longer show the messages of its old events afterwards; their fields stay readable. To keep the messages, run Export-EVXProviderMessage before and read with -MessageFile. The package files are kept, so that the provider can be installed again, unless you use RemoveFiles.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem parameterSetName="__AllParameterSets">
@@ -33981,7 +33978,7 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>RemoveFiles</maml:name>
           <maml:description>
-            <maml:para>Delete retained packages and schemas after unregistering. Old EVTX messages may no longer render on this machine.</maml:para>
+            <maml:para>Delete the kept package files too. The provider can then be installed again only from its original package.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -34030,7 +34027,7 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>RemoveFiles</maml:name>
         <maml:description>
-          <maml:para>Delete retained packages and schemas after unregistering. Old EVTX messages may no longer render on this machine.</maml:para>
+          <maml:para>Delete the kept package files too. The provider can then be installed again only from its original package.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
@@ -34061,10 +34058,10 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
     </maml:alertSet>
     <command:examples>
       <command:example>
-        <maml:title>Remove a provider but keep its old events readable</maml:title>
-        <dev:code>Uninstall-EVXProviderPackage -ProviderName Contoso-Orders</dev:code>
+        <maml:title>Remove a provider but keep the messages of its old events</maml:title>
+        <dev:code>$Saved = Export-EVXProviderMessage -Name Contoso-Orders -Path .\Contoso-Orders.evxmessages; if ($Saved) { Uninstall-EVXProviderPackage -ProviderName Contoso-Orders }</dev:code>
         <dev:remarks>
-          <maml:para>The provider can no longer write events. Saved ones keep their messages.</maml:para>
+          <maml:para>The provider can no longer write events. Get-EVXEvent shows the messages of old ones with -MessageFile .\Contoso-Orders.evxmessages.</maml:para>
         </dev:remarks>
       </command:example>
     </command:examples>

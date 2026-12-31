@@ -39,6 +39,15 @@ public sealed partial class CmdletGetEVXEvent {
                 "ContextStorePath cannot be combined with Where, MessageRegex, ResolveDns, EventRecordId, or RecordIdFile because persistent Group Policy context requires its own complete timeline and checkpoints.",
                 nameof(ContextStorePath));
         }
+        string[] ignored = new[] { nameof(PortableEvtx), nameof(PortableEvtxExecutable), nameof(ExpandData), nameof(ReadMode) }
+            .Where(name => MyInvocation.BoundParameters.ContainsKey(name) &&
+                (name != nameof(ReadMode) || ReadMode != EventReadMode.StructuredDataAndMessage))
+            .ToArray();
+        if (ignored.Length > 0) {
+            throw new PSArgumentException(
+                $"ContextStorePath cannot be combined with {string.Join(", ", ignored)}, because the context is built from the fields and messages that Windows reads.",
+                ignored[0]);
+        }
         List<string?>? targets = Collector ?? MachineName;
         var query = new GroupPolicyAuditQuery {
             ContextStore = new SqliteEventContextStore(ContextStorePath!),
@@ -74,6 +83,7 @@ public sealed partial class CmdletGetEVXEvent {
                            CancelToken)) {
             WriteObjectWithBackpressure(record);
         }
+        if (execution.ScanLimitReached) { WarnAboutScanLimit(); }
         WriteNamedTargetFailures(execution.TargetFailures);
     }
 

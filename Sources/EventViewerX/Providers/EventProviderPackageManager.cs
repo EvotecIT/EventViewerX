@@ -559,7 +559,7 @@ public static partial class EventProviderPackageManager {
                     StringComparison.OrdinalIgnoreCase) &&
                 item.IsActive) ??
             throw new InvalidOperationException(
-                $"Provider '{providerName}' is not managed by EventViewerX.");
+                $"Provider '{providerName}' has no installed EventViewerX package on this computer. Install the package first, for example with Install-EVXProviderPackage.");
         using EventProviderPackage package =
             EventProviderPackageReader.Open(
                 installed.PackagePath);
@@ -568,7 +568,8 @@ public static partial class EventProviderPackageManager {
 
     /// <summary>
     /// Unregisters an EventViewerX-managed provider. Package files are retained
-    /// by default so the schema remains available for old EVTX files.
+    /// by default so that the provider can be installed again. Windows no longer renders
+    /// the messages of its old events; export them before with <see cref="EventMessageFile"/>.
     /// </summary>
     public static EventProviderPackageUninstallResult Uninstall(
         string providerName,

@@ -102,7 +102,7 @@ Accept wildcard characters: False
 ```
 
 ### -TrustMode
-Package trust policy. RequireTrustedSignature requires an exact configured signer thumbprint when pins are supplied; otherwise it requires a Windows-trusted certificate with the Code Signing EKU.
+Package trust policy. The default, AllowUnsigned, accepts packages without a signature. RequireTrustedSignature requires an exact configured signer thumbprint when pins are supplied; otherwise it requires a Windows-trusted certificate with the Code Signing EKU.
 
 ```yaml
 Type: EventProviderPackageTrustMode

@@ -8,7 +8,7 @@ namespace EventViewerX.Native;
 internal sealed class ManifestEventPayloadBuffer : IDisposable {
     // An ETW event, including its 80-byte header, cannot exceed 64 KB.
     // Windows accepts this payload and rejects one that is 8 bytes larger.
-    private const int MaximumPayloadBytes = 65448;
+    internal const int MaximumPayloadBytes = 65448;
     private const uint Utf8CodePage = 65001;
     private const uint NoBestFitCharacters = 0x400;
     private static readonly Encoding StrictUtf8 =
@@ -562,7 +562,7 @@ internal sealed class ManifestEventPayloadBuffer : IDisposable {
         }
     }
 
-    private static int GetMinimumEncodedSize(
+    internal static int GetMinimumEncodedSize(
         string inputType,
         int? elementLength) {
 

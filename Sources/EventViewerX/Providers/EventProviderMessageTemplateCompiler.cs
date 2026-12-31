@@ -7,14 +7,20 @@ namespace EventViewerX.Providers;
 /// strings.
 /// </summary>
 public static class EventProviderMessageTemplateCompiler {
+    internal const int MaximumPlaces = 99;
+
     /// <summary>
     /// Compiles placeholders such as <c>{ComputerName}</c> to <c>%1</c> using
     /// the canonical payload-field order.
     /// </summary>
     public static string Compile(
         string message,
-        IReadOnlyList<EventProviderFieldDefinition> fields) {
+        IReadOnlyList<EventProviderFieldDefinition> fields) => Compile(message, fields, earlierForm: false);
 
+    /// <param name="message">Text with the names of fields.</param>
+    /// <param name="fields">Fields in the order of the payload.</param>
+    /// <param name="earlierForm">Repeats what versions before 5.1.1 wrote, to recognize their packages.</param>
+    internal static string Compile(string message, IReadOnlyList<EventProviderFieldDefinition> fields, bool earlierForm) {
         if (message == null) {
             throw new ArgumentNullException(nameof(message));
         }
@@ -31,6 +37,8 @@ public static class EventProviderMessageTemplateCompiler {
                 static item => item.Name,
                 static item => item.Index,
                 StringComparer.OrdinalIgnoreCase);
+        // Windows reads one or two digits after the percent sign, and a format between exclamation marks after them.
+        int maximumPlaces = earlierForm ? 100 : MaximumPlaces;
         var output = new StringBuilder(message.Length + 16);
         for (int index = 0; index < message.Length; index++) {
             char character = message[index];
@@ -53,14 +61,18 @@ public static class EventProviderMessageTemplateCompiler {
                     throw new FormatException(
                         $"Event message references unknown payload field '{name}'.");
                 }
-                if (fieldIndex > 100) {
+                if (fieldIndex > maximumPlaces) {
                     throw new FormatException(
-                        $"Event message references field '{name}' at position {fieldIndex}; Windows event messages support at most 100 insertion strings.");
+                        $"Event message references field '{name}' at position {fieldIndex}; Windows event messages support at most {maximumPlaces} insertion strings.");
                 }
                 output.Append('%');
                 output.Append(
                     fieldIndex.ToString(CultureInfo.InvariantCulture));
                 index = end;
+                char next = end + 1 < message.Length ? message[end + 1] : ' ';
+                if (!earlierForm && (next == '!' || fieldIndex < 10 && next is >= '0' and <= '9')) {
+                    output.Append("!s!");
+                }
                 continue;
             }
             if (character == '}') {

@@ -15,13 +15,33 @@ public static partial class EventAggregationEngine {
         if (report == null) {
             throw new ArgumentNullException(nameof(report));
         }
-        EventAggregationInputCompleteness completeness = report.ScanLimitReached ||
-            !string.IsNullOrWhiteSpace(report.CompletenessDiagnostic) ||
-            report.Coverage.Any(static coverage => !coverage.Succeeded)
-                ? EventAggregationInputCompleteness.Incomplete
-                : EventAggregationInputCompleteness.Complete;
-        return AggregateCore(report.Rows, definition, completeness, report.CompletenessDiagnostic);
+        return AggregateCore(report.Rows, definition,
+            GetCompleteness(report.ScanLimitReached, report.CompletenessDiagnostic, report.Coverage), report.CompletenessDiagnostic);
     }
+
+    /// <summary>Aggregates the events of a query while they are read, without keeping them.</summary>
+    internal static async Task<(EventAggregationResult Result, EventReportSummary Summary)> AggregateAsync(
+        EventReportRequest request,
+        EventAggregationDefinition definition,
+        Action<EventReportRow, EventReportSection>? onRow = null,
+        CancellationToken cancellationToken = default) {
+
+        EventAggregationAccumulator accumulator = CreateAccumulator(definition);
+        EventReportSummary summary = await EventReportEngine.StreamRowsAsync(request, (row, section, _) => {
+            onRow?.Invoke(row, section);
+            accumulator.Add(row);
+            return Task.CompletedTask;
+        }, cancellationToken).ConfigureAwait(false);
+        return (accumulator.Complete(
+            GetCompleteness(summary.ScanLimitReached, summary.CompletenessDiagnostic, summary.Coverage),
+            summary.CompletenessDiagnostic), summary);
+    }
+
+    private static EventAggregationInputCompleteness GetCompleteness(
+        bool scanLimitReached, string? diagnostic, IEnumerable<EventReportCoverage> coverage) =>
+        scanLimitReached || !string.IsNullOrWhiteSpace(diagnostic) || coverage.Any(static source => !source.Succeeded)
+            ? EventAggregationInputCompleteness.Incomplete
+            : EventAggregationInputCompleteness.Complete;
 
     /// <summary>Aggregates source rows. Plain row collections are incomplete unless evidence says otherwise.</summary>
     public static EventAggregationResult Aggregate(

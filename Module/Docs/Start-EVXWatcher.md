@@ -349,7 +349,7 @@ Accept wildcard characters: False
 ```
 
 ### -MessageCulture
-Primary culture for message and provider-label rendering.
+Language of the messages and display names, such as de-DE. The default is en-US.
 
 ```yaml
 Type: CultureInfo

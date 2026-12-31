@@ -127,7 +127,7 @@ needed:
 ```powershell
 $path = 'C:/Evidence/Security.evtx'
 $report = Show-EVXEvent -Path $path -Oldest -MaxEvents 10000 `
-    -MaxEventsScanned 100000 -HtmlPath (Join-Path $output 'Saved-Events.html') `
+    -HtmlPath (Join-Path $output 'Saved-Events.html') `
     -StorePath (Join-Path $output 'saved-history.db') -PassThru
 $report.Sections | Select-Object Name, DisplayName, Columns
 

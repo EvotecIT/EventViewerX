@@ -324,7 +324,7 @@ Accept wildcard characters: False
 ```
 
 ### -MessageCulture
-Culture used for provider messages and display names, for example en-US.
+Language of the messages and display names, such as de-DE. The default is en-US.
 
 ```yaml
 Type: CultureInfo

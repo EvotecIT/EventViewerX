@@ -1,6 +1,5 @@
-using System.Globalization;
-using System.Xml.Linq;
 using EventViewerX.Forwarding;
+using EventViewerX.Native;
 using EventViewerX.Storage;
 
 namespace EventViewerX.Cli;
@@ -241,17 +240,7 @@ internal sealed class LogForwarder {
         _hasStarted = true;
     }
 
-    /// <summary>
-    /// The record number comes from the bookmark. A forwarded event keeps the number it had on its own computer, which
-    /// says nothing about its place in this log.
-    /// </summary>
     private sealed record Position(string BookmarkXml, long RecordId) {
-        internal static Position FromBookmark(string bookmarkXml) {
-            string? value = XElement.Parse(bookmarkXml).Elements()
-                .FirstOrDefault(static element => element.Name.LocalName == "Bookmark")?.Attribute("RecordId")?.Value;
-            return long.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out long recordId)
-                ? new Position(bookmarkXml, recordId)
-                : throw new InvalidDataException("The event bookmark has no record number.");
-        }
+        internal static Position FromBookmark(string bookmarkXml) => new(bookmarkXml, EventBookmarkXml.GetRecordId(bookmarkXml));
     }
 }

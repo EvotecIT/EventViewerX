@@ -2,6 +2,11 @@ namespace EventViewerX.Providers;
 
 /// <summary>Writes the documented Win32 MESSAGE_RESOURCE_DATA format.</summary>
 internal static class EventProviderMessageTableWriter {
+    /// <summary>Longest text of an entry, which also holds its header, a line break and a closing zero.</summary>
+    internal const int MaximumCharacters = 32761;
+
+    internal static bool Fits(string message) => message.TrimEnd('\r', '\n').Length <= MaximumCharacters;
+
     internal static byte[] Write(
         IReadOnlyDictionary<uint, string> messages) {
 
@@ -57,7 +62,7 @@ internal static class EventProviderMessageTableWriter {
         byte[] text = Encoding.Unicode.GetBytes(normalized + "\0");
         int entryLength = checked(sizeof(ushort) * 2 + text.Length);
         int alignedLength = checked((entryLength + 3) & ~3);
-        if (alignedLength > ushort.MaxValue) {
+        if (!Fits(message)) {
             throw new InvalidDataException(
                 "A provider message exceeds the Windows message-table entry limit.");
         }

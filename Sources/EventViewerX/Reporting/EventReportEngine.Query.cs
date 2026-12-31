@@ -1,3 +1,5 @@
+using System.Collections.Concurrent;
+
 namespace EventViewerX.Reporting;
 
 public static partial class EventReportEngine {
@@ -46,9 +48,11 @@ public static partial class EventReportEngine {
         bool scanLimitReached = false;
         bool resultLimitReached = false;
         var savedEventDiagnostics = new SavedEventCompletenessDiagnostics();
+        var fileDiagnostics = new ConcurrentDictionary<string, SavedEventCompletenessDiagnostics>(FileSystemPathIdentity.Comparer);
         Action<SavedEventReadDiagnostic> savedEventDiagnosticHandler = diagnostic => {
             if (diagnostic.AffectsCompleteness) {
                 savedEventDiagnostics.Add(diagnostic);
+                fileDiagnostics.GetOrAdd(diagnostic.Path ?? string.Empty, static _ => new()).Add(diagnostic);
             }
             request.SavedEventDiagnosticHandler?.Invoke(diagnostic);
         };
@@ -125,7 +129,7 @@ public static partial class EventReportEngine {
             throw fileFailures[0].Exception;
         }
         string? savedEventDiagnostic = savedEventDiagnostics.Describe();
-        ApplySavedEventCoverage(coverage, savedEventDiagnostic);
+        ApplySavedEventCoverage(coverage, fileDiagnostics);
         return new EventReportSummary(emitted, scanned,
             scanLimitReached || resultLimitReached || savedEventDiagnostic != null,
             CreateCompletenessDiagnostic(request.MaxEvents, scanLimitReached, resultLimitReached, savedEventDiagnostic),
@@ -212,7 +216,7 @@ public static partial class EventReportEngine {
                 // Merging keeps an event that two filters select from being returned twice.
                 fileBatch = EventLogBatchConsolidator.Consolidate(fileBatch);
             }
-            fileBatch.MaxEvents = GetProbeLimit(request.MaxEvents);
+            fileBatch.MaxEvents = EventLogEngine.GetProbeLimit(request.MaxEvents);
             fileBatch.MaxConcurrency = request.MaxConcurrency;
             fileBatch.ContinueOnError = fileFailureHandler != null;
             fileBatch.FailureHandler = fileFailureHandler;
@@ -277,7 +281,7 @@ public static partial class EventReportEngine {
         long scanned = 0;
         if (batches.Count > 0) {
             EventLogBatchQuery batch = EventLogBatchQuery.Combine(batches);
-            batch.MaxEvents = GetProbeLimit(request.MaxEvents);
+            batch.MaxEvents = EventLogEngine.GetProbeLimit(request.MaxEvents);
             batch.MaxConcurrency = request.MaxConcurrency;
             batch.ContinueOnError = request.ContinueOnRemoteFailure;
             batch.FailureHandler = failure => {
@@ -326,10 +330,6 @@ public static partial class EventReportEngine {
         return (scanned, coverage, channelResultLimitReached);
     }
 
-    private static long GetProbeLimit(long maximum) => maximum > 0 && maximum < long.MaxValue
-        ? maximum + 1
-        : maximum;
-
     private static string? CreateCompletenessDiagnostic(
         long maximum,
         bool scanLimitReached,
@@ -342,17 +342,19 @@ public static partial class EventReportEngine {
             savedEventDiagnostic);
 
     private static void ApplySavedEventCoverage(
-        IEnumerable<EventReportCoverage> coverage,
-        string? savedEventDiagnostic) {
+        IReadOnlyCollection<EventReportCoverage> coverage,
+        IReadOnlyDictionary<string, SavedEventCompletenessDiagnostics> diagnostics) {
 
-        if (savedEventDiagnostic == null) {
-            return;
-        }
-        foreach (EventReportCoverage source in coverage.Where(static source =>
-                     string.Equals(source.MachineName, "Offline", StringComparison.OrdinalIgnoreCase))) {
-            source.Succeeded = false;
-            if (source.Status != "Failed") { source.Status = "Incomplete"; }
-            source.Detail = EventCompletenessDiagnostic.Compose(source.Detail, savedEventDiagnostic) ?? string.Empty;
+        EventReportCoverage[] files = coverage.Where(static source =>
+            string.Equals(source.MachineName, "Offline", StringComparison.OrdinalIgnoreCase)).ToArray();
+        foreach (KeyValuePair<string, SavedEventCompletenessDiagnostics> item in diagnostics) {
+            EventReportCoverage[] damaged = files.Where(file => FileSystemPathIdentity.Comparer.Equals(file.LogName, item.Key)).ToArray();
+            // Every file is in doubt when the file with the damage isn't known.
+            foreach (EventReportCoverage source in damaged.Length > 0 ? damaged : files) {
+                source.Succeeded = false;
+                if (source.Status != "Failed") { source.Status = "Incomplete"; }
+                source.Detail = EventCompletenessDiagnostic.Compose(source.Detail, item.Value.Describe()) ?? string.Empty;
+            }
         }
     }
 

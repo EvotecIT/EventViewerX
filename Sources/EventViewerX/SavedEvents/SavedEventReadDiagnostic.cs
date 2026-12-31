@@ -8,6 +8,8 @@ public sealed class SavedEventReadDiagnostic {
     public SavedEventReadDiagnosticSeverity Severity { get; set; }
     /// <summary>Actionable description.</summary>
     public string Message { get; set; } = string.Empty;
+    /// <summary>Full path of the file that was read, when it is known.</summary>
+    public string? Path { get; set; }
     /// <summary>Optional byte offset in the saved container.</summary>
     public long? FileOffset { get; set; }
     /// <summary>Whether parsing continued after this condition.</summary>

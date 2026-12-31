@@ -196,20 +196,18 @@ public static class EventProviderPackageReader {
             throw new InvalidDataException(
                 "schema-lock.json does not match provider.definition.json.");
         }
-        string expectedManifest =
-            EventProviderManifestGenerator.Generate(
-                definition,
-                EventProviderPackageLayout.ResourceFileName);
         string actualManifest = Encoding.UTF8.GetString(
             contents.Files[
                 EventProviderPackageLayout.ManifestFileName]);
-        if (!string.Equals(
-                expectedManifest,
-                actualManifest,
-                StringComparison.Ordinal)) {
+        if (!Matches(earlierForm: true) && !Matches(earlierForm: false)) {
             throw new InvalidDataException(
                 "provider.man does not match provider.definition.json.");
         }
+
+        bool Matches(bool earlierForm) => string.Equals(
+            EventProviderManifestGenerator.Generate(definition, EventProviderPackageLayout.ResourceFileName, earlierForm),
+            actualManifest,
+            StringComparison.Ordinal);
     }
 
     private static PackageContents Read(string path) {

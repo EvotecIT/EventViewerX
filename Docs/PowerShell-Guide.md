@@ -394,8 +394,8 @@ Show-EVXEvent `
     -HtmlPath .\Authentication-Daily.html
 ```
 
-Repeated collection is safe. Original source provenance deduplicates direct
-and ForwardedEvents copies of the same event. Retention remains explicit
+Repeated collection is safe: reading the same event from the same log again adds
+nothing. A copy from ForwardedEvents is kept next to the one from the original log. Retention remains explicit
 through `evx store prune`; EventViewerX does not silently delete history.
 
 ## Results in the console

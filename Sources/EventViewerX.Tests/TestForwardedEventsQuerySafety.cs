@@ -1,5 +1,6 @@
 using System.Diagnostics.Eventing.Reader;
 using System.Security.Principal;
+using EventViewerX.Native;
 using Xunit;
 
 namespace EventViewerX.Tests;
@@ -217,11 +218,31 @@ public sealed class TestForwardedEventsQuerySafety {
         Assert.Null(limited.BoundaryEvent);
         Assert.Equal(EventCheckpointBoundaryProbeState.ExhaustedWithoutMatch, exhausted.State);
         Assert.Null(exhausted.BoundaryEvent);
-        Assert.Equal(EventCheckpointBoundaryProbeState.CheckpointAboveObservedHead, reset.State);
+        Assert.Equal(EventCheckpointBoundaryProbeState.ExhaustedWithoutMatch, reset.State);
         Assert.Null(reset.BoundaryEvent);
         Assert.Equal(EventCheckpointBoundaryProbeState.Found, found.State);
         Assert.Equal(100, found.BoundaryEvent!.RecordId);
     }
+
+    [Fact]
+    public void ForwardedCheckpointFollowsTheArrivalOfAnEventInsteadOfItsRecordId() {
+        // Three computers with their own record IDs, newest arrival first.
+        EventObject[] newestFirst = { Forwarded(12, 30), Forwarded(900_000, 20), Forwarded(20, 10) };
+
+        EventCheckpointBoundaryProbeResult found = EventCheckpointBoundaryProbe.Find(newestFirst, checkpoint: 20, maximumEvents: 10);
+        EventCheckpointBoundaryProbeResult removed = EventCheckpointBoundaryProbe.Find(newestFirst, checkpoint: 900_000, maximumEvents: 10);
+
+        Assert.Equal(900_000, found.BoundaryEvent!.RecordId);
+        Assert.Equal(EventCheckpointBoundaryProbeState.ExhaustedWithoutMatch, removed.State);
+        Assert.True(EventCheckpointBoundaryIdentity.IsArrival(EventCheckpointBoundaryIdentity.CreateForPosition(found.BoundaryEvent)));
+        Assert.False(EventCheckpointBoundaryIdentity.IsArrival(EventCheckpointBoundaryIdentity.Create(found.BoundaryEvent)));
+    }
+
+    private static EventObject Forwarded(long recordId, long arrival) => new(
+        new NativeEventMetadata("TestProvider", null, 1, null, 4, 0, 0, 0, DateTime.UtcNow, recordId, null, null, 1, 1,
+            "Security", "source.example.com", userId: null, version: 0),
+        new EventBookmark(EventBookmarkXml.Create("ForwardedEvents", arrival)),
+        "collector", "ForwardedEvents");
 
     private static EventObject Create(DateTime timeCreated, long recordId = 42) {
         return new EventObject(

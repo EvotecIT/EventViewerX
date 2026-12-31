@@ -46,6 +46,16 @@ Describe 'Get-EVXEvent -Path parameter contract' {
         { 'nothing' | Get-EVXEvent -Type ADUserLockouts -PortableEvtx -ErrorAction Stop } | Should -Throw
     }
 
+    It 'warns that the portable reader has no message text to search' {
+        $File = Join-Path $PSScriptRoot '..\..\Tests\Logs\NamedFilterExamples.evtx'
+
+        Get-EVXEvent -Path $File -PortableEvtx -MessageRegex 'service' -WarningVariable Warned -WarningAction SilentlyContinue
+        "$Warned" | Should -BeLike '*-MessageFile*'
+
+        Get-EVXEvent -Path $File -PortableEvtx -Oldest -MaxEvents 1 -WarningVariable Quiet -WarningAction SilentlyContinue | Should -Not -BeNullOrEmpty
+        $Quiet | Should -BeNullOrEmpty
+    }
+
     It 'goes on with the file of another hashtable when one is damaged' {
         $Damaged = Join-Path $TestDrive 'damaged.evtx'
         Set-Content -LiteralPath $Damaged -Value 'not an event log'
