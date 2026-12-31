@@ -85,7 +85,7 @@ internal static partial class Program {
                     file.Add(messages);
                     saved++;
                 }
-            } catch (Exception exception) when (exception is EventLogSessionException or System.Diagnostics.Eventing.Reader.EventLogException or UnauthorizedAccessException or TimeoutException) {
+            } catch (Exception exception) when (exception is EventLogSessionException or EventLogException or UnauthorizedAccessException or TimeoutException) {
                 // The texts of the other computers are still saved.
                 Console.Error.WriteLine($"{machine ?? Environment.MachineName}: {exception.Message}");
                 failed = true;

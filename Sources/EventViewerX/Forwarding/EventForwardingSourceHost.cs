@@ -48,7 +48,7 @@ internal sealed class EventForwardingSourceHost : IEventForwardingSourceHost {
             ChannelPolicy? policy = EventLogChannelPolicyService.Get(logName, _machine);
             return policy == null ? null : policy.SecurityDescriptor
                 ?? throw new InvalidOperationException($"The access rights of the log '{logName}' could not be read.");
-        } catch (System.Diagnostics.Eventing.Reader.EventLogNotFoundException) {
+        } catch (EventLogNotFoundException) {
             return null;
         }
     }

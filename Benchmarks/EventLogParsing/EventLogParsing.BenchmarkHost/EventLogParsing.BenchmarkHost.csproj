@@ -15,4 +15,8 @@
     <ProjectReference Include="..\..\..\Sources\EventViewerX.Reporting\EventViewerX.Reporting.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- The .NET reader and writer that EventViewerX is measured against. -->
+    <PackageReference Include="System.Diagnostics.EventLog" Version="10.0.16" />
+  </ItemGroup>
 </Project>

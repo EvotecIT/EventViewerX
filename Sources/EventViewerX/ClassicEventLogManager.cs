@@ -1,6 +1,4 @@
 using System.ComponentModel;
-using System.Diagnostics;
-using System.Diagnostics.Eventing.Reader;
 using System.Security;
 using EventViewerX.Native;
 using Microsoft.Win32;
@@ -26,9 +24,7 @@ public static class ClassicEventLogManager {
         string? machineName = null) {
 
         ValidateName(logName, nameof(logName), "Log");
-        return string.IsNullOrWhiteSpace(machineName)
-            ? EventLog.Exists(logName)
-            : EventLog.Exists(logName, machineName);
+        return ClassicEventLogRegistration.LogExists(logName, machineName);
     }
 
     /// <summary>Returns whether a source exists and, when supplied, verifies its owning log.</summary>
@@ -80,10 +76,11 @@ public static class ClassicEventLogManager {
             return state;
         }
 
-        using EventLog log = OpenLog(logName, machineName);
-        state.LogDisplayName = string.IsNullOrWhiteSpace(log.LogDisplayName)
+        ClassicEventLogRegistration.Settings log =
+            ClassicEventLogRegistration.ReadSettings(logName, machineName);
+        state.LogDisplayName = string.IsNullOrWhiteSpace(log.DisplayName)
             ? null
-            : log.LogDisplayName;
+            : log.DisplayName;
         ChannelPolicy? service = GetServicePolicy(logName, machineName);
         if (service == null) {
             return state;
@@ -224,43 +221,15 @@ public static class ClassicEventLogManager {
                 $"Event source '{configuration.SourceName}' is already registered to log '{registeredLog}'.");
         }
 
-        var data = new EventSourceCreationData(
-            configuration.SourceName,
-            configuration.LogName) {
-            CategoryCount = configuration.CategoryCount
-        };
-        if (!string.IsNullOrWhiteSpace(configuration.MachineName)) {
-            data.MachineName = configuration.MachineName;
-        }
-        if (!string.IsNullOrWhiteSpace(
-                configuration.MessageResourceFile)) {
-            data.MessageResourceFile =
-                configuration.MessageResourceFile;
-        }
-        if (!string.IsNullOrWhiteSpace(
-                configuration.ParameterResourceFile)) {
-            data.ParameterResourceFile =
-                configuration.ParameterResourceFile;
-        }
-        if (!string.IsNullOrWhiteSpace(
-                configuration.CategoryResourceFile)) {
-            data.CategoryResourceFile =
-                configuration.CategoryResourceFile;
-        }
         bool logExisted = LogExists(
             configuration.LogName,
             configuration.MachineName);
-        bool created = true;
-        try {
-            EventLog.CreateEventSource(data);
-        } catch (Win32Exception exception)
-            when (exception.NativeErrorCode == 183 &&
-                  SourceExists(
-                      configuration.SourceName,
-                      configuration.LogName,
-                      configuration.MachineName)) {
-            created = false;
-        }
+        bool created = ClassicEventLogRegistration.CreateSource(
+            configuration,
+            name => GetRegisteredSourceLog(
+                name,
+                configuration.LogName,
+                configuration.MachineName));
         if (!SourceExists(
                 configuration.SourceName,
                 configuration.LogName,
@@ -319,14 +288,12 @@ public static class ClassicEventLogManager {
                 CancellationToken.None);
         }
         try {
-            using var session =
-                string.IsNullOrWhiteSpace(machineName) ||
-                EventLogTarget.IsLocalMachine(machineName)
-                    ? new EventLogSession()
-                    : new EventLogSession(machineName);
-            session.GetLogInformation(
-                logName,
-                PathType.LogName);
+            if (EventLogTarget.IsLocalMachine(machineName)) {
+                EventLogSession.Local.GetLogInformation(logName);
+            } else {
+                using var session = new EventLogSession(machineName!);
+                session.GetLogInformation(logName);
+            }
             return true;
         } catch (EventLogNotFoundException) {
             return false;
@@ -353,13 +320,7 @@ public static class ClassicEventLogManager {
             return false;
         }
         ExecuteLogRemovalWithRetry(
-            () => {
-                if (string.IsNullOrWhiteSpace(machineName)) {
-                    EventLog.Delete(logName);
-                } else {
-                    EventLog.Delete(logName, machineName);
-                }
-            },
+            () => ClassicEventLogRegistration.DeleteLog(logName, machineName),
             () => LogExists(logName, machineName),
             static () => Thread.Sleep(
                 LogRemovalDelayMilliseconds));
@@ -412,11 +373,10 @@ public static class ClassicEventLogManager {
                 return true;
             });
         }
-        if (string.IsNullOrWhiteSpace(machineName)) {
-            EventLog.DeleteEventSource(sourceName);
-        } else {
-            EventLog.DeleteEventSource(sourceName, machineName);
-        }
+        ClassicEventLogRegistration.DeleteSource(
+            sourceName,
+            machineName,
+            name => GetRegisteredSourceLog(name, logName, machineName));
         if (SourceExists(
                 sourceName,
                 logName: null,
@@ -454,8 +414,7 @@ public static class ClassicEventLogManager {
             $"Event source '{sourceName}' is not registered to log '{logName}'. Register it first, with New-EVXSource in PowerShell or ClassicEventLogManager.EnsureSource in .NET, or let this command create it with -CreateSource or CreateSourceIfMissing.");
     }
 
-    // Changing the registry, which is all the .NET EventLog class does, has no effect on a loaded log until the Event Log
-    // service restarts. The service applies its own channel configuration at once and saves it to the registry.
+    // Changing the registry has no effect on a loaded log until the Event Log service restarts. The service applies its own channel configuration at once and saves it to the registry.
     private static bool ApplyConfiguration(
         ClassicEventLogConfiguration configuration) {
 
@@ -471,9 +430,10 @@ public static class ClassicEventLogManager {
             static () => Thread.Sleep(
                 NewLogAvailabilityDelayMilliseconds));
 
-        using EventLog log = OpenLog(
-            configuration.LogName,
-            configuration.MachineName);
+        ClassicEventLogRegistration.Settings log =
+            ClassicEventLogRegistration.ReadSettings(
+                configuration.LogName,
+                configuration.MachineName);
         ChannelPolicy current =
             EventLogChannelPolicyService.Get(
                 configuration.LogName,
@@ -520,6 +480,9 @@ public static class ClassicEventLogManager {
                     $"The Event Log service did not accept the requested settings for classic log '{configuration.LogName}': {string.Join(" ", applied.Errors)}");
             }
             changed = true;
+            log = ClassicEventLogRegistration.ReadSettings(
+                configuration.LogName,
+                configuration.MachineName);
         }
 
         // The registry takes over when the service restarts. It can still hold an older value the service never read, and
@@ -529,8 +492,10 @@ public static class ClassicEventLogManager {
             kilobytes.Value &&
             log.MaximumKilobytes !=
             GetRegistryKilobytes(kilobytes.Value)) {
-            log.MaximumKilobytes =
-                GetRegistryKilobytes(kilobytes.Value);
+            ClassicEventLogRegistration.SetMaximumSize(
+                configuration.LogName,
+                configuration.MachineName,
+                GetRegistryKilobytes(kilobytes.Value));
             changed = true;
         }
         if ((configuration.OverflowAction.HasValue ||
@@ -538,7 +503,9 @@ public static class ClassicEventLogManager {
             (log.OverflowAction != overflowAction ||
              overflowAction == OverflowAction.OverwriteOlder &&
              log.MinimumRetentionDays != retention)) {
-            log.ModifyOverflowPolicy(
+            ClassicEventLogRegistration.SetOverflowAction(
+                configuration.LogName,
+                configuration.MachineName,
                 overflowAction,
                 retention);
             changed = true;
@@ -549,24 +516,11 @@ public static class ClassicEventLogManager {
     private static long GetEffectiveKilobytes(long kilobytes) =>
         Math.Max(kilobytes, ServiceMinimumKilobytes);
 
-    // The EventLog class accepts only multiples of 64 KB. Rounding up keeps a restart from shrinking the log.
+    // The registry holds multiples of 64 KB. Rounding up keeps a restart from shrinking the log.
     private static long GetRegistryKilobytes(long kilobytes) =>
         kilobytes <= ServiceMinimumKilobytes
             ? 1024
             : (kilobytes + 63) / 64 * 64;
-
-    internal static EventLog OpenLog(
-        string logName,
-        string? machineName,
-        string? sourceName = null) {
-
-        return new EventLog(
-            logName,
-            string.IsNullOrWhiteSpace(machineName)
-                ? "."
-                : machineName,
-            sourceName ?? string.Empty);
-    }
 
     private static string? GetRegisteredSourceLog(
         string sourceName,
@@ -580,31 +534,21 @@ public static class ClassicEventLogManager {
     private static T? UseSourceRegistrations<T>(
         string sourceName,
         string? machineName,
-        Func<Func<string[]>, Func<string, bool>, T?> use) {
-
-        using RegistryKey? remoteMachine =
-            EventLogTarget.IsLocalMachine(machineName)
-                ? null
-                : RegistryKey.OpenRemoteBaseKey(
-                    RegistryHive.LocalMachine,
-                    machineName!);
-        using RegistryKey? eventLogRoot =
-            (remoteMachine ?? Registry.LocalMachine).OpenSubKey(
-                @"SYSTEM\CurrentControlSet\Services\EventLog",
-                writable: false);
-        if (eventLogRoot == null) {
-            return default;
-        }
-        return use(
-            eventLogRoot.GetSubKeyNames,
-            logName => {
-                using RegistryKey? source =
-                    eventLogRoot.OpenSubKey(
-                        $"{logName}\\{sourceName}",
-                        writable: false);
-                return source != null;
-            });
-    }
+        Func<Func<string[]>, Func<string, bool>, T?> use) =>
+        ClassicEventLogRegistration.UseRoot(
+            machineName,
+            writable: false,
+            root => root == null
+                ? default
+                : use(
+                    root.GetSubKeyNames,
+                    logName => {
+                        using RegistryKey? source =
+                            root.OpenSubKey(
+                                $"{logName}\\{sourceName}",
+                                writable: false);
+                        return source != null;
+                    }));
 
     // Windows lists registry keys by position, so a log that is deleted during the listing makes it skip another one.
     // The expected log is therefore opened directly, and a source is reported missing only after a second listing.
@@ -617,7 +561,8 @@ public static class ClassicEventLogManager {
             hasSource(expectedLogName!)) {
             return expectedLogName;
         }
-        SecurityException? inaccessible = null;
+        var inaccessible = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
+        SecurityException? denied = null;
         for (int listing = 0; listing < 2; listing++) {
             foreach (string logName in listLogNames()) {
                 try {
@@ -625,19 +570,22 @@ public static class ClassicEventLogManager {
                         return logName;
                     }
                 } catch (SecurityException exception) {
-                    inaccessible ??= exception;
+                    inaccessible.Add(logName);
+                    denied = exception;
                 }
             }
         }
-        if (inaccessible != null) {
+        if (denied != null) {
             // The source can be registered to the log this account cannot read, such as Security.
-            throw inaccessible;
+            throw new SecurityException(
+                $"The event source was not found, but this account cannot search all logs. Logs without access: {string.Join(", ", inaccessible)}.",
+                denied);
         }
         return null;
     }
 
     /// <summary>
-    /// Throws when a source is registered to another log too. The .NET EventLog class deletes the first one it finds.
+    /// Throws when a source is registered to another log too. Windows uses only one of them, so deleting either is a guess.
     /// </summary>
     internal static void EnsureOnlyLog(
         string sourceName,
@@ -650,7 +598,7 @@ public static class ClassicEventLogManager {
             try {
                 if (hasSource(other)) {
                     throw new InvalidOperationException(
-                        $"Event source '{sourceName}' is registered to '{other}' as well as '{logName}', and Windows does not let the caller choose which one is deleted. Nothing was deleted.");
+                        $"Event source '{sourceName}' is registered to '{other}' as well as '{logName}', so it is not clear which one is meant. Nothing was deleted.");
                 }
             } catch (SecurityException) {
                 // A log this account cannot read is not one it can delete from.

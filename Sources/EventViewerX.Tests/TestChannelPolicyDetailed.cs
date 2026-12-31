@@ -1,5 +1,4 @@
 using System.Linq;
-using System.Diagnostics.Eventing.Reader;
 using Xunit;
 
 namespace EventViewerX.Tests;

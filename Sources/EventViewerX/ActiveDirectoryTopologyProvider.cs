@@ -1,6 +1,6 @@
 using System.ComponentModel;
-using System.DirectoryServices.ActiveDirectory;
-using System.Net;
+using EventViewerX.Native;
+using LocatedDomain = EventViewerX.Native.WindowsDirectoryNativeMethods.LocatedDomain;
 
 namespace EventViewerX;
 
@@ -14,200 +14,154 @@ internal sealed class ActiveDirectoryTopologyProvider : IActiveDirectoryTopology
         var domains = new List<EventTargetDomainResult>();
         var failures = new ReportingFailureCollection(cancellationToken, failureReported);
         cancellationToken.ThrowIfCancellationRequested();
-        switch (request.Scope) {
-            case EventTargetDiscoveryScope.CurrentDomain:
-                DiscoverCurrentDomain(request, domains, failures, cancellationToken, domainCompleted);
-                break;
-            case EventTargetDiscoveryScope.Domain:
-                DiscoverNamedDomain(request, domains, failures, cancellationToken, domainCompleted);
-                break;
-            case EventTargetDiscoveryScope.CurrentForest:
-                DiscoverCurrentForest(request, domains, failures, cancellationToken, domainCompleted);
-                break;
-            case EventTargetDiscoveryScope.Forest:
-                DiscoverNamedForest(request, domains, failures, cancellationToken, domainCompleted);
-                break;
-            default:
-                throw new ArgumentOutOfRangeException(nameof(request.Scope));
-        }
+        WindowsDirectoryNativeMethods.RunWithCredential(
+            request.Credential,
+            () => DiscoverScope(request, domains, failures, cancellationToken, domainCompleted));
         cancellationToken.ThrowIfCancellationRequested();
         return new ActiveDirectoryTopologySnapshot(domains, failures);
     }
 
-    private static void DiscoverCurrentDomain(
+    private static void DiscoverScope(
         EventTargetDiscoveryRequest request,
         List<EventTargetDomainResult> domains,
         ICollection<EventTargetDiscoveryFailure> failures,
         CancellationToken cancellationToken,
         Action<EventTargetDomainResult> domainCompleted) {
 
-        try {
-            cancellationToken.ThrowIfCancellationRequested();
-            using Domain domain = Domain.GetComputerDomain();
-            cancellationToken.ThrowIfCancellationRequested();
-            DiscoverDomain(domain, TryGetForestName(domain), request, domains, failures, cancellationToken, domainCompleted);
-        } catch (OperationCanceledException) {
-            throw;
-        } catch (Exception exception) {
-            failures.Add(CreateFailure("CurrentDomain", "ResolveDomain", exception));
-        }
-    }
-
-    private static void DiscoverNamedDomain(
-        EventTargetDiscoveryRequest request,
-        List<EventTargetDomainResult> domains,
-        ICollection<EventTargetDiscoveryFailure> failures,
-        CancellationToken cancellationToken,
-        Action<EventTargetDomainResult> domainCompleted) {
-
-        string name = request.Name!;
-        try {
-            cancellationToken.ThrowIfCancellationRequested();
-            using Domain domain = Domain.GetDomain(CreateContext(DirectoryContextType.Domain, name, request.Credential));
-            cancellationToken.ThrowIfCancellationRequested();
-            DiscoverDomain(domain, TryGetForestName(domain), request, domains, failures, cancellationToken, domainCompleted);
-        } catch (OperationCanceledException) {
-            throw;
-        } catch (Exception exception) {
-            failures.Add(CreateFailure(name, "ResolveDomain", exception));
-        }
-    }
-
-    private static void DiscoverCurrentForest(
-        EventTargetDiscoveryRequest request,
-        List<EventTargetDomainResult> domains,
-        ICollection<EventTargetDiscoveryFailure> failures,
-        CancellationToken cancellationToken,
-        Action<EventTargetDomainResult> domainCompleted) {
-
-        try {
-            cancellationToken.ThrowIfCancellationRequested();
-            using Domain computerDomain = Domain.GetComputerDomain();
-            using Forest forest = computerDomain.Forest;
-            cancellationToken.ThrowIfCancellationRequested();
-            DiscoverForest(forest, request, domains, failures, cancellationToken, domainCompleted);
-        } catch (OperationCanceledException) {
-            throw;
-        } catch (Exception exception) {
-            failures.Add(CreateFailure("CurrentForest", "ResolveForest", exception));
-        }
-    }
-
-    private static void DiscoverNamedForest(
-        EventTargetDiscoveryRequest request,
-        List<EventTargetDomainResult> domains,
-        ICollection<EventTargetDiscoveryFailure> failures,
-        CancellationToken cancellationToken,
-        Action<EventTargetDomainResult> domainCompleted) {
-
-        string name = request.Name!;
-        try {
-            cancellationToken.ThrowIfCancellationRequested();
-            using Forest forest = Forest.GetForest(CreateContext(DirectoryContextType.Forest, name, request.Credential));
-            cancellationToken.ThrowIfCancellationRequested();
-            DiscoverForest(forest, request, domains, failures, cancellationToken, domainCompleted);
-        } catch (OperationCanceledException) {
-            throw;
-        } catch (Exception exception) {
-            failures.Add(CreateFailure(name, "ResolveForest", exception));
-        }
-    }
-
-    private static void DiscoverForest(
-        Forest forest,
-        EventTargetDiscoveryRequest request,
-        List<EventTargetDomainResult> domains,
-        ICollection<EventTargetDiscoveryFailure> failures,
-        CancellationToken cancellationToken,
-        Action<EventTargetDomainResult> domainCompleted) {
-
-        var forestNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { forest.Name };
-        DiscoverForestDomains(forest, request, domains, failures, cancellationToken, domainCompleted);
-        if (!request.IncludeTrustedForests) {
-            return;
-        }
-
-        TrustRelationshipInformationCollection trusts;
-        try {
-            cancellationToken.ThrowIfCancellationRequested();
-            trusts = forest.GetAllTrustRelationships();
-            cancellationToken.ThrowIfCancellationRequested();
-        } catch (OperationCanceledException) {
-            throw;
-        } catch (Exception exception) {
-            failures.Add(CreateFailure(forest.Name, "EnumerateForestTrusts", exception));
-            return;
-        }
-        foreach (TrustRelationshipInformation trust in trusts) {
-            cancellationToken.ThrowIfCancellationRequested();
-            string targetName = trust.TargetName?.Trim().TrimEnd('.') ?? string.Empty;
-            if (targetName.Length == 0 || forestNames.Contains(targetName)) {
-                continue;
-            }
-            if (TryReportReachedLimit(request, domains, failures, forest.Name)) {
+        switch (request.Scope) {
+            case EventTargetDiscoveryScope.CurrentDomain:
+                DiscoverDomain(null, "CurrentDomain", request, domains, failures, cancellationToken, domainCompleted);
                 break;
-            }
-            forestNames.Add(targetName);
-            try {
-                using Forest trustedForest = Forest.GetForest(
-                    CreateContext(DirectoryContextType.Forest, targetName, request.Credential));
-                cancellationToken.ThrowIfCancellationRequested();
-                forestNames.Add(trustedForest.Name);
-                DiscoverForestDomains(trustedForest, request, domains, failures, cancellationToken, domainCompleted);
-            } catch (OperationCanceledException) {
-                throw;
-            } catch (Exception exception) {
-                failures.Add(CreateFailure(targetName, "ResolveTrustedForest", exception));
-            }
-        }
-    }
-
-    private static void DiscoverForestDomains(
-        Forest forest,
-        EventTargetDiscoveryRequest request,
-        List<EventTargetDomainResult> domains,
-        ICollection<EventTargetDiscoveryFailure> failures,
-        CancellationToken cancellationToken,
-        Action<EventTargetDomainResult> domainCompleted) {
-
-        DomainCollection forestDomains;
-        try {
-            cancellationToken.ThrowIfCancellationRequested();
-            forestDomains = forest.Domains;
-            cancellationToken.ThrowIfCancellationRequested();
-        } catch (OperationCanceledException) {
-            throw;
-        } catch (Exception exception) {
-            failures.Add(CreateFailure(forest.Name, "EnumerateDomains", exception));
-            return;
-        }
-
-        foreach (Domain domain in forestDomains) {
-            using (domain) {
-                cancellationToken.ThrowIfCancellationRequested();
-                if (domains.Count >= request.MaximumDomainCount) {
-                    AddLimitFailure(
-                        failures,
-                        forest.Name,
-                        "MaximumDomainCount",
-                        $"Discovery stopped after {request.MaximumDomainCount} domain(s).");
-                    break;
-                }
-                if (CountTargets(domains) >= request.MaximumTargetCount) {
-                    AddLimitFailure(
-                        failures,
-                        forest.Name,
-                        "MaximumTargetCount",
-                        $"Discovery stopped after {request.MaximumTargetCount} target(s).");
-                    break;
-                }
-                DiscoverDomain(domain, forest.Name, request, domains, failures, cancellationToken, domainCompleted);
-            }
+            case EventTargetDiscoveryScope.Domain:
+                DiscoverDomain(request.Name!, request.Name!, request, domains, failures, cancellationToken, domainCompleted);
+                break;
+            case EventTargetDiscoveryScope.CurrentForest:
+                DiscoverForest(null, "CurrentForest", request, domains, failures, cancellationToken, domainCompleted);
+                break;
+            case EventTargetDiscoveryScope.Forest:
+                DiscoverForest(request.Name!, request.Name!, request, domains, failures, cancellationToken, domainCompleted);
+                break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(request.Scope));
         }
     }
 
     private static void DiscoverDomain(
-        Domain domain,
+        string? name,
+        string scope,
+        EventTargetDiscoveryRequest request,
+        List<EventTargetDomainResult> domains,
+        ICollection<EventTargetDiscoveryFailure> failures,
+        CancellationToken cancellationToken,
+        Action<EventTargetDomainResult> domainCompleted) {
+
+        LocatedDomain domain;
+        try {
+            domain = LocateDomain(name, cancellationToken);
+        } catch (OperationCanceledException) {
+            throw;
+        } catch (Exception exception) {
+            failures.Add(CreateFailure(scope, "ResolveDomain", exception));
+            return;
+        }
+        DiscoverDomainControllers(domain.Name, domain, domain.ForestName, request, domains, failures, cancellationToken, domainCompleted);
+    }
+
+    private static void DiscoverForest(
+        string? name,
+        string scope,
+        EventTargetDiscoveryRequest request,
+        List<EventTargetDomainResult> domains,
+        ICollection<EventTargetDiscoveryFailure> failures,
+        CancellationToken cancellationToken,
+        Action<EventTargetDomainResult> domainCompleted) {
+
+        LocatedDomain root;
+        try {
+            root = LocateForest(name, cancellationToken);
+        } catch (OperationCanceledException) {
+            throw;
+        } catch (Exception exception) {
+            failures.Add(CreateFailure(scope, "ResolveForest", exception));
+            return;
+        }
+
+        var forestNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { root.Name };
+        DiscoverForestDomains(root, request, domains, failures, cancellationToken, domainCompleted);
+        if (!request.IncludeTrustedForests) {
+            return;
+        }
+
+        List<string> trusts;
+        try {
+            cancellationToken.ThrowIfCancellationRequested();
+            trusts = WindowsDirectoryNativeMethods.GetTrustedForests(root.DomainController);
+            cancellationToken.ThrowIfCancellationRequested();
+        } catch (OperationCanceledException) {
+            throw;
+        } catch (Exception exception) {
+            failures.Add(CreateFailure(root.Name, "EnumerateForestTrusts", exception));
+            return;
+        }
+        foreach (string targetName in trusts) {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (forestNames.Contains(targetName)) {
+                continue;
+            }
+            if (TryReportReachedLimit(request, domains, failures, root.Name)) {
+                break;
+            }
+            forestNames.Add(targetName);
+            LocatedDomain trustedRoot;
+            try {
+                trustedRoot = LocateForest(targetName, cancellationToken);
+            } catch (OperationCanceledException) {
+                throw;
+            } catch (Exception exception) {
+                failures.Add(CreateFailure(targetName, "ResolveTrustedForest", exception));
+                continue;
+            }
+            forestNames.Add(trustedRoot.Name);
+            DiscoverForestDomains(trustedRoot, request, domains, failures, cancellationToken, domainCompleted);
+        }
+    }
+
+    private static void DiscoverForestDomains(
+        LocatedDomain root,
+        EventTargetDiscoveryRequest request,
+        List<EventTargetDomainResult> domains,
+        ICollection<EventTargetDiscoveryFailure> failures,
+        CancellationToken cancellationToken,
+        Action<EventTargetDomainResult> domainCompleted) {
+
+        List<string> names;
+        try {
+            cancellationToken.ThrowIfCancellationRequested();
+            names = WindowsDirectoryNativeMethods.GetForestDomains(root.DomainController);
+            cancellationToken.ThrowIfCancellationRequested();
+        } catch (OperationCanceledException) {
+            throw;
+        } catch (Exception exception) {
+            failures.Add(CreateFailure(root.Name, "EnumerateDomains", exception));
+            return;
+        }
+
+        // The root comes first, so a limit on domains or targets keeps it.
+        foreach (string name in names.OrderBy(name => string.Equals(name, root.Name, StringComparison.OrdinalIgnoreCase) ? 0 : 1)) {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (TryReportReachedLimit(request, domains, failures, root.Name)) {
+                break;
+            }
+            LocatedDomain? located = string.Equals(name, root.Name, StringComparison.OrdinalIgnoreCase)
+                ? root
+                : null;
+            DiscoverDomainControllers(name, located, root.Name, request, domains, failures, cancellationToken, domainCompleted);
+        }
+    }
+
+    private static void DiscoverDomainControllers(
+        string domainName,
+        LocatedDomain? located,
         string? forestName,
         EventTargetDiscoveryRequest request,
         List<EventTargetDomainResult> domains,
@@ -215,62 +169,35 @@ internal sealed class ActiveDirectoryTopologyProvider : IActiveDirectoryTopology
         CancellationToken cancellationToken,
         Action<EventTargetDomainResult> domainCompleted) {
 
-        if (domains.Count >= request.MaximumDomainCount) {
-            AddLimitFailure(
-                globalFailures,
-                forestName ?? request.Name ?? request.Scope.ToString(),
-                "MaximumDomainCount",
-                $"Discovery stopped after {request.MaximumDomainCount} domain(s).");
-            return;
-        }
-        string domainName;
-        try {
-            cancellationToken.ThrowIfCancellationRequested();
-            domainName = domain.Name;
-            cancellationToken.ThrowIfCancellationRequested();
-        } catch (OperationCanceledException) {
-            throw;
-        } catch (Exception exception) {
-            globalFailures.Add(CreateFailure(
-                forestName ?? request.Name ?? request.Scope.ToString(),
-                "ReadDomainName",
-                exception));
-            return;
-        }
         var targets = new List<EventTargetInfo>();
         var failures = new List<EventTargetDiscoveryFailure>();
         int existingTargetCount = CountTargets(domains);
         try {
-            foreach (DomainController domainController in domain.DomainControllers) {
-                using (domainController) {
-                    cancellationToken.ThrowIfCancellationRequested();
-                    if (existingTargetCount + targets.Count >= request.MaximumTargetCount) {
-                        var failure = new EventTargetDiscoveryFailure(
-                            domainName,
-                            "MaximumTargetCount",
-                            EventTargetDiscoveryFailureKind.LimitReached,
-                            $"Discovery stopped after {request.MaximumTargetCount} target(s).");
-                        failures.Add(failure);
-                        AddLimitFailure(
-                            globalFailures,
-                            domainName,
-                            failure.Stage,
-                            failure.Message);
-                        break;
-                    }
-                    bool? isGlobalCatalog = null;
-                    try {
-                        isGlobalCatalog = domainController.IsGlobalCatalog();
-                    } catch {
-                    }
-                    targets.Add(new EventTargetInfo(
-                        domainController.Name,
-                        EventTargetKind.DomainController,
+            located ??= LocateDomain(domainName, cancellationToken);
+            foreach (WindowsDirectoryNativeMethods.DomainControllerDetails domainController in
+                WindowsDirectoryNativeMethods.GetDomainControllers(located.DomainController, domainName)) {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (existingTargetCount + targets.Count >= request.MaximumTargetCount) {
+                    var failure = new EventTargetDiscoveryFailure(
                         domainName,
-                        forestName,
-                        TryGetSiteName(domainController),
-                        isGlobalCatalog));
+                        "MaximumTargetCount",
+                        EventTargetDiscoveryFailureKind.LimitReached,
+                        $"Discovery stopped after {request.MaximumTargetCount} target(s).");
+                    failures.Add(failure);
+                    AddLimitFailure(
+                        globalFailures,
+                        domainName,
+                        failure.Stage,
+                        failure.Message);
+                    break;
                 }
+                targets.Add(new EventTargetInfo(
+                    domainController.Name,
+                    EventTargetKind.DomainController,
+                    domainName,
+                    forestName,
+                    domainController.SiteName,
+                    domainController.IsGlobalCatalog));
             }
         } catch (OperationCanceledException) {
             throw;
@@ -282,6 +209,64 @@ internal sealed class ActiveDirectoryTopologyProvider : IActiveDirectoryTopology
         domains.Add(result);
         domainCompleted(result);
     }
+
+    // Windows remembers the last domain controller for a while, even one that was switched off since then.
+    private static LocatedDomain LocateDomain(string? name, CancellationToken cancellationToken) {
+        LocatedDomain domain = Locate(name, findAnother: false, isForest: false, cancellationToken);
+        try {
+            try {
+                WindowsDirectoryNativeMethods.Verify(domain.DomainController);
+            } catch (Win32Exception exception) when (!IsRefused(exception)) {
+                domain = Locate(name, findAnother: true, isForest: false, cancellationToken);
+                WindowsDirectoryNativeMethods.Verify(domain.DomainController);
+            }
+        } catch (Win32Exception exception) when (IsRefused(exception)) {
+            // Windows reports a wrong password as "Access is denied" here.
+            throw new UnauthorizedAccessException(
+                $"Domain controller '{domain.DomainController}' refused the account. Check the user name, the password and its rights. {exception.Message}",
+                exception);
+        }
+        cancellationToken.ThrowIfCancellationRequested();
+        return domain;
+    }
+
+    private static LocatedDomain LocateForest(string? name, CancellationToken cancellationToken) {
+        if (name == null) {
+            LocatedDomain computerDomain = Locate(null, findAnother: false, isForest: true, cancellationToken);
+            name = computerDomain.ForestName ?? computerDomain.Name;
+        }
+        LocatedDomain root;
+        try {
+            root = LocateDomain(name, cancellationToken);
+        } catch (DirectoryNameNotFoundException) {
+            throw new DirectoryNameNotFoundException(isForest: true, name);
+        }
+        // A domain that is not the root of its forest is no forest name.
+        return root.ForestName == null || string.Equals(root.Name, root.ForestName, StringComparison.OrdinalIgnoreCase)
+            ? root
+            : throw new DirectoryNameNotFoundException(isForest: true, name);
+    }
+
+    private static LocatedDomain Locate(
+        string? name,
+        bool findAnother,
+        bool isForest,
+        CancellationToken cancellationToken) {
+
+        cancellationToken.ThrowIfCancellationRequested();
+        try {
+            LocatedDomain located = WindowsDirectoryNativeMethods.Locate(name, findAnother);
+            // Windows can search for a minute, and then nobody waits for the answer any more.
+            cancellationToken.ThrowIfCancellationRequested();
+            return located;
+        } catch (Win32Exception exception) when (
+            exception.NativeErrorCode == WindowsDirectoryNativeMethods.ErrorNoSuchDomain) {
+            throw new DirectoryNameNotFoundException(isForest, name);
+        }
+    }
+
+    private static bool IsRefused(Win32Exception exception) =>
+        exception.NativeErrorCode is 5 or 1326 or 1327 or 1328 or 1329 or 1330 or 1331 or 1907 or 1909;
 
     private static int CountTargets(IEnumerable<EventTargetDomainResult> domains) =>
         domains.Sum(static domain => domain.Targets.Count);
@@ -329,58 +314,33 @@ internal sealed class ActiveDirectoryTopologyProvider : IActiveDirectoryTopology
             message));
     }
 
-    private static string? TryGetForestName(Domain domain) {
-        try {
-            using Forest forest = domain.Forest;
-            return forest.Name;
-        } catch {
-            return null;
-        }
-    }
-
-    private static string? TryGetSiteName(DomainController domainController) {
-        try {
-            return domainController.SiteName;
-        } catch {
-            return null;
-        }
-    }
-
-    private static DirectoryContext CreateContext(
-        DirectoryContextType type,
-        string name,
-        NetworkCredential? credential) {
-
-        if (credential == null) {
-            return new DirectoryContext(type, name);
-        }
-        string userName = credential.UserName;
-        if (!string.IsNullOrWhiteSpace(credential.Domain) &&
-            userName.IndexOf('\\') < 0 &&
-            userName.IndexOf('@') < 0) {
-            userName = credential.Domain + "\\" + userName;
-        }
-        return new DirectoryContext(type, name, userName, credential.Password);
-    }
-
     internal static EventTargetDiscoveryFailure CreateFailure(
         string scope,
         string stage,
         Exception exception) {
 
         EventTargetDiscoveryFailureKind kind = exception switch {
-            ActiveDirectoryObjectNotFoundException => EventTargetDiscoveryFailureKind.NotFound,
+            DirectoryNameNotFoundException { Name: null } => EventTargetDiscoveryFailureKind.NotDomainJoined,
+            DirectoryNameNotFoundException => EventTargetDiscoveryFailureKind.NotFound,
             UnauthorizedAccessException => EventTargetDiscoveryFailureKind.AccessDenied,
             Win32Exception win32 when win32.NativeErrorCode == 5 => EventTargetDiscoveryFailureKind.AccessDenied,
-            _ when exception.GetType().Name == "ActiveDirectoryObjectNotFoundException" => EventTargetDiscoveryFailureKind.NotFound,
             _ => EventTargetDiscoveryFailureKind.Error
         };
-        if (exception is ActiveDirectoryObjectNotFoundException &&
-            (string.Equals(scope, "CurrentDomain", StringComparison.OrdinalIgnoreCase) ||
-             string.Equals(scope, "CurrentForest", StringComparison.OrdinalIgnoreCase))) {
-            kind = EventTargetDiscoveryFailureKind.NotDomainJoined;
-        }
         return new EventTargetDiscoveryFailure(scope, stage, kind, exception.Message);
+    }
+
+    /// <summary>No domain controller answers for a domain or forest name, or for the domain of this computer.</summary>
+    internal sealed class DirectoryNameNotFoundException : Exception {
+        internal DirectoryNameNotFoundException(bool isForest, string? name)
+            : base(name == null
+                ? "The local computer is not joined to a domain or the domain cannot be contacted."
+                : $"The specified {(isForest ? "forest" : "domain")} does not exist or cannot be contacted. {name}") {
+
+            Name = name;
+        }
+
+        /// <summary>Requested name, or null for the domain of this computer.</summary>
+        internal string? Name { get; }
     }
 
     private sealed class ReportingFailureCollection : ICollection<EventTargetDiscoveryFailure>, IReadOnlyList<EventTargetDiscoveryFailure> {

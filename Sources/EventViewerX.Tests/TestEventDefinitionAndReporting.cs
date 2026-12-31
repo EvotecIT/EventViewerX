@@ -1,4 +1,3 @@
-using System.Diagnostics.Eventing.Reader;
 using System.IO.Compression;
 using System.Security.Principal;
 using System.Xml.Linq;
@@ -240,7 +239,7 @@ public sealed class TestEventDefinitionAndReporting {
             Assert.Contains("Path=\"Security\"", xml, StringComparison.Ordinal);
             Assert.Contains("EventID=4625", xml, StringComparison.Ordinal);
 
-            var source = new EventObject(new SyntheticEventRecord(), "WEC01", EventReadMode.StructuredDataAndMessage) {
+            var source = new TestEventObject(new SyntheticEventRecord(), "WEC01", EventReadMode.StructuredDataAndMessage) {
                 ContainerLog = "ForwardedEvents",
                 GatheredLogName = "ForwardedEvents"
             };
@@ -256,7 +255,7 @@ public sealed class TestEventDefinitionAndReporting {
 
     [Fact]
     public async Task OneSnapshotRendersHtmlExcelAndEmail() {
-        var source = new EventObject(new SyntheticEventRecord(), "WEC01", EventReadMode.StructuredDataAndMessage) {
+        var source = new TestEventObject(new SyntheticEventRecord(), "WEC01", EventReadMode.StructuredDataAndMessage) {
             ContainerLog = "ForwardedEvents",
             GatheredLogName = "ForwardedEvents"
         };
@@ -489,7 +488,7 @@ public sealed class TestEventDefinitionAndReporting {
                 })
                 .ToArray()
         };
-        var source = new EventObject(new SyntheticEventRecord(), "WEC01", EventReadMode.StructuredDataAndMessage) {
+        var source = new TestEventObject(new SyntheticEventRecord(), "WEC01", EventReadMode.StructuredDataAndMessage) {
             ContainerLog = "ForwardedEvents",
             GatheredLogName = "ForwardedEvents"
         };
@@ -641,7 +640,7 @@ public sealed class TestEventDefinitionAndReporting {
         EventDefinition provenance = CreateDefinition();
         provenance.Name = "event-provenance";
         provenance.DisplayName = "Provenance events";
-        var source = new EventObject(
+        var source = new TestEventObject(
             new SyntheticEventRecord(),
             "WEC01",
             EventReadMode.StructuredDataAndMessage);
@@ -794,7 +793,7 @@ public sealed class TestEventDefinitionAndReporting {
 
     [Fact]
     public void CreateRowProducesAcyclicNormalizedWatcherPayload() {
-        var source = new EventObject(new SyntheticEventRecord(), "WEC01", EventReadMode.StructuredDataAndMessage) {
+        var source = new TestEventObject(new SyntheticEventRecord(), "WEC01", EventReadMode.StructuredDataAndMessage) {
             ContainerLog = "ForwardedEvents",
             GatheredLogName = "ForwardedEvents"
         };
@@ -1414,7 +1413,7 @@ public sealed class TestEventDefinitionAndReporting {
         }
     };
 
-    private static EventObject CreateSecuritySource(int eventId, long recordId = 42) => new(
+    private static EventObject CreateSecuritySource(int eventId, long recordId = 42) => new TestEventObject(
         new SyntheticEventRecord(eventId, recordId), "WEC01", EventReadMode.StructuredDataAndMessage) {
             ContainerLog = "ForwardedEvents",
             GatheredLogName = "ForwardedEvents"
@@ -1511,7 +1510,7 @@ public sealed class TestEventDefinitionAndReporting {
         .Select(static column => column.Attribute("name")?.Value ?? string.Empty)
         .ToArray();
 
-    private sealed class SyntheticEventRecord : EventRecord {
+    private sealed class SyntheticEventRecord : TestEventRecord {
         private readonly int _eventId;
         private readonly long _recordId;
 
@@ -1521,31 +1520,14 @@ public sealed class TestEventDefinitionAndReporting {
         }
 
         public override string ProviderName => "Microsoft-Windows-Security-Auditing";
-        public override string LogName => "Security";
         public override string MachineName => "source.ad.evotec.xyz";
         public override int Id => _eventId;
         public override byte? Level => 0;
         public override int? Task => 12544;
         public override long? Keywords => 0;
-        public override IEnumerable<string> KeywordsDisplayNames => Array.Empty<string>();
-        public override short? Opcode => 0;
-        public override string OpcodeDisplayName => string.Empty;
-        public override string TaskDisplayName => string.Empty;
-        public override Guid? ProviderId => null;
-        public override Guid? ActivityId => null;
-        public override Guid? RelatedActivityId => null;
-        public override int? ProcessId => 1;
-        public override int? ThreadId => 1;
-        public override string LevelDisplayName => "Information";
-        public override IList<EventProperty> Properties => Array.Empty<EventProperty>();
         public override DateTime? TimeCreated => new DateTime(2026, 8, 16, 10, 0, 0, DateTimeKind.Utc);
-        public override int? Qualifiers => null;
         public override long? RecordId => _recordId;
-        public override byte? Version => 0;
-        public override SecurityIdentifier UserId => null!;
-        public override EventBookmark Bookmark => null!;
         public override string FormatDescription() => "An account failed to log on.";
-        public override string FormatDescription(IEnumerable<object> values) => FormatDescription();
         public override string ToXml() => "<Event><EventData><Data Name=\"TargetUserName\">alice</Data></EventData></Event>";
     }
 }

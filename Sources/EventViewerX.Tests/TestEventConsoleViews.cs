@@ -1,4 +1,3 @@
-using System.Diagnostics.Eventing.Reader;
 using System.Security.Principal;
 using ConsoleMonster;
 using ConsoleMonster.Canvas;
@@ -387,9 +386,9 @@ public class TestEventConsoleViews {
         SourceLog = "Security", Message = "Synthetic event", Values = values.ToDictionary(static item => item.Name, static item => item.Value)
     };
 
-    private static EventObject Event(int id, string message, string computer = "DC01") => new(new MessageRecord(id, message, computer), computer, EventReadMode.StructuredDataAndMessage);
+    private static EventObject Event(int id, string message, string computer = "DC01") => new TestEventObject(new MessageRecord(id, message, computer), computer, EventReadMode.StructuredDataAndMessage);
 
-    private sealed class MessageRecord : EventRecord {
+    private sealed class MessageRecord : TestEventRecord {
         private readonly int _id;
         private readonly string _message;
 
@@ -403,28 +402,11 @@ public class TestEventConsoleViews {
         public override string LogName => "Application";
         public override string MachineName { get; }
         public override int Id => 100 + _id % 2;
-        public override byte? Level => 4;
         public override int? Task => 0;
         public override long? Keywords => 0;
-        public override IEnumerable<string> KeywordsDisplayNames => Array.Empty<string>();
-        public override short? Opcode => 0;
-        public override string OpcodeDisplayName => string.Empty;
-        public override string TaskDisplayName => string.Empty;
-        public override Guid? ProviderId => null;
-        public override Guid? ActivityId => null;
-        public override Guid? RelatedActivityId => null;
-        public override int? ProcessId => 1;
-        public override int? ThreadId => 1;
-        public override string LevelDisplayName => "Information";
-        public override IList<EventProperty> Properties => Array.Empty<EventProperty>();
         public override DateTime? TimeCreated => new DateTime(2026, 8, 16, 10, 0, 0, DateTimeKind.Utc).AddSeconds(_id);
-        public override int? Qualifiers => null;
         public override long? RecordId => _id;
-        public override byte? Version => 0;
-        public override SecurityIdentifier UserId => null!;
-        public override EventBookmark Bookmark => null!;
         public override string FormatDescription() => _message;
-        public override string FormatDescription(IEnumerable<object> values) => _message;
         public override string ToXml() => "<Event><EventData /></Event>";
     }
 }

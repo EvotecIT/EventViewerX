@@ -1,5 +1,5 @@
-using System.Diagnostics.Eventing.Reader;
 using System.Globalization;
+using EventViewerX.Native;
 
 namespace EventViewerX.Providers;
 
@@ -61,7 +61,7 @@ internal static class EventProviderManifestRegistrar {
             try {
                 using var metadata = new ProviderMetadata(
                     definition.Name,
-                    EventLogSession.GlobalSession,
+                    EventLogSession.Local,
                     CultureInfo.GetCultureInfo(
                         definition.DefaultCulture));
                 if (metadata.Id != definition.Id) {
@@ -113,8 +113,7 @@ internal static class EventProviderManifestRegistrar {
         try {
             using var metadata = new ProviderMetadata(
                 providerName,
-                EventLogSession.GlobalSession,
-                CultureInfo.InvariantCulture);
+                EventLogSession.Local);
             _ = metadata.Id;
             return true;
         } catch (EventLogException exception)

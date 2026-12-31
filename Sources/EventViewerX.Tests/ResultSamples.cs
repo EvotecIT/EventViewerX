@@ -1,10 +1,10 @@
-using System.Diagnostics.Eventing.Reader;
 using EventViewerX.Forwarding;
 using EventViewerX.Providers;
 using EventViewerX.Reporting;
 using EventViewerX.Sigma;
 using EventViewerX.Storage;
 
+using EventViewerX.Native;
 namespace EventViewerX.Tests;
 
 /// <summary>Results of a fictional company, as the commands return them.</summary>
@@ -12,7 +12,7 @@ internal static class ResultSamples {
     private const string Server = "DC01.contoso.example";
     private static readonly DateTime Noon = new(2026, 3, 14, 12, 0, 0, DateTimeKind.Utc);
 
-    internal static EventLogDetails Log(string name = "Security", bool enabled = true, long size = 96L << 20) => new(new InternalLogger(), Server, new EventLogConfiguration("Application"), null) {
+    internal static EventLogDetails Log(string name = "Security", bool enabled = true, long size = 96L << 20) => new(new InternalLogger(), Server, new EventLogConfiguration("Application", EventLogSession.Local), null) {
         LogName = name, IsEnabled = enabled, LogMode = "Circular", RecordCount = 48211, FileSize = size, MaximumSizeInBytes = 128L << 20, LastWriteTime = Noon.ToLocalTime()
     };
 

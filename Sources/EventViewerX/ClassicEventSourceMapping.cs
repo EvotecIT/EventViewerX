@@ -1,5 +1,4 @@
 using System.ComponentModel;
-using System.Diagnostics.Eventing.Reader;
 using System.Runtime.InteropServices;
 using EventViewerX.Native;
 
@@ -155,14 +154,12 @@ internal static class ClassicEventSourceMapping {
                 CancellationToken.None);
         }
         try {
-            using var session =
+            using EventLogSession? remote =
                 EventLogTarget.IsLocalMachine(machineName)
-                    ? new EventLogSession()
-                    : new EventLogSession(machineName);
+                    ? null
+                    : new EventLogSession(machineName!);
             EventLogInformation log =
-                session.GetLogInformation(
-                    logName,
-                    PathType.LogName);
+                (remote ?? EventLogSession.Local).GetLogInformation(logName);
             return new Records(
                 unchecked((uint)log.OldestRecordNumber.GetValueOrDefault()),
                 unchecked((uint)log.RecordCount.GetValueOrDefault()));
@@ -175,43 +172,17 @@ internal static class ClassicEventSourceMapping {
         string sourceOrLogName,
         string? machineName) {
 
-        IntPtr handle = OpenEventLog(
-            EventLogTarget.IsLocalMachine(machineName)
-                ? null
-                : machineName,
-            sourceOrLogName);
-        if (handle == IntPtr.Zero) {
+        using ClassicEventNativeMethods.LogHandle log =
+            ClassicEventNativeMethods.OpenEventLog(
+                EventLogTarget.IsLocalMachine(machineName)
+                    ? null
+                    : machineName,
+                sourceOrLogName);
+        if (log.IsInvalid ||
+            !ClassicEventNativeMethods.GetOldestEventLogRecord(log, out uint oldest) ||
+            !ClassicEventNativeMethods.GetNumberOfEventLogRecords(log, out uint count)) {
             throw new Win32Exception(Marshal.GetLastWin32Error());
         }
-        try {
-            if (!GetOldestEventLogRecord(handle, out uint oldest) ||
-                !GetNumberOfEventLogRecords(handle, out uint count)) {
-                throw new Win32Exception(Marshal.GetLastWin32Error());
-            }
-            return new Records(oldest, count);
-        } finally {
-            CloseEventLog(handle);
-        }
+        return new Records(oldest, count);
     }
-
-    [DllImport("advapi32.dll", EntryPoint = "OpenEventLogW", CharSet = CharSet.Unicode, ExactSpelling = true, SetLastError = true)]
-    private static extern IntPtr OpenEventLog(
-        string? serverName,
-        string sourceName);
-
-    [DllImport("advapi32.dll", ExactSpelling = true, SetLastError = true)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool GetOldestEventLogRecord(
-        IntPtr eventLog,
-        out uint oldestRecord);
-
-    [DllImport("advapi32.dll", ExactSpelling = true, SetLastError = true)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool GetNumberOfEventLogRecords(
-        IntPtr eventLog,
-        out uint numberOfRecords);
-
-    [DllImport("advapi32.dll", ExactSpelling = true, SetLastError = true)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool CloseEventLog(IntPtr eventLog);
 }

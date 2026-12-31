@@ -1,4 +1,3 @@
-using System.Diagnostics.Eventing.Reader;
 using System.Globalization;
 using System.Security.Principal;
 using DBAClientX;
@@ -1596,7 +1595,7 @@ public sealed partial class TestEventStore {
             }
         };
         object[] records = events.Select(item => {
-            var source = new EventObject(
+            var source = new TestEventObject(
                 new SyntheticEventRecord(item.Time, item.RecordId, providerName),
                 queriedMachine,
                 EventReadMode.StructuredDataAndMessage) {
@@ -1619,7 +1618,7 @@ public sealed partial class TestEventStore {
                 new EventDefinitionField { Name = "DifferentField", Source = EventFieldSource.Data, SourceName = "TargetUserName" }
             }
         };
-        var source = new EventObject(
+        var source = new TestEventObject(
             new SyntheticEventRecord(time, recordId),
             "WEC01",
             EventReadMode.StructuredDataAndMessage) {
@@ -1665,7 +1664,7 @@ public sealed partial class TestEventStore {
                 }
             }
         };
-        var source = new EventObject(
+        var source = new TestEventObject(
             new SyntheticEventRecord(
                 new DateTime(2026, 8, 20, 10, 0, 0, DateTimeKind.Utc),
                 44),
@@ -1698,7 +1697,7 @@ public sealed partial class TestEventStore {
                 }
             }
         };
-        var source = new EventObject(
+        var source = new TestEventObject(
             new SyntheticEventRecord(time, recordId),
             "WEC01",
             EventReadMode.StructuredDataAndMessage) {
@@ -1717,7 +1716,7 @@ public sealed partial class TestEventStore {
         string field,
         string value) {
 
-        var source = new EventObject(
+        var source = new TestEventObject(
             new SyntheticEventRecord(time, recordId),
             "WEC01",
             EventReadMode.StructuredDataAndMessage) {
@@ -1740,7 +1739,7 @@ public sealed partial class TestEventStore {
         }
     }
 
-    private sealed class SyntheticEventRecord : EventRecord {
+    private sealed class SyntheticEventRecord : TestEventRecord {
         private readonly DateTime _time;
         private readonly long _recordId;
         private readonly string _providerName;
@@ -1756,31 +1755,14 @@ public sealed partial class TestEventStore {
         }
 
         public override string ProviderName => _providerName;
-        public override string LogName => "Security";
         public override string MachineName => "source.ad.evotec.xyz";
         public override int Id => 4624;
         public override byte? Level => 0;
         public override int? Task => 12544;
         public override long? Keywords => 0;
-        public override IEnumerable<string> KeywordsDisplayNames => Array.Empty<string>();
-        public override short? Opcode => 0;
-        public override string OpcodeDisplayName => string.Empty;
-        public override string TaskDisplayName => string.Empty;
-        public override Guid? ProviderId => null;
-        public override Guid? ActivityId => null;
-        public override Guid? RelatedActivityId => null;
-        public override int? ProcessId => 1;
-        public override int? ThreadId => 1;
-        public override string LevelDisplayName => "Information";
-        public override IList<EventProperty> Properties => Array.Empty<EventProperty>();
         public override DateTime? TimeCreated => _time;
-        public override int? Qualifiers => null;
         public override long? RecordId => _recordId;
-        public override byte? Version => 0;
-        public override SecurityIdentifier UserId => null!;
-        public override EventBookmark Bookmark => null!;
         public override string FormatDescription() => "An account was logged on.";
-        public override string FormatDescription(IEnumerable<object> values) => FormatDescription();
         public override string ToXml() => "<Event><EventData /></Event>";
     }
 }

@@ -1,4 +1,3 @@
-using System.Diagnostics.Eventing.Reader;
 using System.Globalization;
 using System.Text.RegularExpressions;
 using System.Threading;
@@ -73,7 +72,7 @@ public static partial class EventLogCatalog {
                 IdleDisposable<EventLogSession>.Lease session = shared.Acquire();
                 return SnapshotProviderBounded(
                     () => {
-                        using var metadata = new ProviderMetadata(names[index], session.Value, query.Culture ?? CultureInfo.CurrentUICulture);
+                        using var metadata = new ProviderMetadata(names[index], session.Value, query.Culture);
                         return ReadDetails(metadata, query.IncludeEvents);
                     },
                     names[index],
@@ -103,7 +102,7 @@ public static partial class EventLogCatalog {
             EventLogSession session = OpenSession(query, CancellationToken.None);
             return SnapshotProviderBounded<(Uri?, string?)>(
                 () => {
-                    using var metadata = new ProviderMetadata(providerName, session, query.Culture ?? CultureInfo.CurrentUICulture);
+                    using var metadata = new ProviderMetadata(providerName, session, query.Culture);
                     return (metadata.HelpLink, null);
                 },
                 providerName,
@@ -147,8 +146,7 @@ public static partial class EventLogCatalog {
                             using var metadata = new ProviderMetadata(
                                 providerName,
                                 session,
-                                snapshot.Culture ??
-                                CultureInfo.CurrentUICulture);
+                                snapshot.Culture);
                             return read(metadata);
                         },
                         providerName,
@@ -426,22 +424,22 @@ public static partial class EventLogCatalog {
 
         var diagnostics = new List<string>();
         string displayName = Read(
-            () => metadata.DisplayName,
+            () => metadata.DisplayName ?? string.Empty,
             string.Empty,
             diagnostics,
             nameof(metadata.DisplayName));
         string messageFilePath = Read(
-            () => metadata.MessageFilePath,
+            () => metadata.MessageFilePath ?? string.Empty,
             string.Empty,
             diagnostics,
             nameof(metadata.MessageFilePath));
         string resourceFilePath = Read(
-            () => metadata.ResourceFilePath,
+            () => metadata.ResourceFilePath ?? string.Empty,
             string.Empty,
             diagnostics,
             nameof(metadata.ResourceFilePath));
         string parameterFilePath = Read(
-            () => metadata.ParameterFilePath,
+            () => metadata.ParameterFilePath ?? string.Empty,
             string.Empty,
             diagnostics,
             nameof(metadata.ParameterFilePath));
@@ -449,7 +447,7 @@ public static partial class EventLogCatalog {
             () => metadata.LogLinks.Select(link =>
                 new EventProviderLogLink(
                     link.LogName ?? string.Empty,
-                    SafeString(() => link.DisplayName),
+                    link.DisplayName ?? string.Empty,
                     link.IsImported)).ToArray(),
             Array.Empty<EventProviderLogLink>(),
             diagnostics,
@@ -458,7 +456,7 @@ public static partial class EventLogCatalog {
             () => metadata.Levels.Select(level =>
                 new EventProviderValue(
                     level.Name ?? string.Empty,
-                    SafeString(() => level.DisplayName),
+                    level.DisplayName ?? string.Empty,
                     level.Value)).ToArray(),
             Array.Empty<EventProviderValue>(),
             diagnostics,
@@ -467,7 +465,7 @@ public static partial class EventLogCatalog {
             () => metadata.Tasks.Select(task =>
                 new EventProviderValue(
                     task.Name ?? string.Empty,
-                    SafeString(() => task.DisplayName),
+                    task.DisplayName ?? string.Empty,
                     task.Value,
                     task.EventGuid)).ToArray(),
             Array.Empty<EventProviderValue>(),
@@ -477,7 +475,7 @@ public static partial class EventLogCatalog {
             () => metadata.Opcodes.Select(opcode =>
                 new EventProviderValue(
                     opcode.Name ?? string.Empty,
-                    SafeString(() => opcode.DisplayName),
+                    opcode.DisplayName ?? string.Empty,
                     opcode.Value)).ToArray(),
             Array.Empty<EventProviderValue>(),
             diagnostics,
@@ -486,7 +484,7 @@ public static partial class EventLogCatalog {
             () => metadata.Keywords.Select(keyword =>
                 new EventProviderValue(
                     keyword.Name ?? string.Empty,
-                    SafeString(() => keyword.DisplayName),
+                    keyword.DisplayName ?? string.Empty,
                     keyword.Value)).ToArray(),
             Array.Empty<EventProviderValue>(),
             diagnostics,
@@ -497,16 +495,14 @@ public static partial class EventLogCatalog {
                     new EventProviderEventMetadataSnapshot(
                         eventMetadata.Id,
                         eventMetadata.Version,
-                        eventMetadata.LogLink?.LogName ?? string.Empty,
+                        eventMetadata.LogName ?? string.Empty,
                         null,
-                        eventMetadata.Level?.Value,
-                        eventMetadata.Opcode?.Value,
-                        eventMetadata.Task?.Value,
-                        eventMetadata.Keywords?
-                            .Select(static keyword => keyword.Value)
-                            .ToArray() ?? Array.Empty<long>(),
+                        eventMetadata.Level,
+                        eventMetadata.Opcode,
+                        eventMetadata.Task,
+                        eventMetadata.Keywords,
                         eventMetadata.Template ?? string.Empty,
-                        SafeString(() => eventMetadata.Description)))
+                        eventMetadata.Description ?? string.Empty))
                     .ToArray(),
                 Array.Empty<EventProviderEventMetadataSnapshot>(),
                 diagnostics,
@@ -576,7 +572,7 @@ public static partial class EventLogCatalog {
             query.Authentication !=
             EventLogAuthentication.Default) {
             throw new ArgumentException(
-                "An explicit catalog authentication package requires a credential because the managed Windows catalog API cannot enforce an authentication package with its current-identity overload.",
+                "An explicit catalog authentication package requires a credential.",
                 nameof(query));
         }
         return new EventLogCatalogQuery {
@@ -681,14 +677,6 @@ public static partial class EventLogCatalog {
             diagnostics.Add(
                 $"{propertyName}: {exception.GetType().Name}: {exception.Message}");
             return fallback;
-        }
-    }
-
-    private static string SafeString(Func<string?> read) {
-        try {
-            return read() ?? string.Empty;
-        } catch {
-            return string.Empty;
         }
     }
 }

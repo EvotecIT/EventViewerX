@@ -23,6 +23,7 @@ await foreach (EventTypeRecord item in EventTypeEngine.ReadAsync(query)) {
 - Write to classic logs and to providers with typed fields, and create your own providers.
 - 63 built-in detection rules with correlation, mapped to MITRE ATT&CK.
 - .NET 10 with trimming and Native AOT, and .NET Framework 4.7.2.
+- On .NET 10 the only other package is DnsClientX, from the same team.
 
 Any log and any filter work too:
 

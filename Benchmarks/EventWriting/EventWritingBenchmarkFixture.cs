@@ -36,7 +36,7 @@ public static class EventWritingBenchmarkFixture {
             "ClassicWriter" => MeasureClassicWriter(count, marker, logName),
             "DotNetEventLogOneOff" => Measure(count, index => {
                 using var log = new EventLog(logName, ".", logName);
-                log.WriteEntry(Message(marker, index), EventLogEntryType.Information, 1000);
+                log.WriteEntry(Message(marker, index), System.Diagnostics.EventLogEntryType.Information, 1000);
                 return true;
             }),
             "DotNetEventLogReused" => MeasureDotNet(count, marker, logName),
@@ -76,7 +76,7 @@ public static class EventWritingBenchmarkFixture {
         var stopwatch = Stopwatch.StartNew();
         using var log = new EventLog(logName, ".", logName);
         for (int index = 0; index < count; index++) {
-            log.WriteEntry(Message(marker, index), EventLogEntryType.Information, 1000);
+            log.WriteEntry(Message(marker, index), System.Diagnostics.EventLogEntryType.Information, 1000);
         }
         return new EventWritingSample(stopwatch.Elapsed.TotalMilliseconds, 0);
     }

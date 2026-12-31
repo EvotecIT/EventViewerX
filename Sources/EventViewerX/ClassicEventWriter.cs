@@ -1,6 +1,6 @@
 using System.ComponentModel;
-using System.Diagnostics;
-using System.Security;
+using System.Runtime.InteropServices;
+using EventViewerX.Native;
 using Microsoft.Win32;
 
 namespace EventViewerX;
@@ -17,15 +17,17 @@ namespace EventViewerX;
 /// Windows can refuse a write with "Access is denied" while any classic log or
 /// source is being added or removed. Such a write is repeated for a few
 /// milliseconds. A refusal that lasts, such as a missing permission, is thrown.
-/// The same applies when .NET overlooks the registered source at that moment.
 /// </remarks>
 public sealed class ClassicEventWriter : IDisposable {
     private const int RefusedWriteAttemptCount = 4;
     private const int RefusedWriteDelayMilliseconds = 10;
     private const int ErrorAccessDenied = 5;
+    private const int MaximumStringLength = 32766;
+    private const int MaximumStringCount = 255;
 
     private readonly object _sync = new();
-    private readonly EventLog _log;
+    // Opened by the first write.
+    private ClassicEventNativeMethods.SourceHandle? _source;
     private readonly RegistryKey? _logRegistration;
     private bool _disposed;
 
@@ -37,10 +39,6 @@ public sealed class ClassicEventWriter : IDisposable {
         SourceName = sourceName;
         LogName = logName;
         MachineName = machineName;
-        _log = ClassicEventLogManager.OpenLog(
-            logName,
-            machineName,
-            sourceName);
         if (EventLogTarget.IsLocalMachine(machineName)) {
             _logRegistration = Registry.LocalMachine.OpenSubKey(
                 $@"SYSTEM\CurrentControlSet\Services\EventLog\{logName}",
@@ -138,8 +136,6 @@ public sealed class ClassicEventWriter : IDisposable {
     // The Event Log service reloads its logs whenever one is added or removed, and meanwhile refuses single writes to any
     // log, including settled logs with an open connection. The next attempt nearly always succeeds, so the first retry is
     // immediate. A refused event was not recorded, so repeating it does not duplicate it.
-    // Before its first write, EventLog also searches every log for the source. A log that is removed during that search can
-    // make it miss a registered source, which this class has already confirmed. Nothing has been written by then.
     internal static void ExecuteWriteWithRetry(
         Action write,
         Action<int> wait) {
@@ -150,8 +146,7 @@ public sealed class ClassicEventWriter : IDisposable {
                 return;
             } catch (Exception exception) when (
                 attempt < RefusedWriteAttemptCount &&
-                (IsAccessDenied(exception) ||
-                 IsFailedSourceSearch(exception))) {
+                IsAccessDenied(exception)) {
                 if (attempt > 1) {
                     wait((attempt - 1) *
                          RefusedWriteDelayMilliseconds);
@@ -160,18 +155,12 @@ public sealed class ClassicEventWriter : IDisposable {
         }
     }
 
-    // EventLog wraps the error when it cannot connect and throws it directly when the write itself is refused.
+    // The error is wrapped when the source can't be opened, and thrown directly when the write itself is refused.
     private static bool IsAccessDenied(Exception exception) =>
         (exception as Win32Exception ??
          (exception as InvalidOperationException)?.InnerException
              as Win32Exception)?.NativeErrorCode ==
         ErrorAccessDenied;
-
-    // EventLog reports a log mismatch, or missing access to other logs when the account cannot read all of them. The
-    // messages are localized, so an invalid event, which has the same exception type, is also tried again before it fails.
-    private static bool IsFailedSourceSearch(Exception exception) =>
-        exception.GetType() == typeof(ArgumentException) ||
-        exception is SecurityException;
 
     /// <summary>Closes the log connection.</summary>
     public void Dispose() {
@@ -180,7 +169,7 @@ public sealed class ClassicEventWriter : IDisposable {
                 return;
             }
             _disposed = true;
-            _log.Dispose();
+            _source?.Dispose();
             _logRegistration?.Dispose();
         }
     }
@@ -193,30 +182,44 @@ public sealed class ClassicEventWriter : IDisposable {
         IReadOnlyList<string>? replacementStrings,
         byte[]? rawData) {
 
-        if (rawData == null &&
-            (replacementStrings == null ||
-             replacementStrings.Count == 0)) {
-            _log.WriteEntry(
-                message,
-                entryType,
-                eventId,
-                checked((short)category));
-            return;
+        string[] insertionStrings = new[] { message }
+            .Concat(replacementStrings ?? Array.Empty<string>())
+            .Select(static text => text ?? string.Empty)
+            .ToArray();
+        if (insertionStrings.Length > MaximumStringCount) {
+            throw new ArgumentException(
+                $"An event can have up to {MaximumStringCount} insertion strings, including the message.",
+                nameof(replacementStrings));
         }
+        if (insertionStrings.Any(static text => text.Length > MaximumStringLength)) {
+            throw new ArgumentException(
+                $"The message and each insertion string can have up to {MaximumStringLength} characters.");
+        }
+        _source ??= OpenSource();
+        ClassicEventNativeMethods.Report(
+            _source,
+            entryType,
+            category,
+            eventId,
+            insertionStrings,
+            rawData ?? Array.Empty<byte>());
+    }
 
-        int additionalCount = replacementStrings?.Count ?? 0;
-        var insertionStrings = new object[additionalCount + 1];
-        insertionStrings[0] = message;
-        for (int index = 0; index < additionalCount; index++) {
-            insertionStrings[index + 1] = replacementStrings![index];
+    private ClassicEventNativeMethods.SourceHandle OpenSource() {
+        ClassicEventNativeMethods.SourceHandle source =
+            ClassicEventNativeMethods.RegisterEventSource(
+                EventLogTarget.IsLocalMachine(MachineName)
+                    ? null
+                    : MachineName,
+                SourceName);
+        if (!source.IsInvalid) {
+            return source;
         }
-        _log.WriteEvent(
-            new EventInstance(
-                eventId,
-                category,
-                entryType),
-            rawData,
-            insertionStrings);
+        var error = new Win32Exception(Marshal.GetLastWin32Error());
+        source.Dispose();
+        throw new InvalidOperationException(
+            $"Event source '{SourceName}' could not be opened on '{MachineName ?? EventLogTarget.LocalMachineName}': {error.Message}",
+            error);
     }
 
     private void ThrowIfSourceWasRemoved() {

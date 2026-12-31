@@ -94,7 +94,7 @@ public class TestCollectorSubscriptionDefinition {
             bool enabled,
             EventReadinessDiagnosticKind diagnostic,
             string error) = CollectorSubscriptionManager.InspectForwardedEvents(
-                static () => throw new System.Diagnostics.Eventing.Reader.EventLogNotFoundException());
+                static () => throw new EventLogNotFoundException());
 
         Assert.False(exists);
         Assert.False(enabled);

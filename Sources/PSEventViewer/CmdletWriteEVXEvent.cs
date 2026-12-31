@@ -104,8 +104,8 @@ public sealed class CmdletWriteEVXEvent : PSCmdlet, IDisposable {
     /// <summary>Classic event entry severity.</summary>
     [Alias("EntryType")]
     [Parameter(ValueFromPipelineByPropertyName = true, ParameterSetName = "Classic")]
-    public System.Diagnostics.EventLogEntryType EventLogEntryType { get; set; } =
-        System.Diagnostics.EventLogEntryType.Information;
+    public EventLogEntryType EventLogEntryType { get; set; } =
+        EventLogEntryType.Information;
 
     /// <summary>Classic event category.</summary>
     [Parameter(ValueFromPipelineByPropertyName = true, ParameterSetName = "Classic")]

@@ -1,4 +1,3 @@
-using System.Diagnostics.Eventing.Reader;
 using System.Security.Principal;
 using Xunit;
 
@@ -7,7 +6,7 @@ namespace EventViewerX.Tests;
 public sealed class TestEventPredicate {
     [Fact]
     public void PredicateRoundTripsAndEvaluatesTypedFields() {
-        var source = new EventObject(
+        var source = new TestEventObject(
             new SyntheticEventRecord(),
             "WEC01",
             EventReadMode.StructuredDataAndMessage);
@@ -284,7 +283,7 @@ public sealed class TestEventPredicate {
         EventPredicateBuilder builder = EventPredicateBuilder.ForType(EventType.ADUserLogonFailed);
         EventPredicate predicate = builder.Normalize(builder.Field("Level").Equal(Level.LogAlways));
         EventPredicatePlan plan = EventPredicatePlanner.Plan(predicate);
-        var source = new EventObject(
+        var source = new TestEventObject(
             new SyntheticEventRecord(),
             "WEC01",
             EventReadMode.StructuredDataAndMessage);
@@ -473,14 +472,14 @@ public sealed class TestEventPredicate {
         EventPredicate equality = EventPredicate.FromExpression<ExampleRecord>(record => record.Who == "ADMIN");
         EventPredicate membership = EventPredicate.FromExpression<ExampleRecord>(record => users.Contains(record.Who));
         EventPredicate prefix = EventPredicate.FromExpression<ExampleRecord>(record => record.IpAddress.StartsWith("ABC"));
-        var record = new ExampleRecord(new EventObject(
+        var record = new ExampleRecord(new TestEventObject(
             new SyntheticEventRecord(),
             Environment.MachineName,
             EventReadMode.StructuredDataAndMessage)) {
             Who = "admin",
             IpAddress = "abc-value"
         };
-        var exactMember = new ExampleRecord(new EventObject(
+        var exactMember = new ExampleRecord(new TestEventObject(
             new SyntheticEventRecord(),
             Environment.MachineName,
             EventReadMode.StructuredDataAndMessage)) {
@@ -506,7 +505,7 @@ public sealed class TestEventPredicate {
         string[] explicitUsers = { "ADMIN" };
         EventPredicate explicitPredicate = EventPredicate.FromExpression<ExampleRecord>(record =>
             explicitUsers.Contains(record.Who, StringComparer.OrdinalIgnoreCase));
-        var record = new ExampleRecord(new EventObject(
+        var record = new ExampleRecord(new TestEventObject(
             new SyntheticEventRecord(),
             Environment.MachineName,
             EventReadMode.StructuredDataAndMessage)) {
@@ -549,7 +548,7 @@ public sealed class TestEventPredicate {
             record => record.Privileges == null);
         EventPredicate isNotNull = EventPredicate.FromExpression<Rules.ActiveDirectory.ADUserPrivilegeUse>(
             record => record.Privileges != null);
-        var record = new Rules.ActiveDirectory.ADUserPrivilegeUse(new EventObject(
+        var record = new Rules.ActiveDirectory.ADUserPrivilegeUse(new TestEventObject(
             new SyntheticEventRecord(),
             Environment.MachineName,
             EventReadMode.StructuredDataAndMessage));
@@ -760,33 +759,16 @@ public sealed class TestEventPredicate {
         public int Attempts { get; set; }
     }
 
-    private sealed class SyntheticEventRecord : EventRecord {
+    private sealed class SyntheticEventRecord : TestEventRecord {
         public override string ProviderName => "Microsoft-Windows-Security-Auditing";
-        public override string LogName => "Security";
         public override string MachineName => "ad0.ad.evotec.xyz";
         public override int Id => 4625;
         public override byte? Level => 0;
         public override int? Task => 12544;
         public override long? Keywords => 0;
-        public override IEnumerable<string> KeywordsDisplayNames => Array.Empty<string>();
-        public override short? Opcode => 0;
-        public override string OpcodeDisplayName => string.Empty;
-        public override string TaskDisplayName => string.Empty;
-        public override Guid? ProviderId => null;
-        public override Guid? ActivityId => null;
-        public override Guid? RelatedActivityId => null;
-        public override int? ProcessId => 1;
-        public override int? ThreadId => 1;
-        public override string LevelDisplayName => "Information";
-        public override IList<EventProperty> Properties => Array.Empty<EventProperty>();
         public override DateTime? TimeCreated => new DateTime(2026, 8, 20, 8, 0, 0, DateTimeKind.Utc);
-        public override int? Qualifiers => null;
         public override long? RecordId => 42;
-        public override byte? Version => 0;
-        public override SecurityIdentifier UserId => null!;
-        public override EventBookmark Bookmark => null!;
         public override string FormatDescription() => "A synthetic event.";
-        public override string FormatDescription(IEnumerable<object> values) => FormatDescription();
         public override string ToXml() => "<Event><EventData /></Event>";
     }
 
