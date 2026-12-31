@@ -5,6 +5,23 @@ namespace EventViewerX.Tests;
 
 public sealed class TestEventPredicate {
     [Fact]
+    public void AGroupOfOneConditionIsThatCondition() {
+        EventPredicate condition = EventPredicate.Compare("Who", EventPredicateOperator.Equal, "alex");
+
+        Assert.Equal(condition.ToJson(), EventPredicate.AllOf(condition).ToJson());
+        Assert.Equal(condition.ToJson(), EventPredicate.AnyOf(condition).ToJson());
+        Assert.Throws<InvalidDataException>(() => EventPredicate.AllOf());
+    }
+
+    [Fact]
+    public void ALevelCanBeNamedAsEventsShowIt() {
+        var record = new ExampleRecord(new TestEventObject(new SyntheticEventRecord(), "WEC01", EventReadMode.StructuredDataAndMessage)) { Severity = Level.Informational };
+
+        Assert.True(EventPredicateEvaluator.Matches(EventPredicate.Compare("Severity", EventPredicateOperator.Equal, "Information"), record));
+        Assert.False(EventPredicateEvaluator.Matches(EventPredicate.Compare("Severity", EventPredicateOperator.Equal, "Error"), record));
+    }
+
+    [Fact]
     public void PredicateRoundTripsAndEvaluatesTypedFields() {
         var source = new TestEventObject(
             new SyntheticEventRecord(),
@@ -757,6 +774,7 @@ public sealed class TestEventPredicate {
         public string Who { get; set; } = string.Empty;
         public string IpAddress { get; set; } = string.Empty;
         public int Attempts { get; set; }
+        public Level? Severity { get; set; }
     }
 
     private sealed class SyntheticEventRecord : TestEventRecord {

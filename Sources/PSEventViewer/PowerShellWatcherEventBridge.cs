@@ -18,8 +18,22 @@ internal sealed class PowerShellWatcherEventArgs : EventArgs {
 }
 
 internal sealed class PowerShellWatcherEventBridge {
+    // The action keeps the variables of its own script or module, so $_ has to be handed to it there.
     internal static ScriptBlock ActionScript { get; } = ScriptBlock.Create(
-        "$Sender.BeginAction($EventArgs.Ticket); $evxSucceeded = $false; try { $EventArgs.EventObject | ForEach-Object -Process { & $Event.MessageData $_ } -ErrorVariable evxActionErrors; $evxSucceeded = $? -and -not $evxActionErrors } finally { $Sender.CompleteAction($EventArgs.Ticket, $evxSucceeded) }");
+        """
+        $Sender.BeginAction($EventArgs.Ticket)
+        $evxSucceeded = $false
+        $evxError = $false
+        try {
+            $evxItem = $EventArgs.EventObject
+            . { $Event.MessageData.InvokeWithContext($null, [PSVariable[]] @([PSVariable]::new('_', $evxItem)), @($evxItem)) } 2>&1 | ForEach-Object -Process {
+                if ($_ -is [System.Management.Automation.ErrorRecord]) { $evxError = $true; Write-Error -ErrorRecord $_ } else { $_ }
+            }
+            $evxSucceeded = -not $evxError
+        } finally {
+            $Sender.CompleteAction($EventArgs.Ticket, $evxSucceeded)
+        }
+        """);
 
     internal PowerShellWatcherEventBridge() : this(1024, 0) { }
 

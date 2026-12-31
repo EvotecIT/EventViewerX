@@ -123,6 +123,10 @@ public sealed partial class EventPredicate {
         EventPredicateKind kind,
         params EventPredicate[] predicates) {
 
+        if (kind != EventPredicateKind.Not && predicates is { Length: 1 } && predicates[0] is { } only) {
+            only.Validate();
+            return only;
+        }
         var group = new EventPredicate {
             Kind = kind,
             Children = predicates?.ToArray() ?? Array.Empty<EventPredicate>()

@@ -20,6 +20,8 @@ public abstract class ClientGroupPoliciesBase : EventRuleBase {
     public DateTime? ActionTimestampUtc;
     /// <summary>ISO-8601 representation of <see cref="ActionTimestampUtc"/>.</summary>
     public string ActionTimestampIso => ActionTimestampUtc?.ToString("o") ?? string.Empty;
+    /// <summary>Windows error code of the failure.</summary>
+    public string ErrorCode;
     /// <summary>Account that processed the policy.</summary>
     public string Who;
     /// <summary>Event timestamp (local time).</summary>
@@ -38,6 +40,9 @@ public abstract class ClientGroupPoliciesBase : EventRuleBase {
         ItemName = SourceEvent.GetValueFromDataDictionary("NoNameA1");
         PolicyName = SourceEvent.GetValueFromDataDictionary("NoNameA2", "ExtensionName");
         Error = SourceEvent.GetValueFromDataDictionary("NoNameA3", "ErrorDescription");
+        ErrorCode = SourceEvent.GetValueFromDataDictionary("ErrorCode");
+        // Windows shifts the fields of some events, and the domain controller ends up where the error should be.
+        if (Error.StartsWith(@"\\", StringComparison.Ordinal)) { Error = string.Empty; }
         Who = SourceEvent.GetSubjectAccountOrEmpty();
         ActionTimestampUtc = SourceEvent.TimeCreated.ToUniversalTime();
         When = ActionTimestampUtc ?? SourceEvent.TimeCreated;

@@ -3,6 +3,7 @@ using System.Security.Principal;
 using System.Xml.Linq;
 using EventViewerX.Reporting;
 using EventViewerX.Rules.ActiveDirectory;
+using EventViewerX.Rules.Windows;
 using EventViewerX.Rules.HyperV;
 using EventViewerX.Storage;
 using Xunit;
@@ -33,6 +34,45 @@ public sealed class TestEventDefinitionAndReporting {
         Assert.Equal(nameof(EventType.OSStartup), firstSection.Name);
         Assert.Equal(nameof(EventType.OSShutdown), secondSection.Name);
         Assert.NotEqual(firstSection.Key, secondSection.Key);
+    }
+
+    [Theory]
+    [InlineData(5137, "Object Created")]
+    [InlineData(5139, "Object Moved")]
+    [InlineData(5141, "Object Deleted")]
+    public void AnObjectThatWasCreatedMovedOrDeletedSaysSo(int eventId, string expected) {
+        EventObject source = CreateSecuritySource(eventId);
+
+        Assert.Equal(expected, new ADUserChangeDetailed(source).OperationType);
+        Assert.Equal(expected, new ADComputerChangeDetailed(source).OperationType);
+        Assert.Equal(expected, new ADGroupChangeDetailed(source).OperationType);
+    }
+
+    [Fact]
+    public void TypedEventsShowWhatWindowsRecorded() {
+        EventObject user = CreateSecuritySource(4720);
+        (user.Data["DisplayName"], user.Data["LogonHours"]) = ("%%1793", "%%1797");
+        var created = new ADUserCreateChange(user);
+        Assert.Equal(("<value not set>", "All"), (created.DisplayName, created.LogonHours));
+
+        EventObject threat = CreateSecuritySource(1117);
+        threat.Data["Action Name"] = "Remove";
+        Assert.Equal("Remove", new DefenderThreatAction(threat).ActionTaken);
+
+        EventObject policy = CreateSecuritySource(1085);
+        (policy.Data["ErrorCode"], policy.Data["ErrorDescription"]) = ("2", @"\\dc1.contoso.com");
+        var failed = new ClientGroupPoliciesSystem(policy);
+        Assert.Equal(("2", string.Empty), (failed.ErrorCode, failed.Error));
+    }
+
+    [Fact]
+    public async Task ThisComputerIsReadOnceUnderSeveralNames() {
+        EventReportRequest request = EventReportRequest.ForLog("System");
+        request.MachineNames = new[] { "localhost", Environment.MachineName, "." };
+        request.MaxEvents = 1;
+        request.ReadMode = EventReadMode.Metadata;
+
+        Assert.Single((await EventReportEngine.QueryAsync(request)).Coverage);
     }
 
     [Fact]

@@ -150,7 +150,7 @@ public static partial class WindowsEventFilterBuilder {
             foreach (var k in keywords) {
                 keywordFilter = keywordFilter == 0 ? k : keywordFilter | k;
             }
-            filter = JoinXPathFilter($"*[System[band(Keywords,{keywordFilter})]]", filter);
+            filter = JoinXPathFilter($"*[System[band(Keywords,{unchecked((ulong)keywordFilter)})]]", filter);
         }
         if (userId != null && userId.Length > 0) {
             var sids = new List<string>();

@@ -228,6 +228,24 @@ public sealed partial class TestEventStore {
         }
     }
 
+    [Fact]
+    public async Task AnEventWithOtherLineEndsIsTheSameEvent() {
+        string path = CreateStorePath();
+        try {
+            var store = new EventStore(path);
+            EventStoreWriteResult[] results = new EventStoreWriteResult[3];
+            string[] texts = { "one\ntwo\nthree", "one\r\ntwo\rthree", @"one\rtwo\nthree" };
+            for (int index = 0; index < texts.Length; index++) {
+                results[index] = await store.WriteAsync(EventReportEngine.Create(new object[] { SecurityEvent(1, 4688, ("CommandLine", texts[index])) }));
+            }
+
+            // The last text has backslashes and letters, not line ends.
+            Assert.Equal(new[] { 1, 0, 1 }, results.Select(static result => (int)result.Inserted));
+        } finally {
+            DeleteStore(path);
+        }
+    }
+
     private static async Task AssertStoredLikeLive(string name, string ruleId, object[] records) {
         string path = CreateStorePath();
         try {

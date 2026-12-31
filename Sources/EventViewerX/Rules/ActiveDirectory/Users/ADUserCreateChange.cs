@@ -53,7 +53,7 @@ public class ADUserCreateChange : EventRuleBase {
     public string OldUacValue;
     /// <summary>New UAC value.</summary>
     public string NewUacValue;
-    /// <summary>Translated UAC value.</summary>
+    /// <summary>Windows codes of the options that were turned on or off. The old and new value name the options.</summary>
     public string UserAccountControl;
     /// <summary>User parameters string.</summary>
     public string UserParameters;
@@ -97,6 +97,7 @@ public class ADUserCreateChange : EventRuleBase {
         When = SourceEvent.TimeCreated;
 
         // let's try to translate them
+        DisplayName = TranslateAccountValue(DisplayName);
         HomeDirectory = TranslateAccountValue(HomeDirectory);
         HomePath = TranslateAccountValue(HomePath);
         ScriptPath = TranslateAccountValue(ScriptPath);

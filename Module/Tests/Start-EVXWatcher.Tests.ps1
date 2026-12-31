@@ -167,8 +167,12 @@ Describe 'Start-EVXWatcher - PowerShell event dispatch' {
         $ActionBridge = $BridgeType.GetProperty('ActionScript', $Flags).GetValue($null)
         $Publish = $BridgeType.GetMethod('Publish', [Reflection.BindingFlags]'Instance,NonPublic')
         $Marker = Join-Path $TestDrive 'watcher-action.txt'
-        $EscapedMarker = $Marker.Replace("'", "''")
-        $UserAction = [ScriptBlock]::Create("param(`$EventObject) Set-Content -LiteralPath '$EscapedMarker' -Value (`$EventObject.Id.ToString() + '|' + `$_.Id.ToString())")
+        # A script block of the user looks up $_ in its own script, not where the watcher runs it.
+        $env:EVX_TEST_MARKER = $Marker
+        $UserAction = {
+            param($EventObject)
+            Set-Content -LiteralPath $env:EVX_TEST_MARKER -Value "$($EventObject.Id)|$($_.Id)"
+        }
         $SourceIdentifier = 'PSEventViewer.Tests.' + [Guid]::NewGuid().ToString('N')
         $Subscriber = Register-ObjectEvent -InputObject $Bridge -EventName EventReceived -SourceIdentifier $SourceIdentifier -MessageData $UserAction -Action $ActionBridge
 
@@ -182,10 +186,37 @@ Describe 'Start-EVXWatcher - PowerShell event dispatch' {
             Test-Path -LiteralPath $Marker | Should -BeTrue
             Get-Content -LiteralPath $Marker | Should -Be (([string] $EventObject.Id) + '|' + ([string] $EventObject.Id))
         } finally {
+            $env:EVX_TEST_MARKER = $null
             Unregister-Event -SourceIdentifier $SourceIdentifier -ErrorAction SilentlyContinue
             if ($Subscriber.Action) {
                 Remove-Job -Job $Subscriber.Action -Force -ErrorAction SilentlyContinue
             }
+        }
+    }
+
+    It 'counts an action that <Name> as <Expected>' -ForEach @(
+        @{ Name = 'writes an error'; Expected = 'failed'; Action = { Write-Error 'refused' } }
+        @{ Name = 'throws'; Expected = 'failed'; Action = { throw 'refused' } }
+        @{ Name = 'ignores an error'; Expected = 'completed'; Action = { Get-Item -LiteralPath 'missing' -ErrorAction SilentlyContinue } }
+    ) {
+        $BridgeType = [PSEventViewer.CmdletStartEVXWatcher].Assembly.GetType('PSEventViewer.PowerShellWatcherEventBridge', $true)
+        $Bridge = [Activator]::CreateInstance($BridgeType, $true)
+        $Flags = [Reflection.BindingFlags]'Static,Instance,NonPublic'
+        $SourceIdentifier = 'PSEventViewer.Tests.' + [Guid]::NewGuid().ToString('N')
+        $Subscriber = Register-ObjectEvent -InputObject $Bridge -EventName EventReceived -SourceIdentifier $SourceIdentifier -MessageData $Action -Action $BridgeType.GetProperty('ActionScript', $Flags).GetValue($null)
+        try {
+            $null = $BridgeType.GetMethod('Publish', $Flags).Invoke($Bridge, @('event'))
+            $Delivery = $BridgeType.GetProperty('Delivery', $Flags).GetValue($Bridge)
+            $Deadline = [DateTime]::UtcNow.AddSeconds(10)
+            do {
+                Start-Sleep -Milliseconds 50
+                $Health = $Delivery.GetType().GetMethod('GetHealth', [Reflection.BindingFlags]'Instance,Public,NonPublic').Invoke($Delivery, @())
+            } while (($Health.Completed + $Health.Failed) -eq 0 -and [DateTime]::UtcNow -lt $Deadline)
+            $Health.$Expected | Should -Be 1
+            ($Health.Completed + $Health.Failed) | Should -Be 1
+        } finally {
+            Unregister-Event -SourceIdentifier $SourceIdentifier -ErrorAction SilentlyContinue
+            Remove-Job -Job $Subscriber -Force -ErrorAction SilentlyContinue
         }
     }
 

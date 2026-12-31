@@ -210,6 +210,8 @@ explicit mode for automation and benchmarks.
 | `RawXml` | Metadata and raw event XML without provider formatting or typed payload projection. | Lowest-cost XML streaming and custom downstream parsers. |
 | `Full` | Message and structured data together, including decoded attachments when present. | Consumers that genuinely need every projection. |
 
+The portable reader fills `Data`, but not the typed `Properties`, in every mode.
+
 Bookmarks are opt-in with `-IncludeBookmark`. The returned event's
 `BookmarkXml` property is portable across Windows PowerShell 5.1 and
 PowerShell 7 and can be passed directly to a later `-BookmarkXml` query.
