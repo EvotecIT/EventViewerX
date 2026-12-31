@@ -641,6 +641,15 @@ public sealed partial class TestSigmaDetection {
         return EventObservation.Create(source, receivedTimeUtc: time, processedTimeUtc: time);
     }
 
+    [Fact]
+    public void AColumnOfYourOwnDefinitionCanBeTheUserName() {
+        EventObject source = CreateEvent(4624, 1);
+        DateTime time = source.TimeCreated.ToUniversalTime();
+        EventObservation own = EventObservation.Restore(source, "own", "VpnSession", new Dictionary<string, object?> { ["UserName"] = "alex" }, time, time);
+
+        Assert.Equal("alex", own.RuleFields.TryGetValue("EventData.UserName", out object? name) ? name : null);
+    }
+
     private const string GroupedSignIns = """
             title: Sign-in
             id: 81818181-8181-4181-8181-818181818181
@@ -681,7 +690,7 @@ public sealed partial class TestSigmaDetection {
     [InlineData("User")]
     public void GroupingByUserNameReadsTheFieldThatASelectionReads(string field) {
         EventDetectionPlan plan = SigmaRuleCompiler.CompileYaml(GroupedSignIns.Replace("__COUNT__", "2")).CompilePlan();
-        EventObservation[] observations = new[] { "alex", "alex", "sam" }.Select((name, index) => {
+        EventObservation[] observations = new[] { "alex", "sam", "alex" }.Select((name, index) => {
             EventObject item = CreateEvent(4624, index + 1);
             item.Data[field] = name;
             return EventObservation.Create(item);
@@ -689,7 +698,7 @@ public sealed partial class TestSigmaDetection {
 
         EventDetectionFinding finding = Assert.Single(EventDetectionEngine.Evaluate(observations, plan).Findings);
 
-        Assert.Equal(2, finding.Evidence.Count);
+        Assert.Equal(new long?[] { 1, 3 }, finding.Evidence.Select(static item => item.RecordId));
     }
 
     private static EventObject CreateEvent(int eventId, long recordId, string? message = null) {

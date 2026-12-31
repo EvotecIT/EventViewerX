@@ -140,7 +140,9 @@ internal sealed class EventObservationFields : IReadOnlyDictionary<string, objec
                 return true;
             }
             value = null;
-            return commonName != null && TryGetValue(commonName, out value);
+            if (commonName == null) { return false; }
+            // Your own definition can have a column with this name that the event itself doesn't have.
+            return commonName.StartsWith(EventDataPrefix, StringComparison.Ordinal) && TryGetValue(dataName, out value) || TryGetValue(commonName, out value);
         }
         _all ??= _observation.RecreateTypedFields();
         if (_all != null) {

@@ -109,15 +109,23 @@ public sealed partial class EventStore {
     /// types, as it is when a log is read. The row without a type comes first, because it has the data of the event.
     /// </summary>
     private static IReadOnlyList<EventObservation> CombineTypes(IReadOnlyList<EventObservation> observations) {
+        // Without a record ID, several events can have the same identity. Then rows of one type are different events.
         EventObservation[][] events = observations.GroupBy(static item => item.Identity, StringComparer.Ordinal)
-            .Select(static rows => rows.ToArray()).ToArray();
+            .SelectMany(static rows => rows.First().RecordId == null && rows.GroupBy(static row => row.TypeName, StringComparer.Ordinal).Any(static type => type.Skip(1).Any())
+                ? rows.Select(static row => new[] { row })
+                : new[] { rows.ToArray() }).ToArray();
         if (events.Length == observations.Count) {
             return observations;
         }
         return events.Select(static rows => {
             EventObservation first = Array.Find(rows, static row => row.TypeName == EventObservation.GenericTypeName) ?? rows[0];
             first.OtherTypes = rows.Where(row => row != first && row.TypeName != first.TypeName).ToArray();
-            return first;
+            // A rule without a type reads one row, so the columns of your own definitions have to be there too.
+            EventObservation[] own = first.OtherTypes.Where(static row => !Enum.TryParse(row.TypeName, out EventType _)).ToArray();
+            if (own.Length == 0) { return first; }
+            EventObservation combined = first.WithMissingFields(own);
+            combined.OtherTypes = first.OtherTypes;
+            return combined;
         }).ToArray();
     }
 

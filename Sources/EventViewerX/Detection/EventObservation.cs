@@ -172,6 +172,15 @@ public sealed class EventObservation {
             fields);
     }
 
+    /// <summary>Creates the same observation with the fields that only the others have.</summary>
+    internal EventObservation WithMissingFields(IEnumerable<EventObservation> others) {
+        var fields = Fields.ToDictionary(static item => item.Key, static item => item.Value, StringComparer.OrdinalIgnoreCase);
+        foreach (KeyValuePair<string, object?> field in others.SelectMany(static other => other.Fields)) {
+            if (!fields.ContainsKey(field.Key)) { fields[field.Key] = field.Value; }
+        }
+        return new EventObservation(SourceEvent, Identity, TypeName, ReceivedTimeUtc, ProcessedTimeUtc, fields);
+    }
+
     /// <summary>Creates a canonical observation retaining the custom definition name and projected field values.</summary>
     public static EventObservation FromCustomRecord(CustomEventRecord record, DateTime? receivedTimeUtc = null, DateTime? processedTimeUtc = null) {
         if (record == null) { throw new ArgumentNullException(nameof(record)); }

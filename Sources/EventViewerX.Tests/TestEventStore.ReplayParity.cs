@@ -228,6 +228,46 @@ public sealed partial class TestEventStore {
         }
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task RulesFindEveryEventAndColumnOfAStore(bool ownColumn) {
+        string path = CreateStorePath();
+        try {
+            var store = new EventStore(path);
+            EventObject source = SecurityEvent(1, 4624, ("Payload", "alert"));
+            if (ownColumn) {
+                var definition = new EventDefinition {
+                    Name = "Tagged", Sources = new[] { new EventDefinitionSource { LogName = "Security", EventIds = new[] { 4624 } } },
+                    Fields = new[] { new EventDefinitionField { Name = "AlertTag", Source = EventFieldSource.Data, SourceName = "Payload" } }
+                };
+                await store.WriteAsync(EventReportEngine.Create(new object[] { source }));
+                await store.WriteAsync(EventReportEngine.Create(new object[] {
+                    new CustomEventRecord(definition, source, new Dictionary<string, object?> { ["AlertTag"] = "alert" })
+                }));
+            } else {
+                // Two events without a record ID that differ only in their data.
+                await store.WriteAsync(EventReportEngine.CreateStored(new[] { "quiet", "alert" }.Select(tag => new EventReportRow {
+                    Type = "Generic", TimeCreated = new DateTime(2026, 8, 23, 10, 0, 0, DateTimeKind.Utc), EventId = 4624,
+                    Provider = "Microsoft-Windows-Security-Auditing", SourceLog = "Security", ContainerLog = "Security", SourceComputer = "DC1",
+                    CollectorComputer = "DC1", Values = new Dictionary<string, object?> { ["AlertTag"] = tag }
+                }).ToArray(), new[] { EventReportSectionSchema.CreateGeneric() }));
+            }
+            EventDetectionPlan plan = EventDetectionPlan.Compile(new[] {
+                new EventDetectionRule(new EventDetectionRuleDefinition {
+                    RuleId = "EVX-TAG", Title = "Tag", Kind = EventDetectionRuleKind.Stateless, EventIds = new[] { 4624 },
+                    Predicate = EventPredicate.Compare("AlertTag", EventPredicateOperator.Equal, "alert")
+                })
+            });
+
+            EventDetectionExecutionResult result = await store.EvaluateDetectionAsync(new EventStoreQuery(), plan);
+
+            Assert.Single(result.Findings, static finding => finding.Status == EventDetectionFindingStatus.Matched);
+        } finally {
+            DeleteStore(path);
+        }
+    }
+
     [Fact]
     public async Task AnEventWithOtherLineEndsIsTheSameEvent() {
         string path = CreateStorePath();
