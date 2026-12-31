@@ -498,6 +498,11 @@ public static partial class EventLogChannelPolicyService {
                 nameof(policy),
                 "MaximumSizeInBytes must be greater than zero when specified.");
         }
+        if (policy.Mode is not (null or EventLogMode.Circular or EventLogMode.AutoBackup or EventLogMode.Retain)) {
+            throw new ArgumentOutOfRangeException(
+                nameof(policy),
+                "Mode must be Circular, AutoBackup or Retain.");
+        }
         if (policy.LogFilePath != null &&
             string.IsNullOrWhiteSpace(
                 policy.LogFilePath)) {

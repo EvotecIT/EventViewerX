@@ -74,6 +74,9 @@ internal sealed unsafe class EventLogConfiguration : IDisposable {
                 ? EventLogMode.Retain
                 : EventLogMode.Circular;
         set {
+            if (value is not (EventLogMode.Circular or EventLogMode.AutoBackup or EventLogMode.Retain)) {
+                throw new ArgumentOutOfRangeException(nameof(value), value, "The log mode must be Circular, AutoBackup or Retain.");
+            }
             Write(ChannelConfigPropertyId.AutoBackup, value == EventLogMode.AutoBackup);
             Write(ChannelConfigPropertyId.Retention, value != EventLogMode.Circular);
         }

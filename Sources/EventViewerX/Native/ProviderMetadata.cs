@@ -12,7 +12,7 @@ internal sealed class ProviderMetadata : IDisposable {
     private readonly WindowsEventNativeMethods.EventHandle _handle;
     private readonly int _language;
     private WindowsEventNativeMethods.EventHandle? _handleInAnyLanguage;
-    private WindowsEventNativeMethods.EventHandle? _windowsProvider;
+    private ProviderMetadata? _windowsProvider;
     private IReadOnlyList<LogLink>? _logLinks;
     private readonly Dictionary<PublisherMetadataPropertyId, IReadOnlyList<NamedValue>> _windowsValues = new();
 
@@ -91,6 +91,14 @@ internal sealed class ProviderMetadata : IDisposable {
         _handle = Open(providerName, _language);
     }
 
+    // Without a name it is Windows itself.
+    private ProviderMetadata(EventLogSession session, int language) {
+        Name = null!;
+        _session = session;
+        _language = language;
+        _handle = Open(null, language);
+    }
+
     internal string Name { get; }
 
     internal Guid Id => Read(PublisherMetadataPropertyId.PublisherGuid) is Guid id ? id : Guid.Empty;
@@ -128,7 +136,7 @@ internal sealed class ProviderMetadata : IDisposable {
     private WindowsEventNativeMethods.EventHandle HandleInAnyLanguage => _handleInAnyLanguage ??= Open(Name, 0);
 
     // Windows itself defines the standard levels, opcodes, tasks and keywords, and the texts of its first logs.
-    private WindowsEventNativeMethods.EventHandle WindowsProvider => _windowsProvider ??= Open(null, 0);
+    private ProviderMetadata WindowsProvider => _windowsProvider ??= new ProviderMetadata(_session, _language);
 
     private WindowsEventNativeMethods.EventHandle Open(string? providerName, int language) {
         WindowsEventNativeMethods.EventHandle handle = EvtOpenPublisherMetadata(
@@ -173,7 +181,7 @@ internal sealed class ProviderMetadata : IDisposable {
                     "SYSTEM" => 258,
                     _ => NoMessage
                 };
-                displayName = message == NoMessage ? null : ReadText(WindowsProvider, message);
+                displayName = message == NoMessage ? null : WindowsProvider.ReadText(WindowsProvider._handle, message);
             }
             links.Add(new LogLink(id, logName, displayName, isImported));
         }
@@ -213,7 +221,7 @@ internal sealed class ProviderMetadata : IDisposable {
             uint message = ReadItemNumber(list, index, messageProperty);
             string? displayName = message != NoMessage
                 ? ReadText(provider, message)
-                : ReferenceEquals(provider, _windowsProvider)
+                : Name == null
                     ? null
                     : FindWindowsText(listProperty, name, value);
             Guid eventGuid = isTask && ReadItem(list, index, PublisherMetadataPropertyId.TaskEventGuid) is Guid guid
@@ -226,7 +234,7 @@ internal sealed class ProviderMetadata : IDisposable {
 
     private string? FindWindowsText(PublisherMetadataPropertyId listProperty, string? name, long value) {
         if (!_windowsValues.TryGetValue(listProperty, out IReadOnlyList<NamedValue>? standard)) {
-            standard = ReadValues(WindowsProvider, listProperty);
+            standard = WindowsProvider.ReadValues(listProperty);
             _windowsValues[listProperty] = standard;
         }
         return standard.FirstOrDefault(item => item.Name == name && item.Value == value)?.DisplayName;

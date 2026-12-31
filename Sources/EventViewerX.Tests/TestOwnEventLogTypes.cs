@@ -45,6 +45,9 @@ public class TestOwnEventLogTypes {
     [InlineData(EventLogMode.AutoBackup)]
     [InlineData(EventLogMode.Retain)]
     public void SettingsAreHeldUntilTheyAreSaved(EventLogMode mode) {
+        using var before = new Windows.EventLogConfiguration("Application");
+        (Windows.EventLogMode Mode, long Size, string Path, string Security) saved =
+            (before.LogMode, before.MaximumSizeInBytes, before.LogFilePath, before.SecurityDescriptor);
         using (var changed = new EventLogConfiguration("Application", EventLogSession.Local)) {
             changed.LogMode = mode;
             changed.MaximumSizeInBytes = 123 * 65536;
@@ -56,11 +59,11 @@ public class TestOwnEventLogTypes {
         }
 
         using var own = new EventLogConfiguration("Application", EventLogSession.Local);
-        using var dotNet = new Windows.EventLogConfiguration("Application");
-        Assert.Equal((int)dotNet.LogMode, (int)own.LogMode);
-        Assert.Equal(dotNet.MaximumSizeInBytes, own.MaximumSizeInBytes);
-        Assert.Equal(dotNet.LogFilePath, own.LogFilePath);
-        Assert.Equal(dotNet.SecurityDescriptor, own.SecurityDescriptor);
+        Assert.Equal((int)saved.Mode, (int)own.LogMode);
+        Assert.Equal(saved.Size, own.MaximumSizeInBytes);
+        Assert.Equal(saved.Path, own.LogFilePath);
+        Assert.Equal(saved.Security, own.SecurityDescriptor);
+        Assert.Throws<ArgumentOutOfRangeException>(() => own.LogMode = (EventLogMode)99);
     }
 
     // Together they have imported logs, tasks with GUIDs, opcodes that belong to a task, and own and standard keywords.

@@ -5,6 +5,7 @@ using System.Text.Json;
 using System.Xml.Linq;
 using EventViewerX.Native;
 using Xunit;
+using Windows = System.Diagnostics.Eventing.Reader;
 
 namespace EventViewerX.Tests;
 
@@ -468,12 +469,12 @@ public sealed class TestNativeEventEngineContracts {
 
         foreach (string channel in regular) {
             using var configuration =
-                new EventLogConfiguration(channel, EventLogSession.Local);
+                new Windows.EventLogConfiguration(channel);
             Assert.NotEqual(
-                EventLogType.Analytical,
+                Windows.EventLogType.Analytical,
                 configuration.LogType);
             Assert.NotEqual(
-                EventLogType.Debug,
+                Windows.EventLogType.Debug,
                 configuration.LogType);
         }
     }
@@ -489,10 +490,10 @@ public sealed class TestNativeEventEngineContracts {
             .FirstOrDefault(channel => {
                 try {
                     using var configuration =
-                        new EventLogConfiguration(channel, EventLogSession.Local);
+                        new Windows.EventLogConfiguration(channel);
                     return configuration.LogType is
-                        EventLogType.Analytical or
-                        EventLogType.Debug;
+                        Windows.EventLogType.Analytical or
+                        Windows.EventLogType.Debug;
                 } catch {
                     return false;
                 }

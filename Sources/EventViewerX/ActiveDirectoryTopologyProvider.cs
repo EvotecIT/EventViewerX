@@ -255,7 +255,10 @@ internal sealed class ActiveDirectoryTopologyProvider : IActiveDirectoryTopology
 
         cancellationToken.ThrowIfCancellationRequested();
         try {
-            return WindowsDirectoryNativeMethods.Locate(name, findAnother);
+            LocatedDomain located = WindowsDirectoryNativeMethods.Locate(name, findAnother);
+            // Windows can search for a minute, and then nobody waits for the answer any more.
+            cancellationToken.ThrowIfCancellationRequested();
+            return located;
         } catch (Win32Exception exception) when (
             exception.NativeErrorCode == WindowsDirectoryNativeMethods.ErrorNoSuchDomain) {
             throw new DirectoryNameNotFoundException(isForest, name);

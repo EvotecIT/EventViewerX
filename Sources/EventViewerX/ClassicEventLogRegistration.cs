@@ -155,7 +155,7 @@ internal static class ClassicEventLogRegistration {
                 // Windows expects each log to have a source with its own name.
                 WriteSource(log, logName, configuration);
             }
-            if (!string.Equals(logName, configuration.SourceName, StringComparison.Ordinal)) {
+            if (!string.Equals(logName, configuration.SourceName, StringComparison.OrdinalIgnoreCase)) {
                 SetLogDefaults(log);
                 WriteSource(log, configuration.SourceName, configuration);
             }
@@ -196,7 +196,7 @@ internal static class ClassicEventLogRegistration {
     internal static void DeleteSource(string sourceName, string? machineName, Func<string, string?> findSourceLog) => UseLock(() => {
         string logName = findSourceLog(sourceName) ??
             throw new InvalidOperationException($"Event source '{sourceName}' is not registered.");
-        if (string.Equals(logName, sourceName, StringComparison.Ordinal)) {
+        if (string.Equals(logName, sourceName, StringComparison.OrdinalIgnoreCase)) {
             throw new InvalidOperationException(
                 $"Event source '{sourceName}' has the name of its log, so it stays as long as the log.");
         }
