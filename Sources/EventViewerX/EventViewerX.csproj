@@ -85,10 +85,6 @@
         </AssemblyAttribute>
     </ItemGroup>
 
-    <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
-        <PackageReference Include="System.Diagnostics.EventLog" Version="10.0.16" />
-    </ItemGroup>
-
     <ItemGroup>
         <Using Include="System.Collections" />
         <Using Include="System.Threading.Tasks" />

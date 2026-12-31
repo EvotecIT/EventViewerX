@@ -1,6 +1,5 @@
 namespace EventViewerX;
 
-using System.Diagnostics;
 
 /// <summary>
 /// Canonical string names for classic Event Log overflow behavior.

@@ -1,4 +1,4 @@
-﻿using System.Diagnostics.Eventing.Reader;
+﻿using EventViewerX.Native;
 
 namespace EventViewerX;
 
@@ -102,21 +102,15 @@ public class EventLogDetails {
     public bool HasDiagnostics => _diagnostics.Count > 0;
 
     /// <summary>
-    /// Initializes a new instance of the <see cref="EventLogDetails"/> class.
-    /// </summary>
-    /// <param name="internalLogger">Compatibility logger parameter; property failures are retained in <see cref="Diagnostics"/>.</param>
-    /// <param name="machineName">Name of the computer hosting the log.</param>
-    /// <param name="logConfig">Event log configuration.</param>
-    /// <param name="logInfoObj">Optional log information object.</param>
-    public EventLogDetails(InternalLogger internalLogger, string machineName, EventLogConfiguration logConfig, EventLogInformation? logInfoObj)
-        : this(internalLogger, machineName, logConfig, logInfoObj, null) {
-    }
-
-    /// <summary>
     /// Windows searches every provider for the ones that write to a log, which takes longer than everything else together.
     /// With <paramref name="readProviderNames"/>, that happens when somebody asks for them.
     /// </summary>
-    internal EventLogDetails(InternalLogger internalLogger, string machineName, EventLogConfiguration logConfig, EventLogInformation? logInfoObj, Func<IEnumerable<string>>? readProviderNames) {
+    /// <param name="internalLogger">Not used. Failures of single properties are in <see cref="Diagnostics"/>.</param>
+    /// <param name="machineName">Computer that has the log.</param>
+    /// <param name="logConfig">Settings of the log.</param>
+    /// <param name="logInfoObj">Size, times and record numbers, or null when they could not be read.</param>
+    /// <param name="readProviderNames">Reads the providers later, or null to read them now.</param>
+    internal EventLogDetails(InternalLogger internalLogger, string machineName, EventLogConfiguration logConfig, EventLogInformation? logInfoObj, Func<IEnumerable<string>>? readProviderNames = null) {
         if (internalLogger == null) throw new ArgumentNullException(nameof(internalLogger));
         if (logConfig == null) throw new ArgumentNullException(nameof(logConfig));
 

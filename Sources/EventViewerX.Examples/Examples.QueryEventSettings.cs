@@ -29,7 +29,7 @@ namespace EventViewerX.Examples {
                 LogName = logName,
                 MachineName = machineName,
                 MaximumSizeInBytes = 64L * 1024 * 1024,
-                Mode = System.Diagnostics.Eventing.Reader.EventLogMode.Circular
+                Mode = EventLogMode.Circular
             });
             Console.WriteLine($"Set policy result for '{logName}': {result.Success}");
         }

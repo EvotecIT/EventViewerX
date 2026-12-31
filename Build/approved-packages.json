@@ -16,8 +16,6 @@
     "System.CodeDom",
     "System.ComponentModel.Annotations",
     "System.Diagnostics.DiagnosticSource",
-    "System.Diagnostics.EventLog",
-    "System.DirectoryServices",
     "System.Formats.Asn1",
     "System.IO.Pipelines",
     "System.Management",

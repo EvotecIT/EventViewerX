@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics.Eventing.Reader;
 using System.Runtime.Serialization;
 using System.Security.Principal;
 using EventViewerX.Reports.Evtx;
@@ -16,7 +15,7 @@ public class TestEventObjectTimeCreated
     public void TimeCreated_NullFallsBackToMinValue()
     {
         var record = new NullTimeEventRecord();
-        var eo = new EventObject(record, "local", EventReadMode.Metadata);
+        var eo = new TestEventObject(record, "local", EventReadMode.Metadata);
 
         Assert.Equal(DateTime.MinValue, eo.TimeCreated);
     }
@@ -26,7 +25,7 @@ public class TestEventObjectTimeCreated
     {
         var record = new NullTimeEventRecord();
         var eventObject =
-            new EventObject(
+            new TestEventObject(
                 record,
                 "local",
                 EventReadMode.Metadata);
@@ -43,7 +42,7 @@ public class TestEventObjectTimeCreated
     [Fact]
     public void LiveProjectionPreservesMissingTimeAndRecordId() {
         var eventObject =
-            new EventObject(
+            new TestEventObject(
                 new NullTimeEventRecord(),
                 "local",
                 EventReadMode.Metadata);
@@ -61,7 +60,7 @@ public class TestEventObjectTimeCreated
     [Fact]
     public void EvtxProjectionPreservesMissingTimeAndRecordId() {
         var eventObject =
-            new EventObject(
+            new TestEventObject(
                 new NullTimeEventRecord(),
                 "local",
                 EventReadMode.Metadata);
@@ -79,7 +78,7 @@ public class TestEventObjectTimeCreated
     [Fact]
     public void MissingMetadataRemainsNullAndUsesItsOwnStatisticsCount() {
         var eventObject =
-            new EventObject(
+            new TestEventObject(
                 new NullTimeEventRecord(
                     level: null),
                 "local",
@@ -111,7 +110,7 @@ public class TestEventObjectTimeCreated
         Assert.Empty(statistics.ByLevel);
     }
 
-    private sealed class NullTimeEventRecord : EventRecord
+    private sealed class NullTimeEventRecord : TestEventRecord
     {
         private readonly byte? _level;
 
@@ -121,33 +120,9 @@ public class TestEventObjectTimeCreated
             _level = level;
         }
 
-        public override string ProviderName => "TestProvider";
         public override string LogName => "TestLog";
-        public override string MachineName => Environment.MachineName;
-        public override int Id => 0;
         public override byte? Level => _level;
-        public override int? Task => null;
-        public override long? Keywords => null;
-        public override IEnumerable<string> KeywordsDisplayNames => Array.Empty<string>();
-        public override short? Opcode => 0;
-        public override string OpcodeDisplayName => string.Empty;
-        public override string TaskDisplayName => string.Empty;
-        public override Guid? ProviderId => null;
-        public override Guid? ActivityId => null;
-        public override Guid? RelatedActivityId => null;
-        public override int? ProcessId => 0;
-        public override int? ThreadId => 0;
-        public override string LevelDisplayName => "Information";
-        public override string FormatDescription() => string.Empty;
-        public override string FormatDescription(IEnumerable<object> values) => string.Empty;
-        public override IList<EventProperty> Properties => Array.Empty<EventProperty>();
         public override DateTime? TimeCreated => null;
-        public override int? Qualifiers => null;
         public override long? RecordId => null;
-        public override byte? Version => 0;
-        public override SecurityIdentifier UserId => null!;
-        public override EventBookmark Bookmark => null!;
-        protected override void Dispose(bool disposing) { }
-        public override string ToXml() => "<Event></Event>";
     }
 }

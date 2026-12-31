@@ -1,4 +1,3 @@
-using System.Diagnostics.Eventing.Reader;
 using System.Net;
 
 namespace EventViewerX;

@@ -21,7 +21,7 @@ public sealed class TestWindowsSubscriptionFromPortableTarget {
                 LogName = logName,
                 SourceName = sourceName,
                 MaximumKilobytes = 256,
-                OverflowAction = System.Diagnostics.OverflowAction.OverwriteAsNeeded
+                OverflowAction = OverflowAction.OverwriteAsNeeded
             });
             using var delivered = new ManualResetEventSlim();
             EventObject? received = null;

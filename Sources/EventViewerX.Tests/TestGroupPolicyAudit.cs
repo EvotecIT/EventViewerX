@@ -1,4 +1,3 @@
-using System.Diagnostics.Eventing.Reader;
 using System.Security.Principal;
 using EventViewerX;
 using EventViewerX.Reporting;
@@ -789,7 +788,7 @@ public sealed class TestGroupPolicyAudit {
         Guid? relatedActivityId = null,
         EventReadMode readMode = EventReadMode.StructuredData) {
 
-        return new EventObject(
+        return new TestEventObject(
             new SyntheticEventRecord(
                 eventId,
                 xml,
@@ -807,7 +806,7 @@ public sealed class TestGroupPolicyAudit {
         };
     }
 
-    private sealed class SyntheticEventRecord : EventRecord {
+    private sealed class SyntheticEventRecord : TestEventRecord {
         private readonly int _eventId;
         private readonly string _xml;
         private readonly string _providerName;
@@ -844,27 +843,14 @@ public sealed class TestGroupPolicyAudit {
         public override byte? Level => 0;
         public override int? Task => 14081;
         public override long? Keywords => 0;
-        public override IEnumerable<string> KeywordsDisplayNames => Array.Empty<string>();
-        public override short? Opcode => 0;
-        public override string OpcodeDisplayName => string.Empty;
-        public override string TaskDisplayName => string.Empty;
-        public override Guid? ProviderId => null;
         public override Guid? ActivityId => _activityId;
         public override Guid? RelatedActivityId => _relatedActivityId;
-        public override int? ProcessId => 1;
-        public override int? ThreadId => 1;
-        public override string LevelDisplayName => "Information";
-        public override IList<EventProperty> Properties => Array.Empty<EventProperty>();
         public override DateTime? TimeCreated => _timeCreatedUtc;
-        public override int? Qualifiers => null;
         public override long? RecordId => 42;
-        public override byte? Version => 0;
-        public override SecurityIdentifier UserId => null!;
         public override EventBookmark Bookmark => string.IsNullOrWhiteSpace(_bookmarkXml)
             ? null!
             : new EventBookmark(_bookmarkXml);
         public override string FormatDescription() => "Group Policy provider message.";
-        public override string FormatDescription(IEnumerable<object> values) => FormatDescription();
         public override string ToXml() => _xml;
     }
 

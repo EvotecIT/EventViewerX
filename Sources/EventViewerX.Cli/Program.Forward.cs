@@ -1,4 +1,3 @@
-using System.Diagnostics.Eventing.Reader;
 using System.Globalization;
 using EventViewerX.Evtx;
 using EventViewerX.Forwarding;

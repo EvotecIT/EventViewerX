@@ -46,7 +46,7 @@ public sealed class TestEventWritingReadBack {
             EventLogEntry detailed = ReadEntry(log, 1);
             Assert.Equal(new[] { "detailed", "first", "second" }, detailed.ReplacementStrings);
             Assert.Equal(new byte[] { 1, 2 }, detailed.Data);
-            Assert.Equal(EventLogEntryType.Warning, detailed.EntryType);
+            Assert.Equal((int)EventLogEntryType.Warning, (int)detailed.EntryType);
             Assert.Equal(3, detailed.CategoryNumber);
         } finally {
             if (ClassicEventLogManager.LogExists(logName)) {

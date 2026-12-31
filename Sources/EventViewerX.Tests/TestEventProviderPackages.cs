@@ -1,6 +1,5 @@
 using EventViewerX.Providers;
 using System.Diagnostics;
-using System.Diagnostics.Eventing.Reader;
 using System.IO.Compression;
 using System.Security.AccessControl;
 using System.Security.Cryptography;

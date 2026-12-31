@@ -1,7 +1,6 @@
 using System;
 using System.Diagnostics;
 using System.ComponentModel;
-using System.Diagnostics.Eventing.Reader;
 using System.Net;
 using System.Runtime.CompilerServices;
 using System.Reflection;
@@ -27,7 +26,7 @@ namespace EventViewerX.Tests {
                 timeoutMs: 100,
                 localSessionFactory: () => {
                     Thread.Sleep(2000);
-                    return new System.Diagnostics.Eventing.Reader.EventLogSession();
+                    return new EventLogSession();
                 });
 
             Assert.False(result.Success);
@@ -51,8 +50,7 @@ namespace EventViewerX.Tests {
                             rpcProbeOverride:
                                 static (_, _) => true,
                             remoteSessionFactory:
-                                static _ => new System.Diagnostics
-                                    .Eventing.Reader.EventLogSession(),
+                                static _ => new EventLogSession(),
                             authentication:
                                 EventLogAuthentication.Kerberos));
 
@@ -81,7 +79,7 @@ namespace EventViewerX.Tests {
                     rpcProbeOverride: static (_, _) => true,
                     remoteSessionFactory: static _ => {
                         Thread.Sleep(2000);
-                        return new System.Diagnostics.Eventing.Reader.EventLogSession();
+                        return new EventLogSession();
                     });
 
                 Assert.False(result.Success);
@@ -101,8 +99,7 @@ namespace EventViewerX.Tests {
                         timeoutMs: 1000,
                         rpcProbeOverride: static (_, _) => true,
                         remoteSessionFactory:
-                            static _ => new System.Diagnostics
-                                .Eventing.Reader.EventLogSession());
+                            static _ => new EventLogSession());
                 Assert.True(retry.Success);
                 Assert.True(stopwatch.Elapsed < TimeSpan.FromMilliseconds(1500), $"Elapsed {stopwatch.Elapsed.TotalMilliseconds:F0} ms.");
             } finally {
@@ -151,8 +148,7 @@ namespace EventViewerX.Tests {
                                 Native.RpcEndpointProbeStatus
                                     .Connected,
                         remoteSessionFactory:
-                            static _ => new System.Diagnostics
-                                .Eventing.Reader.EventLogSession());
+                            static _ => new EventLogSession());
                 Assert.True(retry.Success);
             } finally {
                 EventLogSessionManager.ClearHostCache(host);
@@ -250,8 +246,7 @@ namespace EventViewerX.Tests {
                         timeoutMs: 5000,
                         localSessionFactory: () => {
                             release.Wait();
-                            return new System.Diagnostics.Eventing.Reader
-                                .EventLogSession();
+                            return new EventLogSession();
                         },
                         cancellationToken:
                             cancellation.Token));
@@ -444,9 +439,7 @@ namespace EventViewerX.Tests {
                             cancellation.Token,
                         localSessionFactory: () => {
                             release.Wait();
-                            return new System.Diagnostics
-                                .Eventing.Reader
-                                .EventLogSession();
+                            return new EventLogSession();
                         }));
 
                 Assert.True(

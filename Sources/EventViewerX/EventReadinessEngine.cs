@@ -321,7 +321,7 @@ public static partial class EventReadinessEngine {
 
     private static EventReadinessDiagnosticKind ClassifyInspectionException(Exception exception) {
         for (Exception? current = exception; current != null; current = current.InnerException) {
-            if (current is System.Diagnostics.Eventing.Reader.EventLogNotFoundException) {
+            if (current is EventLogNotFoundException) {
                 return EventReadinessDiagnosticKind.Missing;
             }
             if (current is UnauthorizedAccessException || current is System.Security.SecurityException) {

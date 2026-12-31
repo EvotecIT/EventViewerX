@@ -495,7 +495,7 @@ public sealed class TestEventLogSubscription {
                     SourceName = sourceName,
                     MaximumKilobytes = 256,
                     OverflowAction =
-                        System.Diagnostics.OverflowAction
+                        OverflowAction
                             .OverwriteAsNeeded
                 });
             using var delivered =

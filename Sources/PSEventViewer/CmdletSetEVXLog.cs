@@ -1,4 +1,3 @@
-using System.Diagnostics.Eventing.Reader;
 
 namespace PSEventViewer;
 

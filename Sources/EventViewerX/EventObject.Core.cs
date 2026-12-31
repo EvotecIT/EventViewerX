@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics.Eventing.Reader;
 using System.Linq;
 using System.Security.Principal;
 using EventViewerX.Native;
@@ -8,12 +7,8 @@ using EventViewerX.Native;
 namespace EventViewerX;
 
 /// <summary>
-/// Managed snapshot of a Windows event record.
+/// Snapshot of a Windows event. It holds no Windows handles.
 /// </summary>
-/// <remarks>
-/// The constructor takes ownership of the supplied <see cref="EventRecord"/> and disposes it after
-/// copying the requested data. This keeps large and long-running queries from retaining native event handles.
-/// </remarks>
 #if NET8_0_OR_GREATER
 [System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembers(
     System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicProperties |
@@ -103,11 +98,7 @@ public partial class EventObject {
     /// <summary>
     /// Portable XML representation of <see cref="Bookmark"/> that can be passed to a subsequent query.
     /// </summary>
-    /// <remarks>
-    /// Unlike the framework bookmark object, this property is available consistently on .NET Framework,
-    /// modern .NET, Windows PowerShell 5.1, and PowerShell 7.
-    /// </remarks>
-    public string? BookmarkXml => Bookmark == null ? null : EventBookmarkXml.Get(Bookmark);
+    public string? BookmarkXml => Bookmark?.BookmarkXml;
 
     /// <summary>Provider-formatted event message, when requested by <see cref="ReadMode"/>.</summary>
     public string Message => _message;
@@ -166,10 +157,7 @@ public partial class EventObject {
     /// structured QueryList.
     /// </summary>
     /// <remarks>
-    /// Windows documents <c>EvtEventQueryIDs</c> as unsupported. Owned native
-    /// projections therefore return an empty collection instead of inventing
-    /// matches; snapshots created from a managed <see cref="EventLogRecord"/>
-    /// preserve whatever identifiers that API supplies.
+    /// Always empty. Windows documents <c>EvtEventQueryIDs</c>, which would supply them, as unsupported.
     /// </remarks>
     public IReadOnlyList<int> MatchedQueryIds { get; }
 
@@ -253,182 +241,6 @@ public partial class EventObject {
     /// An event with the value false has no XML and no data.
     /// </summary>
     internal bool? IsUsedByRule { get; set; }
-
-    /// <summary>
-    /// Creates an event snapshot and releases the supplied native event record.
-    /// </summary>
-    /// <param name="eventRecord">Event record whose ownership is transferred to this constructor.</param>
-    /// <param name="queriedMachine">Computer name or file path from which the event was read.</param>
-    /// <param name="readMode">Amount of provider data to materialize.</param>
-    /// <param name="includeBookmark">Whether to materialize a resumable bookmark.</param>
-    public EventObject(
-        EventRecord eventRecord,
-        string queriedMachine,
-        EventReadMode readMode = EventReadMode.Full,
-        bool includeBookmark = false) {
-
-        if (eventRecord == null) {
-            throw new ArgumentNullException(nameof(eventRecord));
-        }
-
-        ReadMode = readMode;
-        QueriedMachine = queriedMachine ?? string.Empty;
-        _message = string.Empty;
-        _payloadParsingEnabled =
-            readMode == EventReadMode.StructuredData ||
-            readMode == EventReadMode.RawXml ||
-            readMode == EventReadMode.Full ||
-            readMode == EventReadMode.StructuredDataAndMessage;
-        _includeAttachments = readMode == EventReadMode.Full;
-
-        try {
-            TimeCreated = eventRecord.TimeCreated ?? DateTime.MinValue;
-            Id = eventRecord.Id;
-            RecordId = eventRecord.RecordId;
-            LogName = eventRecord.LogName ?? string.Empty;
-            MachineName = eventRecord.MachineName ?? string.Empty;
-            ProviderName = eventRecord.ProviderName ?? string.Empty;
-            Qualifiers = eventRecord.Qualifiers?.ToString();
-            Opcode = eventRecord.Opcode;
-            ProviderId = eventRecord.ProviderId;
-            RelatedActivityId = eventRecord.RelatedActivityId;
-            ActivityId = eventRecord.ActivityId;
-            UserId = eventRecord.UserId;
-            UserIdText = UserId?.Value;
-            Bookmark = includeBookmark
-                ? eventRecord.Bookmark
-                : null;
-            Keywords = eventRecord.Keywords;
-            Level = eventRecord.Level;
-            Version = eventRecord.Version;
-            Task = eventRecord.Task;
-            ProcessId = eventRecord.ProcessId;
-            ThreadId = eventRecord.ThreadId;
-            Properties = readMode == EventReadMode.StructuredData ||
-                         readMode == EventReadMode.Full ||
-                         readMode == EventReadMode.StructuredDataAndMessage
-                ? SnapshotProperties(eventRecord)
-                : Array.Empty<EventPropertyValue>();
-            MatchedQueryIds = eventRecord is EventLogRecord matchedRecord
-                ? matchedRecord.MatchedQueryIds?.ToArray() ??
-                  Array.Empty<int>()
-                : Array.Empty<int>();
-            bool includeProviderDisplayNames =
-                readMode == EventReadMode.Message ||
-                readMode == EventReadMode.Full ||
-                readMode == EventReadMode.StructuredDataAndMessage;
-            TaskDisplayName = includeProviderDisplayNames
-                ? SafeReadDisplayName(() => eventRecord.TaskDisplayName)
-                : string.Empty;
-            OpcodeDisplayName = includeProviderDisplayNames
-                ? SafeReadDisplayName(() => eventRecord.OpcodeDisplayName)
-                : string.Empty;
-            KeywordsDisplayNames = includeProviderDisplayNames
-                ? SafeReadKeywordDisplayNames(eventRecord)
-                : Array.Empty<string>();
-
-            string levelDisplayName = includeProviderDisplayNames
-                ? SafeReadDisplayName(() => eventRecord.LevelDisplayName)
-                : string.Empty;
-            LevelDisplayName = string.IsNullOrEmpty(levelDisplayName)
-                ? LevelToDisplayName(Level)
-                : levelDisplayName;
-
-            ContainerLog = eventRecord is EventLogRecord eventLogRecord
-                ? eventLogRecord.ContainerLog ?? string.Empty
-                : LogName;
-            GatheredFrom = string.IsNullOrEmpty(QueriedMachine) ? Environment.MachineName : QueriedMachine;
-            GatheredLogName = ContainerLog;
-
-            if (readMode == EventReadMode.Message ||
-                readMode == EventReadMode.Full ||
-                readMode == EventReadMode.StructuredDataAndMessage) {
-                _message = SafeFormatDescription(
-                    eventRecord,
-                    out EventMessageRenderStatus renderStatus,
-                    out int renderErrorCode);
-                MessageCulture = System.Globalization.CultureInfo.CurrentUICulture.Name;
-                MessageRenderStatus = renderStatus;
-                MessageRenderErrorCode = renderErrorCode;
-            }
-
-            if (readMode == EventReadMode.StructuredData ||
-                readMode == EventReadMode.RawXml ||
-                readMode == EventReadMode.Full ||
-                readMode == EventReadMode.StructuredDataAndMessage) {
-                XMLData = SafeToXml(eventRecord);
-            }
-        } finally {
-            eventRecord.Dispose();
-        }
-    }
-
-    private static IReadOnlyList<EventPropertyValue> SnapshotProperties(EventRecord eventRecord) {
-        try {
-            return eventRecord.Properties?
-                .Select(static property => new EventPropertyValue(property.Value))
-                .ToArray() ?? Array.Empty<EventPropertyValue>();
-        } catch (EventLogException ex) {
-            Settings._logger.WriteVerbose("Failed to snapshot event properties. ({0})", ex.Message);
-            return Array.Empty<EventPropertyValue>();
-        }
-    }
-
-    private static string SafeReadDisplayName(Func<string?> readValue) {
-        try {
-            return readValue() ?? string.Empty;
-        } catch (EventLogException) {
-            return string.Empty;
-        }
-    }
-
-    private static IEnumerable<string> SafeReadKeywordDisplayNames(EventRecord eventRecord) {
-        try {
-            return eventRecord.KeywordsDisplayNames?.ToArray() ?? Array.Empty<string>();
-        } catch (EventLogException) {
-            return Array.Empty<string>();
-        }
-    }
-
-    private static string SafeFormatDescription(
-        EventRecord eventRecord,
-        out EventMessageRenderStatus renderStatus,
-        out int renderErrorCode) {
-
-        try {
-            string message = eventRecord.FormatDescription() ?? string.Empty;
-            renderStatus = EventMessageRenderStatus.Rendered;
-            renderErrorCode = 0;
-            return message;
-        } catch (EventLogNotFoundException ex) {
-            Settings._logger.WriteWarning("Failed to format event description due to missing provider metadata. ({0})", ex.Message);
-            renderStatus = EventMessageRenderStatus.ProviderMetadataUnavailable;
-            renderErrorCode = ex.HResult;
-            return string.Empty;
-        } catch (EventLogException ex) {
-            Settings._logger.WriteWarning("Failed to format event description. ({0})", ex.Message);
-            renderStatus = EventMessageRenderStatus.Failed;
-            renderErrorCode = ex.HResult;
-            return string.Empty;
-        } catch (Exception ex) {
-            Settings._logger.WriteWarning("Unexpected error while formatting event description. ({0})", ex.Message);
-            renderStatus = EventMessageRenderStatus.Failed;
-            renderErrorCode = ex.HResult;
-            return string.Empty;
-        }
-    }
-
-    private static string SafeToXml(EventRecord eventRecord) {
-        try {
-            return eventRecord.ToXml() ?? string.Empty;
-        } catch (EventLogException ex) {
-            Settings._logger.WriteWarning("Failed to read event XML payload. ({0})", ex.Message);
-            return string.Empty;
-        } catch (Exception ex) {
-            Settings._logger.WriteWarning("Unexpected error while reading event XML payload. ({0})", ex.Message);
-            return string.Empty;
-        }
-    }
 
     private static string LevelToDisplayName(byte? level) {
         return level switch {

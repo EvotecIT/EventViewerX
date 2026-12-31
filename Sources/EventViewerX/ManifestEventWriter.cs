@@ -1,4 +1,3 @@
-using System.Diagnostics.Eventing.Reader;
 using System.Globalization;
 using System.Xml.Linq;
 using EventViewerX.Native;
@@ -19,11 +18,7 @@ public static class ManifestEventWriter {
         ValidateRequest(request);
         using var metadata = new ProviderMetadata(
             request.ProviderName.Trim(),
-            EventLogSession.GlobalSession,
-            CultureInfo.InvariantCulture);
-        IReadOnlyDictionary<long, byte> channelIds =
-            WindowsEventProviderManifestMetadata.GetChannelIds(
-                metadata.Name);
+            EventLogSession.Local);
         return ResolveDefinition(
             metadata.Name,
             metadata.Id,
@@ -35,17 +30,12 @@ public static class ManifestEventWriter {
                     new EventProviderEventMetadataSnapshot(
                         eventMetadata.Id,
                         eventMetadata.Version,
-                        eventMetadata.LogLink?.LogName ?? string.Empty,
-                        channelIds[
-                            WindowsEventProviderManifestMetadata.CreateKey(
-                                eventMetadata.Id,
-                                eventMetadata.Version)],
-                        eventMetadata.Level?.Value,
-                        eventMetadata.Opcode?.Value,
-                        eventMetadata.Task?.Value,
-                        eventMetadata.Keywords?
-                            .Select(static keyword => keyword.Value)
-                            .ToArray() ?? Array.Empty<long>(),
+                        eventMetadata.LogName ?? string.Empty,
+                        eventMetadata.ChannelId,
+                        eventMetadata.Level,
+                        eventMetadata.Opcode,
+                        eventMetadata.Task,
+                        eventMetadata.Keywords,
                         eventMetadata.Template ?? string.Empty,
                         string.Empty))
                 .ToArray(),

@@ -441,13 +441,13 @@ public sealed class TestManifestEventWriter {
 
     [Fact]
     public void ReadsNumericChannelIdFromRegisteredProviderManifest() {
-        byte channelId =
-            WindowsEventProviderManifestMetadata.GetChannelId(
-                "Microsoft-Windows-PowerShell",
-                4100,
-                1);
+        using var provider = new ProviderMetadata("Microsoft-Windows-PowerShell", EventLogSession.Local);
 
-        Assert.Equal(16, channelId);
+        ProviderMetadata.EventDefinition definition = Assert.Single(
+            provider.Events,
+            static item => item.Id == 4100 && item.Version == 1);
+
+        Assert.Equal(16, definition.ChannelId);
     }
 
     [Fact]
