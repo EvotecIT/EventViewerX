@@ -18,6 +18,7 @@ internal static class ClassicEventLogRegistration {
     private const int SecondsPerDay = 86400;
     private const int MaximumKeyLength = 254;
     private const int ErrorFileNotFound = 2;
+    private const int ErrorChannelNotFound = 15007;
 
     /// <summary>Settings of a log as the registry has them. The Event Log service reads them when it starts.</summary>
     internal sealed class Settings {
@@ -37,13 +38,17 @@ internal static class ClassicEventLogRegistration {
         internal int MinimumRetentionDays { get; }
     }
 
-    internal static bool LogExists(string logName, string? machineName) => UseRoot(
+    internal static bool LogExists(string logName, string? machineName) => IsLogName(logName) && UseRoot(
         machineName,
         writable: false,
         root => {
             using RegistryKey? log = root?.OpenSubKey(logName, writable: false);
             return log != null;
         });
+
+    // With a backslash, the registry would open a source of a log as if it were a log.
+    private static bool IsLogName(string logName) =>
+        !logName.Any(static character => char.IsControl(character) || character is '\\' or '*' or '?');
 
     /// <summary>Calls back with the registry key above all classic logs, or null when the computer has none.</summary>
     internal static T UseRoot<T>(string? machineName, bool writable, Func<RegistryKey?, T> use) {
@@ -110,7 +115,7 @@ internal static class ClassicEventLogRegistration {
 
         string logName = configuration.LogName;
         string sourceName = configuration.SourceName;
-        if (logName.Any(static character => char.IsControl(character) || character is '\\' or '*' or '?')) {
+        if (!IsLogName(logName)) {
             throw new ArgumentException($"'{logName}' is not a valid log name. It cannot contain \\, *, ? or control characters.");
         }
         int maximumLength = MaximumKeyLength - RootPath.Length;
@@ -167,6 +172,9 @@ internal static class ClassicEventLogRegistration {
             if (root == null) {
                 throw MissingRoot(machineName);
             }
+            if (!IsLogName(logName)) {
+                throw MissingLog(logName, machineName);
+            }
             string? file;
             using (RegistryKey log = root.OpenSubKey(logName, writable: false) ?? throw MissingLog(logName, machineName)) {
                 file = log.GetValue("File") as string;
@@ -200,7 +208,7 @@ internal static class ClassicEventLogRegistration {
 
     private static T UseLog<T>(string logName, string? machineName, bool writable, Func<RegistryKey, T> use) =>
         UseRoot(machineName, writable, root => {
-            using RegistryKey log = root?.OpenSubKey(logName, writable) ?? throw MissingLog(logName, machineName);
+            using RegistryKey log = (IsLogName(logName) ? root?.OpenSubKey(logName, writable) : null) ?? throw MissingLog(logName, machineName);
             return use(log);
         });
 
@@ -303,19 +311,16 @@ internal static class ClassicEventLogRegistration {
             .FirstOrDefault(static text => text != null);
     }
 
+    // The older ClearEventLog function clears the Application log when Windows doesn't know the name. This one never does.
     private static void ClearLog(string logName, string? machineName) {
-        using ClassicEventNativeMethods.LogHandle log = ClassicEventNativeMethods.OpenEventLog(
-            EventLogTarget.IsLocalMachine(machineName) ? null : machineName,
-            logName);
-        if (log.IsInvalid) {
-            throw new Win32Exception(Marshal.GetLastWin32Error());
+        using EventLogSession? remote = EventLogTarget.IsLocalMachine(machineName) ? null : new EventLogSession(machineName!);
+        if (WindowsEventNativeMethods.EvtClearLog((remote ?? EventLogSession.Local).Handle, logName, null, 0)) {
+            return;
         }
-        if (!ClassicEventNativeMethods.ClearEventLog(log, null)) {
-            int error = Marshal.GetLastWin32Error();
-            // Windows removes the file of the log, which may not exist yet.
-            if (error != ErrorFileNotFound) {
-                throw new Win32Exception(error);
-            }
+        int error = Marshal.GetLastWin32Error();
+        // A log the service has not loaded has no events, and its file may not exist yet.
+        if (error is not (ErrorFileNotFound or ErrorChannelNotFound)) {
+            throw new Win32Exception(error);
         }
     }
 

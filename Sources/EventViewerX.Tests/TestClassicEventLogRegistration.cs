@@ -28,6 +28,16 @@ public sealed class TestClassicEventLogRegistration : IDisposable {
         .ToArray();
 
     [Fact]
+    public void ASourceIsNotTakenForALog() {
+        using RegistryKey application = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Services\EventLog\Application")!;
+        string source = application.GetSubKeyNames().First();
+
+        Assert.True(ClassicEventLogManager.LogExists("Application"));
+        // Deleting a log clears it first, and here that would be the Application log.
+        Assert.False(ClassicEventLogManager.LogExists($@"Application\{source}"));
+    }
+
+    [Fact]
     public void ANewLogGetsItsDefaultsAndASourceOfItsOwnName() {
         ClassicEventLogRegistration.WriteLogAndSource(
             _root,

@@ -108,12 +108,6 @@ internal static class ClassicEventNativeMethods {
         LogHandle eventLog,
         out uint numberOfRecords);
 
-    [DllImport("advapi32.dll", EntryPoint = "ClearEventLogW", CharSet = CharSet.Unicode, ExactSpelling = true, SetLastError = true)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    internal static extern bool ClearEventLog(
-        LogHandle eventLog,
-        string? backupFileName);
-
     [DllImport("advapi32.dll", EntryPoint = "RegisterEventSourceW", CharSet = CharSet.Unicode, ExactSpelling = true, SetLastError = true)]
     internal static extern SourceHandle RegisterEventSource(
         string? serverName,
