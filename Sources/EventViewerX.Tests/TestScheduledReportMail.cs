@@ -79,6 +79,25 @@ public sealed class TestScheduledReportMail : IDisposable {
     }
 
     [Fact]
+    public async Task TheEmailHasALateEventThatTheFirstSavedReportLeavesOut() {
+        _fixture.Setup(_fixture.Plan(_server));
+        // A file where the folder should be, so only the email of the first run arrives.
+        File.WriteAllText(_fixture.Saved, "");
+        _fixture.Logs.Add("DC1", 1, ScheduledReportFixture.Start.AddHours(-1));
+        Assert.False((await _fixture.RunAsync()).Succeeded);
+        File.Delete(_fixture.Saved);
+        _fixture.Logs.Remove("DC1", static _ => true);
+        _fixture.Logs.Add("DC1", 2, ScheduledReportFixture.Start.AddHours(1));
+        _fixture.Logs.Add("DC1", 3, ScheduledReportFixture.Start.AddDays(-7));
+        _fixture.Now = ScheduledReportFixture.Start.AddDays(1);
+
+        ScheduledReportRunResult result = await _fixture.RunAsync();
+
+        Assert.True(result.Succeeded, result.Error);
+        Assert.Equal(new[] { new long[] { 2 }, new long[] { 2, 3 } }, _fixture.Logs.Reports.Skip(_fixture.Logs.Reports.Count - 2));
+    }
+
+    [Fact]
     public async Task ARefusedAddressIsShownLaterToo() {
         ScheduledReportPlan plan = _fixture.Plan(_server);
         plan.Deliveries.Mail!.To = new[] { "admins@contoso.com", "gone@contoso.com" };

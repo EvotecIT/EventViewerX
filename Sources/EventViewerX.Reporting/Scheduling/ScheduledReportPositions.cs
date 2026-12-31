@@ -41,7 +41,7 @@ internal sealed class ScheduledReportStart {
 
     internal Guid Generation { get; set; }
 
-    internal bool IsSameAs(ScheduledReportStart other) => After == other.After && HasGap == other.HasGap;
+    internal bool IsSameAs(ScheduledReportStart other) => After == other.After && SinceUtc == other.SinceUtc && HasGap == other.HasGap;
 }
 
 /// <summary>
