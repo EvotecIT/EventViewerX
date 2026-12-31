@@ -71,9 +71,10 @@ public static partial class EventDefinitionEngine {
             ? null
             : EventPredicateEvaluator.CompileCustom(predicatePlan.ManagedPredicate);
         (DateTime? start, DateTime? end) = EventTimeRange.Resolve(query.StartTime, query.EndTime, query.TimePeriod);
+        bool readsSeveralLogs = false;
         EventLogBatchQuery? batch = query.Paths != null && query.Paths.Count > 0
             ? CreateFileBatch(query, predicatePlan?.NativeFilter, start, end)
-            : CreateChannelBatch(query, info, predicatePlan?.NativeFilter, start, end);
+            : CreateChannelBatch(query, info, predicatePlan?.NativeFilter, start, end, out readsSeveralLogs);
         if (batch == null) {
             yield break;
         }
@@ -82,7 +83,7 @@ public static partial class EventDefinitionEngine {
         batch.MaxConcurrency = query.MaxConcurrency;
         bool reportsFiles = query.Paths is { Count: > 0 } && query.FileFailureHandler != null;
         batch.ContinueOnError = query.ContinueOnRemoteFailure || reportsFiles;
-        batch.FailureHandler = reportsFiles ? query.FileFailureHandler : failure => HandleFailure(failure, info, ReadsSeveralLogs(query));
+        batch.FailureHandler = reportsFiles ? query.FileFailureHandler : failure => HandleFailure(failure, info, readsSeveralLogs);
         long emitted = 0;
         IAsyncEnumerable<EventObject> candidates = watch == null
             ? EventLogEngine.ReadBatchAsync(batch, cancellationToken)
@@ -120,10 +121,12 @@ public static partial class EventDefinitionEngine {
         EventDefinitionQueryExecutionInfo executionInfo,
         EventFilter? predicateFilter,
         DateTime? start,
-        DateTime? end) {
+        DateTime? end,
+        out bool severalLogs) {
 
         string?[] targets = NormalizeTargets(query.MachineNames);
         if (!string.IsNullOrWhiteSpace(query.CollectorLogName)) {
+            severalLogs = targets.Length > 1;
             return CreateCollectorBatch(
                 query,
                 executionInfo,
@@ -166,6 +169,8 @@ public static partial class EventDefinitionEngine {
                 }
             }
         }
+        // Counted before the queries are merged. A filter can rule out a log of the definition.
+        severalLogs = sources.Select(static source => (source.MachineName, source.LogName.ToUpperInvariant())).Distinct().Skip(1).Any();
         return sources.Count == 0
             ? null
             : EventLogBatchConsolidator.Consolidate(EventLogBatchQuery.ForChannels(sources));
@@ -602,11 +607,6 @@ public static partial class EventDefinitionEngine {
         string? bookmark = query.BookmarkXmlResolver?.Invoke(machineName, container);
         return string.IsNullOrWhiteSpace(bookmark) ? null : bookmark;
     }
-
-    private static bool ReadsSeveralLogs(EventDefinitionQuery query) =>
-        (query.MachineNames?.Count ?? 0) > 1 ||
-        string.IsNullOrWhiteSpace(query.CollectorLogName) &&
-        query.Definition.Sources.Select(static source => source.LogName).Distinct(StringComparer.OrdinalIgnoreCase).Skip(1).Any();
 
     private static void HandleFailure(EventLogQueryFailure failure, EventDefinitionQueryExecutionInfo executionInfo, bool readsOthers) {
         IReadOnlyList<EventLogQueryTargetFailure> failures =

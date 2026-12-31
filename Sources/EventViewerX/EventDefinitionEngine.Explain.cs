@@ -9,7 +9,7 @@ public static partial class EventDefinitionEngine {
             snapshot.StartTime, snapshot.EndTime, snapshot.TimePeriod);
         EventLogBatchQuery? batch = snapshot.Paths != null && snapshot.Paths.Count > 0
             ? CreateFileBatch(snapshot, predicate?.NativeFilter, start, end)
-            : CreateChannelBatch(snapshot, new EventDefinitionQueryExecutionInfo(), predicate?.NativeFilter, start, end);
+            : CreateChannelBatch(snapshot, new EventDefinitionQueryExecutionInfo(), predicate?.NativeFilter, start, end, out _);
         if (batch != null) {
             batch.MaxEvents = 0;
             batch.MaxConcurrency = snapshot.MaxConcurrency;

@@ -1,4 +1,6 @@
 using System.ComponentModel;
+using System.Security.AccessControl;
+using System.Security.Principal;
 using EventViewerX.Reporting;
 using Xunit;
 
@@ -34,6 +36,35 @@ public class TestMissingLogOfSeveral {
         Exception exception = await Assert.ThrowsAnyAsync<Exception>(
             () => ReadAsync(new[] { Missing }, new EventDefinitionQueryExecutionInfo()));
         Assert.Contains(Missing, exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ASavedFileThatCannotBeOpenedEndsTheReport() {
+        if (!OperatingSystem.IsWindows()) return;
+        string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".evtx");
+        File.Copy(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "Tests", "Logs", "NamedFilterExamples.evtx"), path);
+        var file = new FileInfo(path);
+        FileSecurity access = file.GetAccessControl();
+        var refused = new FileSystemAccessRule(WindowsIdentity.GetCurrent().User!, FileSystemRights.ReadData, AccessControlType.Deny);
+        try {
+            access.AddAccessRule(refused);
+            file.SetAccessControl(access);
+            EventReportRequest request = EventReportRequest.ForDefinition(CreateDefinition("Application", "System"));
+            request.Paths = new[] { path };
+            await Assert.ThrowsAnyAsync<Exception>(() => EventReportEngine.QueryAsync(request));
+        } finally {
+            access.RemoveAccessRule(refused);
+            file.SetAccessControl(access);
+            file.Delete();
+        }
+    }
+
+    [Fact]
+    public void AGroupPolicyReportNamesThisComputerWhenItsLogWasNotRead() {
+        var failure = new EventLogQueryTargetFailure("localhost", "Security", EventLogRemoteQueryFailureKind.AccessDenied, "Access is denied.");
+        EventReportCoverage[] coverage = GroupPolicyAuditReportEngine.BuildCoverage(
+            new GroupPolicyAuditQuery { MachineNames = new string?[] { null, "dc01.contoso.com" } }, new[] { failure });
+        Assert.Equal(new[] { false, true }, coverage.Select(static item => item.Succeeded));
     }
 
     [Theory]
