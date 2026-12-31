@@ -44,6 +44,15 @@ public sealed class TestSavedEventPortability {
         Assert.Equal(all.Count(record => record.EventId == selectedEventId), eventMatches.Length);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ManagedReaderStopsAtMaxEventsInBothDirections(bool oldest) {
+        string path = Path.Combine(AppContext.BaseDirectory, "Fixtures", "NamedFilterExamples.evtx");
+
+        Assert.Equal(3, new EvtxSavedEventReader().Read(new EventLogFileQuery(path) { Oldest = oldest, MaxEvents = 3 }).Count());
+    }
+
     [Fact]
     public void ManagedReaderRetainsAllParseableRecordsFromRetainedTruncatedFixture() {
         string path = Path.Combine(AppContext.BaseDirectory, "Fixtures", "NamedFilterExamples-Truncated.evtx");

@@ -46,17 +46,34 @@ internal static partial class Program {
             if (options.Has("explain")) {
                 throw new ArgumentException("measure --explain is available for --store execution planning.");
             }
-            EventReport report = options.Get("context-store") != null
-                ? await QueryGroupPolicyReportAsync(options, token).ConfigureAwait(false)
-                : await EventReportEngine.QueryAsync(CreateRequest(options), token).ConfigureAwait(false);
-            coverage = report.Coverage;
-            if (report.Rows.Count > 0) {
-                HashSet<string> known = GetFieldNames(report);
-                WarnAboutMissingFields(definition.GroupBy.Where(field => !known.Contains(field)), known);
+            bool grouped = options.GetEnum("duplicates", EventDuplicateMode.None) != EventDuplicateMode.None;
+            var missing = new HashSet<string>(definition.GroupBy, StringComparer.OrdinalIgnoreCase);
+            var known = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            void CheckFields(EventReportRow row, EventReportSection section) {
+                if (missing.Count == 0) { return; }
+                known.UnionWith(row.ToNormalizedDictionary(section).Keys);
+                known.UnionWith(row.Values.Keys);
+                missing.ExceptWith(known);
             }
-            result = options.GetEnum("duplicates", EventDuplicateMode.None) == EventDuplicateMode.None
-                ? EventAggregationEngine.Aggregate(report, definition)
-                : AggregateOccurrences(report, definition, options);
+            if (grouped || options.Get("context-store") != null) {
+                EventReport report = options.Get("context-store") != null
+                    ? await QueryGroupPolicyReportAsync(options, token).ConfigureAwait(false)
+                    : await EventReportEngine.QueryAsync(CreateRequest(options), token).ConfigureAwait(false);
+                coverage = report.Coverage;
+                foreach (EventReportSection section in report.Sections) {
+                    foreach (EventReportRow row in section.Rows) { CheckFields(row, section); }
+                }
+                result = grouped
+                    ? AggregateOccurrences(report, definition, options)
+                    : EventAggregationEngine.Aggregate(report, definition);
+            } else {
+                EventReportRequest request = CreateRequest(options);
+                if (!options.Has("read-mode")) { request.ReadMode = ChooseReadMode(request, definition); }
+                (result, EventReportSummary summary) = await EventAggregationEngine
+                    .AggregateAsync(request, definition, CheckFields, token).ConfigureAwait(false);
+                coverage = summary.Coverage;
+            }
+            if (known.Count > 0) { WarnAboutMissingFields(missing, known); }
         }
         token.ThrowIfCancellationRequested();
         bool written = false;
@@ -82,15 +99,15 @@ internal static partial class Program {
             new EventReportSummary(result.InputRows, result.InputRows, limitReached, result.Diagnostic, coverage), options, token);
     }
 
-    private static HashSet<string> GetFieldNames(EventReport report) {
-        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (EventReportSection section in report.Sections) {
-            foreach (EventReportRow row in section.Rows) {
-                names.UnionWith(row.ToNormalizedDictionary(section).Keys);
-                names.UnionWith(row.Values.Keys);
-            }
-        }
-        return names;
+    /// <summary>Leaves out the message, which is the slowest part of an event, when plain events are counted without it.</summary>
+    private static EventReadMode ChooseReadMode(EventReportRequest request, EventAggregationDefinition definition) {
+        // The name of a level comes with the message.
+        string[] rendered = [nameof(EventReportRow.Message), nameof(EventReportRow.Level), "LevelDisplayName"];
+        return request.Types is { Count: > 0 } || request.Definition != null || request.Predicate != null ||
+               definition.GroupBy.Concat(definition.Measures.Select(static measure => measure.Field))
+                   .Any(field => rendered.Contains(field, StringComparer.OrdinalIgnoreCase))
+            ? request.ReadMode
+            : EventReadMode.StructuredData;
     }
 
     private static void WarnAboutMissingFields(IEnumerable<string> fields, IReadOnlyCollection<string> known) {

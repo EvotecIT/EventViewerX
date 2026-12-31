@@ -915,6 +915,68 @@ public sealed class TestEventDefinitionAndReporting {
         }
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task DamageIsReportedOnlyForItsOwnFile(bool typed) {
+        string logs = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "Tests", "Logs"));
+        string healthy = Path.Combine(logs, "NamedFilterExamples.evtx");
+        string damaged = Path.Combine(logs, "NamedFilterExamples-Truncated.evtx");
+        EventReportRequest request = typed ? EventReportRequest.ForTypes(EventType.OSStartup) : EventReportRequest.ForFiles(healthy);
+        request.Paths = new[] { healthy, damaged };
+        request.SavedEventReader = new EventViewerX.Evtx.EvtxSavedEventReader();
+        request.Oldest = true;
+
+        EventReport report = await EventReportEngine.QueryAsync(request);
+        (EventAggregationResult measured, _) = await EventAggregationEngine.AggregateAsync(
+            request, new EventAggregationDefinition { GroupBy = new[] { "ProviderName" } });
+
+        Assert.Equal(new[] { "Succeeded", "Incomplete" }, report.Coverage.Select(static file => file.Status));
+        Assert.Empty(report.Coverage[0].Detail);
+        Assert.NotNull(report.CompletenessDiagnostic);
+        Assert.Equal(EventAggregationInputCompleteness.Incomplete, measured.InputCompleteness);
+        Assert.Equal(report.Rows.Count, measured.InputRows);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task CandidateLimitReachesTheSavedEventReader(bool typed) {
+        var reader = new LossBearingSavedEventReader();
+        EventReportRequest request = typed
+            ? EventReportRequest.ForTypes(EventType.ADUserLogon)
+            : EventReportRequest.ForDefinition(CreateDefinition());
+        request.Paths = new[] { Path.GetFullPath(Path.Combine(
+            AppContext.BaseDirectory, "..", "..", "..", "..", "..", "Tests", "Logs", "NamedFilterExamples.evtx")) };
+        request.SavedEventReader = reader;
+        request.MaxCandidates = 5;
+
+        await EventReportEngine.QueryAsync(request);
+
+        // One more tells whether the limit left events out.
+        Assert.Equal(6, reader.RequestedEvents);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task EventsWithFieldsRefuseAReadModeWithoutThem(bool typed) {
+        string[] paths = { Path.GetFullPath(Path.Combine(
+            AppContext.BaseDirectory, "..", "..", "..", "..", "..", "Tests", "Logs", "NamedFilterExamples.evtx")) };
+
+        ArgumentException error = await Assert.ThrowsAnyAsync<ArgumentException>(async () => {
+            if (typed) {
+                await foreach (EventTypeRecord _ in EventTypeEngine.ReadAsync(
+                    new EventTypeQuery(new[] { EventType.OSStartup }) { Paths = paths, ReadMode = EventReadMode.Metadata })) { }
+            } else {
+                await foreach (CustomEventRecord _ in EventDefinitionEngine.ReadAsync(
+                    new EventDefinitionQuery(CreateDefinition()) { Paths = paths, ReadMode = EventReadMode.Metadata })) { }
+            }
+        });
+
+        Assert.Contains("StructuredData", error.Message, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task GenericAndCustomReportsExposeResultLimitIncompleteness() {
         string fixture = Path.GetFullPath(Path.Combine(
@@ -1338,11 +1400,14 @@ public sealed class TestEventDefinitionAndReporting {
         };
 
     private sealed class LossBearingSavedEventReader : ISavedEventReader {
+        internal long RequestedEvents { get; private set; }
+
         public IEnumerable<SavedEventRecord> Read(
             EventLogFileQuery query,
             Action<SavedEventReadDiagnostic>? diagnosticHandler = null,
             CancellationToken cancellationToken = default) {
 
+            RequestedEvents = query.MaxEvents;
             diagnosticHandler?.Invoke(new SavedEventReadDiagnostic {
                 Code = "EVXEVTX202",
                 Severity = SavedEventReadDiagnosticSeverity.Warning,

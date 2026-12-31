@@ -48,8 +48,12 @@ public sealed class EvtxDumpSavedEventReader : ISavedEventReader {
         EvtxContainerShapeInspector.Report(query.Path, diagnosticHandler);
         var matcher = new EvtxXPathMatcher(query.XPath);
         if (query.Oldest) {
+            long count = 0;
             foreach (SavedEventRecord record in ReadForward(query.Path, matcher, diagnosticHandler, cancellationToken)) {
                 yield return record;
+                if (++count == query.MaxEvents) {
+                    yield break;
+                }
             }
             yield break;
         }

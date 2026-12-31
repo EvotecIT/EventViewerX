@@ -83,7 +83,7 @@ public static partial class EventTypeEngine {
             yield break;
         }
         // A watch ends with the last candidate. Waiting for one more could take forever.
-        if (watch != null) { batch.MaxEvents = query.MaxCandidates; }
+        batch.MaxEvents = watch == null ? EventLogEngine.GetProbeLimit(query.MaxCandidates) : query.MaxCandidates;
         var candidateCounter =
             new EventTypeCandidateCounter(
                 query.MaxCandidates,
@@ -576,7 +576,7 @@ public static partial class EventTypeEngine {
             throw new ArgumentNullException(
                 nameof(query));
         }
-        EventReadModeValidation.EnsureDefined(
+        EventReadModeValidation.EnsureFields(
             query.ReadMode,
             nameof(query));
         if (!Enum.IsDefined(

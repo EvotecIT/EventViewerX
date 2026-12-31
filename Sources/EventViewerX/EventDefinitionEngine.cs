@@ -78,7 +78,7 @@ public static partial class EventDefinitionEngine {
             yield break;
         }
         // A watch ends with the last candidate. Waiting for one more could take forever.
-        batch.MaxEvents = watch == null ? 0 : query.MaxCandidates;
+        batch.MaxEvents = watch == null ? EventLogEngine.GetProbeLimit(query.MaxCandidates) : query.MaxCandidates;
         batch.MaxConcurrency = query.MaxConcurrency;
         bool reportsFiles = query.Paths is { Count: > 0 } && query.FileFailureHandler != null;
         batch.ContinueOnError = query.ContinueOnRemoteFailure || reportsFiles;
@@ -475,6 +475,9 @@ public static partial class EventDefinitionEngine {
             throw new ArgumentNullException(nameof(query));
         }
         query.Definition.Validate();
+        if (query.Definition.Fields.Any(static field => field.Source == EventFieldSource.Data)) {
+            EventReadModeValidation.EnsureFields(query.ReadMode, nameof(query));
+        }
         if (query.MaxEvents < 0) {
             throw new ArgumentOutOfRangeException(nameof(query), "Maximum events must be non-negative.");
         }
