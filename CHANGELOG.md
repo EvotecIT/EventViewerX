@@ -11,8 +11,9 @@
 - Checkpoints of `ForwardedEvents` follow the order in which events arrived. Before, they followed the record IDs of the source computers, so events of a computer with lower IDs were missed. The first run with an existing checkpoint can return events once more.
 - `Get-EVXEvent -ProviderName` with `-ContinueOnError` returns the events of the other computers when one can't be read.
 - `Get-EVXEvent -ContextStorePath` refuses `-PortableEvtx`, `-PortableEvtxExecutable`, `-ExpandData` and other read modes, which it ignored before, and warns when `-MaxEventsScanned` ended the search. `evx --context-store` refuses the portable reader too.
-- When one of several saved files is damaged, a report marks only that file as incomplete.
+- When one of several saved files is damaged, a report marks only that file as incomplete. In the library, `SavedEventReadDiagnostic.Path` names it.
 - The portable reader keeps to `MaxEvents` when it is used directly with `Oldest`, and `MaxEventsScanned` limits what it keeps in memory for typed events.
+- On .NET Framework and in Windows PowerShell 5.1 the packages for event logs, directory services and access control are gone, because Windows already has that code.
 - `evx measure` counts events while it reads them instead of keeping them all, and leaves out the messages of plain events when nothing asks for them.
 - Messages of your own provider show a value correctly when a digit or `!` follows it, such as `{Name}!`. Build and install the package again to get this.
 - A new package version can't move an existing channel, because Windows would show older events in the wrong log. Add new channels at the end.
