@@ -3,7 +3,6 @@ namespace EventViewerX;
 internal enum EventCheckpointBoundaryProbeState {
     Found,
     ExhaustedWithoutMatch,
-    CheckpointAboveObservedHead,
     LimitReached
 }
 
@@ -21,6 +20,7 @@ internal readonly struct EventCheckpointBoundaryProbeResult {
     internal EventObject? BoundaryEvent { get; }
 }
 
+/// <summary>Looks for the event of a saved position among events that come newest first.</summary>
 internal static class EventCheckpointBoundaryProbe {
     internal static EventCheckpointBoundaryProbeResult Find(
         IEnumerable<EventObject> events,
@@ -35,24 +35,18 @@ internal static class EventCheckpointBoundaryProbe {
         }
 
         long inspected = 0;
-        long? highestObservedRecordId = null;
         foreach (EventObject eventObject in events) {
             if (inspected >= maximumEvents) {
-                if (highestObservedRecordId.HasValue && checkpoint > highestObservedRecordId.Value) {
-                    return new EventCheckpointBoundaryProbeResult(
-                        EventCheckpointBoundaryProbeState.CheckpointAboveObservedHead,
-                        boundaryEvent: null);
-                }
                 return new EventCheckpointBoundaryProbeResult(
                     EventCheckpointBoundaryProbeState.LimitReached,
                     boundaryEvent: null);
             }
             inspected++;
-            if (eventObject.RecordId.HasValue &&
-                (!highestObservedRecordId.HasValue || eventObject.RecordId.Value > highestObservedRecordId.Value)) {
-                highestObservedRecordId = eventObject.RecordId.Value;
+            long? position = EventCheckpointBoundaryIdentity.GetPosition(eventObject);
+            if (position < checkpoint) {
+                break;
             }
-            if (eventObject.RecordId == checkpoint) {
+            if (position == checkpoint) {
                 return new EventCheckpointBoundaryProbeResult(
                     EventCheckpointBoundaryProbeState.Found,
                     eventObject);

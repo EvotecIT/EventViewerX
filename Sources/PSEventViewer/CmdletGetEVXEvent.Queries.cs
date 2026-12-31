@@ -83,7 +83,9 @@ public sealed partial class CmdletGetEVXEvent {
                     ContinueOnError.IsPresent ||
                     ((Collector ?? MachineName)?.Count ?? 0) > 1,
                 IncludeBookmark =
-                    IncludeBookmark.IsPresent
+                    IncludeBookmark.IsPresent || UsesCheckpoint && Collector != null,
+                BookmarkXmlResolver = GetCheckpointBookmark,
+                StrictBookmark = false
             };
         if (Explain.IsPresent) {
             WriteObject(EventTypeEngine.Explain(typeQuery));
@@ -133,7 +135,9 @@ public sealed partial class CmdletGetEVXEvent {
             MaxConcurrency = DisableParallel.IsPresent ? 1 : MaxConcurrency,
             Oldest = EffectiveOldest,
             ReadMode = ReadMode,
-            IncludeBookmark = IncludeBookmark.IsPresent,
+            IncludeBookmark = IncludeBookmark.IsPresent || UsesCheckpoint && Collector != null,
+            BookmarkXmlResolver = GetCheckpointBookmark,
+            StrictBookmark = false,
             Credential = Credential?.GetNetworkCredential(),
             Authentication = Authentication,
             RemoteConnectionTimeoutMilliseconds = EffectiveRemoteConnectionTimeoutMilliseconds,

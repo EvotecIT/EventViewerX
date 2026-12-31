@@ -315,6 +315,27 @@ Describe 'Get-EVXEvent checkpoint compatibility' {
         $Keys | Should -Not -Contain 'typed-filter'
     }
 
+    It 'keeps a checkpoint for each log that a preset reads' {
+        if (-not @(Get-EVXEvent -Preset RestartHistory -MaxEvents 1)) {
+            Set-ItResult -Skipped -Because 'The local logs contained no event of the preset.'
+            return
+        }
+        $CheckpointPath = Join-Path $TestDrive 'preset-checkpoint.json'
+
+        $null = Get-EVXEvent -Preset RestartHistory -RecordIdFile $CheckpointPath -RecordIdKey 'preset' -MaxEvents 1
+
+        $Keys = @((Get-Content -LiteralPath $CheckpointPath -Raw | ConvertFrom-Json).PSObject.Properties.Name)
+        @($Keys -like 'preset|*|System').Count | Should -Be 1
+        $Keys | Should -Not -Contain 'preset'
+    }
+
+    It 'returns events of the other computers when one cannot be read and no checkpoint is used' {
+        $Events = @(Get-EVXEvent -ProviderName Microsoft-Windows-Kernel-General -MachineName localhost, evx-missing.invalid `
+                -ContinueOnError -MaxEvents 2 -ErrorAction SilentlyContinue -WarningAction SilentlyContinue)
+
+        $Events.Count | Should -Be 2
+    }
+
     It 'uses the same checkpoint layout for equivalent duplicate targets' {
         $CheckpointPath = Join-Path $TestDrive 'normalized-target-checkpoint.json'
         $First = @(Get-EVXEvent -LogName System -MachineName $env:COMPUTERNAME -RecordIdFile $CheckpointPath -RecordIdKey normalized -MaxEvents 1 -ReadMode Metadata)

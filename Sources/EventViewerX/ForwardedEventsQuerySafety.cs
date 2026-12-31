@@ -11,6 +11,9 @@ namespace EventViewerX;
 internal static class ForwardedEventsQuerySafety {
     internal const string ChannelName = "ForwardedEvents";
 
+    internal static bool IsForwardedLog(string? logName) =>
+        string.Equals(logName?.Trim(), ChannelName, StringComparison.OrdinalIgnoreCase);
+
     internal static void Apply(
         EventLogChannelQuery query,
         DateTime? startTime,

@@ -1,3 +1,4 @@
+using EventViewerX.Native;
 using EventViewerX.Reporting;
 using EventViewerX.Storage;
 
@@ -51,7 +52,8 @@ internal static partial class Program {
             container,
             cancellationToken).ConfigureAwait(false);
         EventLogRecordRange range = ReadRecordRange(target, container, cancellationToken);
-        saved?.ValidateAvailableRange(
+        ValidateAvailableRange(
+            saved,
             range.OldestRecordId,
             range.NewestRecordId);
 
@@ -111,18 +113,28 @@ internal static partial class Program {
             throw new InvalidDataException(
                 $"The retained record range for '{logName}' on '{NormalizeCheckpointComputer(machineName)}' changed while it was inspected; retry collection before advancing the checkpoint.");
         }
+        long? oldestPosition = oldest == null ? null : EventCheckpointBoundaryIdentity.GetPosition(oldest);
+        long? newestPosition = newest == null ? null : EventCheckpointBoundaryIdentity.GetPosition(newest);
         if (oldest != null &&
-            (!oldest.RecordId.HasValue || !newest!.RecordId.HasValue ||
-             oldest.RecordId.Value < 0 ||
-             newest.RecordId.Value < oldest.RecordId.Value ||
-             string.IsNullOrWhiteSpace(newest.BookmarkXml))) {
+            (!oldestPosition.HasValue || !newestPosition.HasValue ||
+             oldestPosition.Value < 0 ||
+             newestPosition.Value < oldestPosition.Value ||
+             string.IsNullOrWhiteSpace(newest!.BookmarkXml))) {
             throw new InvalidDataException(
                 $"The retained record range for '{logName}' on '{NormalizeCheckpointComputer(machineName)}' is inconsistent; retry collection before advancing the checkpoint.");
         }
         return new EventLogRecordRange(
-            oldest?.RecordId,
-            newest?.RecordId,
+            oldestPosition,
+            newestPosition,
             newest?.BookmarkXml);
+    }
+
+    /// <summary>Uses the position in the bookmark. Before 5.1.1 the record ID was the one of the source computer.</summary>
+    private static void ValidateAvailableRange(EventStoreCheckpoint? saved, long? oldest, long? newest) {
+        if (saved == null) { return; }
+        new EventStoreCheckpoint {
+            RecordId = string.IsNullOrWhiteSpace(saved.BookmarkXml) ? saved.RecordId : EventBookmarkXml.GetRecordId(saved.BookmarkXml!)
+        }.ValidateAvailableRange(oldest, newest);
     }
 
     private static EventObject? ReadBoundaryEvent(
@@ -186,7 +198,8 @@ internal static partial class Program {
             context.MachineName,
             context.NextCheckpoint.Container,
             cancellationToken);
-        context.SavedCheckpoint?.ValidateAvailableRange(
+        ValidateAvailableRange(
+            context.SavedCheckpoint,
             currentRange.OldestRecordId,
             currentRange.NewestRecordId);
         if (context.CapturedRange.NewestRecordId.HasValue &&
