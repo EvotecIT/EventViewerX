@@ -294,6 +294,18 @@ public sealed class TestEventReportAnalysis {
         Assert.DoesNotContain(restarts, static item => item.Planned);
     }
 
+    [Theory]
+    [InlineData(-90, true)]
+    [InlineData(5, false)]
+    public void Restarts_ACrashNeverStartsBeforeItEnds(int lastRunning, bool isKnown) {
+        EventReportRestart restart = Assert.Single(Analyze(new[] {
+            Row("EventLog", 6008, 5, ("ActionTimestampIso", Start.AddSeconds(lastRunning).ToString("o"))),
+            Row("Microsoft-Windows-Kernel-General", 12, 0)
+        }).Restarts);
+
+        Assert.Equal(isKnown ? Start.AddSeconds(lastRunning) : null, restart.DownUtc);
+    }
+
     [Fact]
     public void Render_EveryPageTheEventsCallForHasTabsAndDrawers() {
         EventReport report = Report(new[] {

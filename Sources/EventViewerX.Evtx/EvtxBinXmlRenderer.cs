@@ -260,6 +260,7 @@ internal sealed class EvtxBinXmlRenderer {
             return;
         }
         int parent = _projector.BeginElement(element.Name);
+        _projector.SetValueType(value.Type);
         foreach (EvtxBinXmlAttribute attribute in element.Attributes) {
             _projector.AddAttribute(attribute.Name, attribute.FixedValue!);
         }
@@ -303,6 +304,9 @@ internal sealed class EvtxBinXmlRenderer {
         _output.Append('>');
         _projector.BeginContent();
         EvtxBinXmlNode[] nodes = element.Nodes;
+        if (nodes.Length == 1 && nodes[0].IsSubstitution) {
+            _projector.SetValueType(nodes[0].Slot == arraySlot ? arrayItem.Type : GetValue(values, nodes[0].Slot).Type);
+        }
         for (int index = 0; index < nodes.Length; index++) {
             ref readonly EvtxBinXmlNode node = ref nodes[index];
             _parser.CountToken(depth);

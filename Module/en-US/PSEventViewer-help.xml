@@ -5629,8 +5629,9 @@ This cannot be combined with the high-level filter parameters.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Force</maml:name>
           <maml:description>
-            <maml:para>Includes analytic and debug channels when LogName or ProviderName uses wildcard patterns.&#xD;
-An explicitly named analytic or debug channel never requires Force.</maml:para>
+            <maml:para>Includes analytic and debug logs when LogName uses wildcard patterns, and those of a provider when ProviderName is used without LogName.&#xD;
+Windows reads such logs only from the oldest event, so use Oldest too. With Oldest, the logs of an exactly named provider are included without Force.&#xD;
+An explicitly named analytic or debug log never requires Force.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -8380,8 +8381,9 @@ Each isolated failure is emitted as a non-terminating PowerShell error.</maml:pa
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Force</maml:name>
           <maml:description>
-            <maml:para>Includes analytic and debug channels when LogName or ProviderName uses wildcard patterns.&#xD;
-An explicitly named analytic or debug channel never requires Force.</maml:para>
+            <maml:para>Includes analytic and debug logs when LogName uses wildcard patterns, and those of a provider when ProviderName is used without LogName.&#xD;
+Windows reads such logs only from the oldest event, so use Oldest too. With Oldest, the logs of an exactly named provider are included without Force.&#xD;
+An explicitly named analytic or debug log never requires Force.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -8881,8 +8883,9 @@ Arbitrary keys target named EventData fields. SuppressHashFilter adds native exc
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Force</maml:name>
           <maml:description>
-            <maml:para>Includes analytic and debug channels when LogName or ProviderName uses wildcard patterns.&#xD;
-An explicitly named analytic or debug channel never requires Force.</maml:para>
+            <maml:para>Includes analytic and debug logs when LogName uses wildcard patterns, and those of a provider when ProviderName is used without LogName.&#xD;
+Windows reads such logs only from the oldest event, so use Oldest too. With Oldest, the logs of an exactly named provider are included without Force.&#xD;
+An explicitly named analytic or debug log never requires Force.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -9803,8 +9806,9 @@ This cannot be combined with the high-level filter parameters.</maml:para>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Force</maml:name>
         <maml:description>
-          <maml:para>Includes analytic and debug channels when LogName or ProviderName uses wildcard patterns.&#xD;
-An explicitly named analytic or debug channel never requires Force.</maml:para>
+          <maml:para>Includes analytic and debug logs when LogName uses wildcard patterns, and those of a provider when ProviderName is used without LogName.&#xD;
+Windows reads such logs only from the oldest event, so use Oldest too. With Oldest, the logs of an exactly named provider are included without Force.&#xD;
+An explicitly named analytic or debug log never requires Force.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>

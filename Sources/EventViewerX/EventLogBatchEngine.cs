@@ -165,9 +165,11 @@ public static partial class EventLogBatchEngine {
                         snapshot.MachineName,
                         snapshot.Oldest,
                         cancellationToken =>
-                            EventLogEngine.ReadStructured(
-                                snapshot,
-                                cancellationToken),
+                            !snapshot.Oldest && snapshot.TolerateQueryErrors && snapshot.FailureHandler != null && logs.Count > 1
+                                ? ReadTogether(snapshot, logs, cancellationToken)
+                                : EventLogEngine.ReadStructured(
+                                    snapshot,
+                                    cancellationToken),
                         () => snapshot.ResolveSources().Select(source => new EventQuerySourceExplanation(
                             source.Kind, source.Source, snapshot.MachineName, snapshot.QueryXml,
                             snapshot.ReadMode, snapshot.MaxEvents)).ToArray());

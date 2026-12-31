@@ -259,7 +259,9 @@ internal static class EventsHelper {
 
         var trimmed = value.Trim();
         if (trimmed.StartsWith("0x", StringComparison.OrdinalIgnoreCase)) {
-            trimmed = trimmed.Substring(2);
+            return int.TryParse(trimmed.Substring(2), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var hex)
+                ? (PreAuthType)hex
+                : null;
         }
 
         if (int.TryParse(trimmed, NumberStyles.Integer, CultureInfo.InvariantCulture, out var numeric)

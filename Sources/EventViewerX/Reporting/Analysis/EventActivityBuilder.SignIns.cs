@@ -209,7 +209,7 @@ internal static partial class EventActivityBuilder {
                     default:
                         pending.Crashed = true;
                         pending.CrashNotedUtc ??= time;
-                        pending.DownUtc = LastAlive(row) ?? pending.DownUtc;
+                        pending.DownUtc = LastAlive(row) is { } alive && alive < (pending.UpUtc ?? time) ? alive : pending.DownUtc;
                         if (kind == PowerEvent.StopError) {
                             pending.Reason = "Windows stopped with error " + (BugCheckCode(row) ?? "not recorded");
                         }

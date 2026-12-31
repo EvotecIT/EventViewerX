@@ -157,6 +157,11 @@ public static class EventQueryPlanner {
         if (channels.Length == 0) {
             throw new ArgumentException("The matching providers are not linked to any event channels.", nameof(definition));
         }
+        // Windows reads analytic and debug logs only from the oldest event. When there is no other log, the error says so.
+        if (!options.Oldest && !definition.IncludeAnalyticAndDebugChannels &&
+            EventLogCatalog.WithoutAnalyticAndDebug(catalog, channels, cancellationToken) is { Count: > 0 } readable) {
+            channels = readable.ToArray();
+        }
         EventFilter filter = definition.Filter?.Clone() ?? new EventFilter();
         filter.ProviderNames = providers;
         EventLogQueryOptions targetOptions = CopyOptions(options, machine);

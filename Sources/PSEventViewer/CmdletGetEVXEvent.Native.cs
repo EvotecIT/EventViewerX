@@ -298,6 +298,19 @@ public sealed partial class CmdletGetEVXEvent {
                     .Concat(namedDataSuppressions)
                     .ToArray();
             }
+            string[] linkedLogs = successful
+                .SelectMany(static provider => provider.LogLinks)
+                .Select(static link => link.LogName)
+                .Where(static log => !string.IsNullOrWhiteSpace(log))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToArray();
+            var readableLogs = new HashSet<string>(linkedLogs, StringComparer.OrdinalIgnoreCase);
+            // Windows reads analytic and debug logs only from the oldest event, and a pattern needs Force for them.
+            // When there is no other log, the error says so.
+            if ((!EffectiveOldest || providerPatterns.Any(WildcardPattern.ContainsWildcardCharacters)) && !Force.IsPresent && linkedLogs.Length > 0 &&
+                EventLogCatalog.WithoutAnalyticAndDebug(catalogQuery, linkedLogs, CancelToken) is { Count: > 0 } readable) {
+                readableLogs.IntersectWith(readable);
+            }
             foreach (IGrouping<string, EventProviderMetadataSnapshot> group in
                      successful
                          .SelectMany(
@@ -312,16 +325,7 @@ public sealed partial class CmdletGetEVXEvent {
                              static item => item.Link.LogName,
                              static item => item.Provider,
                              StringComparer.OrdinalIgnoreCase)) {
-                if (!Force.IsPresent &&
-                    providerPatterns.Any(
-                        WildcardPattern
-                            .ContainsWildcardCharacters) &&
-                    EventLogCatalog.GetChannelNames(
-                        catalogQuery,
-                        new[] { group.Key },
-                        includeAnalyticDebug: false,
-                        cancellationToken: CancelToken)
-                    .Count == 0) {
+                if (!readableLogs.Contains(group.Key)) {
                     continue;
                 }
                 EventFilter sourceFilter = WithProviders(

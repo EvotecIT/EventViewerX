@@ -93,4 +93,29 @@ public sealed class TestEventDeliveryQueue {
         await disposal;
         Assert.Null(queue.GetSnapshot().Failure);
     }
+
+    [Fact]
+    public async Task AWatchTakesNoEventAfterARefusedOne() {
+        var entered = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var processed = new List<int>();
+        await using var queue = new EventDeliveryQueue<int>(1, async (value, _) => {
+            entered.TrySetResult(true);
+            await release.Task.ConfigureAwait(false);
+            processed.Add(value);
+        });
+        var admission = new Cli.WatchAdmission<int>(queue);
+        Assert.True(admission.TryAccept(1));
+        await entered.Task;
+        Assert.True(admission.TryAccept(2));
+        Assert.False(admission.TryAccept(3));
+
+        release.SetResult(true);
+        Assert.True(SpinWait.SpinUntil(() => queue.GetSnapshot().Pending == 0, TimeSpan.FromSeconds(10)));
+
+        Assert.False(admission.TryAccept(4));
+        queue.Complete();
+        await queue.Completion;
+        Assert.Equal(new[] { 1, 2 }, processed);
+    }
 }

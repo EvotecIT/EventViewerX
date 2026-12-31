@@ -6,7 +6,7 @@ namespace EventViewerX.Reports.QueryHelpers;
 internal static class EventProjectionHelpers {
     internal static string SafeGetUserSid(EventObject ev) {
         try {
-            return ev.UserId?.Value ?? string.Empty;
+            return ev.UserIdText ?? string.Empty;
         } catch {
             return string.Empty;
         }

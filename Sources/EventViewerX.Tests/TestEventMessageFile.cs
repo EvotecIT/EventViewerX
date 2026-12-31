@@ -291,4 +291,27 @@ public class TestEventMessageFile {
     private static EventProviderMessages Messages(string computer, string text) => new() {
         ProviderName = "Contoso", Computers = { computer }, Events = { new EventProviderMessage { Id = 7, Version = 1, Text = text } }
     };
+
+    [Fact]
+    public void EventsWithTheSameIdentifierAndVersionKeepTheirOwnTexts() {
+        EventProviderEventMetadataSnapshot Event(long id, string text) => new(id, 0, "Application", null, null, null, null, Array.Empty<long>(), string.Empty, text);
+        var messages = new EventProviderMessages { ProviderName = "Contoso" };
+        messages.Events.AddRange(EventMessageCapture.Texts(new[] { Event(0x40000007, "started"), Event(0xC0000007, "failed"), Event(0x40000008, "other") }));
+
+        Assert.Equal("started", messages.Format(7, 0, 0x4000, Array.Empty<string>()));
+        Assert.Equal("failed", messages.Format(7, 0, 0xC000, Array.Empty<string>()));
+        Assert.NotNull(messages.Format(7, 0, null, Array.Empty<string>()));
+        Assert.Equal("other", messages.Format(8, 0, null, Array.Empty<string>()));
+    }
+
+    [Fact]
+    public void AnEventThatReplacesAnotherOneIsFound() {
+        EventProviderMessages messages = Messages("SRV1", "seven");
+        Assert.Null(messages.Format(8, 1, null, Array.Empty<string>()));
+
+        messages.Events[0] = new EventProviderMessage { Id = 8, Version = 1, Text = "eight" };
+
+        Assert.Equal("eight", messages.Format(8, 1, null, Array.Empty<string>()));
+        Assert.Null(messages.Format(7, 1, null, Array.Empty<string>()));
+    }
 }

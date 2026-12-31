@@ -170,8 +170,9 @@ public sealed partial class CmdletGetEVXEvent {
     public SwitchParameter TolerateQueryErrors { get; set; }
 
     /// <summary>
-    /// Includes analytic and debug channels when LogName or ProviderName uses wildcard patterns.
-    /// An explicitly named analytic or debug channel never requires Force.
+    /// Includes analytic and debug logs when LogName uses wildcard patterns, and those of a provider when ProviderName is used without LogName.
+    /// Windows reads such logs only from the oldest event, so use Oldest too. With Oldest, the logs of an exactly named provider are included without Force.
+    /// An explicitly named analytic or debug log never requires Force.
     /// </summary>
     [Parameter(Mandatory = false, ParameterSetName = "Channel")]
     [Parameter(Mandatory = false, ParameterSetName = "Hashtable")]

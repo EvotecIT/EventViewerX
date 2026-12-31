@@ -50,14 +50,38 @@ public enum NasPortType {
     FDDI = 21,
     /// <summary>Wireless CDMA.</summary>
     WirelessCDMA = 22,
-    /// <summary>Wireless CDPD.</summary>
-    WirelessCDPD = 23,
-    /// <summary>Wireless iDEN.</summary>
-    WirelessIDEN = 24,
+    /// <summary>Wireless UMTS.</summary>
+    WirelessUMTS = 23,
     /// <summary>Wireless 1xEV.</summary>
-    Wireless1XEV = 25,
+    Wireless1XEV = 24,
     /// <summary>Inter-access point protocol.</summary>
-    IAPP = 26,
+    IAPP = 25,
     /// <summary>Fiber to the premises.</summary>
-    FTTP = 27
+    FTTP = 26,
+    /// <summary>Wireless 802.16 (WiMAX).</summary>
+    WirelessIEEE80216 = 27,
+    /// <summary>Wireless 802.20.</summary>
+    WirelessIEEE80220 = 28,
+    /// <summary>Wireless 802.22.</summary>
+    WirelessIEEE80222 = 29,
+    /// <summary>PPP over ATM.</summary>
+    PPPoA = 30,
+    /// <summary>PPP over Ethernet over ATM.</summary>
+    PPPoEoA = 31,
+    /// <summary>PPP over Ethernet over Ethernet.</summary>
+    PPPoEoE = 32,
+    /// <summary>PPP over Ethernet over VLAN.</summary>
+    PPPoEoVLAN = 33,
+    /// <summary>PPP over Ethernet over IEEE 802.1QinQ.</summary>
+    PPPoEoQinQ = 34,
+    /// <summary>Passive optical network.</summary>
+    XPON = 35,
+    /// <summary>Wireless XGP.</summary>
+    WirelessXGP = 36,
+    /// <summary>The registry has no number for CDPD, so no event has this value.</summary>
+    [Obsolete("No NAS port type has this name. Number 23 is WirelessUMTS.")]
+    WirelessCDPD = -1,
+    /// <summary>The registry has no number for iDEN, so no event has this value.</summary>
+    [Obsolete("No NAS port type has this name. Number 24 is Wireless1XEV.")]
+    WirelessIDEN = -2
 }

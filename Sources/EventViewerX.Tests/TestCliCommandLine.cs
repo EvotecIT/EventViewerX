@@ -326,5 +326,27 @@ public sealed class TestCliCommandLine {
         Assert.Equal(report.Rows[0].Values.Keys, Assert.IsAssignableFrom<IReadOnlyDictionary<string, object?>>(watched["Values"]).Keys);
         Assert.Contains("NormalizedValues", watched.Keys);
     }
+
+    [Theory]
+    [InlineData(false, "{\"Id\":1}\n", "{\"Id\":3}\n")]
+    [InlineData(true, "{\"Id\":1}\n", "{\"Id\":1}\n{\"Id\":3}\n")]
+    [InlineData(true, "{\"Id\":1}\n{\"Id\":2,\"Mess", "{\"Id\":1}\n{\"Id\":3}\n")]
+    [InlineData(true, "{\"Id\":1}\n{\"Id\":2}", "{\"Id\":1}\n{\"Id\":2}\n{\"Id\":3}\n")]
+    [InlineData(true, "", "{\"Id\":3}\n")]
+    public void AContinuedWatchKeepsItsEarlierLines(bool continues, string before, string expected) {
+        string path = Path.Combine(Path.GetTempPath(), $"evx-{Guid.NewGuid():N}.jsonl");
+        try {
+            File.WriteAllText(path, before);
+            using (var lines = new WatchJsonLines(path)) {
+                lines.Begin(continues);
+                lines.WriteLine("{\"Id\":3}");
+                lines.Flush();
+                using var reader = new StreamReader(new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite));
+                Assert.Equal(expected, reader.ReadToEnd().Replace("\r\n", "\n"));
+            }
+        } finally {
+            File.Delete(path);
+        }
+    }
 }
 #endif

@@ -1124,10 +1124,10 @@ Rules.Windows.OSBugCheck.When	Event time.
 Rules.Windows.OSCrash.Action	Description of the crash action.
 Rules.Windows.OSCrash.ActionDetails	Additional details from the event message.
 Rules.Windows.OSCrash.ActionTimestampIso	Crash timestamp in ISO-8601 format.
-Rules.Windows.OSCrash.ActionTimestampUtc	Crash timestamp in UTC.
+Rules.Windows.OSCrash.ActionTimestampUtc	When Windows last noted that it was running before the crash, in UTC. Null when the event doesn't say it in a usable form.
 Rules.Windows.OSCrash.Computer	Machine that experienced the crash.
 Rules.Windows.OSCrash.ObjectAffected	Target object (machine name).
-Rules.Windows.OSCrash.When	Event time used for ordering.
+Rules.Windows.OSCrash.When	The crash timestamp, or the time of the event when it is unknown.
 Rules.Windows.OSCrash.Who	User field if available (often empty for system crashes).
 Rules.Windows.OSCrashOnAuditFailRecovery.Action	Human-friendly action description.
 Rules.Windows.OSCrashOnAuditFailRecovery.ActionDetails	Detail string supplied by the event.

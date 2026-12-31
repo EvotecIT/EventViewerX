@@ -87,6 +87,27 @@ public sealed class TestManagedEvtxDamage {
     }
 
     [Fact]
+    public void ANameInTheUnusedEndOfAChunkIsDamage() {
+        const int unused = 60000;
+        var file = new SyntheticEvtx();
+        AddPlainEvent(file);
+        file.AddTemplateEvent(data => data.Element("Data", text => text.Text("second")));
+        byte[] bytes = file.ToArray();
+        Span<byte> chunk = bytes.AsSpan(FirstChunk);
+        // The length in front of it tells the name from the end of EventData.
+        int name = chunk.IndexOf("\u0004\0D\0a\0t\0a\0\0\0"u8) - 6;
+        chunk.Slice(name, 18).CopyTo(chunk[unused..]);
+        // The second event only refers to the name that the first one stores.
+        BitConverter.GetBytes(unused).CopyTo(chunk[chunk.LastIndexOf(BitConverter.GetBytes(name))..]);
+        var diagnostics = new List<SavedEventReadDiagnostic>();
+
+        SavedEventRecord record = Assert.Single(TemporaryEvtx.Read(bytes, diagnostics.Add));
+
+        Assert.Equal(1, record.RecordId);
+        Assert.NotEmpty(diagnostics);
+    }
+
+    [Fact]
     public void CancellationStopsTheScanBeforeTheFirstRecord() {
         byte[] bytes = CreateTwoChunks();
         bytes[FirstChunk] = 0;
@@ -295,6 +316,48 @@ public sealed class TestManagedEvtxDamage {
         }
     }
 
+    [Theory]
+    [InlineData("a\r\nb")]
+    [InlineData("a\nb")]
+    public void WindowsFindsAValueWithItsLineEnds(string value) {
+        if (!OperatingSystem.IsWindows()) return;
+        var file = new SyntheticEvtx();
+        foreach (string text in new[] { "a\r\nb", "a\nb" }) {
+            file.AddTemplateEvent(data => data.Element("Data", item => item.Text(text), [("Name", name => name.Text("Note"))]));
+        }
+        string path = Path.Combine(Path.GetTempPath(), $"eventviewerx-{Guid.NewGuid():N}.evtx");
+        File.WriteAllBytes(path, file.ToArray());
+        try {
+            var filter = new EventFilter { NamedData = new Dictionary<string, IReadOnlyList<string>> { ["Note"] = [value] } };
+            var query = new EventLogStructuredQuery(EventFilterCompiler.BuildFileUnionQueryXml([path], [filter]));
+
+            Assert.Equal(value == "a\r\nb" ? 1 : 2, Assert.Single(EventLogEngine.ReadStructured(query)).RecordId);
+        } finally {
+            File.Delete(path);
+        }
+    }
+
+    [Theory]
+    [InlineData("Data='0x10'", 3)]
+    [InlineData("Data='16'", 3)]
+    [InlineData("Data=16", 3)]
+    [InlineData("Data>'15'", 3)]
+    [InlineData("Data!='16'", 1)]
+    [InlineData("Data='value'", 0)]
+    public void FiltersCompareStoredNumbersAsWindowsDoes(string comparison, int expected) {
+        var file = new SyntheticEvtx();
+        foreach ((byte type, byte[] value) in new (byte, byte[])[] {
+            (0x14, BitConverter.GetBytes(16)), (0x08, BitConverter.GetBytes(16)), (0x01, "16"u8.ToArray().SelectMany(static item => new byte[] { item, 0 }).ToArray()),
+            (0x01, "0x10"u8.ToArray().SelectMany(static item => new byte[] { item, 0 }).ToArray())
+        }) {
+            file.AddTemplateEvent(data => data.Element("Data", text => text.Substitution(0, type)), (type, value));
+        }
+        string xpath = $"*[EventData[{comparison}]]";
+
+        Assert.Equal(WindowsRecords(file.ToArray(), xpath), TemporaryEvtx.Read(file.ToArray(), xpath: xpath).Select(static record => record.RecordId!.Value).ToArray());
+        Assert.Equal(expected, TemporaryEvtx.Read(file.ToArray(), xpath: xpath).Length);
+    }
+
     [Fact]
     public void FiltersAcceptRepeatedNamesInUnusualRecords() {
         var file = new SyntheticEvtx();
@@ -451,5 +514,15 @@ public sealed class TestManagedEvtxDamage {
             });
         }
         return file.ToArray();
+    }
+
+    private static long[] WindowsRecords(byte[] file, string xpath) {
+        string path = Path.Combine(Path.GetTempPath(), $"eventviewerx-{Guid.NewGuid():N}.evtx");
+        File.WriteAllBytes(path, file);
+        try {
+            return EventLogEngine.ReadFile(new EventLogFileQuery(path) { XPath = xpath, Oldest = true }).Select(static item => item.RecordId!.Value).ToArray();
+        } finally {
+            File.Delete(path);
+        }
     }
 }

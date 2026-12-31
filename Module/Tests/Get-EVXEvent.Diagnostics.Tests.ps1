@@ -65,4 +65,10 @@ Describe 'Resolved event query plans and execution diagnostics' {
         $info.ManagedRejections | Should -Be 0
         $info.Completed | Should -BeFalse
     }
+
+    It 'reads the other logs when one of them is a debug log and says how to read that one' {
+        $events = @(Get-EVXEvent -LogName System, 'Microsoft-Windows-TaskScheduler/Debug' -MaxEvents 2 -ErrorVariable failed -ErrorAction SilentlyContinue)
+        $events | Should -HaveCount 2
+        "$failed" | Should -BeLike 'Microsoft-Windows-TaskScheduler/Debug could not be read:*Use -Oldest.'
+    }
 }

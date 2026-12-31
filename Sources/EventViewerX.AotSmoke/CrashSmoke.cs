@@ -110,7 +110,7 @@ internal static class CrashSmoke {
             <Event xmlns="http://schemas.microsoft.com/win/2004/08/events/event">
               <System><Provider Name="{{provider}}"/><EventID>{{id}}</EventID>
                 <TimeCreated SystemTime="2026-11-05T09:09:31Z"/><EventRecordID>{{id}}</EventRecordID>
-                <Channel>System</Channel><Computer>aot-fixture</Computer></System>
+                <Channel>System</Channel><Computer>{{Environment.MachineName}}</Computer></System>
               <EventData>{{data}}</EventData>
             </Event>
             """;

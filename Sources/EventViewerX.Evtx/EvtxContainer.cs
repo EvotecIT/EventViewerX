@@ -137,7 +137,8 @@ internal sealed class EvtxContainer {
                 continue;
             }
             if (consistent || (recordNumber >= firstRecordNumber && recordNumber <= lastRecordNumber)) {
-                yield return new EvtxRecord(buffer, length, chunkIndex, offset, size, recordNumber);
+                // Names and templates behind the used space belong to older records.
+                yield return new EvtxRecord(buffer, end, chunkIndex, offset, size, recordNumber);
             }
             expectedRecordNumber = recordNumber + 1;
             offset += size;

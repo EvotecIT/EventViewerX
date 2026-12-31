@@ -17,6 +17,22 @@ public class TestEventQueryPlanner {
         Assert.Contains("Exactly one", exception.Message, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData(false, false, false)]
+    [InlineData(true, false, true)]
+    [InlineData(false, true, true)]
+    public void AProviderIsReadFromItsDebugLogsOnlyWhenWindowsCanReadThem(bool oldest, bool includeDebug, bool expected) {
+        EventQueryExplanation plan = EventQueryPlanner.Explain(new EventQueryDefinition {
+            ProviderNames = new[] { "Microsoft-Windows-TaskScheduler" },
+            IncludeAnalyticAndDebugChannels = includeDebug,
+            Options = new EventLogQueryOptions { Oldest = oldest }
+        });
+
+        string queries = string.Concat(plan.Sources.Select(static source => source.NativeFilter + source.Source));
+        Assert.Contains("Microsoft-Windows-TaskScheduler/Operational", queries, StringComparison.Ordinal);
+        Assert.Equal(expected, queries.Contains("Microsoft-Windows-TaskScheduler/Debug", StringComparison.Ordinal));
+    }
+
     [Fact]
     public void RejectsProviderNamesCombinedWithOpaqueXPath() {
         var definition = new EventQueryDefinition {

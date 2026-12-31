@@ -64,7 +64,7 @@ internal sealed class ManagedEventFilter {
             _keywordMask.HasValue &&
             (!value.Keywords.HasValue || (value.Keywords.Value & _keywordMask.Value) == 0) ||
             _userIds != null &&
-            (value.UserId == null || !_userIds.Contains(value.UserId.Value))) {
+            (value.UserIdText == null || !_userIds.Contains(value.UserIdText))) {
             return false;
         }
 

@@ -28,6 +28,7 @@ public static class EventFilterPartitioner {
         if (filter == null) {
             throw new ArgumentNullException(nameof(filter));
         }
+        filter = WithoutDuplicates(filter);
         NamedDataGroup[] namedDataGroups =
             CreateNamedDataGroups(filter.NamedData);
         var dimensions = new[] {
@@ -107,6 +108,22 @@ public static class EventFilterPartitioner {
             return Array.Empty<EventFilter>();
         }
         return Partition(suppression);
+    }
+
+    // Repeated values are written once, so counting them would make the parts too large.
+    private static EventFilter WithoutDuplicates(EventFilter source) {
+        EventFilter copy = Copy(source);
+        copy.EventIds = source.EventIds?.Distinct().ToArray();
+        copy.RecordIds = source.RecordIds?.Distinct().ToArray();
+        copy.Levels = source.Levels?.Distinct().ToArray();
+        copy.ProviderNames = EventFilterCompiler.NormalizeStrings(source.ProviderNames);
+        copy.UserIds = EventFilterCompiler.NormalizeStrings(source.UserIds);
+        copy.Data = EventFilterCompiler.NormalizeLiterals(source.Data);
+        copy.NamedData = source.NamedData?.ToDictionary(
+            static entry => entry.Key,
+            static entry => (IReadOnlyList<string>)(entry.Value?.Distinct(StringComparer.Ordinal).ToArray() ?? Array.Empty<string>()),
+            StringComparer.Ordinal);
+        return copy;
     }
 
     private static void AllocateCapacities(

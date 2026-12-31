@@ -90,6 +90,10 @@ public sealed class EventLogStructuredQuery {
                     resolver));
     }
 
+    /// <summary>Creates a query that leaves out these logs.</summary>
+    internal EventLogStructuredQuery WithoutLogs(ISet<string> logs) =>
+        CopyWithQueryXml(EventLogStructuredQueryParser.WithoutLogs(QueryXml, logs));
+
     /// <summary>
     /// Returns the number of independent native query handles required by the
     /// QueryList. Channel paths share one handle, while each distinct offline
@@ -255,7 +259,8 @@ public sealed class EventLogStructuredQuery {
                    builder,
                    new XmlWriterSettings {
                        OmitXmlDeclaration = true,
-                       Indent = false
+                       Indent = false,
+                       NewLineHandling = NewLineHandling.None
                    })) {
             writer.WriteStartElement("QueryList");
             for (int index = 0; index < normalized.Length; index++) {

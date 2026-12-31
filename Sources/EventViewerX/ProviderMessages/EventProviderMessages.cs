@@ -9,7 +9,7 @@ public sealed class EventProviderMessage {
     public int Id { get; set; }
     /// <summary>Event version, or null for older providers that don't have versions.</summary>
     public byte? Version { get; set; }
-    /// <summary>Qualifiers that belong to the identifier of older providers.</summary>
+    /// <summary>Qualifiers that belong to the identifier of older providers, or that tell apart events with the same identifier and version.</summary>
     public ushort? Qualifiers { get; set; }
     /// <summary>The text with %1, %2 and so on where the values of an event go.</summary>
     public string Text { get; set; } = string.Empty;
@@ -97,27 +97,37 @@ public sealed class EventProviderMessages {
         Dictionary<(int, byte?, ushort?), int> places = _places != null && _indexed == (Events, Events.Count) ? _places : Index();
         // The place is remembered and not the text, so a text that somebody replaces counts at once.
         EventProviderMessage? found = Read(places, out bool moved);
-        return moved ? Read(Index(), out _) : found;
+        // A replacement can also bring an event that the places don't have.
+        return moved || found == null && Events.Exists(item => item.Id == id && !places.ContainsKey(KeyOf(item))) ? Read(Index(), out _) : found;
 
         EventProviderMessage? Read(Dictionary<(int, byte?, ushort?), int> known, out bool isOther) {
             isOther = false;
-            foreach ((int, byte?, ushort?) key in new (int, byte?, ushort?)[] { (id, version ?? 0, null), (id, null, qualifiers ?? 0) }) {
-                if (known.TryGetValue(key, out int place)) {
-                    isOther = !KeyOf(Events[place]).Equals(key);
-                    return Events[place];
-                }
+            // An event without qualifiers of its own still gets the text of its identifier and version.
+            if (known.TryGetValue((id, version ?? 0, qualifiers ?? 0), out int place) || known.TryGetValue((id, version ?? 0, null), out place)) {
+                isOther = Events[place].Id != id || Events[place].Version != (version ?? 0);
+                return Events[place];
+            }
+            if (known.TryGetValue((id, null, qualifiers ?? 0), out place)) {
+                isOther = !KeyOf(Events[place]).Equals((id, null, qualifiers ?? 0));
+                return Events[place];
             }
             return null;
         }
     }
 
     private static (int, byte?, ushort?) KeyOf(EventProviderMessage item) =>
-        item.Version != null ? (item.Id, item.Version, null) : (item.Id, null, item.Qualifiers ?? 0);
+        item.Version != null ? (item.Id, item.Version, item.Qualifiers) : (item.Id, null, item.Qualifiers ?? 0);
 
     private Dictionary<(int, byte?, ushort?), int> Index() {
         var places = new Dictionary<(int, byte?, ushort?), int>();
         for (int place = 0; place < Events.Count; place++) {
             places[KeyOf(Events[place])] = place;
+        }
+        for (int place = 0; place < Events.Count; place++) {
+            EventProviderMessage item = Events[place];
+            if (item.Version != null && item.Qualifiers != null && !places.ContainsKey((item.Id, item.Version, null))) {
+                places.Add((item.Id, item.Version, null), place);
+            }
         }
         _indexed = (Events, Events.Count);
         return _places = places;
@@ -128,6 +138,8 @@ public sealed class EventProviderMessages {
         foreach (EventProviderMessage item in earlier.Events) {
             EventProviderMessage? own = Events.Find(own => own.Id == item.Id && own.Version == item.Version && own.Qualifiers == item.Qualifiers);
             if (own == null) {
+                // An earlier file has only one of the events that share an identifier and version, without saying which.
+                if (item.Version != null && item.Qualifiers == null && Events.Exists(own => own.Id == item.Id && own.Version == item.Version)) { continue; }
                 Events.Add(item);
             } else if (own.Text == item.Text) {
                 own.Formats ??= item.Formats;

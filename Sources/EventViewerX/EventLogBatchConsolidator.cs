@@ -193,8 +193,7 @@ public static class EventLogBatchConsolidator {
             foreach (XElement sourceQuery in input.Queries) {
                 var query = new XElement(sourceQuery);
                 query.SetAttributeValue("Id", null);
-                string queryKey = query.ToString(
-                    SaveOptions.DisableFormatting);
+                string queryKey = EventLogStructuredQueryParser.ToXml(query);
                 if (!queryKeys.Add(queryKey)) {
                     continue;
                 }
@@ -207,7 +206,7 @@ public static class EventLogBatchConsolidator {
         }
         var structured =
             new EventLogStructuredQuery(
-                root.ToString(SaveOptions.DisableFormatting)) {
+                EventLogStructuredQueryParser.ToXml(root)) {
                 SourceKind = inputs[0].SourceKind,
                 MachineName = profile.MachineName,
                 Credential = profile.Credential,
@@ -345,8 +344,7 @@ public static class EventLogBatchConsolidator {
                     foreach (XAttribute path in query.DescendantsAndSelf().Attributes("Path")) {
                         path.Value = path.Value.ToUpperInvariant();
                     }
-                    return query.ToString(
-                        SaveOptions.DisableFormatting);
+                    return EventLogStructuredQueryParser.ToXml(query);
                 })
                 .OrderBy(
                     static query =>

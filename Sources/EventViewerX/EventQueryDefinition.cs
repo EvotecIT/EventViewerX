@@ -32,7 +32,7 @@ public sealed class EventQueryDefinition {
     /// <summary>Events to leave out of the channels. Provider patterns are resolved on each computer.</summary>
     internal EventFilter? Suppress { get; set; }
 
-    /// <summary>Includes wildcard-matched analytic and debug channels.</summary>
+    /// <summary>Includes analytic and debug channels that a pattern matches or that belong to a provider.</summary>
     public bool IncludeAnalyticAndDebugChannels { get; set; }
 
     /// <summary>Allows QueryList paths unsupported on a target to be tolerated by Windows.</summary>

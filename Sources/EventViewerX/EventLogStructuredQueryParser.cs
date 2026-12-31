@@ -8,9 +8,7 @@ internal static class EventLogStructuredQueryParser {
             return false;
         }
         try {
-            XDocument document = XDocument.Parse(
-                queryXml,
-                LoadOptions.PreserveWhitespace);
+            XDocument document = ParseXml(queryXml!);
             return string.Equals(
                 document.Root?.Name.LocalName,
                 "QueryList",
@@ -21,9 +19,7 @@ internal static class EventLogStructuredQueryParser {
     }
 
     internal static XElement[] ParseQueries(string queryXml) {
-        XDocument document = XDocument.Parse(
-            queryXml,
-            LoadOptions.PreserveWhitespace);
+        XDocument document = ParseXml(queryXml);
         XElement[] queries = document.Root?
             .Elements()
             .Where(static element =>
@@ -126,9 +122,7 @@ internal static class EventLogStructuredQueryParser {
         EventLogQuerySourceKind declaredKind,
         Func<EventLogStructuredQuerySource, long?> resolver) {
 
-        XDocument document = XDocument.Parse(
-            queryXml,
-            LoadOptions.PreserveWhitespace);
+        XDocument document = ParseXml(queryXml);
         XElement[] queries = document.Root?
             .Elements()
             .Where(static element =>
@@ -171,7 +165,51 @@ internal static class EventLogStructuredQueryParser {
                         $"*[System[EventRecordID <= {minimum.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)}]]"));
             }
         }
-        return document.ToString(SaveOptions.DisableFormatting);
+        return ToXml(document);
+    }
+
+    /// <summary>Removes the clauses of these logs, and queries that have nothing left to select.</summary>
+    internal static string WithoutLogs(string queryXml, ISet<string> logs) {
+        XDocument document = ParseXml(queryXml);
+        foreach (XElement query in document.Root!.Elements().Where(static item => item.Name.LocalName == "Query").ToArray()) {
+            string path = query.Attribute("Path")?.Value.Trim() ?? string.Empty;
+            // A clause without its own path uses the path of its query.
+            query.Elements().Where(clause => logs.Contains(
+                clause.Attribute("Path")?.Value.Trim() is { Length: > 0 } own ? own : path)).Remove();
+            string? remaining = query.Elements().Where(static clause => clause.Name.LocalName == "Select")
+                .Select(clause => clause.Attribute("Path")?.Value ?? path).FirstOrDefault();
+            if (remaining == null) {
+                query.Remove();
+            } else if (logs.Contains(path)) {
+                query.SetAttributeValue("Path", remaining);
+            }
+        }
+        return ToXml(document);
+    }
+
+    /// <summary>
+    /// Reads a query and keeps the line ends inside its values. Windows compares them as they are and refuses character
+    /// references such as &amp;#xD;, so they can't be written in another way.
+    /// </summary>
+    internal static XDocument ParseXml(string queryXml) {
+        using var reader = new System.Xml.XmlTextReader(new StringReader(queryXml)) {
+            Normalization = false,
+            DtdProcessing = System.Xml.DtdProcessing.Prohibit,
+            XmlResolver = null
+        };
+        return XDocument.Load(reader, LoadOptions.PreserveWhitespace);
+    }
+
+    /// <summary>Writes a query without changing the line ends inside its values.</summary>
+    internal static string ToXml(XNode node) {
+        var builder = new System.Text.StringBuilder();
+        using (var writer = System.Xml.XmlWriter.Create(builder, new System.Xml.XmlWriterSettings {
+                   OmitXmlDeclaration = true,
+                   NewLineHandling = System.Xml.NewLineHandling.None
+               })) {
+            node.WriteTo(writer);
+        }
+        return builder.ToString();
     }
 
     internal static int CountIndependentSources(
@@ -280,9 +318,7 @@ internal static class EventLogStructuredQueryParser {
         string replacementPath) {
 
         string replacement = CreateFileSourceIdentity(replacementPath);
-        XDocument document = XDocument.Parse(
-            queryXml,
-            LoadOptions.PreserveWhitespace);
+        XDocument document = ParseXml(queryXml);
         foreach (XAttribute pathAttribute in document
                      .Descendants()
                      .Attributes("Path")
@@ -290,7 +326,7 @@ internal static class EventLogStructuredQueryParser {
                          IsFileSource(attribute.Value))) {
             pathAttribute.Value = replacement;
         }
-        return document.ToString(SaveOptions.DisableFormatting);
+        return ToXml(document);
     }
 
     private static IEnumerable<string> DistinctPaths(

@@ -12,6 +12,9 @@ public sealed class TestTypedEventFields {
     [InlineData(EventType.KerberosServiceTicket, 4769, "TicketOptions", "0x40810000", "UnusualTicketOptions", "False")]
     [InlineData(EventType.KerberosServiceTicket, 4769, "TicketOptions", "0x40810010", "UnusualTicketOptions", "False")]
     [InlineData(EventType.KerberosServiceTicket, 4769, "TicketOptions", "0x60810010", "UnusualTicketOptions", "True")]
+    [InlineData(EventType.KerberosServiceTicket, 4770, "TicketOptions", "0x00010002", "UnusualTicketOptions", "False")]
+    [InlineData(EventType.KerberosServiceTicket, 4770, "TicketOptions", "0x10010002", "UnusualTicketOptions", "True")]
+    [InlineData(EventType.KerberosTGTRequest, 4768, "PreAuthType", "0x10", "PreAuthType", "PublicKeyRequest")]
     [InlineData(EventType.KerberosServiceTicket, 4769, "ServiceName", "krbtgt", "UnusualTicketOptions", "False")]
     [InlineData(EventType.KerberosServiceTicket, 4769, "Status", "0x1B", "StatusText", "KdcErrMustUseUser2User (0x0000001B)")]
     [InlineData(EventType.KerberosServiceTicket, 4769, "Status", "0x1F", "StatusText", "KrbApErrBadIntegrity (0x0000001F)")]
@@ -60,6 +63,36 @@ public sealed class TestTypedEventFields {
 
         Assert.Equal(expected, EventTypeCatalog.CreateEventRule(source, new[] { EventType.ExchangeDatabaseMounted }) != null);
     }
+
+    [Fact]
+    public void EveryAssignedUserRightIsListed() {
+        EventObject source = CreateEvent(4704, "Microsoft-Windows-Security-Auditing", "Security");
+        source.Data["PrivilegeList"] = "SeBackupPrivilege\r\n\t\t\tSeRestorePrivilege";
+
+        var change = new Rules.ActiveDirectory.ADUserRightsAssignment(source);
+
+        Assert.Equal(new[] { "SeBackupPrivilege", "SeRestorePrivilege" }, change.Rights);
+    }
+
+    [Theory]
+    [InlineData("container", "CN=Machine,CN={11111111-2222-3333-4444-555555555555},CN=Policies,CN=System,DC=contoso,DC=com", true)]
+    [InlineData("container", "CN=Printers,DC=contoso,DC=com", false)]
+    [InlineData("groupPolicyContainer", "CN={11111111-2222-3333-4444-555555555555},CN=Policies,CN=System,DC=contoso,DC=com", true)]
+    public void OnlyContainersOfPoliciesAreGroupPolicyChanges(string objectClass, string objectDn, bool expected) {
+        EventObject source = CreateEvent(5136, "Microsoft-Windows-Security-Auditing", "Security");
+        source.Data["ObjectClass"] = objectClass;
+        source.Data["ObjectDN"] = objectDn;
+
+        Assert.Equal(expected, EventTypeCatalog.CreateEventRule(source, new[] { EventType.ADGroupPolicyChanges }) != null);
+    }
+
+    [Theory]
+    [InlineData(@"\alex", "", "alex")]
+    [InlineData("alex", "", "alex")]
+    [InlineData(@"CONTOSO\alex", "CONTOSO", "alex")]
+    [InlineData(@"\", "", "")]
+    public void AnAccountWithoutADomainHasOnlyItsName(string account, string domain, string user) =>
+        Assert.Equal((domain, user), Reports.Security.SecurityEventText.SplitAccount(account));
 
     private static EventObject CreateEvent(int eventId, string provider, string channel) {
         var metadata = new NativeEventMetadata(

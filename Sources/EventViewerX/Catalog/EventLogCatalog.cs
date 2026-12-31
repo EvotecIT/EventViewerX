@@ -277,6 +277,22 @@ public static partial class EventLogCatalog {
     }
 
     /// <summary>
+    /// Leaves out the analytic and debug logs among exact names. A log whose type can't be read stays.
+    /// </summary>
+    internal static IReadOnlyList<string> WithoutAnalyticAndDebug(
+        EventLogCatalogQuery query,
+        IEnumerable<string> logNames,
+        CancellationToken cancellationToken = default) {
+
+        EventLogCatalogQuery snapshot = SnapshotAndValidate(query);
+        using var sessionLifetime = new RetainedDisposable<EventLogSession>(OpenSession(snapshot, cancellationToken));
+        return SelectInOrder(logNames, ParallelReads(snapshot), name => IsAnalyticOrDebug(
+                sessionLifetime.Value, name, snapshot.ConnectionTimeoutMilliseconds, cancellationToken, sessionLifetime.Retain()) ? null : name)
+            .OfType<string>()
+            .ToArray();
+    }
+
+    /// <summary>
     /// Adds the exact names that match no log, so that the query reports them instead of leaving them out unnoticed.
     /// </summary>
     internal static string[] WithMissingNames(IReadOnlyList<string> channels, IEnumerable<string> requested) => channels

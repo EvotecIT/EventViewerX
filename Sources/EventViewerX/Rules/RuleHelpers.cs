@@ -83,6 +83,38 @@ internal static class RuleHelpers
     }
 
     /// <summary>
+    /// Reads when Windows last noted that it was running, which event 6008 keeps. The binary data has the time in UTC.
+    /// The text has it in the time zone of the computer that wrote it, so only the text of this computer is used.
+    /// </summary>
+    internal static DateTime? ReadLastRunning(EventObject e) =>
+        ReadBinaryUtc(e) ?? (EventLogTarget.IsLocalMachine(e.ComputerName) ? ParseUnlabeledOsTimestamp(e) : null);
+
+    /// <summary>The binary data starts with the same moment as local time and as UTC, in 16 bytes each.</summary>
+    private static DateTime? ReadBinaryUtc(EventObject e)
+    {
+        string hex = e.GetValueFromDataDictionary("Binary");
+        if (hex.Length < 64) return null;
+        if (ReadSystemTime(hex, 0) is not { } local || ReadSystemTime(hex, 32) is not { } utc) return null;
+        // Other data must not be taken for a time. No time zone is further than this from UTC.
+        if (Math.Abs((local - utc).TotalHours) > 14) return null;
+        return e.TimeCreated == DateTime.MinValue || utc <= e.TimeCreated.ToUniversalTime().AddDays(1) ? utc : null;
+    }
+
+    private static DateTime? ReadSystemTime(string hex, int start)
+    {
+        var parts = new int[8];
+        for (int index = 0; index < parts.Length; index++)
+        {
+            // Every part has its low byte first.
+            if (!int.TryParse(hex.Substring(start + index * 4 + 2, 2) + hex.Substring(start + index * 4, 2),
+                    NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out parts[index])) return null;
+        }
+        if (parts[0] is < 1601 or > 9999 || parts[1] is < 1 or > 12 || parts[3] < 1 || parts[3] > DateTime.DaysInMonth(parts[0], parts[1]) ||
+            parts[4] > 23 || parts[5] > 59 || parts[6] > 59 || parts[7] > 999) return null;
+        return new DateTime(parts[0], parts[1], parts[3], parts[4], parts[5], parts[6], parts[7], DateTimeKind.Utc);
+    }
+
+    /// <summary>
     /// Reads when Windows started or stopped: from the event data, or the time of the event when it holds no usable one.
     /// </summary>
     internal static DateTime ReadOsTimestamp(EventObject e) =>
