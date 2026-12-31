@@ -139,6 +139,20 @@ internal sealed class ScheduledReportStore {
         Directory.Delete(folder, recursive: true);
     }
 
+    /// <summary>
+    /// Lets only one administrator change a report at a time, from writing the new setup until it is in use. The test in
+    /// between needs the lock of the runs, so this is another one. Names start with a letter or digit, so the file can't be a report.
+    /// </summary>
+    internal IDisposable LockSetup(string name) {
+        string path = Path.Combine(Root, "." + ScheduledReportPlanValidator.RequireName(name) + ".lock");
+        if (Directory.Exists(Root)) { _guard.Verify(Root, null); } else { _guard.Prepare(Root, Array.Empty<string>()); }
+        try {
+            return new FileStream(path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None, 1, FileOptions.DeleteOnClose);
+        } catch (IOException exception) when ((exception.HResult & 0xFFFF) is 32 or 33) {
+            throw new InvalidOperationException($"Report '{name}' is being registered or removed right now. Wait until that is finished and try again.");
+        }
+    }
+
     /// <summary>Lets only one run of a report work at a time.</summary>
     internal IDisposable Lock(string name) => TryLock(name) ??
         throw new InvalidOperationException($"Report '{name}' is being created right now. Wait until it is finished and try again.");

@@ -90,6 +90,27 @@ public sealed class TestScheduledReportSetup : IDisposable {
     }
 
     [Fact]
+    public async Task AReportCannotBeChangedWhileItsNewSetupIsTested() {
+        var scheduler = new FakeScheduler();
+        ScheduledReportManager manager = Manager(scheduler);
+        var options = new ScheduledReportRegistration { ModuleFolder = _fixture.Folder };
+        Action test = scheduler.Run;
+        var refused = new List<Exception?>();
+        scheduler.Run = () => {
+            refused.Add(Record.Exception(() => manager.RegisterAsync(_fixture.Plan(), options).GetAwaiter().GetResult()));
+            refused.Add(Record.Exception(() => manager.Unregister("AD changes")));
+            test();
+        };
+
+        ScheduledReportRegistrationResult result = await manager.RegisterAsync(_fixture.Plan(), options);
+
+        Assert.All(refused, static exception => Assert.Contains("being registered or removed", Assert.IsType<InvalidOperationException>(exception).Message));
+        Assert.True(result.IsApplied);
+        manager.Unregister("AD changes");
+        Assert.Empty(Directory.GetFileSystemEntries(_fixture.Store.Root));
+    }
+
+    [Fact]
     public async Task ATestThatNeverStartsIsStillShownLater() {
         var scheduler = new FakeScheduler();
         ScheduledReportManager manager = Manager(scheduler);

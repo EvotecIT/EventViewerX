@@ -104,6 +104,27 @@ public sealed class TestScheduledReportRuns : IDisposable {
     }
 
     [Theory]
+    [InlineData(1, false)]
+    [InlineData(50, true)]
+    public async Task ALogThatOverwroteEventsBeforeItsFirstReadHasAGap(long firstId, bool isGap) {
+        _fixture.Setup(_fixture.Plan(null, true, "DC1", "dc2"));
+        Event(1, -0.5);
+        _fixture.Logs.Unreadable.Add("DC2");
+        await RunAsync(0);
+        // The same computer, written in another way, still waits since the first report.
+        _fixture.Setup(_fixture.Plan(null, true, "DC1", "DC2"));
+        await RunAsync(1);
+
+        _fixture.Logs.Unreadable.Clear();
+        Event(firstId, 0.5, "DC2");
+        Event(firstId + 1, 4, "DC2");
+        ScheduledReportRunResult result = await RunAsync(5);
+
+        Assert.Equal(new[] { firstId, firstId + 1 }, _fixture.LastReport);
+        if (isGap) { Assert.Contains("some events may be missing", Assert.Single(result.Notes)); } else { Assert.Empty(result.Notes); }
+    }
+
+    [Theory]
     [InlineData("cleared")]
     [InlineData("cleared and refilled")]
     [InlineData("overwritten")]

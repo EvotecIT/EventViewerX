@@ -109,7 +109,12 @@ internal sealed class ScheduledReportRunner {
                     ? ScheduledReportPositions.StartAt(log, _firstPeriodUtc, FindSince)
                     : _positions.GetStart(delivery, log, _firstPeriodUtc, FindAt, FindSince);
                 part.Starts[log] = start;
-                if (start.SinceUtc != null) { WarnAboutShortLog(log); }
+                if (start.SinceUtc is { } since && since < _firstPeriodUtc && log.Oldest is { Position: > 1, TimeUtc: { } oldest } && oldest > since) {
+                    // Earlier reports couldn't read this log, so it has no position that would show the gap.
+                    part.Gaps.Add($"The log {log.Name} on {log.Computer} couldn't be read since {since.ToLocalTime():g}, and its oldest event is from {oldest.ToLocalTime():g}, so some events may be missing.");
+                } else if (start.SinceUtc != null) {
+                    WarnAboutShortLog(log);
+                }
                 if (start.HasGap && log.Error == null) {
                     part.Gaps.Add($"The log {log.Name} on {log.Computer} was cleared, or it overwrote events before this report could read them. Events are missing. If this happens again, make the log larger or create the report more often.");
                 }
@@ -172,7 +177,7 @@ internal sealed class ScheduledReportRunner {
                 if (isSaved) {
                     url = ScheduledReportFiles.GetUrl(address, saved.Files[ScheduledReportFormat.Html]);
                 } else {
-                    notes.Add("This email also has events that an earlier email should have had. The saved reports already have them, so there is no single report to open.");
+                    notes.Add("This email also has events that an earlier email should have had. The saved reports cover other periods, so there is no single report to open.");
                 }
             }
             EventReport titled = _result.Test ? report.WithTitle("Test: " + report.Title) : report;

@@ -69,6 +69,7 @@ public sealed class ScheduledReportManager {
         Validate(plan, options);
         _requireSafe(options.ModuleFolder);
         string name = plan.Name;
+        using IDisposable changing = _store.LockSetup(name);
         if (_store.Exists(name)) {
             using (_store.Lock(name)) { }
         }
@@ -132,6 +133,7 @@ public sealed class ScheduledReportManager {
         _requireSafe(null);
         bool hasTask = _scheduler.Get(name) != null;
         if (!hasTask && !_store.HasFolder(name)) { throw ScheduledReportStore.NotFound(name); }
+        using IDisposable changing = _store.LockSetup(name);
         if (_store.HasFolder(name)) {
             using (_store.Lock(name)) { }
         }
