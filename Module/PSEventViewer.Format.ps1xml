@@ -81,6 +81,9 @@
         <TypeName>Deserialized.EventViewerX.Reporting.EventOccurrenceGroup</TypeName>
         <TypeName>Deserialized.EventViewerX.Reporting.EventOccurrenceResult</TypeName>
         <TypeName>Deserialized.EventViewerX.Reporting.EventReportRow</TypeName>
+        <TypeName>Deserialized.EventViewerX.Reporting.Scheduling.ScheduledReportInfo</TypeName>
+        <TypeName>Deserialized.EventViewerX.Reporting.Scheduling.ScheduledReportRunResult</TypeName>
+        <TypeName>Deserialized.EventViewerX.Reporting.Scheduling.ScheduledReportUnreadLog</TypeName>
         <TypeName>Deserialized.EventViewerX.RestoredPowerShellScript</TypeName>
         <TypeName>Deserialized.EventViewerX.Sigma.SigmaCompilationResult</TypeName>
         <TypeName>Deserialized.EventViewerX.Sigma.SigmaDiagnostic</TypeName>
@@ -12196,6 +12199,210 @@
               </TableColumnItem>
               <TableColumnItem>
                 <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Message')</ScriptBlock>
+              </TableColumnItem>
+            </TableColumnItems>
+          </TableRowEntry>
+        </TableRowEntries>
+      </TableControl>
+    </View>
+    <View>
+      <Name>EventViewerX.Reporting.Scheduling.ScheduledReportInfo</Name>
+      <ViewSelectedBy>
+        <TypeName>EventViewerX.Reporting.Scheduling.ScheduledReportInfo</TypeName>
+      </ViewSelectedBy>
+      <ListControl>
+        <ListEntries>
+          <ListEntry>
+            <ListItems>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Name')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Name</Label>
+                <PropertyName>Name</PropertyName>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Last result')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Last result</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Last result')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Schedule')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Schedule</Label>
+                <PropertyName>Schedule</PropertyName>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Next run')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Next run</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Next run')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Last run')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Last run</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Last run')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Shows')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Shows</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Shows')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Computers')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Computers</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Computers')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Mail to')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Mail to</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Mail to')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Saved in')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Saved in</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Saved in')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Runs as')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Runs as</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Runs as')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Last error')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Last error</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Last error')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Not read')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Not read</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Not read')</ScriptBlock>
+              </ListItem>
+            </ListItems>
+          </ListEntry>
+        </ListEntries>
+      </ListControl>
+    </View>
+    <View>
+      <Name>EventViewerX.Reporting.Scheduling.ScheduledReportRunResult</Name>
+      <ViewSelectedBy>
+        <TypeName>EventViewerX.Reporting.Scheduling.ScheduledReportRunResult</TypeName>
+      </ViewSelectedBy>
+      <ListControl>
+        <ListEntries>
+          <ListEntry>
+            <ListItems>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Name')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Name</Label>
+                <PropertyName>Name</PropertyName>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Result')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Result</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Result')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Events')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Events</Label>
+                <PropertyName>Events</PropertyName>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Computers read')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>ComputersRead</Label>
+                <PropertyName>ComputersRead</PropertyName>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Mailed to')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Mailed to</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Mailed to')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Saved')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Saved</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Saved')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Problems')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Problems</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Problems')</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <ItemSelectionCondition>
+                  <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Not read')</ScriptBlock>
+                </ItemSelectionCondition>
+                <Label>Not read</Label>
+                <ScriptBlock>[PSEventViewer.ResultText]::Get($_, 'Not read')</ScriptBlock>
+              </ListItem>
+            </ListItems>
+          </ListEntry>
+        </ListEntries>
+      </ListControl>
+    </View>
+    <View>
+      <Name>EventViewerX.Reporting.Scheduling.ScheduledReportUnreadLog</Name>
+      <ViewSelectedBy>
+        <TypeName>EventViewerX.Reporting.Scheduling.ScheduledReportUnreadLog</TypeName>
+      </ViewSelectedBy>
+      <TableControl>
+        <AutoSize />
+        <TableHeaders>
+          <TableColumnHeader>
+            <Label>Computer</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>LogName</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Reason</Label>
+          </TableColumnHeader>
+        </TableHeaders>
+        <TableRowEntries>
+          <TableRowEntry>
+            <Wrap />
+            <TableColumnItems>
+              <TableColumnItem>
+                <PropertyName>Computer</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>LogName</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>Reason</PropertyName>
               </TableColumnItem>
             </TableColumnItems>
           </TableRowEntry>

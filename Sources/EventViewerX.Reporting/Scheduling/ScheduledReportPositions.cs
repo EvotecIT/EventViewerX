@@ -12,14 +12,17 @@ internal sealed class ScheduledReportLog {
     internal string? Machine { get; }
     internal string Computer { get; }
     internal string Name { get; }
-    internal string Key => CreateKey(Computer, Name);
+
+    /// <summary>
+    /// Key of the positions. All names of this computer have the same one, and it isn't the full name, because that
+    /// needs DNS. A position would be lost when DNS isn't ready after a restart.
+    /// </summary>
+    internal string Key => (EventLogTarget.IsLocalMachine(Machine) ? Environment.MachineName : Computer) + "|" + Name;
     internal LogPoint? Oldest { get; set; }
     internal LogPoint? Newest { get; set; }
 
     /// <summary>Why the log can't be read.</summary>
     internal string? Error { get; set; }
-
-    internal static string CreateKey(string computer, string log) => computer + "|" + log;
 }
 
 /// <summary>Where reading a log starts for one delivery.</summary>

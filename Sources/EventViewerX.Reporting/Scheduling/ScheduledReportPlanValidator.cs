@@ -13,7 +13,7 @@ internal static class ScheduledReportPlanValidator {
     /// <summary>The name becomes part of paths, of a task name and of a command line, so only harmless characters are allowed.</summary>
     internal static string RequireName(string? name) {
         if (name == null || name.Length > MaximumNameLength || !NamePattern.IsMatch(name) || name.Contains("..") || DevicePattern.IsMatch(name)) {
-            throw new ArgumentException($"'{Printable(name)}' can't be the name of a report. Use up to {MaximumNameLength} letters, digits, spaces and - _ . and start with a letter or digit. Names that Windows reserves, such as CON, are not allowed.", nameof(name));
+            throw new ArgumentException($"'{Printable(name)}' can't be the name of a report. Use up to {MaximumNameLength} letters, digits, spaces and - _ . and start with a letter or digit. Names that Windows reserves, such as CON, are not allowed.");
         }
         return name;
     }

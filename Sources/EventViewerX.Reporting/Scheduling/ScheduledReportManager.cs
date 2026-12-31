@@ -4,7 +4,7 @@ namespace EventViewerX.Reporting.Scheduling;
 
 /// <summary>Registers, lists, runs and removes the scheduled reports of this computer.</summary>
 /// <remarks>
-/// The setups are in <c>%ProgramData%\EventViewerX\Reports</c>, which only administrators can change. Registering and
+/// The setups are in <c>%ProgramData%\EventViewerX\ScheduledReports</c>, which only administrators can change. Registering and
 /// removing reports needs administrator rights and the Task Scheduler of Windows.
 /// </remarks>
 public sealed class ScheduledReportManager {

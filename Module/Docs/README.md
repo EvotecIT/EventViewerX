@@ -79,6 +79,9 @@ Recovers PowerShell scripts that ran on a computer from its event logs.
 ### [Get-EVXProvider](Get-EVXProvider.md)
 Lists event providers and the events they can write.
 
+### [Get-EVXReport](Get-EVXReport.md)
+Lists the scheduled reports of this computer with their next and last run.
+
 ### [Get-EVXRequirement](Get-EVXRequirement.md)
 Shows which logs, event IDs and audit policies an event type needs.
 
@@ -106,6 +109,9 @@ Looks for suspicious activity in events, with built-in rules, your own rules or 
 ### [Invoke-EVXInvestigation](Invoke-EVXInvestigation.md)
 Runs a saved investigation again.
 
+### [Invoke-EVXReport](Invoke-EVXReport.md)
+Creates a scheduled report now.
+
 ### [Invoke-EVXStoreRetention](Invoke-EVXStoreRetention.md)
 Deletes old events and findings from an event store.
 
@@ -129,6 +135,9 @@ Registers an event source for a classic event log.
 
 ### [Open-EVXInvestigation](Open-EVXInvestigation.md)
 Opens a saved investigation after checking every file in it.
+
+### [Register-EVXReport](Register-EVXReport.md)
+Creates an event report every day or every week, and sends it by email, saves it, or both.
 
 ### [Remove-EVXCollectorSource](Remove-EVXCollectorSource.md)
 Removes computers from a subscription of this collector.
@@ -192,6 +201,9 @@ Removes a subscription and everything that was set up for it.
 
 ### [Uninstall-EVXProviderPackage](Uninstall-EVXProviderPackage.md)
 Removes a custom event provider that EventViewerX installed.
+
+### [Unregister-EVXReport](Unregister-EVXReport.md)
+Removes a scheduled report.
 
 ### [Update-EVXLogArchive](Update-EVXLogArchive.md)
 Saves the message texts beside an exported EVTX file, so it can be read on other computers.

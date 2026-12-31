@@ -117,8 +117,8 @@ public sealed class CmdletUnregisterEVXReport : ScheduledReportCmdlet {
                 string? folder = null;
                 try {
                     folder = Manager.Get(name).SaveTo;
-                } catch (System.IO.InvalidDataException) {
-                    // A damaged setup can be removed too.
+                } catch (Exception exception) when (exception is InvalidDataException or FileNotFoundException or ArgumentException) {
+                    // A damaged setup can be removed too, and so can a task that lost its setup.
                 }
                 Manager.Unregister(name);
                 if (folder != null) { WriteWarning($"The reports in '{folder}' were kept. Delete them yourself if you no longer need them."); }

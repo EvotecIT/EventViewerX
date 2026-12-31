@@ -11,7 +11,7 @@ internal sealed class ScheduledReportStore {
     private readonly IScheduledReportGuard _guard;
 
     internal ScheduledReportStore(string? root = null, IScheduledReportGuard? guard = null) {
-        Root = Path.GetFullPath(root ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "EventViewerX", "Reports"));
+        Root = Path.GetFullPath(root ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "EventViewerX", "ScheduledReports"));
         _guard = guard ?? new ScheduledReportGuard();
     }
 
@@ -81,6 +81,8 @@ internal sealed class ScheduledReportStore {
         Directory.CreateDirectory(folder);
         WriteSetup(folder, setup);
         TryDelete(GetResultPath(name, isTest: true, isNew: true));
+        // The account of the report makes the same checks, but it could not explain here what it found.
+        Read(name, isNew: true);
     }
 
     /// <summary>Makes the tested setup the current one, and undoes that when the following step fails.</summary>

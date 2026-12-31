@@ -129,8 +129,11 @@ internal sealed class ScheduledReportQuery {
     private static string Explain(ScheduledReportLog log, Exception exception, out bool concernsComputer) {
         EventLogRemoteQueryFailureClassifier.TryClassify(log.Machine, exception, out EventLogRemoteQueryFailureKind kind);
         concernsComputer = kind is EventLogRemoteQueryFailureKind.HostUnavailable or EventLogRemoteQueryFailureKind.Timeout;
-        return AddAdvice(log, exception.Message, kind == EventLogRemoteQueryFailureKind.AccessDenied || exception is UnauthorizedAccessException);
+        return AddAdvice(log, exception.Message, kind == EventLogRemoteQueryFailureKind.AccessDenied || IsAccessDenied(exception));
     }
+
+    private static bool IsAccessDenied(Exception? exception) => exception != null &&
+        (exception is UnauthorizedAccessException or System.ComponentModel.Win32Exception { NativeErrorCode: 5 } || IsAccessDenied(exception.InnerException));
 
     private static string AddAdvice(ScheduledReportLog log, string message, bool accessDenied) => !accessDenied ? message
         : $"Access was denied. Add the account that creates the report to the group Event Log Readers on {log.Computer}. For domain controllers, the group is in the domain. " +
