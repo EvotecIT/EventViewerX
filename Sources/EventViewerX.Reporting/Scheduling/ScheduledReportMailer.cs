@@ -97,7 +97,7 @@ internal static class ScheduledReportMailer {
             return $"{server} refused {recipient.FailedRecipient?.Trim('<', '>')}: {recipient.Message} Check the address, and that the server accepts email from this computer.";
         }
         if (exception is SmtpException { StatusCode: SmtpStatusCode.GeneralFailure, InnerException: null } && mail.Tls) {
-            return $"{server} doesn't offer encryption (STARTTLS). Use another port, such as 587, or register the report with -NoTls to send it unencrypted.";
+            return $"{server} doesn't offer encryption (STARTTLS). Use another port, such as 587, or register the report with -NoTls{(mail.UserName == null ? string.Empty : " and without -MailCredential")} to send it unencrypted.";
         }
         if (exception is SmtpException { StatusCode: SmtpStatusCode.MustIssueStartTlsFirst or (SmtpStatusCode)535 or (SmtpStatusCode)534 } refused) {
             return mail.UserName == null
