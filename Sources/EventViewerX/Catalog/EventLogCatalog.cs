@@ -285,11 +285,31 @@ public static partial class EventLogCatalog {
         CancellationToken cancellationToken = default) {
 
         EventLogCatalogQuery snapshot = SnapshotAndValidate(query);
-        using var sessionLifetime = new RetainedDisposable<EventLogSession>(OpenSession(snapshot, cancellationToken));
-        return SelectInOrder(logNames, ParallelReads(snapshot), name => IsAnalyticOrDebug(
-                sessionLifetime.Value, name, snapshot.ConnectionTimeoutMilliseconds, cancellationToken, sessionLifetime.Retain()) ? null : name)
+        string[] names = logNames.ToArray();
+        EventLogSession session;
+        try {
+            session = OpenSession(snapshot, cancellationToken);
+        } catch (Exception exception) when (exception is not OperationCanceledException) {
+            return names;
+        }
+        using var sessionLifetime = new RetainedDisposable<EventLogSession>(session);
+        // A computer that stopped answering isn't asked, and waited for, once per log.
+        int timedOut = 0;
+        return SelectInOrder(names, ParallelReads(snapshot), name => IsLeftOut(name) ? null : name)
             .OfType<string>()
             .ToArray();
+
+        bool IsLeftOut(string name) {
+            if (Volatile.Read(ref timedOut) != 0) {
+                return false;
+            }
+            try {
+                return IsAnalyticOrDebug(session, name, snapshot.ConnectionTimeoutMilliseconds, cancellationToken, sessionLifetime.Retain());
+            } catch (TimeoutException) {
+                Volatile.Write(ref timedOut, 1);
+                return false;
+            }
+        }
     }
 
     /// <summary>

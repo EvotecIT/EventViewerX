@@ -1164,7 +1164,7 @@ events. A first run without a saved position starts with new events each time.
 A watch that continues from a position in `--checkpoint-store` adds to the file of `--jsonl`. If the earlier run stopped
 in the middle of a line, that line is removed and its event is written again. Without a saved position, the file starts
 empty. The position moves only after the lines are in the file, so after a crash an event can be there twice but is
-not missing.
+not missing. This needs a saved position for the log: one that has none yet starts with new events.
 
 Each watcher outbox delivery is published as one completed batch directory
 containing `report.html`, `email.html`, `email.txt`, and `batch.json`. A stable

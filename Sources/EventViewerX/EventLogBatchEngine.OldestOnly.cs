@@ -51,7 +51,8 @@ public static partial class EventLogBatchEngine {
         found.ExceptWith(EventLogCatalog.WithoutAnalyticAndDebug(new EventLogCatalogQuery {
             MachineName = query.MachineName,
             Credential = query.Credential,
-            Authentication = query.Authentication
+            Authentication = query.Authentication,
+            ConnectionTimeoutMilliseconds = query.RemoteConnectionTimeoutMilliseconds
         }, names, cancellationToken));
         return found;
     }

@@ -63,6 +63,22 @@ public class TestEventMessageFile {
     }
 
     [Fact]
+    public void TextsThatShareANumberAreFoundAfterTheirOrderChanges() {
+        var messages = new EventProviderMessages {
+            ProviderName = "Contoso",
+            Events = {
+                new EventProviderMessage { Id = 7, Version = 0, Qualifiers = 0x4000, Text = "started" },
+                new EventProviderMessage { Id = 7, Version = 0, Qualifiers = 0xC000, Text = "failed" }
+            }
+        };
+        Assert.Equal("started", messages.Format(7, 0, 0x4000, Array.Empty<string>()));
+
+        messages.Events.Reverse();
+
+        Assert.Equal("started", messages.Format(7, 0, 0x4000, Array.Empty<string>()));
+    }
+
+    [Fact]
     public void ASavedFileHasTheSameTexts() {
         string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + EventMessageFile.Extension);
         try {

@@ -307,9 +307,21 @@ public sealed partial class CmdletGetEVXEvent {
             var readableLogs = new HashSet<string>(linkedLogs, StringComparer.OrdinalIgnoreCase);
             // Windows reads analytic and debug logs only from the oldest event, and a pattern needs Force for them.
             // When there is no other log, the error says so.
-            if ((!EffectiveOldest || providerPatterns.Any(WildcardPattern.ContainsWildcardCharacters)) && !Force.IsPresent && linkedLogs.Length > 0 &&
-                EventLogCatalog.WithoutAnalyticAndDebug(catalogQuery, linkedLogs, CancelToken) is { Count: > 0 } readable) {
-                readableLogs.IntersectWith(readable);
+            string[] exactLogs = !EffectiveOldest
+                ? Array.Empty<string>()
+                : successful
+                    .Where(provider => providerPatterns.Contains(provider.Name, StringComparer.OrdinalIgnoreCase))
+                    .SelectMany(static provider => provider.LogLinks)
+                    .Select(static link => link.LogName)
+                    .ToArray();
+            string[] otherLogs = linkedLogs.Except(exactLogs, StringComparer.OrdinalIgnoreCase).ToArray();
+            if (!Force.IsPresent && otherLogs.Length > 0) {
+                string[] readable = exactLogs
+                    .Concat(EventLogCatalog.WithoutAnalyticAndDebug(catalogQuery, otherLogs, CancelToken))
+                    .ToArray();
+                if (readable.Length > 0) {
+                    readableLogs.IntersectWith(readable);
+                }
             }
             foreach (IGrouping<string, EventProviderMetadataSnapshot> group in
                      successful

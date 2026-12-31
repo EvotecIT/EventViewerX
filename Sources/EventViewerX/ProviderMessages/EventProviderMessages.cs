@@ -103,7 +103,11 @@ public sealed class EventProviderMessages {
         EventProviderMessage? Read(Dictionary<(int, byte?, ushort?), int> known, out bool isOther) {
             isOther = false;
             // An event without qualifiers of its own still gets the text of its identifier and version.
-            if (known.TryGetValue((id, version ?? 0, qualifiers ?? 0), out int place) || known.TryGetValue((id, version ?? 0, null), out place)) {
+            if (known.TryGetValue((id, version ?? 0, qualifiers ?? 0), out int place)) {
+                isOther = !KeyOf(Events[place]).Equals((id, version ?? 0, qualifiers ?? 0));
+                return Events[place];
+            }
+            if (known.TryGetValue((id, version ?? 0, null), out place)) {
                 isOther = Events[place].Id != id || Events[place].Version != (version ?? 0);
                 return Events[place];
             }

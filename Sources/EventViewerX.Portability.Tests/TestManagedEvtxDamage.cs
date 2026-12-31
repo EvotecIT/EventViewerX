@@ -354,8 +354,10 @@ public sealed class TestManagedEvtxDamage {
         }
         string xpath = $"*[EventData[{comparison}]]";
 
-        Assert.Equal(WindowsRecords(file.ToArray(), xpath), TemporaryEvtx.Read(file.ToArray(), xpath: xpath).Select(static record => record.RecordId!.Value).ToArray());
-        Assert.Equal(expected, TemporaryEvtx.Read(file.ToArray(), xpath: xpath).Length);
+        long[] records = TemporaryEvtx.Read(file.ToArray(), xpath: xpath).Select(static record => record.RecordId!.Value).ToArray();
+
+        Assert.Equal(expected, records.Length);
+        if (OperatingSystem.IsWindows()) Assert.Equal(WindowsRecords(file.ToArray(), xpath), records);
     }
 
     [Fact]

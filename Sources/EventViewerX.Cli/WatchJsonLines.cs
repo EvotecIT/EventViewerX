@@ -56,6 +56,7 @@ internal sealed class WatchJsonLines : IDisposable {
     /// <summary>Hands every line to the file. A position may only be saved after this.</summary>
     internal void Flush() {
         lock (_lock) {
+            _failure?.Throw();
             if (!_isDisposed) {
                 Run(_writer.Flush);
             }
@@ -67,12 +68,12 @@ internal sealed class WatchJsonLines : IDisposable {
             if (_isDisposed) {
                 return;
             }
+            _isDisposed = true;
             if (_failure == null) {
-                _writer.Dispose();
+                Run(_writer.Dispose);
             } else {
                 _file.Dispose();
             }
-            _isDisposed = true;
         }
     }
 
