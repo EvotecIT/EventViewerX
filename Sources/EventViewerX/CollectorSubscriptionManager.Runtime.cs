@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Security.Principal;
 using Microsoft.Win32;
+using EventViewerX.Native;
 
 namespace EventViewerX;
 
@@ -68,7 +69,7 @@ public static partial class CollectorSubscriptionManager {
             string forwardedError) = InspectForwardedEvents(
                 static () => {
                     using var configuration =
-                        new System.Diagnostics.Eventing.Reader.EventLogConfiguration("ForwardedEvents");
+                        new EventLogConfiguration("ForwardedEvents", EventLogSession.Local);
                     return (true, configuration.IsEnabled);
                 });
         if (forwardedError.Length > 0) {
@@ -153,7 +154,7 @@ public static partial class CollectorSubscriptionManager {
         try {
             (bool exists, bool enabled) = inspector();
             return (exists, enabled, EventReadinessDiagnosticKind.None, string.Empty);
-        } catch (System.Diagnostics.Eventing.Reader.EventLogNotFoundException) {
+        } catch (EventLogNotFoundException) {
             return (false, false, EventReadinessDiagnosticKind.None, string.Empty);
         } catch (Exception exception) {
             return (false, false, ClassifyReadinessException(exception), exception.Message);

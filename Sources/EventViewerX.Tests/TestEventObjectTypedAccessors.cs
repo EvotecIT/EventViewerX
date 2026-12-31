@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics.Eventing.Reader;
 using System.Reflection;
 using System.Runtime.Serialization;
 using System.Security.Principal;
@@ -383,7 +382,7 @@ public class TestEventObjectTypedAccessors
         SetField(record, "_log", "Security");
         SetField(record, "_id", id);
 
-        var eo = new EventObject(record, "testhost", EventReadMode.Metadata);
+        var eo = new TestEventObject(record, "testhost", EventReadMode.Metadata);
         eo.MessageSubject = messageSubject;
         eo.ContainerLog = "Security";
         eo.XMLData = "<Event></Event>";
@@ -405,11 +404,11 @@ public class TestEventObjectTypedAccessors
 
     private static void SetProperty(object target, string name, object value)
     {
-        var p = target.GetType().GetProperty(name, BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
+        var p = typeof(EventObject).GetProperty(name, BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
         p!.SetValue(target, value);
     }
 
-    private sealed class FakeEventRecord : EventRecord
+    private sealed class FakeEventRecord : TestEventRecord
     {
         private readonly int _id;
         private readonly string _log;
@@ -424,35 +423,7 @@ public class TestEventObjectTypedAccessors
 
         public override string ProviderName => _provider;
         public override string LogName => _log;
-        public override string MachineName => Environment.MachineName;
         public override int Id => _id;
-        public override byte? Level => 4;
-        public override int? Task => null;
-        public override long? Keywords => null;
-        public override IEnumerable<string> KeywordsDisplayNames => Array.Empty<string>();
-        public override short? Opcode => 0;
-        public override string OpcodeDisplayName => string.Empty;
-        public override string TaskDisplayName => string.Empty;
-        public override Guid? ProviderId => null;
-        public override Guid? ActivityId => null;
-        public override Guid? RelatedActivityId => null;
-        public override int? ProcessId => 0;
-        public override int? ThreadId => 0;
-        public override string LevelDisplayName => "Information";
-        public override string FormatDescription() => string.Empty;
-        public override string FormatDescription(IEnumerable<object> values) => string.Empty;
-        public override IList<EventProperty> Properties => Array.Empty<EventProperty>();
-        public override DateTime? TimeCreated => DateTime.UtcNow;
-        public override int? Qualifiers => null;
-        public override long? RecordId => 1;
         public override byte? Version => 2;
-        public override SecurityIdentifier UserId => null!;
-        public override EventBookmark Bookmark => null!;
-
-        protected override void Dispose(bool disposing)
-        {
-        }
-
-        public override string ToXml() => "<Event></Event>";
     }
 }

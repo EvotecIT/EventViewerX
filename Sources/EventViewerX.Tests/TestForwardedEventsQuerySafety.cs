@@ -1,4 +1,3 @@
-using System.Diagnostics.Eventing.Reader;
 using System.Security.Principal;
 using EventViewerX.Native;
 using Xunit;
@@ -139,7 +138,7 @@ public sealed class TestForwardedEventsQuerySafety {
         };
         Func<EventObject, bool> predicate =
             ManagedEventFilter.CreatePredicate(filter)!;
-        EventObject matching = new EventObject(
+        EventObject matching = new TestEventObject(
             new SyntheticEventRecord(
                 DateTime.UtcNow,
                 "<Event><EventData><Data Name=\"TargetUserName\">alice</Data><Data Name=\"IpAddress\">192.0.2.10</Data></EventData></Event>"),
@@ -184,7 +183,7 @@ public sealed class TestForwardedEventsQuerySafety {
     [InlineData("<EventData><Binary>7</Binary></EventData>", "Binary", false)]
     [InlineData("<UserData><Change><Code>7</Code></Change></UserData>", "Code", false)]
     public void ManagedFilterComparesTheSameElementsAsWindows(string payload, string name, bool matchesValue) {
-        var item = new EventObject(new SyntheticEventRecord(DateTime.UtcNow, $"<Event>{payload}</Event>"), "collector", EventReadMode.StructuredData);
+        var item = new TestEventObject(new SyntheticEventRecord(DateTime.UtcNow, $"<Event>{payload}</Event>"), "collector", EventReadMode.StructuredData);
         var named = new Dictionary<string, IReadOnlyList<string>> { [name] = new[] { "7" } };
 
         Assert.False(ManagedEventFilter.CreatePredicate(new EventFilter { NamedData = named })!(item));
@@ -192,7 +191,7 @@ public sealed class TestForwardedEventsQuerySafety {
         Assert.Equal(matchesValue, ManagedEventFilter.CreatePredicate(new EventFilter { Data = new[] { "7" } })!(item));
     }
 
-    private static EventObject WithData(string data) => new(
+    private static EventObject WithData(string data) => new TestEventObject(
         new SyntheticEventRecord(DateTime.UtcNow, $"<Event><EventData>{data}</EventData></Event>"), "collector", EventReadMode.StructuredData);
 
     [Fact]
@@ -245,13 +244,13 @@ public sealed class TestForwardedEventsQuerySafety {
         "collector", "ForwardedEvents");
 
     private static EventObject Create(DateTime timeCreated, long recordId = 42) {
-        return new EventObject(
+        return new TestEventObject(
             new SyntheticEventRecord(timeCreated, recordId: recordId),
             "collector",
             EventReadMode.Metadata);
     }
 
-    private sealed class SyntheticEventRecord : EventRecord {
+    private sealed class SyntheticEventRecord : TestEventRecord {
         private readonly DateTime _timeCreated;
         private readonly string _xml;
         private readonly long _recordId;
@@ -266,33 +265,13 @@ public sealed class TestForwardedEventsQuerySafety {
             _recordId = recordId;
         }
 
-        public override string ProviderName => "TestProvider";
-        public override string LogName => "Security";
         public override string MachineName => "source.ad.evotec.xyz";
         public override int Id => 4624;
         public override byte? Level => 0;
         public override int? Task => 0;
         public override long? Keywords => 0x10;
-        public override IEnumerable<string> KeywordsDisplayNames => Array.Empty<string>();
-        public override short? Opcode => 0;
-        public override string OpcodeDisplayName => string.Empty;
-        public override string TaskDisplayName => string.Empty;
-        public override Guid? ProviderId => null;
-        public override Guid? ActivityId => null;
-        public override Guid? RelatedActivityId => null;
-        public override int? ProcessId => 1;
-        public override int? ThreadId => 1;
-        public override string LevelDisplayName => "Information";
-        public override IList<EventProperty> Properties => Array.Empty<EventProperty>();
         public override DateTime? TimeCreated => _timeCreated;
-        public override int? Qualifiers => null;
         public override long? RecordId => _recordId;
-        public override byte? Version => 0;
-        public override SecurityIdentifier UserId => null!;
-        public override EventBookmark Bookmark => null!;
-        public override string FormatDescription() => string.Empty;
-        public override string FormatDescription(IEnumerable<object> values) => string.Empty;
         public override string ToXml() => _xml;
-        protected override void Dispose(bool disposing) { }
     }
 }

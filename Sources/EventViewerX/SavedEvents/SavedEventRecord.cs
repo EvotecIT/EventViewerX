@@ -76,7 +76,13 @@ public sealed class SavedEventRecord {
     /// <summary>Set by our own reader when a rule filter accepted this event.</summary>
     internal bool IsAcceptedByRule { get; set; }
 
-    internal EventObject ToEventObject(string sourcePath, EventReadMode readMode, EventMessageFile? messageFile = null, System.Globalization.CultureInfo? language = null, System.Globalization.CultureInfo? fallbackLanguage = null) {
+    /// <summary>Creates an event with the values of this record, as if it had been read from a saved file.</summary>
+    /// <param name="sourcePath">File or computer to show as the place the event was read from.</param>
+    /// <param name="readMode">Parts of the event to take over. The data comes from <see cref="Data"/> and <see cref="RawXml"/>.</param>
+    public EventObject ToEventObject(string sourcePath, EventReadMode readMode = EventReadMode.Full) =>
+        ToEventObject(sourcePath, readMode, messageFile: null);
+
+    internal EventObject ToEventObject(string sourcePath, EventReadMode readMode, EventMessageFile? messageFile, System.Globalization.CultureInfo? language = null, System.Globalization.CultureInfo? fallbackLanguage = null) {
         if (RejectedEvent != null) {
             return RejectedEvent;
         }

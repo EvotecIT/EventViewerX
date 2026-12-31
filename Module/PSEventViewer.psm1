@@ -149,9 +149,7 @@ public sealed class PSEventViewerAssemblyLoadContext : AssemblyLoadContext {
             simple.StartsWith("Microsoft.PowerShell.", StringComparison.Ordinal)) {
             return null;
         }
-        if (simple == "System.Diagnostics.EventLog" ||
-            simple == "System.DirectoryServices" ||
-            simple == "System.Threading.AccessControl") {
+        if (simple == "System.Threading.AccessControl") {
             // PowerShell's host supplies the platform-aware implementation. Build output
             // can contain reference assemblies that report Windows APIs as unsupported.
             foreach (Assembly hostAssembly in AssemblyLoadContext.Default.Assemblies) {

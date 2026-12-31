@@ -1275,11 +1275,10 @@ The existing general-purpose APIs remain available with trim/AOT annotations whe
 
 ## Runtime dependencies
 
-EventViewerX uses the Windows `wevtapi` contract, DnsClientX for optional
-bounded DNS enrichment, and Microsoft/BCL packages such as
-`System.Diagnostics.EventLog`, `System.DirectoryServices` for optional Group
-Policy enrichment, and compatibility packages required by the .NET Framework
-target. `EventViewerX.Detection` adds OfficeIMO.Yaml for Sigma import, while
+On .NET 10, EventViewerX needs only DnsClientX, from the same team, for optional
+DNS names. It reads logs and finds domain controllers with the functions of
+Windows itself. .NET Framework also needs a few packages of .NET, such as
+`System.Text.Json`. `EventViewerX.Detection` adds OfficeIMO.Yaml for Sigma import, while
 `EventViewerX.Storage` adds the DbaClientX SQLite provider. `EventViewerX.Evtx`
 adds the cross-platform EVTX reader, without further packages, and the optional
 caller-owned `evtx_dump` process adapter. PSEventViewer composes those

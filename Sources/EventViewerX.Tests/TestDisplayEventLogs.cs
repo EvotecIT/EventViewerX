@@ -1,5 +1,5 @@
 using System;
-using System.Diagnostics.Eventing.Reader;
+using EventViewerX.Native;
 using Xunit;
 
 namespace EventViewerX.Tests;
@@ -36,7 +36,7 @@ public class TestDisplayEventLogs {
         }
         using var session = new EventLogSession();
         using var config = new EventLogConfiguration("Application", session);
-        var info = session.GetLogInformation("Application", PathType.LogName);
+        var info = session.GetLogInformation("Application");
         var details = new EventLogDetails(new InternalLogger(), Environment.MachineName, config, info);
 
         Assert.NotNull(details.FileSize);

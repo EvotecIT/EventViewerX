@@ -1,6 +1,5 @@
 using System;
 using System.Diagnostics;
-using System.Diagnostics.Eventing.Reader;
 using System.Collections.Concurrent;
 using System.Threading;
 using System.Net;
@@ -9,7 +8,7 @@ using EventViewerX.Native;
 namespace EventViewerX;
 
 /// <summary>
-/// Opens managed Event Log catalog/configuration sessions with bounded connection time
+/// Opens Event Log catalog/configuration sessions with bounded connection time
 /// and a short shared cache for unreachable remote hosts.
 /// </summary>
 public static class EventLogSessionManager {
@@ -125,7 +124,7 @@ public static class EventLogSessionManager {
         if (credential == null &&
             authentication != EventLogAuthentication.Default) {
             throw new ArgumentException(
-                "An explicit remote authentication package requires a credential because the managed EventLogSession current-identity overload cannot enforce an authentication package.",
+                "An explicit remote authentication package requires a credential.",
                 nameof(authentication));
         }
         int rpcPort = Settings.RpcProbePort;
@@ -289,14 +288,7 @@ public static class EventLogSessionManager {
 
             Func<string, EventLogSession> sessionFactory =
                 remoteSessionFactory ??
-                (host => credential == null
-                    ? new EventLogSession(host)
-                    : new EventLogSession(
-                        host,
-                        credential.Domain,
-                        credential.UserName,
-                        credential.SecurePassword,
-                        MapSessionAuthentication(authentication)));
+                (host => new EventLogSession(host, credential, authentication));
             EventLogSession session = BoundedNativeOperation.Execute(
                 () => sessionFactory(normalizedHost),
                 sessionBudget,
@@ -409,18 +401,6 @@ public static class EventLogSessionManager {
         EventLogSession session = result.Session;
         result.Session = null;
         return session;
-    }
-
-    private static SessionAuthentication MapSessionAuthentication(
-        EventLogAuthentication authentication) {
-
-        return authentication switch {
-            EventLogAuthentication.Default => SessionAuthentication.Default,
-            EventLogAuthentication.Negotiate => SessionAuthentication.Negotiate,
-            EventLogAuthentication.Kerberos => SessionAuthentication.Kerberos,
-            EventLogAuthentication.Ntlm => SessionAuthentication.Ntlm,
-            _ => throw new ArgumentOutOfRangeException(nameof(authentication))
-        };
     }
 
     private static int RemainingSessionBudget(int budget, Stopwatch stopwatch) {

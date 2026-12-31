@@ -1,6 +1,5 @@
 using System.ComponentModel;
 using System.Diagnostics;
-using System.Diagnostics.Eventing.Reader;
 using System.Net;
 using EventViewerX.Native;
 
@@ -307,8 +306,7 @@ public static class EventLogProbe {
                         () => informationFactory == null
                             ? sessionLifetime.Value.Session!
                                 .GetLogInformation(
-                                    logName,
-                                    PathType.LogName)
+                                    logName)
                             : informationFactory(
                                 sessionLifetime.Value.Session!),
                         informationBudget,

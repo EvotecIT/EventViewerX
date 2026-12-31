@@ -220,7 +220,7 @@ await foreach (EventTypeRecord item in EventTypeEngine.ReadAsync(query)) {
 | [`EventViewerX.Evtx`](https://www.nuget.org/packages/EventViewerX.Evtx) | `.evtx` files on Linux, macOS and Windows, also damaged ones |
 | [`EventViewerX.Storage`](https://www.nuget.org/packages/EventViewerX.Storage) | Local event history in SQLite |
 
-The .NET 10 versions support trimming and [Native AOT](Docs/Feature-Guide.md#native-aot).
+The .NET 10 versions support trimming and [Native AOT](Docs/Feature-Guide.md#native-aot). There, `EventViewerX` needs only one other package: DnsClientX, from the same team.
 
 ## Performance
 

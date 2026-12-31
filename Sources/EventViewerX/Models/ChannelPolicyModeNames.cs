@@ -1,7 +1,6 @@
 namespace EventViewerX;
 
 using System;
-using System.Diagnostics.Eventing.Reader;
 
 /// <summary>
 /// Canonical string names for Event Log channel retention modes.

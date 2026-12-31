@@ -75,7 +75,7 @@ public sealed class CmdletExportEVXProviderMessage : AsyncPSCmdlet {
                     file.Add(messages);
                     saved.Add(messages);
                 }
-            } catch (Exception exception) when (exception is EventLogSessionException or System.Diagnostics.Eventing.Reader.EventLogException or UnauthorizedAccessException or TimeoutException) {
+            } catch (Exception exception) when (exception is EventLogSessionException or EventLogException or UnauthorizedAccessException or TimeoutException) {
                 WriteError(new ErrorRecord(exception, "EVXProviderMessageReadFailed", ErrorCategory.ReadError, computer));
             }
         }

@@ -192,7 +192,7 @@ internal sealed class EventAccumulator {
     private static string SafeRead(Func<string?> read) {
         try {
             return read() ?? string.Empty;
-        } catch (EventLogException) {
+        } catch (System.Diagnostics.Eventing.Reader.EventLogException) {
             return string.Empty;
         }
     }
@@ -200,7 +200,7 @@ internal sealed class EventAccumulator {
     private static int SafeReadKeywordCount(EventRecord record) {
         try {
             return record.KeywordsDisplayNames?.Count() ?? 0;
-        } catch (EventLogException) {
+        } catch (System.Diagnostics.Eventing.Reader.EventLogException) {
             return 0;
         }
     }
@@ -208,7 +208,7 @@ internal sealed class EventAccumulator {
     private static int SafeReadPropertyCount(EventRecord record) {
         try {
             return record.Properties?.Count ?? 0;
-        } catch (EventLogException) {
+        } catch (System.Diagnostics.Eventing.Reader.EventLogException) {
             return 0;
         }
     }

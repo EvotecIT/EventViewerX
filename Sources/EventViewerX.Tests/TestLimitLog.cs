@@ -1,5 +1,5 @@
 using System.Diagnostics;
-using System.Diagnostics.Eventing.Reader;
+using EventViewerX.Native;
 using Xunit;
 
 namespace EventViewerX.Tests;
@@ -35,7 +35,7 @@ public class TestLimitLog {
             Assert.True(limited.UpdatedConfiguration);
             using EventLog log = new(logName);
             Assert.Equal(2048, log.MaximumKilobytes);
-            Assert.Equal(OverflowAction.OverwriteOlder, log.OverflowAction);
+            Assert.Equal(OverflowAction.OverwriteOlder, (OverflowAction)log.OverflowAction);
             Assert.Equal(2, log.MinimumRetentionDays);
         }
         finally {
@@ -66,7 +66,7 @@ public class TestLimitLog {
             int originalRetentionDays;
             using (EventLog initial = new(logName)) {
                 originalOverflowAction =
-                    initial.OverflowAction;
+                    (OverflowAction)initial.OverflowAction;
                 originalRetentionDays =
                     initial.MinimumRetentionDays;
             }
@@ -82,7 +82,7 @@ public class TestLimitLog {
             Assert.Equal(4096, log.MaximumKilobytes);
             Assert.Equal(
                 originalOverflowAction,
-                log.OverflowAction);
+                (OverflowAction)log.OverflowAction);
             Assert.Equal(
                 originalRetentionDays,
                 log.MinimumRetentionDays);
@@ -131,7 +131,7 @@ public class TestLimitLog {
                 ClassicEventLogEnsureResult result =
                     ClassicEventLogManager.EnsureLog(configuration);
 
-                using var service = new EventLogConfiguration(logName);
+                using var service = new EventLogConfiguration(logName, EventLogSession.Local);
                 Assert.Equal(serviceKilobytes * 1024L, service.MaximumSizeInBytes);
                 Assert.Equal(serviceMode, service.LogMode);
                 Assert.Equal(serviceKilobytes, result.After.MaximumKilobytes);
@@ -139,7 +139,7 @@ public class TestLimitLog {
                     ClassicLogOverflowActions.Normalize(overflowAction),
                     result.After.OverflowActionName);
                 using EventLog registry = new(logName);
-                Assert.Equal(overflowAction, registry.OverflowAction);
+                Assert.Equal(overflowAction, (OverflowAction)registry.OverflowAction);
                 if (retentionDays.HasValue) {
                     Assert.Equal(retentionDays, registry.MinimumRetentionDays);
                     Assert.Equal(retentionDays, result.After.MinimumRetentionDays);
@@ -186,7 +186,7 @@ public class TestLimitLog {
                         MaximumKilobytes = requestedKilobytes
                     });
 
-            using var service = new EventLogConfiguration(logName);
+            using var service = new EventLogConfiguration(logName, EventLogSession.Local);
             Assert.True(result.UpdatedConfiguration);
             Assert.Equal(requestedKilobytes * 1024, service.MaximumSizeInBytes);
             Assert.InRange(
@@ -217,7 +217,7 @@ public class TestLimitLog {
                     RetentionDays = overflowAction.HasValue ? null : 5
                 });
             if (overflowAction.HasValue) {
-                using var backup = new EventLogConfiguration(logName) {
+                using var backup = new EventLogConfiguration(logName, EventLogSession.Local) {
                     LogMode = EventLogMode.AutoBackup
                 };
                 backup.SaveChanges();
@@ -230,7 +230,7 @@ public class TestLimitLog {
                     OverflowAction = overflowAction
                 });
 
-            using var service = new EventLogConfiguration(logName);
+            using var service = new EventLogConfiguration(logName, EventLogSession.Local);
             using EventLog registry = new(logName);
             Assert.Equal(4096 * 1024, service.MaximumSizeInBytes);
             if (overflowAction.HasValue) {

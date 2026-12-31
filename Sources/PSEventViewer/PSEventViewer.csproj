@@ -59,6 +59,8 @@
         <Using Include="System.Net" />
         <Using Include="System.Diagnostics" />
         <Using Include="EventViewerX" />
+        <Using Include="EventViewerX.EventLogEntryType" Alias="EventLogEntryType" />
+        <Using Include="EventViewerX.OverflowAction" Alias="OverflowAction" />
         <Using Include="EventViewerX.Sigma" />
         <Using Include="EventViewerX.Evtx" />
         <Using Include="EventViewerX.Reporting" />

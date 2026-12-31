@@ -46,7 +46,7 @@ public sealed class TestEventWritingReadBack {
             EventLogEntry detailed = ReadEntry(log, 1);
             Assert.Equal(new[] { "detailed", "first", "second" }, detailed.ReplacementStrings);
             Assert.Equal(new byte[] { 1, 2 }, detailed.Data);
-            Assert.Equal(EventLogEntryType.Warning, detailed.EntryType);
+            Assert.Equal((int)EventLogEntryType.Warning, (int)detailed.EntryType);
             Assert.Equal(3, detailed.CategoryNumber);
         } finally {
             if (ClassicEventLogManager.LogExists(logName)) {
@@ -66,13 +66,13 @@ public sealed class TestEventWritingReadBack {
         }
     }
 
-    // Windows refuses single writes to any log while it reloads its logs, and EventLog can overlook a registered source.
+    // Windows refuses single writes to any log while it reloads its logs.
     [Fact]
     public void ATemporaryWriteFailureIsRepeatedOnlyBriefly() {
         var denied = new Win32Exception(5);
         var failures = new Queue<Exception>(new Exception[] {
             new InvalidOperationException("Cannot open log.", denied),
-            new ArgumentException("The source is not registered in log."),
+            denied,
             denied
         });
         int writes = 0;
@@ -100,6 +100,7 @@ public sealed class TestEventWritingReadBack {
 
         foreach (Exception other in new Exception[] {
                      new Win32Exception(1717),
+                     new ArgumentException("The message is too long."),
                      new InvalidOperationException("The source is not registered.")
                  }) {
             attempts = 0;

@@ -12,7 +12,11 @@ internal static class WindowsEventNativeMethods {
     internal const int ErrorEvtPublisherMetadataNotFound = 15002;
     internal const int ErrorEvtMessageNotFound = 15027;
     internal const int ErrorEvtMessageIdNotFound = 15028;
+    internal const int ErrorEvtUnresolvedValueInsert = 15029;
+    internal const int ErrorEvtUnresolvedParameterInsert = 15030;
+    internal const int ErrorEvtMaximumInsertsReached = 15031;
     internal const int ErrorEvtMessageLocaleNotFound = 15033;
+    internal const int ErrorResourceTypeNotFound = 1813;
     internal const int ErrorResourceLanguageNotFound = 1815;
     internal const int ErrorMuiFileNotFound = 15100;
     internal const int ErrorMuiFileNotLoaded = 15105;
@@ -72,7 +76,48 @@ internal static class WindowsEventNativeMethods {
         Level = 2,
         Task = 3,
         Opcode = 4,
-        Keyword = 5
+        Keyword = 5,
+        Id = 8
+    }
+
+    internal enum ChannelConfigPropertyId {
+        Enabled = 0,
+        Isolation = 1,
+        Type = 2,
+        OwningPublisher = 3,
+        ClassicEventLog = 4,
+        Access = 5,
+        Retention = 6,
+        AutoBackup = 7,
+        MaximumSize = 8,
+        LogFilePath = 9,
+        PublishingLevel = 10,
+        PublishingKeywords = 11,
+        PublishingControlGuid = 12,
+        PublishingBufferSize = 13,
+        PublishingMinimumBuffers = 14,
+        PublishingMaximumBuffers = 15,
+        PublishingLatency = 16,
+        PublisherList = 19
+    }
+
+    internal enum PublisherMetadataPropertyId {
+        PublisherGuid = 0,
+        ResourceFilePath = 1,
+        ParameterFilePath = 2,
+        MessageFilePath = 3,
+        HelpLink = 4,
+        PublisherMessageId = 5,
+        ChannelReferences = 6,
+        ChannelReferencePath = 7,
+        ChannelReferenceId = 9,
+        ChannelReferenceFlags = 10,
+        ChannelReferenceMessageId = 11,
+        Levels = 12,
+        Tasks = 16,
+        TaskEventGuid = 18,
+        Opcodes = 21,
+        Keywords = 25
     }
 
     internal enum EventMetadataPropertyId {
@@ -226,6 +271,9 @@ internal static class WindowsEventNativeMethods {
             : base(true) {
         }
 
+        internal EventHandle(IntPtr handle)
+            : base(true) => SetHandle(handle);
+
         protected override bool ReleaseHandle() {
             return EvtClose(handle);
         }
@@ -369,7 +417,7 @@ internal static class WindowsEventNativeMethods {
     [DllImport("wevtapi.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     internal static extern EventHandle EvtOpenPublisherMetadata(
         IntPtr session,
-        string publisherIdentity,
+        string? publisherIdentity,
         string? logFilePath,
         int locale,
         int flags);
@@ -415,6 +463,89 @@ internal static class WindowsEventNativeMethods {
     internal static extern bool EvtUpdateBookmark(
         EventHandle bookmark,
         IntPtr eventHandle);
+
+    [DllImport("wevtapi.dll", SetLastError = true)]
+    internal static extern EventHandle EvtOpenChannelEnum(
+        IntPtr session,
+        int flags);
+
+    [DllImport("wevtapi.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static extern bool EvtNextChannelPath(
+        EventHandle channelEnum,
+        int channelPathBufferSize,
+        [Out] char[] channelPathBuffer,
+        out int channelPathBufferUsed);
+
+    [DllImport("wevtapi.dll", SetLastError = true)]
+    internal static extern EventHandle EvtOpenPublisherEnum(
+        IntPtr session,
+        int flags);
+
+    [DllImport("wevtapi.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static extern bool EvtNextPublisherId(
+        EventHandle publisherEnum,
+        int publisherIdBufferSize,
+        [Out] char[] publisherIdBuffer,
+        out int publisherIdBufferUsed);
+
+    [DllImport("wevtapi.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    internal static extern EventHandle EvtOpenChannelConfig(
+        IntPtr session,
+        string channelPath,
+        int flags);
+
+    [DllImport("wevtapi.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static extern bool EvtGetChannelConfigProperty(
+        EventHandle channelConfig,
+        ChannelConfigPropertyId propertyId,
+        int flags,
+        int propertyValueBufferSize,
+        IntPtr propertyValueBuffer,
+        out int propertyValueBufferUsed);
+
+    [DllImport("wevtapi.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static extern unsafe bool EvtSetChannelConfigProperty(
+        EventHandle channelConfig,
+        ChannelConfigPropertyId propertyId,
+        int flags,
+        EventVariant* propertyValue);
+
+    [DllImport("wevtapi.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static extern bool EvtSaveChannelConfig(
+        EventHandle channelConfig,
+        int flags);
+
+    [DllImport("wevtapi.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static extern bool EvtGetPublisherMetadataProperty(
+        EventHandle publisherMetadata,
+        PublisherMetadataPropertyId propertyId,
+        int flags,
+        int propertyValueBufferSize,
+        IntPtr propertyValueBuffer,
+        out int propertyValueBufferUsed);
+
+    [DllImport("wevtapi.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static extern bool EvtGetObjectArraySize(
+        EventHandle objectArray,
+        out int objectArraySize);
+
+    [DllImport("wevtapi.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static extern bool EvtGetObjectArrayProperty(
+        EventHandle objectArray,
+        PublisherMetadataPropertyId propertyId,
+        int arrayIndex,
+        int flags,
+        int propertyValueBufferSize,
+        IntPtr propertyValueBuffer,
+        out int propertyValueBufferUsed);
 
     [DllImport("wevtapi.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]

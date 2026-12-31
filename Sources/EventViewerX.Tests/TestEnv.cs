@@ -1,4 +1,3 @@
-using System.Diagnostics.Eventing.Reader;
 using System.Security.Principal;
 
 namespace EventViewerX.Tests;
@@ -23,10 +22,7 @@ internal static class TestEnv
     {
         try
         {
-            var query = new EventLogQuery(logName, PathType.LogName) { ReverseDirection = true };
-            using var reader = new EventLogReader(query);
-            using var rec = reader.ReadEvent(TimeSpan.FromMilliseconds(250));
-            return rec != null;
+            return EventLogSession.Local.ReadEventTime(logName, newest: true, timeoutMilliseconds: 250) != null;
         }
         catch
         {

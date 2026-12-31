@@ -1,4 +1,9 @@
 Describe 'Clear-EVXLog cmdlet' {
+    BeforeDiscovery {
+        # -Skip is read before BeforeAll runs.
+        $script:skip = -not ([Security.Principal.WindowsPrincipal] [Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltinRole]::Administrator)
+    }
+
     BeforeAll {
         $suffix = [Guid]::NewGuid().ToString('N')
         $script:log = 'EVX' + $suffix + 'Clear'

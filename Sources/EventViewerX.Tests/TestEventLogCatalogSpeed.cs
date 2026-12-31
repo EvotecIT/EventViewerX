@@ -1,6 +1,6 @@
-using System.Diagnostics.Eventing.Reader;
 using Xunit;
 
+using EventViewerX.Native;
 namespace EventViewerX.Tests;
 
 public class TestEventLogCatalogSpeed {
@@ -35,7 +35,7 @@ public class TestEventLogCatalogSpeed {
     [Fact]
     public void ProvidersOfAListedLogAreReadWhenAskedFor() {
         if (!OperatingSystem.IsWindows()) { return; }
-        using var configuration = new EventLogConfiguration("Application");
+        using var configuration = new EventLogConfiguration("Application", EventLogSession.Local);
 
         EventLogDetails log = Assert.Single(EventLogCatalog.DisplayEventLogResults(new[] { "Applicatio?" })).Details!;
 

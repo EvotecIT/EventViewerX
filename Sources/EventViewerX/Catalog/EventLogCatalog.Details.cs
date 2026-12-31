@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Diagnostics.Eventing.Reader;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using EventViewerX.Native;
@@ -170,7 +169,7 @@ public static partial class EventLogCatalog {
             Exception? logInformationFailure = null;
             try {
                 logInfoObj = ExecuteSessionOperation(
-                    () => session.GetLogInformation(logName, PathType.LogName),
+                    () => session.GetLogInformation(logName),
                     timeoutMs,
                     $"Timed out reading runtime information for '{logName}' on '{hostName}' after {timeoutMs} ms.",
                     cancellationToken,
@@ -274,64 +273,25 @@ public static partial class EventLogCatalog {
             sessionLifetime) {
 
         try {
-            cancellationToken.ThrowIfCancellationRequested();
-            var oldestQuery = new EventLogQuery(
-                logName,
-                PathType.LogName) {
-                Session = session
-            };
-            using (EventLogReader oldestReader =
-                   ExecuteSessionOperation(
-                       () => new EventLogReader(
-                           oldestQuery),
-                       timeoutMs,
-                       $"Timed out creating an Event Log reader for '{details.MachineName}' after {timeoutMs} ms.",
-                       cancellationToken,
-                       static reader =>
-                           reader.Dispose(),
-                       sessionLifetime?.Retain())) {
-                cancellationToken.ThrowIfCancellationRequested();
-                using EventRecord? oldest =
-                    EventLogNativeOperation.ReadEvent(
-                        oldestReader,
-                        timeoutMs,
-                        $"Reading the oldest event from '{logName}' on '{details.MachineName}'");
-                details.OldestEvent =
-                    oldest?.TimeCreated;
-            }
-
-            cancellationToken.ThrowIfCancellationRequested();
-            var newestQuery = new EventLogQuery(
-                logName,
-                PathType.LogName) {
-                Session = session,
-                ReverseDirection = true
-            };
-            using (EventLogReader newestReader =
-                   ExecuteSessionOperation(
-                       () => new EventLogReader(
-                           newestQuery),
-                       timeoutMs,
-                       $"Timed out creating an Event Log reader for '{details.MachineName}' after {timeoutMs} ms.",
-                       cancellationToken,
-                       static reader =>
-                           reader.Dispose(),
-                       sessionLifetime?.Retain())) {
-                cancellationToken.ThrowIfCancellationRequested();
-                using EventRecord? newest =
-                    EventLogNativeOperation.ReadEvent(
-                        newestReader,
-                        timeoutMs,
-                        $"Reading the newest event from '{logName}' on '{details.MachineName}'");
-                details.NewestEvent =
-                    newest?.TimeCreated;
-            }
-            cancellationToken.ThrowIfCancellationRequested();
+            details.OldestEvent = Read(newest: false);
+            details.NewestEvent = Read(newest: true);
             return null;
         } catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) {
             throw;
         } catch (Exception ex) {
             return ex;
+        }
+
+        DateTime? Read(bool newest) {
+            cancellationToken.ThrowIfCancellationRequested();
+            DateTime? time = ExecuteSessionOperation(
+                () => session.ReadEventTime(logName, newest, timeoutMs),
+                timeoutMs,
+                $"Reading the {(newest ? "newest" : "oldest")} event from '{logName}' on '{details.MachineName}' took longer than {timeoutMs} ms.",
+                cancellationToken,
+                operationLease: sessionLifetime?.Retain());
+            cancellationToken.ThrowIfCancellationRequested();
+            return time;
         }
     }
 

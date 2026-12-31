@@ -1,4 +1,9 @@
 describe 'Remove-EVXSource cmdlet' {
+    BeforeDiscovery {
+        # -Skip is read before BeforeAll runs.
+        $script:skip = -not ([Security.Principal.WindowsPrincipal] [Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltinRole]::Administrator)
+    }
+
     BeforeAll {
         $script:source = 'TestEVXSource' + [Guid]::NewGuid().ToString('N')
         $script:isAdmin = ([Security.Principal.WindowsPrincipal] [Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltinRole]::Administrator)

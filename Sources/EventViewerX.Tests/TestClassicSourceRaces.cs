@@ -25,8 +25,8 @@ public sealed class TestClassicSourceRaces {
         listings = new Queue<string[]>(new[] { new[] { "Security" }, new[] { "Security", "EVXLog" } });
         static bool HasSourceOrThrow(string log) => log == "Security" ? throw new SecurityException() : HasSource(log);
         Assert.Equal("EVXLog", ClassicEventLogManager.FindSourceLog(null, listings.Dequeue, HasSourceOrThrow));
-        Assert.Throws<SecurityException>(() =>
-            ClassicEventLogManager.FindSourceLog(null, static () => new[] { "Security" }, HasSourceOrThrow));
+        Assert.Contains("Security", Assert.Throws<SecurityException>(() =>
+            ClassicEventLogManager.FindSourceLog(null, static () => new[] { "Security" }, HasSourceOrThrow)).Message);
     }
 
     [Fact]
