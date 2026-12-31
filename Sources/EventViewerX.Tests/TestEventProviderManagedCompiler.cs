@@ -256,6 +256,7 @@ public sealed class TestEventProviderManagedCompiler {
     [InlineData("places", "EventMessageInvalid")]
     [InlineData("long", "MessageTooLong")]
     [InlineData("languages", "LanguageDuplicate")]
+    [InlineData("fallback", "EventFallbackMessageInvalid")]
     public void RefusesDefinitionsThatWindowsCannotWriteOrShow(string change, string code) {
         EventProviderDefinition definition = TestEventProviderPackages.CreateDefinition();
         EventProviderEventDefinition item = definition.Events[0];
@@ -274,6 +275,12 @@ public sealed class TestEventProviderManagedCompiler {
                 }
                 item.Messages["en-US"] = "{Field99}";
                 break;
+            case "fallback":
+                // The generated text of earlier versions has a place for the hundredth field.
+                for (int index = item.Fields.Count; index < 100; index++) {
+                    item.Fields.Add(new EventProviderFieldDefinition { Name = index == 99 ? "Tail%" : "Field" + index, Type = EventProviderFieldType.UInt8 });
+                }
+                break;
             case "long":
                 item.Messages["en-US"] = new string('x', 32_762);
                 break;
@@ -285,6 +292,14 @@ public sealed class TestEventProviderManagedCompiler {
         }
 
         Assert.Contains(EventProviderDefinitionValidator.Validate(definition).Errors, issue => issue.Code == code);
+    }
+
+    [Fact]
+    public void ANumberIsASizeAlsoWhenAFieldHasItAsItsName() {
+        EventProviderDefinition definition = TestEventProviderPackages.CreateDefinition();
+        definition.Events[0].Fields.Add(new EventProviderFieldDefinition { Name = "2", Type = EventProviderFieldType.UInt8, Count = "2" });
+
+        Assert.DoesNotContain(EventProviderDefinitionValidator.Validate(definition).Errors, static issue => issue.Code == "FieldCountReferenceIsArray");
     }
 
     [Theory]

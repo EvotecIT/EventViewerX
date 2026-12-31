@@ -956,6 +956,27 @@ public sealed class TestEventDefinitionAndReporting {
         Assert.Equal(6, reader.RequestedEvents);
     }
 
+    [Fact]
+    public async Task RawXmlHoldsTheFieldsOfTypedEvents() {
+        async Task<List<string>> ReadAsync(EventReadMode mode) {
+            var query = new EventTypeQuery(new[] { EventType.ServiceStartTypeChanged }) {
+                Paths = new[] { Path.GetFullPath(Path.Combine(
+                    AppContext.BaseDirectory, "..", "..", "..", "..", "..", "Tests", "Logs", "NamedFilterExamples.evtx")) },
+                ReadMode = mode
+            };
+            var fields = new List<string>();
+            await foreach (EventTypeRecord item in EventTypeEngine.ReadAsync(query)) {
+                fields.Add(string.Join("|", item.SourceEvent.Data.Select(static value => $"{value.Key}={value.Value}")));
+            }
+            return fields;
+        }
+
+        List<string> fields = await ReadAsync(EventReadMode.StructuredData);
+
+        Assert.NotEmpty(fields);
+        Assert.Equal(fields, await ReadAsync(EventReadMode.RawXml));
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

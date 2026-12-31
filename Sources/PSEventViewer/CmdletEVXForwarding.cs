@@ -1,7 +1,7 @@
 namespace PSEventViewer;
 
 /// <summary>Sets computers up to send their events to a collector.</summary>
-/// <para>Adds the collector to the event forwarding settings, starts Windows Remote Management, and lets the forwarding service read the given logs. A new permission restarts Windows Remote Management, which closes open remote sessions. Works on this computer and, through the Remote Registry service, on others. A group policy that sets the same list replaces it at the next refresh.</para>
+/// <para>Adds the collector to the event forwarding settings, starts Windows Remote Management, and lets the forwarding service read the given logs. On other computers, a new or changed collector setting restarts Windows Remote Management, which closes open remote sessions. Works on this computer and, through the Remote Registry service, on others. A group policy that sets the same list replaces it at the next refresh.</para>
 /// <example>
 ///   <summary>Send events of this computer to a collector</summary>
 ///   <code>Enable-EVXForwarding -Collector wec01.contoso.com</code>

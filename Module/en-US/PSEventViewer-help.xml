@@ -1418,7 +1418,7 @@
       </maml:description>
     </command:details>
     <maml:description>
-      <maml:para>Adds the collector to the event forwarding settings, starts Windows Remote Management, and lets the forwarding service read the given logs. A new permission restarts Windows Remote Management, which closes open remote sessions. Works on this computer and, through the Remote Registry service, on others. A group policy that sets the same list replaces it at the next refresh.</maml:para>
+      <maml:para>Adds the collector to the event forwarding settings, starts Windows Remote Management, and lets the forwarding service read the given logs. On other computers, a new or changed collector setting restarts Windows Remote Management, which closes open remote sessions. Works on this computer and, through the Remote Registry service, on others. A group policy that sets the same list replaces it at the next refresh.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem parameterSetName="__AllParameterSets">
@@ -34059,7 +34059,7 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
     <command:examples>
       <command:example>
         <maml:title>Remove a provider but keep the messages of its old events</maml:title>
-        <dev:code>Export-EVXProviderMessage -Name Contoso-Orders -Path .\Contoso-Orders.evxmessages; Uninstall-EVXProviderPackage -ProviderName Contoso-Orders</dev:code>
+        <dev:code>$Saved = Export-EVXProviderMessage -Name Contoso-Orders -Path .\Contoso-Orders.evxmessages; if ($Saved) { Uninstall-EVXProviderPackage -ProviderName Contoso-Orders }</dev:code>
         <dev:remarks>
           <maml:para>The provider can no longer write events. Get-EVXEvent shows the messages of old ones with -MessageFile .\Contoso-Orders.evxmessages.</maml:para>
         </dev:remarks>
