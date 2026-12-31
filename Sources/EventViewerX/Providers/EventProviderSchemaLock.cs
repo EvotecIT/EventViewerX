@@ -25,7 +25,7 @@ public sealed class EventProviderSchemaLock {
     public static EventProviderSchemaLock Create(
         EventProviderDefinition definition) {
 
-        EventProviderDefinitionValidator.ValidateOrThrow(definition);
+        EventProviderDefinitionValidator.ValidateExistingOrThrow(definition);
         return new EventProviderSchemaLock {
             ProviderName = definition.Name,
             ProviderId = definition.Id,

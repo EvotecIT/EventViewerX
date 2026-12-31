@@ -40,8 +40,8 @@ public static class EventProviderCompatibility {
         if (candidate == null) {
             throw new ArgumentNullException(nameof(candidate));
         }
-        EventProviderDefinitionValidator.ValidateOrThrow(baseline);
-        EventProviderDefinitionValidator.ValidateOrThrow(candidate);
+        EventProviderDefinitionValidator.ValidateExistingOrThrow(baseline);
+        EventProviderDefinitionValidator.ValidateExistingOrThrow(candidate);
         var issues = new List<EventProviderCompatibilityIssue>();
 
         Equal(
@@ -133,6 +133,15 @@ public static class EventProviderCompatibility {
                 $"Channels[{previous.Id}].Isolation",
                 "Channel isolation",
                 issues);
+            // The place in the list becomes the channel number and keyword inside every event.
+            int place = baseline.Channels.IndexOf(previous);
+            if (candidate.Channels.IndexOf(current) != place) {
+                Add(
+                    "ChannelMoved",
+                    $"Channels[{previous.Id}]",
+                    $"Channel '{previous.Id}' must stay at place {place + 1}, because older events refer to it by that place. Add new channels at the end.",
+                    issues);
+            }
         }
     }
 
@@ -251,6 +260,10 @@ public static class EventProviderCompatibility {
         List<EventProviderCompatibilityIssue> issues) {
 
         foreach (EventProviderEventDefinition previous in baseline.Events) {
+            // No log holds such an event, and its definition has to change before it can be written.
+            if (EventProviderDefinitionValidator.CanNeverBeWritten(previous)) {
+                continue;
+            }
             EventProviderEventDefinition? current =
                 candidate.Events.FirstOrDefault(item =>
                     item.Id == previous.Id &&
@@ -372,13 +385,16 @@ public static class EventProviderCompatibility {
                 fieldPath + ".Map",
                 "Field map",
                 issues);
-            Equal(
-                previous.Length,
-                current.Length,
-                "EventFieldLengthChanged",
-                fieldPath + ".Length",
-                "Field length",
-                issues);
+            // A Sid has its own length. Earlier versions accepted another one here and ignored it.
+            if (previous.Type != EventProviderFieldType.Sid) {
+                Equal(
+                    previous.Length,
+                    current.Length,
+                    "EventFieldLengthChanged",
+                    fieldPath + ".Length",
+                    "Field length",
+                    issues);
+            }
             Equal(
                 previous.Count,
                 current.Count,

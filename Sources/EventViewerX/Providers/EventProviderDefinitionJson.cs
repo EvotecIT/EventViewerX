@@ -28,7 +28,7 @@ public static class EventProviderDefinitionJson {
                 Options) ??
             throw new InvalidDataException(
                 "Provider definition JSON did not produce a definition.");
-        EventProviderDefinitionValidator.ValidateOrThrow(definition);
+        EventProviderDefinitionValidator.ValidateExistingOrThrow(definition);
         return definition;
     }
 

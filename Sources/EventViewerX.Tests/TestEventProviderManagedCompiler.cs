@@ -250,6 +250,53 @@ public sealed class TestEventProviderManagedCompiler {
         }
     }
 
+    [Theory]
+    [InlineData("array", "FieldLengthReferenceIsArray")]
+    [InlineData("sid", "FieldLengthTypeIncompatible")]
+    [InlineData("places", "EventMessageInvalid")]
+    [InlineData("long", "MessageTooLong")]
+    [InlineData("languages", "LanguageDuplicate")]
+    public void RefusesDefinitionsThatWindowsCannotWriteOrShow(string change, string code) {
+        EventProviderDefinition definition = TestEventProviderPackages.CreateDefinition();
+        EventProviderEventDefinition item = definition.Events[0];
+        switch (change) {
+            case "array":
+                item.Fields.Insert(0, new EventProviderFieldDefinition { Name = "Sizes", Type = EventProviderFieldType.UInt32, Count = "2" });
+                item.Fields[1].Length = "Sizes";
+                break;
+            case "sid":
+                item.Fields[0].Type = EventProviderFieldType.Sid;
+                item.Fields[0].Length = "12";
+                break;
+            case "places":
+                for (int index = item.Fields.Count; index < 100; index++) {
+                    item.Fields.Add(new EventProviderFieldDefinition { Name = "Field" + index, Type = EventProviderFieldType.UInt8 });
+                }
+                item.Messages["en-US"] = "{Field99}";
+                break;
+            case "long":
+                item.Messages["en-US"] = new string('x', 32_762);
+                break;
+            default:
+                // Windows has one number for all languages it doesn't number.
+                item.Messages["en-PL"] = "One text.";
+                item.Messages["en-SE"] = "Another text.";
+                break;
+        }
+
+        Assert.Contains(EventProviderDefinitionValidator.Validate(definition).Errors, issue => issue.Code == code);
+    }
+
+    [Theory]
+    [InlineData("{ComputerName}0", "%1!s!0")]
+    [InlineData("{ComputerName}!", "%1!s!!")]
+    [InlineData("{ComputerName}.", "%1.")]
+    public void ValuesStaySeparateFromTheTextAfterThem(string message, string expected) {
+        EventProviderDefinition definition = TestEventProviderPackages.CreateDefinition();
+
+        Assert.Equal(expected, EventProviderMessageTemplateCompiler.Compile(message, definition.Events[0].Fields).TrimEnd('\r', '\n'));
+    }
+
     [Fact]
     public void GeneratesChannelLoggingAsSchemaElements() {
         EventProviderDefinition definition =

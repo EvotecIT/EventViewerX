@@ -19,6 +19,11 @@ public static class EventProviderManifestGenerator {
         string resourceFileName) {
 
         EventProviderDefinitionValidator.ValidateOrThrow(definition);
+        return Generate(definition, resourceFileName, earlierForm: false);
+    }
+
+    /// <summary>Generates the manifest of a checked definition, also in the form that versions before 5.1.1 wrote.</summary>
+    internal static string Generate(EventProviderDefinition definition, string resourceFileName, bool earlierForm) {
         if (string.IsNullOrWhiteSpace(resourceFileName)) {
             throw new ArgumentException(
                 "Resource file name cannot be empty.",
@@ -30,7 +35,8 @@ public static class EventProviderManifestGenerator {
         XElement provider = CreateProvider(
             definition,
             resourceFileName,
-            strings);
+            strings,
+            earlierForm);
         XDocument document = new(
             new XDeclaration("1.0", "utf-8", null),
             new XElement(
@@ -65,7 +71,8 @@ public static class EventProviderManifestGenerator {
     private static XElement CreateProvider(
         EventProviderDefinition definition,
         string resourceFileName,
-        LocalizedStringCatalog strings) {
+        LocalizedStringCatalog strings,
+        bool earlierForm) {
 
         string providerSymbol = EventProviderManifestNames.Symbol(
             definition.Symbol,
@@ -104,7 +111,7 @@ public static class EventProviderManifestGenerator {
             provider.Add(CreateMaps(definition, strings));
         }
         provider.Add(CreateTemplates(definition));
-        provider.Add(CreateEvents(definition, strings));
+        provider.Add(CreateEvents(definition, strings, earlierForm));
         return provider;
     }
 
@@ -388,7 +395,8 @@ public static class EventProviderManifestGenerator {
 
     private static XElement CreateEvents(
         EventProviderDefinition definition,
-        LocalizedStringCatalog strings) {
+        LocalizedStringCatalog strings,
+        bool earlierForm) {
 
         return new XElement(
             ManifestNamespace + "events",
@@ -400,14 +408,16 @@ public static class EventProviderManifestGenerator {
                             StringComparer.OrdinalIgnoreCase) {
                             [definition.DefaultCulture] =
                                 CreateFallbackEventMessage(
-                                    eventDefinition)
+                                    eventDefinition,
+                                    earlierForm)
                         };
                 var compiledMessages = messages.ToDictionary(
                     static pair => pair.Key,
                     pair =>
                         EventProviderMessageTemplateCompiler.Compile(
                             pair.Value,
-                            eventDefinition.Fields),
+                            eventDefinition.Fields,
+                            earlierForm),
                     StringComparer.OrdinalIgnoreCase);
                 string messageId = strings.Add(
                     "Event." +
@@ -418,8 +428,9 @@ public static class EventProviderManifestGenerator {
                         CultureInfo.InvariantCulture),
                     compiledMessages,
                     EventProviderMessageTemplateCompiler.Compile(
-                        CreateFallbackEventMessage(eventDefinition),
-                        eventDefinition.Fields));
+                        CreateFallbackEventMessage(eventDefinition, earlierForm),
+                        eventDefinition.Fields,
+                        earlierForm));
                 var element = new XElement(
                     ManifestNamespace + "event",
                     new XAttribute(
@@ -483,8 +494,10 @@ public static class EventProviderManifestGenerator {
     }
 
     internal static string CreateFallbackEventMessage(
-        EventProviderEventDefinition eventDefinition) {
+        EventProviderEventDefinition eventDefinition,
+        bool earlierForm = false) {
 
+        int maximumPlaces = earlierForm ? 100 : EventProviderMessageTemplateCompiler.MaximumPlaces;
         if (eventDefinition.Fields.Count == 0) {
             return eventDefinition.Name + ".";
         }
@@ -493,10 +506,10 @@ public static class EventProviderManifestGenerator {
             string.Join(
                 "; ",
                 eventDefinition.Fields
-                    .Take(100)
+                    .Take(maximumPlaces)
                     .Select(field =>
                         field.Name + "={" + field.Name + "}"));
-        return eventDefinition.Fields.Count > 100
+        return eventDefinition.Fields.Count > maximumPlaces
             ? message + "; additional fields omitted."
             : message;
     }
