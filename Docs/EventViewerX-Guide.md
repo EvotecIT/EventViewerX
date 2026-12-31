@@ -518,17 +518,16 @@ ChannelPolicy? policy = EventLogChannelPolicyService.Get(
 ChannelPolicyApplyResult applied = EventLogChannelPolicyService.ApplyDetailed(new ChannelPolicy {
     LogName = "System",
     MaximumSizeInBytes = 64L * 1024 * 1024,
-    Mode = System.Diagnostics.Eventing.Reader.EventLogMode.Circular
+    Mode = EventLogMode.Circular
 });
 ```
 
 Use `ClassicEventLogManager` for classic logs/sources and
 `CollectorSubscriptionManager` for Windows Event Collector inventory and local
 updates. Administrative changes normally require elevation.
-Managed catalog and administration sessions require a `NetworkCredential` when
-`Kerberos`, `Ntlm`, or `Negotiate` is selected explicitly. The current-identity
-`EventLogSession` overload cannot enforce a specific authentication package;
-use `Default` when current-identity negotiation is acceptable.
+Lists of logs and providers and changes of settings need a `NetworkCredential` when
+you select `Kerberos`, `Ntlm` or `Negotiate`. Use `Default` to sign in as the
+current user.
 
 ## Write events
 
@@ -540,7 +539,7 @@ ClassicEventLogManager.Write(new ClassicEventWriteRequest {
     LogName = "Application",
     Message = "Service started",
     EventId = 1000,
-    EntryType = System.Diagnostics.EventLogEntryType.Information
+    EntryType = EventLogEntryType.Information
 });
 ```
 
