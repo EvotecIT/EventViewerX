@@ -90,6 +90,15 @@ public sealed class ScheduledReportTrigger {
     /// <summary>Days of a weekly report. Without any, the report is created every day.</summary>
     public IReadOnlyList<DayOfWeek> Days { get; set; } = Array.Empty<DayOfWeek>();
 
+    /// <summary>The longest time between two reports.</summary>
+    internal TimeSpan LongestPause {
+        get {
+            if (Days.Count == 0) { return TimeSpan.FromDays(1); }
+            int[] days = Days.Select(static day => (int)day).OrderBy(static day => day).ToArray();
+            return TimeSpan.FromDays(days.Select((day, index) => index + 1 < days.Length ? days[index + 1] - day : days[0] + 7 - day).Max());
+        }
+    }
+
     /// <summary>How far back the first report looks.</summary>
     internal TimeSpan FirstPeriod => TimeSpan.FromDays(Days.Count > 0 ? 7 : 1);
 

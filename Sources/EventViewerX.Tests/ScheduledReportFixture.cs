@@ -71,7 +71,7 @@ internal sealed class FakeLogs : IScheduledReportLogs {
 
     private IEnumerable<LogPoint> Read(string? computer) {
         if (Unreadable.Contains(computer ?? "")) { throw new UnauthorizedAccessException("Attempted to perform an unauthorized operation."); }
-        return Events(computer).OrderBy(static item => item.Id).Select(static item => new LogPoint(item.Id, item.Identity));
+        return Events(computer).OrderBy(static item => item.Id).Select(static item => new LogPoint(item.Id, item.Identity, item.Time));
     }
 
     public IReadOnlyList<string> FindDomainControllers(ICollection<string> problems, CancellationToken cancellationToken) => _events.Keys.ToArray();

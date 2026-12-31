@@ -32,6 +32,24 @@ public sealed class TestScheduledReportRuns : IDisposable {
         Assert.Empty(afterFiveDays.Notes);
     }
 
+    [Theory]
+    [InlineData(5, 7, new DayOfWeek[0], "goes back only 7 hours, but up to 24 hours pass")]
+    [InlineData(5, 72, new[] { DayOfWeek.Friday, DayOfWeek.Monday }, "goes back only 3 days, but up to 4 days pass")]
+    [InlineData(5, 100, new[] { DayOfWeek.Friday, DayOfWeek.Monday }, null)]
+    [InlineData(5, 30, new DayOfWeek[0], null)]
+    [InlineData(1, 7, new DayOfWeek[0], null)]
+    public async Task TheTestSaysWhenALogOverwritesEventsBeforeTheNextReport(long firstId, int hours, DayOfWeek[] days, string? expected) {
+        ScheduledReportPlan plan = _fixture.Plan();
+        plan.Trigger.Days = days;
+        _fixture.Setup(plan);
+        Event(firstId, -hours / 24.0);
+
+        ScheduledReportRunResult result = await RunAsync(0, test: true);
+
+        Assert.True(result.Succeeded);
+        if (expected == null) { Assert.Empty(result.Notes); } else { Assert.Contains(expected, Assert.Single(result.Notes)); }
+    }
+
     [Fact]
     public async Task AnEventThatArrivesWhileTheLogIsReadIsInTheNextReport() {
         _fixture.Setup(_fixture.Plan());

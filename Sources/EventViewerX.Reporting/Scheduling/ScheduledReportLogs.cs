@@ -20,13 +20,15 @@ internal interface IScheduledReportLogs {
 
 /// <summary>An event of a log: its position and what tells it apart from another event that has the same position later.</summary>
 internal sealed class LogPoint {
-    internal LogPoint(long position, string identity) {
+    internal LogPoint(long position, string identity, DateTime? timeUtc = null) {
         Position = position;
         Identity = identity;
+        TimeUtc = timeUtc;
     }
 
     internal long Position { get; }
     internal string Identity { get; }
+    internal DateTime? TimeUtc { get; }
 }
 
 /// <summary>Reads the logs of Windows.</summary>
@@ -82,7 +84,7 @@ internal sealed class ScheduledReportLogs : IScheduledReportLogs {
         configure(query);
         EventObject? found = EventLogEngine.ReadChannel(query, cancellationToken).FirstOrDefault();
         return found != null && EventCheckpointBoundaryIdentity.GetPosition(found) is long position
-            ? new LogPoint(position, EventCheckpointBoundaryIdentity.CreateForPosition(found))
+            ? new LogPoint(position, EventCheckpointBoundaryIdentity.CreateForPosition(found), found.TimeCreated.ToUniversalTime())
             : null;
     }
 }

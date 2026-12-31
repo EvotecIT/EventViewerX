@@ -63,6 +63,20 @@ parameters again. If the test of the new setup fails, the earlier one goes on.
 `Invoke-EVXReport` uses your account. Only `Register-EVXReport` tests with the
 account of the schedule.
 
+## Logs that are too small
+
+A busy domain controller can overwrite its Security log within hours. A daily report
+then misses events. The test says so: *The log Security on DC01 goes back only
+7 hours*. You can solve it in one of two ways:
+
+- Make the log larger with the Group Policy setting *Specify the maximum log file
+  size (KB)* under Administrative Templates, Windows Components, Event Log Service,
+  Security. To cover a day, multiply the size by 24 and divide it by the hours in the
+  message, and add some room.
+- [Forward the events](Forwarding.md) to a collector and add `-Collector` with
+  its name. This is better for many domain controllers, because the events are then
+  copied within minutes and the report reads only one computer.
+
 ## Mail server
 
 The connection is encrypted with STARTTLS. For a server that doesn't offer it, add

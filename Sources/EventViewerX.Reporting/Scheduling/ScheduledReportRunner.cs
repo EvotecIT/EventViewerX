@@ -107,12 +107,30 @@ internal sealed class ScheduledReportRunner {
                     ? ScheduledReportPositions.StartAt(log, _firstPeriodUtc, FindSince)
                     : _positions.GetStart(delivery, log, _firstPeriodUtc, FindAt, FindSince);
                 part.Starts[log] = start;
+                if (start.SinceUtc != null) { WarnAboutShortLog(log); }
                 if (start.HasGap && log.Error == null) {
                     part.Gaps.Add($"The log {log.Name} on {log.Computer} was cleared, or it overwrote events before this report could read them. Events are missing. If this happens again, make the log larger or create the report more often.");
                 }
             }
             return part;
         }
+
+        /// <summary>
+        /// Says when a log overwrites its events before the next report could read them. Later reports find such a gap by
+        /// their position, but the administrator should know it while setting up the report.
+        /// </summary>
+        private void WarnAboutShortLog(ScheduledReportLog log) {
+            // The first event of a log has position 1. While it is there, nothing was overwritten yet.
+            if (log.Oldest is not { Position: > 1, TimeUtc: { } oldest }) { return; }
+            TimeSpan covered = _result.StartedUtc - oldest, pause = _setup.Plan.Trigger.LongestPause;
+            if (covered >= pause) { return; }
+            string note = $"The log {log.Name} on {log.Computer} goes back only {Describe(covered)}, but up to {Describe(pause)} pass between two reports, so events will be missing. " +
+                "Make the log larger, or forward the events to a collector and use -Collector.";
+            if (!_notes.Contains(note)) { _notes.Add(note); }
+        }
+
+        private static string Describe(TimeSpan time) => time.TotalHours <= 48
+            ? EventReportWording.Plural(Math.Max(1, (int)time.TotalHours), "hour") : EventReportWording.Plural((int)time.TotalDays, "day");
 
         private async Task<SavedReport> SaveAsync(Part part, CancellationToken cancellationToken) {
             ScheduledReportFolderDelivery folder = Deliveries.Folder!;
