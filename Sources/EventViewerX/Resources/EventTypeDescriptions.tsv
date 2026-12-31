@@ -1,180 +1,180 @@
-EventType.AADConnectPasswordSyncFailed	Azure AD Connect password synchronization failed.
+EventType.AADConnectPasswordSyncFailed	Entra Connect couldn't synchronize passwords.
 EventType.AADConnectRunProfile	Azure AD Connect run profile completed.
-EventType.AADConnectStagingDisabled	Azure AD Connect staging mode disabled.
-EventType.AADConnectStagingEnabled	Azure AD Connect staging mode enabled.
-EventType.AADSyncCycleStage	Azure AD Connect cycle stage (Directory Synchronization 904).
-EventType.AADSyncFilterStatus	ADSync connector filter status (ADSync 6952).
-EventType.AADSyncImportStatus	Azure AD Connect import/sync status (Directory Synchronization 105/132/133/134).
-EventType.AADSyncPasswordHashSyncStatus	Password hash sync status heartbeat (Directory Synchronization 663).
-EventType.AADSyncProvisionCredentialsPing	Azure AD Connect provision credentials ping (Directory Synchronization 653/654).
-EventType.ADComputerChangeDetailed	Detailed changes for computer accounts.
-EventType.ADComputerCreateChange	Active Directory computer account created or modified.
-EventType.ADComputerDeleted	Active Directory computer account deleted.
-EventType.ADDatabaseNotBackedUp	A directory partition wasn't backed up for too long. (2089).
-EventType.ADGroupChange	Active Directory group created, changed or deleted.
-EventType.ADGroupChangeDetailed	Detailed changes for group objects.
-EventType.ADGroupCreateDelete	Group creation or deletion events.
-EventType.ADGroupEnumeration	Group membership enumeration events.
-EventType.ADGroupMembershipChange	Modifications to group membership.
-EventType.ADGroupPolicyChanges	Changes to Group Policy Objects.
-EventType.ADGroupPolicyChangesDetailed	Detailed audit information for group policy changes.
-EventType.ADGroupPolicyEdits	Edits to Group Policy Objects.
-EventType.ADGroupPolicyLinks	Links or unlinks of Group Policy Objects.
-EventType.ADLdapBindingDetails	Detailed LDAP binding information.
-EventType.ADLdapBindingSummary	Summary of LDAP binding activity.
-EventType.ADOrganizationalUnitChangeDetailed	Organizational unit created, deleted or moved.
-EventType.ADOtherChangeDetailed	Detailed changes for other directory objects.
-EventType.ADReplicationProblem	Active Directory replication failed, was late or was stopped to protect the directory. (1311, 1388, 1864, 1925, 1988, 2042, 2087, 2088, 2095).
-EventType.ADSMBServerAuditV1	SMB1 access audit information.
-EventType.ADUserChangeDetailed	Detailed changes for user accounts.
-EventType.ADUserCreateChange	Active Directory user account created or changed.
-EventType.ADUserLockouts	User account lockout events.
-EventType.ADUserLogon	Successful user logon.
-EventType.ADUserLogonFailed	Failed user logon attempts.
-EventType.ADUserLogonNTLMv1	NTLMv1 logon tracking.
-EventType.ADUserPrivilegeUse	Special privileges assigned to new logon.
-EventType.ADUserRightsAssignment	User rights assigned or removed.
-EventType.ADUserStatus	User account enabled, disabled, unlocked or deleted.
-EventType.ADUserUnlocked	User account unlocked.
-EventType.ActiveDirectoryAccountLifecycle	Composite view of Active Directory account and object lifecycle activity.
-EventType.ActiveDirectoryAuthentication	Composite view of Active Directory authentication activity.
-EventType.ActiveDirectoryChanges	Composite view of Active Directory changes, including accounts, objects, and Group Policy.
-EventType.ApplicationCrash	Application Error reported a faulting application (1000).
-EventType.ApplicationHang	Application Hang reported an unresponsive application (1002).
-EventType.AuditPolicyChange	System audit policy was changed.
-EventType.AuthenticationHealth	Composite NTLMv1, weak Kerberos encryption, and unsigned LDAP bind view.
-EventType.AuthenticationPolicyFailure	A sign-in was refused by an authentication policy or because the account is a protected user. (4820, 4821, 4822, 4823, 4824).
-EventType.BitLockerKeyChange	BitLocker protection key changed or backed up.
-EventType.BitLockerSuspended	BitLocker protection was suspended.
-EventType.BootPerformance	Windows measured boot duration and its main path (100).
-EventType.CertificateAuthorityChanged	Permissions, auditing or settings of a certification authority were changed, or its records deleted. (4882, 4885, 4890, 4891, 4892, 4896).
-EventType.CertificateAuthorityProblem	A certification authority couldn't start or publish its revocation list. (58, 65, 66, 74, 75, 100, 130).
-EventType.CertificateIssued	Certificate issued by Certificate Authority.
-EventType.CertificateRequested	A certificate was requested, or the request was denied. CertificateIssued has the issued ones. (4886, 4888).
-EventType.CertificateRevoked	A certificate was revoked. (4870).
-EventType.CertificateTemplateChanged	A certificate template or its permissions changed. The event doesn't name the account; the directory change does. (4899, 4900).
-EventType.ClientGroupPoliciesApplication	Group Policy client-side processing events from Application log.
-EventType.ClientGroupPoliciesSystem	Group Policy client-side processing events from System log.
-EventType.ClusterNetworkProblem	A network of a failover cluster is down or split, or a node lost its connection to it. (1126, 1127, 1129, 1130).
-EventType.ClusterNodeLost	A node left a failover cluster or couldn't join it, or the cluster lost its quorum. (1135, 1177, 1561, 1564, 1573, 1653, 1672, 1673).
-EventType.ClusterResourceFailed	A resource or role of a failover cluster failed or didn't answer. (1069, 1146, 1205, 1230, 1254).
-EventType.ClusterRoleMoved	A clustered role moved to another node. (1641).
-EventType.ClusterStorageProblem	A disk or shared volume of a failover cluster is unavailable, paused or reached through another node. (1792, 5120, 5121, 5142).
-EventType.DefenderConfigurationChanged	Microsoft Defender configuration changed (5007).
-EventType.DefenderProtectionChanged	A part of Microsoft Defender was switched off, or tamper protection handled a change. (5001, 5010, 5012, 5013).
-EventType.DefenderRuleTriggered	An attack surface reduction rule, controlled folder access or network protection blocked something, or would have. (1121, 1122, 1123, 1124, 1125, 1126, 1127, 1128).
-EventType.DefenderSecurity	Composite Microsoft Defender security view.
-EventType.DefenderThreatAction	Microsoft Defender took action on a threat (1117).
-EventType.DefenderThreatDetected	Microsoft Defender detected a threat (1116).
-EventType.DeviceDisabled	Device was disabled.
-EventType.DeviceRecognized	External device recognized by the system.
-EventType.DfsReplicationError	DFS Replication partner error.
+EventType.AADConnectStagingDisabled	Staging mode of Entra Connect was turned off, so it exports changes.
+EventType.AADConnectStagingEnabled	Staging mode of Entra Connect was turned on, so it stops exporting changes.
+EventType.AADSyncCycleStage	A synchronization of Entra Connect reached its next stage.
+EventType.AADSyncFilterStatus	Whether a connector of Entra Connect filters objects.
+EventType.AADSyncImportStatus	Progress of an import or synchronization of Entra Connect.
+EventType.AADSyncPasswordHashSyncStatus	Password hash synchronization of Entra Connect reported that it runs.
+EventType.AADSyncProvisionCredentialsPing	Entra Connect checked its connection for password synchronization.
+EventType.ADComputerChangeDetailed	Which attribute of a computer account was changed, with the old and new value.
+EventType.ADComputerCreateChange	A computer account was created or changed.
+EventType.ADComputerDeleted	A computer account was deleted.
+EventType.ADDatabaseNotBackedUp	A directory partition wasn't backed up for too long.
+EventType.ADGroupChange	The settings or the type of a group were changed.
+EventType.ADGroupChangeDetailed	Which attribute of a group was changed, with the old and new value.
+EventType.ADGroupCreateDelete	A group was created or deleted.
+EventType.ADGroupEnumeration	A program listed the members of a local group, or the local groups of a user.
+EventType.ADGroupMembershipChange	A member was added to or removed from a group.
+EventType.ADGroupPolicyChanges	A Group Policy object was created, changed or deleted.
+EventType.ADGroupPolicyChangesDetailed	Which attribute of a Group Policy object was changed, with the old and new value.
+EventType.ADGroupPolicyEdits	The settings of a Group Policy object were edited.
+EventType.ADGroupPolicyLinks	A Group Policy object was linked to or unlinked from a domain, site or organizational unit.
+EventType.ADLdapBindingDetails	Which client and account signed in to LDAP without signing or encryption.
+EventType.ADLdapBindingSummary	How many LDAP sign-ins had no signing or encryption in the last 24 hours.
+EventType.ADOrganizationalUnitChangeDetailed	An organizational unit was created, changed, moved or deleted.
+EventType.ADOtherChangeDetailed	Another directory object, such as a contact or container, was created, changed, moved or deleted.
+EventType.ADReplicationProblem	Active Directory replication failed, was late or was stopped to protect the directory.
+EventType.ADSMBServerAuditV1	A client connected with the old SMB1 protocol.
+EventType.ADUserChangeDetailed	Which attribute of a user account was changed, with the old and new value.
+EventType.ADUserCreateChange	A user account was created or changed.
+EventType.ADUserLockouts	An account was locked out after too many wrong passwords, and which computer caused it.
+EventType.ADUserLogon	An account signed in.
+EventType.ADUserLogonFailed	An account failed to sign in, with the reason and the address.
+EventType.ADUserLogonNTLMv1	An account signed in with the old NTLMv1 protocol.
+EventType.ADUserPrivilegeUse	An account with administrative rights signed in.
+EventType.ADUserRightsAssignment	A user right, such as signing in as a service, was given or taken away.
+EventType.ADUserStatus	A user account was enabled, disabled or deleted, or its password was changed or reset.
+EventType.ADUserUnlocked	A user account was unlocked.
+EventType.ActiveDirectoryAccountLifecycle	Accounts and groups that were created, changed, locked out, unlocked or deleted.
+EventType.ActiveDirectoryAuthentication	Successful and failed sign-ins with NTLM and Kerberos.
+EventType.ActiveDirectoryChanges	Everything that changed in the directory: accounts, groups, other objects and Group Policy.
+EventType.ApplicationCrash	A program crashed.
+EventType.ApplicationHang	A program stopped responding and was closed.
+EventType.AuditPolicyChange	The audit policy of a computer was changed.
+EventType.AuthenticationHealth	Weak sign-ins: NTLMv1, weak Kerberos encryption and LDAP without signing.
+EventType.AuthenticationPolicyFailure	A sign-in was refused by an authentication policy or because the account is a protected user.
+EventType.BitLockerKeyChange	A BitLocker key was created, removed or backed up.
+EventType.BitLockerSuspended	BitLocker protection of a volume was suspended.
+EventType.BootPerformance	How long Windows took to start.
+EventType.CertificateAuthorityChanged	Permissions, auditing or settings of a certification authority were changed, or its records deleted.
+EventType.CertificateAuthorityProblem	A certification authority couldn't start or publish its revocation list.
+EventType.CertificateIssued	A certification authority issued a certificate.
+EventType.CertificateRequested	A certificate was requested, or the request was denied. CertificateIssued has the issued ones.
+EventType.CertificateRevoked	A certificate was revoked.
+EventType.CertificateTemplateChanged	A certificate template or its permissions changed. The event doesn't name the account; the directory change does.
+EventType.ClientGroupPoliciesApplication	A computer couldn't apply a Group Policy preference.
+EventType.ClientGroupPoliciesSystem	A computer couldn't apply a Group Policy extension.
+EventType.ClusterNetworkProblem	A network of a failover cluster is down or split, or a node lost its connection to it.
+EventType.ClusterNodeLost	A node left a failover cluster or couldn't join it, or the cluster lost its quorum.
+EventType.ClusterResourceFailed	A resource or role of a failover cluster failed or didn't answer.
+EventType.ClusterRoleMoved	A clustered role moved to another node.
+EventType.ClusterStorageProblem	A disk or shared volume of a failover cluster is unavailable, paused or reached through another node.
+EventType.DefenderConfigurationChanged	A setting of Microsoft Defender was changed.
+EventType.DefenderProtectionChanged	A part of Microsoft Defender was switched off, or tamper protection handled a change.
+EventType.DefenderRuleTriggered	An attack surface reduction rule, controlled folder access or network protection blocked something, or would have.
+EventType.DefenderSecurity	Threats that Microsoft Defender found, what it did, and changes to its protection.
+EventType.DefenderThreatAction	Microsoft Defender took action on a threat.
+EventType.DefenderThreatDetected	Microsoft Defender detected a threat.
+EventType.DeviceDisabled	A device was disabled.
+EventType.DeviceRecognized	A new external device, such as a USB drive, was connected.
+EventType.DfsReplicationError	DFS Replication couldn't reach a partner.
 EventType.DhcpLeaseCreated	DHCP lease creation event.
-EventType.DiskError	Disk reported a bad block (7), paging I/O error (51) or retried I/O (153).
-EventType.DisplayDriverReset	Windows recovered a display driver that stopped responding (4101).
-EventType.DnsDynamicUpdate	A computer created or deleted a DNS record itself. There can be thousands of these. (519, 520).
-EventType.DnsRecordChanged	A person or the DNS server created or deleted a DNS record. (515, 516, 517, 518, 521).
-EventType.DnsServerSettingChanged	Forwarders, root hints or another setting of the DNS server were changed. (537, 540, 541).
-EventType.DnsZoneChanged	A DNS zone or delegation was created, changed or deleted. (512, 513, 514, 573).
-EventType.DomainPolicyChanged	The password, lockout or another policy of the domain was changed. (4739).
-EventType.DsrmPasswordChanged	Somebody tried to set the recovery (DSRM) password of a domain controller. (4794).
-EventType.EntraConnectHealth	Composite view of Microsoft Entra Connect and directory synchronization health.
-EventType.ExchangeDatabaseMounted	Exchange mailbox database mounted successfully.
-EventType.FileSystemError	NTFS reported file-system corruption (55) or a volume requiring action (98).
-EventType.FirewallRuleActivity	Composite Windows Firewall rule lifecycle view.
-EventType.FirewallRuleAdded	A Windows Firewall rule was added (4946).
-EventType.FirewallRuleChange	Windows Firewall rule modified.
-EventType.FirewallRuleDeleted	A Windows Firewall rule was deleted (4948).
-EventType.GpoCreated	Group Policy Object created.
-EventType.GpoDeleted	Group Policy Object deleted.
-EventType.GpoModified	Group Policy Object modified.
-EventType.GroupPolicyActivity	Composite view of Group Policy changes and client processing.
-EventType.GroupPolicyDirectoryAudit	Group Policy object, link, inheritance, and WMI-filter directory audit events.
-EventType.GroupPolicyFailed	Windows couldn't apply Group Policy. (1006, 1030, 1053, 1054, 1055, 1058, 1129).
-EventType.HardwareError	WHEA reported corrected PCI Express, processor or memory errors, or a fatal processor error.
+EventType.DiskError	A disk reported a bad block or had to repeat a request.
+EventType.DisplayDriverReset	The display driver stopped responding and Windows restarted it.
+EventType.DnsDynamicUpdate	A computer created or deleted a DNS record itself. There can be thousands of these.
+EventType.DnsRecordChanged	A person or the DNS server created or deleted a DNS record.
+EventType.DnsServerSettingChanged	Forwarders, root hints or another setting of the DNS server were changed.
+EventType.DnsZoneChanged	A DNS zone or delegation was created, changed or deleted.
+EventType.DomainPolicyChanged	The password, lockout or another policy of the domain was changed.
+EventType.DsrmPasswordChanged	Somebody tried to set the recovery (DSRM) password of a domain controller.
+EventType.EntraConnectHealth	How the synchronization of Entra Connect runs, with failures and staging mode.
+EventType.ExchangeDatabaseMounted	An Exchange mailbox database was mounted.
+EventType.FileSystemError	The file system of a volume is damaged or needs a check.
+EventType.FirewallRuleActivity	Windows Firewall rules that were added, changed or deleted.
+EventType.FirewallRuleAdded	A Windows Firewall rule was added.
+EventType.FirewallRuleChange	A Windows Firewall rule was changed.
+EventType.FirewallRuleDeleted	A Windows Firewall rule was deleted.
+EventType.GpoCreated	A Group Policy object was created.
+EventType.GpoDeleted	A Group Policy object was deleted.
+EventType.GpoModified	A Group Policy object was changed.
+EventType.GroupPolicyActivity	Changes to Group Policy, and computers that couldn't apply it.
+EventType.GroupPolicyDirectoryAudit	A Group Policy object, its links, inheritance or WMI filter was changed in the directory.
+EventType.GroupPolicyFailed	Windows couldn't apply Group Policy.
+EventType.HardwareError	The processor, memory or a PCI Express device reported an error.
 EventType.HyperVCheckpointCreated	Hyper-V checkpoint created.
-EventType.HyperVMigration	A virtual machine was moved to another host, or the move failed. (20415, 20416, 20417, 20418, 21008, 21014, 21024, 21026).
-EventType.HyperVOperationFailed	Hyper-V couldn't start a virtual machine, create a checkpoint or merge a disk, or a virtual machine ran out of disk space. (15130, 16050, 16060, 18012, 19100).
-EventType.HyperVReplicationProblem	Hyper-V Replica couldn't copy the changes of a virtual machine, or stopped trying. (32022, 32026, 32086, 32088, 32315, 32544, 32552, 33676, 33680).
-EventType.HyperVVirtualMachineFailure	A virtual machine crashed, couldn't start or was paused because of an error. (3122, 3450, 12030, 18524, 18539, 18560, 18590, 18602, 18604, 18606, 18610, 18617).
-EventType.HyperVVirtualMachineLifecycle	A virtual machine was created or deleted. (13002, 13003).
-EventType.HyperVVirtualMachineShutdown	Hyper-V virtual machine was shut down.
-EventType.HyperVVirtualMachineStarted	Hyper-V virtual machine started.
-EventType.HyperVVirtualMachineStateChanged	A virtual machine was saved, restored, reset, paused, resumed or hibernated. (18510, 18512, 18514, 18515, 18516, 18518, 18526, 18592, 18594, 18596, 18608).
-EventType.IISSiteBindingFailure	IIS site failed to register binding (W3SVC event 1007).
-EventType.IISSiteStopped	IIS website stopped.
-EventType.InfrastructureHealth	Composite view of infrastructure service health across Windows workloads.
-EventType.KerberosActivity	Composite view of Kerberos ticket and policy activity.
-EventType.KerberosCertificateMappingProblem	A certificate was used to sign in but doesn't prove safely which account it belongs to. (39, 40, 41).
-EventType.KerberosKdcRc4Audit	KDCsvc RC4 audit, explicit-configuration, and enforcement events.
-EventType.KerberosPolicyChange	Kerberos policy changed.
-EventType.KerberosServiceTicket	Kerberos service ticket requests and renewals.
-EventType.KerberosTGTRequest	Kerberos TGT requests.
-EventType.KerberosTicketFailure	Kerberos ticket request failures.
-EventType.LapsFailure	Windows LAPS couldn't change or save a password, or blocked somebody else from changing it. (10005, 10006, 10011, 10012, 10013, 10017, 10019, 10025, 10026, 10027, 10028, 10031, 10032, 10034, 10035, 10036, 10037, 10038, 10040, 10043, 10056, 10057, 10059, 10065, 10066, 10067, 10072).
-EventType.LapsPasswordUpdated	Windows LAPS changed a managed password. (10018, 10020, 10029, 10039, 10044).
-EventType.LdapChannelBindingFailed	An LDAPS client failed channel binding, or would fail once it is required. (3039, 3074, 3075).
-EventType.LdapChannelBindingSummary	How many LDAPS sign-ins had no channel binding in the last 24 hours. (3040).
-EventType.LdapExpensiveSearch	A client ran an LDAP search that cost the domain controller a lot of work. (1644).
-EventType.LogsClearedOther	Application or system log cleared.
-EventType.LogsClearedSecurity	Security log cleared.
-EventType.LogsFullSecurity	Security log is full.
-EventType.ManagedServiceAccountPasswordRead	Somebody read the password of a group managed service account, or was refused. (2946, 2947).
-EventType.MemoryExhausted	Windows ran low on virtual memory and named the programs that used most of it. (2004).
-EventType.NetlogonWeakConnection	A computer or trust used, or was refused, a weak Netlogon connection. (5827, 5828, 5829, 5830, 5831, 5838, 5839, 5840, 5841).
-EventType.NetworkAccessAuthenticationPolicy	NPS granted or denied network access.
-EventType.NetworkMonitorDriverLoaded	Network monitor driver loaded (events 6, 7035, 7045).
-EventType.NetworkPromiscuousMode	Network adapter entered promiscuous mode (events 10400, 10401).
-EventType.NetworkSecurity	Composite view of network access, firewall, monitoring, and SMB security activity.
-EventType.NtlmCredentialValidation	A computer checked a user name and password with NTLM. (4776).
-EventType.NtlmDomainUsage	A domain controller checked an NTLM sign-in for a server or another domain. (4030, 4031, 4032, 4033).
-EventType.NtlmRestriction	NTLM was blocked by policy, or would be. (4001, 4002, 4003, 4004, 4005, 4006, 4024, 4025, 8001, 8002, 8003, 8004, 8005, 8006).
-EventType.NtlmUsage	A computer used NTLM to sign in to another one, or accepted such a sign-in. Says which program did it and whether the session was signed. (4020, 4021, 4022, 4023).
-EventType.OSBugCheck	Bugcheck event describing a system crash.
-EventType.OSCrash	Unexpected system shutdown.
-EventType.OSCrashOnAuditFailRecovery	Administrator recovered system from CrashOnAuditFail.
-EventType.OSShutdown	Operating system shutdown.
-EventType.OSStartup	Operating system startup (System log).
-EventType.OSStartupSecurity	Operating system startup (Security log).
-EventType.OSTimeChange	System time changed.
-EventType.OSUncleanShutdown	Operating system rebooted without clean shutdown.
-EventType.ObjectDeletion	Object deleted.
-EventType.OperatingSystemLifecycle	Composite view of operating-system startup, shutdown, crash, and time changes.
-EventType.ProcessCreation	A process was created (4688).
-EventType.RemoteDesktopConnection	A remote desktop client reached the sign-in step. This doesn't prove that the sign-in worked; RemoteDesktopSession does. (1149).
-EventType.RemoteDesktopSession	A person signed in to, left or came back to a session on this computer. (21, 23, 24, 25, 39, 40).
-EventType.RemoteDesktopSignInFailed	A remote desktop client gave a wrong user name or password. (140).
-EventType.RestartRequested	A person or program asked Windows to restart or shut down. (1074).
-EventType.SamRequestBlocked	Windows blocked a risky request to its account database, or would have. (16965, 16968, 16990, 16991, 16998).
-EventType.ScheduledTaskActivity	Composite scheduled-task lifecycle view.
-EventType.ScheduledTaskCreated	Scheduled task created.
-EventType.ScheduledTaskDeleted	Scheduled task deleted.
-EventType.ScheduledTaskDisabled	A scheduled task was disabled (4701).
-EventType.ScheduledTaskEnabled	A scheduled task was enabled (4700).
-EventType.ScheduledTaskFailed	A scheduled task didn't start, or one of its actions failed. (101, 103, 202, 203).
-EventType.ScheduledTaskUpdated	A scheduled task was updated (4702).
-EventType.ServiceFailure	Service Control Manager reported a start failure, timeout, termination error or unexpected termination.
-EventType.ServiceInstalled	A service or driver was installed. (7045).
-EventType.ServiceInstalledSecurity	A service was installed, as recorded by Windows auditing. (4697).
-EventType.ServiceStartTypeChanged	The way a service starts was changed. (7040).
-EventType.ShutdownDegradation	Windows attributed shutdown delay to a service (203).
-EventType.ShutdownPerformance	Windows measured shutdown duration (200).
-EventType.SidHistoryChanged	SID history was added to an account, or the attempt failed. It gives the account the rights of another one. (4765, 4766).
-EventType.SmbClientNotProtected	A client connected to a share without support for SMB signing or encryption. (3021, 3022, 3027).
-EventType.SqlBackup	SQL Server finished a backup, or it failed. (18264, 18265, 18270, 3041, 18204, 18210).
+EventType.HyperVMigration	A virtual machine was moved to another host, or the move failed.
+EventType.HyperVOperationFailed	Hyper-V couldn't start a virtual machine, create a checkpoint or merge a disk, or a virtual machine ran out of disk space.
+EventType.HyperVReplicationProblem	Hyper-V Replica couldn't copy the changes of a virtual machine, or stopped trying.
+EventType.HyperVVirtualMachineFailure	A virtual machine crashed, couldn't start or was paused because of an error.
+EventType.HyperVVirtualMachineLifecycle	A virtual machine was created or deleted.
+EventType.HyperVVirtualMachineShutdown	A virtual machine was shut down.
+EventType.HyperVVirtualMachineStarted	A virtual machine was started.
+EventType.HyperVVirtualMachineStateChanged	A virtual machine was saved, restored, reset, paused, resumed or hibernated.
+EventType.IISSiteBindingFailure	IIS couldn't register the address of a website, often because another program uses it.
+EventType.IISSiteStopped	The web service of IIS stopped because of an error.
+EventType.InfrastructureHealth	Health of servers: Windows, updates, replication, Hyper-V, IIS, Exchange and Entra Connect.
+EventType.KerberosActivity	Kerberos sign-ins, service tickets, failures and policy changes.
+EventType.KerberosCertificateMappingProblem	A certificate was used to sign in but doesn't prove safely which account it belongs to.
+EventType.KerberosKdcRc4Audit	An account or service still depends on the weak RC4 encryption, or was refused because of it.
+EventType.KerberosPolicyChange	The Kerberos policy of the domain was changed.
+EventType.KerberosServiceTicket	An account asked for access to a service with Kerberos, or renewed it.
+EventType.KerberosTGTRequest	An account signed in with Kerberos.
+EventType.KerberosTicketFailure	A Kerberos sign-in failed, for example because of a wrong password.
+EventType.LapsFailure	Windows LAPS couldn't change or save a password, or blocked somebody else from changing it.
+EventType.LapsPasswordUpdated	Windows LAPS changed a managed password.
+EventType.LdapChannelBindingFailed	An LDAPS client failed channel binding, or would fail once it is required.
+EventType.LdapChannelBindingSummary	How many LDAPS sign-ins had no channel binding in the last 24 hours.
+EventType.LdapExpensiveSearch	A client ran an LDAP search that cost the domain controller a lot of work.
+EventType.LogsClearedOther	A log other than Security was cleared.
+EventType.LogsClearedSecurity	The Security log was cleared.
+EventType.LogsFullSecurity	The Security log is full.
+EventType.ManagedServiceAccountPasswordRead	Somebody read the password of a group managed service account, or was refused.
+EventType.MemoryExhausted	Windows ran low on virtual memory and named the programs that used most of it.
+EventType.NetlogonWeakConnection	A computer or trust used, or was refused, a weak Netlogon connection.
+EventType.NetworkAccessAuthenticationPolicy	A Network Policy Server (NPS) granted or denied access to a user.
+EventType.NetworkMonitorDriverLoaded	The service of a packet capture driver was installed or started. This doesn't prove that the driver ran.
+EventType.NetworkPromiscuousMode	Network adapter entered promiscuous mode.
+EventType.NetworkSecurity	Network access, firewall rules, SMB1 clients and packet capture drivers.
+EventType.NtlmCredentialValidation	A computer checked a user name and password with NTLM.
+EventType.NtlmDomainUsage	A domain controller checked an NTLM sign-in for a server or another domain.
+EventType.NtlmRestriction	NTLM was blocked by policy, or would be.
+EventType.NtlmUsage	A computer used NTLM to sign in to another one, or accepted such a sign-in. Says which program did it and whether the session was signed.
+EventType.OSBugCheck	Windows restarted after a blue screen.
+EventType.OSCrash	Windows found at startup that the previous shutdown was unexpected.
+EventType.OSCrashOnAuditFailRecovery	An administrator recovered a computer that had stopped because it couldn't write to the Security log.
+EventType.OSShutdown	Windows shut down.
+EventType.OSStartup	Windows started, from the System log.
+EventType.OSStartupSecurity	Windows started, from the Security log.
+EventType.OSTimeChange	The system time was changed.
+EventType.OSUncleanShutdown	The computer restarted without shutting down first, for example after a power loss.
+EventType.ObjectDeletion	An audited object, such as a file or registry key, was deleted.
+EventType.OperatingSystemLifecycle	When Windows started, shut down, crashed or changed its time.
+EventType.ProcessCreation	A process was created.
+EventType.RemoteDesktopConnection	A remote desktop client reached the sign-in step. This doesn't prove that the sign-in worked; RemoteDesktopSession does.
+EventType.RemoteDesktopSession	A person signed in to, left or came back to a session on this computer.
+EventType.RemoteDesktopSignInFailed	A remote desktop client gave a wrong user name or password.
+EventType.RestartRequested	A person or program asked Windows to restart or shut down.
+EventType.SamRequestBlocked	Windows blocked a risky request to its account database, or would have.
+EventType.ScheduledTaskActivity	Scheduled tasks that were created, changed, enabled, disabled or deleted.
+EventType.ScheduledTaskCreated	A scheduled task was created.
+EventType.ScheduledTaskDeleted	A scheduled task was deleted.
+EventType.ScheduledTaskDisabled	A scheduled task was disabled.
+EventType.ScheduledTaskEnabled	A scheduled task was enabled.
+EventType.ScheduledTaskFailed	A scheduled task didn't start, or one of its actions failed.
+EventType.ScheduledTaskUpdated	A scheduled task was updated.
+EventType.ServiceFailure	A service didn't start, stopped unexpectedly or took too long.
+EventType.ServiceInstalled	A service or driver was installed.
+EventType.ServiceInstalledSecurity	A service was installed, as recorded by Windows auditing.
+EventType.ServiceStartTypeChanged	The way a service starts was changed.
+EventType.ShutdownDegradation	A service made Windows shut down more slowly.
+EventType.ShutdownPerformance	How long Windows took to shut down.
+EventType.SidHistoryChanged	SID history was added to an account, or the attempt failed. It gives the account the rights of another one.
+EventType.SmbClientNotProtected	A client connected to a share without support for SMB signing or encryption.
+EventType.SqlBackup	SQL Server finished a backup, or it failed.
 EventType.SqlDatabaseCreated	SQL Server database created.
-EventType.SqlDatabaseProblem	A SQL Server database is damaged, full, offline or slow to grow, or a check of it finished. (823, 824, 825, 832, 1101, 1105, 3414, 5144, 5145, 8957, 9001, 9002).
-EventType.SqlLoginFailed	Somebody couldn't sign in to SQL Server. (17806, 18452, 18456, 18470, 18486, 18487, 18488).
-EventType.SqlRestore	A SQL Server database or log was restored. (18267, 18268).
-EventType.StartupDegradation	Windows attributed startup degradation to a component or startup phase (101–110).
-EventType.StorageReset	The NVMe storage driver issued a controller/device reset (129).
-EventType.SyncCompleted	Synchronization finished successfully.
-EventType.SysvolReplicationState	DFS Replication stopped, recovered, waits for a partner or finished. SYSVOL uses it on domain controllers. (2104, 2106, 2212, 2213, 2214, 4004, 4012, 4602, 4604, 4612, 4614, 5002, 5004, 5008, 5014).
-EventType.TemporaryProfileUsed	A person was signed in with a temporary profile, so changes are lost at sign-out. (1511, 1515, 1518).
-EventType.TrustChanged	A trust, or a name that a forest trust routes, was added, changed or removed. (4706, 4707, 4716, 4865, 4866, 4867).
-EventType.WindowsSecurityChanges	Composite view of Windows security-control changes and sensitive activity.
-EventType.WindowsUpdateFailure	Windows Update installation failure.
-EventType.WindowsUpdateInstalled	Windows installed an update. (19).
+EventType.SqlDatabaseProblem	A SQL Server database is damaged, full, offline or slow to grow, or a check of it finished.
+EventType.SqlLoginFailed	Somebody couldn't sign in to SQL Server.
+EventType.SqlRestore	A SQL Server database or log was restored.
+EventType.StartupDegradation	A program, driver, service or device made Windows start more slowly.
+EventType.StorageReset	The NVMe storage driver had to reset a drive.
+EventType.SyncCompleted	A synchronization of Entra Connect finished.
+EventType.SysvolReplicationState	DFS Replication stopped, recovered, waits for a partner or finished. SYSVOL uses it on domain controllers.
+EventType.TemporaryProfileUsed	A person was signed in with a temporary profile, so changes are lost at sign-out.
+EventType.TrustChanged	A trust, or a name that a forest trust routes, was added, changed or removed.
+EventType.WindowsSecurityChanges	Changes that affect the security of a computer: audit policy, firewall, Defender, BitLocker, devices, tasks and cleared logs.
+EventType.WindowsUpdateFailure	Windows couldn't install an update.
+EventType.WindowsUpdateInstalled	Windows installed an update.
 Rules.AADConnect.AADConnectRunProfile.Connector	Name of the connector that executed.
 Rules.AADConnect.AADConnectRunProfile.RunProfile	Run profile that was executed.
 Rules.AADConnect.AADConnectRunProfile.When	Time when the run profile finished.

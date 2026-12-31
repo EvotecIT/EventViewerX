@@ -82,7 +82,7 @@ public static partial class EventDefinitionEngine {
         batch.MaxConcurrency = query.MaxConcurrency;
         bool reportsFiles = query.Paths is { Count: > 0 } && query.FileFailureHandler != null;
         batch.ContinueOnError = query.ContinueOnRemoteFailure || reportsFiles;
-        batch.FailureHandler = reportsFiles ? query.FileFailureHandler : failure => HandleFailure(failure, info);
+        batch.FailureHandler = reportsFiles ? query.FileFailureHandler : failure => HandleFailure(failure, info, ReadsSeveralLogs(query));
         long emitted = 0;
         IAsyncEnumerable<EventObject> candidates = watch == null
             ? EventLogEngine.ReadBatchAsync(batch, cancellationToken)
@@ -603,13 +603,19 @@ public static partial class EventDefinitionEngine {
         return string.IsNullOrWhiteSpace(bookmark) ? null : bookmark;
     }
 
-    private static void HandleFailure(EventLogQueryFailure failure, EventDefinitionQueryExecutionInfo executionInfo) {
-        if (EventLogRemoteQueryFailureClassifier.TryClassify(failure.MachineName, failure.Exception,
-                out EventLogRemoteQueryFailureKind kind)) {
-            executionInfo.RecordTargetFailure(new EventLogQueryTargetFailure(
-                failure.MachineName!, failure.Source, kind, failure.Exception.Message));
-            return;
+    private static bool ReadsSeveralLogs(EventDefinitionQuery query) =>
+        (query.MachineNames?.Count ?? 0) > 1 ||
+        string.IsNullOrWhiteSpace(query.CollectorLogName) &&
+        query.Definition.Sources.Select(static source => source.LogName).Distinct(StringComparer.OrdinalIgnoreCase).Skip(1).Any();
+
+    private static void HandleFailure(EventLogQueryFailure failure, EventDefinitionQueryExecutionInfo executionInfo, bool readsOthers) {
+        IReadOnlyList<EventLogQueryTargetFailure> failures =
+            EventLogRemoteQueryFailureClassifier.GetTargetFailures(failure, readsOthers);
+        if (failures.Count == 0) {
+            throw failure.Exception;
         }
-        throw failure.Exception;
+        foreach (EventLogQueryTargetFailure item in failures) {
+            executionInfo.RecordTargetFailure(item);
+        }
     }
 }

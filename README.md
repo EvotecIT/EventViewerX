@@ -20,7 +20,7 @@ command line.
 | --- | --- |
 | [![Password spraying and other findings in the console](Docs/Images/detections.png)](#find-suspicious-activity) | [![HTML report that starts with what needs attention](Docs/Images/html-report.png)](#send-a-report) |
 
-- **Answers instead of event IDs.** More than 160 built-in event types turn raw events into records with an account, an
+- **Answers instead of event IDs.** More than 170 built-in event types turn raw events into records with an account, an
   address, a reason and a computer: sign-ins, lockouts, group and policy changes, Kerberos, NTLM, replication, DNS,
   certificates, SQL Server, Hyper-V, failover clusters, crashes, updates and more.
 - **Fast.** Filters run inside Windows, messages are formatted on several threads, and you choose how much of each event

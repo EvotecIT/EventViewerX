@@ -2,6 +2,10 @@
 
 ## 5.1.1
 
+- `NetworkSecurity`, `InfrastructureHealth` and `EntraConnectHealth` can be queried. Before, they failed because each included a type that Windows records no event for.
+- Event types and your own definitions that read several logs no longer stop when one of them is missing on this computer or can't be read. The error names that log, and you get the events of the others. A server that can't be reached now counts as unread for each of its logs in a report, and `Get-EVXEvent` shows one error for it.
+- Every event type says in one sentence what it shows, with the names people know: Hyper-V, SQL, LAPS, Entra Connect. The categories are smaller, such as Sign-in, Certificate Services and SQL Server.
+- A report of detections shows the number of findings once.
 - `evx.exe` in the Windows downloads is signed.
 - `Get-EVXEvent` warns when the portable reader is used with `-MessageRegex` but without `-MessageFile`. Before, it silently found nothing.
 - When Windows denies access to a log, the error says which rights are needed. Writing to a provider whose package isn't installed says how to install it.

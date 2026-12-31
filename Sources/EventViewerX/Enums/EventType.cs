@@ -1,211 +1,127 @@
 namespace EventViewerX {
-    /// <summary>
-    /// Defines the built-in event types that can be queried.
-    /// </summary>
+    /// <summary>Defines the built-in event types that can be queried.</summary>
     public enum EventType {
-        /// <summary>
-        /// Active Directory computer account created or modified
-        /// </summary>
+        /// <summary>A computer account was created or changed.</summary>
         ADComputerCreateChange,
       
-        /// <summary>
-        /// Active Directory computer account deleted
-        /// </summary>
+        /// <summary>A computer account was deleted.</summary>
         ADComputerDeleted,
       
-        /// <summary>
-        /// Detailed changes for computer accounts
-        /// </summary>
+        /// <summary>Which attribute of a computer account was changed, with the old and new value.</summary>
         ADComputerChangeDetailed,
 
-        /// <summary>
-        /// Modifications to group membership
-        /// </summary>
+        /// <summary>A member was added to or removed from a group.</summary>
         ADGroupMembershipChange,
       
-        /// <summary>
-        /// Group membership enumeration events
-        /// </summary>
+        /// <summary>A program listed the members of a local group, or the local groups of a user.</summary>
         ADGroupEnumeration,
       
-        /// <summary>
-        /// Active Directory group created, changed or deleted
-        /// </summary>
+        /// <summary>The settings or the type of a group were changed.</summary>
         ADGroupChange,
       
-        /// <summary>
-        /// Group creation or deletion events
-        /// </summary>
+        /// <summary>A group was created or deleted.</summary>
         ADGroupCreateDelete,
       
-        /// <summary>
-        /// Detailed changes for group objects
-        /// </summary>
+        /// <summary>Which attribute of a group was changed, with the old and new value.</summary>
         ADGroupChangeDetailed,
 
-        /// <summary>
-        /// Changes to Group Policy Objects
-        /// </summary>
+        /// <summary>A Group Policy object was created, changed or deleted.</summary>
         ADGroupPolicyChanges,
       
-        /// <summary>
-        /// Edits to Group Policy Objects
-        /// </summary>
+        /// <summary>The settings of a Group Policy object were edited.</summary>
         ADGroupPolicyEdits,
       
-        /// <summary>
-        /// Links or unlinks of Group Policy Objects
-        /// </summary>
+        /// <summary>A Group Policy object was linked to or unlinked from a domain, site or organizational unit.</summary>
         ADGroupPolicyLinks,
 
-        /// <summary>
-        /// Detailed audit information for group policy changes
-        /// </summary>
+        /// <summary>Which attribute of a Group Policy object was changed, with the old and new value.</summary>
         ADGroupPolicyChangesDetailed,
 
-        /// <summary>
-        /// Group Policy Object created
-        /// </summary>
+        /// <summary>A Group Policy object was created.</summary>
         GpoCreated,
       
-        /// <summary>
-        /// Group Policy Object deleted
-        /// </summary>
+        /// <summary>A Group Policy object was deleted.</summary>
         GpoDeleted,
       
-        /// <summary>
-        /// Group Policy Object modified
-        /// </summary>
+        /// <summary>A Group Policy object was changed.</summary>
         GpoModified,
 
-        /// <summary>
-        /// Summary of LDAP binding activity
-        /// </summary>
+        /// <summary>How many LDAP sign-ins had no signing or encryption in the last 24 hours.</summary>
         ADLdapBindingSummary,
       
-        /// <summary>
-        /// Detailed LDAP binding information
-        /// </summary>
+        /// <summary>Which client and account signed in to LDAP without signing or encryption.</summary>
         ADLdapBindingDetails,
       
-        /// <summary>
-        /// Active Directory user account created or changed
-        /// </summary>
+        /// <summary>A user account was created or changed.</summary>
         ADUserCreateChange,
       
-        /// <summary>
-        /// User account enabled, disabled, unlocked or deleted
-        /// </summary>
+        /// <summary>A user account was enabled, disabled or deleted, or its password was changed or reset.</summary>
         ADUserStatus,
       
-        /// <summary>
-        /// Detailed changes for user accounts
-        /// </summary>
+        /// <summary>Which attribute of a user account was changed, with the old and new value.</summary>
         ADUserChangeDetailed,
       
-        /// <summary>
-        /// User account lockout events
-        /// </summary>
+        /// <summary>An account was locked out after too many wrong passwords, and which computer caused it.</summary>
         ADUserLockouts,
       
-        /// <summary>
-        /// Successful user logon
-        /// </summary>
+        /// <summary>An account signed in.</summary>
         ADUserLogon,
       
-        /// <summary>
-        /// NTLMv1 logon tracking
-        /// </summary>
+        /// <summary>An account signed in with the old NTLMv1 protocol.</summary>
         ADUserLogonNTLMv1,
       
-        /// <summary>
-        /// Failed user logon attempts
-        /// </summary>
+        /// <summary>An account failed to sign in, with the reason and the address.</summary>
         ADUserLogonFailed,
       
-        /// <summary>
-        /// User account unlocked
-        /// </summary>
+        /// <summary>A user account was unlocked.</summary>
         ADUserUnlocked,
       
-        /// <summary>
-        /// Special privileges assigned to new logon
-        /// </summary>
+        /// <summary>An account with administrative rights signed in.</summary>
         ADUserPrivilegeUse,
       
-        /// <summary>
-        /// User rights assigned or removed
-        /// </summary>
+        /// <summary>A user right, such as signing in as a service, was given or taken away.</summary>
         ADUserRightsAssignment,
       
-        /// <summary>
-        /// Kerberos TGT requests
-        /// </summary>
+        /// <summary>An account signed in with Kerberos.</summary>
         KerberosTGTRequest,
 
-        /// <summary>
-        /// Kerberos service ticket requests and renewals
-        /// </summary>
+        /// <summary>An account asked for access to a service with Kerberos, or renewed it.</summary>
         KerberosServiceTicket,
       
-        /// <summary>
-        /// Kerberos ticket request failures
-        /// </summary>
+        /// <summary>A Kerberos sign-in failed, for example because of a wrong password.</summary>
         KerberosTicketFailure,
       
-        /// <summary>
-        /// Kerberos policy changed
-        /// </summary>
+        /// <summary>The Kerberos policy of the domain was changed.</summary>
         KerberosPolicyChange,
 
-        /// <summary>
-        /// Organizational unit created, deleted or moved
-        /// </summary>
+        /// <summary>An organizational unit was created, changed, moved or deleted.</summary>
         ADOrganizationalUnitChangeDetailed,
       
-        /// <summary>
-        /// Detailed changes for other directory objects
-        /// </summary>
+        /// <summary>Another directory object, such as a contact or container, was created, changed, moved or deleted.</summary>
         ADOtherChangeDetailed,
 
-        /// <summary>
-        /// SMB1 access audit information
-        /// </summary>
+        /// <summary>A client connected with the old SMB1 protocol.</summary>
         ADSMBServerAuditV1,
 
-        /// <summary>
-        /// Security log cleared
-        /// </summary>
+        /// <summary>The Security log was cleared.</summary>
         LogsClearedSecurity,
       
-        /// <summary>
-        /// Application or system log cleared
-        /// </summary>
+        /// <summary>A log other than Security was cleared.</summary>
         LogsClearedOther,
       
-        /// <summary>
-        /// Security log is full
-        /// </summary>
+        /// <summary>The Security log is full.</summary>
         LogsFullSecurity,
 
-        /// <summary>
-        /// NPS granted or denied network access
-        /// </summary>
+        /// <summary>A Network Policy Server (NPS) granted or denied access to a user.</summary>
         NetworkAccessAuthenticationPolicy,
 
-        /// <summary>
-        /// Certificate issued by Certificate Authority
-        /// </summary>
+        /// <summary>A certification authority issued a certificate.</summary>
         CertificateIssued,
 
-        /// <summary>
-        /// System audit policy was changed
-        /// </summary>
+        /// <summary>The audit policy of a computer was changed.</summary>
         AuditPolicyChange,
 
-        /// <summary>
-        /// Windows Firewall rule modified
-        /// </summary>
+        /// <summary>A Windows Firewall rule was changed.</summary>
         FirewallRuleChange,
 
         /// <summary>
@@ -213,108 +129,66 @@ namespace EventViewerX {
         /// </summary>
         DhcpLeaseCreated,
 
-        /// <summary>
-        /// BitLocker protection key changed or backed up
-        /// </summary>
+        /// <summary>A BitLocker key was created, removed or backed up.</summary>
         BitLockerKeyChange,
 
-        /// <summary>
-        /// BitLocker protection was suspended
-        /// </summary>
+        /// <summary>BitLocker protection of a volume was suspended.</summary>
         BitLockerSuspended,
 
-        /// <summary>
-        /// External device recognized by the system
-        /// </summary>
+        /// <summary>A new external device, such as a USB drive, was connected.</summary>
         DeviceRecognized,
 
-        /// <summary>
-        /// Device was disabled
-        /// </summary>
+        /// <summary>A device was disabled.</summary>
         DeviceDisabled,
 
-        /// <summary>
-        /// Object deleted
-        /// </summary>
+        /// <summary>An audited object, such as a file or registry key, was deleted.</summary>
         ObjectDeletion,
 
-        /// <summary>
-        /// Scheduled task deleted
-        /// </summary>
+        /// <summary>A scheduled task was deleted.</summary>
         ScheduledTaskDeleted,
-        /// <summary>
-        /// Scheduled task created
-        /// </summary>
+        /// <summary>A scheduled task was created.</summary>
         ScheduledTaskCreated,
 
-        /// <summary>
-        /// Unexpected system shutdown
-        /// </summary>
+        /// <summary>Windows found at startup that the previous shutdown was unexpected.</summary>
         OSCrash,
 
-        /// <summary>
-        /// Bugcheck event describing a system crash
-        /// </summary>
+        /// <summary>Windows restarted after a blue screen.</summary>
         OSBugCheck,
 
-        /// <summary>
-        /// Operating system startup (System log)
-        /// </summary>
+        /// <summary>Windows started, from the System log.</summary>
         OSStartup,
 
-        /// <summary>
-        /// Operating system shutdown
-        /// </summary>
+        /// <summary>Windows shut down.</summary>
         OSShutdown,
 
-        /// <summary>
-        /// Operating system rebooted without clean shutdown
-        /// </summary>
+        /// <summary>The computer restarted without shutting down first, for example after a power loss.</summary>
         OSUncleanShutdown,
 
-        /// <summary>
-        /// Operating system startup (Security log)
-        /// </summary>
+        /// <summary>Windows started, from the Security log.</summary>
         OSStartupSecurity,
 
-        /// <summary>
-        /// Administrator recovered system from CrashOnAuditFail
-        /// </summary>
+        /// <summary>An administrator recovered a computer that had stopped because it couldn't write to the Security log.</summary>
         OSCrashOnAuditFailRecovery,
       
-        /// <summary>
-        /// System time changed
-        /// </summary>
+        /// <summary>The system time was changed.</summary>
         OSTimeChange,
       
-        /// <summary>
-        /// Windows Update installation failure
-        /// </summary>
+        /// <summary>Windows couldn't install an update.</summary>
         WindowsUpdateFailure,
       
-        /// <summary>
-        /// Group Policy client-side processing events from Application log
-        /// </summary>
+        /// <summary>A computer couldn't apply a Group Policy preference.</summary>
         ClientGroupPoliciesApplication,
       
-        /// <summary>
-        /// Group Policy client-side processing events from System log
-        /// </summary>
+        /// <summary>A computer couldn't apply a Group Policy extension.</summary>
         ClientGroupPoliciesSystem,
       
-        /// <summary>
-        /// Hyper-V virtual machine was shut down
-        /// </summary>
+        /// <summary>A virtual machine was shut down.</summary>
         HyperVVirtualMachineShutdown,
       
-        /// <summary>
-        /// Hyper-V virtual machine started
-        /// </summary>
+        /// <summary>A virtual machine was started.</summary>
         HyperVVirtualMachineStarted,
 
-        /// <summary>
-        /// IIS site failed to register binding (W3SVC event 1007)
-        /// </summary>
+        /// <summary>IIS couldn't register the address of a website, often because another program uses it.</summary>
         IISSiteBindingFailure,
       
         /// <summary>
@@ -322,19 +196,13 @@ namespace EventViewerX {
         /// </summary>
         HyperVCheckpointCreated,
       
-        /// <summary>
-        /// IIS website stopped
-        /// </summary>
+        /// <summary>The web service of IIS stopped because of an error.</summary>
         IISSiteStopped,
       
-        /// <summary>
-        /// Exchange mailbox database mounted successfully
-        /// </summary>
+        /// <summary>An Exchange mailbox database was mounted.</summary>
         ExchangeDatabaseMounted,
       
-        /// <summary>
-        /// DFS Replication partner error
-        /// </summary>
+        /// <summary>DFS Replication couldn't reach a partner.</summary>
         DfsReplicationError,
 
         /// <summary>
@@ -342,24 +210,16 @@ namespace EventViewerX {
         /// </summary>
         SqlDatabaseCreated,
 
-        /// <summary>
-        /// Synchronization finished successfully
-        /// </summary>
+        /// <summary>A synchronization of Entra Connect finished.</summary>
         SyncCompleted,
       
-        /// <summary>
-        /// Azure AD Connect staging mode enabled
-        /// </summary>
+        /// <summary>Staging mode of Entra Connect was turned on, so it stops exporting changes.</summary>
         AADConnectStagingEnabled,
 
-        /// <summary>
-        /// Azure AD Connect staging mode disabled
-        /// </summary>
+        /// <summary>Staging mode of Entra Connect was turned off, so it exports changes.</summary>
         AADConnectStagingDisabled,
       
-        /// <summary>
-        /// Azure AD Connect password synchronization failed
-        /// </summary>
+        /// <summary>Entra Connect couldn't synchronize passwords.</summary>
         AADConnectPasswordSyncFailed,
       
         /// <summary>
@@ -367,34 +227,22 @@ namespace EventViewerX {
         /// </summary>
         AADConnectRunProfile,
 
-        /// <summary>
-        /// Azure AD Connect cycle stage (Directory Synchronization 904)
-        /// </summary>
+        /// <summary>A synchronization of Entra Connect reached its next stage.</summary>
         AADSyncCycleStage,
 
-        /// <summary>
-        /// Azure AD Connect provision credentials ping (Directory Synchronization 653/654)
-        /// </summary>
+        /// <summary>Entra Connect checked its connection for password synchronization.</summary>
         AADSyncProvisionCredentialsPing,
 
-        /// <summary>
-        /// Password hash sync status heartbeat (Directory Synchronization 663)
-        /// </summary>
+        /// <summary>Password hash synchronization of Entra Connect reported that it runs.</summary>
         AADSyncPasswordHashSyncStatus,
 
-        /// <summary>
-        /// Azure AD Connect import/sync status (Directory Synchronization 105/132/133/134)
-        /// </summary>
+        /// <summary>Progress of an import or synchronization of Entra Connect.</summary>
         AADSyncImportStatus,
 
-        /// <summary>
-        /// ADSync connector filter status (ADSync 6952)
-        /// </summary>
+        /// <summary>Whether a connector of Entra Connect filters objects.</summary>
         AADSyncFilterStatus,
 
-        /// <summary>
-        /// Network monitor driver loaded (events 6, 7035, 7045)
-        /// </summary>
+        /// <summary>The service of a packet capture driver was installed or started. This doesn't prove that the driver ran (events 6, 7035, 7045).</summary>
         NetworkMonitorDriverLoaded,
 
         /// <summary>
@@ -402,34 +250,34 @@ namespace EventViewerX {
         /// </summary>
         NetworkPromiscuousMode,
 
-        /// <summary>Composite view of Active Directory authentication activity.</summary>
+        /// <summary>Successful and failed sign-ins with NTLM and Kerberos.</summary>
         ActiveDirectoryAuthentication,
 
-        /// <summary>Composite view of Active Directory account and object lifecycle activity.</summary>
+        /// <summary>Accounts and groups that were created, changed, locked out, unlocked or deleted.</summary>
         ActiveDirectoryAccountLifecycle,
 
-        /// <summary>Composite view of Active Directory changes, including accounts, objects, and Group Policy.</summary>
+        /// <summary>Everything that changed in the directory: accounts, groups, other objects and Group Policy.</summary>
         ActiveDirectoryChanges,
 
-        /// <summary>Composite view of Group Policy changes and client processing.</summary>
+        /// <summary>Changes to Group Policy, and computers that couldn't apply it.</summary>
         GroupPolicyActivity,
 
-        /// <summary>Composite view of Kerberos ticket and policy activity.</summary>
+        /// <summary>Kerberos sign-ins, service tickets, failures and policy changes.</summary>
         KerberosActivity,
 
-        /// <summary>Composite view of operating-system startup, shutdown, crash, and time changes.</summary>
+        /// <summary>When Windows started, shut down, crashed or changed its time.</summary>
         OperatingSystemLifecycle,
 
-        /// <summary>Composite view of Windows security-control changes and sensitive activity.</summary>
+        /// <summary>Changes that affect the security of a computer: audit policy, firewall, Defender, BitLocker, devices, tasks and cleared logs.</summary>
         WindowsSecurityChanges,
 
-        /// <summary>Composite view of Microsoft Entra Connect and directory synchronization health.</summary>
+        /// <summary>How the synchronization of Entra Connect runs, with failures and staging mode.</summary>
         EntraConnectHealth,
 
-        /// <summary>Composite view of network access, firewall, monitoring, and SMB security activity.</summary>
+        /// <summary>Network access, firewall rules, SMB1 clients and packet capture drivers.</summary>
         NetworkSecurity,
 
-        /// <summary>Composite view of infrastructure service health across Windows workloads.</summary>
+        /// <summary>Health of servers: Windows, updates, replication, Hyper-V, IIS, Exchange and Entra Connect.</summary>
         InfrastructureHealth,
 
         /// <summary>A scheduled task was enabled (4700).</summary>
@@ -446,43 +294,43 @@ namespace EventViewerX {
         DefenderThreatDetected,
         /// <summary>Microsoft Defender took action on a threat (1117).</summary>
         DefenderThreatAction,
-        /// <summary>Microsoft Defender configuration changed (5007).</summary>
+        /// <summary>A setting of Microsoft Defender was changed (5007).</summary>
         DefenderConfigurationChanged,
-        /// <summary>Composite scheduled-task lifecycle view.</summary>
+        /// <summary>Scheduled tasks that were created, changed, enabled, disabled or deleted.</summary>
         ScheduledTaskActivity,
-        /// <summary>Composite Windows Firewall rule lifecycle view.</summary>
+        /// <summary>Windows Firewall rules that were added, changed or deleted.</summary>
         FirewallRuleActivity,
-        /// <summary>Composite Microsoft Defender security view.</summary>
+        /// <summary>Threats that Microsoft Defender found, what it did, and changes to its protection.</summary>
         DefenderSecurity,
-        /// <summary>Composite NTLMv1, weak Kerberos encryption, and unsigned LDAP bind view.</summary>
+        /// <summary>Weak sign-ins: NTLMv1, weak Kerberos encryption and LDAP without signing.</summary>
         AuthenticationHealth,
-        /// <summary>Group Policy object, link, inheritance, and WMI-filter directory audit events.</summary>
+        /// <summary>A Group Policy object, its links, inheritance or WMI filter was changed in the directory.</summary>
         GroupPolicyDirectoryAudit,
-        /// <summary>KDCsvc RC4 audit, explicit-configuration, and enforcement events.</summary>
+        /// <summary>An account or service still depends on the weak RC4 encryption, or was refused because of it.</summary>
         KerberosKdcRc4Audit,
-        /// <summary>Application Error reported a faulting application (1000).</summary>
+        /// <summary>A program crashed (1000).</summary>
         ApplicationCrash,
-        /// <summary>Application Hang reported an unresponsive application (1002).</summary>
+        /// <summary>A program stopped responding and was closed (1002).</summary>
         ApplicationHang,
-        /// <summary>Service Control Manager reported a start failure, timeout, termination error or unexpected termination.</summary>
+        /// <summary>A service didn't start, stopped unexpectedly or took too long.</summary>
         ServiceFailure,
-        /// <summary>Disk reported a bad block (7), paging I/O error (51) or retried I/O (153).</summary>
+        /// <summary>A disk reported a bad block or had to repeat a request (153).</summary>
         DiskError,
-        /// <summary>NTFS reported file-system corruption (55) or a volume requiring action (98).</summary>
+        /// <summary>The file system of a volume is damaged or needs a check (98).</summary>
         FileSystemError,
-        /// <summary>The NVMe storage driver issued a controller/device reset (129).</summary>
+        /// <summary>The NVMe storage driver had to reset a drive (129).</summary>
         StorageReset,
-        /// <summary>WHEA reported corrected PCI Express, processor or memory errors, or a fatal processor error.</summary>
+        /// <summary>The processor, memory or a PCI Express device reported an error.</summary>
         HardwareError,
-        /// <summary>Windows recovered a display driver that stopped responding (4101).</summary>
+        /// <summary>The display driver stopped responding and Windows restarted it (4101).</summary>
         DisplayDriverReset,
-        /// <summary>Windows measured boot duration and its main path (100).</summary>
+        /// <summary>How long Windows took to start (100).</summary>
         BootPerformance,
-        /// <summary>Windows measured shutdown duration (200).</summary>
+        /// <summary>How long Windows took to shut down (200).</summary>
         ShutdownPerformance,
-        /// <summary>Windows attributed startup degradation to a component or startup phase (101–110).</summary>
+        /// <summary>A program, driver, service or device made Windows start more slowly.</summary>
         StartupDegradation,
-        /// <summary>Windows attributed shutdown delay to a service (203).</summary>
+        /// <summary>A service made Windows shut down more slowly (203).</summary>
         ShutdownDegradation,
         /// <summary>A process was created (4688).</summary>
         ProcessCreation,

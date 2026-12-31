@@ -39,7 +39,27 @@ public static class EventLogRemoteQueryFailureClassifier {
             failureKind = EventLogRemoteQueryFailureKind.None;
             return false;
         }
+        return TryClassify(exception, out failureKind);
+    }
 
+    /// <summary>
+    /// Lists the logs that one failure left unread. A log of this computer counts only when it is missing or refused, and
+    /// when the query reads something else too. Every other local failure ends the query.
+    /// </summary>
+    internal static IReadOnlyList<EventLogQueryTargetFailure> GetTargetFailures(EventLogQueryFailure failure, bool readsOthers) {
+        bool local = EventLogTarget.IsLocalMachine(failure.MachineName);
+        if (local && !readsOthers || failure.Exception is OperationCanceledException ||
+            !TryClassify(failure.Exception, out EventLogRemoteQueryFailureKind kind) ||
+            local && kind is not (EventLogRemoteQueryFailureKind.LogNotFound or EventLogRemoteQueryFailureKind.AccessDenied)) {
+            return Array.Empty<EventLogQueryTargetFailure>();
+        }
+        string machine = local ? EventLogTarget.LocalMachineName : failure.MachineName!;
+        return failure.Sources
+            .Select(source => new EventLogQueryTargetFailure(machine, source, kind, failure.Exception.Message))
+            .ToArray();
+    }
+
+    private static bool TryClassify(Exception exception, out EventLogRemoteQueryFailureKind failureKind) {
         if (exception is EventLogNotFoundException) {
             failureKind = EventLogRemoteQueryFailureKind.LogNotFound;
             return true;

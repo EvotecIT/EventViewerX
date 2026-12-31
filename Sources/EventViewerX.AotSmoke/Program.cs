@@ -20,7 +20,7 @@ if (plan.ExpandedTypes.Count == 0) {
 }
 
 string entraConnectQuery = EventDefinitionCompiler.BuildQueryXml(
-    EventTypeCatalog.Expand(new[] { EventType.EntraConnectHealth }).Where(type => type != EventType.AADConnectRunProfile));
+    EventTypeCatalog.Expand(new[] { EventType.EntraConnectHealth }));
 if (!entraConnectQuery.Contains("Provider[@Name='Directory Synchronization']", StringComparison.Ordinal) ||
     !entraConnectQuery.Contains("Provider[@Name='ADSync']", StringComparison.Ordinal)) {
     throw new InvalidOperationException("Explicit provider metadata was not retained in the typed query.");

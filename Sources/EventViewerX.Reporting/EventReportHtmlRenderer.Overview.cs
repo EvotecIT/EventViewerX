@@ -170,7 +170,10 @@ public static partial class EventReportHtmlRenderer {
             kpis.Kpi("Computers affected", Number(AffectedComputers(attention)), kpi =>
                 kpi.Detail = analysis.Computers.Count == 0 ? null : "of " + Number(analysis.Computers.Count) + " with events");
             (string label, int count) = Contents(report);
-            kpis.Kpi(label, Number(count), kpi => kpi.Target = count == 0 || label != "Events" ? null : "#" + EventsPage);
+            // A report of findings already has a tile with their number.
+            if (findings == 0 || label != "Findings") {
+                kpis.Kpi(label, Number(count), kpi => kpi.Target = count == 0 || label != "Events" ? null : "#" + EventsPage);
+            }
             if (report.Coverage.Any(static source => !IsUnconfirmed(source))) {
                 kpis.Kpi(report.Coverage.Any(IsRuleNeed) ? "Needed, not read" : "Sources not read", Number(failed), kpi => {
                     kpi.Tone = failed > 0 ? Tone.Warning : Tone.None;

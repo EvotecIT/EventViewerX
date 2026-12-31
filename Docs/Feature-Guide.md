@@ -112,22 +112,24 @@ PowerShell-script-recovery workflows.
 
 ### Source availability
 
-The catalogue retains all published event type identifiers. `evx types` includes
-provider names and `UnavailableReason`; the same reason is available through
-`EventTypeCatalog.GetDefinition(type)` and `Get-EVXRequirement` prerequisites.
+`evx types` lists every event type with its providers. `UnavailableReason` says
+why a type can't be used, and so do `EventTypeCatalog.GetDefinition(type)` and
+`Get-EVXRequirement`.
 
-Five historical definitions are unavailable because their registered telemetry
-does not establish the advertised event: `DhcpLeaseCreated`,
+Windows records no reliable event for five types: `DhcpLeaseCreated`,
 `SqlDatabaseCreated`, `NetworkPromiscuousMode`, `HyperVCheckpointCreated` and
-`AADConnectRunProfile`. DHCP code 10 belongs to a text audit log. SQL 17137 is
-startup and 1802 is a failed CREATE DATABASE. NDIS 10400/10401 describe reset or
-timestamping activity. Neither the old checkpoint selector nor Directory
-Synchronization error 906 proves the claimed successful operation.
+`AADConnectRunProfile`. DHCP leases are in a text log. SQL Server event 17137
+is a start and 1802 a failed CREATE DATABASE. NDIS 10400 and 10401 are a reset
+and a time stamp notice.
 
-Typed queries reject these definitions with an explanation. Composites containing
-one of them (`NetworkSecurity`, `InfrastructureHealth` and `EntraConnectHealth`)
-also fail explicitly, rather than silently reporting partial coverage. Select
-verified leaf definitions for the required workflow. For example:
+Their names stay, and a query for one of them fails with the reason. Combined
+types such as `NetworkSecurity` don't include them.
+
+A type can read several logs, and not every computer has all of them. A log that
+is missing or that you may not read is named in an error, and you still get the
+events of the others. When the only log can't be read, the query fails.
+
+For example:
 
 ```powershell
 Get-EVXEvent -Type AADSyncCycleStage,AADSyncImportStatus,AADSyncPasswordHashSyncStatus

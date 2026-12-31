@@ -1,11 +1,10 @@
 # Operational detection packs
 
-EventViewerX groups reusable detections into versioned packs instead of adding
-a PowerShell command for every administrative scenario. A pack owns rule IDs,
-versions, hashes, provenance, source coverage, executable fixtures, and tuning.
-The PowerShell module and CLI remain thin surfaces over the same core plan.
+A detection pack is a group of rules for one area, with a version and tests of
+its own. You can turn packs and rules on or off and tune them, in PowerShell,
+with `evx` and in .NET.
 
-The source currently includes six packs:
+EventViewerX has six packs:
 
 | Pack ID | Operational focus |
 | --- | --- |

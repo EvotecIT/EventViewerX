@@ -729,7 +729,11 @@ public sealed partial class CmdletGetEVXEvent : AsyncPSCmdlet {
     private void WriteNamedTargetFailures(
         IReadOnlyList<EventLogQueryTargetFailure> failures) {
 
-        foreach (EventLogQueryTargetFailure failure in failures) {
+        // A computer that can't be reached fails for each of its logs, and that is one error.
+        foreach (IGrouping<(string, EventLogRemoteQueryFailureKind, string), EventLogQueryTargetFailure> group in failures
+                     .GroupBy(static failure => (failure.MachineName.ToUpperInvariant(), failure.Kind, failure.Message))) {
+            EventLogQueryTargetFailure failure = group.First();
+            string logs = string.Join(", ", group.Select(static item => item.LogName));
             ErrorCategory category = failure.Kind switch {
                 EventLogRemoteQueryFailureKind.AccessDenied =>
                     ErrorCategory.PermissionDenied,
@@ -744,7 +748,7 @@ public sealed partial class CmdletGetEVXEvent : AsyncPSCmdlet {
             string message =
                 string.IsNullOrWhiteSpace(
                     failure.Message)
-                    ? $"Failed to read '{failure.LogName}' on '{failure.MachineName}'."
+                    ? $"Failed to read '{logs}' on '{failure.MachineName}'."
                     : failure.Message;
             WriteError(
                 new ErrorRecord(
@@ -752,7 +756,7 @@ public sealed partial class CmdletGetEVXEvent : AsyncPSCmdlet {
                         message),
                     "EVXEventTypeTargetFailed",
                     category,
-                    $"{failure.LogName} on {failure.MachineName}"));
+                    $"{logs} on {failure.MachineName}"));
         }
     }
 

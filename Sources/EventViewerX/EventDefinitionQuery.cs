@@ -90,6 +90,6 @@ public sealed class EventDefinitionQuery {
     public bool StrictBookmark { get; set; } = true;
     /// <summary>Observer invoked in source order after custom projection completes.</summary>
     public Action<EventObject>? CandidateObserver { get; set; }
-    /// <summary>Continues healthy remote targets after an expected remote-target failure.</summary>
+    /// <summary>Reads on when a remote computer fails, or when one of several logs is missing or refused.</summary>
     public bool ContinueOnRemoteFailure { get; set; } = true;
 }

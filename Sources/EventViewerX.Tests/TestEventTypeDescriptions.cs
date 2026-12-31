@@ -35,7 +35,7 @@ public class TestEventTypeDescriptions {
             .ToDictionary(static member => member.Attribute("name")!.Value, static member => Text(member.Element("summary")!), StringComparer.Ordinal);
         var lines = new SortedDictionary<string, string>(StringComparer.Ordinal);
         foreach (EventTypeDefinition definition in EventTypeCatalog.GetDefinitions()) {
-            Add("EventType." + definition.Type, "F:EventViewerX.EventType." + definition.Type);
+            Add("EventType." + definition.Type, "F:EventViewerX.EventType." + definition.Type, withoutIds: true);
             foreach (MemberInfo member in definition.RecordType?.GetMembers(BindingFlags.Instance | BindingFlags.Public) ?? []) {
                 if (member is FieldInfo or PropertyInfo && member.DeclaringType != typeof(EventTypeRecord) && definition.Fields.Any(field => field.Name == member.Name)) {
                     string key = EventTypeDescriptions.KeyOf(member.DeclaringType!) + "." + member.Name;
@@ -45,8 +45,11 @@ public class TestEventTypeDescriptions {
         }
         return lines.Select(static line => line.Key + "\t" + line.Value);
 
-        void Add(string key, string member) {
-            if (summaries.TryGetValue(member, out string? text) && text.Length > 0) { lines[key] = text.EndsWith('.') ? text : text + "."; }
+        void Add(string key, string member, bool withoutIds = false) {
+            if (!summaries.TryGetValue(member, out string? text)) { return; }
+            // The catalog has the event numbers as sources, so the text leaves them out.
+            if (withoutIds) { text = Regex.Replace(text, @"\s*\([^()]*\d{2,}[^()]*\)\.?$", string.Empty); }
+            if (text.Length > 0) { lines[key] = text.EndsWith('.') ? text : text + "."; }
         }
     }
 
