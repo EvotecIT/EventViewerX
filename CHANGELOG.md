@@ -3,6 +3,9 @@
 ## 5.1.1
 
 - `evx.exe` in the Windows downloads is signed.
+- `Get-EVXEvent` warns when the portable reader is used with `-MessageRegex` but without `-MessageFile`. Before, it silently found nothing.
+- When Windows denies access to a log, the error says which rights are needed. Writing to a provider whose package isn't installed says how to install it.
+- The help and guides say what was missing or wrong: that messages are gone after a provider is uninstalled unless they were exported, that a plain query has no fields, which language is used, and that setting up event forwarding restarts Windows Remote Management.
 - `Get-EVXEvent` and `Watch-EVXEvent` refuse typed events with `-ReadMode Message` or `Metadata`, as `evx` does. Without their fields a filter such as `-Where` could return events that don't match.
 - `Get-EVXEvent` and `Show-EVXEvent` warn when `-MaxEventsScanned` ended the search, and `EventQueryExecutionInfo.ScanLimitReached` says so.
 - A report of events from the pipeline says that it doesn't know whether their logs were read completely. Before, it said that nothing was left out.

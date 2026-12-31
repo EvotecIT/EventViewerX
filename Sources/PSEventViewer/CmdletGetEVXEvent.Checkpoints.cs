@@ -29,6 +29,9 @@ public sealed partial class CmdletGetEVXEvent {
             _resolvedSavedEventReader = string.IsNullOrWhiteSpace(PortableEvtxExecutable)
                 ? _portableSavedEventReader
                 : new EvtxDumpSavedEventReader(PortableEvtxExecutable!);
+            if (MessageRegex != null && MessageFile == null) {
+                WriteWarning("The portable reader has no message texts, so -MessageRegex finds only events that carry their own text. Add -MessageFile, or leave out the portable reader on Windows.");
+            }
         }
         // Initialize the logger to be able to see verbose, warning, debug, error, progress, and information messages.
         var internalLogger = new InternalLogger(false);

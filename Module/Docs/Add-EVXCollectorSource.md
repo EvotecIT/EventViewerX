@@ -15,7 +15,7 @@ Add-EVXCollectorSource [-Name] <string> [-SourceComputer] <string[]> [-Collector
 ```
 
 ## DESCRIPTION
-Allows the computers to send events and sets them up. The other computers of the subscription stay as they are.
+Allows the computers to send events and sets them up. Windows Remote Management restarts on them, which closes open remote sessions. The other computers of the subscription stay as they are.
 
 ## EXAMPLES
 

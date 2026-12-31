@@ -141,7 +141,7 @@ namespace PSEventViewer {
         [Parameter]
         public EventReadMode ReadMode { get; set; } = EventReadMode.Full;
 
-        /// <summary>Primary culture for message and provider-label rendering.</summary>
+        /// <summary>Language of the messages and display names, such as de-DE. The default is en-US.</summary>
         [Parameter]
         public CultureInfo? MessageCulture { get; set; } =
             CultureInfo.GetCultureInfo("en-US");

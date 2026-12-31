@@ -41,7 +41,7 @@ public sealed class CmdletInstallEVXProviderPackage : PSCmdlet {
     public string Path { get; set; } = string.Empty;
 
     /// <summary>
-    /// <para>Package trust policy. RequireTrustedSignature requires an exact configured signer thumbprint when pins are supplied; otherwise it requires a Windows-trusted certificate with the Code Signing EKU.</para>
+    /// <para>Package trust policy. The default, AllowUnsigned, accepts packages without a signature. RequireTrustedSignature requires an exact configured signer thumbprint when pins are supplied; otherwise it requires a Windows-trusted certificate with the Code Signing EKU.</para>
     /// </summary>
     [Parameter]
     public EventProviderPackageTrustMode TrustMode { get; set; } =

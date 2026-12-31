@@ -15,6 +15,8 @@ namespace PSEventViewer;
 /// <summary>Reads Windows events: live, remote, saved or forwarded, by built-in event type, preset or filter.</summary>
 /// <para>Replaces Get-WinEvent and Get-EventLog. Ask for a built-in type such as ADUserLogonFailed and get rows with who, where and when, or read any log by event ID, provider, level, time and field value.</para>
 /// <para>Several computers and logs are read side by side. Event types can also come from your own JSON definitions, and a record ID file lets the next run continue where the last one stopped.</para>
+/// <para>By default an event has its message but not its fields, which is faster. Add -ReadMode Full to get Data and Properties. Event types, presets and definitions always read their fields.</para>
+/// <para>Messages are in English when Windows has them, on every computer, so that filters behave the same everywhere. Use -MessageCulture for another language.</para>
 /// <example>
 ///   <summary>Query successful logons from Security</summary>
 ///   <code>Get-EVXEvent -LogName Security -EventId 4624 -StartTime (Get-Date).AddHours(-1)</code>
@@ -128,7 +130,7 @@ public sealed partial class CmdletGetEVXEvent : AsyncPSCmdlet {
     public string[] Path { get; set; } = Array.Empty<string>();
 
     /// <summary>
-    /// Reads saved files with the reader of EventViewerX instead of the one in Windows. It also works on Linux and macOS and with damaged files, but returns no message texts.
+    /// Reads saved files with the reader of EventViewerX instead of the one in Windows. It also works on Linux and macOS and with damaged files. Without -MessageFile it has no message texts, so -MessageRegex finds only events that carry their own text.
     /// </summary>
     [Parameter(Mandatory = false, ParameterSetName = "Path")]
     [Parameter(Mandatory = false, ParameterSetName = "Type")]
@@ -213,7 +215,8 @@ public sealed partial class CmdletGetEVXEvent : AsyncPSCmdlet {
     public List<string?>? MachineName { get; set; }
 
     /// <summary>
-    /// Windows Event Collectors to read from. The events come from their Forwarded Events log.
+    /// Windows Event Collectors to read from. The events come from their Forwarded Events log, which is read completely and filtered afterwards, so a large one takes longer.
+    /// -MaxEventsScanned limits the search.
     /// </summary>
     [Parameter(Mandatory = false, ParameterSetName = "Type")]
     [Parameter(Mandatory = false, ParameterSetName = "Preset")]
@@ -393,8 +396,7 @@ public sealed partial class CmdletGetEVXEvent : AsyncPSCmdlet {
         EventReadMode.Message;
 
     /// <summary>
-    /// Culture used to format provider messages and display names for offline EVTX queries.
-    /// For example, use <c>en-US</c> for deterministic English output.
+    /// Language of the messages and display names, for live logs and saved files, such as de-DE. The default is en-US.
     /// </summary>
     [Parameter(Mandatory = false, ParameterSetName = "Path")]
     [Parameter(Mandatory = false, ParameterSetName = "Channel")]

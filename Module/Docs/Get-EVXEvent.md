@@ -59,6 +59,10 @@ Replaces Get-WinEvent and Get-EventLog. Ask for a built-in type such as ADUserLo
 
 Several computers and logs are read side by side. Event types can also come from your own JSON definitions, and a record ID file lets the next run continue where the last one stopped.
 
+By default an event has its message but not its fields, which is faster. Add -ReadMode Full to get Data and Properties. Event types, presets and definitions always read their fields.
+
+Messages are in English when Windows has them, on every computer, so that filters behave the same everywhere. Use -MessageCulture for another language.
+
 ## EXAMPLES
 
 ### EXAMPLE 1
@@ -199,7 +203,8 @@ Accept wildcard characters: False
 ```
 
 ### -Collector
-Windows Event Collectors to read from. The events come from their Forwarded Events log.
+Windows Event Collectors to read from. The events come from their Forwarded Events log, which is read completely and filtered afterwards, so a large one takes longer.
+-MaxEventsScanned limits the search.
 
 ```yaml
 Type: List`1
@@ -703,8 +708,7 @@ Accept wildcard characters: False
 ```
 
 ### -MessageCulture
-Culture used to format provider messages and display names for offline EVTX queries.
-For example, use en-US for deterministic English output.
+Language of the messages and display names, for live logs and saved files, such as de-DE. The default is en-US.
 
 ```yaml
 Type: CultureInfo
@@ -816,7 +820,7 @@ Accept wildcard characters: False
 ```
 
 ### -PortableEvtx
-Reads saved files with the reader of EventViewerX instead of the one in Windows. It also works on Linux and macOS and with damaged files, but returns no message texts.
+Reads saved files with the reader of EventViewerX instead of the one in Windows. It also works on Linux and macOS and with damaged files. Without -MessageFile it has no message texts, so -MessageRegex finds only events that carry their own text.
 
 ```yaml
 Type: SwitchParameter

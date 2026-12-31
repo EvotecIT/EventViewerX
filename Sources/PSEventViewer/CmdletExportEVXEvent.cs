@@ -205,7 +205,7 @@ public sealed class CmdletExportEVXEvent : PSCmdlet {
     public int BufferCapacity { get; set; } = 64;
 
     /// <summary>
-    /// Culture used for provider messages and display names, for example en-US.
+    /// Language of the messages and display names, such as de-DE. The default is en-US.
     /// </summary>
     [Parameter]
     public CultureInfo? MessageCulture { get; set; } =

@@ -15,7 +15,7 @@ Enable-EVXForwarding [-Collector] <string> [[-ComputerName] <string[]>] [-LogNam
 ```
 
 ## DESCRIPTION
-Adds the collector to the event forwarding settings, starts Windows Remote Management, and lets the forwarding service read the given logs. Works on this computer and, through the Remote Registry service, on others. A group policy that sets the same list replaces it at the next refresh.
+Adds the collector to the event forwarding settings, starts Windows Remote Management, and lets the forwarding service read the given logs. A new permission restarts Windows Remote Management, which closes open remote sessions. Works on this computer and, through the Remote Registry service, on others. A group policy that sets the same list replaces it at the next refresh.
 
 ## EXAMPLES
 

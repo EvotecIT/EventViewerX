@@ -27,6 +27,10 @@ command line.
   to read. See [the measurements](#performance).
 - **Local, remote, collected or saved.** The same commands read live logs, many servers at once, Windows Event Forwarding
   collectors and `.evtx` files. Saved files can also be read on Linux and macOS.
+- **Nothing else to install.** No agent, no server, no database and no outside log parser. EventViewerX uses the Windows
+  event log interface directly, and has its own reader for `.evtx` files on other systems.
+- **Your own events, without a compiler.** Describe named, typed fields in PowerShell and get a real Windows event
+  provider. [See how](#write-your-own-events).
 - **Reports people read.** One command creates an HTML report, an Excel workbook, CSV or an email.
 - **Detections included.** 63 built-in rules, such as password spraying, and support for Sigma rules, mapped to MITRE ATT&CK.
 - **Free and open source**, under the MIT license.
@@ -46,6 +50,9 @@ Install-Module PSEventViewer -Scope CurrentUser
 ## Ask a question
 
 Every picture on this page shows invented accounts, computers and addresses.
+
+The Security log needs an elevated session or membership in Event Log Readers. An empty result can also mean that
+auditing is off: `Test-EVXReadiness -Type ADUserLockouts` checks that.
 
 ```powershell
 # Who failed to sign in, why, and from where?
@@ -78,6 +85,10 @@ Get-EVXEvent -Preset RestartHistory -MachineName SRV01 -TimePeriod Last7Days
 Get-EVXEvent -LogName System -EventId 41, 6008 -MaxEvents 20
 Get-EVXEvent -Path .\Security.evtx -EventId 4624, 4625 -MaxEvents 100
 ```
+
+Two defaults differ from `Get-WinEvent`. A plain query returns the message but not the fields, which is faster: add
+`-ReadMode Full` when a script uses `Data` or `Properties`. Event types always read their fields. And messages are in English
+when Windows has them, whatever language you use: `-MessageCulture de-DE` changes that.
 
 `Get-EVXEvent` also accepts the `-FilterHashtable`, `-FilterXPath` and `-FilterXml` queries that you use with
 `Get-WinEvent`. `evx types` lists every event type, and the [PowerShell guide](Docs/PowerShell-Guide.md) has examples for each task.
@@ -144,14 +155,43 @@ Watch-EVXEvent -Type ADUserLockouts -MachineName DC01 | ForEach-Object { "$($_.U
 your script block in the background. To send events to Splunk, Microsoft Sentinel or syslog, use
 [`evx forward`](Docs/Forwarding.md).
 
+## Write your own events
+
+Most scripts write one line of text to the Application log, and somebody later takes it apart again. With your own provider
+an event has named, typed fields that can be filtered, collected and reported like those of Windows.
+
+That normally takes the Windows SDK, its message compiler and a resource DLL. EventViewerX writes these files itself, so no
+computer needs the SDK, a compiler or generated code, not even the one that builds the package:
+
+```powershell
+$provider = @{
+    ProviderName = 'Contoso.Scanner'
+    ProviderGuid = '7a87f315-4b5e-40a2-b748-b0cdd8adab41'
+    Version      = '1.0.0'
+    Events       = @{
+        Name    = 'ScanCompleted'
+        Id      = 1000
+        Message = 'Scan of {ComputerName} found {FindingCount} issues.'
+        Fields  = [ordered] @{ ComputerName = 'String'; FindingCount = 'UInt32' }
+    }
+}
+New-EVXProviderPackage -Definition $provider -OutputPath .\Contoso.Scanner.evxprovider
+
+# Once on every computer that writes these events, as an administrator.
+Install-EVXProviderPackage -Path .\Contoso.Scanner.evxprovider
+
+Write-EVXEvent -ProviderName Contoso.Scanner -EventName ScanCompleted -Data @{ ComputerName = 'SRV01'; FindingCount = 3 }
+```
+
+For a few plain messages, `Write-EVXEvent -LogName Application` is simpler and needs no package.
+[Custom providers](Docs/Custom-Providers.md) covers signing, languages, upgrades and reading the events on other computers.
+
 ## And also
 
 | | |
 | --- | --- |
-| **Write events** | `Write-EVXEvent` writes to classic logs and to providers with typed fields. |
-| **Create your own provider** | Define events in PowerShell or JSON and install them [without the Windows SDK](Docs/Custom-Providers.md) on the target computers. |
 | **Define your own event types** | One [definition file](Docs/Event-Definitions.md) works in queries, reports, watchers and collectors. |
-| **Manage logs and collectors** | Log size, retention and access, event sources, and [Windows Event Forwarding](Docs/WEC-Fleet-Operations.md) subscriptions. |
+| **Manage logs and collectors** | Log size, retention and access, event sources, and [Windows Event Forwarding](Docs/PowerShell-Guide.md#windows-event-collector) in one command. |
 | **Export large logs** | CSV, JSON lines, XML or `.evtx`, written directly to disk. |
 | **Keep a history** | Optional local SQLite history for trends and long periods. |
 | **Recover scripts** | Rebuild PowerShell scripts from script block logging. |

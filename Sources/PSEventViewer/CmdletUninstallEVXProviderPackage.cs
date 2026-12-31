@@ -3,11 +3,11 @@ using EventViewerX.Providers;
 namespace PSEventViewer;
 
 /// <summary>Removes a custom event provider that EventViewerX installed.</summary>
-/// <para>Its files are kept, so that old events stay readable and the provider can be installed again. Use RemoveFiles when that history is no longer needed.</para>
+/// <para>Windows can no longer show the messages of its old events afterwards; their fields stay readable. To keep the messages, run Export-EVXProviderMessage before and read with -MessageFile. The package files are kept, so that the provider can be installed again, unless you use RemoveFiles.</para>
 /// <example>
-///   <summary>Remove a provider but keep its old events readable</summary>
-///   <code>Uninstall-EVXProviderPackage -ProviderName Contoso-Orders</code>
-///   <para>The provider can no longer write events. Saved ones keep their messages.</para>
+///   <summary>Remove a provider but keep the messages of its old events</summary>
+///   <code>Export-EVXProviderMessage -Name Contoso-Orders -Path .\Contoso-Orders.evxmessages; Uninstall-EVXProviderPackage -ProviderName Contoso-Orders</code>
+///   <para>The provider can no longer write events. Get-EVXEvent shows the messages of old ones with -MessageFile .\Contoso-Orders.evxmessages.</para>
 /// </example>
 /// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/Uninstall-EVXProviderPackage.md">Online version</seealso>
 /// <seealso href="https://github.com/EvotecIT/EventViewerX/blob/master/Module/Docs/New-EVXProviderPackage.md">New-EVXProviderPackage</seealso>
@@ -36,7 +36,7 @@ public sealed class CmdletUninstallEVXProviderPackage : PSCmdlet {
     public string ProviderName { get; set; } = string.Empty;
 
     /// <summary>
-    /// <para>Delete retained packages and schemas after unregistering. Old EVTX messages may no longer render on this machine.</para>
+    /// <para>Delete the kept package files too. The provider can then be installed again only from its original package.</para>
     /// </summary>
     [Parameter]
     public SwitchParameter RemoveFiles { get; set; }

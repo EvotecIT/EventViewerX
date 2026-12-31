@@ -40,6 +40,9 @@ Inspect message render status on the result. Common causes are:
 - an offline EVTX was moved without archived resources;
 - access to the resource or provider metadata failed.
 
+When the program that wrote the events is installed on another computer, run
+`Export-EVXProviderMessage` there and pass its file to `-MessageFile`.
+
 Use `Update-EVXLogArchive` or `Export-EVXEvent -Format Evtx
 -ArchiveResources` before moving an archive when later message rendering
 matters.
@@ -151,9 +154,9 @@ bytes.
 
 ## Historical custom-provider messages no longer render
 
-Uninstall without `-RemoveFiles` to retain schema and message resources.
-Removing those files can make historical events unreadable even though their
-raw structured payload is still present. Keep released provider packages in
+Windows shows no messages of a provider that was uninstalled. The fields of its
+events are still there. Install the package again, or read with `-MessageFile`
+and a file that `Export-EVXProviderMessage` wrote while it was installed. Keep released provider packages in
 release storage and archive resources with important EVTX files.
 
 ## File removal is pending a reboot

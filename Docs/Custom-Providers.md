@@ -7,7 +7,22 @@ You define named and typed fields in a PowerShell hashtable, JSON, or C# model.
 Any Windows machine running EventViewerX or PSEventViewer can compile one
 `.evxprovider` package in-process. The build and target machines do not need
 the Windows SDK, Visual Studio, MSVC, a C# compiler, generated source, or a
-package repository.
+package repository. Windows' own `wevtutil` registers the finished files.
+
+## When to use it, and when not
+
+Use your own provider when people or tools will filter, collect or report the
+events by their fields, or when the events are a contract between teams.
+
+- For a few plain messages, a classic log is simpler:
+  `Write-EVXEvent -LogName Application` needs no package.
+- An administrator has to install the package on every computer that writes the
+  events.
+- Other computers, such as a collector, show the fields but not the message
+  until the package is installed there too. `Export-EVXProviderMessage` writes
+  the messages to a file that `Get-EVXEvent -MessageFile` reads instead.
+- Published events are a contract: to change the fields of
+  one, add a new version of that event.
 
 ## The workflow
 
@@ -109,6 +124,9 @@ Install-EVXProviderPackage `
     -TrustedSignerThumbprint '0123456789ABCDEF0123456789ABCDEF01234567' `
     -Confirm:$false
 ```
+
+The default is `AllowUnsigned`. To sign a package or to require a signer, use the
+PowerShell commands or the library; `evx provider` does neither.
 
 Trust modes:
 
@@ -280,14 +298,6 @@ keep the wire schema stable across source refactoring.
 using EventViewerX;
 using EventViewerX.Providers;
 
-public sealed class ScanCompletedPayload {
-    [EventProviderPayloadField(0)]
-    public string ComputerName { get; init; } = string.Empty;
-
-    [EventProviderPayloadField(1)]
-    public uint FindingCount { get; init; }
-}
-
 var provider = EventProviderDefinition.Create(
         "Contoso.Scanner",
         Guid.Parse("7a87f315-4b5e-40a2-b748-b0cdd8adab41"),
@@ -310,6 +320,14 @@ EventProviderPackageBuildResult package =
     EventProviderPackageBuilder.Build(
         provider,
         "Contoso.Scanner-1.0.0.evxprovider");
+
+public sealed class ScanCompletedPayload {
+    [EventProviderPayloadField(0)]
+    public string ComputerName { get; init; } = string.Empty;
+
+    [EventProviderPayloadField(1)]
+    public uint FindingCount { get; init; }
+}
 ```
 
 On the elevated target:
@@ -424,8 +442,16 @@ Uninstall-EVXProviderPackage `
     -Confirm:$false
 ```
 
-By default, package resources are retained so historical EVTX messages remain
-renderable. `-RemoveFiles` requests complete removal. Windows may keep a
+Windows can no longer show the messages of this provider's old events afterwards.
+Their fields stay readable. To keep the messages, export them first:
+
+```powershell
+Export-EVXProviderMessage -Name Contoso.Scanner -Path .\Contoso.Scanner.evxmessages
+Get-EVXEvent -Path .\Old.evtx -MessageFile .\Contoso.Scanner.evxmessages
+```
+
+The package files are kept so that the provider can be installed again.
+`-RemoveFiles` removes them too. Windows may keep a
 message resource DLL mapped briefly; the result then reports
 `FileRemovalPendingReboot = $true` and schedules safe removal.
 
