@@ -117,7 +117,7 @@ public sealed class CmdletUnregisterEVXReport : ScheduledReportCmdlet {
                 string? folder = null;
                 try {
                     folder = Manager.Get(name).SaveTo;
-                } catch (Exception exception) when (exception is InvalidDataException or FileNotFoundException or ArgumentException) {
+                } catch (Exception exception) when (exception is InvalidDataException or FileNotFoundException or ArgumentException or NotSupportedException) {
                     // A damaged setup can be removed too, and so can a task that lost its setup.
                 }
                 Manager.Unregister(name);

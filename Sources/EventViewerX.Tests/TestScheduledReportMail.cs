@@ -57,6 +57,22 @@ public sealed class TestScheduledReportMail : IDisposable {
     }
 
     [Fact]
+    public async Task ARefusedAddressIsShownLaterToo() {
+        ScheduledReportPlan plan = _fixture.Plan(_server);
+        plan.Deliveries.Mail!.To = new[] { "admins@contoso.com", "gone@contoso.com" };
+        _fixture.Setup(plan);
+        _server.RefusedRecipient = "gone@contoso.com";
+
+        ScheduledReportRunResult result = await _fixture.RunAsync();
+
+        Assert.True(result.Succeeded, result.Error);
+        Assert.Equal(new[] { "admins@contoso.com" }, result.MailedTo);
+        ScheduledReportInfo info = new ScheduledReportManager(_fixture.Store, new FakeScheduler(), _fixture.Logs, static _ => { }, TimeSpan.Zero, TimeSpan.Zero).Get("AD changes");
+        Assert.Equal("Succeeded, some addresses were refused", info.LastResult);
+        Assert.Contains("gone@contoso.com", info.LastError);
+    }
+
+    [Fact]
     public async Task APasswordIsNeverSentWithoutEncryption() {
         ScheduledReportMailDelivery mail = _fixture.Plan(_server).Deliveries.Mail!;
         mail.Tls = true;

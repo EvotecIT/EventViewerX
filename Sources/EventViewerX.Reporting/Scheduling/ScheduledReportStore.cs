@@ -92,8 +92,9 @@ internal sealed class ScheduledReportStore {
         ScheduledReportSetup? previous = TryRead(name);
         try {
             WriteSetup(GetFolder(name), next);
-            schedule();
             _guard.PrepareReport(GetFolder(name), GetStateFolder(name), Accounts(next));
+            // The schedule comes last, because only the steps before it can be undone.
+            schedule();
         } catch {
             if (previous != null) {
                 WriteSetup(GetFolder(name), previous);

@@ -70,11 +70,19 @@ Show-EVXEvent -Type ADGroupMembershipChange -Where $selection.Predicate `
 ## Schedule a report
 
 One command creates a report every morning and sends it by email, saves it, or
-both. Run it in PowerShell as administrator, with the module installed for the
-whole computer:
+both. It needs the module installed for the whole computer. In PowerShell as
+administrator:
 
 ```powershell
 Install-Module PSEventViewer -Scope AllUsers
+```
+
+Then open a new PowerShell window as administrator, so that it doesn't keep the
+copy that was installed for your account:
+
+```powershell
+Get-Module PSEventViewer -ListAvailable | Where-Object Path -like "$env:ProgramFiles*" |
+    Select-Object -First 1 | Import-Module
 Register-EVXReport -Name 'AD changes' -Type ActiveDirectoryChanges, ADUserLockouts -Daily 06:00 `
     -MailTo admins@contoso.com -MailFrom evx@contoso.com -SmtpServer mail.contoso.com -SaveTo D:\Reports
 ```

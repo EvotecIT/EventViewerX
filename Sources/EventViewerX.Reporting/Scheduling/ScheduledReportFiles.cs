@@ -44,18 +44,25 @@ internal sealed class ScheduledReportFiles {
     /// <summary>Web address of a saved file.</summary>
     internal static Uri GetUrl(string folderUrl, string file) => new(folderUrl.TrimEnd('/') + "/" + Uri.EscapeDataString(Path.GetFileName(file)));
 
-    /// <summary>Deletes old files that this report created. Other files, folders and links stay, whatever they are called.</summary>
-    internal static void DeleteOld(string folder, string reportName, int keepDays, DateTime localNow) {
-        if (keepDays <= 0) { return; }
+    /// <summary>Deletes old files that this report created. Other files, folders and links stay, whatever they are called. Returns why files couldn't be deleted.</summary>
+    internal static IReadOnlyList<string> DeleteOld(string folder, string reportName, int keepDays, DateTime localNow) {
+        var problems = new List<string>();
+        if (keepDays <= 0) { return problems; }
         var pattern = new Regex(@"\A" + Regex.Escape(reportName) + @" (?<time>\d{4}-\d{2}-\d{2} \d{6})(?: test)?\.(?:html|xlsx)\z", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
         foreach (FileInfo file in new DirectoryInfo(folder).GetFiles()) {
             Match match = pattern.Match(file.Name);
             if (match.Success && (file.Attributes & FileAttributes.ReparsePoint) == 0 &&
                 DateTime.TryParseExact(match.Groups["time"].Value, TimeFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime created) &&
                 created < localNow.AddDays(-keepDays)) {
-                file.Delete();
+                try {
+                    file.Delete();
+                } catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) {
+                    // One file that is open must not keep the others.
+                    problems.Add(exception.Message);
+                }
             }
         }
+        return problems;
     }
 
     private static string Extension(ScheduledReportFormat format) => format == ScheduledReportFormat.Html ? ".html" : ".xlsx";

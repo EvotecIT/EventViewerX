@@ -50,7 +50,11 @@ internal sealed class ScheduledReportFixture : IDisposable {
     /// <summary>A temporary folder belongs to the user of the test. The rules for the real folder have their own test.</summary>
     internal sealed class OpenGuard : IScheduledReportGuard {
         public void Prepare(string root, IEnumerable<string> runAs) => Directory.CreateDirectory(root);
-        public void PrepareReport(string reportFolder, string stateFolder, IEnumerable<string> runAs) => Directory.CreateDirectory(stateFolder);
+        internal bool Fails { get; set; }
+        public void PrepareReport(string reportFolder, string stateFolder, IEnumerable<string> runAs) {
+            if (Fails) { throw new UnauthorizedAccessException("The permissions can't be set."); }
+            Directory.CreateDirectory(stateFolder);
+        }
         public void Verify(string root, string? reportFolder) { }
     }
 }
@@ -116,6 +120,7 @@ internal sealed class LoopbackSmtpServer : IDisposable {
     internal List<string> Messages { get; } = new();
     internal List<string> Commands { get; } = new();
     internal bool RefusesMail { get; set; }
+    internal string? RefusedRecipient { get; set; }
 
     public void Dispose() => _listener.Stop();
 
@@ -140,6 +145,8 @@ internal sealed class LoopbackSmtpServer : IDisposable {
                 await writer.WriteLineAsync("250 AUTH LOGIN PLAIN");
             } else if (command.StartsWith("MAIL", StringComparison.Ordinal) && RefusesMail) {
                 await writer.WriteLineAsync("451 try later");
+            } else if (RefusedRecipient != null && command.StartsWith("RCPT", StringComparison.Ordinal) && command.Contains(RefusedRecipient, StringComparison.Ordinal)) {
+                await writer.WriteLineAsync("550 no such mailbox");
             } else if (command == "DATA") {
                 await writer.WriteLineAsync("354 go on");
                 var message = new StringBuilder();
@@ -154,4 +161,15 @@ internal sealed class LoopbackSmtpServer : IDisposable {
             }
         }
     }
+}
+
+/// <summary>Keeps tasks and runs a test task at once, as the Task Scheduler would do in another process.</summary>
+internal sealed class FakeScheduler : IReportTaskScheduler {
+    internal Dictionary<string, string> Xml { get; } = new();
+    internal Action Run { get; set; } = static () => { };
+
+    public void Register(string name, string xml, string? runAs) => Xml[name] = xml;
+    public void Start(string name) => Run();
+    public void Delete(string name) => Xml.Remove(name);
+    public ReportTaskState? Get(string name) => Xml.ContainsKey(name) ? new ReportTaskState(false, true, null, null, 0) : null;
 }

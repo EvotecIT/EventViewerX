@@ -52,9 +52,9 @@ internal sealed class ScheduledReportQuery {
         }
     }
 
-    /// <summary>Creates the report from the events after the starts, up to the newest event that was seen before.</summary>
+    /// <summary>Creates the report from the events after the starts, up to the newest event that was seen before. Logs that overwrote events meanwhile are added to the late gaps.</summary>
     internal async Task<EventReport> RunAsync(
-        IReadOnlyList<ScheduledReportLog> logs, IReadOnlyDictionary<ScheduledReportLog, ScheduledReportStart> starts, IReadOnlyList<string> gaps, CancellationToken cancellationToken) {
+        IReadOnlyList<ScheduledReportLog> logs, IReadOnlyDictionary<ScheduledReportLog, ScheduledReportStart> starts, IReadOnlyList<string> gaps, List<string> lateGaps, CancellationToken cancellationToken) {
         Dictionary<string, ScheduledReportLog> byKey = logs.ToDictionary(static log => log.Key, StringComparer.OrdinalIgnoreCase);
         ScheduledReportLog? Find(string? machine, string name) =>
             byKey.TryGetValue(new ScheduledReportLog(machine, name).Key, out ScheduledReportLog? log) ? log : null;
@@ -89,7 +89,28 @@ internal sealed class ScheduledReportQuery {
                 log.Error = AddAdvice(log, source.Detail, source.Status == nameof(EventLogRemoteQueryFailureKind.AccessDenied));
             }
         }
-        return report;
+        lateGaps.AddRange(FindLateGaps(starts, cancellationToken));
+        return lateGaps.Count == 0 ? report : report.WithDiagnostic(string.Join(" ", gaps.Concat(lateGaps)));
+    }
+
+    /// <summary>
+    /// Finds logs that overwrote wanted events after their range was read. The events can have been read just before that,
+    /// so this only says that some may be missing.
+    /// </summary>
+    private IReadOnlyList<string> FindLateGaps(IReadOnlyDictionary<ScheduledReportLog, ScheduledReportStart> starts, CancellationToken cancellationToken) {
+        // Where events are already known to be missing, there is a note. That includes a log that doesn't go back far enough.
+        KeyValuePair<ScheduledReportLog, ScheduledReportStart>[] wanted = starts.Where(static item => item.Key is { Error: null, Newest: not null } &&
+            !item.Value.HasGap && !(item.Value is { SinceUtc: not null, After: null }) && item.Value.After != item.Key.Newest.Position).ToArray();
+        var gaps = new string?[wanted.Length];
+        Parallel.For(0, wanted.Length, new ParallelOptions { MaxDegreeOfParallelism = MaximumParallelComputers, CancellationToken = cancellationToken }, index => {
+            ScheduledReportLog log = wanted[index].Key;
+            long first = wanted[index].Value.After + 1 ?? log.Oldest!.Position;
+            LogPoint? oldest = Ask(log, logs => logs.ReadRange(log.Machine, log.Name, cancellationToken).Oldest);
+            if (log.Error == null && (oldest == null || oldest.Position > first)) {
+                gaps[index] = $"The log {log.Name} on {log.Computer} was cleared or overwrote events while this report was created, so some events may be missing. Make the log larger, or create the report more often.";
+            }
+        });
+        return gaps.Where(static gap => gap != null).Select(static gap => gap!).ToArray();
     }
 
     private IReadOnlyList<string?> FindComputers(ICollection<string> notes, CancellationToken cancellationToken) {

@@ -90,6 +90,33 @@ public sealed class TestScheduledReportSetup : IDisposable {
     }
 
     [Fact]
+    public async Task ATestThatNeverStartsIsStillShownLater() {
+        var scheduler = new FakeScheduler();
+        ScheduledReportManager manager = Manager(scheduler);
+        scheduler.Run = static () => { };
+
+        await manager.RegisterAsync(_fixture.Plan(), new ScheduledReportRegistration { ModuleFolder = _fixture.Folder });
+
+        ScheduledReportInfo info = manager.Get("AD changes");
+        Assert.Equal("Test failed", info.LastResult);
+        Assert.Contains("before it could create the report", info.LastError);
+    }
+
+    [Fact]
+    public void ASetupWhosePermissionsCannotBeSetIsNotScheduled() {
+        var guard = new ScheduledReportFixture.OpenGuard();
+        var store = new ScheduledReportStore(Path.Combine(_fixture.Folder, "other"), guard);
+        store.WriteNew(new ScheduledReportSetup(_fixture.Plan(), null, null));
+        guard.Fails = true;
+        bool isScheduled = false;
+
+        Assert.Throws<UnauthorizedAccessException>(() => store.ActivateNew("AD changes", () => isScheduled = true));
+
+        Assert.False(isScheduled);
+        Assert.False(store.Exists("AD changes"));
+    }
+
+    [Fact]
     public void TheTaskRunsOnlyTheNamedReportOfTheModule() {
         ScheduledReportPlan plan = _fixture.Plan();
         plan.RunAs = @"CONTOSO\evx$";
@@ -139,16 +166,5 @@ public sealed class TestScheduledReportSetup : IDisposable {
         var manager = new ScheduledReportManager(_fixture.Store, scheduler, _fixture.Logs, static _ => { }, TimeSpan.FromSeconds(30), TimeSpan.FromMilliseconds(10));
         scheduler.Run = () => manager.RunNewSetupAsync("AD changes", CancellationToken.None).GetAwaiter().GetResult();
         return manager;
-    }
-
-    /// <summary>Keeps tasks and runs a test task at once, as the Task Scheduler would do in another process.</summary>
-    private sealed class FakeScheduler : IReportTaskScheduler {
-        internal Dictionary<string, string> Xml { get; } = new();
-        internal Action Run { get; set; } = static () => { };
-
-        public void Register(string name, string xml, string? runAs) => Xml[name] = xml;
-        public void Start(string name) => Run();
-        public void Delete(string name) => Xml.Remove(name);
-        public ReportTaskState? Get(string name) => Xml.ContainsKey(name) ? new ReportTaskState(false, true, null, null, 0) : null;
     }
 }

@@ -22,6 +22,8 @@ internal sealed class ScheduledReportRunner {
     internal async Task<ScheduledReportRunResult> RunAsync(string name, bool isTest, bool isNew, CancellationToken cancellationToken) {
         ScheduledReportSetup setup = _store.Read(name, isNew);
         using IDisposable running = _store.Lock(name);
+        // A changed setup can have replaced the first one before the lock was free.
+        setup = _store.Read(name, isNew);
         var result = new ScheduledReportRunResult { Name = setup.Plan.Name, Test = isTest, StartedUtc = _utcNow() };
         _store.WriteResult(result, isNew);
         try {
@@ -137,13 +139,15 @@ internal sealed class ScheduledReportRunner {
             EventReport report = await GetReportAsync(part, cancellationToken).ConfigureAwait(false);
             if (ReadLogs.Length == 0) { throw new ScheduledReportException("No event log could be read."); }
             IReadOnlyDictionary<ScheduledReportFormat, string> files = _files.Render(report, folder.Formats.Concat(Deliveries.Mail?.Attach ?? Array.Empty<ScheduledReportFormat>()));
+            // A file that was saved is listed, also when the next one fails.
             var saved = new List<string>();
-            foreach (ScheduledReportFormat format in folder.Formats) { saved.Add(ScheduledReportFiles.Publish(files[format], folder.Path)); }
             _result.SavedFiles = saved;
+            foreach (ScheduledReportFormat format in folder.Formats) { saved.Add(ScheduledReportFiles.Publish(files[format], folder.Path)); }
             Advance(part);
             if (!_result.Test) {
                 try {
-                    ScheduledReportFiles.DeleteOld(folder.Path, _result.Name, folder.KeepDays, _result.StartedUtc.ToLocalTime());
+                    IReadOnlyList<string> kept = ScheduledReportFiles.DeleteOld(folder.Path, _result.Name, folder.KeepDays, _result.StartedUtc.ToLocalTime());
+                    if (kept.Count > 0) { _notes.Add($"{EventReportWording.Plural(kept.Count, "old report")} in '{folder.Path}' couldn't be deleted. {kept[0]}"); }
                 } catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) {
                     _notes.Add($"Old reports in '{folder.Path}' weren't deleted. {exception.Message}");
                 }
@@ -155,7 +159,7 @@ internal sealed class ScheduledReportRunner {
             ScheduledReportMailDelivery mail = Deliveries.Mail!;
             EventReport report = await GetReportAsync(part, cancellationToken).ConfigureAwait(false);
             bool isSaved = saved?.Report == report;
-            var notes = part.Gaps.Concat(_notes).Concat(Unread().Select(static log => "Not read: " + log)).ToList();
+            var notes = part.AllGaps.Concat(_notes).Concat(Unread().Select(static log => "Not read: " + log)).ToList();
             IReadOnlyDictionary<ScheduledReportFormat, string> files = isSaved ? saved!.Files : _files.Render(report, mail.Attach);
             string[] attachments = mail.Attach.Select(format => files[format]).ToArray();
             if (attachments.Sum(static path => new FileInfo(path).Length) > ScheduledReportMailer.MaximumAttachmentBytes) {
@@ -183,12 +187,13 @@ internal sealed class ScheduledReportRunner {
             string? password = _setup.ProtectedPassword == null ? null : MachineSecret.Unprotect(_setup.ProtectedPassword);
             IReadOnlyList<string> refused = await ScheduledReportMailer.SendAsync(mail, password, content, attachments, cancellationToken).ConfigureAwait(false);
             _result.MailedTo = mail.To.Where(address => !refused.Any(item => item.StartsWith(address + ":", StringComparison.OrdinalIgnoreCase))).ToArray();
+            _result.Refused = refused;
             _notes.AddRange(refused.Select(static item => "The mail server refused " + item));
             Advance(part);
         }
 
         private async Task<EventReport> GetReportAsync(Part part, CancellationToken cancellationToken) {
-            part.Result.Report ??= await _query.RunAsync(_allLogs, part.Starts, part.Gaps, cancellationToken).ConfigureAwait(false);
+            part.Result.Report ??= await _query.RunAsync(_allLogs, part.Starts, part.Gaps, part.Result.LateGaps, cancellationToken).ConfigureAwait(false);
             EventReport report = part.Result.Report;
             DateTime? covered = !_result.Test && _progress.CoveredUntilUtc.TryGetValue(part.Delivery, out DateTime until) ? until : null;
             report.PeriodStartUtc ??= covered ?? _firstPeriodUtc;
@@ -230,7 +235,7 @@ internal sealed class ScheduledReportRunner {
             _result.Events = part.Result.Report?.Rows.Count ?? 0;
             _result.ComputersRead = CountComputers().Read;
             _result.NotRead = Unread();
-            _result.Notes = part.Gaps.Concat(_notes).ToArray();
+            _result.Notes = part.AllGaps.Concat(_notes).ToArray();
             if (_allLogs.Count > 0 && ReadLogs.Length == 0) {
                 _errors.Clear();
                 _errors.Add("No event log could be read. " + string.Join(" ", _result.NotRead));
@@ -246,6 +251,7 @@ internal sealed class ScheduledReportRunner {
         internal string Delivery { get; }
         internal Dictionary<ScheduledReportLog, ScheduledReportStart> Starts { get; } = new();
         internal List<string> Gaps { get; } = new();
+        internal IEnumerable<string> AllGaps => Gaps.Concat(Result.LateGaps);
         internal PartResult Result { get; private set; } = new();
 
         internal bool IsSameAs(Part other) => Starts.Count == other.Starts.Count &&
@@ -257,6 +263,7 @@ internal sealed class ScheduledReportRunner {
     /// <summary>A report that two deliveries can share.</summary>
     private sealed class PartResult {
         internal EventReport? Report { get; set; }
+        internal List<string> LateGaps { get; } = new();
     }
 
     private sealed class SavedReport {

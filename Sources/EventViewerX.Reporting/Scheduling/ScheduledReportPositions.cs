@@ -77,7 +77,8 @@ internal sealed class ScheduledReportPositions {
         }
         var start = new ScheduledReportStart { Generation = saved!.GenerationId };
         if (saved.RecordId is not long position) {
-            // The log was empty, so everything in it is new.
+            // The log was empty, so everything in it is new. The first event of a log has position 1.
+            start.HasGap = log.Oldest is { Position: > 1 };
             return start;
         }
         if (log.Newest == null || log.Newest.Position < position) {

@@ -134,6 +134,44 @@ public sealed class TestScheduledReportRuns : IDisposable {
     }
 
     [Fact]
+    public async Task EventsThatAreOverwrittenDuringTheRunAreReported() {
+        _fixture.Setup(_fixture.Plan());
+        for (int id = 1; id <= 5; id++) { Event(id, -0.5); }
+        await RunAsync(0);
+        for (int id = 6; id <= 10; id++) { Event(id, 0.5); }
+        // Event 5 was in the previous report already, so losing it doesn't matter.
+        _fixture.Logs.BeforeQuery = () => _fixture.Logs.Remove("DC1", static id => id <= 5);
+        Assert.Empty((await RunAsync(1)).Notes);
+
+        for (int id = 11; id <= 15; id++) { Event(id, 1.5); }
+        _fixture.Logs.BeforeQuery = () => _fixture.Logs.Remove("DC1", static id => id <= 12);
+        ScheduledReportRunResult result = await RunAsync(2);
+
+        Assert.Equal(new long[] { 13, 14, 15 }, _fixture.LastReport);
+        Assert.Contains("some events may be missing", Assert.Single(result.Notes));
+        Assert.Contains("some events may be missing", File.ReadAllText(Assert.Single(result.SavedFiles)));
+    }
+
+    [Theory]
+    [InlineData(1, false)]
+    [InlineData(100, true)]
+    public async Task ALogThatWasEmptyAndThenOverwroteEventsHasAGap(long firstId, bool isGap) {
+        _fixture.Setup(_fixture.Plan());
+        await RunAsync(0);
+        Event(firstId, 0.5);
+
+        Assert.Equal(isGap ? 1 : 0, (await RunAsync(1)).Notes.Count);
+        Assert.Equal(new[] { firstId }, _fixture.LastReport);
+    }
+
+    [Fact]
+    public void ForwardedEventsAreNeverFilteredByWindows() {
+        // The log may be missing or closed to this account. Only a refused query is an ArgumentException.
+        Exception? problem = Record.Exception(() => new ScheduledReportLogs().FindSince(null, "ForwardedEvents", DateTime.UtcNow.AddDays(-1), CancellationToken.None));
+        Assert.False(problem is ArgumentException, problem?.Message);
+    }
+
+    [Fact]
     public async Task ATestLeavesTheNextReportAlone() {
         _fixture.Setup(_fixture.Plan());
         Event(1, -0.5);
@@ -166,9 +204,12 @@ public sealed class TestScheduledReportRuns : IDisposable {
         foreach (string name in kept.Append("AD changes 2020-01-01 060000.html").Append("AD changes 2020-01-01 060000 test.xlsx")) { File.WriteAllText(Path.Combine(_fixture.Saved, name), ""); }
         Directory.CreateDirectory(Path.Combine(_fixture.Saved, "AD changes 2020-01-02 060000.html"));
 
-        ScheduledReportRunResult result = await RunAsync(0);
+        const string open = "AD changes 2019-01-01 060000.html";
+        ScheduledReportRunResult result;
+        using (File.Create(Path.Combine(_fixture.Saved, open))) { result = await RunAsync(0); }
 
-        Assert.Equal(kept.Append(Path.GetFileName(Assert.Single(result.SavedFiles))).Order(), Directory.GetFiles(_fixture.Saved).Select(Path.GetFileName).Order());
+        Assert.Contains("1 old report", Assert.Single(result.Notes));
+        Assert.Equal(kept.Append(open).Append(Path.GetFileName(Assert.Single(result.SavedFiles))).Order(), Directory.GetFiles(_fixture.Saved).Select(Path.GetFileName).Order());
         Assert.Single(Directory.GetDirectories(_fixture.Saved));
     }
 }

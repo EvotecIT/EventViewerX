@@ -45,10 +45,14 @@ public sealed class EventReport {
     /// <remarks>The new report shares the existing row, section and coverage collections.</remarks>
     public EventReport WithTitle(string title) {
         if (string.IsNullOrWhiteSpace(title)) { throw new ArgumentException("A report title is required.", nameof(title)); }
-        return new EventReport(title.Trim(), GeneratedAt, QueryDuration, Rows, Sections,
-            Coverage, EventsScanned, ScanLimitReached, CompletenessDiagnostic) {
-            PeriodStartUtc = PeriodStartUtc,
-            PeriodEndUtc = PeriodEndUtc
-        };
+        return Copy(title.Trim(), CompletenessDiagnostic);
     }
+
+    internal EventReport WithDiagnostic(string diagnostic) => Copy(Title, diagnostic);
+
+    private EventReport Copy(string title, string? diagnostic) => new(title, GeneratedAt, QueryDuration, Rows, Sections,
+        Coverage, EventsScanned, ScanLimitReached, diagnostic) {
+        PeriodStartUtc = PeriodStartUtc,
+        PeriodEndUtc = PeriodEndUtc
+    };
 }

@@ -17,6 +17,8 @@ internal static class ScheduledReportMailer {
     internal static async Task<IReadOnlyList<string>> SendAsync(
         ScheduledReportMailDelivery mail, string? password, EventEmailPackage content, IEnumerable<string> attachments, CancellationToken cancellationToken) {
         if (password != null && !mail.Tls) { throw new InvalidOperationException("A password is never sent without encryption."); }
+        // A send that hasn't started can't be cancelled below.
+        cancellationToken.ThrowIfCancellationRequested();
         using MailMessage message = CreateMessage(mail, content, attachments);
         using var client = new SmtpClient(mail.Server, mail.Port) { DeliveryMethod = SmtpDeliveryMethod.Network, EnableSsl = mail.Tls, UseDefaultCredentials = false };
         if (password != null) { client.Credentials = new NetworkCredential(mail.UserName, password); }

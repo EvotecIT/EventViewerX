@@ -47,7 +47,8 @@ internal sealed class ScheduledReportLogs : IScheduledReportLogs {
         // The newest event comes first. An event that is overwritten in between then can't make the range end before it starts.
         LogPoint? newest = ReadOne(machine, log, query => query.Oldest = false, cancellationToken);
         LogPoint? oldest = newest == null ? null : ReadOne(machine, log, query => query.Oldest = true, cancellationToken);
-        return (oldest, newest);
+        // A log that was cleared in between is empty now.
+        return oldest == null ? (null, null) : (oldest, newest);
     }
 
     public LogPoint? Find(string? machine, string log, long position, CancellationToken cancellationToken) {
@@ -66,7 +67,12 @@ internal sealed class ScheduledReportLogs : IScheduledReportLogs {
 
     public LogPoint? FindSince(string? machine, string log, DateTime sinceUtc, CancellationToken cancellationToken) => ReadOne(machine, log, query => {
         query.Oldest = true;
-        query.XPath = EventFilterCompiler.BuildXPath(new EventFilter { StartTime = sinceUtc });
+        if (ForwardedEventsQuerySafety.IsForwardedLog(log)) {
+            // Windows must not filter this log, so the events are compared here.
+            ForwardedEventsQuerySafety.Apply(query, sinceUtc, null);
+        } else {
+            query.XPath = EventFilterCompiler.BuildXPath(new EventFilter { StartTime = sinceUtc });
+        }
     }, cancellationToken);
 
     public Task<EventReport> QueryAsync(IReadOnlyList<EventReportRequest> requests, string title, IReadOnlyList<EventReportCoverage> unread, string? diagnostic, CancellationToken cancellationToken) =>

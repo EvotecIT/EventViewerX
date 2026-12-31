@@ -154,7 +154,7 @@ public sealed class ScheduledReportManager {
                 if (result?.FinishedUtc != null) { return result; }
                 bool hasEnded = state == null || !state.IsRunning && state.LastResult is not (TaskHasNotRun or TaskIsRunning);
                 if (hasEnded || elapsed.Elapsed > _testTimeout) {
-                    return new ScheduledReportRunResult {
+                    var failure = new ScheduledReportRunResult {
                         Name = plan.Name, Test = true, StartedUtc = DateTime.UtcNow - elapsed.Elapsed, FinishedUtc = DateTime.UtcNow,
                         Error = hasEnded
                             ? $"Windows started the task as {plan.RunAs ?? "Local System"}, but it ended with code {state?.LastResult} before it could create the report. " +
@@ -162,6 +162,9 @@ public sealed class ScheduledReportManager {
                               $"Check that Windows PowerShell can load the module: powershell.exe -NoProfile -Command \"Import-Module '{module}'\"."
                             : $"The test didn't finish within {_testTimeout.TotalMinutes:0} minutes. If the logs are large or many computers are read, register the report with -NoTest and look at Get-EVXReport after its first run."
                     };
+                    // Get-EVXReport shows it later, like a failure that the task could write down itself.
+                    _store.WriteResult(failure, isNew: true);
+                    return failure;
                 }
             }
         } finally {
@@ -180,8 +183,10 @@ public sealed class ScheduledReportManager {
         if (last != null) {
             info.LastRun = last.StartedUtc.ToLocalTime();
             info.NotRead = last.NotRead;
-            info.LastError = last.Error;
-            string kind = last.Test ? "Test " : string.Empty, ending = last.Succeeded ? last.NotRead.Count > 0 ? "succeeded, some logs weren't read" : "succeeded" : "failed";
+            info.LastError = last.Error ?? (last.Refused.Count == 0 ? null : "The mail server refused " + string.Join(" ", last.Refused));
+            string kind = last.Test ? "Test " : string.Empty, ending = !last.Succeeded ? "failed"
+                : last.Refused.Count > 0 ? "succeeded, some addresses were refused"
+                : last.NotRead.Count > 0 ? "succeeded, some logs weren't read" : "succeeded";
             if (last.FinishedUtc == null) {
                 using IDisposable? free = _store.TryLock(name);
                 ending = free == null ? "running" : "failed";

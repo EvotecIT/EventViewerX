@@ -40,6 +40,10 @@ internal sealed class ScheduledReportGuard : IScheduledReportGuard {
     }
 
     public void PrepareReport(string reportFolder, string stateFolder, IEnumerable<string> runAs) {
+        // The account gets full access to this folder, so a link could give it access to another one.
+        if (Directory.Exists(stateFolder) && (new DirectoryInfo(stateFolder).Attributes & FileAttributes.ReparsePoint) != 0) {
+            throw new UnauthorizedAccessException($"The folder '{stateFolder}' is a link. Delete it and register the report again.");
+        }
         if (!Directory.Exists(reportFolder)) { Create(reportFolder, Array.Empty<FileSystemAccessRule>()); }
         SecurityIdentifier[] accounts = runAs.Select(Resolve).ToArray();
         Apply(reportFolder, accounts.Select(static account =>

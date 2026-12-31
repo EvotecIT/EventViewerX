@@ -30,7 +30,7 @@ Register-EVXReport [-Name] <string> -Preset <EventMonitoringPreset[]> -Weekly <D
 ```
 
 ## DESCRIPTION
-Windows runs the report as a scheduled task on this computer. The command tests it right away in the same way: an email with the events of the last period arrives within minutes, and only then does the report get its schedule. When the test fails, the command says what to change. Run it again with the same name to change a report; give all parameters again, because they replace the earlier ones. If the changed report fails its test, the earlier one goes on.
+Windows runs the report as a scheduled task on this computer. The command tests it right away with the events of the last 24 hours: a test email arrives within minutes, a test file is saved, or both, depending on the parameters. Only then does the report get its schedule. When the test fails, the command says what to change. Run it again with the same name to change a report; give all parameters again, because they replace the earlier ones. If the changed report fails its test, the earlier one goes on.
 
 Every report has the events since the previous one, also when the computer was off in between. When a log was cleared or overwrote events before they could be read, the email says so. Computers that couldn't be read are named, and the next report catches up with them.
 
