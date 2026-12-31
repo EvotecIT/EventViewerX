@@ -40,17 +40,24 @@ internal sealed class ScheduledReportGuard : IScheduledReportGuard {
     }
 
     public void PrepareReport(string reportFolder, string stateFolder, IEnumerable<string> runAs) {
-        // The account gets full access to this folder, so a link could give it access to another one.
-        if (Directory.Exists(stateFolder) && (new DirectoryInfo(stateFolder).Attributes & FileAttributes.ReparsePoint) != 0) {
-            throw new UnauthorizedAccessException($"The folder '{stateFolder}' is a link. Delete it and register the report again.");
-        }
+        RequireNoLink(stateFolder);
         if (!Directory.Exists(reportFolder)) { Create(reportFolder, Array.Empty<FileSystemAccessRule>()); }
         SecurityIdentifier[] accounts = runAs.Select(Resolve).ToArray();
         Apply(reportFolder, accounts.Select(static account =>
             new FileSystemAccessRule(account, FileSystemRights.ReadAndExecute, Children, PropagationFlags.None, AccessControlType.Allow)));
         if (!Directory.Exists(stateFolder)) { Create(stateFolder, Array.Empty<FileSystemAccessRule>()); }
+        // Only an empty folder can become a link. This file keeps the account from emptying it between the check and the change.
+        using var hold = new FileStream(Path.Combine(stateFolder, Guid.NewGuid().ToString("N") + ".tmp"), FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None, 1, FileOptions.DeleteOnClose);
+        RequireNoLink(stateFolder);
         Apply(stateFolder, accounts.Select(static account =>
             new FileSystemAccessRule(account, FileSystemRights.FullControl, Children, PropagationFlags.None, AccessControlType.Allow)));
+    }
+
+    // The account of a report gets full access to this folder, so a link could give it access to another one.
+    private static void RequireNoLink(string stateFolder) {
+        if (Directory.Exists(stateFolder) && (new DirectoryInfo(stateFolder).Attributes & FileAttributes.ReparsePoint) != 0) {
+            throw new UnauthorizedAccessException($"The folder '{stateFolder}' is a link. Delete it and register the report again.");
+        }
     }
 
     public void Verify(string root, string? reportFolder) {

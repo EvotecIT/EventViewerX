@@ -57,6 +57,28 @@ public sealed class TestScheduledReportMail : IDisposable {
     }
 
     [Fact]
+    public async Task EventsThatOnlyTheEmailMissesAreInTheResult() {
+        _fixture.Setup(_fixture.Plan(_server));
+        for (int id = 1; id <= 5; id++) { _fixture.Logs.Add("DC1", id, ScheduledReportFixture.Start.AddHours(-1)); }
+        await _fixture.RunAsync();
+        _server.RefusesMail = true;
+        for (int id = 6; id <= 10; id++) { _fixture.Logs.Add("DC1", id, ScheduledReportFixture.Start.AddHours(1)); }
+        _fixture.Now = ScheduledReportFixture.Start.AddDays(1);
+        await _fixture.RunAsync();
+        _server.RefusesMail = false;
+        // The folder already has events 6 to 10. The email still needs them, and they are gone when it is its turn.
+        for (int id = 11; id <= 12; id++) { _fixture.Logs.Add("DC1", id, ScheduledReportFixture.Start.AddDays(1.5)); }
+        int queries = 0;
+        _fixture.Logs.BeforeQuery = () => { if (++queries == 2) { _fixture.Logs.Remove("DC1", static id => id <= 8); } };
+        _fixture.Now = ScheduledReportFixture.Start.AddDays(2);
+
+        ScheduledReportRunResult result = await _fixture.RunAsync();
+
+        Assert.Equal(2, queries);
+        Assert.Contains("some events may be missing", Assert.Single(result.Notes));
+    }
+
+    [Fact]
     public async Task ARefusedAddressIsShownLaterToo() {
         ScheduledReportPlan plan = _fixture.Plan(_server);
         plan.Deliveries.Mail!.To = new[] { "admins@contoso.com", "gone@contoso.com" };

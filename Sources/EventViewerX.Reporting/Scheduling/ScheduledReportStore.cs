@@ -87,6 +87,12 @@ internal sealed class ScheduledReportStore {
 
     /// <summary>Makes the tested setup the current one, and undoes that when the following step fails.</summary>
     internal void ActivateNew(string name, Action schedule) {
+        // The process of the test writes its result before it ends, so the lock can be busy for another moment.
+        SpinWait.SpinUntil(() => {
+            using IDisposable? free = TryLock(name);
+            if (free == null) { Thread.Sleep(100); }
+            return free != null;
+        }, TimeSpan.FromSeconds(15));
         using IDisposable running = Lock(name);
         ScheduledReportSetup next = Read(name, isNew: true);
         ScheduledReportSetup? previous = TryRead(name);

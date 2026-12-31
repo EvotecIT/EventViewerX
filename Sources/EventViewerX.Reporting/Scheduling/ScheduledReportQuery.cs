@@ -61,8 +61,10 @@ internal sealed class ScheduledReportQuery {
         long? After(string? machine, string name) => Find(machine, name) is { } log && starts.TryGetValue(log, out ScheduledReportStart? start) ? start.After : null;
 
         // An event that arrives while the logs are read belongs to the next report. Its position isn't part of this one.
+        // The first report has a start time, because older events can arrive at a collector late. Later reports have them all.
         bool IsInRange(EventObject item) => Find(item.QueriedMachine, IsCollector ? CollectorLog : item.ContainerLog) is not { } log ||
-            EventCheckpointBoundaryIdentity.GetPosition(item) is not long position || log.Newest != null && position <= log.Newest.Position;
+            (EventCheckpointBoundaryIdentity.GetPosition(item) is not long position || log.Newest != null && position <= log.Newest.Position) &&
+            (!starts.TryGetValue(log, out ScheduledReportStart? start) || start.SinceUtc is not { } since || item.TimeCreated.ToUniversalTime() >= since);
 
         EventReportRequest[] requests = logs.Where(static log => log.Error == null)
             .GroupBy(static log => log.Computer, StringComparer.OrdinalIgnoreCase)
@@ -100,7 +102,7 @@ internal sealed class ScheduledReportQuery {
     private IReadOnlyList<string> FindLateGaps(IReadOnlyDictionary<ScheduledReportLog, ScheduledReportStart> starts, CancellationToken cancellationToken) {
         // Where events are already known to be missing, there is a note. That includes a log that doesn't go back far enough.
         KeyValuePair<ScheduledReportLog, ScheduledReportStart>[] wanted = starts.Where(static item => item.Key is { Error: null, Newest: not null } &&
-            !item.Value.HasGap && !(item.Value is { SinceUtc: not null, After: null }) && item.Value.After != item.Key.Newest.Position).ToArray();
+            !item.Value.HasGap && !(item.Value is { SinceUtc: not null, After: null } && item.Key.Oldest!.Position > 1) && item.Value.After != item.Key.Newest.Position).ToArray();
         var gaps = new string?[wanted.Length];
         Parallel.For(0, wanted.Length, new ParallelOptions { MaxDegreeOfParallelism = MaximumParallelComputers, CancellationToken = cancellationToken }, index => {
             ScheduledReportLog log = wanted[index].Key;

@@ -92,7 +92,7 @@ internal sealed class ScheduledReportRunner {
                     _errors.Add(exception is ScheduledReportException ? exception.Message : "The email wasn't sent. " + exception.Message);
                 }
             }
-            Summarize(folder ?? mail!);
+            Summarize(folder, mail);
         }
 
         /// <summary>Finds where the events of a delivery start, and writes down what waits before anything can fail.</summary>
@@ -231,11 +231,12 @@ internal sealed class ScheduledReportRunner {
                 Computer = group.First().Computer, LogName = string.Join(", ", group.Select(static log => log.Name)), Reason = group.First().Error!
             }).ToArray();
 
-        private void Summarize(Part part) {
+        private void Summarize(Part? folder, Part? mail) {
+            Part part = folder ?? mail!;
             _result.Events = part.Result.Report?.Rows.Count ?? 0;
             _result.ComputersRead = CountComputers().Read;
             _result.NotRead = Unread();
-            _result.Notes = part.AllGaps.Concat(_notes).ToArray();
+            _result.Notes = part.AllGaps.Concat(mail?.AllGaps ?? Array.Empty<string>()).Concat(_notes).Distinct(StringComparer.Ordinal).ToArray();
             if (_allLogs.Count > 0 && ReadLogs.Length == 0) {
                 _errors.Clear();
                 _errors.Add("No event log could be read. " + string.Join(" ", _result.NotRead));

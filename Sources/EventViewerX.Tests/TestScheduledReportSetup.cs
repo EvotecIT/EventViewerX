@@ -103,6 +103,21 @@ public sealed class TestScheduledReportSetup : IDisposable {
     }
 
     [Fact]
+    public async Task ATestedSetupWaitsUntilTheTestProcessHasEnded() {
+        _fixture.Store.WriteNew(new ScheduledReportSetup(_fixture.Plan(), null, null));
+        IDisposable test = _fixture.Store.Lock("AD changes");
+        Task end = Task.Run(async () => {
+            await Task.Delay(300);
+            test.Dispose();
+        });
+
+        _fixture.Store.ActivateNew("AD changes", static () => { });
+
+        await end;
+        Assert.True(_fixture.Store.Exists("AD changes"));
+    }
+
+    [Fact]
     public void ASetupWhosePermissionsCannotBeSetIsNotScheduled() {
         var guard = new ScheduledReportFixture.OpenGuard();
         var store = new ScheduledReportStore(Path.Combine(_fixture.Folder, "other"), guard);

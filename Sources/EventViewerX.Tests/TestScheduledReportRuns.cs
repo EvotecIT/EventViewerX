@@ -152,6 +152,28 @@ public sealed class TestScheduledReportRuns : IDisposable {
         Assert.Contains("some events may be missing", File.ReadAllText(Assert.Single(result.SavedFiles)));
     }
 
+    [Fact]
+    public async Task TheFirstReportAlsoSaysWhenEventsAreOverwrittenDuringTheRun() {
+        _fixture.Setup(_fixture.Plan());
+        for (int id = 1; id <= 5; id++) { Event(id, -0.5); }
+        _fixture.Logs.BeforeQuery = () => _fixture.Logs.Remove("DC1", static id => id <= 3);
+
+        Assert.Contains("some events may be missing", Assert.Single((await RunAsync(0)).Notes));
+    }
+
+    [Fact]
+    public async Task AnOldEventThatArrivedLateIsOnlyInLaterReports() {
+        _fixture.Setup(_fixture.Plan());
+        Event(1, -0.5);
+        Event(2, -7);
+        Event(3, -0.4);
+        await RunAsync(0);
+        Assert.Equal(new long[] { 1, 3 }, _fixture.LastReport);
+        Event(4, -7);
+        await RunAsync(1);
+        Assert.Equal(new long[] { 4 }, _fixture.LastReport);
+    }
+
     [Theory]
     [InlineData(1, false)]
     [InlineData(100, true)]
