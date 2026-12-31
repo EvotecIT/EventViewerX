@@ -200,6 +200,30 @@ public sealed class TestEventTargetResolver {
         Assert.Equal(1, provider.ReportedDomainCount);
     }
 
+    [Theory]
+    [InlineData(EventTargetDiscoveryScope.Domain, "ResolveDomain")]
+    [InlineData(EventTargetDiscoveryScope.Forest, "ResolveForest")]
+    public void UnknownNameIsReportedAsNotFound(EventTargetDiscoveryScope scope, string stage) {
+        EventTargetDiscoveryResult result = EventTargetResolver.Resolve(
+            new EventTargetDiscoveryRequest { Scope = scope, Name = "missing.invalid" });
+
+        EventTargetDiscoveryFailure failure = Assert.Single(result.Failures);
+        Assert.Equal(stage, failure.Stage);
+        Assert.Equal(EventTargetDiscoveryFailureKind.NotFound, failure.Kind);
+        Assert.Equal("missing.invalid", failure.Scope);
+        Assert.Empty(result.Domains);
+    }
+
+    [Fact]
+    public void ComputerWithoutDomainIsToldApartFromAnUnknownName() {
+        EventTargetDiscoveryFailure failure = ActiveDirectoryTopologyProvider.CreateFailure(
+            "CurrentDomain",
+            "ResolveDomain",
+            new ActiveDirectoryTopologyProvider.DirectoryNameNotFoundException(isForest: false, name: null));
+
+        Assert.Equal(EventTargetDiscoveryFailureKind.NotDomainJoined, failure.Kind);
+    }
+
     private sealed class RecordingProvider : IActiveDirectoryTopologyProvider {
         private readonly ActiveDirectoryTopologySnapshot _snapshot;
 

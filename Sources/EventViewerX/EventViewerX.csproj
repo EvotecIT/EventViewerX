@@ -44,7 +44,6 @@
         <PackageReference Include="System.Threading.Channels" Version="10.0.16" />
         <PackageReference Include="System.Threading.Tasks.Extensions" Version="4.6.3" />
         <!-- .NET Framework brings its own event log and directory code. -->
-        <Reference Include="System.DirectoryServices" />
         <Reference Include="System.IO.Compression" />
         <Reference Include="System.IO.Compression.FileSystem" />
         <Reference Include="System.Net.Http" />
@@ -87,7 +86,6 @@
     </ItemGroup>
 
     <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
-        <PackageReference Include="System.DirectoryServices" Version="10.0.16" />
         <PackageReference Include="System.Diagnostics.EventLog" Version="10.0.16" />
     </ItemGroup>
 
