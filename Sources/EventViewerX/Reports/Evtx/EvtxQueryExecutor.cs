@@ -70,33 +70,48 @@ internal static class EvtxQueryExecutor {
                 maxEvents < int.MaxValue
                     ? maxEvents + 1L
                     : maxEvents;
-            var query = new EventLogFileQuery(
-                validatedRequest.FilePath) {
-                XPath = EventFilterCompiler.BuildXPath(
-                    new EventFilter {
-                        EventIds = validatedRequest.EventIds,
-                        ProviderNames =
-                            string.IsNullOrWhiteSpace(
-                                validatedRequest.ProviderName)
-                                ? null
-                                : new[] {
-                                    validatedRequest.ProviderName!
-                                },
-                        StartTime =
-                            validatedRequest.StartTimeUtc,
-                        EndTime =
-                            validatedRequest.EndTimeUtc
-                    }),
-                MaxEvents = readLimit,
-                Oldest = validatedRequest.OldestFirst,
-                ReadMode =
-                    readModeOverride ??
-                    validatedRequest.ReadMode
+            var filter = new EventFilter {
+                EventIds = validatedRequest.EventIds,
+                ProviderNames =
+                    string.IsNullOrWhiteSpace(
+                        validatedRequest.ProviderName)
+                        ? null
+                        : new[] {
+                            validatedRequest.ProviderName!
+                        },
+                StartTime =
+                    validatedRequest.StartTimeUtc,
+                EndTime =
+                    validatedRequest.EndTimeUtc
             };
-            foreach (EventObject ev in
-                     EventLogEngine.ReadFile(
-                         query,
-                         cancellationToken)) {
+            EventReadMode readMode = readModeOverride ?? validatedRequest.ReadMode;
+            IEnumerable<EventObject> events;
+            if (EventFilterPartitioner.Partition(filter).Count == 1) {
+                events = EventLogEngine.ReadFile(
+                    new EventLogFileQuery(validatedRequest.FilePath) {
+                        XPath = EventFilterCompiler.BuildXPath(filter),
+                        MaxEvents = readLimit,
+                        Oldest = validatedRequest.OldestFirst,
+                        ReadMode = readMode
+                    },
+                    cancellationToken);
+            } else {
+                // One Windows filter holds 22 conditions, so a large one becomes several that are read together.
+                if (!File.Exists(validatedRequest.FilePath)) {
+                    throw new FileNotFoundException($"Event log file '{validatedRequest.FilePath}' was not found.", validatedRequest.FilePath);
+                }
+                events = EventLogBatchEngine.Read(
+                    EventLogQueryFactory.ForFiles(
+                        new[] { validatedRequest.FilePath },
+                        filter,
+                        new EventLogQueryOptions {
+                            MaxEvents = readLimit,
+                            Oldest = validatedRequest.OldestFirst,
+                            ReadMode = readMode
+                        }),
+                    cancellationToken);
+            }
+            foreach (EventObject ev in events) {
                 cancellationToken.ThrowIfCancellationRequested();
 
                 if (maxEvents > 0 &&

@@ -53,7 +53,7 @@ public static class GroupPolicyAuditReportEngine {
         IReadOnlyList<EventLogQueryTargetFailure> failures) {
 
         if (query.Paths != null && query.Paths.Count > 0) {
-            return query.Paths.Select(path => {
+            return query.Paths.Distinct(FileSystemPathIdentity.Comparer).Select(path => {
                 string fullPath = Path.GetFullPath(path);
                 EventLogQueryTargetFailure? failure = failures.FirstOrDefault(item =>
                     FileSystemPathIdentity.Equals(item.LogName, fullPath));

@@ -43,6 +43,17 @@ Describe 'Event analysis PowerShell surface' {
         { $Raw, $Typed, $Custom | Send-EVXEvent -SyslogServer 'localhost' -WhatIf -ErrorAction Stop } | Should -Not -Throw
     }
 
+    It 'refuses to count <Field> of events that were read without it' -ForEach @(
+        @{ Field = 'param1'; Without = 'Message'; With = 'StructuredData'; Expected = 10 }
+        @{ Field = 'Message'; Without = 'StructuredData'; With = 'Message'; Expected = 14 }
+    ) {
+        $Fixture = Join-Path $PSScriptRoot '..\..\Tests\Logs\NamedFilterExamples.evtx'
+        { Get-EVXEvent -Path $Fixture -ReadMode $Without | Measure-EVXEvent -Measure "DistinctCount:${Field}:Values" -ErrorAction Stop } |
+            Should -Throw "*'$Field'*-ReadMode*"
+        $Result = Get-EVXEvent -Path $Fixture -ReadMode $With | Measure-EVXEvent -Measure "DistinctCount:${Field}:Values"
+        $Result.Rows[0].Measures['Values'] | Should -Be $Expected
+    }
+
     It 'accepts mixed string and hashtable measures through the pipeline' {
         $Schema = [EventViewerX.Reporting.EventReportSectionSchema]::new()
         $Schema.Name = 'Generic'
