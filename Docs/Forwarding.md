@@ -45,7 +45,7 @@ evx forward --log Security,System --follow --checkpoint-store C:\ProgramData\evx
   when the target is back. Make the log large enough for the longest outage you expect.
 - If the log was cleared or has already overwritten events that were not sent, the command stops and says so. With
   `--ignore-stale-bookmark` it prints the same message and continues with the oldest event that is left. A log that was
-  deleted and created again starts its record numbers at 1. This is noticed while they are below the saved position.
+  deleted and created again is noticed too, even when its new record numbers have passed the saved position.
 - A lost connection to the target or to another computer is tried again. A missing log or denied access stops the command.
 - `--event-id`, `--provider` and `--level` select events. A different selection has its own position. Use a different
   `--checkpoint-consumer` for each target that shares a store.

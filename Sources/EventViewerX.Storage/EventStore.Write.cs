@@ -193,6 +193,7 @@ public sealed partial class EventStore {
                         ["$identityKey"] = CreateCheckpointIdentityKey(storedCheckpoint.Consumer, storedCheckpoint.Computer, storedCheckpoint.Container),
                         ["$recordId"] = storedCheckpoint.RecordId,
                         ["$bookmark"] = storedCheckpoint.BookmarkXml,
+                        ["$boundary"] = storedCheckpoint.BoundaryIdentity,
                         ["$updated"] = updatedAt
                     },
                     token).ConfigureAwait(false);
@@ -231,7 +232,7 @@ public sealed partial class EventStore {
         StoredCheckpointRow? row = rows.OrderByDescending(item => ParseUtc(item.UpdatedUtc)).FirstOrDefault();
         return row == null ? null : new EventStoreCheckpoint {
             Consumer = row.Consumer, Computer = row.Computer, Container = row.Container,
-            RecordId = row.RecordId, BookmarkXml = row.BookmarkXml, UpdatedAtUtc = ParseUtc(row.UpdatedUtc)
+            RecordId = row.RecordId, BookmarkXml = row.BookmarkXml, BoundaryIdentity = row.BoundaryIdentity, UpdatedAtUtc = ParseUtc(row.UpdatedUtc)
         };
     }
 
@@ -520,13 +521,14 @@ WHERE $builtIn = 0 OR $recordId IS NULL OR NOT EXISTS (
 
     private const string UpsertCheckpointSql = @"
 INSERT INTO evx_checkpoints
-    (consumer, computer, container, record_id, bookmark_xml, updated_utc, identity_key)
-VALUES ($consumer, $computer, $container, $recordId, $bookmark, $updated, $identityKey)
+    (consumer, computer, container, record_id, bookmark_xml, updated_utc, identity_key, boundary_identity)
+VALUES ($consumer, $computer, $container, $recordId, $bookmark, $updated, $identityKey, $boundary)
 ON CONFLICT(consumer, computer, container) DO UPDATE SET
     record_id = excluded.record_id,
     bookmark_xml = excluded.bookmark_xml,
     updated_utc = excluded.updated_utc,
-    identity_key = excluded.identity_key;";
+    identity_key = excluded.identity_key,
+    boundary_identity = excluded.boundary_identity;";
 
     private sealed class StoredIdentityCandidate {
         internal StoredIdentityCandidate(

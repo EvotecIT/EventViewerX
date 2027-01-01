@@ -538,6 +538,7 @@ public static partial class EventNotificationOutbox {
                 Container = checkpoint.Container.Trim(),
                 RecordId = checkpoint.RecordId,
                 BookmarkXml = checkpoint.BookmarkXml,
+                BoundaryIdentity = checkpoint.BoundaryIdentity,
                 ExpectedExists = checkpoint.ExpectedExists,
                 ExpectedRecordId = checkpoint.ExpectedRecordId,
                 ExpectedBookmarkXml = checkpoint.ExpectedBookmarkXml,

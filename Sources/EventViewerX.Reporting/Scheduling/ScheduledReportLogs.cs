@@ -52,17 +52,8 @@ internal sealed class ScheduledReportLogs : IScheduledReportLogs {
     }
 
     public LogPoint? Find(string? machine, string log, long position, CancellationToken cancellationToken) {
-        LogPoint? found = ReadOne(machine, log, query => {
-            query.Oldest = true;
-            if (ForwardedEventsQuerySafety.IsForwardedLog(log)) {
-                query.BookmarkXml = Native.EventBookmarkXml.Create(log, position);
-                query.BookmarkOffset = 0;
-                query.StrictBookmark = false;
-            } else {
-                query.XPath = EventFilterCompiler.BuildXPath(new EventFilter { RecordIds = new[] { position } });
-            }
-        }, cancellationToken);
-        return found?.Position == position ? found : null;
+        EventObject? found = EventCheckpointBoundary.Find(CreateQuery(machine, log), position, cancellationToken);
+        return found == null ? null : CreatePoint(found);
     }
 
     public LogPoint? FindSince(string? machine, string log, DateTime sinceUtc, CancellationToken cancellationToken) => ReadOne(machine, log, query => {
@@ -79,18 +70,22 @@ internal sealed class ScheduledReportLogs : IScheduledReportLogs {
         EventReportEngine.QueryAsync(requests, title, unread, diagnostic, cancellationToken);
 
     private static LogPoint? ReadOne(string? machine, string log, Action<EventLogChannelQuery> configure, CancellationToken cancellationToken) {
-        var query = new EventLogChannelQuery(log) {
-            MachineName = machine,
-            MaxEvents = 1,
-            ReadMode = EventReadMode.Metadata,
-            IncludeBookmark = true,
-            RemoteConnectionTimeoutMilliseconds = TimeoutMilliseconds,
-            RemoteReadTimeoutMilliseconds = TimeoutMilliseconds
-        };
+        EventLogChannelQuery query = CreateQuery(machine, log);
+        query.MaxEvents = 1;
+        query.ReadMode = EventReadMode.Metadata;
+        query.IncludeBookmark = true;
         configure(query);
         EventObject? found = EventLogEngine.ReadChannel(query, cancellationToken).FirstOrDefault();
-        return found != null && EventCheckpointBoundaryIdentity.GetPosition(found) is long position
-            ? new LogPoint(position, EventCheckpointBoundaryIdentity.CreateForPosition(found), found.TimeCreated.ToUniversalTime())
-            : null;
+        return found == null ? null : CreatePoint(found);
     }
+
+    private static EventLogChannelQuery CreateQuery(string? machine, string log) => new(log) {
+        MachineName = machine,
+        RemoteConnectionTimeoutMilliseconds = TimeoutMilliseconds,
+        RemoteReadTimeoutMilliseconds = TimeoutMilliseconds
+    };
+
+    private static LogPoint? CreatePoint(EventObject item) => EventCheckpointBoundaryIdentity.GetPosition(item) is long position
+        ? new LogPoint(position, EventCheckpointBoundaryIdentity.CreateForPosition(item), item.TimeCreated.ToUniversalTime())
+        : null;
 }

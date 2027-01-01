@@ -1,5 +1,4 @@
 using EventViewerX.Forwarding;
-using EventViewerX.Native;
 using EventViewerX.Storage;
 
 namespace EventViewerX.Cli;
@@ -19,7 +18,7 @@ internal sealed class LogForwarder {
     private readonly string _earlierSelection;
     private readonly bool _hasLevels;
     private EventStoreCheckpoint[] _superseded = [];
-    private Position? _position;
+    private EventStoreCheckpoint? _position;
     private EventStoreCheckpoint? _checkpoint;
     private bool _isInitialized;
     private bool _hasStarted;
@@ -61,7 +60,7 @@ internal sealed class LogForwarder {
         if (_store != null) {
             _checkpoint = await _store.GetCheckpointAsync(_consumer, Computer, Container, cancellationToken)
                 .ConfigureAwait(false);
-            string? bookmark = _checkpoint?.BookmarkXml;
+            EventStoreCheckpoint? saved = _checkpoint;
             EventStoreCheckpoint[] earlier = _checkpoint == null || !_hasLevels
                 ? await FindEarlierAsync(_store, cancellationToken).ConfigureAwait(false)
                 : [];
@@ -69,7 +68,7 @@ internal sealed class LogForwarder {
                 _superseded = earlier;
             }
             if (_checkpoint == null && earlier.Length > 0) {
-                bookmark = earlier[0].BookmarkXml;
+                saved = earlier[0];
                 if (_hasLevels) {
                     // A run without levels can still use that position, so it stays.
                     await Console.Error.WriteLineAsync(
@@ -77,11 +76,11 @@ internal sealed class LogForwarder {
                         .ConfigureAwait(false);
                 }
             }
-            _position = bookmark == null ? null : Position.FromBookmark(bookmark);
+            _position = saved?.BookmarkXml == null ? null : saved;
             _hasStarted = _position != null;
         }
         if (_position == null && onlyNew &&
-            await ReadEdgeAsync(oldest: false, cancellationToken).ConfigureAwait(false) is Position newest) {
+            CheckpointLog.ReadEdge(_machineName, _logName, oldest: false, cancellationToken) is EventObject newest) {
             await SaveAsync(newest, cancellationToken).ConfigureAwait(false);
         }
         _isInitialized = true;
@@ -111,12 +110,12 @@ internal sealed class LogForwarder {
 
         await InitializeAsync(onlyNew: false, cancellationToken).ConfigureAwait(false);
         // Read before the events. A filter can skip everything up to here, and the next pass must not search it again.
-        Position? newest = await ReadEdgeAsync(oldest: false, cancellationToken).ConfigureAwait(false);
+        EventObject? newest = CheckpointLog.ReadEdge(_machineName, _logName, oldest: false, cancellationToken);
         if (_position != null) {
-            if (newest?.RecordId == _position.RecordId) {
+            await ValidatePositionAsync(newest, cancellationToken).ConfigureAwait(false);
+            if (_position != null && newest != null && GetPosition(newest) == CheckpointLog.GetPosition(_position)) {
                 return 0;
             }
-            await ValidatePositionAsync(cancellationToken).ConfigureAwait(false);
         }
         if (newest == null) {
             return 0;
@@ -145,39 +144,38 @@ internal sealed class LogForwarder {
                 StrictBookmark = false
             });
         long count = 0;
-        string? last = null;
+        EventObject? last = null;
         bool reachedEnd = false;
         await foreach (EventObject source in EventLogEngine.ReadBatchAsync(query, cancellationToken).ConfigureAwait(false)) {
-            string bookmark = source.BookmarkXml ??
-                throw new InvalidDataException($"An event of '{_logName}' has no bookmark.");
+            long position = GetPosition(source);
             if (source.TimeCreated.ToUniversalTime() > end) {
                 reachedEnd = true;
                 break;
             }
-            if (count == 0 && _position != null && Position.FromBookmark(bookmark).RecordId != _position.RecordId + 1) {
+            if (count == 0 && _position != null && position != CheckpointLog.GetPosition(_position) + 1) {
                 // The log can have overwritten events between the first check and the query.
-                await ValidatePositionAsync(cancellationToken).ConfigureAwait(false);
+                await ValidatePositionAsync(null, cancellationToken).ConfigureAwait(false);
             }
             // Waiting for an event that is too large would hold back every later one, so it is named and left in the log.
             if (!await Program.TrySendAsync(forwarder, source, cancellationToken).ConfigureAwait(false)) {
                 await Program.WriteTooLargeAsync(
-                    $"'{_logName}' on {Computer}", source.Id, Position.FromBookmark(bookmark).RecordId).ConfigureAwait(false);
+                    $"'{_logName}' on {Computer}", source.Id, position).ConfigureAwait(false);
             }
-            last = bookmark;
+            last = source;
             if (++count % EventsPerPosition == 0) {
                 await forwarder.FlushAsync(cancellationToken).ConfigureAwait(false);
-                await SaveAsync(Position.FromBookmark(last), cancellationToken).ConfigureAwait(false);
-                await ValidatePositionAsync(cancellationToken).ConfigureAwait(false);
+                await SaveAsync(last, cancellationToken).ConfigureAwait(false);
+                await ValidatePositionAsync(null, cancellationToken).ConfigureAwait(false);
             }
         }
         if (count == 0 && _position != null) {
-            await ValidatePositionAsync(cancellationToken).ConfigureAwait(false);
+            await ValidatePositionAsync(null, cancellationToken).ConfigureAwait(false);
         }
         await forwarder.FlushAsync(cancellationToken).ConfigureAwait(false);
-        Position? reached = last == null ? null : Position.FromBookmark(last);
+        EventObject? reached = last;
         // Later events that this run left out are still to be sent.
         bool stoppedEarly = maximumEvents > 0 && count >= maximumEvents || reachedEnd;
-        if (!stoppedEarly && (reached == null || newest.RecordId > reached.RecordId)) {
+        if (!stoppedEarly && (reached == null || GetPosition(newest) > GetPosition(reached))) {
             reached = newest;
         }
         if (reached != null) {
@@ -186,61 +184,34 @@ internal sealed class LogForwarder {
         return count;
     }
 
-    /// <summary>Checks that the log still holds every event after the position.</summary>
-    private async Task ValidatePositionAsync(CancellationToken cancellationToken) {
-        Position? oldest = await ReadEdgeAsync(oldest: true, cancellationToken).ConfigureAwait(false);
-        Position? newest = await ReadEdgeAsync(oldest: false, cancellationToken).ConfigureAwait(false);
-        try {
-            new EventStoreCheckpoint { RecordId = _position!.RecordId }
-                .ValidateAvailableRange(oldest?.RecordId, newest?.RecordId);
-        } catch (InvalidDataException exception) {
-            if (!_acceptGap) {
-                throw new InvalidDataException(
-                    $"'{_logName}' on {Computer}: {exception.Message} Use --ignore-stale-bookmark to continue with the oldest event that is left.",
-                    exception);
-            }
-            await Console.Error.WriteLineAsync(
-                $"'{_logName}' on {Computer}: {exception.Message} Continuing with the oldest event that is left.")
-                .ConfigureAwait(false);
+    /// <summary>Checks that the log is still the same one and holds every event after the position.</summary>
+    private async Task ValidatePositionAsync(EventObject? newest, CancellationToken cancellationToken) {
+        if (!await CheckpointLog.CanContinueAsync(_machineName, _logName, _position!, newest, _acceptGap, cancellationToken).ConfigureAwait(false)) {
             _position = null;
         }
     }
 
-    private async Task<Position?> ReadEdgeAsync(bool oldest, CancellationToken cancellationToken) {
-        EventLogBatchQuery query = EventLogBatchQuery.ForChannels(new[] {
-            new EventLogChannelQuery(_logName) {
-                MachineName = _machineName,
-                Oldest = oldest,
-                ReadMode = EventReadMode.Metadata,
-                MaxEvents = 1,
-                IncludeBookmark = true
-            }
-        });
-        await foreach (EventObject source in EventLogEngine.ReadBatchAsync(query, cancellationToken).ConfigureAwait(false)) {
-            return source.BookmarkXml is string bookmark ? Position.FromBookmark(bookmark) : null;
-        }
-        return null;
-    }
+    private long GetPosition(EventObject source) => EventCheckpointBoundary.GetPosition(source) ??
+        throw new InvalidDataException($"An event of '{_logName}' has no bookmark.");
 
-    private async Task SaveAsync(Position position, CancellationToken cancellationToken) {
+    private async Task SaveAsync(EventObject reached, CancellationToken cancellationToken) {
+        var next = new EventStoreCheckpoint {
+            Consumer = _consumer,
+            Computer = Computer,
+            Container = Container,
+            RecordId = GetPosition(reached),
+            BookmarkXml = reached.BookmarkXml,
+            BoundaryIdentity = CheckpointLog.CreateIdentity(reached, _logName),
+            UpdatedAtUtc = DateTime.UtcNow
+        };
         if (_store != null) {
-            _checkpoint = await _store.AdvanceCheckpointAsync(new EventStoreCheckpoint {
-                Consumer = _consumer,
-                Computer = Computer,
-                Container = Container,
-                RecordId = position.RecordId,
-                BookmarkXml = position.BookmarkXml
-            }, _checkpoint, cancellationToken).ConfigureAwait(false);
+            _checkpoint = await _store.AdvanceCheckpointAsync(next, _checkpoint, cancellationToken).ConfigureAwait(false);
             foreach (EventStoreCheckpoint old in _superseded) {
                 await _store.DeleteCheckpointAsync(old.Consumer, old.Computer, old.Container, cancellationToken).ConfigureAwait(false);
             }
             _superseded = [];
         }
-        _position = position;
+        _position = next;
         _hasStarted = true;
-    }
-
-    private sealed record Position(string BookmarkXml, long RecordId) {
-        internal static Position FromBookmark(string bookmarkXml) => new(bookmarkXml, EventBookmarkXml.GetRecordId(bookmarkXml));
     }
 }

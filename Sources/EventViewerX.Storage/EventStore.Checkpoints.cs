@@ -40,6 +40,7 @@ public sealed partial class EventStore {
                     ["$identityKey"] = CreateCheckpointIdentityKey(canonical.Consumer, canonical.Computer, canonical.Container),
                     ["$recordId"] = canonical.RecordId,
                     ["$bookmark"] = canonical.BookmarkXml,
+                    ["$boundary"] = canonical.BoundaryIdentity,
                     ["$updated"] = updatedAt
                 },
                 token).ConfigureAwait(false);
@@ -164,6 +165,7 @@ public sealed partial class EventStore {
                     migration.Key,
                     legacyValue.RecordId,
                     legacyValue.BookmarkXml,
+                    legacyValue.BoundaryIdentity,
                     legacyValue.UpdatedUtc);
                 await transaction.ExecuteNonQueryAsync(
                     InsertCheckpointSql,
@@ -248,6 +250,7 @@ public sealed partial class EventStore {
                 Container = row.Container,
                 RecordId = row.RecordId,
                 BookmarkXml = row.BookmarkXml,
+                BoundaryIdentity = row.BoundaryIdentity,
                 UpdatedAtUtc = ParseUtc(row.UpdatedUtc)
             })
             .ToArray();
@@ -263,6 +266,7 @@ public sealed partial class EventStore {
                 Container = checkpoint.Container.Trim(),
                 RecordId = checkpoint.RecordId,
                 BookmarkXml = checkpoint.BookmarkXml,
+                BoundaryIdentity = checkpoint.BoundaryIdentity,
                 UpdatedAtUtc = checkpoint.UpdatedAtUtc
             };
     }
@@ -273,6 +277,9 @@ public sealed partial class EventStore {
             IReadOnlyList<string> columns = transaction.QueryAsList("PRAGMA table_info(evx_checkpoints);", record => record.GetString(1));
             if (!columns.Contains("identity_key", StringComparer.OrdinalIgnoreCase)) {
                 transaction.ExecuteNonQuery("ALTER TABLE evx_checkpoints ADD COLUMN identity_key TEXT NOT NULL DEFAULT ''; ");
+            }
+            if (!columns.Contains("boundary_identity", StringComparer.OrdinalIgnoreCase)) {
+                transaction.ExecuteNonQuery("ALTER TABLE evx_checkpoints ADD COLUMN boundary_identity TEXT NULL;");
             }
             transaction.ExecuteNonQuery("CREATE INDEX IF NOT EXISTS ix_evx_checkpoint_identity ON evx_checkpoints(identity_key);");
             object? pending = transaction.ExecuteScalar("SELECT 1 FROM evx_checkpoints WHERE identity_key = '' LIMIT 1;");
@@ -336,6 +343,7 @@ public sealed partial class EventStore {
             Container = identity.Container,
             RecordId = requested.RecordId,
             BookmarkXml = requested.BookmarkXml,
+            BoundaryIdentity = requested.BoundaryIdentity,
             UpdatedAtUtc = requested.UpdatedAtUtc
         };
     }
@@ -375,6 +383,7 @@ public sealed partial class EventStore {
         record.GetString(3),
         record.IsDBNull(4) ? null : record.GetInt64(4),
         record.IsDBNull(5) ? null : record.GetString(5),
+        record.IsDBNull(7) ? null : record.GetString(7),
         record.GetString(6));
 
     private static bool MatchesCheckpointIdentity(
@@ -395,6 +404,7 @@ public sealed partial class EventStore {
         ["$identityKey"] = CreateCheckpointIdentityKey(identity.Consumer, identity.Computer, identity.Container),
             ["$recordId"] = value.RecordId,
             ["$bookmark"] = value.BookmarkXml,
+            ["$boundary"] = value.BoundaryIdentity,
             ["$updated"] = value.UpdatedUtc
         };
 
@@ -402,13 +412,13 @@ public sealed partial class EventStore {
         "UPDATE evx_store_metadata SET schema_version = schema_version WHERE singleton_id = 1;";
 
     private const string SelectStoredCheckpointsSql = @"
-SELECT rowid, consumer, computer, container, record_id, bookmark_xml, updated_utc
+SELECT rowid, consumer, computer, container, record_id, bookmark_xml, updated_utc, boundary_identity
 FROM evx_checkpoints;";
 
     private const string InsertCheckpointSql = @"
 INSERT INTO evx_checkpoints
-    (consumer, computer, container, record_id, bookmark_xml, updated_utc, identity_key)
-VALUES ($consumer, $computer, $container, $recordId, $bookmark, $updated, $identityKey);";
+    (consumer, computer, container, record_id, bookmark_xml, updated_utc, identity_key, boundary_identity)
+VALUES ($consumer, $computer, $container, $recordId, $bookmark, $updated, $identityKey, $boundary);";
 
     private static string CreateCheckpointIdentityKey(string consumer, string computer, string container) {
         using SHA256 hash = SHA256.Create();
@@ -440,6 +450,7 @@ VALUES ($consumer, $computer, $container, $recordId, $bookmark, $updated, $ident
             string container,
             long? recordId,
             string? bookmarkXml,
+            string? boundaryIdentity,
             string updatedUtc) {
 
             RowId = rowId;
@@ -448,6 +459,7 @@ VALUES ($consumer, $computer, $container, $recordId, $bookmark, $updated, $ident
             Container = container;
             RecordId = recordId;
             BookmarkXml = bookmarkXml;
+            BoundaryIdentity = boundaryIdentity;
             UpdatedUtc = updatedUtc;
         }
 
@@ -457,6 +469,7 @@ VALUES ($consumer, $computer, $container, $recordId, $bookmark, $updated, $ident
         internal string Container { get; }
         internal long? RecordId { get; }
         internal string? BookmarkXml { get; }
+        internal string? BoundaryIdentity { get; }
         internal string UpdatedUtc { get; }
     }
 

@@ -68,13 +68,15 @@ internal static partial class Program {
     }
 
     private sealed class WatchCheckpointContext {
-        internal WatchCheckpointContext(string computer, string container, EventStoreCheckpoint? current) {
+        internal WatchCheckpointContext(string computer, string logName, string container, EventStoreCheckpoint? current) {
             Computer = computer;
+            LogName = logName;
             Container = container;
             Current = current;
         }
 
         internal string Computer { get; }
+        internal string LogName { get; }
         internal string Container { get; }
         internal EventStoreCheckpoint? Current { get; set; }
     }

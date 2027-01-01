@@ -12,6 +12,11 @@ public sealed class EventStoreCheckpoint {
     public long? RecordId { get; set; }
     /// <summary>Last committed native bookmark.</summary>
     public string? BookmarkXml { get; set; }
+    /// <summary>
+    /// Describes the event at which the checkpoint stops, so that a log that was deleted and created again is noticed.
+    /// Null for a checkpoint of a version before 5.1.1.
+    /// </summary>
+    public string? BoundaryIdentity { get; set; }
     /// <summary>UTC checkpoint update time.</summary>
     public DateTime UpdatedAtUtc { get; set; }
 
