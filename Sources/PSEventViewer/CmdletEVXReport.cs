@@ -118,8 +118,9 @@ public sealed class CmdletUnregisterEVXReport : ScheduledReportCmdlet {
     /// <inheritdoc />
     protected override Task ProcessRecordAsync() {
         foreach (string name in Name) {
-            if (!ShouldProcess($"Report '{name}'", "Remove the schedule, the setup, the saved password and the positions")) { continue; }
             try {
+                Manager.RequireExisting(name);
+                if (!ShouldProcess($"Report '{name}'", "Remove the schedule, the setup, the saved password and the positions")) { continue; }
                 string? folder = null;
                 try {
                     folder = Manager.Get(name).SaveTo;
