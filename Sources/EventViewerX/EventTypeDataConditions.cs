@@ -43,9 +43,21 @@ internal static class EventTypeDataConditions {
         int used = 0;
         foreach (Part part in parts) {
             if (createFilter(part) is not { } filter) { continue; }
-            foreach (EventFilter partition in EventFilterPartitioner.Partition(filter, reservedExpressions + part.ExpressionCount)) {
-                string xpath = part.AddTo(EventFilterCompiler.BuildXPath(partition));
-                int count = EventFilterCompiler.CountExpressions(partition) + part.ExpressionCount;
+            IReadOnlyList<EventFilter> partitions = EventFilterPartitioner.Partition(filter, reservedExpressions);
+            // The events are checked again after reading, so a condition that doesn't fit, or needs another read of the log, is left out.
+            bool conditional = part.ExpressionCount > 0 && EventFilterPartitioner.Fits(filter, reservedExpressions + part.ExpressionCount);
+            if (conditional) {
+                IReadOnlyList<EventFilter> smaller = EventFilterPartitioner.Partition(filter, reservedExpressions + part.ExpressionCount);
+                conditional = smaller.Count <= partitions.Count;
+                if (conditional) { partitions = smaller; }
+            }
+            foreach (EventFilter partition in partitions) {
+                string xpath = EventFilterCompiler.BuildXPath(partition);
+                int count = EventFilterCompiler.CountExpressions(partition);
+                if (conditional) {
+                    xpath = part.AddTo(xpath);
+                    count += part.ExpressionCount;
+                }
                 if (result.Count > 0 && used + count + reservedExpressions <= EventFilterCompiler.MaximumXPathExpressions) {
                     result[result.Count - 1] = $"({result[result.Count - 1]}) or ({xpath})";
                     used += count;
@@ -108,7 +120,7 @@ internal static class EventTypeDataConditions {
     // Nearly every ticket uses one of these two. Windows checks a condition on all events of the log,
     // so two comparisons cost half as much as naming the four weak types.
     private static Requirement NotAes(string field) => new(new[] {
-        new Condition($"Data[@Name='{field}']!='0x12' and Data[@Name='{field}']!='0x11'", 2)
+        new Condition($"Data[@Name='{field}']!='0x12' and Data[@Name='{field}']!='0x11'", 4)
     });
 
     private static bool Is(EventPredicate predicate, string field) => string.Equals(predicate.Field, field, StringComparison.OrdinalIgnoreCase);
@@ -174,6 +186,7 @@ internal static class EventTypeDataConditions {
         }
 
         internal string XPath { get; }
+        /// <summary>The field name and its value count as one each, like everywhere else.</summary>
         internal int ExpressionCount { get; }
     }
 
@@ -193,6 +206,6 @@ internal static class EventTypeDataConditions {
         internal string Key { get; }
 
         internal static Requirement OneOf(string field, params string[] values) =>
-            new(new[] { new Condition(string.Join(" or ", values.Select(value => $"Data[@Name='{field}']='{value}'")), values.Length) });
+            new(new[] { new Condition(string.Join(" or ", values.Select(value => $"Data[@Name='{field}']='{value}'")), values.Length * 2) });
     }
 }
