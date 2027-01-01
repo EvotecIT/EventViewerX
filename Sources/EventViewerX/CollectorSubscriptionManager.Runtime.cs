@@ -258,7 +258,7 @@ public static partial class CollectorSubscriptionManager {
     private static long? ParseLong(string value) =>
         long.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out long parsed) ? parsed : null;
 
-    private static bool IsAdministrator() {
+    internal static bool IsAdministrator() {
         using WindowsIdentity identity = WindowsIdentity.GetCurrent();
         return new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator);
     }

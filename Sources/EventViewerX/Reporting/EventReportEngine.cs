@@ -38,6 +38,33 @@ public static partial class EventReportEngine {
         };
     }
 
+    /// <summary>
+    /// Runs several queries of built-in types and puts their events into one report. Computers can then be asked for
+    /// different event types, such as when one log is missing on one of them.
+    /// </summary>
+    internal static async Task<EventReport> QueryAsync(
+        IReadOnlyList<EventReportRequest> requests, string title, IEnumerable<EventReportCoverage> unread, string? completenessDiagnostic, CancellationToken cancellationToken) {
+        var stopwatch = Stopwatch.StartNew();
+        var projections = new List<EventReportProjection>();
+        var coverage = new List<EventReportCoverage>();
+        long scanned = 0;
+        foreach (EventReportRequest request in requests) {
+            EventReportSummary summary = await RunQueryAsync(request, (projection, _) => {
+                projections.Add(projection);
+                return Task.CompletedTask;
+            }, cancellationToken).ConfigureAwait(false);
+            coverage.AddRange(summary.Coverage);
+            scanned += summary.EventsScanned;
+            completenessDiagnostic = EventCompletenessDiagnostic.Compose(completenessDiagnostic, summary.CompletenessDiagnostic);
+        }
+        coverage.AddRange(unread);
+        IReadOnlyList<EventReportSectionDefinition>? emptyDefinitions = projections.Count == 0 && requests.Count > 0
+            ? EventReportProjectionFactory.CreateDefinitions(requests[0])
+            : null;
+        return new EventReport(title, DateTime.UtcNow, stopwatch.Elapsed, projections.Select(static projection => projection.Row).ToArray(),
+            EventReportSectionBuilder.Build(projections, emptyDefinitions), coverage, scanned, scanLimitReached: false, completenessDiagnostic);
+    }
+
     // Naming every type reads as a sentence that never ends once a report covers more than two.
     private static string CreateTypesTitle(IReadOnlyCollection<EventType> types) {
         EventTypeDefinition[] definitions = types.Distinct().Select(EventTypeCatalog.GetDefinition).ToArray();

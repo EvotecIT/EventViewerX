@@ -64,6 +64,7 @@
         <Using Include="EventViewerX.Sigma" />
         <Using Include="EventViewerX.Evtx" />
         <Using Include="EventViewerX.Reporting" />
+        <Using Include="EventViewerX.Reporting.Scheduling" />
         <Using Include="EventViewerX.Storage" />
     </ItemGroup>
 

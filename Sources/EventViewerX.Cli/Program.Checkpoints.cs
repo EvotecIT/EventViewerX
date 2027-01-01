@@ -73,6 +73,8 @@ internal static partial class Program {
                 string resolvedBookmarkXml = bookmarkXml!;
                 request.BookmarkXmlResolver =
                     (_, _) => resolvedBookmarkXml;
+                // The range was checked above, so a position without later events only means that nothing is new.
+                request.StrictBookmark = false;
             }
         } else if (!request.StartTime.HasValue && !request.TimePeriod.HasValue) {
             throw new ArgumentException(

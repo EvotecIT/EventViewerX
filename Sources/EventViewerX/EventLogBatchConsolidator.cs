@@ -148,7 +148,7 @@ public static class EventLogBatchConsolidator {
             EventLogChannelQuery? same = ownLimit ? null : merged.Find(item =>
                 string.Equals(QueryProfile.From(item).MachineName, profile.MachineName, StringComparison.OrdinalIgnoreCase) &&
                 // Reading refuses a filter other than "*" here, so such a query has to get that far.
-                string.Equals(item.XPath, query.XPath, StringComparison.Ordinal) &&
+                string.Equals(FilterOf(item), FilterOf(query), StringComparison.Ordinal) &&
                 item.ManagedMaxEventsScanned == query.ManagedMaxEventsScanned &&
                 ReferenceEquals(item.ManagedScanLimitReached, query.ManagedScanLimitReached) &&
                 QueryProfile.From(item).HasSameOptions(profile));
@@ -167,6 +167,8 @@ public static class EventLogBatchConsolidator {
         }
         return merged;
     }
+
+    private static string FilterOf(EventLogChannelQuery query) => string.IsNullOrWhiteSpace(query.XPath) ? "*" : query.XPath!.Trim();
 
     private static Func<EventObject, bool> WithTimes(EventLogChannelQuery query) {
         (Func<EventObject, bool>? matches, DateTime? start, DateTime? end) = (query.ManagedPredicate, query.ManagedStartTimeUtc, query.ManagedEndTimeUtc);

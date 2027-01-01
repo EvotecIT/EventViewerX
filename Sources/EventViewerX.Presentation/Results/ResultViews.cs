@@ -12,6 +12,7 @@ internal static partial class ResultViews {
         AddQueries();
         AddStorage();
         AddInvestigations();
+        AddReports();
     }
 
     /// <summary>Every type with a view, also the ones that only appear inside another result.</summary>

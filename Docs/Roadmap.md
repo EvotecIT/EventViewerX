@@ -66,8 +66,8 @@ contracts. They do not establish coverage of every deployed agent version or
 enrollment lifecycle. A larger feature list does not determine the next parser or
 pack; a demonstrated evidence gap does.
 
-Graph enrichment belongs in GraphEssentialsX, and AI adapters belong in
-IntelligenceX. Their integration requires a concrete consumer contract. A new
+Graph enrichment and AI adapters belong in the products that use EventViewerX.
+Their integration requires a concrete consumer contract. A new
 desktop application, deployment agent, remote command runner or fleet service
 requires its own product and operating model.
 

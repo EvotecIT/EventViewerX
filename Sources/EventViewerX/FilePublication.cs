@@ -42,8 +42,9 @@ internal static class FilePublication {
     /// <param name="destination">File to create or replace.</param>
     /// <param name="overwrite">Replace an existing file.</param>
     /// <param name="previous">Optional path that receives the replaced file. The caller deletes it.</param>
-    internal static void Promote(string temporaryPath, string destination, bool overwrite, string? previous = null) {
-        using (AcquireOwnership(destination)) {
+    /// <param name="isOwned">The caller makes sure that nothing else writes the file, so it isn't reserved for the whole computer.</param>
+    internal static void Promote(string temporaryPath, string destination, bool overwrite, string? previous = null, bool isOwned = false) {
+        using (isOwned ? null : AcquireOwnership(destination)) {
             if (!overwrite) {
                 File.Move(temporaryPath, destination);
                 return;
@@ -97,7 +98,7 @@ internal static class FilePublication {
     }
 
     /// <summary>Writes a complete UTF-8 file. A failure leaves an existing file as it was.</summary>
-    internal static void WriteText(string path, string contents, bool overwrite = true) {
+    internal static void WriteText(string path, string contents, bool overwrite = true, bool isOwned = false) {
         string destination = Path.GetFullPath(path);
 #if NET
         // The file behind a link is replaced, and not the link.
@@ -113,7 +114,7 @@ internal static class FilePublication {
                 CopyAccess(destination, temporaryPath);
                 writer.Write(contents);
             }
-            Promote(temporaryPath, destination, overwrite);
+            Promote(temporaryPath, destination, overwrite, isOwned: isOwned);
         } finally {
             DeleteBestEffort(temporaryPath);
         }

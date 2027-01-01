@@ -101,7 +101,8 @@ public static partial class EventReportEngine {
                 Predicate = request.Predicate?.Clone(),
                 MinimumRecordIdExclusiveResolver =
                     request.MinimumRecordIdExclusiveResolver,
-                BookmarkXmlResolver = request.BookmarkXmlResolver
+                BookmarkXmlResolver = request.BookmarkXmlResolver,
+                StrictBookmark = request.StrictBookmark
             };
             await foreach (CustomEventRecord record in EventDefinitionEngine.ReadAsync(query, info, cancellationToken)) {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -142,7 +143,7 @@ public static partial class EventReportEngine {
         Action<EventLogQueryFailure>? fileFailureHandler) {
 
         bool collectors = request.Collectors != null && request.Collectors.Count > 0;
-        return new EventTypeQuery(request.Types!) {
+        var query = new EventTypeQuery(request.Types!) {
             Paths = request.Paths,
             SavedEventReader = request.SavedEventReader,
             SavedEventDiagnosticHandler = savedEventDiagnosticHandler,
@@ -167,10 +168,16 @@ public static partial class EventReportEngine {
             ContinueOnRemoteFailure = request.ContinueOnRemoteFailure,
             Enrichment = request.ResolveDns ? new EventEnrichmentOptions { ResolveDns = true } : null,
             Predicate = request.Predicate?.Clone(),
+            ResultPredicate = request.SourcePredicate is { } accepts ? record => accepts(record.SourceEvent) : null,
+            IncludeBookmark = collectors && request.SourcePredicate != null,
             MinimumRecordIdExclusiveResolver =
                 request.MinimumRecordIdExclusiveResolver,
-            BookmarkXmlResolver = request.BookmarkXmlResolver
+            BookmarkXmlResolver = request.BookmarkXmlResolver,
+            StrictBookmark = request.StrictBookmark,
+            RemoteReadTimeoutMilliseconds = request.RemoteReadTimeoutMilliseconds
         };
+        if (request.RemoteConnectionTimeoutMilliseconds is { } timeout) { query.RemoteConnectionTimeoutMilliseconds = timeout; }
+        return query;
     }
 
     private static async Task<(long Scanned, List<EventReportCoverage> Coverage, bool ResultLimitReached)> QueryGenericAsync(
@@ -208,7 +215,8 @@ public static partial class EventReportEngine {
                     FallbackMessageCulture = request.FallbackMessageCulture,
                     BookmarkXml = request.BookmarkXmlResolver?.Invoke(
                         fullPath,
-                        fullPath)
+                        fullPath),
+                    StrictBookmark = request.StrictBookmark
                 });
             }).ToArray();
             EventLogBatchQuery fileBatch = EventLogBatchQuery.ForFiles(files);
@@ -269,7 +277,8 @@ public static partial class EventReportEngine {
                         MessageCulture = request.MessageCulture,
                         MessageFile = request.MessageFile,
                         FallbackMessageCulture = request.FallbackMessageCulture,
-                        BookmarkXml = request.BookmarkXmlResolver?.Invoke(target, group[0])
+                        BookmarkXml = request.BookmarkXmlResolver?.Invoke(target, group[0]),
+                        StrictBookmark = request.StrictBookmark
                     }));
             }
         }
