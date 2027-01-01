@@ -172,10 +172,10 @@ public sealed class EventDefinition {
         int index) {
 
         try {
-            field.ConvertValue(value);
+            field.ValidateLiteral(value);
         } catch (InvalidDataException exception) {
             throw new InvalidDataException(
-                $"Fields[{index}].{propertyName} is not valid for {field.ValueKind}.",
+                $"Fields[{index}].{propertyName} is not valid for {field.ValueKind}. {exception.Message}",
                 exception);
         }
     }

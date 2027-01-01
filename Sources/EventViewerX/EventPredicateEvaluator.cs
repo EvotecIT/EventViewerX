@@ -567,6 +567,9 @@ public static class EventPredicateEvaluator {
         if (effectiveType == typeof(Guid)) {
             return Guid.Parse(value);
         }
+        if (effectiveType == typeof(DateTime) || effectiveType == typeof(DateTimeOffset)) {
+            if (EventDateText.HasUnclearDay(value)) { throw new ArgumentException(EventDateText.Describe("The condition", value)); }
+        }
         if (effectiveType == typeof(DateTime)) {
             return DateTime.Parse(value, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind);
         }

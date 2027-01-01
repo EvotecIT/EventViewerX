@@ -34,6 +34,14 @@ public sealed class EventDefinitionField {
     /// <summary>Fallback value when the selected source is absent.</summary>
     public string? DefaultValue { get; set; }
 
+    /// <summary>Checks a value of the definition itself. Dates in events are written by programs and stay as they are.</summary>
+    internal void ValidateLiteral(string value) {
+        if (ValueKind == EventFieldValueKind.DateTime && EventDateText.HasUnclearDay(value)) {
+            throw new InvalidDataException(EventDateText.Describe($"Field '{Name}'", value));
+        }
+        ConvertValue(value);
+    }
+
     internal object? ConvertValue(object? value) {
         if (value == null) {
             return null;
