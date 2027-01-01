@@ -54,6 +54,36 @@ public sealed class TestScheduledReportMailozaurr : IDisposable {
     }
 
     [Fact]
+    public async Task AnEmailThatNobodyGotIsNotCalledSentWhenOneAddressWasRefused() {
+        Setup(new ScheduledReportMailSetting { Name = "Region", Text = "reject other@contoso.com" });
+
+        ScheduledReportRunResult result = await _fixture.RunAsync();
+
+        Assert.False(result.Succeeded);
+        Assert.Empty(result.MailedTo);
+        Assert.Contains("refused other@contoso.com, so nobody got it", result.Error);
+        Setup(new ScheduledReportMailSetting { Name = "Region", Text = "ok" });
+        await _fixture.RunAsync();
+        Assert.Equal(new long[] { 1 }, _fixture.LastReport);
+    }
+
+    [Fact]
+    public async Task PasswordsAreNotLoggedWhenWindowsLogsTheValuesOfCommands() {
+        string secret = "evx-" + Guid.NewGuid().ToString("N");
+        Setup(
+            new ScheduledReportMailSetting { Name = "Credential", Kind = ScheduledReportMailSettingKind.Credential, Text = "id@tenant", Secret = secret });
+
+        Assert.True((await _fixture.RunAsync()).Succeeded);
+
+        string logged = string.Concat(EventLogEngine.ReadChannel(new EventLogChannelQuery("Windows PowerShell") {
+            XPath = "*[System[EventID=800 and TimeCreated[timediff(@SystemTime) <= 60000]]]", ReadMode = EventReadMode.StructuredData
+        }).Select(static item => item.XMLData));
+        // The report itself was logged, so a password would have been too.
+        Assert.Contains(_fixture.Folder, logged);
+        Assert.DoesNotContain(secret, logged);
+    }
+
+    [Fact]
     public async Task ARefusedAddressDoesNotStopTheOthers() {
         Setup(new ScheduledReportMailSetting { Name = "Region", Text = "refuse other@contoso.com" });
 

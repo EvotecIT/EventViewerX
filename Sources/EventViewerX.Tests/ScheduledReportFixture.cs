@@ -17,16 +17,20 @@ internal sealed class ScheduledReportFixture : IDisposable {
         Directory.CreateDirectory(Mailozaurr);
         File.WriteAllText(Path.Combine(Mailozaurr, "Mailozaurr.psd1"), "@{ RootModule = 'Mailozaurr.psm1'; ModuleVersion = '4.0.0'; FunctionsToExport = 'Send-EmailMessage' }");
         File.WriteAllText(Path.Combine(Mailozaurr, "Mailozaurr.psm1"), """
+            # Logs the values that commands get, like the policy "Turn on Module Logging".
+            Import-Module Microsoft.PowerShell.Security, Microsoft.PowerShell.Utility -Global
+            Get-Module Microsoft.PowerShell.Security, Microsoft.PowerShell.Utility | ForEach-Object { $_.LogPipelineExecutionDetails = $true }
             function Send-EmailMessage {
                 [CmdletBinding(SupportsShouldProcess)]
                 param($From, [string[]] $To, $Content, [string[]] $Attachment, [switch] $Graph, [int] $Port, [string[]] $Server, [pscredential] $Credential, [string] $Region)
-                'Text of another command'
+                Write-Output "Text of another command in $PSScriptRoot"
                 [Console]::Out.WriteLine('Text on the console')
                 @{
                     From = $From; To = $To -join ','; Subject = $Content.Subject; Html = $Content.Html; Attachment = $Attachment -join ','; Graph = "$Graph"; Port = $Port; Server = $Server -join ','
                     User = $Credential.UserName; Password = if ($Credential) { $Credential.GetNetworkCredential().Password }; Region = $Region
                 } | ConvertTo-Json | Set-Content -LiteralPath "$PSScriptRoot\sent.json" -Encoding UTF8
                 $Refused = if ($Region -like 'refuse *') { $Region.Substring(7) }
+                if ($Region -like 'reject *') { return [pscustomobject] @{ Status = $false; Error = 'No such mailbox.'; RejectedRecipients = @($Region.Substring(7)); IsTransient = $false } }
                 [pscustomobject] @{ Status = $Region -eq 'fail' -eq $false; Error = if ($Region -eq 'fail') { "The mailbox isn't licensed." }; RejectedRecipients = @($Refused); IsTransient = [bool] $Refused }
             }
             """);
@@ -81,6 +85,7 @@ internal sealed class FakeLogs : IScheduledReportLogs {
     private readonly Dictionary<string, List<(long Id, DateTime Time, string Identity)>> _events = new(StringComparer.OrdinalIgnoreCase);
 
     internal HashSet<string> Unreadable { get; } = new(StringComparer.OrdinalIgnoreCase);
+    internal HashSet<string> BreakingOff { get; } = new(StringComparer.OrdinalIgnoreCase);
     internal List<long[]> Reports { get; } = new();
     internal Action? BeforeQuery { get; set; }
     internal Action? AfterQuery { get; set; }
@@ -110,7 +115,7 @@ internal sealed class FakeLogs : IScheduledReportLogs {
             foreach (string? machine in request.MachineNames ?? Array.Empty<string?>()) {
                 long after = request.MinimumRecordIdExclusiveResolver!(machine, "Security") ?? 0;
                 found.AddRange(Events(machine).Where(item => item.Id > after).Select(item => new TestEventObject(new Record(item.Id, machine!, item.Time), machine!)).Where(request.SourcePredicate!));
-                coverage.Add(new EventReportCoverage { MachineName = machine!, LogName = "Security", Succeeded = true, Status = "Succeeded" });
+                coverage.Add(new EventReportCoverage { MachineName = machine!, LogName = "Security", Succeeded = !BreakingOff.Contains(machine!), Status = "Tested", Detail = "The connection was lost." });
             }
             foreach (string? collector in request.Collectors ?? Array.Empty<string?>()) {
                 long after = request.BookmarkXmlResolver!(collector, "ForwardedEvents") is { } bookmark ? EventViewerX.Native.EventBookmarkXml.GetRecordId(bookmark) : 0;

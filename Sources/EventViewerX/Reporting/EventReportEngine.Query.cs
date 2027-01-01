@@ -143,7 +143,7 @@ public static partial class EventReportEngine {
         Action<EventLogQueryFailure>? fileFailureHandler) {
 
         bool collectors = request.Collectors != null && request.Collectors.Count > 0;
-        return new EventTypeQuery(request.Types!) {
+        var query = new EventTypeQuery(request.Types!) {
             Paths = request.Paths,
             SavedEventReader = request.SavedEventReader,
             SavedEventDiagnosticHandler = savedEventDiagnosticHandler,
@@ -173,8 +173,11 @@ public static partial class EventReportEngine {
             MinimumRecordIdExclusiveResolver =
                 request.MinimumRecordIdExclusiveResolver,
             BookmarkXmlResolver = request.BookmarkXmlResolver,
-            StrictBookmark = request.StrictBookmark
+            StrictBookmark = request.StrictBookmark,
+            RemoteReadTimeoutMilliseconds = request.RemoteReadTimeoutMilliseconds
         };
+        if (request.RemoteConnectionTimeoutMilliseconds is { } timeout) { query.RemoteConnectionTimeoutMilliseconds = timeout; }
+        return query;
     }
 
     private static async Task<(long Scanned, List<EventReportCoverage> Coverage, bool ResultLimitReached)> QueryGenericAsync(

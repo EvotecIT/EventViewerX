@@ -53,9 +53,10 @@ its mailbox is busy, the next report sends that address its own email with what 
 missed. An address that the server refuses for good doesn't get that report;
 `Get-EVXReport` names both.
 
-Events come twice only in rare cases: when a log was cleared while it was read, and
-when a report was delivered but the computer couldn't write that down. In both cases,
-`Get-EVXReport` or the note in the report says so.
+Events come twice only in rare cases: when a log was cleared while it was read, when
+the connection to a computer broke while its log was read, and when a report was
+delivered but the computer couldn't write that down. `Get-EVXReport` or the note in
+the report then says so.
 
 ## Change, test and remove it
 
@@ -129,7 +130,9 @@ braces, as in the last two rows, and every report gets a new one. The command ru
 the account of the report, so that account must be able to read the certificate.
 
 All values are encrypted for this computer and kept as safe as the password of a
-mail server. `Register-EVXReport` sends a test first, so you see at once whether
+mail server. Pass secrets in a credential or a secure string where Mailozaurr takes
+one: if your computers log PowerShell commands, Windows writes plain text values to
+the event log. `Register-EVXReport` sends a test first, so you see at once whether
 the settings work. The address in `-MailFrom` has to be a mailbox that the app
 registration or the server lets you send from.
 

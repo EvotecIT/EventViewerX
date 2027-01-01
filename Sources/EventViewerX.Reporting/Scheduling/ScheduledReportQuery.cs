@@ -4,6 +4,11 @@ namespace EventViewerX.Reporting.Scheduling;
 internal sealed class ScheduledReportQuery {
     private const int MaximumParallelComputers = 8;
     private const string CollectorLog = "ForwardedEvents";
+    private const int ConnectionTimeoutMilliseconds = 30_000;
+
+    // Windows is silent while it searches a large log for the few events that fit, so this is long. Without a limit,
+    // one computer that stops answering would keep the report of all others.
+    private const int ReadTimeoutMilliseconds = 10 * 60_000;
     private readonly ScheduledReportPlan _plan;
     private readonly IScheduledReportLogs _logs;
     private readonly IReadOnlyList<EventType> _types;
@@ -62,9 +67,14 @@ internal sealed class ScheduledReportQuery {
 
         // An event that arrives while the logs are read belongs to the next report. Its position isn't part of this one.
         // The first report has a start time, because older events can arrive at a collector late. Later reports have them all.
-        bool IsInRange(EventObject item) => Find(item.QueriedMachine, IsCollector ? CollectorLog : item.ContainerLog) is not { } log ||
-            (EventCheckpointBoundaryIdentity.GetPosition(item) is not long position || log.Newest != null && position <= log.Newest.Position) &&
-            (!starts.TryGetValue(log, out ScheduledReportStart? start) || start.SinceUtc is not { } since || item.TimeCreated.ToUniversalTime() >= since);
+        bool IsInRange(EventObject item) {
+            if (Find(item.QueriedMachine, IsCollector ? CollectorLog : item.ContainerLog) is not { } log) { return true; }
+            bool isInRange = (EventCheckpointBoundaryIdentity.GetPosition(item) is not long position || log.Newest != null && position <= log.Newest.Position) &&
+                (!starts.TryGetValue(log, out ScheduledReportStart? start) || start.SinceUtc is not { } since || item.TimeCreated.ToUniversalTime() >= since);
+            if (isInRange) { log.HasEvents = true; }
+            return isInRange;
+        }
+        foreach (ScheduledReportLog log in logs) { log.HasEvents = false; }
 
         EventReportRequest[] requests = logs.Where(static log => log.Error == null)
             .GroupBy(static log => log.Computer, StringComparer.OrdinalIgnoreCase)
@@ -82,7 +92,9 @@ internal sealed class ScheduledReportQuery {
                 BookmarkXmlResolver = !IsCollector ? null
                     : (machine, name) => After(machine, name) is long after ? Native.EventBookmarkXml.Create(CollectorLog, after) : null,
                 // A quiet collector has no event after the bookmark, and that is no failure.
-                StrictBookmark = false
+                StrictBookmark = false,
+                RemoteConnectionTimeoutMilliseconds = ConnectionTimeoutMilliseconds,
+                RemoteReadTimeoutMilliseconds = ReadTimeoutMilliseconds
             }).ToArray();
         EventReportCoverage[] unread = logs.Where(static log => log.Error != null)
             .Select(static log => new EventReportCoverage { MachineName = log.Computer, LogName = log.Name, Status = "Failed", Detail = log.Error! }).ToArray();
@@ -90,7 +102,8 @@ internal sealed class ScheduledReportQuery {
         // A log can also fail after its range was read.
         foreach (EventReportCoverage source in report.Coverage.Where(static source => !source.Succeeded)) {
             if (Find(source.MachineName, IsCollector ? CollectorLog : source.LogName) is { Error: null } log) {
-                log.Error = AddAdvice(log, source.Detail, source.Status == nameof(EventLogRemoteQueryFailureKind.AccessDenied));
+                log.Error = AddAdvice(log, source.Detail, source.Status == nameof(EventLogRemoteQueryFailureKind.AccessDenied)) +
+                    (log.HasEvents ? " Some of its events are in this report. The next one has them again, together with the rest." : string.Empty);
             }
         }
         lateGaps.AddRange(FindLateGaps(starts, cancellationToken));

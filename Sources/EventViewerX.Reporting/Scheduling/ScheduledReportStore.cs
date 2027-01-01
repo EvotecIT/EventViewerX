@@ -113,7 +113,7 @@ internal sealed class ScheduledReportStore {
         try {
             DiscardNew(name);
             string test = GetResultPath(name, isTest: true, isNew: true);
-            if (File.Exists(test)) { FilePublication.WriteText(GetResultPath(name, isTest: true, isNew: false), File.ReadAllText(test)); }
+            if (File.Exists(test)) { FilePublication.WriteText(GetResultPath(name, isTest: true, isNew: false), File.ReadAllText(test), isOwned: true); }
             TryDelete(test);
         } catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or TimeoutException) {
             // The new setup is already in use, so it must not look like a failure. The next change removes what is left.
@@ -266,7 +266,8 @@ internal sealed class ScheduledReportStore {
 
     private static T? ReadJson<T>(string path, JsonTypeInfo<T> type) => JsonSerializer.Deserialize(File.ReadAllText(path), type);
 
-    private static void WriteJson<T>(string path, T value, JsonTypeInfo<T> type) => FilePublication.WriteText(path, JsonSerializer.Serialize(value, type));
+    // The locks of this store keep other writers away. Any user could take the reservation that FilePublication makes for the computer.
+    private static void WriteJson<T>(string path, T value, JsonTypeInfo<T> type) => FilePublication.WriteText(path, JsonSerializer.Serialize(value, type), isOwned: true);
 
     private static void TryDelete(string path) {
         try {

@@ -58,7 +58,7 @@ internal static class ScheduledReportTask {
 
     internal static string CreateArguments(string name, string modulePath, bool testNew) {
         string script = $"try {{ Import-Module -Name {Quote(modulePath)} -ErrorAction Stop; Invoke-EVXReport -Name {Quote(ScheduledReportPlanValidator.RequireName(name))}" +
-            (testNew ? " -Test -NewSetup" : string.Empty) + " -ErrorAction Stop | Out-Null; exit 0 } catch { exit 1 }";
+            (testNew ? " -Test -NewSetup" : " -Scheduled") + " -ErrorAction Stop | Out-Null; exit 0 } catch { exit 1 }";
         return $"-NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -Command \"{script}\"";
     }
 

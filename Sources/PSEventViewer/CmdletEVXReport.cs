@@ -79,10 +79,16 @@ public sealed class CmdletInvokeEVXReport : ScheduledReportCmdlet {
     [Parameter(DontShow = true)]
     public SwitchParameter NewSetup { get; set; }
 
+    /// <summary>Used by the scheduled task. Waits while the same report is being created or tested.</summary>
+    [Parameter(DontShow = true)]
+    public SwitchParameter Scheduled { get; set; }
+
     /// <inheritdoc />
     protected override async Task ProcessRecordAsync() {
         try {
-            ScheduledReportRunResult result = NewSetup ? await Manager.RunNewSetupAsync(Name, CancelToken) : await Manager.RunAsync(Name, Test, CancelToken);
+            ScheduledReportRunResult result = NewSetup ? await Manager.RunNewSetupAsync(Name, CancelToken)
+                : Scheduled ? await Manager.RunScheduledAsync(Name, CancelToken)
+                : await Manager.RunAsync(Name, Test, CancelToken);
             WriteObject(result);
             if (!result.Succeeded) { WriteProblem(result.Name, new InvalidOperationException($"The report '{result.Name}' failed. {result.Error}")); }
         } catch (Exception exception) when (IsProblem(exception)) {

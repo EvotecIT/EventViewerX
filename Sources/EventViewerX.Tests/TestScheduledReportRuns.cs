@@ -331,6 +331,53 @@ public sealed class TestScheduledReportRuns : IDisposable {
     }
 
     [Fact]
+    public async Task EventsOfALogThatBreaksOffAreShownAndRepeated() {
+        _fixture.Setup(_fixture.Plan());
+        Event(1, -0.5);
+        _fixture.Logs.BreakingOff.Add("DC1");
+
+        Assert.Contains("The next one has them again", Assert.Single((await RunAsync(0)).NotRead).Reason);
+
+        _fixture.Logs.BreakingOff.Clear();
+        Event(2, 0.5);
+        await RunAsync(1);
+        Assert.Equal(new long[] { 1, 2 }, _fixture.LastReport);
+    }
+
+    [Fact]
+    public async Task AScheduledRunWaitsForTheOneBeforeIt() {
+        _fixture.Setup(_fixture.Plan());
+        Event(1, -0.5);
+        Task<ScheduledReportRunResult> waiting;
+        using (_fixture.Store.Lock("AD changes")) {
+            waiting = _fixture.Runner.RunAsync("AD changes", isTest: false, isNew: false, CancellationToken.None, TimeSpan.FromMinutes(1));
+            Assert.False(waiting.IsCompleted);
+        }
+
+        Assert.True((await waiting).Succeeded);
+    }
+
+    [Fact]
+    public async Task AnotherUserCannotStopAReportByReservingItsFiles() {
+        _fixture.Setup(_fixture.Plan());
+        string result = Path.Combine(_fixture.Store.Root, "AD changes", "state", "run.json");
+        using var reserved = new ManualResetEventSlim();
+        using var finished = new ManualResetEventSlim();
+        Task other = Task.Factory.StartNew(() => {
+            using IDisposable ownership = FilePublication.AcquireOwnership(result);
+            reserved.Set();
+            finished.Wait();
+        }, TaskCreationOptions.LongRunning);
+        reserved.Wait();
+        try {
+            Assert.True((await RunAsync(0)).Succeeded);
+        } finally {
+            finished.Set();
+            await other;
+        }
+    }
+
+    [Fact]
     public async Task ASecondRunAtTheSameTimeEndsWithAMessage() {
         _fixture.Setup(_fixture.Plan());
         using (_fixture.Store.Lock("AD changes")) {

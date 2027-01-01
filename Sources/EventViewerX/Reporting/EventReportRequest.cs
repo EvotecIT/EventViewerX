@@ -122,6 +122,12 @@ public sealed class EventReportRequest {
     /// <summary>Whether reading fails when there is no event after the bookmark. Otherwise there is nothing to read then.</summary>
     internal bool StrictBookmark { get; set; } = true;
 
+    /// <summary>Maximum time to connect to another computer. Without it, the query uses its own limit. Only for typed events.</summary>
+    internal int? RemoteConnectionTimeoutMilliseconds { get; set; }
+
+    /// <summary>Maximum time without an answer while reading from another computer. Zero waits without a limit. Only for typed events.</summary>
+    internal int RemoteReadTimeoutMilliseconds { get; set; }
+
     /// <summary>
     /// Leaves out events of built-in types by what is known about the event itself, such as its position in the log.
     /// Forwarded events then have their bookmark.

@@ -24,6 +24,9 @@ internal sealed class ScheduledReportLog {
     /// <summary>Whether the log was cleared while it was read, so that its newest event is no longer a position in it.</summary>
     internal bool WasCleared { get; set; }
 
+    /// <summary>Whether the current report has events of the log.</summary>
+    internal bool HasEvents { get; set; }
+
     /// <summary>Why the log can't be read.</summary>
     internal string? Error { get; set; }
 }
@@ -91,7 +94,20 @@ internal sealed class ScheduledReportPositions {
             if (!_deliveries.ContainsKey(delivery)) {
                 _deliveries[delivery] = new ScheduledReportDeliveryProgress { CoveredUntilUtc = firstPeriodUtc };
                 IsChanged = true;
+            } else if (_deliveries[delivery].Logs.Count == 0 && _deliveries[delivery].CoveredUntilUtc > firstPeriodUtc) {
+                // Nothing was read since the report was registered. Its first report has at least one whole period.
+                _deliveries[delivery].CoveredUntilUtc = firstPeriodUtc;
+                IsChanged = true;
             }
+        }
+        if (IsChanged) { Save(); }
+    }
+
+    /// <summary>Remembers when a delivery was registered. Deliveries that exist already stay as they are.</summary>
+    internal void Remember(ScheduledReportDeliveries plan, DateTime registeredUtc) {
+        foreach (string delivery in new[] { plan.Folder == null ? null : Folder, plan.Mail == null ? null : Mail }.OfType<string>().Where(item => !_deliveries.ContainsKey(item))) {
+            _deliveries[delivery] = new ScheduledReportDeliveryProgress { CoveredUntilUtc = registeredUtc };
+            IsChanged = true;
         }
         if (IsChanged) { Save(); }
     }

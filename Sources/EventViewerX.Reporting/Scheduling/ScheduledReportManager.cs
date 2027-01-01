@@ -8,6 +8,7 @@ namespace EventViewerX.Reporting.Scheduling;
 /// removing reports needs administrator rights and the Task Scheduler of Windows.
 /// </remarks>
 public sealed class ScheduledReportManager {
+    private static readonly TimeSpan ScheduledPatience = TimeSpan.FromMinutes(30);
     private const int TaskHasNotRun = 0x41303;
     private const int TaskIsRunning = 0x41301;
     private readonly ScheduledReportStore _store;
@@ -84,7 +85,10 @@ public sealed class ScheduledReportManager {
             ScheduledReportRunResult? test = options.SkipTest ? null : await TestAsync(plan, module, cancellationToken).ConfigureAwait(false);
             bool schedule = test?.Succeeded != false;
             if (schedule) {
-                _store.ActivateNew(name, () => _scheduler.Register(name, ScheduledReportTask.CreateXml(plan, module, testNew: false, DateTime.Now), plan.RunAs));
+                _store.ActivateNew(name, () => {
+                    _scheduler.Register(name, ScheduledReportTask.CreateXml(plan, module, testNew: false, DateTime.Now), plan.RunAs);
+                    RememberRegistration(plan);
+                });
             } else if (current == null) {
                 // Without a schedule nothing depends on the setup, and it can be tested again after the problem is solved.
                 _store.ActivateNew(name, static () => { });
@@ -120,6 +124,12 @@ public sealed class ScheduledReportManager {
     public Task<ScheduledReportRunResult> RunAsync(string name, bool test = false, CancellationToken cancellationToken = default) {
         RequireWindows();
         return _runner.RunAsync(name, test, isNew: false, cancellationToken);
+    }
+
+    /// <summary>Creates a report on schedule. It waits while the same report is being tested or created, because there is no second chance until the next day.</summary>
+    internal Task<ScheduledReportRunResult> RunScheduledAsync(string name, CancellationToken cancellationToken) {
+        RequireWindows();
+        return _runner.RunAsync(name, isTest: false, isNew: false, cancellationToken, ScheduledPatience);
     }
 
     /// <summary>Tests the setup that waits for its test. Only the task that <see cref="RegisterAsync"/> creates uses it.</summary>
@@ -202,9 +212,18 @@ public sealed class ScheduledReportManager {
             info.LastRun = started;
             info.LastResult = "Failed";
             info.NotRead = Array.Empty<ScheduledReportUnreadLog>();
-            info.LastError = $"Windows PowerShell ended with code {task.LastResult} before it could create the report. If the module was moved or removed, install it again and register the report again.";
+            info.LastError = $"Windows PowerShell ended with code {task.LastResult} before it could create the report, so the next report has its events too. Either another run of the report took longer than {ScheduledPatience.TotalMinutes:0} minutes, or the module can't be loaded. If it was moved or removed, install it again and register the report again.";
         }
         return info;
+    }
+
+    /// <summary>Remembers since when events are wanted, so that none are missing when the first scheduled runs can't take place.</summary>
+    private void RememberRegistration(ScheduledReportPlan plan) {
+        try {
+            new ScheduledReportPositions(_store, plan.Name).Remember(plan.Deliveries, DateTime.UtcNow);
+        } catch (Exception exception) when (exception is ScheduledReportException or System.Text.Json.JsonException or IOException or UnauthorizedAccessException) {
+            // The report is scheduled. Without this, its first run starts one period before itself.
+        }
     }
 
     private void RequireModules(string moduleFolder, ScheduledReportPlan plan) {

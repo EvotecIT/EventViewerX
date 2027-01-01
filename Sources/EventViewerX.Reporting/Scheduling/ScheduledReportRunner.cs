@@ -20,9 +20,10 @@ internal sealed class ScheduledReportRunner {
     /// <param name="isTest">Reads the last day and leaves the positions alone.</param>
     /// <param name="isNew">Uses the setup that is waiting for its test.</param>
     /// <param name="cancellationToken">Ends the run early.</param>
-    internal async Task<ScheduledReportRunResult> RunAsync(string name, bool isTest, bool isNew, CancellationToken cancellationToken) {
+    /// <param name="patience">How long to wait for another run of the same report. Without it, a second run fails at once.</param>
+    internal async Task<ScheduledReportRunResult> RunAsync(string name, bool isTest, bool isNew, CancellationToken cancellationToken, TimeSpan patience = default) {
         ScheduledReportSetup setup = _store.Read(name, isNew);
-        using IDisposable running = _store.Lock(name);
+        using IDisposable running = await LockAsync(name, patience, cancellationToken).ConfigureAwait(false);
         // A changed setup can have replaced the first one before the lock was free.
         setup = _store.Read(name, isNew);
         var result = new ScheduledReportRunResult { Name = setup.Plan.Name, Test = isTest, StartedUtc = _utcNow() };
@@ -41,6 +42,17 @@ internal sealed class ScheduledReportRunner {
             _store.DeleteWorkFolder(name);
         }
         return result;
+    }
+
+    private async Task<IDisposable> LockAsync(string name, TimeSpan patience, CancellationToken cancellationToken) {
+        if (_store.TryLock(name) is { } free) { return free; }
+        var waiting = System.Diagnostics.Stopwatch.StartNew();
+        while (waiting.Elapsed < patience) {
+            await Task.Delay(500, cancellationToken).ConfigureAwait(false);
+            // A changed setup that was just tested comes first. Otherwise this run could keep it from being used.
+            if (!_store.HasNew(name) && _store.TryLock(name) is { } freed) { return freed; }
+        }
+        return _store.Lock(name);
     }
 
     /// <summary>The state of one run.</summary>

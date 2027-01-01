@@ -71,6 +71,20 @@ public sealed class TestScheduledReportSetup : IDisposable {
         Assert.Equal(task, Assert.Single(scheduler.Xml).Value);
     }
 
+    [Theory]
+    [InlineData(3, 1.5)]
+    [InlineData(0.5, -0.25)]
+    public async Task TheFirstReportStartsWithTheRegistrationOrOnePeriodBefore(double firstRun, double eventTime) {
+        await Manager(new FakeScheduler()).RegisterAsync(_fixture.Plan(), new ScheduledReportRegistration { ModuleFolder = _fixture.Folder });
+        DateTime now = DateTime.UtcNow;
+        _fixture.Logs.Add("DC1", 1, now.AddDays(eventTime));
+        _fixture.Now = now.AddDays(firstRun);
+
+        await _fixture.RunAsync();
+
+        Assert.Equal(new long[] { 1 }, _fixture.LastReport);
+    }
+
     [Fact]
     public async Task AChangeThatIsInUseIsNotCalledFailedWhenTheOldResultIsOpen() {
         ScheduledReportManager manager = Manager(new FakeScheduler());
@@ -200,7 +214,7 @@ public sealed class TestScheduledReportSetup : IDisposable {
         Assert.Equal(new[] { "Monday", "Friday" }, task.Descendants().Single(static item => item.Name.LocalName == "DaysOfWeek").Elements().Select(static day => day.Name.LocalName));
         Assert.Equal((@"CONTOSO\evx$", "Password"), (Value("UserId"), Value("LogonType")));
         Assert.EndsWith(@"\System32\WindowsPowerShell\v1.0\powershell.exe", Value("Command"), StringComparison.OrdinalIgnoreCase);
-        Assert.Contains(@"Import-Module -Name 'C:\Module''s & more\PSEventViewer.psd1' -ErrorAction Stop; Invoke-EVXReport -Name 'AD changes' -ErrorAction Stop", Value("Arguments"));
+        Assert.Contains(@"Import-Module -Name 'C:\Module''s & more\PSEventViewer.psd1' -ErrorAction Stop; Invoke-EVXReport -Name 'AD changes' -Scheduled -ErrorAction Stop", Value("Arguments"));
         Assert.Equal(("IgnoreNew", "true", "PT4H"), (Value("MultipleInstancesPolicy"), Value("StartWhenAvailable"), Value("ExecutionTimeLimit")));
     }
 

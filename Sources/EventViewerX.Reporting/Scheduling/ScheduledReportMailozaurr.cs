@@ -16,19 +16,25 @@ internal static class ScheduledReportMailozaurr {
     private static readonly TimeSpan Timeout = TimeSpan.FromMinutes(5);
 
     // The settings and passwords come through the input, because other programs can see a command line.
+    // Windows can log every value that a command gets, so passwords go only through .NET methods and never to a command.
+    // The input starts after a colon, because .NET Framework can put a byte order mark before it.
     // A double quote would end the command.
     private const string Script = @"
 $ErrorActionPreference = 'Stop'; $ProgressPreference = 'SilentlyContinue'; $WarningPreference = 'SilentlyContinue'
 $answer = @{ sent = $false; temporary = $false; error = ''; refused = @() }
 try {
-  $job = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String([Console]::In.ReadToEnd())) | ConvertFrom-Json
+  Add-Type -AssemblyName System.Web.Extensions
+  $json = New-Object Web.Script.Serialization.JavaScriptSerializer
+  $json.MaxJsonLength = [int]::MaxValue
+  $text = [Console]::In.ReadToEnd()
+  $job = $json.DeserializeObject([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($text.Substring($text.IndexOf(':') + 1))))
   Import-Module -Name $job.module
   $settings = @{}
   foreach ($item in $job.parameters) {
     if ($item.kind -eq 'Switch') { $settings[$item.name] = $item.text -eq 'True' }
     elseif ($item.kind -eq 'List') { $settings[$item.name] = [string[]] $item.items }
-    elseif ($item.kind -eq 'SecureText') { $settings[$item.name] = ConvertTo-SecureString -String $item.secret -AsPlainText -Force }
-    elseif ($item.kind -eq 'Credential') { $settings[$item.name] = New-Object Management.Automation.PSCredential($item.text, (ConvertTo-SecureString -String $item.secret -AsPlainText -Force)) }
+    elseif ($item.kind -eq 'SecureText') { $settings[$item.name] = [Net.NetworkCredential]::new('', $item.secret).SecurePassword }
+    elseif ($item.kind -eq 'Credential') { $settings[$item.name] = [pscredential]::new($item.text, [Net.NetworkCredential]::new('', $item.secret).SecurePassword) }
     elseif ($item.kind -eq 'Script') { $settings[$item.name] = & ([scriptblock]::Create($item.text)) }
     else { $settings[$item.name] = $item.text }
   }
@@ -81,10 +87,11 @@ try {
         if (answer == null) { throw new ScheduledReportException($"The email wasn't sent. {ModuleName} ended without an answer."); }
         ScheduledReportRefusal[] refused = recipients.Where(address => answer.Refused.Contains(address, StringComparer.OrdinalIgnoreCase))
             .Select(address => new ScheduledReportRefusal(address, Explain(answer), answer.Temporary)).ToArray();
-        if (refused.Length > 0 && refused.Length < recipients.Count) { return refused; }
-        return answer.Sent && refused.Length == 0
-            ? Array.Empty<ScheduledReportRefusal>()
-            : throw new ScheduledReportException($"{ModuleName} didn't send the email. " + Explain(answer)) { Refused = refused };
+        // Servers that are tried in turn send the email to nobody when they refuse one address.
+        if (answer.Sent && refused.Length < recipients.Count) { return refused; }
+        string nobody = refused.Length > 0 && refused.Length < recipients.Count
+            ? $"The mail server refused {string.Join(", ", refused.Select(static item => item.Address))}, so nobody got it. " : string.Empty;
+        throw new ScheduledReportException($"{ModuleName} didn't send the email. " + nobody + Explain(answer)) { Refused = refused };
     }
 
     private static string Explain(MailozaurrAnswer answer) => string.IsNullOrWhiteSpace(answer.Error) ? "It gave no reason." : answer.Error!.Trim();
@@ -105,7 +112,7 @@ try {
         timeout.CancelAfter(Timeout);
         using (timeout.Token.Register(() => { try { process.Kill(); } catch (InvalidOperationException) { } })) {
             try {
-                await process.StandardInput.WriteAsync(input).ConfigureAwait(false);
+                await process.StandardInput.WriteAsync(":" + input).ConfigureAwait(false);
                 process.StandardInput.Close();
             } catch (IOException) {
                 // The process ended early, and its output says why.
