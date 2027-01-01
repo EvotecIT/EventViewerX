@@ -154,7 +154,7 @@ public sealed class EventLogQueryOptionsBuilder {
     public int RemoteConnectionTimeoutMilliseconds { get; set; } = 5000;
     /// <summary>Remote no-progress timeout in milliseconds.</summary>
     public int RemoteReadTimeoutMilliseconds { get; set; }
-    /// <summary>Per-reader detached buffer capacity.</summary>
+    /// <summary>Events that each reader of another computer keeps waiting, from 1 to 4096. It has no effect on local logs and saved files.</summary>
     public int BufferCapacity { get; set; } = 64;
     /// <summary>RPC endpoint mapper port.</summary>
     public int RpcEndpointPort { get; set; } = 135;

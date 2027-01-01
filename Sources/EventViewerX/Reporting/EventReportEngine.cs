@@ -17,6 +17,7 @@ public static partial class EventReportEngine {
             return Task.CompletedTask;
         }, cancellationToken).ConfigureAwait(false);
         stopwatch.Stop();
+        request = request.WithDistinctPaths();
         string title = string.IsNullOrWhiteSpace(request.Title)
             ? request.Types != null && request.Types.Count > 0
                 ? CreateTypesTitle(request.Types)

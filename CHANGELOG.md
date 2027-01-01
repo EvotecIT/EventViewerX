@@ -82,6 +82,15 @@
 - LDAP sign-ins from an IPv6 address without a port show the whole address, and startups, shutdowns, crashes and client Group Policy events show local time as the others do.
 - `Write-EVXEvent` refuses a text with a null character, which Windows would cut, and `-CreateSource` registers no source for an event that is refused. Your own payload types record only public values, under unique names.
 - `evx report` checks the CSV name before it writes anything. `evx query --store` and `evx collector install --type` refuse options that they ignored before.
+- `Watch-EVXEvent -ProviderName` refuses a `-Filter` that names other providers, as `Get-EVXEvent` does. Before, it ignored the providers of the filter.
+- A condition on the message of typed events or of your own definitions is refused when the read mode leaves the message out, in the cmdlets, `evx` and the library. Before, every message was empty, so the condition matched all events or none. Use `StructuredDataAndMessage`, which is the default.
+- `Measure-EVXEvent` and `evx measure` refuse to count a field that the read mode left out. Before, they counted 0 or 1 and called the result complete. `evx measure` also says when no event has a field of `--measure`.
+- A report of saved files reads a file once when it is named twice. Before, its events were counted twice.
+- `Get-EVXEvent -ExecutionInfo` says in `ResultLimitReached` when `-MaxEvents` left out events of types or definitions. It looks for one more event to know, which can take longer when few events match.
+- Statistics and event reports of saved files accept any number of event IDs. Before, more than 22 failed.
+- `evx query` writes each event as soon as it is read when the output goes to a file or another program, without `--stream`. Output and exit codes are the same, but a query that fails later can already have written events.
+- `evx measure` reads only the log's own properties, such as the event ID, provider and time, when it counts nothing else, which is faster.
+- The help of `-BufferCapacity` says that it only applies to reading other computers.
 
 ## 5.1.0
 

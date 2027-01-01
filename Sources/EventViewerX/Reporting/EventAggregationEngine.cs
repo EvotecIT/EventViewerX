@@ -27,6 +27,7 @@ public static partial class EventAggregationEngine {
         CancellationToken cancellationToken = default) {
 
         EventAggregationAccumulator accumulator = CreateAccumulator(definition);
+        EventAggregationReadMode.Ensure(request, definition);
         EventReportSummary summary = await EventReportEngine.StreamRowsAsync(request, (row, section, _) => {
             onRow?.Invoke(row, section);
             accumulator.Add(row);

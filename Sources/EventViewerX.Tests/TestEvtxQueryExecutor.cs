@@ -21,6 +21,30 @@ public class TestEvtxQueryExecutor {
         Assert.Equal(EvtxQueryFailureKind.InvalidArgument, failure!.Kind);
     }
 
+    [Theory]
+    [InlineData(true, 0)]
+    [InlineData(false, 0)]
+    [InlineData(true, 7)]
+    [InlineData(false, 7)]
+    public void ReadsMoreEventIdsThanOneFilterHolds(bool oldest, int maximum) {
+        string path = Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "Tests", "Logs", "Active Directory Web Services.evtx");
+        int[] ids = Enumerable.Range(1200, 25).ToArray();
+        long?[] expected = EventLogEngine.ReadFile(new EventLogFileQuery(path) { ReadMode = EventReadMode.Metadata, Oldest = oldest })
+            .Where(item => ids.Contains(item.Id)).Select(static item => item.RecordId).ToArray();
+        Assert.NotEmpty(expected);
+        var found = new List<long?>();
+
+        bool ok = EvtxQueryExecutor.TryForEachEvent(
+            new EvtxQueryRequest { FilePath = path, EventIds = ids, MaxEvents = maximum, OldestFirst = oldest, ReadMode = EventReadMode.Metadata },
+            item => { found.Add(item.RecordId); return true; }, out EvtxQueryFailure? failure);
+
+        Assert.True(ok, failure?.Message);
+        Assert.Equal(maximum == 0 ? expected : expected.Take(maximum), found);
+        Assert.False(EvtxQueryExecutor.TryForEachEvent(
+            new EvtxQueryRequest { FilePath = "missing.evtx", EventIds = ids }, _ => true, out failure));
+        Assert.Equal(EvtxQueryFailureKind.NotFound, failure!.Kind);
+    }
+
     [Fact]
     public void TryForEachEvent_ShouldFailForMissingFilePath() {
         var request = new EvtxQueryRequest {

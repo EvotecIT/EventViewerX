@@ -41,6 +41,7 @@ public static partial class EventReportEngine {
             throw new ArgumentNullException(nameof(request));
         }
         request.Validate();
+        request = request.WithDistinctPaths();
         cancellationToken.ThrowIfCancellationRequested();
         long emitted = 0;
         List<EventReportCoverage> coverage;

@@ -456,7 +456,7 @@ public static partial class EventTypeEngine {
         var fileQueries = new List<EventLogFileQuery>();
         Dictionary<EventSourceDefinition, IReadOnlyList<EventTypeDataConditions.Part>> partsBySource =
             eventSources.ToDictionary(static source => source, source => EventTypeDataConditions.Split(query, source));
-        foreach (string path in query.Paths!) {
+        foreach (string path in query.Paths!.Distinct(FileSystemPathIdentity.Comparer)) {
             string fullPath = Path.GetFullPath(path);
             foreach (EventSourceDefinition source in eventSources) {
                 long? checkpoint =
@@ -574,6 +574,7 @@ public static partial class EventTypeEngine {
         EventReadModeValidation.EnsureFields(
             query.ReadMode,
             nameof(query));
+        EventReadModeValidation.EnsureMessage(query.Predicate, query.ReadMode, definition: null, nameof(query));
         if (!Enum.IsDefined(
                 typeof(EventLogAuthentication),
                 query.Authentication)) {

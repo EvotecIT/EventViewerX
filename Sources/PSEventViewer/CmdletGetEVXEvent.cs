@@ -438,7 +438,7 @@ public sealed partial class CmdletGetEVXEvent : AsyncPSCmdlet {
             : Settings.QuerySessionTimeoutMs;
 
     /// <summary>
-    /// How many events may wait in memory between the readers and the pipeline. Zero uses the default.
+    /// How many events may wait in memory for each other computer that is read, up to 4096. Zero uses the default of 64. It has no effect on logs of this computer and on saved files.
     /// </summary>
     [Parameter(Mandatory = false, ParameterSetName = "Channel")]
     [Parameter(Mandatory = false, ParameterSetName = "Type")]
@@ -614,7 +614,7 @@ public sealed partial class CmdletGetEVXEvent : AsyncPSCmdlet {
         if (predicate != null && predicateBuilder != null) {
             predicate = predicateBuilder.Normalize(predicate);
         }
-        ValidateRecordOptions();
+        ValidateRecordOptions(predicate);
         InitializeCheckpointKey(predicate);
 
         CancellationToken token;

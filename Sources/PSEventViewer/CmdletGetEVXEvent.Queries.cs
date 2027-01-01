@@ -43,7 +43,7 @@ public sealed partial class CmdletGetEVXEvent {
                 SourceRecordIds = EventRecordId,
                 MaxConcurrency =
                     typeThreads,
-                MaxEvents = MaxEvents,
+                MaxEvents = RemainingEvents,
                 MaxCandidates =
                     MaxEventsScanned,
                 MinimumRecordIdExclusiveResolver =
@@ -106,7 +106,8 @@ public sealed partial class CmdletGetEVXEvent {
                 : eventObject;
             WriteObjectWithBackpressure(output);
             _eventsOutput++;
-            if (OutputLimitReached) {
+            // With ExecutionInfo the engine looks for one more event, to know whether the limit left any out.
+            if (OutputLimitReached && ExecutionInfo == null) {
                 break;
             }
         }
@@ -135,7 +136,7 @@ public sealed partial class CmdletGetEVXEvent {
             EndTime = EndTime,
             TimePeriod = TimePeriod,
             RecordIds = EventRecordId,
-            MaxEvents = MaxEvents,
+            MaxEvents = RemainingEvents,
             MaxCandidates = MaxEventsScanned,
             MaxConcurrency = DisableParallel.IsPresent ? 1 : MaxConcurrency,
             Oldest = EffectiveOldest,
@@ -188,7 +189,8 @@ public sealed partial class CmdletGetEVXEvent {
             }
             WriteObjectWithBackpressure(output);
             _eventsOutput++;
-            if (OutputLimitReached) {
+            // With ExecutionInfo the engine looks for one more event, to know whether the limit left any out.
+            if (OutputLimitReached && ExecutionInfo == null) {
                 break;
             }
         }

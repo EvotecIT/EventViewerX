@@ -1090,8 +1090,9 @@ both options, also when the paths differ only in spelling or lead to the same fi
 through a link. `--force` does not change this. Files that are updated in place,
 such as `--write-store`, keep working.
 
-Use `--stream` to deliver each normalized row as it arrives without retaining the
-selected window in a report snapshot:
+`evx query` writes each event as it arrives when its output goes to a file or to
+another program. Use `--stream` for the same in a terminal, and to be told when an
+option needs all events first:
 
 ```powershell
 evx query --path .\Security.evtx --stream --read-mode StructuredData `
@@ -1115,6 +1116,9 @@ sources before it can establish merge order. The CLI awaits row output and
 observes Ctrl+C during reading. A failed or canceled stream can have partial rows
 on standard output; it does not write a fresh completion summary.
 
+Without `--stream`, `--duplicates`, `--write-store` and `--checkpoint` still collect
+all events before writing them.
+
 `--stream` requires `--duplicates None` and cannot accompany `--explain`,
 `--write-store`, `--checkpoint`, or `--context-store`. Those operations require
 their snapshot or transactional contract. Streaming history uses the payload
@@ -1122,7 +1126,8 @@ already retained in the store; `--read-mode` applies to channel and file sources
 
 The default read mode is `StructuredDataAndMessage`. Select `StructuredData` to
 skip provider-message formatting; `Message` and fields derived from the message
-are then unavailable. Generic queries also accept `Metadata` and `Message`.
+are then unavailable, and a filter or count on the message is refused. `evx measure`
+without `--read-mode` reads only what it counts. Generic queries also accept `Metadata` and `Message`.
 Messages of remote computers are written on this computer when both write the
 same text, which is much faster. `--remote-message-text` turns this off.
 Typed and custom projections require `StructuredData`,
