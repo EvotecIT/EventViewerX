@@ -728,6 +728,7 @@ public static class ClassicEventLogManager {
             request.EventId,
             request.EntryType,
             request.Category);
+        ClassicEventWriter.GetInsertionStrings(request.Message, request.ReplacementStrings);
     }
 
     internal static void ValidateEvent(

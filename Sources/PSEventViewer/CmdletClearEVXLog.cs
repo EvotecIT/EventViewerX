@@ -52,16 +52,36 @@ public sealed class CmdletClearEVXLog : AsyncPSCmdlet {
     [ValidateRange(1, int.MaxValue)]
     public int TimeoutMs { get; set; } = 5000;
 
+    private readonly List<(string[] Logs, IReadOnlyList<string?> Machines)> _withBackup = new();
+
     /// <inheritdoc />
     protected override Task ProcessRecordAsync() {
         string[] logs = EventLogCommandTargets.Names(LogName, nameof(LogName));
         IReadOnlyList<string?> machines = EventLogCommandTargets.Computers(MachineName, Credential);
-        bool backup = !string.IsNullOrWhiteSpace(BackupPath);
-        if (backup && checked(logs.Length * machines.Count) != 1) {
+        if (!MyInvocation.BoundParameters.ContainsKey(nameof(BackupPath))) {
+            Clear(logs, machines, backup: false);
+            return Task.CompletedTask;
+        }
+        if (string.IsNullOrWhiteSpace(BackupPath)) {
+            throw new PSArgumentException("BackupPath is empty. Nothing was cleared, because the log would be lost.", nameof(BackupPath));
+        }
+        // One file holds one log, so nothing is cleared before all input is known.
+        _withBackup.Add((logs, machines));
+        return Task.CompletedTask;
+    }
+
+    /// <inheritdoc />
+    protected override Task EndProcessingAsync() {
+        if (_withBackup.Count == 0) { return Task.CompletedTask; }
+        if (_withBackup.Sum(static item => checked(item.Logs.Length * item.Machines.Count)) != 1) {
             throw new PSArgumentException(
                 "BackupPath requires exactly one LogName and one target computer.");
         }
+        Clear(_withBackup[0].Logs, _withBackup[0].Machines, backup: true);
+        return Task.CompletedTask;
+    }
 
+    private void Clear(string[] logs, IReadOnlyList<string?> machines, bool backup) {
         foreach (string log in logs) {
             foreach (string? machine in machines) {
                 CancelToken.ThrowIfCancellationRequested();
@@ -85,6 +105,5 @@ public sealed class CmdletClearEVXLog : AsyncPSCmdlet {
                 }
             }
         }
-        return Task.CompletedTask;
     }
 }

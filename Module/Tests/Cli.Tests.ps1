@@ -1032,6 +1032,30 @@ detection:
         Test-Path -LiteralPath $ContextPath | Should -BeFalse
     }
 
+    It 'refuses <Option> that it would ignore' -TestCases @(
+        @{ Option = '--messages'; Arguments = 'query', '--store', 'missing.db', '--messages', 'texts.json'; Expected = 'cannot be combined with --store' }
+        @{ Option = '--portable-evtx'; Arguments = 'query', '--store', 'missing.db', '--portable-evtx'; Expected = 'cannot be combined with --store' }
+        @{ Option = '--event-id'; Arguments = 'collector', 'install', '--name', 'Test', '--source', 'DC01', '--type', 'ADUserLogon', '--event-id', '1', '--what-if'; Expected = '--event-id is for --log' }
+    ) {
+        $PreviousErrorActionPreference = $ErrorActionPreference
+        $ErrorActionPreference = 'Continue'
+        try { $Output = & $script:CliPath @Arguments 2>&1 } finally { $ErrorActionPreference = $PreviousErrorActionPreference }
+
+        $LASTEXITCODE | Should -Be 1
+        [string] $Output | Should -Match $Expected
+    }
+
+    It 'writes no report when the CSV file has a wrong name' {
+        $Html = Join-Path $TestDrive 'wrong-csv.html'
+        $PreviousErrorActionPreference = $ErrorActionPreference
+        $ErrorActionPreference = 'Continue'
+        try { $Output = & $script:CliPath report --path $script:FixturePath --html $Html --csv (Join-Path $TestDrive 'report.txt') 2>&1 } finally { $ErrorActionPreference = $PreviousErrorActionPreference }
+
+        $LASTEXITCODE | Should -Be 1
+        [string] $Output | Should -Match 'must end in .csv'
+        Test-Path -LiteralPath $Html | Should -BeFalse
+    }
+
     It 'rejects live-only controls for stored queries before opening history' {
         $StorePath = Join-Path $TestDrive 'stored-live-options-rejected.db'
         $PreviousErrorActionPreference = $ErrorActionPreference

@@ -27,7 +27,7 @@ internal sealed class ManagedEventFilter {
         _levels = ToSet(filter.Levels);
         _keywordMask = CombineKeywords(filter.Keywords);
         _userIds = ResolveUserIds(filter.UserIds);
-        _data = ToSet(EventFilterCompiler.NormalizeLiterals(filter.Data), WindowsTextComparer.Instance);
+        _data = ToSet(EventFilterCompiler.NormalizeLiterals(filter.Data)?.Select(PlainNumber).ToArray(), WindowsTextComparer.Instance);
         _namedData = ToNamedData(filter.NamedData);
         _excludedNamedData = ToNamedData(filter.ExcludedNamedData);
         _excludedEventIds = ToSet(filter.ExcludedEventIds);
@@ -72,7 +72,7 @@ internal sealed class ManagedEventFilter {
             return true;
         }
         IReadOnlyList<KeyValuePair<string, string>> eventData = value.ReadRecordedFields();
-        if (_data != null && !eventData.Any(field => _data.Contains(field.Value))) {
+        if (_data != null && !eventData.Any(field => _data.Contains(PlainNumber(field.Value)))) {
             return false;
         }
         if (_namedData != null && !MatchesNamedData(eventData, _namedData)) {
@@ -89,12 +89,19 @@ internal sealed class ManagedEventFilter {
         foreach (KeyValuePair<string, HashSet<string>?> item in expected) {
             if (!eventData.Any(field =>
                     string.Equals(field.Key, item.Key, StringComparison.OrdinalIgnoreCase) &&
-                    (item.Value == null || item.Value.Contains(field.Value)))) {
+                    (item.Value == null || item.Value.Contains(PlainNumber(field.Value))))) {
                 return false;
             }
         }
         return true;
     }
+
+    // Windows finds 0x10 with 16 and the other way around, because it compares the stored numbers.
+    private static string PlainNumber(string value) =>
+        value.StartsWith("0x", StringComparison.OrdinalIgnoreCase) &&
+        ulong.TryParse(value.Substring(2), System.Globalization.NumberStyles.AllowHexSpecifier, System.Globalization.CultureInfo.InvariantCulture, out ulong number)
+            ? number.ToString(System.Globalization.CultureInfo.InvariantCulture)
+            : value;
 
     private void ValidateBounds() {
         if (_eventIds?.Any(static value => value < 0 || value > ushort.MaxValue) == true ||
@@ -163,7 +170,7 @@ internal sealed class ManagedEventFilter {
             static item => item.Key,
             static item => item.Value.Count == 0
                 ? null
-                : new HashSet<string>(item.Value, WindowsTextComparer.Instance),
+                : new HashSet<string>(item.Value.Select(PlainNumber), WindowsTextComparer.Instance),
             StringComparer.OrdinalIgnoreCase);
     }
 }

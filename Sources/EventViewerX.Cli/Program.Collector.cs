@@ -73,6 +73,7 @@ internal static partial class Program {
         EventType[] types = ParseTypes(options.GetMany("type"));
         string[] logNames = options.GetMany("log");
         if ((types.Length == 0) == (logNames.Length == 0)) { throw new ArgumentException("Use either --type or --log."); }
+        if (types.Length > 0 && options.Has("event-id")) { throw new ArgumentException("--event-id is for --log. Event types choose their own event IDs."); }
         CollectorSubscriptionDefinition definition = EventForwardingSetup.CreateDefinition(
             name,
             types.Length > 0

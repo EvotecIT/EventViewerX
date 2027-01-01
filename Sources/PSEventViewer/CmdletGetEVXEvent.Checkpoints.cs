@@ -89,6 +89,7 @@ public sealed partial class CmdletGetEVXEvent {
             _recordIdKey = string.Empty;
             return;
         }
+        _usesDerivedCheckpointKeys = null;
         _recordIdKey = !string.IsNullOrWhiteSpace(RecordIdKey)
             ? RecordIdKey!.Trim()
             : BuildDefaultCheckpointKey(typedPredicate);
@@ -288,11 +289,11 @@ public sealed partial class CmdletGetEVXEvent {
         }
         if (value is IDictionary dictionary) {
             identity.Add("map:{");
-            var entries = dictionary
-                .Cast<DictionaryEntry>()
-                .Select(entry => new {
-                    Key = ConvertNamedDataValue(entry.Key),
-                    entry.Value
+            var entries = dictionary.Keys
+                .Cast<object>()
+                .Select(key => new {
+                    Key = ConvertNamedDataValue(key),
+                    Value = dictionary[key]
                 })
                 .OrderBy(
                     static entry => entry.Key,
@@ -382,6 +383,8 @@ public sealed partial class CmdletGetEVXEvent {
         }
     }
 
+    private bool? _usesDerivedCheckpointKeys;
+
     private bool TrackCheckpointProgress(EventObject eventObject) {
         if (!UsesCheckpoint || EventCheckpointBoundaryIdentity.GetPosition(eventObject) is not long recordId) {
             return true;
@@ -469,12 +472,17 @@ public sealed partial class CmdletGetEVXEvent {
         return false;
     }
 
-    private bool UsesDerivedCheckpointKeys() {
+    // Kept for the whole read, because a position that is reset must not change the names of the others.
+    private bool UsesDerivedCheckpointKeys() => _usesDerivedCheckpointKeys ??= FindOutDerivedCheckpointKeys();
+
+    private bool FindOutDerivedCheckpointKeys() {
         return ParameterSetName == "Type" ||
                ParameterSetName == "Preset" ||
                ParameterSetName == "Definition" ||
                ParameterSetName == "TypedFilter" ||
-               GetCheckpointSourceCount() > 1 ||
+               GetCheckpointSourceCount() > 1 || _requestedFiles > 1 ||
+               // A folder or pattern can hold fewer files than last time. The positions of the others still count.
+               _recordMap.Keys.Any(key => key.StartsWith(_recordIdKey + "|", StringComparison.OrdinalIgnoreCase)) ||
                GetEffectiveCheckpointMachines().Count > 1 ||
                (ParameterSetName == "Channel" &&
                 MyInvocation.ExpectingInput);
@@ -512,25 +520,32 @@ public sealed partial class CmdletGetEVXEvent {
                     out long checkpoint)) {
                 continue;
             }
-            EventObject? boundaryEvent = checkpoint > 0
-                ? EventLogEngine.ReadFile(
-                    new EventLogFileQuery(path) {
-                        XPath = EventFilterCompiler.BuildXPath(
-                            new EventFilter {
-                                RecordIds = new[] {
-                                    checkpoint
-                                }
-                            }),
-                         MaxEvents = 1,
-                         SavedEventReader = _resolvedSavedEventReader,
-                         SavedEventDiagnosticHandler = _resolvedSavedEventReader != null
-                             ? WriteSavedEventDiagnostic
-                             : null,
-                         ReadMode =
-                            EventReadMode.Metadata
-                    },
-                    cancellationToken).FirstOrDefault()
-                : null;
+            EventObject? boundaryEvent;
+            try {
+                boundaryEvent = checkpoint > 0
+                    ? EventLogEngine.ReadFile(
+                        new EventLogFileQuery(path) {
+                            XPath = EventFilterCompiler.BuildXPath(
+                                new EventFilter {
+                                    RecordIds = new[] {
+                                        checkpoint
+                                    }
+                                }),
+                             MaxEvents = 1,
+                             SavedEventReader = _resolvedSavedEventReader,
+                             SavedEventDiagnosticHandler = _resolvedSavedEventReader != null
+                                 ? WriteSavedEventDiagnostic
+                                 : null,
+                             ReadMode =
+                                EventReadMode.Metadata
+                        },
+                        cancellationToken).FirstOrDefault()
+                    : null;
+            } catch (Exception exception) when (exception is not (OperationCanceledException or PipelineStoppedException)) {
+                // Reading the file reports the same problem, and its position stays for the time it can be read again.
+                WriteVerbose($"The saved position in '{path}' could not be checked. {exception.Message}");
+                continue;
+            }
             EvaluateCheckpointBoundary(
                 checkpointKey,
                 checkpoint,

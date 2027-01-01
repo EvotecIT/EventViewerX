@@ -74,7 +74,12 @@ public class ADLdapBindingDetails : EventRuleBase {
     internal static (string ip, int? port) ParseEndpoint(string endpoint)
     {
         if (string.IsNullOrWhiteSpace(endpoint)) return (string.Empty, null);
-        // Expect formats like "192.168.1.10:389" or "[::1]:389"
+        // Expect formats like "192.168.1.10:389" or "[::1]:389". The end of an IPv6 address without a port looks like one.
+        string whole = endpoint.Trim();
+        if (whole.StartsWith("[", StringComparison.Ordinal) ? whole.EndsWith("]", StringComparison.Ordinal)
+            : whole.IndexOf(':') != whole.LastIndexOf(':') && System.Net.IPAddress.TryParse(whole, out _)) {
+            return (whole.Trim('[', ']'), null);
+        }
         try
         {
             var idx = endpoint.LastIndexOf(':');

@@ -868,6 +868,25 @@ public sealed class TestEventProviderPackages {
     }
 
     [Fact]
+    public void TypedPayloadsRecordOnlyPublicValuesUnderUniqueNames() {
+        Assert.Equal("Shown", Assert.Single(EventProviderTypedPayload.Describe<PayloadWithPrivateValue>()).Name);
+
+        var exception = Assert.Throws<ArgumentException>(() => EventProviderTypedPayload.Describe<PayloadWithRepeatedName>());
+        Assert.Contains("name", exception.Message);
+    }
+
+    private sealed class PayloadWithPrivateValue {
+        public string Shown { get; set; } = string.Empty;
+        public string Hidden { private get; set; } = string.Empty;
+    }
+
+    private sealed class PayloadWithRepeatedName {
+        public string Name { get; set; } = string.Empty;
+        [EventProviderPayloadField(1, Name = "name")]
+        public string Other { get; set; } = string.Empty;
+    }
+
+    [Fact]
     public void BuildsOpensAndVerifiesSignedProviderPackage() {
         string root = Path.Combine(
             Path.GetTempPath(),

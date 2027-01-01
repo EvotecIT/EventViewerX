@@ -35,7 +35,6 @@ internal static class EventReportTableProjection {
         string[] valueColumns = rows
             .SelectMany(static row => row.Values.Keys)
             .Where(static key => !string.IsNullOrWhiteSpace(key))
-            .Where(static key => !EventReportRow.IsCommonFieldName(key))
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .Take(expandedValueColumnLimit + 1)
             .ToArray();
@@ -45,7 +44,10 @@ internal static class EventReportTableProjection {
             foreach (string name in valueColumns) {
                 Type valueType = rows.Select(row => row.Values.TryGetValue(name, out object? value) ? value?.GetType() : null)
                     .FirstOrDefault(static type => type != null) ?? typeof(object);
-                columns.Add(new EventReportColumn(name, SplitWords(name), valueType));
+                // The event data can have a ProcessId or Computer of its own, which differs from the one of the event.
+                columns.Add(EventReportRow.IsCommonFieldName(name)
+                    ? new EventReportColumn(name + EventReportRow.ProviderFieldSuffix, SplitWords(name) + " (event data)", valueType)
+                    : new EventReportColumn(name, SplitWords(name), valueType));
             }
         } else {
             columns.Add(new EventReportColumn("Details", "Details", typeof(string)));
@@ -160,7 +162,9 @@ internal static class EventReportTableProjection {
                 "Details" => FormatDetails(row, separator: "; "),
                 _ => row.Values.TryGetValue(column.Name, out object? value)
                     ? NormalizeCellValue(GetPresentationValue(row, column.Name, value))
-                    : null
+                    : row.TryGetProviderField(column.Name, out string field, out value)
+                        ? NormalizeCellValue(GetPresentationValue(row, field, value))
+                        : null
             };
         }
         return result;

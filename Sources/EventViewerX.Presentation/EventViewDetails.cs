@@ -42,7 +42,7 @@ public static partial class EventConsoleViews {
         }
         if (!typed) {
             var data = new KeyValueList();
-            foreach (KeyValuePair<string, object?> item in row.Values.Where(static item => !EventReportRow.IsCommonFieldName(item.Key))) { Add(data, item.Key, item.Value); }
+            foreach (KeyValuePair<string, object?> item in row.Values.Where(item => row.IsOwnField(item.Key))) { Add(data, item.Key, item.Value); }
             if (data.Items.Count > 0) { frame.Section("Data", content => content.Add(data), static part => part.FullWidth = true); }
         }
         // The details of a typed record are complete, and Format-List alone shows fewer of them.

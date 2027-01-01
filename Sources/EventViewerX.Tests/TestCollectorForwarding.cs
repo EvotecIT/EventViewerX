@@ -397,6 +397,26 @@ public class TestCollectorForwarding {
     }
 
     [Fact]
+    public void ShortNameNeverRemovesComputersOfSeveralDomains() {
+        static string Listing(params string[] computers) => new CollectorSubscriptionDefinition {
+            SubscriptionId = "Lab", SubscriptionType = CollectorSubscriptionType.CollectorInitiated, Sources = computers.Select(static computer => new CollectorSubscriptionSource(computer)).ToArray(),
+            QueryXml = "<QueryList><Query Id=\"0\"><Select Path=\"System\">*</Select></Query></QueryList>"
+        }.ToXml();
+        var two = new FakeCollector(Listing("SRV01.a.example", "SRV01.b.example"));
+
+        var exception = Assert.Throws<ArgumentException>(() => two.Change(remove: "SRV01", sid: string.Empty));
+        Assert.Contains("SRV01.b.example", exception.Message);
+        two.Change(remove: "srv01.a.example", sid: string.Empty).Apply();
+        string left = Assert.Single(two.Updates);
+        Assert.DoesNotContain("SRV01.a.example", left);
+        Assert.Contains("SRV01.b.example", left);
+
+        var one = new FakeCollector(Listing("SRV01.a.example", "SRV02.a.example"));
+        one.Change(remove: "SRV01", sid: string.Empty).Apply();
+        Assert.DoesNotContain("SRV01", Assert.Single(one.Updates));
+    }
+
+    [Fact]
     public void ComputersAddedMeanwhileStay() {
         const string first = "S-1-5-21-1-2-3-1001", second = "S-1-5-21-1-2-3-1002", third = "S-1-5-21-1-2-3-1003";
         var wec = new FakeCollector(SourceInitiated(CollectorSourcePolicy.BuildAllowedSourceSddl(new[] { first })));
@@ -582,7 +602,8 @@ public class TestCollectorForwarding {
                 Updates.Add(update);
                 XDocument document = XDocument.Parse(update);
                 XElement id = document.Root!.Elements().First(static item => item.Name.LocalName == "SubscriptionId");
-                id.AddAfterSelf(new XElement(id.Name.Namespace + "SubscriptionType", "SourceInitiated"));
+                string type = XDocument.Parse(_xml).Root!.Elements().First(static item => item.Name.LocalName == "SubscriptionType").Value;
+                id.AddAfterSelf(new XElement(id.Name.Namespace + "SubscriptionType", type));
                 _xml = document.ToString();
             }
             return _xml;

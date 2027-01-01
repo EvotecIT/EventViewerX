@@ -65,6 +65,17 @@
 - Filters accept a single condition in `AllOf` and `AnyOf`, and the level `Information`. A value that a field doesn't know is refused with the values it knows.
 - `evx query --write-store` warns when the events were read without their fields.
 - Clearer errors for an empty file, a file that isn't an event log, a filter file that doesn't exist, and options of `evx` that can't be combined.
+- `AuthenticationHealth` is two to three times faster on a busy domain controller, because Windows leaves out the sign-ins and tickets that are not weak. NTLMv1 sign-ins and filters on the encryption of Kerberos tickets benefit as well.
+- Several tables in `Get-EVXEvent -FilterHashtable` with `-MaxEvents`, and several filters for `ForwardedEvents`, return an event once. Before, an event that fit two of them came twice and could displace others.
+- A checkpoint for several files keeps its positions when a file is missing or damaged, works with a filter of 22 event IDs, and accepts a filter from `New-EVXFilter -NamedDataFilter`.
+- Filters on a field of forwarded events find a number however it is written, such as `2147958018` for `0x80073d02`, as Windows does for other logs.
+- `Clear-EVXLog -BackupPath` clears nothing when the path is empty, or when the pipeline names more than one log.
+- Removing a computer by its short name from a subscription is refused when the name fits computers of several domains. Before, all of them were removed.
+- `New-EVXCollectorSubscription -Force` no longer overwrites the definition file it reads.
+- Reports and lists of plain events keep event data that has the name of a common field, such as `ProcessId`. Its column ends with `(event data)`, and the field is called `ProcessId_ProviderField`.
+- LDAP sign-ins from an IPv6 address without a port show the whole address, and startups, shutdowns, crashes and client Group Policy events show local time as the others do.
+- `Write-EVXEvent` refuses a text with a null character, which Windows would cut, and `-CreateSource` registers no source for an event that is refused. Your own payload types record only public values, under unique names.
+- `evx report` checks the CSV name before it writes anything. `evx query --store` and `evx collector install --type` refuse options that they ignored before.
 
 ## 5.1.0
 

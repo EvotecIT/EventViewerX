@@ -213,7 +213,7 @@ public static partial class EventConsoleViews {
 
     private static string GenericKey(EventReportRow row) => string.Join("\n",
         EventViewText.Time(row.TimeCreated), row.SourceComputer, row.EventId, row.LevelValue, row.AuditSucceeded, row.Provider, row.Message,
-        string.Join("\n", row.Values.Where(static item => !EventReportRow.IsCommonFieldName(item.Key)).Select(static item => item.Key + "=" + EventViewText.FullValue(item.Value))));
+        string.Join("\n", row.Values.Where(item => row.IsOwnField(item.Key)).Select(static item => item.Key + "=" + EventViewText.FullValue(item.Value))));
 
     /// <summary>When all rows are known, a column without values, or an action that never differs, only takes space.</summary>
     private static IReadOnlyList<EventViewColumn> Telling(EventViewColumns columns, IReadOnlyList<EventReportRow> rows) => columns.Columns
@@ -282,7 +282,7 @@ public static partial class EventConsoleViews {
     internal static string Description(EventReportRow row) {
         string message = EventViewText.OneLine(EventViewText.WithoutLoggerPrefix(row.Message));
         return message.Length > 0 ? message : string.Join(", ", row.Values
-            .Where(static item => !EventReportRow.IsCommonFieldName(item.Key))
+            .Where(item => row.IsOwnField(item.Key))
             .Select(static item => (item.Key, Text: EventViewText.Value(item.Value)))
             .Where(static item => item.Text.Length > 0)
             .Take(4)

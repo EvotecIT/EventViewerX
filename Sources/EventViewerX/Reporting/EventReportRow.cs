@@ -112,10 +112,10 @@ public sealed class EventReportRow {
         }
         if (string.Equals(Type, "Generic", StringComparison.OrdinalIgnoreCase)) {
             foreach (KeyValuePair<string, object?> value in Values) {
-                if (!IsPayloadActivityField(value.Key) || !IsCommonFieldName(value.Key)) {
+                if (!IsCommonFieldName(value.Key)) {
                     continue;
                 }
-                result[AllocateProviderField(result, value.Key + "_ProviderField")] = value.Value;
+                result[AllocateProviderField(result, value.Key + ProviderFieldSuffix)] = value.Value;
             }
         }
         return result;
@@ -222,9 +222,19 @@ public sealed class EventReportRow {
 
     internal static bool IsCommonFieldName(string name) => CommonFieldNames.Contains(name);
 
-    private static bool IsPayloadActivityField(string name) =>
-        string.Equals(name, nameof(ActivityId), StringComparison.OrdinalIgnoreCase) ||
-        string.Equals(name, nameof(RelatedActivityId), StringComparison.OrdinalIgnoreCase);
+    /// <summary>Ends the name of a value from the event data that has the name of a common field.</summary>
+    internal const string ProviderFieldSuffix = "_ProviderField";
+
+    /// <summary>Whether a value tells more than the common fields do. The data of a generic event always does.</summary>
+    internal bool IsOwnField(string name) => string.Equals(Type, "Generic", StringComparison.OrdinalIgnoreCase) || !IsCommonFieldName(name);
+
+    internal bool TryGetProviderField(string columnName, out string field, out object? value) {
+        field = columnName.EndsWith(ProviderFieldSuffix, StringComparison.Ordinal)
+            ? columnName.Substring(0, columnName.Length - ProviderFieldSuffix.Length)
+            : string.Empty;
+        value = null;
+        return field.Length > 0 && IsCommonFieldName(field) && Values.TryGetValue(field, out value);
+    }
 
     private static string AllocateProviderField(
         IReadOnlyDictionary<string, object?> values,

@@ -92,6 +92,11 @@ public static class EventFilterCompiler {
         return $"(*[System[Channel={channelLiteral}]]) and ({xpath})";
     }
 
+    /// <summary>Adds the saved position of a checkpoint to an expression that is already complete.</summary>
+    internal static string AddMinimumRecordId(string xpath, long? minimumExclusive) => minimumExclusive is not { } minimum
+        ? xpath
+        : $"({xpath}) and (*[System[EventRecordID>{minimum.ToString(CultureInfo.InvariantCulture)}]])";
+
     /// <summary>
     /// Builds a structured XML query that can select and suppress records across several channels.
     /// </summary>
@@ -181,21 +186,20 @@ public static class EventFilterCompiler {
         // A Suppress applies to its whole Query element, so only filters that leave out the same events share one.
         // Windows returns an event once, also when several Query elements select it.
         var clauses = new List<QueryClauses>();
+        var known = new Dictionary<string, QueryClauses>(StringComparer.Ordinal);
         foreach (EventFilter select in selectFilters) {
             string[] suppressXPaths = shared
                 .Concat(BuildSuppressXPaths(EventFilterPartitioner.PartitionNamedDataSuppression(
                     CreateExcludedNamedDataSuppression(select))))
                 .Distinct(StringComparer.Ordinal)
                 .ToArray();
-            QueryClauses? group = clauses.Find(item => item.Suppressions.SequenceEqual(suppressXPaths, StringComparer.Ordinal));
-            if (group == null) {
+            string key = string.Join("\n", suppressXPaths);
+            if (!known.TryGetValue(key, out QueryClauses? group)) {
                 group = new QueryClauses(suppressXPaths);
+                known.Add(key, group);
                 clauses.Add(group);
             }
-            string selectXPath = BuildXPath(WithoutExcludedNamedData(select));
-            if (!group.Selects.Contains(selectXPath)) {
-                group.Selects.Add(selectXPath);
-            }
+            group.Add(BuildXPath(WithoutExcludedNamedData(select)));
         }
         return BuildQueryXmlCore(
             NormalizeSources(sources, filePaths),
@@ -212,12 +216,19 @@ public static class EventFilterCompiler {
 
     /// <summary>Content of one Query element: the events it selects and the ones it leaves out of them.</summary>
     private sealed class QueryClauses {
+        private readonly HashSet<string> _known = new(StringComparer.Ordinal);
+        private readonly List<string> _selects = new();
+
         internal QueryClauses(IReadOnlyList<string> suppressions, params string[] selects) {
             Suppressions = suppressions;
-            Selects = new List<string>(selects);
+            foreach (string select in selects) { Add(select); }
         }
 
-        internal List<string> Selects { get; }
+        internal void Add(string select) {
+            if (_known.Add(select)) { _selects.Add(select); }
+        }
+
+        internal IReadOnlyList<string> Selects => _selects;
         internal IReadOnlyList<string> Suppressions { get; }
     }
 

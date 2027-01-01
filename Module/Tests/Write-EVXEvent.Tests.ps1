@@ -49,19 +49,22 @@ Describe 'Write-EVXEvent classic writer' {
             'Application') | Should -BeFalse
     }
 
-    It 'rejects an invalid event before it registers a source' {
+    It 'rejects an event with <Case> before it registers a source' -TestCases @(
+        @{ Case = 'a wrong category'; Arguments = @{ Message = 'Invalid'; Category = 40000 }; Expected = '*Category must be*' }
+        @{ Case = 'a long message'; Arguments = @{ Message = 'x' * 32767 }; Expected = '*32766 characters*' }
+        @{ Case = 'a null character'; Arguments = @{ Message = "cut`0here" }; Expected = '*null character*' }
+    ) {
         $Source = "EVXInvalid$([guid]::NewGuid().ToString('N'))"
 
         {
             Write-EVXEvent `
                 -LogName Application `
                 -ProviderName $Source `
-                -Message 'Invalid category' `
                 -Id 1000 `
-                -Category 40000 `
                 -CreateSource `
-                -ErrorAction Stop
-        } | Should -Throw '*Category must be*'
+                -ErrorAction Stop `
+                @Arguments
+        } | Should -Throw $Expected
         [EventViewerX.ClassicEventLogManager]::SourceExists(
             $Source,
             'Application') | Should -BeFalse
