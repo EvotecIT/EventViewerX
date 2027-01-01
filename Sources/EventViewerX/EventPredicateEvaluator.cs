@@ -228,7 +228,7 @@ public static class EventPredicateEvaluator {
             // Without a common name, the plain name can hold something else, such as the process that wrote the event.
             if (EventObservationFields.TryGetEventDataName(field, out string dataName, out string? commonName) &&
                 commonName != null && !TryFindField(fields, dataName, out fieldValue)) {
-                TryFindField(fields, commonName, out fieldValue);
+                return ResolveValue(fields, commonName);
             }
             return fieldValue;
         }
@@ -558,6 +558,8 @@ public static class EventPredicateEvaluator {
             return value;
         }
         if (effectiveType.IsEnum) {
+            // Events show this level as Information.
+            if (effectiveType == typeof(Level) && string.Equals(value, "Information", TextComparison(ignoreCase))) { return Level.Informational; }
             return EventsHelper.TryReadCode(effectiveType, value, ignoreCase, out object? code)
                 ? code
                 : Enum.Parse(effectiveType, value, ignoreCase);

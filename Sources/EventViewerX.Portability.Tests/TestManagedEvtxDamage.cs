@@ -360,6 +360,23 @@ public sealed class TestManagedEvtxDamage {
         if (OperatingSystem.IsWindows()) Assert.Equal(WindowsRecords(file.ToArray(), xpath), records);
     }
 
+    // Windows has no not(), so the same comparison without it is the reference.
+    [Theory]
+    [InlineData("not(Data='0x10')", 1)]
+    [InlineData("not(Data='value')", 4)]
+    [InlineData("not(Data='16' or Data='0x10')", 0)]
+    [InlineData("not(not(Data='16'))", 3)]
+    public void NegatedFiltersCompareStoredNumbersInTheSameWay(string comparison, int expected) {
+        var file = new SyntheticEvtx();
+        foreach ((byte type, byte[] value) in new (byte, byte[])[] {
+            (0x14, BitConverter.GetBytes(16)), (0x08, BitConverter.GetBytes(16)), (0x01, "1\06\0"u8.ToArray()), (0x01, "0\0x\01\00\0"u8.ToArray())
+        }) {
+            file.AddTemplateEvent(data => data.Element("Data", text => text.Substitution(0, type)), (type, value));
+        }
+
+        Assert.Equal(expected, TemporaryEvtx.Read(file.ToArray(), xpath: $"*[EventData[{comparison}]]").Length);
+    }
+
     [Fact]
     public void FiltersAcceptRepeatedNamesInUnusualRecords() {
         var file = new SyntheticEvtx();

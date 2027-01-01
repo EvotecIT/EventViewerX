@@ -362,7 +362,7 @@ Rules.ActiveDirectory.ADUserCreateChange.ProfilePath	Profile path.
 Rules.ActiveDirectory.ADUserCreateChange.SamAccountName	SamAccountName of the user.
 Rules.ActiveDirectory.ADUserCreateChange.ScriptPath	Logon script path.
 Rules.ActiveDirectory.ADUserCreateChange.SidHistory	SID history list.
-Rules.ActiveDirectory.ADUserCreateChange.UserAccountControl	Translated UAC value.
+Rules.ActiveDirectory.ADUserCreateChange.UserAccountControl	Windows codes of the options that were turned on or off. The old and new value name the options.
 Rules.ActiveDirectory.ADUserCreateChange.UserAffected	User account affected.
 Rules.ActiveDirectory.ADUserCreateChange.UserParameters	User parameters string.
 Rules.ActiveDirectory.ADUserCreateChange.UserPrincipalName	User principal name.
@@ -1019,6 +1019,7 @@ Rules.Windows.ClientGroupPoliciesBase.ActionTimestampIso	ISO-8601 representation
 Rules.Windows.ClientGroupPoliciesBase.ActionTimestampUtc	Timestamp (UTC) parsed from the event payload when available.
 Rules.Windows.ClientGroupPoliciesBase.Computer	Machine where the policy processing occurred.
 Rules.Windows.ClientGroupPoliciesBase.Error	Error text supplied by the event, if any.
+Rules.Windows.ClientGroupPoliciesBase.ErrorCode	Windows error code of the failure.
 Rules.Windows.ClientGroupPoliciesBase.ItemName	Name of the item being applied.
 Rules.Windows.ClientGroupPoliciesBase.PolicyName	Display name of the GPO or extension.
 Rules.Windows.ClientGroupPoliciesBase.PolicyScope	Scope of the policy (computer or user).
@@ -1042,6 +1043,7 @@ Rules.Windows.DefenderSecurityEvent.ThreatId	Detected threat identifier.
 Rules.Windows.DefenderSecurityEvent.ThreatName	Detected threat name.
 Rules.Windows.DefenderSecurityEvent.User	Affected user.
 Rules.Windows.DefenderSecurityEvent.When	Event timestamp.
+Rules.Windows.DefenderThreatAction.ActionTaken	What Defender did with the threat, such as Quarantine or Remove.
 Rules.Windows.DeviceDisabled.ClassId	Device class GUID.
 Rules.Windows.DeviceDisabled.ClassName	Device class name.
 Rules.Windows.DeviceDisabled.Computer	Machine where the device was disabled.

@@ -903,7 +903,7 @@ detection:
         }
 
         $LASTEXITCODE | Should -Be 1
-        [string] $Output | Should -Match 'standalone --path'
+        [string] $Output | Should -Match '--log and --path can''t be combined'
     }
 
     It 'rejects typed predicates on generic live or offline sources before ingestion' {

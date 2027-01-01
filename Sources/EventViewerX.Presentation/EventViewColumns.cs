@@ -13,7 +13,7 @@ internal sealed class EventViewColumns {
     };
 
     private static readonly string[] Details = {
-        "FailureReason", "LogonType", "FieldChanged", "AttributeLDAPDisplayName", "AttributeName", "NewValue", "AttributeValue",
+        "FailureReason", "LogonType", "ActionTaken", "FieldChanged", "AttributeLDAPDisplayName", "AttributeName", "NewValue", "AttributeValue",
         "FieldValue", "StatusText", "EncryptionTypeText", "FailureCode", "FailureKind", "ErrorCode", "ModuleName", "ExceptionCode", "HangType", "CommandLine",
         "DurationMilliseconds", "DegradationMilliseconds", "Reason", "BugCheckCode", "Error", "Issue", "ActionDetails", "PreviousTime", "NewTime",
         "PolicyChanges", "AuditPolicyChanges", "GroupTypeChange", "BindType", "ProtectorType", "CheckpointName", "ProfileChanged", "RunProfile",
@@ -40,7 +40,7 @@ internal sealed class EventViewColumns {
         ["ObjectDistinguishedName"] = "Object", ["ApplicationName"] = "Application", ["NewProcessName"] = "Process", ["ProcessName"] = "Process",
         ["DriverName"] = "Driver", ["RuleName"] = "Rule", ["PolicyName"] = "Policy", ["ThreatName"] = "Threat", ["VmName"] = "Virtual machine",
         ["MailboxDatabase"] = "Database", ["DatabaseName"] = "Database", ["SiteName"] = "Site", ["CertificateTemplate"] = "Template", ["FriendlyName"] = "Name",
-        ["UpdateTitle"] = "Update", ["AttributeName"] = "Attribute", ["NewValue"] = "Change", ["ExceptionCode"] = "Exception", ["ModuleName"] = "Module",
+        ["UpdateTitle"] = "Update", ["AttributeName"] = "Attribute", ["ActionTaken"] = "Action taken", ["NewValue"] = "Change", ["ExceptionCode"] = "Exception", ["ModuleName"] = "Module",
         ["FailureKind"] = "Failure", ["FailureCode"] = "Reason", ["CommandLine"] = "Command line", ["DurationMilliseconds"] = "Duration", ["DegradationMilliseconds"] = "Delay",
         ["ProfileChanged"] = "Profile", ["PreviousTime"] = "Old time", ["NewTime"] = "New time", ["RemoteIp"] = "From", ["CallingStationID"] = "From",
         ["ParentProcessName"] = "Started by", ["User"] = "User"

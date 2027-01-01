@@ -263,7 +263,9 @@ public sealed class EventPredicateBuilder {
                     out _)) {
                 throw new ArgumentException(
                     $"Value '{predicate.Values[index]}' is not valid for field '{field.Name}' " +
-                    $"of type '{valueType.Name}'.",
+                    ((Nullable.GetUnderlyingType(valueType) ?? valueType) is { IsEnum: true } choices
+                        ? $"Use one of: {string.Join(", ", Enum.GetNames(choices))}."
+                        : $"of type '{valueType.Name}'."),
                     nameof(predicate));
             }
         }

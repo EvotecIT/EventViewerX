@@ -590,7 +590,8 @@ public static partial class EventDefinitionEngine {
         return field.ConvertValue(value);
     }
 
-    private static string?[] NormalizeTargets(IReadOnlyList<string?>? machineNames) {
+    /// <summary>Names each computer once, and this computer with null.</summary>
+    internal static string?[] NormalizeTargets(IReadOnlyList<string?>? machineNames) {
         IEnumerable<string?> candidates = machineNames == null || machineNames.Count == 0
             ? new string?[] { null }
             : machineNames;

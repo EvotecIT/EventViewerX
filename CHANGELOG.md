@@ -49,6 +49,19 @@
 - CSV and JSON Lines exports on Linux and macOS have the SID of the user.
 - Failed sign-ins and sign-ins without a domain are counted under the same account name, not once as `\alex` and once as `alex`.
 - Filters accept repeated providers, users and values, and a value with line ends finds its events.
+- An event that a store keeps under several event types counts once for a detection rule. Before, one failed sign-in could count twice towards a threshold.
+- Detection rules find the numbers of stored typed events, such as `LogonType` 3 or `SubStatus` 0xc000006a, as they do when they read a log.
+- A Sigma correlation that groups by `UserName` reads the same field as a selection. A rule or correlation with settings that the engine doesn't support skips only itself, not all rules of the file.
+- `not(...)` in an XPath filter compares numbers in the portable reader as it does without `not`, so `not(Data='0x10')` leaves out an event with 16.
+- In `Start-EVXWatcher -Action`, `$_` is the event, as the help says. Before, it was empty or something of the calling script. `$args[0]` and `param($Event)` work as before.
+- An event read with Windows and with the portable reader is stored once, also when its text has several lines.
+- `-Keywords` takes the values that events show, such as -9223372036854775680.
+- `evx --log` and `Show-EVXEvent -LogName` read a computer once when it is named in two ways, such as `localhost` and its name.
+- Created, moved and deleted users, computers and groups say so in `OperationType` instead of "Unknown Operation".
+- Failed group policies have `ErrorCode`, and `Error` no longer shows a domain controller. `DefenderThreatAction` has `ActionTaken`, such as Remove. New accounts show `DisplayName` and `LogonHours` as text instead of `%%1793`.
+- Filters accept a single condition in `AllOf` and `AnyOf`, and the level `Information`. A value that a field doesn't know is refused with the values it knows.
+- `evx query --write-store` warns when the events were read without their fields.
+- Clearer errors for an empty file, a file that isn't an event log, a filter file that doesn't exist, and options of `evx` that can't be combined.
 
 ## 5.1.0
 

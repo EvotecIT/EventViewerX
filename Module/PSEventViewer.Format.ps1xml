@@ -5732,6 +5732,9 @@
             <Label>Who</Label>
           </TableColumnHeader>
           <TableColumnHeader>
+            <Label>ErrorCode</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
             <Label>Error</Label>
           </TableColumnHeader>
           <TableColumnHeader>
@@ -5752,6 +5755,9 @@
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>Who</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>ErrorCode</PropertyName>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>Error</PropertyName>
@@ -5785,6 +5791,9 @@
             <Label>Who</Label>
           </TableColumnHeader>
           <TableColumnHeader>
+            <Label>ErrorCode</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
             <Label>Error</Label>
           </TableColumnHeader>
           <TableColumnHeader>
@@ -5805,6 +5814,9 @@
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>Who</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>ErrorCode</PropertyName>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>Error</PropertyName>
@@ -5991,6 +6003,9 @@
             <Label>Path</Label>
           </TableColumnHeader>
           <TableColumnHeader>
+            <Label>ActionTaken</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
             <Label>NewValue</Label>
           </TableColumnHeader>
           <TableColumnHeader>
@@ -6008,6 +6023,9 @@
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>Path</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>ActionTaken</PropertyName>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>NewValue</PropertyName>

@@ -269,8 +269,12 @@ public static partial class EventDetectionEngine {
         }
 
         // Findings and reports know the common names.
-        private static string EntityName(string field) =>
-            EventObservationFields.TryGetEventDataName(field, out string name, out string? commonName) ? commonName ?? name : field;
+        private static string EntityName(string field) {
+            while (EventObservationFields.TryGetEventDataName(field, out string name, out string? commonName)) {
+                field = commonName ?? name;
+            }
+            return field;
+        }
 
         private EventDetectionFinding CreateError(
             EventDetectionPlan.CompiledRule rule,

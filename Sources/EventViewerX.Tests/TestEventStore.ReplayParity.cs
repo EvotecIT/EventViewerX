@@ -172,6 +172,120 @@ public sealed partial class TestEventStore {
         Assert.Equal(live, restored.Fields["ObjectAffected"]);
     }
 
+    [Theory]
+    [InlineData(false, 0)]
+    [InlineData(true, 1)]
+    public async Task AnEventStoredUnderSeveralTypesCountsOnce(bool another, int expected) {
+        string path = CreateStorePath();
+        try {
+            EventObject source = SecurityEvent(1, 4624, ("TargetUserName", "alex"), ("LogonType", "3"));
+            EventObject second = SecurityEvent(2, 4624, ("TargetUserName", "alex"), ("LogonType", "3"));
+            var store = new EventStore(path);
+            await store.WriteAsync(EventReportEngine.Create(new object[] { source }));
+            await store.WriteAsync(EventReportEngine.Create(new object[] {
+                EventTypeCatalog.CreateEventRule(source, new[] { EventType.ADUserLogon })!
+            }));
+            if (another) {
+                await store.WriteAsync(EventReportEngine.Create(new object[] { second }));
+            }
+            EventDetectionPlan plan = EventDetectionPlan.Compile(new[] {
+                new EventDetectionRule(new EventDetectionRuleDefinition {
+                    RuleId = "EVX-STORED-TWICE", Title = "Two sign-ins", Kind = EventDetectionRuleKind.Threshold,
+                    EventIds = new[] { 4624 }, Threshold = 2, Window = TimeSpan.FromMinutes(30)
+                })
+            });
+
+            EventDetectionExecutionResult result = await store.EvaluateDetectionAsync(new EventStoreQuery(), plan);
+
+            Assert.Equal(expected, result.Findings.Count(static finding => finding.Status == EventDetectionFindingStatus.Matched));
+        } finally {
+            DeleteStore(path);
+        }
+    }
+
+    [Theory]
+    [InlineData(EventType.ADUserLogon, 4624, "LogonType", "3")]
+    [InlineData(EventType.ADUserLogon, 4624, "ImpersonationLevel", "%%1833")]
+    [InlineData(EventType.ADUserLogon, 4624, "ElevatedToken", "%%1842")]
+    [InlineData(EventType.ADUserLogonFailed, 4625, "LogonType", "10")]
+    [InlineData(EventType.ADUserLogonFailed, 4625, "FailureReason", "%%2305")]
+    [InlineData(EventType.ADUserLogonFailed, 4625, "SubStatus", "0xc000006a")]
+    [InlineData(EventType.KerberosServiceTicket, 4769, "TicketEncryptionType", "0x17")]
+    [InlineData(EventType.KerberosTGTRequest, 4768, "PreAuthType", "2")]
+    public async Task StoredTypedEventsKeepTheNumbersOfTheEvent(EventType type, int eventId, string field, string value) {
+        string path = CreateStorePath();
+        try {
+            EventObject source = SecurityEvent(1, eventId, ("TargetUserName", "alex"), ("TargetDomainName", "CONTOSO"),
+                ("Status", "0x0"), (field, value));
+            var store = new EventStore(path);
+            await store.WriteAsync(EventReportEngine.Create(new object[] { EventTypeCatalog.CreateEventRule(source, new[] { type })! }));
+
+            EventObservation stored = Assert.Single((await store.ReadObservationsAsync(new EventStoreQuery())).Observations);
+
+            Assert.Equal(value, stored.Fields["EventData." + field]);
+        } finally {
+            DeleteStore(path);
+        }
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task RulesFindEveryEventAndColumnOfAStore(bool ownColumn) {
+        string path = CreateStorePath();
+        try {
+            var store = new EventStore(path);
+            EventObject source = SecurityEvent(1, 4624, ("Payload", "alert"));
+            if (ownColumn) {
+                var definition = new EventDefinition {
+                    Name = "Tagged", Sources = new[] { new EventDefinitionSource { LogName = "Security", EventIds = new[] { 4624 } } },
+                    Fields = new[] { new EventDefinitionField { Name = "AlertTag", Source = EventFieldSource.Data, SourceName = "Payload" } }
+                };
+                await store.WriteAsync(EventReportEngine.Create(new object[] { source }));
+                await store.WriteAsync(EventReportEngine.Create(new object[] {
+                    new CustomEventRecord(definition, source, new Dictionary<string, object?> { ["AlertTag"] = "alert" })
+                }));
+            } else {
+                // Two events without a record ID that differ only in their data.
+                await store.WriteAsync(EventReportEngine.CreateStored(new[] { "quiet", "alert" }.Select(tag => new EventReportRow {
+                    Type = "Generic", TimeCreated = new DateTime(2026, 8, 23, 10, 0, 0, DateTimeKind.Utc), EventId = 4624,
+                    Provider = "Microsoft-Windows-Security-Auditing", SourceLog = "Security", ContainerLog = "Security", SourceComputer = "DC1",
+                    CollectorComputer = "DC1", Values = new Dictionary<string, object?> { ["AlertTag"] = tag }
+                }).ToArray(), new[] { EventReportSectionSchema.CreateGeneric() }));
+            }
+            EventDetectionPlan plan = EventDetectionPlan.Compile(new[] {
+                new EventDetectionRule(new EventDetectionRuleDefinition {
+                    RuleId = "EVX-TAG", Title = "Tag", Kind = EventDetectionRuleKind.Stateless, EventIds = new[] { 4624 },
+                    Predicate = EventPredicate.Compare("AlertTag", EventPredicateOperator.Equal, "alert")
+                })
+            });
+
+            EventDetectionExecutionResult result = await store.EvaluateDetectionAsync(new EventStoreQuery(), plan);
+
+            Assert.Single(result.Findings, static finding => finding.Status == EventDetectionFindingStatus.Matched);
+        } finally {
+            DeleteStore(path);
+        }
+    }
+
+    [Fact]
+    public async Task AnEventWithOtherLineEndsIsTheSameEvent() {
+        string path = CreateStorePath();
+        try {
+            var store = new EventStore(path);
+            EventStoreWriteResult[] results = new EventStoreWriteResult[3];
+            string[] texts = { "one\ntwo\nthree", "one\r\ntwo\rthree", @"one\rtwo\nthree" };
+            for (int index = 0; index < texts.Length; index++) {
+                results[index] = await store.WriteAsync(EventReportEngine.Create(new object[] { SecurityEvent(1, 4688, ("CommandLine", texts[index])) }));
+            }
+
+            // The last text has backslashes and letters, not line ends.
+            Assert.Equal(new[] { 1, 0, 1 }, results.Select(static result => (int)result.Inserted));
+        } finally {
+            DeleteStore(path);
+        }
+    }
+
     private static async Task AssertStoredLikeLive(string name, string ruleId, object[] records) {
         string path = CreateStorePath();
         try {

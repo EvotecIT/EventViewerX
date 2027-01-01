@@ -33,6 +33,9 @@ internal sealed class WindowsEventHandleEnumerator : IDisposable {
         if (_query.IsInvalid) {
             int error = Marshal.GetLastWin32Error();
             _query.Dispose();
+            if (DescribeForeignFile(eventQuery) is { } problem) {
+                throw new Win32Exception(error, problem);
+            }
             throw new Win32Exception(
                 error,
                 $"Failed to query Windows event source '{WindowsEventQueryDiagnostics.DescribeFailedSources(eventQuery)}': {new Win32Exception(error).Message}{(error is 1500 or 38 ? PortableHint(eventQuery) : error == 5 ? " An elevated session or membership in the Event Log Readers group is needed." : string.Empty)}");
@@ -164,6 +167,23 @@ internal sealed class WindowsEventHandleEnumerator : IDisposable {
         error,
         $"Failed while reading Windows event source '{eventQuery.DisplayName}': {new Win32Exception(error).Message.TrimEnd('.', ' ')}." +
         PortableHint(eventQuery));
+
+    // Windows names no reason for a file that was never an event log.
+    private static string? DescribeForeignFile(NativeEventQuery eventQuery) {
+        if ((eventQuery.Flags & WindowsEventNativeMethods.QueryFlags.FilePath) == 0 || eventQuery.Path is not { Length: > 0 } path ||
+            !path.EndsWith(".evtx", StringComparison.OrdinalIgnoreCase)) {
+            return null;
+        }
+        try {
+            using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            byte[] start = new byte[8];
+            int count = file.Read(start, 0, start.Length);
+            return count == 0 ? $"The file '{path}' is empty."
+                : count < start.Length || System.Text.Encoding.ASCII.GetString(start) != "ElfFile\0" ? $"The file '{path}' isn't an event log." : null;
+        } catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException) {
+            return null;
+        }
+    }
 
     private static string PortableHint(NativeEventQuery eventQuery) => (eventQuery.Flags & WindowsEventNativeMethods.QueryFlags.FilePath) != 0
         ? " The portable reader (-PortableEvtx, --portable-evtx) can read past damaged parts." : string.Empty;

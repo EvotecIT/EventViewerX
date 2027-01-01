@@ -139,6 +139,9 @@ internal static partial class Program {
         if (options.Get("write-store") is not string path) {
             return;
         }
+        if (options.GetEnum("read-mode", EventReadMode.StructuredDataAndMessage) is EventReadMode.Metadata or EventReadMode.Message) {
+            Console.Error.WriteLine("Warning: The events were read without their fields, so the store keeps them without fields too, and storing the same events again with fields adds them twice. Leave out --read-mode.");
+        }
         EventStoreWriteResult result = await new EventStore(path).WriteAsync(report, cancellationToken: cancellationToken).ConfigureAwait(false);
         Console.Error.WriteLine(
             $"Stored {result.Inserted} new rows; skipped {result.Duplicates} duplicates in {Path.GetFullPath(path)}.");

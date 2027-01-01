@@ -34,6 +34,44 @@ public sealed class TestCliDiagnostics {
         Assert.Empty(output);
     }
 
+    [Theory]
+    [InlineData("--type ServiceFailure --log System", "--type and --log can't be combined")]
+    [InlineData("--log System --path a.evtx", "--log and --path can't be combined")]
+    [InlineData("--type ServiceFailure --where missing.json", "'missing.json' wasn't found")]
+    public async Task AQueryThatCannotRunSaysWhy(string arguments, string expected) {
+        (int exitCode, _, string error) = await RunAsync(["query", .. arguments.Split(' ')]);
+
+        Assert.Equal(1, exitCode);
+        Assert.Contains(expected, error);
+    }
+
+    [Theory]
+    [InlineData("", "is empty")]
+    [InlineData("a text file", "isn't an event log")]
+    public async Task AFileThatIsNoEventLogIsNamed(string content, string expected) {
+        string path = Path.Combine(Path.GetTempPath(), $"evx-{Guid.NewGuid():N}.evtx");
+        try {
+            File.WriteAllText(path, content);
+            (_, _, string error) = await RunAsync(["query", "--path", path]);
+            Assert.Contains(expected, error);
+        } finally {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public async Task AStoreWithoutFieldsGivesAWarning() {
+        string folder = Directory.CreateTempSubdirectory("evx-").FullName;
+        try {
+            string log = Path.GetFullPath(Path.Combine(
+                AppContext.BaseDirectory, "..", "..", "..", "..", "..", "Tests", "Logs", "NamedFilterExamples.evtx"));
+            (_, _, string error) = await RunAsync(["query", "--path", log, "--max", "1", "--read-mode", "Metadata", "--write-store", Path.Combine(folder, "events.db")]);
+            Assert.Contains("without their fields", error);
+        } finally {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
     internal static async Task<(int ExitCode, string Output, string Error)> RunAsync(string[] arguments) {
         var start = new ProcessStartInfo(Environment.GetEnvironmentVariable("DOTNET_HOST_PATH") ?? "dotnet") {
             UseShellExecute = false, CreateNoWindow = true, RedirectStandardError = true, RedirectStandardOutput = true

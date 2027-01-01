@@ -124,7 +124,11 @@ internal static partial class Program {
         bool hasPaths = options.GetMany("path").Length > 0;
         bool hasLog = options.Get("log") != null;
         int logicalDefinitions = new[] { hasDefinition, hasTypes, hasPreset, hasLog }.Count(static value => value);
-        if (logicalDefinitions > 1 || logicalDefinitions == 0 && !hasPaths || hasLog && hasPaths) {
+        if (logicalDefinitions > 1 || hasLog && hasPaths) {
+            string[] given = new[] { "preset", "type", "definition", "log" }.Where(name => options.GetMany(name).Length > 0 || options.Get(name) != null).Concat(hasPaths && logicalDefinitions == 1 ? new[] { "path" } : Array.Empty<string>()).Select(static name => "--" + name).ToArray();
+            throw new ArgumentException($"{string.Join(" and ", given)} can't be combined. Use only one of them.");
+        }
+        if (logicalDefinitions == 0 && !hasPaths) {
             throw new ArgumentException("query, report, and measure require one of --preset, --type, --definition, --log, or standalone --path; --path may accompany a typed selection.");
         }
         EventReportRequest request;
@@ -210,6 +214,9 @@ internal static partial class Program {
     private static EventPredicate? ParsePredicate(string? value) {
         if (string.IsNullOrWhiteSpace(value)) {
             return null;
+        }
+        if (!File.Exists(value) && !value.TrimStart().StartsWith('{')) {
+            throw new FileNotFoundException($"The filter file '{value}' wasn't found. Give an existing file or a JSON object.");
         }
         EventPredicate predicate = File.Exists(value)
             ? EventPredicate.Load(value)
