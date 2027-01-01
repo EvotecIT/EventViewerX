@@ -43,6 +43,9 @@ public sealed class TestCliCommandLine {
     [InlineData("query --log System --max many", "'many'")]
     [InlineData("query --log System --start 2026-01-01 --since 1h", "--start and --since")]
     [InlineData("store prune --path a.db", "needs --before")]
+    [InlineData("store prune --path a.db --before 05/06/2026", "'05/06/2026'")]
+    [InlineData("query --log System --start 05/06/2026", "such as 2026-01-31")]
+    [InlineData("query --log System --end 30.12.2026", "such as 2026-01-31")]
     [InlineData("watch --log System --interval 5m", "--interval needs --mail-profile or --outbox")]
     [InlineData("watch --log System --mail-profile p --mail-to a@example.com --outbox-maximum-bytes 5", "--outbox-maximum-bytes needs --outbox")]
     [InlineData("forward --log System --to syslog --server localhost --ignore-stale-bookmark", "--ignore-stale-bookmark needs --checkpoint-store")]
@@ -51,6 +54,21 @@ public sealed class TestCliCommandLine {
 
         Assert.Contains(expected, exception.Message, StringComparison.Ordinal);
     }
+
+    [Theory]
+    [InlineData("2026-06-05", true)]
+    [InlineData("2026/06/05", true)]
+    [InlineData("2026-06-05T10:00:00Z", true)]
+    [InlineData("2026-06-05T10:00:00.123-05:00", true)]
+    [InlineData("2026-06-05 10:00 -05:00", true)]
+    [InlineData("5 Jun 2026", true)]
+    [InlineData("08:30", true)]
+    [InlineData("05/06/2026", false)]
+    [InlineData("5-6-2026 10:00", false)]
+    [InlineData("05/06", false)]
+    [InlineData("05.06.26", false)]
+    public void DatesMeanTheSameDayForEverybody(string value, bool isAccepted) =>
+        Assert.Equal(isAccepted, CliValues.TryParseTime(value, out _));
 
     [Theory]
     [InlineData("30m", "00:30:00")]

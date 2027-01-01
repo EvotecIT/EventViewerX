@@ -68,6 +68,7 @@ internal static partial class Program {
 
     private static DateTimeOffset ParseCaptureTime(string value) {
         if (!value.EndsWith("Z", StringComparison.OrdinalIgnoreCase) && !System.Text.RegularExpressions.Regex.IsMatch(value, "[+-]\\d{2}:\\d{2}$")) { throw new ArgumentException("--captured-at requires an explicit UTC offset or Z."); }
+        if (CliValues.HasUnclearDay(value)) { throw new ArgumentException($"--captured-at accepts a date such as 2026-01-31T08:00:00Z, not '{value}'."); }
         return DateTimeOffset.Parse(value, CultureInfo.InvariantCulture);
     }
 }
