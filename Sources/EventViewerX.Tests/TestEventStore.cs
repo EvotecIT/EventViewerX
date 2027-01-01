@@ -941,6 +941,28 @@ public sealed partial class TestEventStore {
         }
     }
 
+    [Theory]
+    [InlineData("Sec*", true)]
+    [InlineData("secu?ity", true)]
+    [InlineData("security", true)]
+    [InlineData("Secu_ity", false)]
+    [InlineData("Sec%", false)]
+    [InlineData("Sec", false)]
+    [InlineData("Sys*", false)]
+    public async Task LogNamesOfAStoreAcceptWildcards(string log, bool isFound) {
+        string path = CreateStorePath();
+        try {
+            var store = new EventStore(path);
+            await store.WriteAsync(CreateReport((new DateTime(2026, 8, 1, 1, 0, 0, DateTimeKind.Utc), 42, "alice")));
+
+            Assert.Equal(isFound ? 1 : 0, (await store.ReadReportAsync(new EventStoreQuery { SourceLogs = new[] { log } })).Rows.Count);
+            // A name with other letters than ASCII is compared by .NET instead of SQLite.
+            Assert.Equal(isFound ? 1 : 0, (await store.ReadReportAsync(new EventStoreQuery { SourceLogs = new[] { "Ü*", log } })).Rows.Count);
+        } finally {
+            DeleteStore(path);
+        }
+    }
+
     [Fact]
     public async Task StoredTypedFieldsCanShadowNativeColumnsWhileGenericAliasesStayAuthoritative() {
         string path = CreateStorePath();
