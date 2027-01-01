@@ -19,6 +19,9 @@ public sealed class TestEventPredicate {
 
         Assert.True(EventPredicateEvaluator.Matches(EventPredicate.Compare("Severity", EventPredicateOperator.Equal, "Information"), record));
         Assert.False(EventPredicateEvaluator.Matches(EventPredicate.Compare("Severity", EventPredicateOperator.Equal, "Error"), record));
+        EventPredicate lowerCase = EventPredicate.Compare("Severity", EventPredicateOperator.Equal, "information");
+        lowerCase.IgnoreCase = false;
+        Assert.False(EventPredicateEvaluator.Matches(lowerCase, record));
     }
 
     [Fact]

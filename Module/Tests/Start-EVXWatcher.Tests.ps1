@@ -196,6 +196,7 @@ Describe 'Start-EVXWatcher - PowerShell event dispatch' {
 
     It 'counts an action that <Name> as <Expected>' -ForEach @(
         @{ Name = 'writes an error'; Expected = 'failed'; Action = { Write-Error 'refused' } }
+        @{ Name = 'writes an error and continues'; Expected = 'failed'; Action = { Write-Error 'refused' -ErrorAction Continue }; GoesOn = $true }
         @{ Name = 'throws'; Expected = 'failed'; Action = { throw 'refused' } }
         @{ Name = 'ignores an error'; Expected = 'completed'; Action = { Get-Item -LiteralPath 'missing' -ErrorAction SilentlyContinue } }
     ) {
@@ -204,7 +205,9 @@ Describe 'Start-EVXWatcher - PowerShell event dispatch' {
         $Flags = [Reflection.BindingFlags]'Static,Instance,NonPublic'
         $SourceIdentifier = 'PSEventViewer.Tests.' + [Guid]::NewGuid().ToString('N')
         $Subscriber = Register-ObjectEvent -InputObject $Bridge -EventName EventReceived -SourceIdentifier $SourceIdentifier -MessageData $Action -Action $BridgeType.GetProperty('ActionScript', $Flags).GetValue($null)
+        $Preference = $global:ErrorActionPreference
         try {
+            if ($GoesOn) { $global:ErrorActionPreference = 'Stop' }
             $null = $BridgeType.GetMethod('Publish', $Flags).Invoke($Bridge, @('event'))
             $Delivery = $BridgeType.GetProperty('Delivery', $Flags).GetValue($Bridge)
             $Deadline = [DateTime]::UtcNow.AddSeconds(10)
@@ -214,7 +217,9 @@ Describe 'Start-EVXWatcher - PowerShell event dispatch' {
             } while (($Health.Completed + $Health.Failed) -eq 0 -and [DateTime]::UtcNow -lt $Deadline)
             $Health.$Expected | Should -Be 1
             ($Health.Completed + $Health.Failed) | Should -Be 1
+            if ($GoesOn) { $Subscriber.State | Should -Be 'Running' }
         } finally {
+            $global:ErrorActionPreference = $Preference
             Unregister-Event -SourceIdentifier $SourceIdentifier -ErrorAction SilentlyContinue
             Remove-Job -Job $Subscriber -Force -ErrorAction SilentlyContinue
         }

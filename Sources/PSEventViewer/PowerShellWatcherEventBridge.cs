@@ -27,7 +27,7 @@ internal sealed class PowerShellWatcherEventBridge {
         try {
             $evxItem = $EventArgs.EventObject
             . { $Event.MessageData.InvokeWithContext($null, [PSVariable[]] @([PSVariable]::new('_', $evxItem)), @($evxItem)) } 2>&1 | ForEach-Object -Process {
-                if ($_ -is [System.Management.Automation.ErrorRecord]) { $evxError = $true; Write-Error -ErrorRecord $_ } else { $_ }
+                if ($_ -is [System.Management.Automation.ErrorRecord]) { $evxError = $true; Write-Error -ErrorRecord $_ -ErrorAction Continue } else { $_ }
             }
             $evxSucceeded = -not $evxError
         } finally {

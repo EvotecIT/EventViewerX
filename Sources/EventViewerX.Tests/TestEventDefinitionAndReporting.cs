@@ -63,6 +63,8 @@ public sealed class TestEventDefinitionAndReporting {
         (policy.Data["ErrorCode"], policy.Data["ErrorDescription"]) = ("2", @"\\dc1.contoso.com");
         var failed = new ClientGroupPoliciesSystem(policy);
         Assert.Equal(("2", string.Empty), (failed.ErrorCode, failed.Error));
+        (policy.Data["NoNameA3"], policy.Data["ErrorDescription"]) = (@"\\dc1.contoso.com", "Access is denied.");
+        Assert.Equal("Access is denied.", new ClientGroupPoliciesSystem(policy).Error);
     }
 
     [Fact]

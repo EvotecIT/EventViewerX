@@ -39,10 +39,11 @@ public abstract class ClientGroupPoliciesBase : EventRuleBase {
         PolicyScope = SourceEvent.GetValueFromDataDictionary("NoNameA0");
         ItemName = SourceEvent.GetValueFromDataDictionary("NoNameA1");
         PolicyName = SourceEvent.GetValueFromDataDictionary("NoNameA2", "ExtensionName");
-        Error = SourceEvent.GetValueFromDataDictionary("NoNameA3", "ErrorDescription");
-        ErrorCode = SourceEvent.GetValueFromDataDictionary("ErrorCode");
         // Windows shifts the fields of some events, and the domain controller ends up where the error should be.
-        if (Error.StartsWith(@"\\", StringComparison.Ordinal)) { Error = string.Empty; }
+        Error = string.Join("\\", new[] { "NoNameA3", "ErrorDescription" }
+            .Select(name => SourceEvent.GetValueFromDataDictionary(name))
+            .Where(static text => text.Length > 0 && !text.StartsWith(@"\\", StringComparison.Ordinal)));
+        ErrorCode = SourceEvent.GetValueFromDataDictionary("ErrorCode");
         Who = SourceEvent.GetSubjectAccountOrEmpty();
         ActionTimestampUtc = SourceEvent.TimeCreated.ToUniversalTime();
         When = ActionTimestampUtc ?? SourceEvent.TimeCreated;

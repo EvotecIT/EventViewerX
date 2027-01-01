@@ -559,7 +559,7 @@ public static class EventPredicateEvaluator {
         }
         if (effectiveType.IsEnum) {
             // Events show this level as Information.
-            if (effectiveType == typeof(Level) && string.Equals(value, "Information", StringComparison.OrdinalIgnoreCase)) { return Level.Informational; }
+            if (effectiveType == typeof(Level) && string.Equals(value, "Information", TextComparison(ignoreCase))) { return Level.Informational; }
             return EventsHelper.TryReadCode(effectiveType, value, ignoreCase, out object? code)
                 ? code
                 : Enum.Parse(effectiveType, value, ignoreCase);
