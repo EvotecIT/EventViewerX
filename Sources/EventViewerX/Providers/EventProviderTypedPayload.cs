@@ -82,7 +82,7 @@ public static class EventProviderTypedPayload {
         PropertyInfo[] properties = payloadType
             .GetProperties(BindingFlags.Instance | BindingFlags.Public)
             .Where(static property =>
-                property.CanRead &&
+                property.GetGetMethod(nonPublic: false) != null &&
                 property.GetIndexParameters().Length == 0)
             .ToArray();
         if (properties.Length == 0) {
@@ -151,6 +151,11 @@ public static class EventProviderTypedPayload {
                     field);
             })
             .ToArray();
+        string? repeated = bindings.GroupBy(static binding => binding.Field.Name, StringComparer.OrdinalIgnoreCase)
+            .FirstOrDefault(static group => group.Count() > 1)?.Key;
+        if (repeated != null) {
+            throw new ArgumentException($"Payload type '{payloadType.FullName}' has more than one field named '{repeated}'. Upper and lower case don't make a difference.");
+        }
         return new TypedPayloadDescriptor(bindings);
     }
 

@@ -260,6 +260,8 @@ public static partial class EventTypeEngine {
             query.MachineNames);
         var channelQueries =
             new List<EventLogChannelQuery>();
+        Dictionary<EventSourceDefinition, IReadOnlyList<EventTypeDataConditions.Part>> partsBySource =
+            eventSources.ToDictionary(static source => source, source => EventTypeDataConditions.Split(query, source));
         foreach (string? target in targets) {
             foreach (EventSourceDefinition source in eventSources) {
                 long? checkpoint =
@@ -274,28 +276,10 @@ public static partial class EventTypeEngine {
                         nameof(query),
                         "Minimum event record IDs must be greater than or equal to zero.");
                 }
-                var baseFilter = new EventFilter {
-                    EventIds = source.EventIds
-                        .OrderBy(static id => id)
-                        .ToArray(),
-                    ProviderNames = source.ProviderNames.ToArray(),
-                    RecordIds = query.SourceRecordIds?.ToArray(),
-                    StartTime = startTime,
-                    EndTime = endTime,
-                    MinimumRecordIdExclusive =
-                        checkpoint
-                };
-                if (!EventFilterIntersection.TryCreate(
-                        baseFilter,
-                        predicateFilter,
-                        out EventFilter filter)) {
-                    continue;
-                }
-                foreach (EventFilter partition in
-                         EventFilterPartitioner.Partition(
-                             filter)) {
-                    string xpath = EventFilterCompiler.BuildXPath(
-                        partition);
+                IReadOnlyList<string> xpaths = BuildSourceXPaths(
+                    query, source, partsBySource[source], startTime, endTime, checkpoint, predicateFilter, reservedExpressions: 0);
+                foreach (string sourceXPath in xpaths) {
+                    string xpath = sourceXPath;
                     string logName = source.LogName;
                     if (!string.IsNullOrWhiteSpace(
                             query.CollectorLogName)) {
@@ -470,6 +454,8 @@ public static partial class EventTypeEngine {
         EventFilter? predicateFilter) {
 
         var fileQueries = new List<EventLogFileQuery>();
+        Dictionary<EventSourceDefinition, IReadOnlyList<EventTypeDataConditions.Part>> partsBySource =
+            eventSources.ToDictionary(static source => source, source => EventTypeDataConditions.Split(query, source));
         foreach (string path in query.Paths!) {
             string fullPath = Path.GetFullPath(path);
             foreach (EventSourceDefinition source in eventSources) {
@@ -481,28 +467,11 @@ public static partial class EventTypeEngine {
                         nameof(query),
                         "Minimum event record IDs must be greater than or equal to zero.");
                 }
-                var baseFilter = new EventFilter {
-                    EventIds = source.EventIds
-                        .OrderBy(static id => id)
-                        .ToArray(),
-                    ProviderNames = source.ProviderNames.ToArray(),
-                    RecordIds = query.SourceRecordIds?.ToArray(),
-                    StartTime = startTime,
-                    EndTime = endTime,
-                    MinimumRecordIdExclusive = checkpoint
-                };
-                if (!EventFilterIntersection.TryCreate(
-                        baseFilter,
-                        predicateFilter,
-                        out EventFilter filter)) {
-                    continue;
-                }
-                foreach (EventFilter partition in
-                         EventFilterPartitioner.Partition(
-                             filter,
-                             reservedExpressions: 1)) {
+                IReadOnlyList<string> xpaths = BuildSourceXPaths(
+                    query, source, partsBySource[source], startTime, endTime, checkpoint, predicateFilter, reservedExpressions: 1);
+                foreach (string sourceXPath in xpaths) {
                     string xpath = EventFilterCompiler.AddOriginalChannelPredicate(
-                        EventFilterCompiler.BuildXPath(partition),
+                        sourceXPath,
                         source.LogName);
                     fileQueries.Add(new EventLogFileQuery(fullPath) {
                         XPath = xpath,
@@ -535,6 +504,32 @@ public static partial class EventTypeEngine {
             executionInfo));
         return EventLogBatchConsolidator.Consolidate(batch);
     }
+
+    private static IReadOnlyList<string> BuildSourceXPaths(
+        EventTypeQuery query,
+        EventSourceDefinition source,
+        IReadOnlyList<EventTypeDataConditions.Part> parts,
+        DateTime? startTime,
+        DateTime? endTime,
+        long? checkpoint,
+        EventFilter? predicateFilter,
+        int reservedExpressions) =>
+        EventTypeDataConditions.BuildXPaths(
+            parts,
+            part => EventFilterIntersection.TryCreate(
+                new EventFilter {
+                    EventIds = part.EventIds,
+                    ProviderNames = source.ProviderNames.ToArray(),
+                    RecordIds = query.SourceRecordIds?.ToArray(),
+                    StartTime = startTime,
+                    EndTime = endTime,
+                    MinimumRecordIdExclusive = checkpoint
+                },
+                predicateFilter,
+                out EventFilter filter)
+                ? filter
+                : null,
+            reservedExpressions);
 
     internal static void HandleFailure(
         EventLogQueryFailure failure,

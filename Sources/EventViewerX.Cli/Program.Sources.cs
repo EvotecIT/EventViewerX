@@ -79,6 +79,9 @@ internal static partial class Program {
             throw new ArgumentException(
                 "--resolve-dns, --concurrency, --read-mode, --language, and --remote-message-text are live event-source options and cannot be combined with --store.");
         }
+        if (stored && (options.Has("messages") || options.Has("portable-evtx") || options.Has("portable-evtx-executable"))) {
+            throw new ArgumentException("--messages, --portable-evtx, and --portable-evtx-executable are for reading event logs and cannot be combined with --store.");
+        }
         if (!stored && (options.Get("definition-name") != null || options.Get("source") != null ||
                         options.Get("summary") != null)) {
             throw new ArgumentException(

@@ -46,7 +46,7 @@ public abstract class ClientGroupPoliciesBase : EventRuleBase {
         ErrorCode = SourceEvent.GetValueFromDataDictionary("ErrorCode");
         Who = SourceEvent.GetSubjectAccountOrEmpty();
         ActionTimestampUtc = SourceEvent.TimeCreated.ToUniversalTime();
-        When = ActionTimestampUtc ?? SourceEvent.TimeCreated;
+        When = SourceEvent.TimeCreated;
     }
 
     /// <summary>Accepts group policy operational events from the relevant providers.</summary>

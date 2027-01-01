@@ -269,6 +269,7 @@ public sealed class CmdletNewEVXCollectorSubscription : PSCmdlet {
             return;
         }
         string destination = FileSystemPathAttribute.Resolve(SessionState, OutputPath!);
+        new OutputFileGuard().Input("-Definition", Definition as string).Output("-OutputPath", destination).Validate();
         if (ShouldProcess(destination, "Write the subscription")) {
             WriteObject(CollectorSubscriptionManager.WriteCollectorSubscriptionDefinition(definition, destination, Force.IsPresent));
         }

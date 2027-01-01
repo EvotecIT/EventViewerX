@@ -204,6 +204,13 @@ public sealed partial class CmdletGetEVXEvent {
         EventLogBatchQuery batch = batches.Count == 1
             ? batches[0]
             : EventLogBatchQuery.Combine(batches);
+        if (batches.Count > 1) {
+            // The filters together return up to MaxEvents. A limit on each of them would keep overlapping filters apart
+            // and return an event once per filter.
+            foreach (EventLogChannelQuery query in batch.ChannelQueries) { query.MaxEvents = 0; }
+            foreach (EventLogFileQuery query in batch.FileQueries) { query.MaxEvents = 0; }
+            foreach (EventLogStructuredQuery query in batch.StructuredQueries) { query.MaxEvents = 0; }
+        }
         batch = ConsolidateAndValidateBookmarkFanOut(batch);
         ConfigureBatch(batch);
         return batch;

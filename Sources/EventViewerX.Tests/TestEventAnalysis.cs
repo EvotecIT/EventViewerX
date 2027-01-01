@@ -776,6 +776,31 @@ public sealed class TestEventAnalysis {
     }
 
     [Fact]
+    public void GenericReportKeepsEventDataNamedLikeACommonField() {
+        EventReportRow row = CreateRow(1, new Dictionary<string, object?> { ["ProcessId"] = "0x1f4", ["Path"] = "app.exe" });
+        row.Type = "Generic";
+        row.ProcessId = 4;
+        IReadOnlyList<EventReportColumn> columns = EventReportTableProjection.BuildGenericColumns(new[] { row });
+
+        Dictionary<string, object?> cells = Assert.Single(EventReportTableProjection.Project(
+            new EventReportSection("Generic", "Events", string.Empty, EventReportSectionKind.Generic, columns, new[] { row })));
+
+        Assert.Equal("0x1f4", cells["ProcessId_ProviderField"]);
+        Assert.Equal("app.exe", cells["Path"]);
+        Assert.Contains(columns, static column => column.DisplayName.EndsWith(" (event data)", StringComparison.Ordinal));
+        Assert.Equal(4, row.ToDictionary()["ProcessId"]);
+        Assert.Equal("0x1f4", row.ToDictionary()["ProcessId_ProviderField"]);
+    }
+
+    [Theory]
+    [InlineData("2001:db8::10", "2001:db8::10", null)]
+    [InlineData("[2001:db8::10]", "2001:db8::10", null)]
+    [InlineData("[2001:db8::10]:389", "2001:db8::10", 389)]
+    [InlineData("192.0.2.10:49152", "192.0.2.10", 49152)]
+    public void LdapClientAddressKeepsItsLastPart(string endpoint, string address, int? port) =>
+        Assert.Equal((address, port), Rules.ActiveDirectory.ADLdapBindingDetails.ParseEndpoint(endpoint));
+
+    [Fact]
     public void GenericPayloadActivityIdentifiersRemainVisibleAndGroupable() {
         const string activityId = "7e2abf19-c7d2-40a9-8ec9-a5c7168e3c06";
         EventReportRow first = CreateRow(1, new Dictionary<string, object?> {

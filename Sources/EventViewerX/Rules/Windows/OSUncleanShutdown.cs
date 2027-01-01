@@ -44,6 +44,6 @@ public class OSUncleanShutdown : EventRuleBase {
         ActionDetails = SourceEvent.MessageSubject;
         ActionTimestampUtc = RuleHelpers.ReadOsTimestamp(SourceEvent);
 
-        When = ActionTimestampUtc ?? SourceEvent.TimeCreated;
+        When = ActionTimestampUtc?.ToLocalTime() ?? SourceEvent.TimeCreated;
     }
 }

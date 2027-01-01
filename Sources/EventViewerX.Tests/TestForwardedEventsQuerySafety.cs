@@ -118,6 +118,62 @@ public sealed class TestForwardedEventsQuerySafety {
     }
 
     [Fact]
+    public void OverlappingForwardedFiltersReturnAnEventOnce() {
+        DateTime now = DateTime.UtcNow;
+        EventLogChannelQuery Query(DateTime? start, params int[] ids) => new("ForwardedEvents") {
+            ManagedStartTimeUtc = start,
+            ManagedPredicate = ManagedEventFilter.CreatePredicate(new EventFilter { EventIds = ids })
+        };
+
+        EventLogChannelQuery merged = Assert.Single(EventLogBatchConsolidator.Consolidate(EventLogBatchQuery.ForChannels(
+            new[] { Query(now.AddHours(-1), 1, 2), Query(now.AddHours(-3), 2, 3) })).ChannelQueries);
+
+        bool Accepts(int id, double hours) {
+            var item = new TestEventObject(new SyntheticEventRecord(now.AddHours(-hours), "<Event/>", eventId: id), "collector", EventReadMode.StructuredData);
+            return ForwardedEventsQuerySafety.ShouldInclude(item, merged.ManagedStartTimeUtc, merged.ManagedEndTimeUtc) && merged.ManagedPredicate!(item);
+        }
+        Assert.True(Accepts(1, 0.5));
+        Assert.True(Accepts(3, 2));
+        // Each filter keeps its own times.
+        Assert.False(Accepts(1, 2));
+        Assert.False(Accepts(4, 0.5));
+    }
+
+    [Fact]
+    public void MergedForwardedQueriesKeepTheLowestConcurrencyAndUnsupportedFilters() {
+        static EventLogChannelQuery Query(int concurrency, string xpath = "*") => new("ForwardedEvents") { MaxConcurrency = concurrency, XPath = xpath };
+
+        IReadOnlyList<EventLogChannelQuery> queries = EventLogBatchConsolidator.Consolidate(EventLogBatchQuery.ForChannels(
+            new[] { Query(8), Query(1), Query(8, "*[System[EventID=4624]]") })).ChannelQueries;
+
+        Assert.Equal(new[] { "*", "*[System[EventID=4624]]" }, queries.Select(static query => query.XPath));
+        Assert.Equal(1, queries[0].MaxConcurrency);
+    }
+
+    [Theory]
+    [InlineData(0, 2)]
+    [InlineData(5, 2)]
+    [InlineData(1, 1)]
+    public void ForwardedQueriesWithTheirOwnLimitStaySeparate(long batchLimit, int expected) {
+        EventLogBatchQuery batch = EventLogBatchQuery.ForChannels(new[] { 1, 2 }.Select(static id => new EventLogChannelQuery("ForwardedEvents") {
+            MaxEvents = 1, ManagedPredicate = item => item.Id == id
+        }).ToArray());
+        batch.MaxEvents = batchLimit;
+
+        Assert.Equal(expected, EventLogBatchConsolidator.Consolidate(batch).ChannelQueries.Count);
+    }
+
+    [Theory]
+    [InlineData("0x80073d02", "2147958018", true)]
+    [InlineData("2147958018", "0x80073D02", true)]
+    [InlineData("0x10", "10", false)]
+    [InlineData("0xText", "0xtext", true)]
+    public void ManagedFilterComparesNumbersLikeWindows(string recorded, string wanted, bool matches) =>
+        Assert.Equal(matches, ManagedEventFilter.CreatePredicate(new EventFilter {
+            NamedData = new Dictionary<string, IReadOnlyList<string>> { ["errorCode"] = new[] { wanted } }
+        })!(WithData($"<Data Name=\"errorCode\">{recorded}</Data>")));
+
+    [Fact]
     public void ManagedFilterPreservesNativeEventFilterSemantics() {
         var filter = new EventFilter {
             EventIds = new[] { 4624 },
@@ -254,11 +310,15 @@ public sealed class TestForwardedEventsQuerySafety {
         private readonly DateTime _timeCreated;
         private readonly string _xml;
         private readonly long _recordId;
+        private readonly int _eventId;
 
         internal SyntheticEventRecord(
             DateTime timeCreated,
             string xml = "<Event />",
-            long recordId = 42) {
+            long recordId = 42,
+            int eventId = 4624) {
+
+            _eventId = eventId;
 
             _timeCreated = timeCreated;
             _xml = xml;
@@ -266,7 +326,7 @@ public sealed class TestForwardedEventsQuerySafety {
         }
 
         public override string MachineName => "source.ad.evotec.xyz";
-        public override int Id => 4624;
+        public override int Id => _eventId;
         public override byte? Level => 0;
         public override int? Task => 0;
         public override long? Keywords => 0x10;

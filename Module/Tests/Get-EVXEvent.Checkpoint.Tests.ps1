@@ -28,6 +28,16 @@ Describe 'Get-EVXEvent checkpoint compatibility' {
         $AfterNext[0].RecordId | Should -BeGreaterThan $Next[0].RecordId
     }
 
+    It 'continues a job when the name of another job starts the same way' {
+        $Fixture = Join-Path $PSScriptRoot '..\..\Tests\Logs\NamedFilterExamples.evtx'
+        $CheckpointPath = Join-Path $TestDrive 'two-jobs.json'
+        $Splat = @{ Path = $Fixture; RecordIdFile = $CheckpointPath; ReadMode = 'Metadata'; MaxEvents = 1 }
+        $First = @(Get-EVXEvent @Splat -RecordIdKey 'Daily')
+        $null = Get-EVXEvent @Splat -RecordIdKey 'Daily|Other'
+
+        @(Get-EVXEvent @Splat -RecordIdKey 'Daily')[0].RecordId | Should -BeGreaterThan $First[0].RecordId
+    }
+
     It 'continues a source that a reset left with spaces in its other saved key' {
         $Fixture = (Resolve-Path (Join-Path $PSScriptRoot '..\..\Tests\Logs\NamedFilterExamples.evtx')).ProviderPath
         $Second = Join-Path $TestDrive 'second.evtx'
@@ -53,6 +63,44 @@ Describe 'Get-EVXEvent checkpoint compatibility' {
         $Before.Count | Should -BeGreaterThan 0
         ($Next.RecordId | Measure-Object -Minimum).Minimum | Should -BeGreaterThan ($Before.Values | Measure-Object -Minimum).Minimum
         ($After.Values | Measure-Object -Sum).Sum | Should -BeGreaterThan ($Before.Values | Measure-Object -Sum).Sum
+    }
+
+    It 'continues the files that are left, and a damaged one later' {
+        $Fixture = (Resolve-Path (Join-Path $PSScriptRoot '..\..\Tests\Logs\NamedFilterExamples.evtx')).ProviderPath
+        $Folder = New-Item -ItemType Directory -Path (Join-Path $TestDrive 'changing')
+        foreach ($Name in 'a.evtx', 'b.evtx') { Copy-Item -LiteralPath $Fixture -Destination (Join-Path $Folder $Name) }
+        $Splat = @{ Path = (Join-Path $Folder 'a.evtx'), (Join-Path $Folder 'b.evtx'); RecordIdFile = (Join-Path $TestDrive 'changing.json'); RecordIdKey = 'Files'; ReadMode = 'Metadata'; WarningAction = 'SilentlyContinue' }
+        $All = @(Get-EVXEvent @Splat)
+        $All.Count | Should -BeGreaterThan 0
+
+        [IO.File]::WriteAllBytes((Join-Path $Folder 'b.evtx'), [byte[]]::new(70000))
+        @(Get-EVXEvent @Splat -ErrorAction SilentlyContinue -ErrorVariable Problems).Count | Should -Be 0
+        @($Problems).Count | Should -BeGreaterThan 0
+
+        Copy-Item -LiteralPath $Fixture -Destination (Join-Path $Folder 'b.evtx') -Force
+        @(Get-EVXEvent @Splat).Count | Should -Be 0
+
+        $Splat.Path = Join-Path $Folder 'a.evtx'
+        @(Get-EVXEvent @Splat).Count | Should -Be 0
+    }
+
+    It 'continues a file with a filter that already needs every condition<Case>' -TestCases @(
+        @{ Case = ''; Reader = @{} }
+        @{ Case = ' in the portable reader'; Reader = @{ PortableEvtx = $true } }
+    ) {
+        $Fixture = Join-Path $PSScriptRoot '..\..\Tests\Logs\NamedFilterExamples.evtx'
+        $Ids = @(Get-EVXEvent -Path $Fixture -ReadMode Metadata | Select-Object -ExpandProperty Id -Unique -First 1) + (60001..60021)
+        $Splat = @{ Path = $Fixture; Id = $Ids; RecordIdFile = (Join-Path $TestDrive "full$($Reader.Count).json"); ReadMode = 'Metadata' } + $Reader
+
+        @(Get-EVXEvent @Splat).Count | Should -BeGreaterThan 0
+        @(Get-EVXEvent @Splat -ErrorAction Stop).Count | Should -Be 0
+    }
+
+    It 'saves a position for a filter object with field values' {
+        $Fixture = Join-Path $PSScriptRoot '..\..\Tests\Logs\NamedFilterExamples.evtx'
+        $Filter = New-EVXFilter -NamedDataFilter @{ param1 = 'Nobody' }
+
+        { Get-EVXEvent -Path $Fixture -Filter $Filter -RecordIdFile (Join-Path $TestDrive 'named.json') -ErrorAction Stop } | Should -Not -Throw
     }
 
     It 'keeps a stricter typed record boundary when the checkpoint is empty or lower' {

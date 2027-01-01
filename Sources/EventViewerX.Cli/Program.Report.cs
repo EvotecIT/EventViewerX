@@ -47,12 +47,19 @@ internal static partial class Program {
                     }
                     report = await EventReportEngine.QueryAsync(request, token).ConfigureAwait(false);
                 }
+                if (options.Get("csv") is string file) {
+                    // Both of these turn the sections into one, which is checked again below.
+                    bool single = privacy != null || options.GetEnum("duplicates", EventDuplicateMode.None) != EventDuplicateMode.None;
+                    EventReportCsvRenderer.ValidatePath(file, single ? 1 : report.Sections.Count);
+                }
                 await WriteStoreIfRequestedAsync(report, options, token).ConfigureAwait(false);
             }
             report = ApplyOccurrenceGrouping(report, options);
             if (privacy != null) { report = EventReportPrivacy.Apply(report, privacy, key, token); }
             token.ThrowIfCancellationRequested();
             EventEmailPackage? emailPackage = null;
+            // Nothing is written when one of the files can't be.
+            if (options.Get("csv") is string csvPath) { EventReportCsvRenderer.ValidatePath(csvPath, report.Sections.Count); }
             if (options.Get("html") is string html) {
                 Console.WriteLine(EventReportHtmlRenderer.Save(report, html));
             }

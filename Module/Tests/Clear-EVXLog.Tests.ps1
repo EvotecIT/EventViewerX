@@ -18,6 +18,14 @@ Describe 'Clear-EVXLog cmdlet' {
         $command.Parameters.Keys | Should -Contain 'Authentication'
         $command.Parameters.Keys | Should -Contain 'TimeoutMs'
     }
+    It 'clears nothing when the backup path is empty or the pipeline names several logs' {
+        # These logs don't exist, so nothing is lost if the check fails.
+        $Logs = 'EVXMissingOne', 'EVXMissingTwo'
+        foreach ($Path in $null, ' ') {
+            { Clear-EVXLog -LogName $Logs[0] -BackupPath $Path -Confirm:$false -ErrorAction Stop } | Should -Throw '*Nothing was cleared*'
+        }
+        { $Logs | Clear-EVXLog -BackupPath (Join-Path $TestDrive 'two.evtx') -Confirm:$false -ErrorAction Stop } | Should -Throw '*exactly one LogName*'
+    }
     It 'atomically backs up and clears the log through wevtapi' -Skip:$script:skip {
         try {
             $configuration = [EventViewerX.ClassicEventLogConfiguration]::new()

@@ -141,8 +141,9 @@ public static partial class CollectorSubscriptionManager {
                 added.Add(computer);
             }
             foreach ((string computer, _) in remove) {
-                if (Find(sources, computer) is not { } listed) { continue; }
-                for (XElement? source = listed; source != null; source = Find(sources, computer)) { source.Remove(); }
+                XElement[] listed = FindOnly(sources, computer);
+                if (listed.Length == 0) { continue; }
+                foreach (XElement source in listed) { source.Remove(); }
                 removed.Add(computer);
             }
         }
@@ -188,6 +189,19 @@ public static partial class CollectorSubscriptionManager {
 
     internal static bool IsSourceInitiated(XDocument document) => string.Equals(
         document.Root?.Elements().FirstOrDefault(static item => item.Name.LocalName == "SubscriptionType")?.Value.Trim(), "SourceInitiated", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Returns the entries of one computer, and fails when a short name fits computers of several domains.</summary>
+    private static XElement[] FindOnly(XElement sources, string computer) {
+        static string AddressOf(XElement source) => source.Elements().First(static child => child.Name.LocalName == "Address").Value.Trim().TrimEnd('.');
+        XElement[] matches = sources.Elements().Where(item => item.Elements().Any(child =>
+            child.Name.LocalName == "Address" && EventLogTarget.IsSameHost(child.Value, computer))).ToArray();
+        string[] names = matches.Select(AddressOf).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        string wanted = computer.Trim().TrimEnd('.');
+        if (names.Count(static name => name.IndexOf('.') >= 0) < 2) { return matches; }
+        return names.Contains(wanted, StringComparer.OrdinalIgnoreCase)
+            ? matches.Where(item => AddressOf(item).Equals(wanted, StringComparison.OrdinalIgnoreCase)).ToArray()
+            : throw new ArgumentException($"'{computer}' fits {string.Join(", ", names)}. Use the full name of the computer to remove.");
+    }
 
     private static XElement? Find(XElement sources, string computer) => sources.Elements().FirstOrDefault(item =>
         item.Elements().Any(child => child.Name.LocalName == "Address" && EventLogTarget.IsSameHost(child.Value, computer)));

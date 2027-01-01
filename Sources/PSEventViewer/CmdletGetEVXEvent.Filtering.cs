@@ -26,6 +26,7 @@ public sealed partial class CmdletGetEVXEvent {
 
     private bool _findsLogs;
     private bool _readsSeveralFiles;
+    private int _requestedFiles;
     private readonly HashSet<string> _missingFiles = new(FileSystemPathIdentity.Comparer);
 
     private EventFilter CreateCommandFilter() {
@@ -161,6 +162,7 @@ public sealed partial class CmdletGetEVXEvent {
     private IReadOnlyList<string> ExpandFilePaths(IEnumerable<string> values, string parameterName) {
         string[] files = PowerShellEventFiles.Expand(SessionState, values, parameterName);
         _readsSeveralFiles = files.Length > 1 || MyInvocation.ExpectingInput;
+        _requestedFiles = files.Length;
         string[] missing = files.Where(static file => !File.Exists(file) && !Directory.Exists(file)).ToArray();
         // When nothing is left to read, the reader reports the missing file itself.
         if (missing.Length == 0 || missing.Length == files.Length) { return files; }
