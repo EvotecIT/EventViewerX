@@ -72,8 +72,8 @@ public sealed partial class CmdletGetEVXEvent {
             StartTime = resolvedStart,
             EndTime = resolvedEnd,
             UserIds = UserId,
-            NamedData = ConvertNamedData(NamedDataFilter),
-            ExcludedNamedData = ConvertNamedData(NamedDataExcludeFilter)
+            NamedData = PowerShellEventFilterAdapter.ConvertNamedData(NamedDataFilter),
+            ExcludedNamedData = PowerShellEventFilterAdapter.ConvertNamedData(NamedDataExcludeFilter)
         };
     }
 
@@ -103,44 +103,11 @@ public sealed partial class CmdletGetEVXEvent {
 
     private static EventFilter WithProviders(
         EventFilter source,
-        IReadOnlyList<string> providerNames) {
+        IReadOnlyList<string>? providerNames) {
 
         EventFilter copy = source.Clone();
-        copy.ProviderNames = providerNames.ToArray();
+        copy.ProviderNames = providerNames?.ToArray();
         return copy;
-    }
-
-    private static IReadOnlyDictionary<string, IReadOnlyList<string>>?
-        ConvertNamedData(Hashtable? table) {
-
-        if (table == null || table.Count == 0) {
-            return null;
-        }
-        var converted = new Dictionary<string, IReadOnlyList<string>>(
-            StringComparer.Ordinal);
-        foreach (DictionaryEntry entry in table) {
-            string key = ConvertNamedDataValue(entry.Key);
-            if (key.Length == 0) {
-                throw new PSArgumentException(
-                    "Named-data filter keys cannot be empty.");
-            }
-            IEnumerable values =
-                entry.Value is string || entry.Value is not IEnumerable enumerable
-                    ? new[] { entry.Value }
-                    : enumerable;
-            converted[key] = values
-                .Cast<object?>()
-                .Select(static value => ConvertNamedDataValue(value))
-                .ToArray();
-        }
-        return converted;
-    }
-
-    private static string ConvertNamedDataValue(object? value) {
-        if (value is PSObject psObject) {
-            value = psObject.BaseObject;
-        }
-        return EventFilterValueConverter.ToInvariantString(value);
     }
 
     private static string[] NormalizeRequiredValues(

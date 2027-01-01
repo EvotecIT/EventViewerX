@@ -56,6 +56,7 @@ public sealed class CmdletGetEVXProvider : AsyncPSCmdlet {
     /// <summary>Remote computer name. Omit for the local computer.</summary>
     [Parameter(ParameterSetName = "Registered")]
     [Alias("ComputerName", "Cn", "ServerName")]
+    [Selection(LeaveOutTo = "use this computer")]
     public string? MachineName { get; set; }
 
     /// <summary>Credentials for a remote provider catalog.</summary>

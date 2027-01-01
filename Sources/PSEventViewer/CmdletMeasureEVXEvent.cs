@@ -42,30 +42,37 @@ public sealed class CmdletMeasureEVXEvent : AsyncPSCmdlet {
     /// <summary>SQLite EventStore path.</summary>
     [Parameter(Mandatory = true, ParameterSetName = "Store")]
     [FileSystemPath]
+    [Selection(LeaveOutTo = "read the logs")]
     public string? FromStore { get; set; }
 
     /// <summary>Stored built-in event types to include.</summary>
     [Parameter(ParameterSetName = "Store")]
+    [Selection]
     public EventType[] Type { get; set; } = Array.Empty<EventType>();
 
     /// <summary>Preset whose events to count in the store.</summary>
     [Parameter(ParameterSetName = "Store")]
+    [Selection]
     public EventMonitoringPreset? Preset { get; set; }
 
     /// <summary>Stored definition names to include.</summary>
     [Parameter(ParameterSetName = "Store")]
+    [Selection]
     public string[] DefinitionName { get; set; } = Array.Empty<string>();
 
     /// <summary>Stored event lower time boundary.</summary>
     [Parameter(ParameterSetName = "Store")]
+    [Selection]
     public DateTime? StartTime { get; set; }
 
     /// <summary>Stored event upper time boundary.</summary>
     [Parameter(ParameterSetName = "Store")]
+    [Selection]
     public DateTime? EndTime { get; set; }
 
     /// <summary>Stored source computers to include.</summary>
     [Parameter(ParameterSetName = "Store")]
+    [Selection]
     public string[] SourceComputer { get; set; } = Array.Empty<string>();
 
     /// <summary>Fields to group by, such as Who or Computer.</summary>

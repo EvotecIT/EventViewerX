@@ -54,6 +54,14 @@ public sealed class EventStoreQuery {
         if (MaxCandidates < 0) {
             throw new ArgumentOutOfRangeException(nameof(MaxCandidates));
         }
+        EventSelection.Ensure(Types, nameof(Types), nameof(Types));
+        EventSelection.EnsureNames(DefinitionNames, nameof(DefinitionNames), nameof(DefinitionNames));
+        EventSelection.Ensure(DefinitionSchemas, nameof(DefinitionSchemas), nameof(DefinitionSchemas));
+        EventSelection.Ensure(EventIds, nameof(EventIds), nameof(EventIds));
+        EventSelection.Ensure(RecordIds, nameof(RecordIds), nameof(RecordIds));
+        EventSelection.EnsureNames(SourceComputers, nameof(SourceComputers), nameof(SourceComputers));
+        EventSelection.EnsureNames(SourceLogs, nameof(SourceLogs), nameof(SourceLogs));
+        EventSelection.EnsureNames(Providers, nameof(Providers), nameof(Providers));
         (DateTime? start, DateTime? end) = EventTimeRange.Resolve(StartTime, EndTime, TimePeriod);
         start = start?.ToUniversalTime();
         end = end?.ToUniversalTime();

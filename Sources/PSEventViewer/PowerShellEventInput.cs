@@ -10,6 +10,10 @@ internal static class PowerShellEventInput {
         return value;
     }
 
+    /// <summary>Tells whether a value is null or the result of a command that returned nothing.</summary>
+    internal static bool IsNull(object? value) =>
+        value == null || ReferenceEquals(value, System.Management.Automation.Internal.AutomationNull.Value);
+
     /// <summary>Returns the raw event behind a typed, custom or stored record, or null when the value is something else.</summary>
     internal static EventObject? Source(object? value) => value switch {
         EventObject raw => raw,

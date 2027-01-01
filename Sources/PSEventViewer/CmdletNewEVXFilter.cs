@@ -42,17 +42,20 @@ namespace PSEventViewer;
 public sealed class CmdletNewEVXFilter : PSCmdlet {
     /// <summary>Built-in event type whose fields the filter offers.</summary>
     [Parameter(Mandatory = true, ParameterSetName = "Type")]
+    [Selection]
     public EventType? Type { get; set; }
 
     /// <summary>Your own event definition, or its JSON file, whose fields the filter offers.</summary>
     [Parameter(Mandatory = true, ParameterSetName = "Definition")]
     [FileSystemPath(ExistingFileOnly = true)]
+    [Selection]
     public object? Definition { get; set; }
 
     /// <summary>Condition on the fields, as a script block. Only comparisons are allowed.</summary>
     [Parameter(ParameterSetName = "Type")]
     [Parameter(ParameterSetName = "Definition")]
     [FileSystemPath(ExistingFileOnly = true)]
+    [Selection]
     public object? Where { get; set; }
 
     /// <summary>Returns the native and managed execution plan for Where instead of the reusable filter.</summary>
@@ -66,6 +69,8 @@ public sealed class CmdletNewEVXFilter : PSCmdlet {
     [Parameter(ParameterSetName = "XPath")]
     [Parameter(ParameterSetName = "ChannelXml")]
     [Parameter(ParameterSetName = "FileXml")]
+    [WholeNumbers]
+    [Selection]
     public int[]? EventId { get; set; }
 
     /// <summary>Event record identifiers to include.</summary>
@@ -74,6 +79,8 @@ public sealed class CmdletNewEVXFilter : PSCmdlet {
     [Parameter(ParameterSetName = "XPath")]
     [Parameter(ParameterSetName = "ChannelXml")]
     [Parameter(ParameterSetName = "FileXml")]
+    [WholeNumbers]
+    [Selection]
     public long[]? RecordId { get; set; }
 
     /// <summary>Provider names to include.</summary>
@@ -81,6 +88,7 @@ public sealed class CmdletNewEVXFilter : PSCmdlet {
     [Parameter(ParameterSetName = "XPath")]
     [Parameter(ParameterSetName = "ChannelXml")]
     [Parameter(ParameterSetName = "FileXml")]
+    [Selection]
     public string[]? ProviderName { get; set; }
 
     /// <summary>Numeric Windows event levels to include.</summary>
@@ -88,6 +96,8 @@ public sealed class CmdletNewEVXFilter : PSCmdlet {
     [Parameter(ParameterSetName = "XPath")]
     [Parameter(ParameterSetName = "ChannelXml")]
     [Parameter(ParameterSetName = "FileXml")]
+    [WholeNumbers(AcceptsNames = true)]
+    [Selection]
     public EventViewerX.Level[]? Level { get; set; }
 
     /// <summary>Windows keyword masks to include.</summary>
@@ -95,6 +105,8 @@ public sealed class CmdletNewEVXFilter : PSCmdlet {
     [Parameter(ParameterSetName = "XPath")]
     [Parameter(ParameterSetName = "ChannelXml")]
     [Parameter(ParameterSetName = "FileXml")]
+    [WholeNumbers]
+    [Selection]
     public long[]? Keywords { get; set; }
 
     /// <summary>Absolute beginning of the time range.</summary>
@@ -103,6 +115,7 @@ public sealed class CmdletNewEVXFilter : PSCmdlet {
     [Parameter(ParameterSetName = "XPath")]
     [Parameter(ParameterSetName = "ChannelXml")]
     [Parameter(ParameterSetName = "FileXml")]
+    [Selection]
     public DateTime? StartTime { get; set; }
 
     /// <summary>Absolute end of the time range.</summary>
@@ -111,6 +124,7 @@ public sealed class CmdletNewEVXFilter : PSCmdlet {
     [Parameter(ParameterSetName = "XPath")]
     [Parameter(ParameterSetName = "ChannelXml")]
     [Parameter(ParameterSetName = "FileXml")]
+    [Selection]
     public DateTime? EndTime { get; set; }
 
     /// <summary>Named relative time range.</summary>
@@ -118,6 +132,7 @@ public sealed class CmdletNewEVXFilter : PSCmdlet {
     [Parameter(ParameterSetName = "XPath")]
     [Parameter(ParameterSetName = "ChannelXml")]
     [Parameter(ParameterSetName = "FileXml")]
+    [Selection]
     public TimePeriod? TimePeriod { get; set; }
 
     /// <summary>User security identifiers to include.</summary>
@@ -125,6 +140,7 @@ public sealed class CmdletNewEVXFilter : PSCmdlet {
     [Parameter(ParameterSetName = "XPath")]
     [Parameter(ParameterSetName = "ChannelXml")]
     [Parameter(ParameterSetName = "FileXml")]
+    [Selection]
     public string[]? UserId { get; set; }
 
     /// <summary>Unnamed EventData values to include.</summary>
@@ -132,6 +148,7 @@ public sealed class CmdletNewEVXFilter : PSCmdlet {
     [Parameter(ParameterSetName = "XPath")]
     [Parameter(ParameterSetName = "ChannelXml")]
     [Parameter(ParameterSetName = "FileXml")]
+    [Selection(AllowEmptyText = true)]
     public string[]? Data { get; set; }
 
     /// <summary>Named EventData values to include.</summary>
@@ -139,6 +156,7 @@ public sealed class CmdletNewEVXFilter : PSCmdlet {
     [Parameter(ParameterSetName = "XPath")]
     [Parameter(ParameterSetName = "ChannelXml")]
     [Parameter(ParameterSetName = "FileXml")]
+    [Selection]
     public Hashtable? NamedDataFilter { get; set; }
 
     /// <summary>Named EventData values to suppress.</summary>
@@ -146,6 +164,7 @@ public sealed class CmdletNewEVXFilter : PSCmdlet {
     [Parameter(ParameterSetName = "XPath")]
     [Parameter(ParameterSetName = "ChannelXml")]
     [Parameter(ParameterSetName = "FileXml")]
+    [Selection(AllowEmpty = true, LeaveOutTo = "exclude nothing")]
     public Hashtable? NamedDataExcludeFilter { get; set; }
 
     /// <summary>Event identifiers to suppress.</summary>
@@ -154,6 +173,8 @@ public sealed class CmdletNewEVXFilter : PSCmdlet {
     [Parameter(ParameterSetName = "XPath")]
     [Parameter(ParameterSetName = "ChannelXml")]
     [Parameter(ParameterSetName = "FileXml")]
+    [WholeNumbers]
+    [Selection(AllowEmpty = true, LeaveOutTo = "exclude nothing")]
     public int[]? ExcludeEventId { get; set; }
 
     /// <summary>Returns one native XPath expression.</summary>
@@ -162,12 +183,14 @@ public sealed class CmdletNewEVXFilter : PSCmdlet {
 
     /// <summary>Channel used to produce QueryList XML.</summary>
     [Parameter(Mandatory = true, Position = 0, ParameterSetName = "ChannelXml")]
+    [Selection]
     public string[] LogName { get; set; } = Array.Empty<string>();
 
     /// <summary>Offline event-log files used to produce QueryList XML.</summary>
     [Parameter(Mandatory = true, Position = 0, ParameterSetName = "FileXml")]
     [Alias("PSPath")]
     [FileSystemPath(AcceptsPatterns = true)]
+    [Selection]
     public string[] Path { get; set; } = Array.Empty<string>();
 
     /// <inheritdoc />

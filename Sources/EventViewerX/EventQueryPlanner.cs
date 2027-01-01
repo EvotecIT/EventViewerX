@@ -31,6 +31,11 @@ public static class EventQueryPlanner {
         }
         EventLogQueryOptions options = definition.Options ??
             throw new ArgumentException("Options cannot be null.", nameof(definition));
+        EventSelection.Ensure(definition.Filter, nameof(definition));
+        EventSelection.Ensure(definition.Suppress, nameof(definition));
+        EventSelection.EnsureNames(definition.LogNames, nameof(definition.LogNames), nameof(definition));
+        EventSelection.EnsureNames(definition.Paths, nameof(definition.Paths), nameof(definition));
+        EventSelection.EnsureNames(definition.ProviderNames, nameof(definition.ProviderNames), nameof(definition));
         bool structuredQueryUsesFiles = ValidateSource(definition);
         options = EventLogQueryFactory.SnapshotAndValidate(options);
         ValidateCredentialTargets(

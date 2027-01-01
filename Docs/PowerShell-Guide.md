@@ -81,6 +81,16 @@ Get-EVXEvent -FilterHashtable @{
 } -MaxEvents 100
 ```
 
+Differences from `Get-WinEvent`:
+
+- A key with an empty list, such as `Id = @()`, is refused. `Get-WinEvent` finds
+  nothing then. Null is refused by both.
+- Numbers can also be hexadecimal text, such as `'0x1B80'`. Anything but a whole
+  number is refused.
+- `StartTime` and `EndTime` keep the fraction of a second. `Get-WinEvent` cuts it
+  off, so it also returns events from just before the start and leaves out those
+  in the last second before the end.
+
 Use `SuppressHashFilter` when a broad native selection needs native
 suppressions:
 

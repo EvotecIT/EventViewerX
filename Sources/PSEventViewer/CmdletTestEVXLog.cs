@@ -33,6 +33,7 @@ public sealed class CmdletTestEVXLog : AsyncPSCmdlet {
     /// <summary>Target computers. Omit for the local computer.</summary>
     [Parameter(ValueFromPipelineByPropertyName = true)]
     [Alias("ComputerName", "ServerName")]
+    [Selection(LeaveOutTo = "use this computer")]
     public string[] MachineName { get; set; } = Array.Empty<string>();
 
     /// <summary>Optional native XPath expression used to select the newest matching event.</summary>

@@ -10,6 +10,8 @@ internal static class EventFilterIntersection {
         if (primary == null) {
             throw new ArgumentNullException(nameof(primary));
         }
+        EventSelection.Ensure(primary, nameof(primary));
+        EventSelection.Ensure(additional, nameof(additional));
         result = primary.Clone();
         if (additional == null || !additional.HasAny) {
             return true;

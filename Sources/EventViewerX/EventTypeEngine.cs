@@ -519,7 +519,7 @@ public static partial class EventTypeEngine {
             part => EventFilterIntersection.TryCreate(
                 new EventFilter {
                     EventIds = part.EventIds,
-                    ProviderNames = source.ProviderNames.ToArray(),
+                    ProviderNames = EventSelection.NullWhenEmpty(source.ProviderNames),
                     RecordIds = query.SourceRecordIds?.ToArray(),
                     StartTime = startTime,
                     EndTime = endTime,
@@ -627,7 +627,10 @@ public static partial class EventTypeEngine {
                 "Credential can only be used when every event-type target is a remote computer.",
                 nameof(query));
         }
-        bool hasPaths = query.Paths != null && query.Paths.Count > 0;
+        EventSelection.Ensure(query.Paths, nameof(query.Paths), nameof(query));
+        // An empty SourceEventIds already finds nothing.
+        EventSelection.Ensure(query.SourceRecordIds, nameof(query.SourceRecordIds), nameof(query));
+        bool hasPaths = query.Paths != null;
         if (hasPaths && query.Paths!.Any(static path =>
                 string.IsNullOrWhiteSpace(path))) {
             throw new ArgumentException(

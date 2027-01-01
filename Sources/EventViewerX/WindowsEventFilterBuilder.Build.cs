@@ -58,6 +58,14 @@ public static partial class WindowsEventFilterBuilder {
             throw new ArgumentOutOfRangeException(nameof(maximumEventRecordIdExclusive), "Maximum event record ID must be greater than or equal to zero.");
         }
 
+        EventSelection.Ensure(id, nameof(id), nameof(id));
+        EventSelection.Ensure(eventRecordId, nameof(eventRecordId), nameof(eventRecordId));
+        EventSelection.Ensure(data, nameof(data), nameof(data));
+        EventSelection.Ensure(providerName, nameof(providerName), nameof(providerName));
+        EventSelection.Ensure(keywords, nameof(keywords), nameof(keywords));
+        EventSelection.Ensure(level, nameof(level), nameof(level));
+        EventSelection.Ensure(userId, nameof(userId), nameof(userId));
+        EventSelection.Ensure(namedDataFilter, nameof(namedDataFilter), nameof(namedDataFilter));
         int selectExpressionCount = CountWinEventFilterExpressions(
             id,
             eventRecordId,

@@ -160,6 +160,8 @@ public static class EventStructuredQueryFilterService {
     /// Builds a raw XPath query from a normalized structured filter.
     /// </summary>
     public static string BuildXPath(EventStructuredQueryFilter? filter) {
+        EventSelection.Ensure(filter?.EventIds, nameof(filter.EventIds), nameof(filter));
+        EventSelection.Ensure(filter?.RecordIds, nameof(filter.RecordIds), nameof(filter));
         if (!HasAny(filter)) {
             return "*";
         }
@@ -279,8 +281,12 @@ public static class EventStructuredQueryFilterService {
         normalized = null;
         error = null;
 
-        if (values is null || values.Count == 0) {
+        if (values is null) {
             return true;
+        }
+        if (values.Count == 0) {
+            error = $"{argumentName} is empty, which selects nothing. Leave it out to include everything.";
+            return false;
         }
 
         if (values.Count > maxItems) {

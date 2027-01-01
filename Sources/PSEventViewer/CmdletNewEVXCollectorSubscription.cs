@@ -36,6 +36,7 @@ public sealed class CmdletNewEVXCollectorSubscription : PSCmdlet {
     /// <summary>Source computers collected by this subscription.</summary>
     [Parameter(Position = 1)]
     [Alias("ComputerName", "MachineName", "ServerName")]
+    [Selection]
     public string[] SourceComputer { get; set; } = Array.Empty<string>();
 
     /// <summary>CollectorInitiated: the collector asks the listed computers. SourceInitiated: computers send by themselves, as a policy tells them.</summary>
@@ -64,46 +65,58 @@ public sealed class CmdletNewEVXCollectorSubscription : PSCmdlet {
     /// <summary>Event channel used by the generated query.</summary>
     [Parameter(Mandatory = true, Position = 2, ParameterSetName = "Filter")]
     [Parameter(Mandatory = true, Position = 2, ParameterSetName = "TypedFilter")]
+    [Selection]
     public string LogName { get; set; } = string.Empty;
 
     /// <summary>Built-in leaf or composite event types. Their definitions own source channels and event IDs.</summary>
     [Parameter(Mandatory = true, Position = 2, ParameterSetName = "Type")]
+    [Selection]
     public EventType[] Type { get; set; } = Array.Empty<EventType>();
 
     /// <summary>Your own event definition, or the path of its JSON file.</summary>
     [Parameter(Mandatory = true, Position = 2, ParameterSetName = "Definition")]
     [FileSystemPath(ExistingFileOnly = true)]
+    [Selection]
     public object? Definition { get; set; }
 
     /// <summary>Filter from New-EVXFilter.</summary>
     [Parameter(Mandatory = true, ParameterSetName = "TypedFilter")]
+    [Selection]
     public EventFilter? Filter { get; set; }
 
     /// <summary>Event identifiers included in the generated query.</summary>
     [Parameter(ParameterSetName = "Filter")]
     [Alias("Id")]
+    [WholeNumbers]
+    [Selection]
     public int[]? EventId { get; set; }
 
     /// <summary>Provider names included in the generated query.</summary>
     [Parameter(ParameterSetName = "Filter")]
+    [Selection]
     public string[]? ProviderName { get; set; }
 
     /// <summary>Numeric Windows event levels included in the generated query.</summary>
     [Parameter(ParameterSetName = "Filter")]
+    [WholeNumbers(AcceptsNames = true)]
+    [Selection]
     public EventViewerX.Level[]? Level { get; set; }
 
     /// <summary>Earliest event time included in the generated query.</summary>
     [Alias("DateFrom")]
     [Parameter(ParameterSetName = "Filter")]
+    [Selection]
     public DateTime? StartTime { get; set; }
 
     /// <summary>Latest event time included in the generated query.</summary>
     [Alias("DateTo")]
     [Parameter(ParameterSetName = "Filter")]
+    [Selection]
     public DateTime? EndTime { get; set; }
 
     /// <summary>Relative time range included in the generated query.</summary>
     [Parameter(ParameterSetName = "Filter")]
+    [Selection]
     public TimePeriod? TimePeriod { get; set; }
 
     /// <summary>Complete Windows Event Log QueryList XML.</summary>

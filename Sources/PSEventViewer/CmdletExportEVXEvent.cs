@@ -48,6 +48,7 @@ public sealed class CmdletExportEVXEvent : PSCmdlet {
     /// </summary>
     [Parameter(Mandatory = true, Position = 0, ValueFromPipelineByPropertyName = true, ParameterSetName = "Path")]
     [Alias("LiteralPath", "PSPath")]
+    [Selection]
     public string[] Path { get; set; } = Array.Empty<string>();
 
     /// <summary>
@@ -55,6 +56,7 @@ public sealed class CmdletExportEVXEvent : PSCmdlet {
     /// </summary>
     [Parameter(Mandatory = true, Position = 0, ParameterSetName = "Channel")]
     [ArgumentCompleter(typeof(LogNameCompleter))]
+    [Selection]
     public string[] LogName { get; set; } = Array.Empty<string>();
 
     /// <summary>Registered provider names or wildcard patterns. With LogName only their events in these logs are exported.</summary>
@@ -62,6 +64,7 @@ public sealed class CmdletExportEVXEvent : PSCmdlet {
     [Parameter(ParameterSetName = "Channel")]
     [Alias("Source", "Provider")]
     [ArgumentCompleter(typeof(ProviderNameCompleter))]
+    [Selection]
     public string[] ProviderName { get; set; } = Array.Empty<string>();
 
     /// <summary>
@@ -81,6 +84,7 @@ public sealed class CmdletExportEVXEvent : PSCmdlet {
     [Parameter(ParameterSetName = "Xml")]
     [Parameter(ParameterSetName = "Provider")]
     [Alias("ComputerName", "Cn", "ServerName")]
+    [Selection(LeaveOutTo = "use this computer")]
     public string? MachineName { get; set; }
 
     /// <summary>Credentials for a remote channel export.</summary>
@@ -122,12 +126,14 @@ public sealed class CmdletExportEVXEvent : PSCmdlet {
     [Parameter(ParameterSetName = "Path")]
     [Parameter(ParameterSetName = "Channel")]
     [Alias("XPath")]
+    [Selection]
     public string? FilterXPath { get; set; }
 
     /// <summary>Filter from New-EVXFilter.</summary>
     [Parameter(ParameterSetName = "Path")]
     [Parameter(ParameterSetName = "Channel")]
     [Parameter(ParameterSetName = "Provider")]
+    [Selection]
     public EventFilter? Filter { get; set; }
 
     /// <summary>Event identifiers selected natively.</summary>
@@ -135,12 +141,16 @@ public sealed class CmdletExportEVXEvent : PSCmdlet {
     [Parameter(ParameterSetName = "Path")]
     [Parameter(ParameterSetName = "Channel")]
     [Parameter(ParameterSetName = "Provider")]
+    [WholeNumbers]
+    [Selection]
     public int[]? EventId { get; set; }
 
     /// <summary>Event levels selected natively.</summary>
     [Parameter(ParameterSetName = "Path")]
     [Parameter(ParameterSetName = "Channel")]
     [Parameter(ParameterSetName = "Provider")]
+    [WholeNumbers(AcceptsNames = true)]
+    [Selection]
     public EventViewerX.Level[]? Level { get; set; }
 
     /// <summary>Absolute beginning of the event time range.</summary>
@@ -148,6 +158,7 @@ public sealed class CmdletExportEVXEvent : PSCmdlet {
     [Parameter(ParameterSetName = "Path")]
     [Parameter(ParameterSetName = "Channel")]
     [Parameter(ParameterSetName = "Provider")]
+    [Selection]
     public DateTime? StartTime { get; set; }
 
     /// <summary>Absolute end of the event time range.</summary>
@@ -155,12 +166,14 @@ public sealed class CmdletExportEVXEvent : PSCmdlet {
     [Parameter(ParameterSetName = "Path")]
     [Parameter(ParameterSetName = "Channel")]
     [Parameter(ParameterSetName = "Provider")]
+    [Selection]
     public DateTime? EndTime { get; set; }
 
     /// <summary>Named relative time range, such as LastHour or CurrentDay.</summary>
     [Parameter(ParameterSetName = "Path")]
     [Parameter(ParameterSetName = "Channel")]
     [Parameter(ParameterSetName = "Provider")]
+    [Selection]
     public TimePeriod? TimePeriod { get; set; }
 
     /// <summary>

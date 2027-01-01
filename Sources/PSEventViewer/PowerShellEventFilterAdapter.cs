@@ -7,6 +7,9 @@ namespace PSEventViewer;
 /// Converts the public PowerShell hashtable contract into the reusable EventViewerX query model.
 /// </summary>
 internal static class PowerShellEventFilterAdapter {
+    private const string SelectTable = "FilterHashtable";
+    private const string SuppressTable = "SuppressHashFilter";
+
     private static readonly HashSet<string> ReservedKeys = new(
         new[] {
             "LogName",
@@ -19,7 +22,7 @@ internal static class PowerShellEventFilterAdapter {
             "EndTime",
             "UserID",
             "Data",
-            "SuppressHashFilter"
+            SuppressTable
         },
         StringComparer.OrdinalIgnoreCase);
 
@@ -28,29 +31,30 @@ internal static class PowerShellEventFilterAdapter {
             throw new ArgumentNullException(nameof(source));
         }
 
-        string[] logNames = ReadNormalizedStrings(source, "LogName");
-        string[] paths = ReadNormalizedStrings(source, "Path");
-        string[] providers = ReadNormalizedStrings(source, "ProviderName");
+        string[] logNames = ReadNames(source, "LogName", SelectTable);
+        string[] paths = ReadNames(source, "Path", SelectTable);
+        EventFilter select = BindFilter(source);
+        bool hasProviders = select.ProviderNames != null;
         if (logNames.Length == 0 &&
             paths.Length == 0 &&
-            providers.Length == 0) {
+            !hasProviders) {
             throw new PSArgumentException(
                 "FilterHashtable must contain LogName, Path, or ProviderName.");
         }
 
-        EventFilter select = BindFilter(source);
         EventFilter? suppress = null;
-        if (TryGetValue(source, "SuppressHashFilter", out object? rawSuppress) &&
-            rawSuppress != null) {
-            Hashtable suppressTable = ConvertValue<Hashtable>(
-                rawSuppress,
-                "SuppressHashFilter");
-            if (ContainsKey(suppressTable, "LogName") ||
-                ContainsKey(suppressTable, "Path")) {
+        if (TryGetValue(source, SuppressTable, out object? rawSuppress)) {
+            if (PowerShellEventInput.Unwrap(rawSuppress) is not Hashtable suppressTable) {
                 throw new PSArgumentException(
-                    "SuppressHashFilter describes event predicates only; LogName and Path belong in the outer FilterHashtable.");
+                    "SuppressHashFilter needs a hashtable such as @{ Id = 4624 }. To leave out nothing, remove the key.");
             }
-            suppress = BindFilter(suppressTable);
+            if (ContainsKey(suppressTable, "LogName") ||
+                ContainsKey(suppressTable, "Path") ||
+                ContainsKey(suppressTable, SuppressTable)) {
+                throw new PSArgumentException(
+                    "SuppressHashFilter describes event predicates only; LogName, Path and SuppressHashFilter belong in the outer FilterHashtable.");
+            }
+            suppress = BindFilter(suppressTable, SuppressTable);
         }
 
         return new PowerShellEventFilterBinding(
@@ -60,31 +64,37 @@ internal static class PowerShellEventFilterAdapter {
             suppress,
             logNames.Length == 0 &&
             paths.Length == 0 &&
-            providers.Length > 0);
+            hasProviders);
     }
 
-    internal static EventFilter BindFilter(Hashtable source) {
+    /// <summary>
+    /// Reads the conditions of a table. A key without a value is refused, because leaving out the condition would select every event
+    /// and, in SuppressHashFilter, leave out none.
+    /// </summary>
+    private static EventFilter BindFilter(Hashtable source, string table = SelectTable) {
         var namedData = new Dictionary<string, IReadOnlyList<string>>(
             StringComparer.Ordinal);
         foreach (DictionaryEntry entry in source) {
             string key = Convert.ToString(
                 Unwrap(entry.Key),
                 CultureInfo.InvariantCulture) ?? string.Empty;
-            if (key.Length == 0 || ReservedKeys.Contains(key)) {
-                continue;
+            if (key.Length == 0) {
+                throw new PSArgumentException($"{table} has a key without a name.");
             }
-            namedData[key] = ReadLiteralStrings(entry.Value, key);
+            if (!ReservedKeys.Contains(key)) {
+                namedData[key] = ReadTexts(entry.Value, key, table);
+            }
         }
 
         return new EventFilter {
-            EventIds = ReadValues<int>(source, "Id"),
-            ProviderNames = ReadNormalizedStrings(source, "ProviderName"),
-            Keywords = ReadValues<long>(source, "Keywords"),
-            Levels = ReadValues<byte>(source, "Level"),
-            StartTime = ReadTime(source, "StartTime"),
-            EndTime = ReadTime(source, "EndTime"),
-            UserIds = ReadNormalizedStrings(source, "UserID"),
-            Data = ReadLiteralStrings(source, "Data"),
+            EventIds = ReadNumbers(source, "Id", table, int.MinValue, int.MaxValue)?.Select(static value => (int)value).ToArray(),
+            ProviderNames = NullWhenEmpty(ReadNames(source, "ProviderName", table)),
+            Keywords = ReadNumbers(source, "Keywords", table, long.MinValue, long.MaxValue),
+            Levels = ReadNumbers(source, "Level", table, byte.MinValue, byte.MaxValue)?.Select(static value => (byte)value).ToArray(),
+            StartTime = ReadTime(source, "StartTime", table),
+            EndTime = ReadTime(source, "EndTime", table),
+            UserIds = NullWhenEmpty(ReadNames(source, "UserID", table)),
+            Data = TryGetValue(source, "Data", out object? data) ? ReadTexts(data, "Data", table) : null,
             NamedData = namedData.Count == 0 ? null : namedData
         };
     }
@@ -94,12 +104,13 @@ internal static class PowerShellEventFilterAdapter {
 
         if (ContainsKey(source, "LogName") ||
             ContainsKey(source, "Path") ||
-            ContainsKey(source, "SuppressHashFilter")) {
+            ContainsKey(source, SuppressTable)) {
             throw new PSArgumentException(
                 "Watcher FilterHashtable accepts event predicates only. Use the LogName parameter for the subscription source; Path and SuppressHashFilter are not supported by EvtSubscribe.");
         }
-        EventFilter filter = BindFilter(source);
-        return filter;
+        return source.Count > 0
+            ? BindFilter(source)
+            : throw new PSArgumentException("FilterHashtable is empty. Leave the parameter out to watch every event of the log.");
     }
 
     internal static EventFilter CreateFilter(
@@ -151,35 +162,25 @@ internal static class PowerShellEventFilterAdapter {
                 throw new PSArgumentException(
                     "Named-data filter keys cannot be empty.");
             }
-            output[key] = entry.Value == null
-                ? new[] { string.Empty }
-                : Enumerate(entry.Value)
-                    .Select(EventFilterValueConverter.ToInvariantString)
-                    .ToArray();
+            output[key] = ReadSelection(entry.Value, key, "The named-data filter")
+                .Select(EventFilterValueConverter.ToInvariantString)
+                .ToArray();
         }
         return output;
     }
 
-    private static IReadOnlyList<string>? Normalize(
-        IReadOnlyList<string>? values) {
+    private static IReadOnlyList<string>? Normalize(IReadOnlyList<string>? values) =>
+        values?.Select(static value => value.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
 
-        string[] normalized = values?
-            .Select(static value => value?.Trim() ?? string.Empty)
-            .Where(static value => value.Length > 0)
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToArray() ?? Array.Empty<string>();
-        return normalized.Length == 0 ? null : normalized;
-    }
-
-    private static IReadOnlyList<T>? ReadValues<T>(
-        Hashtable source,
-        string key) {
-
-        if (!TryGetValue(source, key, out object? raw) || raw == null) {
+    private static long[]? ReadNumbers(Hashtable source, string key, string table, long minimum, long maximum) {
+        if (!TryGetValue(source, key, out object? raw)) {
             return null;
         }
-        return Enumerate(raw)
-            .Select(value => ConvertValue<T>(value, key))
+        return ReadSelection(raw, key, table)
+            .Select(value => WholeNumber.TryRead(value, out long number) && number >= minimum && number <= maximum
+                ? number
+                : throw new PSArgumentException(
+                    $"{table} key '{key}' accepts whole numbers such as 4 or 0x4, not '{Convert.ToString(value, CultureInfo.InvariantCulture)}'."))
             .Distinct()
             .ToArray();
     }
@@ -187,15 +188,16 @@ internal static class PowerShellEventFilterAdapter {
     /// <summary>Reads text as Get-WinEvent does: in the date format of the current culture, and in no other.</summary>
     private static DateTime? ReadTime(
         Hashtable source,
-        string key) {
+        string key,
+        string table) {
 
-        if (!TryGetValue(source, key, out object? raw) || raw == null) {
+        if (!TryGetValue(source, key, out object? raw)) {
             return null;
         }
-        object[] values = Enumerate(raw).ToArray();
+        object[] values = ReadSelection(raw, key, table);
         if (values.Length != 1) {
             throw new PSArgumentException(
-                $"FilterHashtable key '{key}' accepts one value.");
+                $"{table} key '{key}' accepts one value.");
         }
         switch (values[0]) {
             case DateTime time:
@@ -207,76 +209,46 @@ internal static class PowerShellEventFilterAdapter {
         return DateTime.TryParse(text, CultureInfo.CurrentCulture, DateTimeStyles.None, out DateTime parsed)
             ? parsed
             : throw new PSArgumentException(
-                $"FilterHashtable key '{key}' accepts a DateTime, or text in the date format of the current culture ({CultureInfo.CurrentCulture.Name}) such as {DateTime.Today:d} or {DateTime.Today:yyyy-MM-dd}, not '{text}'.");
+                $"{table} key '{key}' accepts a DateTime, or text in the date format of the current culture ({CultureInfo.CurrentCulture.Name}) such as {DateTime.Today:d} or {DateTime.Today:yyyy-MM-dd}, not '{text}'.");
     }
 
-    private static string[] ReadNormalizedStrings(
-        Hashtable source,
-        string key) {
-
-        return TryGetValue(source, key, out object? raw)
-            ? ReadNormalizedStrings(raw, key)
-            : Array.Empty<string>();
-    }
-
-    private static string[] ReadNormalizedStrings(
-        object? raw,
-        string key) {
-
-        if (raw == null) {
+    /// <summary>Reads names, which cannot be blank. Returns an empty list when the key is missing.</summary>
+    private static string[] ReadNames(Hashtable source, string key, string table) {
+        if (!TryGetValue(source, key, out object? raw)) {
             return Array.Empty<string>();
         }
-        return Enumerate(raw)
-            .Select(value => ConvertValue<string>(value, key).Trim())
-            .Where(static value => value.Length > 0)
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToArray();
+        string[] names = ReadTexts(raw, key, table).Select(static name => name.Trim()).ToArray();
+        return names.All(static name => name.Length > 0)
+            ? names.Distinct(StringComparer.OrdinalIgnoreCase).ToArray()
+            : throw new PSArgumentException($"{table} key '{key}' contains an empty name.");
     }
 
-    private static string[] ReadLiteralStrings(
-        Hashtable source,
-        string key) {
-
-        return TryGetValue(source, key, out object? raw)
-            ? ReadLiteralStrings(raw, key)
-            : Array.Empty<string>();
-    }
-
-    private static string[] ReadLiteralStrings(
-        object? raw,
-        string key) {
-
-        if (raw == null) {
-            return Array.Empty<string>();
-        }
-        return Enumerate(raw)
-            .Select(value => ConvertValue<string>(value, key))
+    private static string[] ReadTexts(object? raw, string key, string table) =>
+        ReadSelection(raw, key, table)
+            .Select(value => ConvertText(value, key, table))
             .Distinct(StringComparer.Ordinal)
             .ToArray();
+
+    private static object[] ReadSelection(object? raw, string key, string table) {
+        object? value = PowerShellEventInput.Unwrap(raw);
+        object?[] values = value is string || value is not IEnumerable items
+            ? new[] { value }
+            : items.Cast<object?>().Select(PowerShellEventInput.Unwrap).ToArray();
+        if (values.Length == 0 || values.Any(PowerShellEventInput.IsNull)) {
+            throw new PSArgumentException(
+                $"{table} key '{key}' {(values.Length == 0 ? "is empty" : "contains null")}. Give it a value, or remove the key if it must not limit the events.");
+        }
+        return values!;
     }
 
-    private static IEnumerable<object> Enumerate(object raw) {
-        raw = Unwrap(raw);
-        if (raw is string || raw is not IEnumerable values) {
-            yield return raw;
-            yield break;
-        }
-        foreach (object? value in values) {
-            if (value != null) {
-                yield return Unwrap(value);
-            }
-        }
-    }
+    private static string[]? NullWhenEmpty(string[] values) => values.Length == 0 ? null : values;
 
-    private static T ConvertValue<T>(
-        object value,
-        string key) {
-
+    private static string ConvertText(object value, string key, string table) {
         try {
-            return LanguagePrimitives.ConvertTo<T>(Unwrap(value));
+            return LanguagePrimitives.ConvertTo<string>(value);
         } catch (PSInvalidCastException exception) {
             throw new PSArgumentException(
-                $"FilterHashtable key '{key}' contains an invalid value: {exception.Message}",
+                $"{table} key '{key}' contains an invalid value: {exception.Message}",
                 exception);
         }
     }

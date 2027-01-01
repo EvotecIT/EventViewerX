@@ -49,7 +49,7 @@ public sealed partial class CmdletGetEVXEvent {
                 .ToArray();
             filter = WithProviders(
                 filter,
-                Array.Empty<string>());
+                providerNames: null);
             expandSelectProviders = false;
         }
         bool expandSuppressProviders =

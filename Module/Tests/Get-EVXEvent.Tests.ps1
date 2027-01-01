@@ -310,11 +310,11 @@ Describe 'Get-EVXEvent - Get-WinEvent compatible native filters' {
             [System.Reflection.BindingFlags]'NonPublic, Static')
         $Filter = $BindFilter.Invoke(
             $null,
-            (, @{
+            @(@{
                 Path = 'unused.evtx'
                 Data = @(' value ', 'VALUE', 'value', '')
                 CustomField = @(' Exact ', 'EXACT', 'exact', '')
-            }))
+            }, 'FilterHashtable'))
 
         @($Filter.Data) |
             Should -Be @(' value ', 'VALUE', 'value', '')

@@ -39,12 +39,14 @@ public sealed class CmdletShowEVXEvent : AsyncPSCmdlet {
     /// <summary>Built-in leaf or composite event definitions. Each definition owns its channels and event IDs.</summary>
     [Parameter(Mandatory = true, Position = 0, ParameterSetName = "Type")]
     [Parameter(ParameterSetName = "Store")]
+    [Selection]
     public EventType[] Type { get; set; } = Array.Empty<EventType>();
 
     /// <summary>One or more event logs. A name can have wildcards when live logs are read; -FromStore needs the exact names. Mutually exclusive with Type.</summary>
     [Parameter(Mandatory = true, Position = 0, ParameterSetName = "Log")]
     [Parameter(ParameterSetName = "Store")]
     [ArgumentCompleter(typeof(LogNameCompleter))]
+    [Selection]
     public string[] LogName { get; set; } = Array.Empty<string>();
 
     /// <summary>Saved EVTX files. Add Type or Definition for a report about those events. Path alone reports all events.</summary>
@@ -53,12 +55,14 @@ public sealed class CmdletShowEVXEvent : AsyncPSCmdlet {
     [Parameter(ParameterSetName = "Type", ValueFromPipelineByPropertyName = true)]
     [Parameter(ParameterSetName = "Definition", ValueFromPipelineByPropertyName = true)]
     [FileSystemPath(AcceptsPatterns = true)]
+    [Selection]
     public string[] Path { get; set; } = Array.Empty<string>();
 
     /// <summary>Custom JSON definition path or an EventDefinition instance.</summary>
     [Parameter(Mandatory = true, Position = 0, ParameterSetName = "Definition")]
     [Parameter(ParameterSetName = "Store")]
     [FileSystemPath(ExistingFileOnly = true, AcceptsNames = true)]
+    [Selection]
     public object? Definition { get; set; }
 
     /// <summary>Condition on the fields of the event type: a script block, a condition from New-EVXFilter, JSON text or a JSON file.</summary>
@@ -66,6 +70,7 @@ public sealed class CmdletShowEVXEvent : AsyncPSCmdlet {
     [Parameter(ParameterSetName = "Definition")]
     [Parameter(ParameterSetName = "Store")]
     [FileSystemPath(ExistingFileOnly = true)]
+    [Selection]
     public object? Where { get; set; }
 
     /// <summary>Optional event IDs for a generic LogName query.</summary>
@@ -73,6 +78,8 @@ public sealed class CmdletShowEVXEvent : AsyncPSCmdlet {
     [Parameter(ParameterSetName = "Log")]
     [Parameter(ParameterSetName = "Path")]
     [Parameter(ParameterSetName = "Store")]
+    [WholeNumbers]
+    [Selection]
     public int[]? EventId { get; set; }
 
     /// <summary>Exact event record identifiers, including IDs passed by an event-triggered scheduled task.</summary>
@@ -82,20 +89,25 @@ public sealed class CmdletShowEVXEvent : AsyncPSCmdlet {
     [Parameter(ParameterSetName = "Path")]
     [Parameter(ParameterSetName = "Definition")]
     [Parameter(ParameterSetName = "Store")]
+    [WholeNumbers]
+    [Selection]
     public long[]? EventRecordId { get; set; }
 
     /// <summary>Event store to read from instead of event logs.</summary>
     [Parameter(Mandatory = true, Position = 0, ParameterSetName = "Store")]
     [FileSystemPath]
+    [Selection(LeaveOutTo = "read the logs")]
     public string? FromStore { get; set; }
 
     /// <summary>Original source computers used to filter stored rows.</summary>
     [Parameter(ParameterSetName = "Store")]
+    [Selection]
     public string[]? SourceComputer { get; set; }
 
     /// <summary>Provider names used to filter stored rows.</summary>
     [Parameter(ParameterSetName = "Store")]
     [ArgumentCompleter(typeof(ProviderNameCompleter))]
+    [Selection]
     public string[]? ProviderName { get; set; }
 
     /// <summary>Existing EventObject or EventTypeRecord values, or one EventReport snapshot or EventAggregationResult. No source query is performed. Saved event files from Get-ChildItem are read.</summary>
@@ -107,11 +119,13 @@ public sealed class CmdletShowEVXEvent : AsyncPSCmdlet {
     [Parameter(ParameterSetName = "Type")]
     [Parameter(ParameterSetName = "Log")]
     [Parameter(ParameterSetName = "Definition")]
+    [Selection(LeaveOutTo = "use this computer")]
     public string?[]? MachineName { get; set; }
 
     /// <summary>Windows Event Collectors to read from. The events come from their Forwarded Events log.</summary>
     [Parameter(ParameterSetName = "Type")]
     [Parameter(ParameterSetName = "Definition")]
+    [Selection(LeaveOutTo = "use this computer")]
     public string?[]? Collector { get; set; }
 
     /// <summary>Absolute start time.</summary>
@@ -121,6 +135,7 @@ public sealed class CmdletShowEVXEvent : AsyncPSCmdlet {
     [Parameter(ParameterSetName = "Path")]
     [Parameter(ParameterSetName = "Definition")]
     [Parameter(ParameterSetName = "Store")]
+    [Selection]
     public DateTime? StartTime { get; set; }
 
     /// <summary>Absolute end time.</summary>
@@ -130,6 +145,7 @@ public sealed class CmdletShowEVXEvent : AsyncPSCmdlet {
     [Parameter(ParameterSetName = "Path")]
     [Parameter(ParameterSetName = "Definition")]
     [Parameter(ParameterSetName = "Store")]
+    [Selection]
     public DateTime? EndTime { get; set; }
 
     /// <summary>Relative time window.</summary>
@@ -138,6 +154,7 @@ public sealed class CmdletShowEVXEvent : AsyncPSCmdlet {
     [Parameter(ParameterSetName = "Path")]
     [Parameter(ParameterSetName = "Definition")]
     [Parameter(ParameterSetName = "Store")]
+    [Selection]
     public TimePeriod? TimePeriod { get; set; }
 
     /// <summary>Maximum report rows. Zero is unlimited.</summary>

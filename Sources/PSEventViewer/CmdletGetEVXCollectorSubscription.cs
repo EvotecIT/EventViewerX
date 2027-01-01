@@ -43,6 +43,7 @@ public sealed class CmdletGetEVXCollectorSubscription : AsyncPSCmdlet {
     /// <summary>Collector computers. Omit for the local computer.</summary>
     [Parameter(ValueFromPipelineByPropertyName = true, ParameterSetName = "Subscriptions")]
     [Alias("ComputerName", "ServerName")]
+    [Selection(LeaveOutTo = "use this computer")]
     public string[] MachineName { get; set; } = Array.Empty<string>();
 
     /// <summary>Returns only enabled subscriptions.</summary>

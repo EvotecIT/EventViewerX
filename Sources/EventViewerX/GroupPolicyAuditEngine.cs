@@ -232,6 +232,8 @@ public static class GroupPolicyAuditEngine {
         if (query.Checkpoints != null && query.Checkpoints.Any(checkpoint => checkpoint.Oldest != query.Oldest)) {
             throw new ArgumentException("Every checkpoint must use the same Oldest ordering as the query.", nameof(query));
         }
+        EventSelection.Ensure(query.Paths, nameof(query.Paths), nameof(query));
+        EventSelection.Ensure(query.MachineNames, nameof(query.MachineNames), nameof(query));
         return new GroupPolicyAuditQuery {
             ContextStore = query.ContextStore,
             AuthorizationContext = NormalizeAuthorizationContext(query.AuthorizationContext),

@@ -23,52 +23,65 @@ public sealed class CmdletGetEVXStoredEvent : AsyncPSCmdlet {
 
     /// <summary>Built-in event definitions to select.</summary>
     [Parameter]
+    [Selection]
     public EventType[]? Type { get; set; }
 
     /// <summary>Stable built-in or custom definition names.</summary>
     [Parameter]
+    [Selection]
     public string[]? DefinitionName { get; set; }
 
     /// <summary>Inclusive lower event-time boundary.</summary>
     [Alias("DateFrom")]
     [Parameter]
+    [Selection]
     public DateTime? StartTime { get; set; }
 
     /// <summary>Inclusive upper event-time boundary.</summary>
     [Alias("DateTo")]
     [Parameter]
+    [Selection]
     public DateTime? EndTime { get; set; }
 
     /// <summary>Named relative time range, such as Last24Hours.</summary>
     [Parameter]
+    [Selection]
     public TimePeriod? TimePeriod { get; set; }
 
     /// <summary>Exact event identifiers.</summary>
     [Alias("Id")]
     [Parameter]
+    [WholeNumbers]
+    [Selection]
     public int[]? EventId { get; set; }
 
     /// <summary>Record identifiers on the source computer.</summary>
     [Alias("RecordId")]
     [Parameter]
+    [WholeNumbers]
+    [Selection]
     public long[]? EventRecordId { get; set; }
 
     /// <summary>Provider names.</summary>
     [Alias("Source", "Provider")]
     [Parameter]
+    [Selection]
     public string[]? ProviderName { get; set; }
 
     /// <summary>Computers that wrote the events.</summary>
     [Parameter]
+    [Selection]
     public string[]? SourceComputer { get; set; }
 
     /// <summary>Original source channels. * and ? stand for any text.</summary>
     [Parameter]
+    [Selection]
     public string[]? LogName { get; set; }
 
     /// <summary>Filter on the fields of the events: a simple script block, an EventPredicate, or JSON.</summary>
     [Parameter]
     [FileSystemPath(ExistingFileOnly = true)]
+    [Selection]
     public object? Where { get; set; }
 
     /// <summary>Maximum rows emitted; zero streams every match.</summary>

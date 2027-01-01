@@ -28,6 +28,7 @@ public static class EventFilterPartitioner {
         if (filter == null) {
             throw new ArgumentNullException(nameof(filter));
         }
+        EventSelection.Ensure(filter, nameof(filter));
         filter = WithoutDuplicates(filter);
         NamedDataGroup[] namedDataGroups =
             CreateNamedDataGroups(filter.NamedData);
