@@ -38,7 +38,7 @@ internal sealed class WindowsEventHandleEnumerator : IDisposable {
             }
             throw new Win32Exception(
                 error,
-                $"Failed to query Windows event source '{WindowsEventQueryDiagnostics.DescribeFailedSources(eventQuery)}': {new Win32Exception(error).Message}{(error is 1500 or 38 ? PortableHint(eventQuery) : error == 5 ? " An elevated session or membership in the Event Log Readers group is needed." : string.Empty)}");
+                $"Failed to query Windows event source '{WindowsEventQueryDiagnostics.DescribeFailedSources(eventQuery)}': {WindowsEventQueryDiagnostics.DescribeError(error)}{(error is 1500 or 38 ? PortableHint(eventQuery) : string.Empty)}");
         }
         _cancellationRegistration = cancellationToken.Register(
             static state =>
@@ -165,7 +165,7 @@ internal sealed class WindowsEventHandleEnumerator : IDisposable {
     /// <summary>Says why Windows stopped, and for a saved file what can still read it.</summary>
     internal static Win32Exception ReadFailure(int error, NativeEventQuery eventQuery) => new(
         error,
-        $"Failed while reading Windows event source '{eventQuery.DisplayName}': {new Win32Exception(error).Message.TrimEnd('.', ' ')}." +
+        $"Failed while reading Windows event source '{eventQuery.DisplayName}': {WindowsEventQueryDiagnostics.DescribeError(error)}" +
         PortableHint(eventQuery));
 
     // Windows names no reason for a file that was never an event log.
