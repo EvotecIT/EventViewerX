@@ -258,6 +258,7 @@ The [website](https://testimox.com/eventviewerx/) gives an overview. Everything 
 | [Detection packs](Docs/Operational-Packs.md), [Sigma support](Docs/Sigma-Compatibility.md) | What the rules cover and how to tune them |
 | [Captured endpoint investigations](Docs/Endpoint-Investigations.md), [workstation health](Docs/WorkstationHealth.md) | Client computers |
 | [Evidence exports and privacy](Docs/Evidence-Exports.md), [security boundaries](Docs/Security.md) | Before you share a report |
+| [Privacy](PRIVACY.md) | What EventViewerX reads, saves and sends |
 | [Performance gates](Docs/Performance-Gates.md), [event query benchmarks](Benchmarks/EventLogParsing/README.md), [history benchmarks](Benchmarks/EventStore/README.md) | How we measure |
 | [Migrating to 4.0](Docs/Migration-4.0.md), [legacy report API](Docs/Legacy-Reports-Inventory.md) | Coming from an older version |
 | [Roadmap](Docs/Roadmap.md), [changelog](CHANGELOG.md), [development](Docs/Development.md) | The project |
