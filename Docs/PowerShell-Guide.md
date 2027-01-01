@@ -192,7 +192,8 @@ Get-EVXEvent `
     -BookmarkXml (Get-Content -LiteralPath .\system.bookmark.xml -Raw)
 ```
 
-The default bookmark offset resumes after the saved event. Use
+The query returns the events after the saved one, from the oldest to the newest.
+`-Oldest:$false` goes back to the events before it instead. Use
 `-BookmarkOffset 0` when the saved event itself must be returned again.
 
 ### Offline EVTX files
@@ -614,6 +615,11 @@ Reset-EVXEventCheckpoint `
     -Path C:\State\FailedLogons.json `
     -Confirm:$false
 ```
+
+A saved `ForwardedEvents` log has the events of several computers, each with its
+own record IDs. `-RecordIdFile` refuses such a file, because it can't tell which
+events came later. Read the file without it, or continue the log on the
+collector with `-Collector`.
 
 Structured queries can share one checkpoint file without mixing channel record
 sequences. Each `Path` in the QueryList receives its own checkpoint entry:

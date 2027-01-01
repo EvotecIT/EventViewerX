@@ -303,7 +303,7 @@ CREATE TABLE evx_events (future_only TEXT NOT NULL);");
 
             Assert.Empty(empty.Rows);
             Assert.Equal("Audit", Assert.Single(empty.Sections).Name);
-            Assert.StartsWith("Who", File.ReadAllText(csv), StringComparison.Ordinal);
+            Assert.StartsWith("Time Created,Who", File.ReadAllText(csv), StringComparison.Ordinal);
         } finally {
             File.Delete(csv);
             File.Delete(csv + ".metadata.json");

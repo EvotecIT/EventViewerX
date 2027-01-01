@@ -34,16 +34,22 @@ public class TestEventQueryPlanner {
     }
 
     [Fact]
-    public void RejectsProviderNamesCombinedWithOpaqueXPath() {
-        var definition = new EventQueryDefinition {
-            ProviderNames = new[] { "Microsoft-Windows-*" },
-            FilterXPath = "*[System[Level=2]]"
-        };
+    public void AnExpressionFindsOnlyTheEventsOfTheProviders() {
+        string[] providers = { "Service Control Manager", "EventLog" };
+        // Another provider also writes events that the first condition finds.
+        const string xpath = "*[System[EventID>0 and EventID<100] or System[EventID>6000]]";
+        long[] Read(EventQueryDefinition definition) {
+            definition.Options = new EventLogQueryOptions { ReadMode = EventReadMode.Metadata, MaxEvents = 200 };
+            return EventLogBatchEngine.Read(EventQueryPlanner.CreateBatch(definition)).Where(static item => item.LogName == "System").Select(static item => item.RecordId!.Value).ToArray();
+        }
 
-        ArgumentException exception = Assert.Throws<ArgumentException>(
-            () => EventQueryPlanner.CreateBatch(definition));
+        long[] found = Read(new EventQueryDefinition { ProviderNames = providers, FilterXPath = xpath });
 
-        Assert.Contains("ProviderNames and FilterXPath", exception.Message, StringComparison.Ordinal);
+        Assert.NotEmpty(found);
+        Assert.Equal(Read(new EventQueryDefinition {
+            LogNames = new[] { "System" },
+            FilterXPath = "*[(System[EventID>0 and EventID<100] or System[EventID>6000]) and System[Provider[@Name='Service Control Manager' or @Name='EventLog']]]"
+        }), found);
     }
 
     [Theory]

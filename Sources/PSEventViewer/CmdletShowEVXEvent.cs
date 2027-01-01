@@ -103,7 +103,7 @@ public sealed class CmdletShowEVXEvent : AsyncPSCmdlet {
     public object? InputObject { get; set; }
 
     /// <summary>Direct local or remote query targets.</summary>
-    [Alias("ComputerName", "ServerName")]
+    [Alias("ComputerName", "Cn", "ServerName")]
     [Parameter(ParameterSetName = "Type")]
     [Parameter(ParameterSetName = "Log")]
     [Parameter(ParameterSetName = "Definition")]

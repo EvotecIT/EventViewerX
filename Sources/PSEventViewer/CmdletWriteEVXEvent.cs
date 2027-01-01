@@ -87,7 +87,7 @@ public sealed class CmdletWriteEVXEvent : PSCmdlet, IDisposable {
     public string LogName { get; set; } = string.Empty;
 
     /// <summary>Remote computer receiving the classic entry. Omit for the local computer.</summary>
-    [Alias("ComputerName", "ServerName")]
+    [Alias("ComputerName", "Cn", "ServerName")]
     [Parameter(ParameterSetName = "Classic")]
     [ValidateNotNullOrEmpty]
     public string? MachineName { get; set; }

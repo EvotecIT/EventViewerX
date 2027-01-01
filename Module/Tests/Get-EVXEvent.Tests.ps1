@@ -887,6 +887,51 @@ Describe 'Get-EVXEvent - pipeline parity' {
         } | Should -Throw '*exactly one native query source*'
     }
 
+    It 'continues with the newer events after a bookmark' {
+        $Fixture = Join-Path $PSScriptRoot '..\..\Tests\Logs\NamedFilterExamples.evtx'
+        $Events = @(Get-EVXEvent -Path $Fixture -Oldest -MaxEvents 6 -ReadMode Metadata -IncludeBookmark)
+        $Splat = @{ Path = $Fixture; BookmarkXml = $Events[2].BookmarkXml; MaxEvents = 2; ReadMode = 'Metadata' }
+
+        (Get-EVXEvent @Splat).RecordId | Should -Be $Events[3, 4].RecordId
+        (Get-EVXEvent @Splat -Oldest).RecordId | Should -Be $Events[3, 4].RecordId
+        (Get-EVXEvent @Splat -Oldest:$false).RecordId | Should -Be $Events[1, 0].RecordId
+    }
+
+    It 'finds the same events as Get-WinEvent for an expression and a provider' {
+        $Splat = @{ ProviderName = 'Service Control Manager'; FilterXPath = '*[System[EventID=7040 or EventID=7045]]'; MaxEvents = 20 }
+        $Expected = @(Get-WinEvent @Splat -ErrorAction SilentlyContinue)
+        if ($Expected.Count -eq 0) {
+            Set-ItResult -Skipped -Because 'The System event log has no such event.'
+            return
+        }
+
+        (Get-EVXEvent @Splat -ReadMode Metadata).RecordId | Should -Be $Expected.RecordId
+        (Get-EVXEvent @Splat -Cn $env:COMPUTERNAME -ReadMode Metadata).RecordId | Should -Be $Expected.RecordId
+        { Get-EVXEvent @Splat -RecordIdFile (Join-Path $TestDrive 'xpath.json') -ErrorAction Stop } | Should -Throw '*FilterXPath cannot be combined with RecordIdFile*'
+    }
+
+    It 'shows the time of events of a custom definition' {
+        $Fixture = Join-Path $PSScriptRoot '..\..\Tests\Logs\NamedFilterExamples.evtx'
+        $Any = @(Get-EVXEvent -Path $Fixture -ReadMode Metadata)
+        $DefinitionPath = Join-Path $TestDrive 'time-definition.json'
+        @{
+            Name    = 'Changes'
+            Sources = @(@{ LogName = $Any[0].LogName; EventIds = @($Any.Id | Select-Object -Unique -First 10) })
+            Fields  = @(@{ Name = 'Server'; Source = 'Metadata'; SourceName = 'SourceComputer' })
+        } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $DefinitionPath -Encoding UTF8
+        $CsvPath = Join-Path $TestDrive 'definition.csv'
+
+        $Found = @(Get-EVXEvent -Path $Fixture -Definition $DefinitionPath -MaxEvents 3)
+        $null = Show-EVXEvent -Path $Fixture -Definition $DefinitionPath -MaxEvents 3 -CsvPath $CsvPath
+
+        $Found.Count | Should -Be 3
+        $Found.TimeCreated | Should -Be $Found.SourceEvent.TimeCreated
+        $Rows = @(Import-Csv -LiteralPath $CsvPath)
+        $Rows.Count | Should -Be 3
+        $Rows[0].PSObject.Properties.Name[0] | Should -Be 'Time Created'
+        [datetime] $Rows[0].'Time Created' | Should -Not -BeNullOrEmpty
+    }
+
     It 'converts a direct FilterXml string to XmlDocument' {
         $Query = @'
 <QueryList>

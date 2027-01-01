@@ -130,7 +130,7 @@ public sealed partial class CmdletWatchEVXEvent : AsyncPSCmdlet {
     public object? Where { get; set; }
 
     /// <summary>Computers to watch. Without it this computer is watched.</summary>
-    [Alias("ComputerName", "ServerName")]
+    [Alias("ComputerName", "Cn", "ServerName")]
     [Parameter]
     public List<string?>? MachineName { get; set; }
 
@@ -285,16 +285,21 @@ public sealed partial class CmdletWatchEVXEvent : AsyncPSCmdlet {
     // Kept apart from StopProcessing, so that a command without a screen never loads ConsoleMonster.
     private void CloseScreen() => _screen?.Dispose();
 
-    private object ToOutput(object record, EventObject source) {
-        if (record is not CustomEventRecord && !ExpandData) { return record; }
+    private object ToOutput(object record, EventObject source) =>
+        record is not CustomEventRecord && !ExpandData ? record : Expand(record, source, ExpandData);
+
+    /// <summary>Adds the fields of your own definition and its time, and the event data when asked for. Get-EVXEvent returns the same.</summary>
+    internal static PSObject Expand(object record, EventObject source, bool expandsData) {
         PSObject output = new(record);
         void Add(string name, object? value) {
             if (output.Properties[name] == null) { output.Properties.Add(new PSNoteProperty(name, value)); }
         }
         if (record is CustomEventRecord custom) {
             foreach (KeyValuePair<string, object?> item in custom.Values.OrderBy(static item => item.Key, StringComparer.OrdinalIgnoreCase)) { Add(item.Key, item.Value); }
+            // A definition can have its own field with this name.
+            Add(nameof(EventObject.TimeCreated), source.TimeCreated);
         }
-        if (ExpandData) {
+        if (expandsData) {
             foreach (KeyValuePair<string, string> item in source.Data.OrderBy(static item => item.Key, StringComparer.OrdinalIgnoreCase)) { Add(item.Key, item.Value); }
         }
         return output;

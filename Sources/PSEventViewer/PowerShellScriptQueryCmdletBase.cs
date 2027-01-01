@@ -16,7 +16,7 @@ public abstract class PowerShellScriptQueryCmdletBase : AsyncPSCmdlet {
     /// Computer names to query. When omitted, the local machine is used.
     /// This cannot be combined with <see cref="EventLogPath"/>.
     /// </summary>
-    [Alias("ComputerName")]
+    [Alias("ComputerName", "Cn")]
     [Parameter]
     public string?[]? MachineName { get; set; }
 

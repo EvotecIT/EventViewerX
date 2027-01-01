@@ -26,7 +26,7 @@ public sealed class CmdletClearEVXLog : AsyncPSCmdlet {
     public string[] LogName { get; set; } = Array.Empty<string>();
 
     /// <summary>Target computers. Omit for the local computer. Logs from Get-EVXLog bring their computer with them.</summary>
-    [Alias("ComputerName", "ServerName")]
+    [Alias("ComputerName", "Cn", "ServerName")]
     [Parameter(ValueFromPipelineByPropertyName = true)]
     [ValidateNotNullOrEmpty]
     public string[] MachineName { get; set; } = Array.Empty<string>();

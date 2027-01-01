@@ -1,3 +1,5 @@
+using System.Xml.Linq;
+
 namespace EventViewerX;
 
 /// <summary>Resolves high-level event sources and builds one native, bounded query batch.</summary>
@@ -37,12 +39,6 @@ public static class EventQueryPlanner {
             structuredQueryUsesFiles);
         if (definition.Filter?.HasAny == true && !string.IsNullOrWhiteSpace(definition.FilterXPath)) {
             throw new ArgumentException("Filter and FilterXPath cannot be combined.", nameof(definition));
-        }
-        if (HasValues(definition.ProviderNames) && !string.IsNullOrWhiteSpace(definition.FilterXPath)) {
-            throw new ArgumentException(
-                "ProviderNames and FilterXPath are separate source modes and cannot be combined. " +
-                "Put the provider predicate in FilterXPath or use the typed Filter.",
-                nameof(definition));
         }
 
         if (HasValues(definition.ProviderNames) && definition.Filter?.ProviderNames is { Count: > 0 } filtered &&
@@ -169,6 +165,14 @@ public static class EventQueryPlanner {
             EventLogCatalog.WithoutAnalyticAndDebug(catalog, channels, cancellationToken) is { Count: > 0 } readable) {
             channels = readable.ToArray();
         }
+        if (!string.IsNullOrWhiteSpace(definition.FilterXPath)) {
+            string queryXml = BuildProviderQueryXml(channels, providers, NormalizeXPath(definition.FilterXPath!));
+            return () => new[] { CreateStructuredBatch(new EventQueryDefinition {
+                QueryXml = queryXml,
+                MachineNames = new[] { machine },
+                TolerateQueryErrors = definition.TolerateQueryErrors
+            }, options) };
+        }
         EventFilter filter = definition.Filter?.Clone() ?? new EventFilter();
         filter.ProviderNames = providers;
         EventLogQueryOptions targetOptions = CopyOptions(options, machine);
@@ -177,6 +181,25 @@ public static class EventQueryPlanner {
             new[] { machine },
             filter,
             targetOptions) };
+    }
+
+    /// <summary>
+    /// The expression stays as it was written, whatever its form. The events of other providers are suppressed, which is the same as
+    /// a second condition.
+    /// </summary>
+    private static string BuildProviderQueryXml(string[] channels, string[] providers, string xpath) {
+        // Windows accepts a limited number of conditions in one expression.
+        const int providersInExpression = 10;
+        var queries = new List<XElement>();
+        for (int start = 0; start < providers.Length; start += providersInExpression) {
+            string others = "*[System[Provider[" + string.Join(" and ", providers.Skip(start).Take(providersInExpression)
+                .Select(static name => "@Name!=" + WindowsEventFilterBuilder.FormatXPathStringLiteral(name, nameof(EventQueryDefinition.ProviderNames)))) + "]]]";
+            queries.AddRange(channels.Select((channel, index) => new XElement("Query",
+                new XAttribute("Id", queries.Count + index), new XAttribute("Path", channel),
+                new XElement("Select", new XAttribute("Path", channel), xpath),
+                new XElement("Suppress", new XAttribute("Path", channel), others))).ToArray());
+        }
+        return new XElement("QueryList", queries).ToString(SaveOptions.DisableFormatting);
     }
 
     /// <summary>

@@ -172,7 +172,8 @@ public sealed partial class CmdletGetEVXEvent : AsyncPSCmdlet {
     public long[]? EventRecordId { get; set; }
 
     /// <summary>
-    /// Path to a file storing last processed record ID.
+    /// File with the position reached in each log or saved file. The next run continues after it, from the oldest to the newest event.
+    /// A saved log with events of several computers, such as ForwardedEvents, is refused, because its record IDs are not in order.
     /// </summary>
     [Parameter(Mandatory = false, ParameterSetName = "Channel")]
     [Parameter(Mandatory = false, ParameterSetName = "Type")]
@@ -203,7 +204,7 @@ public sealed partial class CmdletGetEVXEvent : AsyncPSCmdlet {
     /// <summary>
     /// Computer names against which to run the query.
     /// </summary>
-    [Alias("ComputerName", "ServerName")]
+    [Alias("ComputerName", "Cn", "ServerName")]
     [Parameter(Mandatory = false, ParameterSetName = "Channel")]
     [Parameter(Mandatory = false, ParameterSetName = "Type")]
     [Parameter(Mandatory = false, ParameterSetName = "Preset")]
@@ -468,7 +469,7 @@ public sealed partial class CmdletGetEVXEvent : AsyncPSCmdlet {
     public SwitchParameter ExpandData { get; set; }
 
     /// <summary>
-    /// Reads events from oldest to newest when querying files.
+    /// Reads events from oldest to newest. This is the default with BookmarkXml or RecordIdFile, which continue after an earlier event.
     /// </summary>
     [Parameter(Mandatory = false, ParameterSetName = "Path")]
     [Parameter(Mandatory = false, ParameterSetName = "Channel")]

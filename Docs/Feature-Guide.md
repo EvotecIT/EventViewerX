@@ -214,7 +214,8 @@ The portable reader fills `Data`, but not the typed `Properties`, in every mode.
 
 Bookmarks are opt-in with `-IncludeBookmark`. The returned event's
 `BookmarkXml` property is portable across Windows PowerShell 5.1 and
-PowerShell 7 and can be passed directly to a later `-BookmarkXml` query.
+PowerShell 7 and can be passed directly to a later `-BookmarkXml` query, which
+returns the events after it, oldest first.
 Provider formatting is often the largest per-record cost; use `Metadata`,
 `RawXml`, or `StructuredData` when a formatted message is not needed.
 
@@ -237,10 +238,11 @@ silently treated as a valid empty message.
 
 ## Filtering parity
 
-`Get-EVXEvent` supports the natural `Get-WinEvent` query forms:
+Most `Get-WinEvent` queries work when only the name is changed to
+`Get-EVXEvent`:
 
-- `-LogName`, `-ProviderName`, `-Path`, `-FilterXPath`,
-  `-FilterHashtable`, and `-FilterXml`;
+- `-LogName`, `-ProviderName`, `-Path`, `-FilterHashtable`, and `-FilterXml`,
+  and `-FilterXPath` with the first three;
 - arrays and wildcards for channels, providers, and files;
 - ID, record ID, time, level, keyword, user, unnamed `Data`, and named
   EventData keys;
@@ -248,6 +250,21 @@ silently treated as a valid empty message.
   diagnostics through `-TolerateQueryErrors`;
 - credentials and authentication for remote Windows Event Log sessions;
 - newest-first or `-Oldest`, `-MaxEvents` as a 64-bit count, and cancellation.
+
+These forms are different:
+
+| `Get-WinEvent` | `Get-EVXEvent` |
+| --- | --- |
+| `-ListLog`, `-ListProvider` | `Get-EVXLog` and `Get-EVXProvider` |
+| `-Credential` with `-Path`, or for this computer | Refused. Files and local logs are read with your own account. |
+| `-ComputerName` with a hashtable that has only `Path` | Refused, because files are always read locally. |
+| Several log names from the pipeline are merged by time | They are read one after another. Use `-LogName` with all names to merge them. |
+| Objects with `ProviderName` from the pipeline | Use `-ProviderName`. |
+| An error when no event matches | No output and no error. |
+| An error for each provider name that doesn't exist | The names that exist are read. An error comes only when none does. |
+| `-MaxEvents 0` is refused | `0` means no limit. |
+| A date as text in `-FilterHashtable` follows the language of Windows | Text is read as month/day/year. Use a `DateTime`, or text such as `2026-12-30`. |
+| Events have `ToXml()`, `Properties` and `Bookmark` | Use `XMLData` and `Properties` with `-ReadMode StructuredData` or `Full`, and `BookmarkXml` with `-IncludeBookmark`. |
 
 PSEventViewer additionally provides reusable `EventFilter` objects,
 `-NamedDataFilter`,

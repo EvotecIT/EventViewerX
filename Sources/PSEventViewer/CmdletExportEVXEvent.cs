@@ -80,7 +80,7 @@ public sealed class CmdletExportEVXEvent : PSCmdlet {
     [Parameter(ParameterSetName = "Channel")]
     [Parameter(ParameterSetName = "Xml")]
     [Parameter(ParameterSetName = "Provider")]
-    [Alias("ComputerName", "ServerName")]
+    [Alias("ComputerName", "Cn", "ServerName")]
     public string? MachineName { get; set; }
 
     /// <summary>Credentials for a remote channel export.</summary>

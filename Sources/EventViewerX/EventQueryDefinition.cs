@@ -20,7 +20,7 @@ public sealed class EventQueryDefinition {
     /// <summary>Typed native filter. This cannot be combined with FilterXPath or QueryXml.</summary>
     public EventFilter? Filter { get; set; }
 
-    /// <summary>Raw XPath applied to every resolved channel or file.</summary>
+    /// <summary>Raw XPath applied to every resolved channel or file. With ProviderNames, only events of those providers are returned.</summary>
     public string? FilterXPath { get; set; }
 
     /// <summary>Local or remote query targets. Null or empty means the local computer.</summary>

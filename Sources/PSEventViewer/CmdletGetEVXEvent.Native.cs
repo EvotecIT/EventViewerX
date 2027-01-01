@@ -58,6 +58,7 @@ public sealed partial class CmdletGetEVXEvent {
                     suppress: null,
                     FilterXPath);
             case "Provider":
+                ValidateRawXPathCombination(FilterXPath, CreateCommandFilter());
                 return CreateProviderBatch(
                     CreateCommandFilter(),
                     suppress: null);
