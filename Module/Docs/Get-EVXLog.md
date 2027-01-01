@@ -149,7 +149,7 @@ Target machines to query.
 ```yaml
 Type: String[]
 Parameter Sets: Channel
-Aliases: ComputerName, ServerName
+Aliases: ComputerName, Cn, ServerName
 Possible values:
 
 Required: False

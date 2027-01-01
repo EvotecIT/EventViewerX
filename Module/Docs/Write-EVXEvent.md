@@ -214,7 +214,7 @@ Remote computer receiving the classic entry. Omit for the local computer.
 ```yaml
 Type: String
 Parameter Sets: Classic
-Aliases: ComputerName, ServerName
+Aliases: ComputerName, Cn, ServerName
 Possible values:
 
 Required: False

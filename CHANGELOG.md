@@ -11,7 +11,7 @@
 - A report of detections shows the number of findings once.
 - `evx.exe` in the Windows downloads is signed.
 - `Get-EVXEvent` warns when the portable reader is used with `-MessageRegex` but without `-MessageFile`. Before, it silently found nothing.
-- When Windows denies access to a log, the error says which rights are needed. Writing to a provider whose package isn't installed says how to install it.
+- When Windows denies access to a log, the error says which rights are needed, also for event types and `Watch-EVXEvent`. Writing to a provider whose package isn't installed says how to install it.
 - The help and guides say what was missing or wrong: that messages are gone after a provider is uninstalled unless they were exported, that a plain query has no fields, which language is used, and that setting up event forwarding restarts Windows Remote Management.
 - `Get-EVXEvent` and `Watch-EVXEvent` refuse typed events with `-ReadMode Message` or `Metadata`, as `evx` does. Without their fields a filter such as `-Where` could return events that don't match. `Start-EVXWatcher` and the library do the same.
 - `Get-EVXEvent -Preset` with a checkpoint keeps a position for each log it reads. Before, all logs shared one, so events could be missed. A checkpoint that a preset saved earlier starts once more from the oldest event.
@@ -41,7 +41,17 @@
 - Lists in a narrow console keep the message. A color in the breakdowns needs at least half of the events, so one error no longer colors a thousand. `evx query --browse` shows levels in color, works from 40 columns, and uses much less processor time with long events.
 - `Get-EVXEvent -ProviderName` works again for providers that also have analytic or debug logs, such as Task Scheduler. Before, it could return nothing, because Windows reads those logs only from the oldest event. With `-Oldest` they are included.
 - An analytic or debug log among several logs is reported with an error that names the `Oldest` option, and the other logs are read. Before, one of them ended the read of all.
-- The portable reader compares stored numbers as Windows does, so `16`, `'16'` and `'0x10'` find the same value, also with `>` and `<`.
+- The portable reader compares stored numbers as Windows does, so `16`, `'16'` and `'0x10'` find the same value, also with `>` and `<`. It does the same with process and thread IDs, qualifiers, yes and no, GUIDs and account SIDs.
+- The portable reader compares times in whole milliseconds, as Windows does. Before, an event at the very start or end of a time range could be missing or too many.
+- A filter for event data of `ForwardedEvents` no longer takes `0` and `0x0` for the same value. Windows compares the text there, and an exclusion could leave out events you wanted.
+- `Get-EVXEvent -BookmarkXml` returns the newer events after the bookmark, oldest first. Before, it went back to older events unless `-Oldest` was used. `-Oldest:$false` still does that.
+- `Get-EVXEvent -RecordIdFile` refuses a saved log with events of several computers, such as a saved `ForwardedEvents`. Before, it skipped events of a computer with lower record IDs.
+- `evx` with a checkpoint, scheduled reports and the Group Policy history notice a log that was replaced even when its record numbers have passed the saved position. Before, the events up to there were skipped. An existing checkpoint still works.
+- Events of your own definition have `TimeCreated` in `Get-EVXEvent` and `Watch-EVXEvent`, and the CSV file of `Show-EVXEvent -Definition` starts with the time.
+- `Get-EVXEvent -ProviderName` accepts `-FilterXPath`, and `-MachineName` has the alias `Cn`, as in `Get-WinEvent`.
+- `evx query --store --log` and `Get-EVXStoredEvent -LogName` accept `*` and `?`. Before, they found nothing and didn't say so.
+- `Get-EVXForwarding` no longer shows a computer as working when one subscription lacks events and only another one wants a missing log.
+- `Add-EVXCollectorSource` and `Remove-EVXCollectorSource` say when there is no subscription with that name, and `Unregister-EVXReport -WhatIf` says when there is no such report.
 - The portable reader no longer takes names and texts from the unused end of a block in a saved file.
 - Saved message files keep the texts of events that share a number and version, such as those of the software protection service. Before, one text was shown for all of them. Save the texts again to get the others.
 - NAS port types 23 to 36 have their registered names, so 25 is `IAPP` and 26 is `FTTP`. `WirelessCDPD` and `WirelessIDEN` are obsolete, because no number has these names.

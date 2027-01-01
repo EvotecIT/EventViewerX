@@ -364,7 +364,7 @@ Direct local or remote query targets.
 ```yaml
 Type: String[]
 Parameter Sets: Type, Log, Definition
-Aliases: ComputerName, ServerName
+Aliases: ComputerName, Cn, ServerName
 Possible values:
 
 Required: False

@@ -115,7 +115,7 @@ Collector computers. Omit for the local computer.
 ```yaml
 Type: String[]
 Parameter Sets: Subscriptions
-Aliases: ComputerName, ServerName
+Aliases: ComputerName, Cn, ServerName
 Possible values:
 
 Required: False

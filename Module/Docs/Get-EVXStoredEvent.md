@@ -93,7 +93,7 @@ Accept wildcard characters: False
 ```
 
 ### -LogName
-Original source channels.
+Original source channels. * and ? stand for any text.
 
 ```yaml
 Type: String[]

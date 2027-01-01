@@ -429,7 +429,7 @@
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="True (ByPropertyName)" position="named" aliases="ComputerName,ServerName">
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="True (ByPropertyName)" position="named" aliases="ComputerName,Cn,ServerName">
           <maml:name>MachineName</maml:name>
           <maml:description>
             <maml:para>Target computers. Omit for the local computer. Logs from Get-EVXLog bring their computer with them.</maml:para>
@@ -532,7 +532,7 @@
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="True (ByPropertyName)" position="named" aliases="ComputerName,ServerName">
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="True (ByPropertyName)" position="named" aliases="ComputerName,Cn,ServerName">
         <maml:name>MachineName</maml:name>
         <maml:description>
           <maml:para>Target computers. Omit for the local computer. Logs from Get-EVXLog bring their computer with them.</maml:para>
@@ -2160,7 +2160,7 @@ Keep that directory alongside the exported EVTX when copying it.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,ServerName">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,Cn,ServerName">
           <maml:name>MachineName</maml:name>
           <maml:description>
             <maml:para>Remote computer name. Omit to export the local channel.</maml:para>
@@ -2553,7 +2553,7 @@ Keep that directory alongside the exported EVTX when copying it.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,ServerName">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,Cn,ServerName">
           <maml:name>MachineName</maml:name>
           <maml:description>
             <maml:para>Remote computer name. Omit to export the local channel.</maml:para>
@@ -2902,7 +2902,7 @@ Keep that directory alongside the exported EVTX when copying it.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,ServerName">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,Cn,ServerName">
           <maml:name>MachineName</maml:name>
           <maml:description>
             <maml:para>Remote computer name. Omit to export the local channel.</maml:para>
@@ -3274,7 +3274,7 @@ Keep that directory alongside the exported EVTX when copying it.</maml:para>
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,ServerName">
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,Cn,ServerName">
         <maml:name>MachineName</maml:name>
         <maml:description>
           <maml:para>Remote computer name. Omit to export the local channel.</maml:para>
@@ -3987,7 +3987,7 @@ already provides integrity validation.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,ServerName">
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,Cn,ServerName">
           <maml:name>MachineName</maml:name>
           <maml:description>
             <maml:para>Computers that have the providers. Omit for this computer.</maml:para>
@@ -4090,7 +4090,7 @@ already provides integrity validation.</maml:para>
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,ServerName">
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,Cn,ServerName">
         <maml:name>MachineName</maml:name>
         <maml:description>
           <maml:para>Computers that have the providers. Omit for this computer.</maml:para>
@@ -4350,7 +4350,7 @@ already provides integrity validation.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="True (ByPropertyName)" position="named" aliases="ComputerName,ServerName">
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="True (ByPropertyName)" position="named" aliases="ComputerName,Cn,ServerName">
           <maml:name>MachineName</maml:name>
           <maml:description>
             <maml:para>Collector computers. Omit for the local computer.</maml:para>
@@ -4428,7 +4428,7 @@ already provides integrity validation.</maml:para>
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="True (ByPropertyName)" position="named" aliases="ComputerName,ServerName">
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="True (ByPropertyName)" position="named" aliases="ComputerName,Cn,ServerName">
         <maml:name>MachineName</maml:name>
         <maml:description>
           <maml:para>Collector computers. Omit for the local computer.</maml:para>
@@ -5173,7 +5173,7 @@ Each isolated failure is emitted as a non-terminating PowerShell error.</maml:pa
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,ServerName">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,Cn,ServerName">
           <maml:name>MachineName</maml:name>
           <maml:description>
             <maml:para>Computer names against which to run the query.</maml:para>
@@ -5261,7 +5261,7 @@ Events keep their order.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Oldest</maml:name>
           <maml:description>
-            <maml:para>Reads events from oldest to newest when querying files.</maml:para>
+            <maml:para>Reads events from oldest to newest. This is the default with BookmarkXml or RecordIdFile, which continue after an earlier event.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -5317,7 +5317,8 @@ Events keep their order.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>RecordIdFile</maml:name>
           <maml:description>
-            <maml:para>Path to a file storing last processed record ID.</maml:para>
+            <maml:para>File with the position reached in each log or saved file. The next run continues after it, from the oldest to the newest event.&#xD;
+A saved log with events of several computers, such as ForwardedEvents, is refused, because its record IDs are not in order.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -5460,7 +5461,8 @@ Settings.QuerySessionTimeoutMs for reading.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>BookmarkXml</maml:name>
           <maml:description>
-            <maml:para>Native bookmark XML used as the seek origin. A bookmark targets one source or one&#xD;
+            <maml:para>Native bookmark XML used as the seek origin. Returns the events after the bookmarked one, oldest first. With -Oldest:$false it goes back to the events before it.&#xD;
+A bookmark targets one source or one&#xD;
 structured QueryList session and cannot be fanned out across several independent sources.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
@@ -5618,7 +5620,7 @@ Each isolated failure is emitted as a non-terminating PowerShell error.</maml:pa
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>FilterXPath</maml:name>
           <maml:description>
-            <maml:para>A native Windows Event Log XPath expression applied to every LogName or Path.&#xD;
+            <maml:para>A native Windows Event Log XPath expression applied to every LogName, Path, or log of ProviderName.&#xD;
 This cannot be combined with the high-level filter parameters.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
@@ -5710,7 +5712,7 @@ An explicitly named analytic or debug log never requires Force.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,ServerName">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,Cn,ServerName">
           <maml:name>MachineName</maml:name>
           <maml:description>
             <maml:para>Computer names against which to run the query.</maml:para>
@@ -5822,7 +5824,7 @@ Events keep their order.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Oldest</maml:name>
           <maml:description>
-            <maml:para>Reads events from oldest to newest when querying files.</maml:para>
+            <maml:para>Reads events from oldest to newest. This is the default with BookmarkXml or RecordIdFile, which continue after an earlier event.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -5866,7 +5868,8 @@ Events keep their order.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>RecordIdFile</maml:name>
           <maml:description>
-            <maml:para>Path to a file storing last processed record ID.</maml:para>
+            <maml:para>File with the position reached in each log or saved file. The next run continues after it, from the oldest to the newest event.&#xD;
+A saved log with events of several computers, such as ForwardedEvents, is refused, because its record IDs are not in order.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -6003,7 +6006,8 @@ Settings.QuerySessionTimeoutMs for reading.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>BookmarkXml</maml:name>
           <maml:description>
-            <maml:para>Native bookmark XML used as the seek origin. A bookmark targets one source or one&#xD;
+            <maml:para>Native bookmark XML used as the seek origin. Returns the events after the bookmarked one, oldest first. With -Oldest:$false it goes back to the events before it.&#xD;
+A bookmark targets one source or one&#xD;
 structured QueryList session and cannot be fanned out across several independent sources.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
@@ -6161,7 +6165,7 @@ Each isolated failure is emitted as a non-terminating PowerShell error.</maml:pa
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>FilterXPath</maml:name>
           <maml:description>
-            <maml:para>A native Windows Event Log XPath expression applied to every LogName or Path.&#xD;
+            <maml:para>A native Windows Event Log XPath expression applied to every LogName, Path, or log of ProviderName.&#xD;
 This cannot be combined with the high-level filter parameters.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
@@ -6327,7 +6331,7 @@ Events keep their order.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Oldest</maml:name>
           <maml:description>
-            <maml:para>Reads events from oldest to newest when querying files.</maml:para>
+            <maml:para>Reads events from oldest to newest. This is the default with BookmarkXml or RecordIdFile, which continue after an earlier event.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -6407,7 +6411,8 @@ Events keep their order.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>RecordIdFile</maml:name>
           <maml:description>
-            <maml:para>Path to a file storing last processed record ID.</maml:para>
+            <maml:para>File with the position reached in each log or saved file. The next run continues after it, from the oldest to the newest event.&#xD;
+A saved log with events of several computers, such as ForwardedEvents, is refused, because its record IDs are not in order.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -6725,7 +6730,7 @@ Each isolated failure is emitted as a non-terminating PowerShell error.</maml:pa
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,ServerName">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,Cn,ServerName">
           <maml:name>MachineName</maml:name>
           <maml:description>
             <maml:para>Computer names against which to run the query.</maml:para>
@@ -6813,7 +6818,7 @@ Events keep their order.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Oldest</maml:name>
           <maml:description>
-            <maml:para>Reads events from oldest to newest when querying files.</maml:para>
+            <maml:para>Reads events from oldest to newest. This is the default with BookmarkXml or RecordIdFile, which continue after an earlier event.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -6881,7 +6886,8 @@ Events keep their order.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>RecordIdFile</maml:name>
           <maml:description>
-            <maml:para>Path to a file storing last processed record ID.</maml:para>
+            <maml:para>File with the position reached in each log or saved file. The next run continues after it, from the oldest to the newest event.&#xD;
+A saved log with events of several computers, such as ForwardedEvents, is refused, because its record IDs are not in order.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -7406,7 +7412,7 @@ Each isolated failure is emitted as a non-terminating PowerShell error.</maml:pa
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,ServerName">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,Cn,ServerName">
           <maml:name>MachineName</maml:name>
           <maml:description>
             <maml:para>Computer names against which to run the query.</maml:para>
@@ -7494,7 +7500,7 @@ Events keep their order.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Oldest</maml:name>
           <maml:description>
-            <maml:para>Reads events from oldest to newest when querying files.</maml:para>
+            <maml:para>Reads events from oldest to newest. This is the default with BookmarkXml or RecordIdFile, which continue after an earlier event.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -7590,7 +7596,8 @@ Events keep their order.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>RecordIdFile</maml:name>
           <maml:description>
-            <maml:para>Path to a file storing last processed record ID.</maml:para>
+            <maml:para>File with the position reached in each log or saved file. The next run continues after it, from the oldest to the newest event.&#xD;
+A saved log with events of several computers, such as ForwardedEvents, is refused, because its record IDs are not in order.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -7912,7 +7919,7 @@ Each isolated failure is emitted as a non-terminating PowerShell error.</maml:pa
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,ServerName">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,Cn,ServerName">
           <maml:name>MachineName</maml:name>
           <maml:description>
             <maml:para>Computer names against which to run the query.</maml:para>
@@ -8000,7 +8007,7 @@ Events keep their order.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Oldest</maml:name>
           <maml:description>
-            <maml:para>Reads events from oldest to newest when querying files.</maml:para>
+            <maml:para>Reads events from oldest to newest. This is the default with BookmarkXml or RecordIdFile, which continue after an earlier event.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -8068,7 +8075,8 @@ Events keep their order.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>RecordIdFile</maml:name>
           <maml:description>
-            <maml:para>Path to a file storing last processed record ID.</maml:para>
+            <maml:para>File with the position reached in each log or saved file. The next run continues after it, from the oldest to the newest event.&#xD;
+A saved log with events of several computers, such as ForwardedEvents, is refused, because its record IDs are not in order.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -8223,7 +8231,8 @@ Settings.QuerySessionTimeoutMs for reading.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>BookmarkXml</maml:name>
           <maml:description>
-            <maml:para>Native bookmark XML used as the seek origin. A bookmark targets one source or one&#xD;
+            <maml:para>Native bookmark XML used as the seek origin. Returns the events after the bookmarked one, oldest first. With -Oldest:$false it goes back to the events before it.&#xD;
+A bookmark targets one source or one&#xD;
 structured QueryList session and cannot be fanned out across several independent sources.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
@@ -8379,6 +8388,19 @@ Each isolated failure is emitted as a non-terminating PowerShell error.</maml:pa
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>FilterXPath</maml:name>
+          <maml:description>
+            <maml:para>A native Windows Event Log XPath expression applied to every LogName, Path, or log of ProviderName.&#xD;
+This cannot be combined with the high-level filter parameters.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Force</maml:name>
           <maml:description>
             <maml:para>Includes analytic and debug logs when LogName uses wildcard patterns, and those of a provider when ProviderName is used without LogName.&#xD;
@@ -8448,7 +8470,7 @@ An explicitly named analytic or debug log never requires Force.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,ServerName">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,Cn,ServerName">
           <maml:name>MachineName</maml:name>
           <maml:description>
             <maml:para>Computer names against which to run the query.</maml:para>
@@ -8560,7 +8582,7 @@ Events keep their order.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Oldest</maml:name>
           <maml:description>
-            <maml:para>Reads events from oldest to newest when querying files.</maml:para>
+            <maml:para>Reads events from oldest to newest. This is the default with BookmarkXml or RecordIdFile, which continue after an earlier event.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -8604,7 +8626,8 @@ Events keep their order.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>RecordIdFile</maml:name>
           <maml:description>
-            <maml:para>Path to a file storing last processed record ID.</maml:para>
+            <maml:para>File with the position reached in each log or saved file. The next run continues after it, from the oldest to the newest event.&#xD;
+A saved log with events of several computers, such as ForwardedEvents, is refused, because its record IDs are not in order.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -8759,7 +8782,8 @@ Settings.QuerySessionTimeoutMs for reading.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>BookmarkXml</maml:name>
           <maml:description>
-            <maml:para>Native bookmark XML used as the seek origin. A bookmark targets one source or one&#xD;
+            <maml:para>Native bookmark XML used as the seek origin. Returns the events after the bookmarked one, oldest first. With -Oldest:$false it goes back to the events before it.&#xD;
+A bookmark targets one source or one&#xD;
 structured QueryList session and cannot be fanned out across several independent sources.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
@@ -8917,7 +8941,7 @@ An explicitly named analytic or debug log never requires Force.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,ServerName">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,Cn,ServerName">
           <maml:name>MachineName</maml:name>
           <maml:description>
             <maml:para>Computer names against which to run the query.</maml:para>
@@ -9029,7 +9053,7 @@ Events keep their order.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Oldest</maml:name>
           <maml:description>
-            <maml:para>Reads events from oldest to newest when querying files.</maml:para>
+            <maml:para>Reads events from oldest to newest. This is the default with BookmarkXml or RecordIdFile, which continue after an earlier event.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -9061,7 +9085,8 @@ Events keep their order.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>RecordIdFile</maml:name>
           <maml:description>
-            <maml:para>Path to a file storing last processed record ID.</maml:para>
+            <maml:para>File with the position reached in each log or saved file. The next run continues after it, from the oldest to the newest event.&#xD;
+A saved log with events of several computers, such as ForwardedEvents, is refused, because its record IDs are not in order.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -9159,7 +9184,8 @@ Settings.QuerySessionTimeoutMs for reading.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>BookmarkXml</maml:name>
           <maml:description>
-            <maml:para>Native bookmark XML used as the seek origin. A bookmark targets one source or one&#xD;
+            <maml:para>Native bookmark XML used as the seek origin. Returns the events after the bookmarked one, oldest first. With -Oldest:$false it goes back to the events before it.&#xD;
+A bookmark targets one source or one&#xD;
 structured QueryList session and cannot be fanned out across several independent sources.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
@@ -9303,7 +9329,7 @@ and Suppress expressions without translating or weakening the supplied query.</m
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,ServerName">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,Cn,ServerName">
           <maml:name>MachineName</maml:name>
           <maml:description>
             <maml:para>Computer names against which to run the query.</maml:para>
@@ -9391,7 +9417,7 @@ Events keep their order.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Oldest</maml:name>
           <maml:description>
-            <maml:para>Reads events from oldest to newest when querying files.</maml:para>
+            <maml:para>Reads events from oldest to newest. This is the default with BookmarkXml or RecordIdFile, which continue after an earlier event.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -9423,7 +9449,8 @@ Events keep their order.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>RecordIdFile</maml:name>
           <maml:description>
-            <maml:para>Path to a file storing last processed record ID.</maml:para>
+            <maml:para>File with the position reached in each log or saved file. The next run continues after it, from the oldest to the newest event.&#xD;
+A saved log with events of several computers, such as ForwardedEvents, is refused, because its record IDs are not in order.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -9521,7 +9548,8 @@ Settings.QuerySessionTimeoutMs for reading.</maml:para>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>BookmarkXml</maml:name>
         <maml:description>
-          <maml:para>Native bookmark XML used as the seek origin. A bookmark targets one source or one&#xD;
+          <maml:para>Native bookmark XML used as the seek origin. Returns the events after the bookmarked one, oldest first. With -Oldest:$false it goes back to the events before it.&#xD;
+A bookmark targets one source or one&#xD;
 structured QueryList session and cannot be fanned out across several independent sources.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
@@ -9791,7 +9819,7 @@ and Suppress expressions without translating or weakening the supplied query.</m
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>FilterXPath</maml:name>
         <maml:description>
-          <maml:para>A native Windows Event Log XPath expression applied to every LogName or Path.&#xD;
+          <maml:para>A native Windows Event Log XPath expression applied to every LogName, Path, or log of ProviderName.&#xD;
 This cannot be combined with the high-level filter parameters.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
@@ -9883,7 +9911,7 @@ An explicitly named analytic or debug log never requires Force.</maml:para>
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,ServerName">
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,Cn,ServerName">
         <maml:name>MachineName</maml:name>
         <maml:description>
           <maml:para>Computer names against which to run the query.</maml:para>
@@ -9995,7 +10023,7 @@ Events keep their order.</maml:para>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Oldest</maml:name>
         <maml:description>
-          <maml:para>Reads events from oldest to newest when querying files.</maml:para>
+          <maml:para>Reads events from oldest to newest. This is the default with BookmarkXml or RecordIdFile, which continue after an earlier event.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
@@ -10103,7 +10131,8 @@ Events keep their order.</maml:para>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>RecordIdFile</maml:name>
         <maml:description>
-          <maml:para>Path to a file storing last processed record ID.</maml:para>
+          <maml:para>File with the position reached in each log or saved file. The next run continues after it, from the oldest to the newest event.&#xD;
+A saved log with events of several computers, such as ForwardedEvents, is refused, because its record IDs are not in order.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
         <dev:type>
@@ -11052,7 +11081,7 @@ Settings.QuerySessionTimeoutMs for reading.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,ServerName">
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,Cn,ServerName">
           <maml:name>MachineName</maml:name>
           <maml:description>
             <maml:para>Target machines to query.</maml:para>
@@ -11172,7 +11201,7 @@ Settings.QuerySessionTimeoutMs for reading.</maml:para>
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,ServerName">
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,Cn,ServerName">
         <maml:name>MachineName</maml:name>
         <maml:description>
           <maml:para>Target machines to query.</maml:para>
@@ -11380,7 +11409,7 @@ This cannot be combined with MachineName.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="ComputerName">
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,Cn">
           <maml:name>MachineName</maml:name>
           <maml:description>
             <maml:para>Computer names to query. When omitted, the local machine is used.&#xD;
@@ -11579,7 +11608,7 @@ This cannot be combined with MachineName.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="ComputerName">
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,Cn">
           <maml:name>MachineName</maml:name>
           <maml:description>
             <maml:para>Computer names to query. When omitted, the local machine is used.&#xD;
@@ -11765,7 +11794,7 @@ This cannot be combined with MachineName.</maml:para>
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="ComputerName">
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,Cn">
         <maml:name>MachineName</maml:name>
         <maml:description>
           <maml:para>Computer names to query. When omitted, the local machine is used.&#xD;
@@ -12056,7 +12085,7 @@ A file with other content is never replaced: the command reports an error for th
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,ServerName">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,Cn,ServerName">
           <maml:name>MachineName</maml:name>
           <maml:description>
             <maml:para>Remote computer name. Omit for the local computer.</maml:para>
@@ -12215,7 +12244,7 @@ A file with other content is never replaced: the command reports an error for th
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,ServerName">
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,Cn,ServerName">
         <maml:name>MachineName</maml:name>
         <maml:description>
           <maml:para>Remote computer name. Omit for the local computer.</maml:para>
@@ -12990,7 +13019,7 @@ A file with other content is never replaced: the command reports an error for th
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>LogName</maml:name>
           <maml:description>
-            <maml:para>Original source channels.</maml:para>
+            <maml:para>Original source channels. * and ? stand for any text.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
           <dev:type>
@@ -13385,7 +13414,7 @@ A file with other content is never replaced: the command reports an error for th
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>LogName</maml:name>
         <maml:description>
-          <maml:para>Original source channels.</maml:para>
+          <maml:para>Original source channels. * and ? stand for any text.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
         <dev:type>
@@ -22374,7 +22403,7 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,ServerName">
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,Cn,ServerName">
           <maml:name>MachineName</maml:name>
           <maml:description>
             <maml:para>Target computers. Omit for the local computer. You need access to the registry and the Event Log service of each one, even for&#xD;
@@ -22479,7 +22508,7 @@ overwrite older events.</maml:para>
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,ServerName">
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,Cn,ServerName">
         <maml:name>MachineName</maml:name>
         <maml:description>
           <maml:para>Target computers. Omit for the local computer. You need access to the registry and the Event Log service of each one, even for&#xD;
@@ -23018,7 +23047,7 @@ overwrite older events.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,ServerName">
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,Cn,ServerName">
           <maml:name>MachineName</maml:name>
           <maml:description>
             <maml:para>Target computers. Omit for the local computer.</maml:para>
@@ -23127,7 +23156,7 @@ overwrite older events.</maml:para>
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,ServerName">
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,Cn,ServerName">
         <maml:name>MachineName</maml:name>
         <maml:description>
           <maml:para>Target computers. Omit for the local computer.</maml:para>
@@ -23431,7 +23460,7 @@ overwrite older events.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,ServerName">
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,Cn,ServerName">
           <maml:name>MachineName</maml:name>
           <maml:description>
             <maml:para>Computers to read. Without it and Collector, all domain controllers are read when an event type comes from them, and otherwise this computer.</maml:para>
@@ -23907,7 +23936,7 @@ overwrite older events.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,ServerName">
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,Cn,ServerName">
           <maml:name>MachineName</maml:name>
           <maml:description>
             <maml:para>Computers to read. Without it and Collector, all domain controllers are read when an event type comes from them, and otherwise this computer.</maml:para>
@@ -24404,7 +24433,7 @@ overwrite older events.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,ServerName">
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,Cn,ServerName">
           <maml:name>MachineName</maml:name>
           <maml:description>
             <maml:para>Computers to read. Without it and Collector, all domain controllers are read when an event type comes from them, and otherwise this computer.</maml:para>
@@ -24717,7 +24746,7 @@ overwrite older events.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,ServerName">
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,Cn,ServerName">
           <maml:name>MachineName</maml:name>
           <maml:description>
             <maml:para>Computers to read. Without it and Collector, all domain controllers are read when an event type comes from them, and otherwise this computer.</maml:para>
@@ -25063,7 +25092,7 @@ overwrite older events.</maml:para>
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,ServerName">
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,Cn,ServerName">
         <maml:name>MachineName</maml:name>
         <maml:description>
           <maml:para>Computers to read. Without it and Collector, all domain controllers are read when an event type comes from them, and otherwise this computer.</maml:para>
@@ -25874,7 +25903,7 @@ overwrite older events.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="True (ByPropertyName)" position="named" aliases="ComputerName,ServerName">
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="True (ByPropertyName)" position="named" aliases="ComputerName,Cn,ServerName">
           <maml:name>MachineName</maml:name>
           <maml:description>
             <maml:para>Target computers. Omit for the local computer.</maml:para>
@@ -25923,7 +25952,7 @@ overwrite older events.</maml:para>
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="True (ByPropertyName)" position="named" aliases="ComputerName,ServerName">
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="True (ByPropertyName)" position="named" aliases="ComputerName,Cn,ServerName">
         <maml:name>MachineName</maml:name>
         <maml:description>
           <maml:para>Target computers. Omit for the local computer.</maml:para>
@@ -26032,7 +26061,7 @@ overwrite older events.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="True (ByPropertyName)" position="named" aliases="ComputerName,ServerName">
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="True (ByPropertyName)" position="named" aliases="ComputerName,Cn,ServerName">
           <maml:name>MachineName</maml:name>
           <maml:description>
             <maml:para>Target computers. Omit for the local computer.</maml:para>
@@ -26093,7 +26122,7 @@ overwrite older events.</maml:para>
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="True (ByPropertyName)" position="named" aliases="ComputerName,ServerName">
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="True (ByPropertyName)" position="named" aliases="ComputerName,Cn,ServerName">
         <maml:name>MachineName</maml:name>
         <maml:description>
           <maml:para>Target computers. Omit for the local computer.</maml:para>
@@ -27805,7 +27834,7 @@ overwrite older events.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="True (ByPropertyName)" position="named" aliases="ComputerName,ServerName">
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="True (ByPropertyName)" position="named" aliases="ComputerName,Cn,ServerName">
           <maml:name>MachineName</maml:name>
           <maml:description>
             <maml:para>Target computers. Omit for the local computer.</maml:para>
@@ -27973,7 +28002,7 @@ overwrite older events.</maml:para>
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="True (ByPropertyName)" position="named" aliases="ComputerName,ServerName">
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="True (ByPropertyName)" position="named" aliases="ComputerName,Cn,ServerName">
         <maml:name>MachineName</maml:name>
         <maml:description>
           <maml:para>Target computers. Omit for the local computer.</maml:para>
@@ -28497,7 +28526,7 @@ This is available only with -Type GroupPolicyDirectoryAudit and never performs d
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,ServerName">
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,Cn,ServerName">
           <maml:name>MachineName</maml:name>
           <maml:description>
             <maml:para>Direct local or remote query targets.</maml:para>
@@ -29717,7 +29746,7 @@ This is available only with -Type GroupPolicyDirectoryAudit and never performs d
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,ServerName">
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,Cn,ServerName">
           <maml:name>MachineName</maml:name>
           <maml:description>
             <maml:para>Direct local or remote query targets.</maml:para>
@@ -30465,7 +30494,7 @@ This is available only with -Type GroupPolicyDirectoryAudit and never performs d
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,ServerName">
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,Cn,ServerName">
           <maml:name>MachineName</maml:name>
           <maml:description>
             <maml:para>Direct local or remote query targets.</maml:para>
@@ -30969,7 +30998,7 @@ This is available only with -Type GroupPolicyDirectoryAudit and never performs d
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,ServerName">
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,Cn,ServerName">
         <maml:name>MachineName</maml:name>
         <maml:description>
           <maml:para>Direct local or remote query targets.</maml:para>
@@ -34579,7 +34608,7 @@ LogName and Path are not included because this watcher targets one LogName.</mam
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="True (ByPropertyName)" position="named" aliases="ComputerName,ServerName">
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="True (ByPropertyName)" position="named" aliases="ComputerName,Cn,ServerName">
           <maml:name>MachineName</maml:name>
           <maml:description>
             <maml:para>Target computers. Omit for the local computer.</maml:para>
@@ -34672,7 +34701,7 @@ LogName and Path are not included because this watcher targets one LogName.</mam
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="True (ByPropertyName)" position="named" aliases="ComputerName,ServerName">
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="True (ByPropertyName)" position="named" aliases="ComputerName,Cn,ServerName">
         <maml:name>MachineName</maml:name>
         <maml:description>
           <maml:para>Target computers. Omit for the local computer.</maml:para>
@@ -36874,7 +36903,7 @@ WindowsSysmonAndPowerShell reads Sysmon and PowerShell operational events.</maml
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,ServerName">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,Cn,ServerName">
           <maml:name>MachineName</maml:name>
           <maml:description>
             <maml:para>Computers to watch. Without it this computer is watched.</maml:para>
@@ -37185,7 +37214,7 @@ has shown that both write the same text for that kind of event.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,ServerName">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,Cn,ServerName">
           <maml:name>MachineName</maml:name>
           <maml:description>
             <maml:para>Computers to watch. Without it this computer is watched.</maml:para>
@@ -37520,7 +37549,7 @@ has shown that both write the same text for that kind of event.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,ServerName">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,Cn,ServerName">
           <maml:name>MachineName</maml:name>
           <maml:description>
             <maml:para>Computers to watch. Without it this computer is watched.</maml:para>
@@ -37811,7 +37840,7 @@ has shown that both write the same text for that kind of event.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,ServerName">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,Cn,ServerName">
           <maml:name>MachineName</maml:name>
           <maml:description>
             <maml:para>Computers to watch. Without it this computer is watched.</maml:para>
@@ -37997,7 +38026,7 @@ has shown that both write the same text for that kind of event.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,ServerName">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,Cn,ServerName">
           <maml:name>MachineName</maml:name>
           <maml:description>
             <maml:para>Computers to watch. Without it this computer is watched.</maml:para>
@@ -38183,7 +38212,7 @@ has shown that both write the same text for that kind of event.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,ServerName">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,Cn,ServerName">
           <maml:name>MachineName</maml:name>
           <maml:description>
             <maml:para>Computers to watch. Without it this computer is watched.</maml:para>
@@ -38629,7 +38658,7 @@ has shown that both write the same text for that kind of event.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,ServerName">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,Cn,ServerName">
           <maml:name>MachineName</maml:name>
           <maml:description>
             <maml:para>Computers to watch. Without it this computer is watched.</maml:para>
@@ -38924,7 +38953,7 @@ has shown that both write the same text for that kind of event.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,ServerName">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,Cn,ServerName">
           <maml:name>MachineName</maml:name>
           <maml:description>
             <maml:para>Computers to watch. Without it this computer is watched.</maml:para>
@@ -39295,7 +39324,7 @@ has shown that both write the same text for that kind of event.</maml:para>
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,ServerName">
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,Cn,ServerName">
         <maml:name>MachineName</maml:name>
         <maml:description>
           <maml:para>Computers to watch. Without it this computer is watched.</maml:para>
@@ -40227,7 +40256,7 @@ has shown that both write the same text for that kind of event.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,ServerName">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,Cn,ServerName">
           <maml:name>MachineName</maml:name>
           <maml:description>
             <maml:para>Remote computer receiving the classic entry. Omit for the local computer.</maml:para>
@@ -40403,7 +40432,7 @@ has shown that both write the same text for that kind of event.</maml:para>
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,ServerName">
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="ComputerName,Cn,ServerName">
         <maml:name>MachineName</maml:name>
         <maml:description>
           <maml:para>Remote computer receiving the classic entry. Omit for the local computer.</maml:para>

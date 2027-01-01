@@ -297,7 +297,7 @@ Remote computer name. Omit to export the local channel.
 ```yaml
 Type: String
 Parameter Sets: Channel, Provider, Xml
-Aliases: ComputerName, ServerName
+Aliases: ComputerName, Cn, ServerName
 Possible values:
 
 Required: False
