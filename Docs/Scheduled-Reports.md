@@ -76,8 +76,10 @@ account of the schedule.
 ## Logs that are too small
 
 A busy domain controller can overwrite its Security log within hours. A daily report
-then misses events. The test says so: *The log Security on DC01 goes back only
-7 hours*. You can solve it in one of two ways:
+then misses events. The test and the first report say so: *The log Security on DC01
+goes back only to ..., so events since ... may be missing*, and for how many hours the
+log lasts when that is less than the time between two reports. You can solve it in one
+of two ways:
 
 - Make the log larger with the Group Policy setting *Specify the maximum log file
   size (KB)* under Administrative Templates, Windows Components, Event Log Service,

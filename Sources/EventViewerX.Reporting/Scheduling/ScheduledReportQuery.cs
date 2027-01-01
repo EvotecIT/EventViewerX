@@ -117,7 +117,7 @@ internal sealed class ScheduledReportQuery {
     private IReadOnlyList<string> FindLateGaps(IReadOnlyDictionary<ScheduledReportLog, ScheduledReportStart> starts, CancellationToken cancellationToken) {
         // Where events are already known to be missing, there is a note. That includes a log that doesn't go back far enough.
         KeyValuePair<ScheduledReportLog, ScheduledReportStart>[] wanted = starts.Where(static item => item.Key is { Error: null, Newest: not null } &&
-            !item.Value.HasGap && !(item.Value is { SinceUtc: not null, After: null } && item.Key.Oldest!.Position > 1) && item.Value.After != item.Key.Newest.Position).ToArray();
+            !item.Value.HasGap && !item.Value.IsShort && item.Value.After != item.Key.Newest.Position).ToArray();
         var gaps = new string?[wanted.Length];
         Parallel.For(0, wanted.Length, new ParallelOptions { MaxDegreeOfParallelism = MaximumParallelComputers, CancellationToken = cancellationToken }, index => {
             ScheduledReportLog log = wanted[index].Key;
@@ -134,7 +134,7 @@ internal sealed class ScheduledReportQuery {
             log.WasCleared = last?.Identity != log.Newest!.Identity && !(oldest?.Position > log.Newest.Position);
             if (log.WasCleared) {
                 gaps[index] = $"The log {log.Name} on {log.Computer} was cleared while this report was created, so some events may be missing. The next report has all events of the log since then, and can repeat some.";
-            } else if (oldest!.Position > first) {
+            } else if (EventLogReach.LacksEventsAfter(first - 1, oldest!.Position)) {
                 gaps[index] = $"The log {log.Name} on {log.Computer} overwrote events while this report was created, so some events may be missing. Make the log larger, or create the report more often.";
             }
         });

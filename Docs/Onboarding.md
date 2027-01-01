@@ -409,6 +409,14 @@ noticed after it has passed the old number too. A checkpoint saved by version
 5.1.0 or earlier has only the time it was saved: it is refused when the event
 at its position is newer than that.
 
+The first run has no saved position. When the collector's log no longer goes back
+to `--since`, or overwrites events while they are read, the run stores what is left
+and says *The log ForwardedEvents on WEC01 goes back only to ..., so events since
+... may be missing*. Add `--require-complete` to get exit code 2 then. A new log
+that starts later than `--since` is complete, and so is one that was quiet.
+Nobody can tell whether the events that are gone were older than `--since`, or how
+many a cleared log had.
+
 Treat the checkpoint name, collector spelling, collector channel, and event-type
 selection as one stable collection identity. Use a new checkpoint name when
 that identity changes, or reset the existing checkpoint intentionally after
