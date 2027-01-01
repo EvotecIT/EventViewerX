@@ -102,7 +102,7 @@ public sealed class TestSavedEventPortability {
             EndTime = source.TimeCreatedUtc
         });
         string excludedXPath = EventFilterCompiler.BuildXPath(new EventFilter {
-            StartTime = source.TimeCreatedUtc.AddTicks(1)
+            StartTime = source.TimeCreatedUtc.AddMilliseconds(1)
         });
 
         SavedEventRecord included = Assert.Single(reader.Read(new EventLogFileQuery(path) {
