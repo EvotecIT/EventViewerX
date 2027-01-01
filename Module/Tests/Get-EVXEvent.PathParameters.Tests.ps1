@@ -32,7 +32,7 @@ Describe 'Get-EVXEvent -Path parameter contract' {
                 } `
                 -MachineName 'server.example.test' `
                 -ErrorAction Stop
-        } | Should -Throw '*always read locally*'
+        } | Should -Throw '*Saved files are read by this computer*network path*'
     }
 
     It 'reads piped files with the portable reader' {
