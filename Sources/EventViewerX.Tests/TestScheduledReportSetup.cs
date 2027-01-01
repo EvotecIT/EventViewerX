@@ -72,6 +72,38 @@ public sealed class TestScheduledReportSetup : IDisposable {
     }
 
     [Fact]
+    public async Task AChangeThatIsInUseIsNotCalledFailedWhenTheOldResultIsOpen() {
+        ScheduledReportManager manager = Manager(new FakeScheduler());
+        var options = new ScheduledReportRegistration { ModuleFolder = _fixture.Folder };
+        await manager.RegisterAsync(_fixture.Plan(), options);
+        ScheduledReportPlan changed = _fixture.Plan();
+        changed.Trigger.At = TimeSpan.FromHours(9);
+
+        ScheduledReportRegistrationResult result;
+        using (File.OpenRead(Path.Combine(_fixture.Store.Root, "AD changes", "state", "test.json"))) { result = await manager.RegisterAsync(changed, options); }
+
+        Assert.True(result.IsApplied);
+        Assert.Equal("Every day at 09:00", result.Report.Schedule);
+        Assert.False(_fixture.Store.HasNew("AD changes"));
+    }
+
+    [Fact]
+    public async Task AReportThatCannotBeRemovedStaysComplete() {
+        var scheduler = new FakeScheduler();
+        ScheduledReportManager manager = Manager(scheduler);
+        await manager.RegisterAsync(_fixture.Plan(), new ScheduledReportRegistration { ModuleFolder = _fixture.Folder });
+
+        using (File.OpenRead(Path.Combine(_fixture.Store.Root, "AD changes", "state", "test.json"))) {
+            Assert.Contains("wasn't removed", Assert.Throws<IOException>(() => manager.Unregister("AD changes")).Message);
+        }
+
+        Assert.True(manager.Get("AD changes").IsScheduled);
+        manager.Unregister("AD changes");
+        Assert.Empty(scheduler.Xml);
+        Assert.Empty(Directory.GetFileSystemEntries(_fixture.Store.Root));
+    }
+
+    [Fact]
     public async Task ANewReportThatFailsItsTestIsKeptWithoutASchedule() {
         var scheduler = new FakeScheduler();
         ScheduledReportManager manager = Manager(scheduler);

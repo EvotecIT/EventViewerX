@@ -80,7 +80,9 @@ public sealed class TestScheduledReportMail : IDisposable {
 
     [Fact]
     public async Task TheEmailHasALateEventThatTheFirstSavedReportLeavesOut() {
-        _fixture.Setup(_fixture.Plan(_server));
+        ScheduledReportPlan plan = _fixture.Plan(_server);
+        plan.Deliveries.Folder!.Url = "https://reports.contoso.com/events/";
+        _fixture.Setup(plan);
         // A file where the folder should be, so only the email of the first run arrives.
         File.WriteAllText(_fixture.Saved, "");
         _fixture.Logs.Add("DC1", 1, ScheduledReportFixture.Start.AddHours(-1));
@@ -95,6 +97,68 @@ public sealed class TestScheduledReportMail : IDisposable {
 
         Assert.True(result.Succeeded, result.Error);
         Assert.Equal(new[] { new long[] { 2 }, new long[] { 2, 3 } }, _fixture.Logs.Reports.Skip(_fixture.Logs.Reports.Count - 2));
+        // This time the folder catches up, and not the email.
+        Assert.Contains("An earlier email or saved report failed", Part(_server.Messages[1], "text/plain"));
+    }
+
+    [Fact]
+    public async Task AnAddressThatIsRefusedForNowGetsTheMissedEventsLater() {
+        ScheduledReportPlan plan = _fixture.Plan(_server, save: false);
+        plan.Deliveries.Mail!.To = new[] { "admins@contoso.com", "busy@contoso.com" };
+        _fixture.Setup(plan);
+        async Task<ScheduledReportRunResult> RunAsync(int day) {
+            _fixture.Logs.Add("DC1", day + 1, ScheduledReportFixture.Start.AddDays(day).AddHours(-1));
+            _fixture.Now = ScheduledReportFixture.Start.AddDays(day);
+            return await _fixture.RunAsync();
+        }
+        _server.RefusedRecipient = "busy@contoso.com";
+        _server.RefusalReply = "450 try later";
+        Assert.Contains("tries again", Assert.Single((await RunAsync(0)).Refused));
+        ScheduledReportRunResult again = await RunAsync(1);
+        Assert.True(again.Succeeded, again.Error);
+        Assert.Equal(new[] { "admins@contoso.com" }, again.MailedTo);
+        Assert.Equal(new long[] { 2 }, _fixture.Logs.Reports[1]);
+
+        _server.RefusedRecipient = null;
+        _fixture.Logs.Reports.Clear();
+        ScheduledReportRunResult caughtUp = await RunAsync(2);
+
+        Assert.Equal(plan.Deliveries.Mail.To, caughtUp.MailedTo);
+        Assert.Empty(caughtUp.Refused);
+        Assert.Equal(new[] { new long[] { 3 }, new long[] { 1, 2, 3 } }, _fixture.Logs.Reports);
+        Assert.DoesNotContain("busy@contoso.com", _server.Messages[2]);
+        Assert.Contains("busy@contoso.com", _server.Messages[3]);
+        // From now on, both get the same email again.
+        await RunAsync(3);
+        Assert.Equal(new long[] { 4 }, _fixture.LastReport);
+        Assert.Equal(5, _server.Messages.Count);
+    }
+
+    [Fact]
+    public async Task ASentEmailIsNotCalledUnsentWhenItsPositionCannotBeSaved() {
+        _fixture.Setup(_fixture.Plan(_server));
+        await _fixture.RunAsync();
+        _fixture.Logs.Add("DC1", 1, ScheduledReportFixture.Start.AddHours(1));
+        _fixture.Now = ScheduledReportFixture.Start.AddDays(1);
+
+        ScheduledReportRunResult result;
+        using (File.OpenRead(_fixture.Store.GetProgressPath("AD changes"))) { result = await _fixture.RunAsync(); }
+
+        Assert.False(result.Succeeded);
+        Assert.Single(result.MailedTo);
+        Assert.StartsWith("The report was delivered, but the next one will repeat its events.", result.Error);
+    }
+
+    [Fact]
+    public async Task AFailedEmailIsReportedAlsoWhenNoLogCanBeRead() {
+        _fixture.Setup(_fixture.Plan(_server));
+        _fixture.Logs.Unreadable.Add("DC1");
+        _server.RefusesMail = true;
+
+        string error = (await _fixture.RunAsync()).Error!;
+
+        Assert.StartsWith("No event log could be read.", error);
+        Assert.Contains("The email wasn't sent.", error);
     }
 
     [Fact]
@@ -120,14 +184,14 @@ public sealed class TestScheduledReportMail : IDisposable {
         mail.UserName = "evx";
         EventEmailPackage content = await EventReportEmailRenderer.RenderAsync(EventReportEngine.Create(Array.Empty<object>(), "Empty"));
 
-        Exception refused = await Assert.ThrowsAnyAsync<Exception>(() => ScheduledReportMailer.SendAsync(mail, "Pa55word-test", content, Array.Empty<string>(), default));
+        Exception refused = await Assert.ThrowsAnyAsync<Exception>(() => ScheduledReportMailer.SendAsync(mail, mail.To, "Pa55word-test", content, Array.Empty<string>(), default));
 
         Assert.Contains("-NoTls", refused.Message);
         Assert.DoesNotContain("Pa55word-test", refused.ToString());
         Assert.DoesNotContain(_server.Commands, static command => command.StartsWith("AUTH", StringComparison.Ordinal));
         Assert.Empty(_server.Messages);
         mail.Tls = false;
-        await Assert.ThrowsAsync<InvalidOperationException>(() => ScheduledReportMailer.SendAsync(mail, "Pa55word-test", content, Array.Empty<string>(), default));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => ScheduledReportMailer.SendAsync(mail, mail.To, "Pa55word-test", content, Array.Empty<string>(), default));
     }
 
     private static string Part(string message, string type) {

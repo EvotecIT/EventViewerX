@@ -22,14 +22,14 @@ internal sealed class ScheduledReportStore {
     // A setup that is being tested waits here and replaces the current one only when the test succeeds.
     private string GetSetupFolder(string name, bool isNew) => isNew ? Path.Combine(GetFolder(name), "new") : GetFolder(name);
 
-    internal string GetPositionsPath(string name) => Path.Combine(GetStateFolder(name), "positions.json");
+    internal string GetProgressPath(string name) => Path.Combine(GetStateFolder(name), "progress.json");
 
     /// <summary>Lists the reports that have a setup.</summary>
     internal IReadOnlyList<string> GetNames() {
         if (!Directory.Exists(Root)) { return Array.Empty<string>(); }
         _guard.Verify(Root, null);
         return new DirectoryInfo(Root).GetDirectories().Select(static folder => folder.Name)
-            .Where(name => File.Exists(Path.Combine(Root, name, PlanFile)))
+            .Where(name => name[0] != '.' && File.Exists(Path.Combine(Root, name, PlanFile)))
             .OrderBy(static name => name, StringComparer.OrdinalIgnoreCase).ToArray();
     }
 
@@ -110,10 +110,14 @@ internal sealed class ScheduledReportStore {
             }
             throw;
         }
-        string test = GetResultPath(name, isTest: true, isNew: true);
-        if (File.Exists(test)) { FilePublication.WriteText(GetResultPath(name, isTest: true, isNew: false), File.ReadAllText(test)); }
-        TryDelete(test);
-        DiscardNew(name);
+        try {
+            DiscardNew(name);
+            string test = GetResultPath(name, isTest: true, isNew: true);
+            if (File.Exists(test)) { FilePublication.WriteText(GetResultPath(name, isTest: true, isNew: false), File.ReadAllText(test)); }
+            TryDelete(test);
+        } catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or TimeoutException) {
+            // The new setup is already in use, so it must not look like a failure. The next change removes what is left.
+        }
     }
 
     /// <summary>Removes a setup that didn't pass its test, and gives the account of the current one its access back.</summary>
@@ -131,12 +135,32 @@ internal sealed class ScheduledReportStore {
         }
     }
 
-    /// <summary>Deletes the setup, the password and the positions. The saved reports are somewhere else and stay.</summary>
-    internal void Delete(string name) {
+    /// <summary>Deletes the schedule, the setup, the password and the positions. The saved reports are somewhere else and stay.</summary>
+    internal void Delete(string name, Action? unschedule = null) {
         string folder = GetFolder(name);
-        if (!Directory.Exists(folder)) { return; }
+        if (!Directory.Exists(folder)) {
+            unschedule?.Invoke();
+            return;
+        }
         _guard.Verify(Root, folder);
-        Directory.Delete(folder, recursive: true);
+        // Windows doesn't move a folder while a file in it is open, so a report stays complete or is gone.
+        string removed = Path.Combine(Root, ".removed-" + Guid.NewGuid().ToString("N"));
+        try {
+            Directory.Move(folder, removed);
+        } catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) {
+            throw new IOException($"Report '{name}' wasn't removed, because its folder '{folder}' can't be moved. Close the programs that have a file in it open and try again. {exception.Message}", exception);
+        }
+        try {
+            unschedule?.Invoke();
+        } catch {
+            Directory.Move(removed, folder);
+            throw;
+        }
+        try {
+            Directory.Delete(removed, recursive: true);
+        } catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) {
+            throw new IOException($"Report '{name}' was removed, but its old setup is left in '{removed}'. Delete that folder yourself. {exception.Message}", exception);
+        }
     }
 
     /// <summary>
@@ -199,8 +223,6 @@ internal sealed class ScheduledReportStore {
         string folder = Path.Combine(GetStateFolder(name), "work");
         if (Directory.Exists(folder)) { Directory.Delete(folder, recursive: true); }
     }
-
-    private string GetProgressPath(string name) => Path.Combine(GetStateFolder(name), "progress.json");
 
     private string GetResultPath(string name, bool isTest, bool isNew) =>
         Path.Combine(GetStateFolder(name), isNew ? "new-test.json" : isTest ? "test.json" : "run.json");

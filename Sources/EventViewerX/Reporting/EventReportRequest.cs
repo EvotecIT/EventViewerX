@@ -119,6 +119,9 @@ public sealed class EventReportRequest {
     /// </summary>
     public Func<string?, string, string?>? BookmarkXmlResolver { get; set; }
 
+    /// <summary>Whether reading fails when there is no event after the bookmark. Otherwise there is nothing to read then. Only queries for event types use it.</summary>
+    internal bool StrictBookmark { get; set; } = true;
+
     /// <summary>
     /// Leaves out events of built-in types by what is known about the event itself, such as its position in the log.
     /// Forwarded events then have their bookmark.

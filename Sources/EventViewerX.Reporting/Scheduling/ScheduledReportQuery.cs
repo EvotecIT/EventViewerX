@@ -80,7 +80,9 @@ internal sealed class ScheduledReportQuery {
                 Oldest = IsCollector,
                 MinimumRecordIdExclusiveResolver = IsCollector ? null : After,
                 BookmarkXmlResolver = !IsCollector ? null
-                    : (machine, name) => After(machine, name) is long after ? Native.EventBookmarkXml.Create(CollectorLog, after) : null
+                    : (machine, name) => After(machine, name) is long after ? Native.EventBookmarkXml.Create(CollectorLog, after) : null,
+                // A quiet collector has no event after the bookmark, and that is no failure.
+                StrictBookmark = false
             }).ToArray();
         EventReportCoverage[] unread = logs.Where(static log => log.Error != null)
             .Select(static log => new EventReportCoverage { MachineName = log.Computer, LogName = log.Name, Status = "Failed", Detail = log.Error! }).ToArray();
@@ -96,8 +98,8 @@ internal sealed class ScheduledReportQuery {
     }
 
     /// <summary>
-    /// Finds logs that overwrote wanted events after their range was read. The events can have been read just before that,
-    /// so this only says that some may be missing.
+    /// Finds logs that overwrote wanted events or were cleared after their range was read. The events can have been read
+    /// just before that, so this only says that some may be missing.
     /// </summary>
     private IReadOnlyList<string> FindLateGaps(IReadOnlyDictionary<ScheduledReportLog, ScheduledReportStart> starts, CancellationToken cancellationToken) {
         // Where events are already known to be missing, there is a note. That includes a log that doesn't go back far enough.
@@ -107,9 +109,20 @@ internal sealed class ScheduledReportQuery {
         Parallel.For(0, wanted.Length, new ParallelOptions { MaxDegreeOfParallelism = MaximumParallelComputers, CancellationToken = cancellationToken }, index => {
             ScheduledReportLog log = wanted[index].Key;
             long first = wanted[index].Value.After + 1 ?? log.Oldest!.Position;
-            LogPoint? oldest = Ask(log, logs => logs.ReadRange(log.Machine, log.Name, cancellationToken).Oldest);
-            if (log.Error == null && (oldest == null || oldest.Position > first)) {
-                gaps[index] = $"The log {log.Name} on {log.Computer} was cleared or overwrote events while this report was created, so some events may be missing. Make the log larger, or create the report more often.";
+            LogPoint? oldest, last;
+            try {
+                (oldest, last) = _logs.ReadRange(log.Machine, log.Name, cancellationToken);
+                if (last?.Position > log.Newest!.Position) { last = _logs.Find(log.Machine, log.Name, log.Newest.Position, cancellationToken); }
+            } catch (Exception exception) when (exception is not OperationCanceledException) {
+                // The events are in the report, so the log counts as read. Otherwise the next report would repeat them.
+                gaps[index] = $"The log {log.Name} on {log.Computer} was read, but it couldn't be checked afterwards, so some events may be missing. {exception.Message}";
+                return;
+            }
+            log.WasCleared = last?.Identity != log.Newest!.Identity && !(oldest?.Position > log.Newest.Position);
+            if (log.WasCleared) {
+                gaps[index] = $"The log {log.Name} on {log.Computer} was cleared while this report was created, so some events may be missing. The next report has all events of the log since then, and can repeat some.";
+            } else if (oldest!.Position > first) {
+                gaps[index] = $"The log {log.Name} on {log.Computer} overwrote events while this report was created, so some events may be missing. Make the log larger, or create the report more often.";
             }
         });
         return gaps.Where(static gap => gap != null).Select(static gap => gap!).ToArray();

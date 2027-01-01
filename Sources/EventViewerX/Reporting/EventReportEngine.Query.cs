@@ -171,7 +171,8 @@ public static partial class EventReportEngine {
             IncludeBookmark = collectors && request.SourcePredicate != null,
             MinimumRecordIdExclusiveResolver =
                 request.MinimumRecordIdExclusiveResolver,
-            BookmarkXmlResolver = request.BookmarkXmlResolver
+            BookmarkXmlResolver = request.BookmarkXmlResolver,
+            StrictBookmark = request.StrictBookmark
         };
     }
 

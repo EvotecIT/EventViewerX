@@ -4,7 +4,7 @@ namespace PSEventViewer;
 
 /// <summary>Creates an event report every day or every week, and sends it by email, saves it, or both.</summary>
 /// <para>Windows runs the report as a scheduled task on this computer. The command tests it right away with the events of the last 24 hours: a test email arrives within minutes, a test file is saved, or both, depending on the parameters. Only then does the report get its schedule. When the test fails, the command says what to change. Run it again with the same name to change a report; give all parameters again, because they replace the earlier ones. If the changed report fails its test, the earlier one goes on.</para>
-/// <para>Every report has the events since the previous one, also when the computer was off in between. When a log was cleared or overwrote events before they could be read, the email says so. Computers that couldn't be read are named, and the next report catches up with them.</para>
+/// <para>Every report has the events since the previous one, also when the computer was off in between. When a log was cleared or overwrote events before they could be read, the email says so. Computers that couldn't be read are named, and the next report catches up with them. The same goes for an address that the mail server refused only for now.</para>
 /// <para>Without MachineName and Collector, the command reads all domain controllers of the domain when an event type comes from them, and looks them up again at each run. Otherwise it reads this computer.</para>
 /// <para>The task runs as Local System or as a group managed service account, so it needs PowerShell as administrator and a module that is installed for the whole computer: Install-Module PSEventViewer -Scope AllUsers.</para>
 /// <example>

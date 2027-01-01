@@ -1,9 +1,9 @@
+using System.Net.Mail;
+
 namespace EventViewerX.Reporting.Scheduling;
 
 /// <summary>Creates a scheduled report once and brings it where it should go.</summary>
 internal sealed class ScheduledReportRunner {
-    private const string Folder = "Folder";
-    private const string Mail = "Mail";
     private readonly ScheduledReportStore _store;
     private readonly IScheduledReportLogs _logs;
     private readonly Func<DateTime> _utcNow;
@@ -30,7 +30,7 @@ internal sealed class ScheduledReportRunner {
             await new Run(this, setup, result).CreateAsync(cancellationToken).ConfigureAwait(false);
             result.Succeeded = result.Error == null;
         } catch (OperationCanceledException) {
-            result.Error = "The report was stopped before it was finished. The next report has the same events.";
+            result.Error = "The report was stopped before it was finished. The next report has the events that weren't delivered.";
             throw;
         } catch (Exception exception) {
             result.Error = exception.Message;
@@ -49,11 +49,11 @@ internal sealed class ScheduledReportRunner {
         private readonly ScheduledReportRunResult _result;
         private readonly ScheduledReportQuery _query;
         private readonly ScheduledReportFiles _files;
-        private readonly ScheduledReportProgress _progress;
         private readonly ScheduledReportPositions _positions;
         private readonly DateTime _firstPeriodUtc;
         private readonly List<string> _notes = new();
         private readonly List<string> _errors = new();
+        private readonly List<Part> _parts = new();
         private IReadOnlyList<ScheduledReportLog> _allLogs = Array.Empty<ScheduledReportLog>();
 
         internal Run(ScheduledReportRunner owner, ScheduledReportSetup setup, ScheduledReportRunResult result) {
@@ -62,52 +62,62 @@ internal sealed class ScheduledReportRunner {
             _result = result;
             _query = new ScheduledReportQuery(setup.Plan, owner._logs);
             _files = new ScheduledReportFiles(owner._store.CreateWorkFolder(result.Name), result.Name, result.StartedUtc.ToLocalTime(), result.Test);
-            _progress = owner._store.ReadProgress(result.Name);
-            _positions = new ScheduledReportPositions(owner._store.GetPositionsPath(result.Name), _progress);
+            _positions = new ScheduledReportPositions(owner._store, result.Name);
             _firstPeriodUtc = result.StartedUtc - (result.Test ? TimeSpan.FromDays(1) : setup.Plan.Trigger.FirstPeriod);
         }
 
         private ScheduledReportDeliveries Deliveries => _setup.Plan.Deliveries;
 
         internal async Task CreateAsync(CancellationToken cancellationToken) {
+            if (!_result.Test) { _positions.Begin(Deliveries, _firstPeriodUtc); }
             _allLogs = _query.FindLogs(_notes, cancellationToken);
-            Part? folder = Deliveries.Folder == null ? null : FindStarts(Folder, cancellationToken);
-            Part? mail = Deliveries.Mail == null ? null : FindStarts(Mail, cancellationToken);
-            // Usually both had the same reports before, so one report is enough.
-            if (folder != null && mail != null && folder.IsSameAs(mail)) { mail.Use(folder); }
+            if (!_result.Test) { _positions.Wait(_allLogs, _firstPeriodUtc); }
+            Part? folder = Deliveries.Folder == null ? null : FindStarts(ScheduledReportPositions.Folder, Array.Empty<string>(), cancellationToken);
+            if (Deliveries.Mail is { } mail) {
+                ILookup<bool, string> isBehind = mail.To.ToLookup(address => !_result.Test && _positions.IsBehind(address));
+                FindStarts(ScheduledReportPositions.Mail, isBehind[false].ToArray(), cancellationToken);
+                // An address that the mail server refused last time gets its own email with what it missed.
+                foreach (string address in isBehind[true]) { FindStarts(ScheduledReportPositions.ForAddress(address), new[] { address }, cancellationToken); }
+            }
 
             SavedReport? saved = null;
+            string? folderProblem = null;
             if (folder != null) {
                 try {
                     saved = await SaveAsync(folder, cancellationToken).ConfigureAwait(false);
+                    if (saved == null) { folderProblem = "The report wasn't saved, because no event log could be read."; }
                 } catch (Exception exception) when (exception is not OperationCanceledException) {
-                    _errors.Add($"The report wasn't saved to '{Deliveries.Folder!.Path}'. {exception.Message}" +
-                        (exception is UnauthorizedAccessException ? " Give the account that creates the report the right to modify that folder. Local System uses the account of this computer for a share." : string.Empty));
+                    folderProblem = $"The report wasn't saved to '{Deliveries.Folder!.Path}'. {exception.Message}" +
+                        (exception is UnauthorizedAccessException ? " Give the account that creates the report the right to modify that folder. Local System uses the account of this computer for a share." : string.Empty);
+                    _errors.Add(folderProblem);
                 }
             }
-            if (mail != null) {
+            foreach (Part part in _parts.Where(part => part != folder)) {
                 try {
-                    await SendAsync(mail, saved, folderFailed: folder != null && saved == null, cancellationToken).ConfigureAwait(false);
+                    await SendAsync(part, saved, folderProblem, cancellationToken).ConfigureAwait(false);
                 } catch (Exception exception) when (exception is not OperationCanceledException) {
-                    _errors.Add(exception is ScheduledReportException ? exception.Message : "The email wasn't sent. " + exception.Message);
+                    _errors.Add((part.IsBehind ? part.Recipients[0] + ": " : string.Empty) + (exception is ScheduledReportException ? exception.Message : "The email wasn't sent. " + exception.Message));
                 }
             }
-            Summarize(folder, mail);
+            if (_positions.IsChanged) {
+                try {
+                    _positions.Save();
+                } catch (ScheduledReportException exception) {
+                    _errors.Add("The report was delivered, but the next one will repeat its events. " + exception.Message);
+                }
+            }
+            Summarize();
         }
 
-        /// <summary>Finds where the events of a delivery start, and writes down what waits before anything can fail.</summary>
-        private Part FindStarts(string delivery, CancellationToken cancellationToken) {
-            var part = new Part(delivery);
-            if (!_result.Test) {
-                _positions.Wait(delivery, _allLogs, _firstPeriodUtc);
-                _owner._store.WriteProgress(_result.Name, _progress);
-            }
+        /// <summary>Finds where the events of a delivery start.</summary>
+        private Part FindStarts(string delivery, IReadOnlyList<string> recipients, CancellationToken cancellationToken) {
+            var part = new Part(delivery, recipients);
             foreach (ScheduledReportLog log in _allLogs.Where(static log => log.Error == null)) {
                 LogPoint? FindSince(DateTime since) => _query.Ask(log, logs => logs.FindSince(log.Machine, log.Name, since, cancellationToken));
                 LogPoint? FindAt(long position) => _query.Ask(log, logs => logs.Find(log.Machine, log.Name, position, cancellationToken));
                 ScheduledReportStart start = _result.Test
                     ? ScheduledReportPositions.StartAt(log, _firstPeriodUtc, FindSince)
-                    : _positions.GetStart(delivery, log, _firstPeriodUtc, FindAt, FindSince);
+                    : _positions.GetStart(delivery, log, FindAt, FindSince);
                 part.Starts[log] = start;
                 if (start.SinceUtc is { } since && since < _firstPeriodUtc && log.Oldest is { Position: > 1, TimeUtc: { } oldest } && oldest > since) {
                     // Earlier reports couldn't read this log, so it has no position that would show the gap.
@@ -119,6 +129,9 @@ internal sealed class ScheduledReportRunner {
                     part.Gaps.Add($"The log {log.Name} on {log.Computer} was cleared, or it overwrote events before this report could read them. Events are missing. If this happens again, make the log larger or create the report more often.");
                 }
             }
+            // Usually all of them had the same reports before, so one report is enough.
+            if (_parts.Find(part.IsSameAs) is { } same) { part.Use(same); }
+            _parts.Add(part);
             return part;
         }
 
@@ -139,15 +152,13 @@ internal sealed class ScheduledReportRunner {
         private static string Describe(TimeSpan time) => time.TotalHours <= 48
             ? EventReportWording.Plural(Math.Max(1, (int)time.TotalHours), "hour") : EventReportWording.Plural((int)time.TotalDays, "day");
 
-        private async Task<SavedReport> SaveAsync(Part part, CancellationToken cancellationToken) {
+        /// <summary>Saves the report. Returns null when no log could be read, because the email says that already.</summary>
+        private async Task<SavedReport?> SaveAsync(Part part, CancellationToken cancellationToken) {
             ScheduledReportFolderDelivery folder = Deliveries.Folder!;
             EventReport report = await GetReportAsync(part, cancellationToken).ConfigureAwait(false);
-            if (ReadLogs.Length == 0) { throw new ScheduledReportException("No event log could be read."); }
+            if (ReadLogs.Length == 0) { return null; }
             IReadOnlyDictionary<ScheduledReportFormat, string> files = _files.Render(report, folder.Formats.Concat(Deliveries.Mail?.Attach ?? Array.Empty<ScheduledReportFormat>()));
-            // A file that was saved is listed, also when the next one fails.
-            var saved = new List<string>();
-            _result.SavedFiles = saved;
-            foreach (ScheduledReportFormat format in folder.Formats) { saved.Add(ScheduledReportFiles.Publish(files[format], folder.Path)); }
+            _result.SavedFiles = ScheduledReportFiles.Publish(folder.Formats.Select(format => files[format]), folder.Path);
             Advance(part);
             if (!_result.Test) {
                 try {
@@ -160,7 +171,7 @@ internal sealed class ScheduledReportRunner {
             return new SavedReport(report, files);
         }
 
-        private async Task SendAsync(Part part, SavedReport? saved, bool folderFailed, CancellationToken cancellationToken) {
+        private async Task SendAsync(Part part, SavedReport? saved, string? folderProblem, CancellationToken cancellationToken) {
             ScheduledReportMailDelivery mail = Deliveries.Mail!;
             EventReport report = await GetReportAsync(part, cancellationToken).ConfigureAwait(false);
             bool isSaved = saved?.Report == report;
@@ -171,13 +182,13 @@ internal sealed class ScheduledReportRunner {
                 notes.Add("The report is larger than 10 MB, so it isn't attached." + (isSaved ? $" It is saved in {Deliveries.Folder!.Path}." : string.Empty));
                 attachments = Array.Empty<string>();
             }
-            if (folderFailed) { notes.Add(_errors[_errors.Count - 1]); }
+            if (folderProblem != null) { notes.Add(folderProblem); }
             Uri? url = null;
             if (Deliveries.Folder?.Url is { } address && saved != null) {
                 if (isSaved) {
                     url = ScheduledReportFiles.GetUrl(address, saved.Files[ScheduledReportFormat.Html]);
                 } else {
-                    notes.Add("This email also has events that an earlier email should have had. The saved reports cover other periods, so there is no single report to open.");
+                    notes.Add("An earlier email or saved report failed, so this email and the saved report of today cover different periods, and there is no single report to open.");
                 }
             }
             EventReport titled = _result.Test ? report.WithTitle("Test: " + report.Title) : report;
@@ -190,18 +201,30 @@ internal sealed class ScheduledReportRunner {
                 NoEventsText = DescribeNoEvents()
             }).ConfigureAwait(false);
             string? password = _setup.ProtectedPassword == null ? null : MachineSecret.Unprotect(_setup.ProtectedPassword);
-            IReadOnlyList<string> refused = await ScheduledReportMailer.SendAsync(mail, password, content, attachments, cancellationToken).ConfigureAwait(false);
-            _result.MailedTo = mail.To.Where(address => !refused.Any(item => item.StartsWith(address + ":", StringComparison.OrdinalIgnoreCase))).ToArray();
-            _result.Refused = refused;
-            _notes.AddRange(refused.Select(static item => "The mail server refused " + item));
+            IReadOnlyList<SmtpFailedRecipientException> refused;
+            try {
+                refused = await ScheduledReportMailer.SendAsync(mail, part.Recipients, password, content, attachments, cancellationToken).ConfigureAwait(false);
+            } catch (ScheduledReportException exception) when (part.IsBehind && exception.InnerException is SmtpFailedRecipientException again) {
+                // The other addresses have their email, so the report didn't fail.
+                refused = new[] { again };
+            }
+            _result.MailedTo = _result.MailedTo.Concat(part.Recipients.Except(refused.Select(ScheduledReportMailer.GetAddress), StringComparer.OrdinalIgnoreCase)).ToArray();
+            string[] problems = refused.Select(item => $"{ScheduledReportMailer.GetAddress(item)}: {item.Message}" + (_result.Test ? string.Empty
+                : ScheduledReportMailer.IsTemporary(item) ? " The next report tries again and includes what this address missed."
+                : " This address won't get this report. Correct it, or register the report without it.")).ToArray();
+            _result.Refused = _result.Refused.Concat(problems).ToArray();
+            _notes.AddRange(problems.Select(static item => "The mail server refused " + item));
+            if (_result.Test) { return; }
+            string[] waiting = refused.Where(ScheduledReportMailer.IsTemporary).Select(ScheduledReportMailer.GetAddress).ToArray();
+            if (part.IsBehind && waiting.Length > 0) { return; }
+            foreach (string refusedForNow in waiting) { _positions.KeepBehind(refusedForNow); }
             Advance(part);
         }
 
         private async Task<EventReport> GetReportAsync(Part part, CancellationToken cancellationToken) {
             part.Result.Report ??= await _query.RunAsync(_allLogs, part.Starts, part.Gaps, part.Result.LateGaps, cancellationToken).ConfigureAwait(false);
             EventReport report = part.Result.Report;
-            DateTime? covered = !_result.Test && _progress.CoveredUntilUtc.TryGetValue(part.Delivery, out DateTime until) ? until : null;
-            report.PeriodStartUtc ??= covered ?? _firstPeriodUtc;
+            report.PeriodStartUtc ??= _result.Test ? _firstPeriodUtc : _positions.GetCoveredUntil(part.Delivery);
             report.PeriodEndUtc ??= _result.StartedUtc;
             return report;
         }
@@ -209,9 +232,12 @@ internal sealed class ScheduledReportRunner {
         /// <summary>Moves the positions, now that the report has arrived. A log that wasn't read keeps its position.</summary>
         private void Advance(Part part) {
             if (_result.Test) { return; }
-            _positions.Advance(part.Delivery, part.Starts.Where(static item => item.Key.Error == null));
-            if (ReadLogs.Length > 0) { _progress.CoveredUntilUtc[part.Delivery] = _result.StartedUtc; }
-            _owner._store.WriteProgress(_result.Name, _progress);
+            _positions.Advance(part.Delivery, part.Starts.Keys.Where(static log => log.Error == null).ToArray(), _result.StartedUtc);
+            try {
+                _positions.Save();
+            } catch (ScheduledReportException) {
+                // The report has arrived, so this is tried again at the end and reported only then.
+            }
         }
 
         private ScheduledReportLog[] ReadLogs => _allLogs.Where(static log => log.Error == null).ToArray();
@@ -236,15 +262,13 @@ internal sealed class ScheduledReportRunner {
                 Computer = group.First().Computer, LogName = string.Join(", ", group.Select(static log => log.Name)), Reason = group.First().Error!
             }).ToArray();
 
-        private void Summarize(Part? folder, Part? mail) {
-            Part part = folder ?? mail!;
-            _result.Events = part.Result.Report?.Rows.Count ?? 0;
+        private void Summarize() {
+            _result.Events = _parts[0].Result.Report?.Rows.Count ?? 0;
             _result.ComputersRead = CountComputers().Read;
             _result.NotRead = Unread();
-            _result.Notes = part.AllGaps.Concat(mail?.AllGaps ?? Array.Empty<string>()).Concat(_notes).Distinct(StringComparer.Ordinal).ToArray();
+            _result.Notes = _parts.SelectMany(static part => part.AllGaps).Concat(_notes).Distinct(StringComparer.Ordinal).ToArray();
             if (_allLogs.Count > 0 && ReadLogs.Length == 0) {
-                _errors.Clear();
-                _errors.Add("No event log could be read. " + string.Join(" ", _result.NotRead));
+                _errors.Insert(0, "No event log could be read. " + string.Join(" ", _result.NotRead));
             }
             _result.Error = _errors.Count == 0 ? null : string.Join(" ", _errors);
         }
@@ -252,9 +276,16 @@ internal sealed class ScheduledReportRunner {
 
     /// <summary>What one delivery gets.</summary>
     private sealed class Part {
-        internal Part(string delivery) => Delivery = delivery;
+        internal Part(string delivery, IReadOnlyList<string> recipients) {
+            Delivery = delivery;
+            Recipients = recipients;
+        }
 
         internal string Delivery { get; }
+        internal IReadOnlyList<string> Recipients { get; }
+
+        /// <summary>Whether this is one address that waits for an email that the others already have.</summary>
+        internal bool IsBehind => Delivery is not (ScheduledReportPositions.Folder or ScheduledReportPositions.Mail);
         internal Dictionary<ScheduledReportLog, ScheduledReportStart> Starts { get; } = new();
         internal List<string> Gaps { get; } = new();
         internal IEnumerable<string> AllGaps => Gaps.Concat(Result.LateGaps);

@@ -38,7 +38,7 @@ public sealed class ScheduledReportRunResult {
     /// <summary>Addresses whose mail server accepted the email.</summary>
     public IReadOnlyList<string> MailedTo { get; set; } = Array.Empty<string>();
 
-    /// <summary>Addresses that the mail server refused while it accepted others, with the reason.</summary>
+    /// <summary>Addresses that the mail server refused while it accepted others, with the reason and what happens next.</summary>
     public IReadOnlyList<string> Refused { get; set; } = Array.Empty<string>();
 }
 

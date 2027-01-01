@@ -66,6 +66,7 @@ internal sealed class FakeLogs : IScheduledReportLogs {
     internal HashSet<string> Unreadable { get; } = new(StringComparer.OrdinalIgnoreCase);
     internal List<long[]> Reports { get; } = new();
     internal Action? BeforeQuery { get; set; }
+    internal Action? AfterQuery { get; set; }
 
     internal void Add(string computer, long id, DateTime time, string? identity = null) => Events(computer).Add((id, time, identity ?? "event " + id));
     internal void Remove(string computer, Func<long, bool> which) => Events(computer).RemoveAll(item => which(item.Id));
@@ -89,21 +90,35 @@ internal sealed class FakeLogs : IScheduledReportLogs {
         var found = new List<EventObject>();
         var coverage = new List<EventReportCoverage>(unread);
         foreach (EventReportRequest request in requests) {
-            foreach (string? machine in request.MachineNames!) {
+            foreach (string? machine in request.MachineNames ?? Array.Empty<string?>()) {
                 long after = request.MinimumRecordIdExclusiveResolver!(machine, "Security") ?? 0;
                 found.AddRange(Events(machine).Where(item => item.Id > after).Select(item => new TestEventObject(new Record(item.Id, machine!, item.Time), machine!)).Where(request.SourcePredicate!));
                 coverage.Add(new EventReportCoverage { MachineName = machine!, LogName = "Security", Succeeded = true, Status = "Succeeded" });
             }
+            foreach (string? collector in request.Collectors ?? Array.Empty<string?>()) {
+                long after = request.BookmarkXmlResolver!(collector, "ForwardedEvents") is { } bookmark ? EventViewerX.Native.EventBookmarkXml.GetRecordId(bookmark) : 0;
+                var next = Events(collector).Where(item => item.Id > after).ToArray();
+                // Windows refuses a strict bookmark that nothing follows.
+                bool fails = request.StrictBookmark && after > 0 && next.Length == 0;
+                found.AddRange(next.Select(item => new TestEventObject(new ForwardedRecord(item.Id, collector!, item.Time), collector!, includeBookmark: true)).Where(request.SourcePredicate!));
+                coverage.Add(new EventReportCoverage { MachineName = collector!, LogName = "ForwardedEvents", Succeeded = !fails, Status = "Tested", Detail = "Element not found." });
+            }
         }
+        AfterQuery?.Invoke();
         Reports.Add(found.Select(static item => item.RecordId!.Value).ToArray());
         return Task.FromResult(EventReportEngine.Create(found, title, coverage, diagnostic));
     }
 
-    private sealed class Record(long id, string computer, DateTime time) : TestEventRecord {
+    private class Record(long id, string computer, DateTime time) : TestEventRecord {
         public override long? RecordId => id;
         public override string MachineName => computer;
         public override DateTime? TimeCreated => time;
         public override string ToXml() => "<Event><EventData><Data Name=\"TargetUserName\">&lt;script&gt;alert(1)&lt;/script&gt;</Data></EventData></Event>";
+    }
+
+    private sealed class ForwardedRecord(long position, string computer, DateTime time) : Record(position + 1000, computer, time) {
+        public override string LogName => "ForwardedEvents";
+        public override EventBookmark Bookmark => new(EventViewerX.Native.EventBookmarkXml.Create("ForwardedEvents", position));
     }
 }
 
@@ -121,6 +136,7 @@ internal sealed class LoopbackSmtpServer : IDisposable {
     internal List<string> Commands { get; } = new();
     internal bool RefusesMail { get; set; }
     internal string? RefusedRecipient { get; set; }
+    internal string RefusalReply { get; set; } = "550 no such mailbox";
 
     public void Dispose() => _listener.Stop();
 
@@ -146,7 +162,7 @@ internal sealed class LoopbackSmtpServer : IDisposable {
             } else if (command.StartsWith("MAIL", StringComparison.Ordinal) && RefusesMail) {
                 await writer.WriteLineAsync("451 try later");
             } else if (RefusedRecipient != null && command.StartsWith("RCPT", StringComparison.Ordinal) && command.Contains(RefusedRecipient, StringComparison.Ordinal)) {
-                await writer.WriteLineAsync("550 no such mailbox");
+                await writer.WriteLineAsync(RefusalReply);
             } else if (command == "DATA") {
                 await writer.WriteLineAsync("354 go on");
                 var message = new StringBuilder();

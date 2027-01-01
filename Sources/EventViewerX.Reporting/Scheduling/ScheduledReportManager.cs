@@ -137,9 +137,7 @@ public sealed class ScheduledReportManager {
         if (_store.HasFolder(name)) {
             using (_store.Lock(name)) { }
         }
-        // Without its task the report can't start any more, so nothing can write to the folder while it is deleted.
-        _scheduler.Delete(name);
-        _store.Delete(name);
+        _store.Delete(name, () => _scheduler.Delete(name));
     }
 
     private async Task<ScheduledReportRunResult> TestAsync(ScheduledReportPlan plan, string module, CancellationToken cancellationToken) {
@@ -192,7 +190,7 @@ public sealed class ScheduledReportManager {
             if (last.FinishedUtc == null) {
                 using IDisposable? free = _store.TryLock(name);
                 ending = free == null ? "running" : "failed";
-                if (free != null) { info.LastError = "The report was ended before it was finished. The next report has the same events."; }
+                if (free != null) { info.LastError = "The report was ended before it was finished. The next report has the events that weren't delivered."; }
             }
             info.LastResult = kind.Length == 0 ? char.ToUpperInvariant(ending[0]) + ending.Substring(1) : kind + ending;
         }

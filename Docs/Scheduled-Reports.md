@@ -38,6 +38,8 @@ weekly report, use `-Weekly Monday -At 07:30` instead of `-Daily`.
   adds the full report.
 - With `-SaveTo`, the full report as a new file each time. `-Format Html, Excel`
   chooses the types, and `-KeepDays 90` deletes this report's files after 90 days.
+  The file names have the date, the time and a short code, so no report replaces
+  another one.
 
 Each report has the events since the previous one, also when the computer was
 off in between. An email also comes when there is nothing to report, so a missing
@@ -46,7 +48,14 @@ next report catches up with them. It also says when a log was cleared or overwro
 events before they could be read.
 
 If only the email fails, the next one has its events too. The saved reports don't
-repeat them.
+repeat them. When the mail server refuses one address for now, for example because
+its mailbox is busy, the next report sends that address its own email with what it
+missed. An address that the server refuses for good doesn't get that report;
+`Get-EVXReport` names both.
+
+Events come twice only in rare cases: when a log was cleared while it was read, and
+when a report was delivered but the computer couldn't write that down. In both cases,
+`Get-EVXReport` or the note in the report says so.
 
 ## Change, test and remove it
 

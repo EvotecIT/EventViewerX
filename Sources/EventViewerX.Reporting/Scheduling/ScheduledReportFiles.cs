@@ -12,7 +12,8 @@ internal sealed class ScheduledReportFiles {
 
     internal ScheduledReportFiles(string workFolder, string reportName, DateTime localTime, bool isTest) {
         _workFolder = workFolder;
-        _baseName = reportName + " " + localTime.ToString(TimeFormat, CultureInfo.InvariantCulture) + (isTest ? " test" : string.Empty);
+        // The same local time can come twice, for example when summer time ends. The end of the name keeps the files apart.
+        _baseName = reportName + " " + localTime.ToString(TimeFormat, CultureInfo.InvariantCulture) + " " + Guid.NewGuid().ToString("N").Substring(0, 8) + (isTest ? " test" : string.Empty);
     }
 
     /// <summary>Creates the files in the protected folder. The email and the folder can need different events, so each call has its own files.</summary>
@@ -27,18 +28,28 @@ internal sealed class ScheduledReportFiles {
         return files;
     }
 
-    /// <summary>Copies a finished file to the folder. Nobody can open half a report, because it gets its name last.</summary>
-    internal static string Publish(string file, string folder) {
+    /// <summary>
+    /// Copies the finished files of a report to the folder, all of them or none, because the next report repeats the events
+    /// of a failed one. Nobody can open half a file, because they get their names last.
+    /// </summary>
+    internal static IReadOnlyList<string> Publish(IEnumerable<string> files, string folder) {
         Directory.CreateDirectory(folder);
-        string destination = Path.Combine(folder, Path.GetFileName(file)), temporary = Path.Combine(folder, Guid.NewGuid().ToString("N") + ".tmp");
+        var copies = files.Select(file => (File: file, Temporary: Path.Combine(folder, Guid.NewGuid().ToString("N") + ".tmp"))).ToArray();
+        var published = new List<string>();
         try {
-            File.Copy(file, temporary, overwrite: false);
-            File.Move(temporary, destination);
+            foreach (var copy in copies) { File.Copy(copy.File, copy.Temporary, overwrite: false); }
+            foreach (var copy in copies) {
+                string destination = Path.Combine(folder, Path.GetFileName(copy.File));
+                File.Move(copy.Temporary, destination);
+                published.Add(destination);
+            }
         } catch {
-            try { File.Delete(temporary); } catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) { }
+            foreach (string path in copies.Select(static copy => copy.Temporary).Concat(published)) {
+                try { File.Delete(path); } catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) { }
+            }
             throw;
         }
-        return destination;
+        return published;
     }
 
     /// <summary>Web address of a saved file.</summary>
@@ -48,7 +59,7 @@ internal sealed class ScheduledReportFiles {
     internal static IReadOnlyList<string> DeleteOld(string folder, string reportName, int keepDays, DateTime localNow) {
         var problems = new List<string>();
         if (keepDays <= 0) { return problems; }
-        var pattern = new Regex(@"\A" + Regex.Escape(reportName) + @" (?<time>\d{4}-\d{2}-\d{2} \d{6})(?: test)?\.(?:html|xlsx)\z", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
+        var pattern = new Regex(@"\A" + Regex.Escape(reportName) + @" (?<time>\d{4}-\d{2}-\d{2} \d{6}) [0-9a-f]{8}(?: test)?\.(?:html|xlsx)\z", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
         foreach (FileInfo file in new DirectoryInfo(folder).GetFiles()) {
             Match match = pattern.Match(file.Name);
             if (match.Success && (file.Attributes & FileAttributes.ReparsePoint) == 0 &&

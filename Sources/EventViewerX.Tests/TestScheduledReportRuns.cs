@@ -215,6 +215,108 @@ public sealed class TestScheduledReportRuns : IDisposable {
     }
 
     [Fact]
+    public async Task ACollectorWithoutNewEventsIsRead() {
+        ScheduledReportPlan plan = _fixture.Plan(null, true, "WEC1");
+        plan.Source.Kind = ScheduledReportSourceKind.Collectors;
+        _fixture.Setup(plan);
+        Event(1, -0.5, "WEC1");
+        await RunAsync(0);
+        Assert.Equal(new long[] { 1001 }, _fixture.LastReport);
+
+        ScheduledReportRunResult quiet = await RunAsync(1);
+
+        Assert.True(quiet.Succeeded, quiet.Error);
+        Assert.Equal((0, 1), (quiet.Events, quiet.ComputersRead));
+        Event(2, 1.5, "WEC1");
+        await RunAsync(2);
+        Assert.Equal(new long[] { 1002 }, _fixture.LastReport);
+    }
+
+    [Fact]
+    public void WindowsReadsNothingAfterTheNewestEvent() {
+        // ForwardedEvents is empty on most computers, and every log has the same bookmarks.
+        EventObject newest = EventLogEngine.ReadChannel(new EventLogChannelQuery("System") { MaxEvents = 1, ReadMode = EventReadMode.Metadata }).Single();
+
+        EventObject[] next = EventLogEngine.ReadChannel(new EventLogChannelQuery("System") {
+            Oldest = true, MaxEvents = 1, ReadMode = EventReadMode.Metadata, StrictBookmark = false,
+            BookmarkXml = EventViewerX.Native.EventBookmarkXml.Create("System", newest.RecordId!.Value)
+        }).ToArray();
+
+        // Windows can write another event in the meantime.
+        Assert.All(next, item => Assert.True(item.RecordId > newest.RecordId));
+    }
+
+    [Fact]
+    public async Task EventsSinceTheFirstReportAreKeptWhileNoDomainControllerIsFound() {
+        ScheduledReportPlan plan = _fixture.Plan();
+        plan.Source = new ScheduledReportSource { Kind = ScheduledReportSourceKind.DomainControllers };
+        _fixture.Setup(plan);
+        Assert.Contains("No domain controllers", (await RunAsync(0)).Error);
+        Event(1, -0.5);
+        Event(2, 2.5);
+
+        Assert.True((await RunAsync(3)).Succeeded);
+
+        Assert.Equal(new long[] { 1, 2 }, _fixture.LastReport);
+    }
+
+    [Fact]
+    public async Task EventsAreNotRepeatedWhenOnlyTheCheckAfterReadingFails() {
+        _fixture.Setup(_fixture.Plan());
+        Event(1, -0.5);
+        _fixture.Logs.AfterQuery = () => _fixture.Logs.Unreadable.Add("DC1");
+        ScheduledReportRunResult result = await RunAsync(0);
+        Assert.Empty(result.NotRead);
+        Assert.Contains("couldn't be checked", Assert.Single(result.Notes));
+
+        _fixture.Logs.AfterQuery = null;
+        _fixture.Logs.Unreadable.Clear();
+        Event(2, 0.5);
+        await RunAsync(1);
+        Assert.Equal(new long[] { 2 }, _fixture.LastReport);
+    }
+
+    [Fact]
+    public async Task ALogThatIsClearedAndRefilledWhileItIsReadIsReportedAtOnce() {
+        _fixture.Setup(_fixture.Plan());
+        for (int id = 1; id <= 2; id++) { Event(id, -0.5); }
+        _fixture.Logs.BeforeQuery = () => {
+            _fixture.Logs.BeforeQuery = null;
+            _fixture.Logs.Remove("DC1", static _ => true);
+            for (int id = 1; id <= 3; id++) { _fixture.Logs.Add("DC1", id, ScheduledReportFixture.Start, "another event " + id); }
+        };
+        Assert.Contains("was cleared while", Assert.Single((await RunAsync(0)).Notes));
+
+        Assert.Empty((await RunAsync(1)).Notes);
+        Assert.Equal(new long[] { 1, 2, 3 }, _fixture.LastReport);
+    }
+
+    [Fact]
+    public async Task TwoReportsWithTheSameLocalTimeAreBothSaved() {
+        _fixture.Setup(_fixture.Plan());
+        await RunAsync(0);
+
+        ScheduledReportRunResult second = await RunAsync(0);
+
+        Assert.True(second.Succeeded, second.Error);
+        Assert.Equal(2, Directory.GetFiles(_fixture.Saved).Length);
+    }
+
+    [Fact]
+    public void AReportIsSavedInAllFormatsOrNotAtAll() {
+        string[] files = { "report.html", "report.xlsx" };
+        foreach (string file in files) { File.WriteAllText(Path.Combine(_fixture.Folder, file), ""); }
+        Directory.CreateDirectory(_fixture.Saved);
+        string occupied = Path.Combine(_fixture.Saved, "report.xlsx");
+        File.WriteAllText(occupied, "other");
+
+        Assert.Throws<IOException>(() => ScheduledReportFiles.Publish(files.Select(file => Path.Combine(_fixture.Folder, file)), _fixture.Saved));
+
+        Assert.Equal(occupied, Assert.Single(Directory.GetFiles(_fixture.Saved)));
+        Assert.Equal("other", File.ReadAllText(occupied));
+    }
+
+    [Fact]
     public async Task ATestLeavesTheNextReportAlone() {
         _fixture.Setup(_fixture.Plan());
         Event(1, -0.5);
@@ -243,11 +345,11 @@ public sealed class TestScheduledReportRuns : IDisposable {
         plan.Deliveries.Folder!.KeepDays = 30;
         _fixture.Setup(plan);
         Directory.CreateDirectory(_fixture.Saved);
-        string[] kept = { "AD changes 2026-02-27 060000.html", "AD changes notes.html", "AD changes extra 2020-01-01 060000.html", "Other 2020-01-01 060000.html", "AD changes 2020-01-01 060000.docx" };
-        foreach (string name in kept.Append("AD changes 2020-01-01 060000.html").Append("AD changes 2020-01-01 060000 test.xlsx")) { File.WriteAllText(Path.Combine(_fixture.Saved, name), ""); }
-        Directory.CreateDirectory(Path.Combine(_fixture.Saved, "AD changes 2020-01-02 060000.html"));
+        string[] kept = { "AD changes 2026-02-27 060000 0a1b2c3d.html", "AD changes notes.html", "AD changes extra 2020-01-01 060000 0a1b2c3d.html", "Other 2020-01-01 060000 0a1b2c3d.html", "AD changes 2020-01-01 060000 0a1b2c3d.docx" };
+        foreach (string name in kept.Append("AD changes 2020-01-01 060000 0a1b2c3d.html").Append("AD changes 2020-01-01 060000 0a1b2c3d test.xlsx")) { File.WriteAllText(Path.Combine(_fixture.Saved, name), ""); }
+        Directory.CreateDirectory(Path.Combine(_fixture.Saved, "AD changes 2020-01-02 060000 0a1b2c3d.html"));
 
-        const string open = "AD changes 2019-01-01 060000.html";
+        const string open = "AD changes 2019-01-01 060000 0a1b2c3d.html";
         ScheduledReportRunResult result;
         using (File.Create(Path.Combine(_fixture.Saved, open))) { result = await RunAsync(0); }
 

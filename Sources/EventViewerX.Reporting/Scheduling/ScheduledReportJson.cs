@@ -14,25 +14,44 @@ namespace EventViewerX.Reporting.Scheduling;
 [JsonSerializable(typeof(ScheduledReportProgress))]
 internal partial class ScheduledReportJsonContext : JsonSerializerContext { }
 
-/// <summary>What has to be remembered beside the positions in the logs.</summary>
+/// <summary>How far each delivery of a report has come. All of it is in one file, so it is saved completely or not at all.</summary>
 internal sealed class ScheduledReportProgress {
-    /// <summary>End of the period that each delivery had last.</summary>
-    public Dictionary<string, DateTime> CoveredUntilUtc { get; set; } = new();
+    private Dictionary<string, ScheduledReportDeliveryProgress> _deliveries = new(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>
-    /// Since when a log without a position waits to be read. Otherwise a server that is off for days when the report is
-    /// new would only bring the events of the last period.
-    /// </summary>
-    public Dictionary<string, DateTime> WaitingSinceUtc {
-        get => _waitingSinceUtc;
-        set {
-            // Computer names have no case, like the names of the positions. Of two entries the earlier one counts.
-            _waitingSinceUtc = new Dictionary<string, DateTime>(StringComparer.OrdinalIgnoreCase);
-            foreach (KeyValuePair<string, DateTime> item in (value ?? new()).OrderByDescending(static item => item.Value)) {
-                _waitingSinceUtc[item.Key] = item.Value;
-            }
-        }
+    /// <summary>The folder, the email, and each address that still waits for an email that the others already have.</summary>
+    public Dictionary<string, ScheduledReportDeliveryProgress> Deliveries {
+        get => _deliveries;
+        set => _deliveries = new(value, StringComparer.OrdinalIgnoreCase);
+    }
+}
+
+/// <summary>How far one delivery has come.</summary>
+internal sealed class ScheduledReportDeliveryProgress {
+    private Dictionary<string, ScheduledReportLogProgress> _logs = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>End of the period that the delivery had last. Until something arrives, it is the start of the first period.</summary>
+    public DateTime CoveredUntilUtc { get; set; }
+
+    /// <summary>Position in each log. Names of computers have no case.</summary>
+    public Dictionary<string, ScheduledReportLogProgress> Logs {
+        get => _logs;
+        set => _logs = new(value, StringComparer.OrdinalIgnoreCase);
     }
 
-    private Dictionary<string, DateTime> _waitingSinceUtc = new(StringComparer.OrdinalIgnoreCase);
+    internal ScheduledReportDeliveryProgress Copy() => new() { CoveredUntilUtc = CoveredUntilUtc, Logs = Logs };
+
+    internal bool HasSamePositions(ScheduledReportDeliveryProgress other) => Logs.Count == other.Logs.Count &&
+        Logs.All(item => other.Logs.TryGetValue(item.Key, out ScheduledReportLogProgress? log) && log.Equals(item.Value));
+}
+
+/// <summary>The last event of a log that was delivered. Without a position, the log was empty and everything in it is new.</summary>
+internal sealed record ScheduledReportLogProgress {
+    /// <summary>Since when events are wanted from a log that wasn't read yet.</summary>
+    public DateTime? WaitingSinceUtc { get; set; }
+
+    /// <summary>Position of the event.</summary>
+    public long? Position { get; set; }
+
+    /// <summary>Tells the event apart from another one that has the same position after the log was cleared.</summary>
+    public string? Identity { get; set; }
 }

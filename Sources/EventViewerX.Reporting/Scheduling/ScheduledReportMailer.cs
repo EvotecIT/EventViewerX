@@ -14,12 +14,12 @@ internal static class ScheduledReportMailer {
     private static readonly TimeSpan Timeout = TimeSpan.FromMinutes(3);
 
     /// <summary>Sends the email and returns the addresses that the server refused while it accepted others.</summary>
-    internal static async Task<IReadOnlyList<string>> SendAsync(
-        ScheduledReportMailDelivery mail, string? password, EventEmailPackage content, IEnumerable<string> attachments, CancellationToken cancellationToken) {
+    internal static async Task<IReadOnlyList<SmtpFailedRecipientException>> SendAsync(
+        ScheduledReportMailDelivery mail, IReadOnlyList<string> recipients, string? password, EventEmailPackage content, IEnumerable<string> attachments, CancellationToken cancellationToken) {
         if (password != null && !mail.Tls) { throw new InvalidOperationException("A password is never sent without encryption."); }
         // A send that hasn't started can't be cancelled below.
         cancellationToken.ThrowIfCancellationRequested();
-        using MailMessage message = CreateMessage(mail, content, attachments);
+        using MailMessage message = CreateMessage(mail, recipients, content, attachments);
         using var client = new SmtpClient(mail.Server, mail.Port) { DeliveryMethod = SmtpDeliveryMethod.Network, EnableSsl = mail.Tls, UseDefaultCredentials = false };
         if (password != null) { client.Credentials = new NetworkCredential(mail.UserName, password); }
 #if NETFRAMEWORK
@@ -33,11 +33,11 @@ internal static class ScheduledReportMailer {
             using (timeout.Token.Register(client.SendAsyncCancel)) {
                 await client.SendMailAsync(message).ConfigureAwait(false);
             }
-            return Array.Empty<string>();
-        } catch (SmtpFailedRecipientsException exception) when (exception.InnerExceptions.Length < mail.To.Count) {
-            return exception.InnerExceptions.Select(static item => Describe(item)).ToArray();
-        } catch (SmtpFailedRecipientException exception) when (exception is not SmtpFailedRecipientsException && mail.To.Count > 1) {
-            return new[] { Describe(exception) };
+            return Array.Empty<SmtpFailedRecipientException>();
+        } catch (SmtpFailedRecipientsException exception) when (exception.InnerExceptions.Length < recipients.Count) {
+            return exception.InnerExceptions;
+        } catch (SmtpFailedRecipientException exception) when (exception is not SmtpFailedRecipientsException && recipients.Count > 1) {
+            return new[] { exception };
         } catch (Exception) when (cancellationToken.IsCancellationRequested) {
             throw new OperationCanceledException(cancellationToken);
         } catch (Exception exception) when (exception is SmtpException or OperationCanceledException or AuthenticationException or IOException) {
@@ -49,9 +49,12 @@ internal static class ScheduledReportMailer {
         }
     }
 
-    private static string Describe(SmtpFailedRecipientException exception) => $"{exception.FailedRecipient?.Trim('<', '>')}: {exception.Message}";
+    internal static string GetAddress(SmtpFailedRecipientException refused) => refused.FailedRecipient?.Trim('<', '>') ?? string.Empty;
 
-    private static MailMessage CreateMessage(ScheduledReportMailDelivery mail, EventEmailPackage content, IEnumerable<string> attachments) {
+    /// <summary>Whether the server may accept the address later, for example when the mailbox is busy or the sender is new to it.</summary>
+    internal static bool IsTemporary(SmtpFailedRecipientException refused) => (int)refused.StatusCode is >= 400 and < 500;
+
+    private static MailMessage CreateMessage(ScheduledReportMailDelivery mail, IEnumerable<string> recipients, EventEmailPackage content, IEnumerable<string> attachments) {
         var message = new MailMessage {
             From = new MailAddress(mail.From),
             // A line break would end the subject and start another header.
@@ -59,7 +62,7 @@ internal static class ScheduledReportMailer {
             SubjectEncoding = Encoding.UTF8
         };
         try {
-            foreach (string address in mail.To) { message.To.Add(new MailAddress(address)); }
+            foreach (string address in recipients) { message.To.Add(new MailAddress(address)); }
             message.Headers.Add("Auto-Submitted", "auto-generated");
             // Mail programs show the last alternative that they understand.
             message.AlternateViews.Add(AlternateView.CreateAlternateViewFromString(content.PlainText, Encoding.UTF8, MediaTypeNames.Text.Plain));
@@ -96,7 +99,7 @@ internal static class ScheduledReportMailer {
             }
         }
         if (exception is SmtpFailedRecipientException recipient) {
-            return $"{server} refused {recipient.FailedRecipient?.Trim('<', '>')}: {recipient.Message} Check the address, and that the server accepts email from this computer.";
+            return $"{server} refused {GetAddress(recipient)}: {recipient.Message} Check the address, and that the server accepts email from this computer.";
         }
         if (exception is SmtpException { StatusCode: SmtpStatusCode.GeneralFailure, InnerException: null } && mail.Tls) {
             return $"{server} doesn't offer encryption (STARTTLS). Use another port, such as 587, or register the report with -NoTls{(mail.UserName == null ? string.Empty : " and without -MailCredential")} to send it unencrypted.";
