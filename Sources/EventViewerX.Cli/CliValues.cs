@@ -52,7 +52,8 @@ internal static class CliValues {
     }
 
     /// <summary>05/06/2026 is a day in May or in June, depending on the reader. A script has to mean the same day on every computer.</summary>
-    internal static bool HasUnclearDay(string value) => Regex.IsMatch(value, @"(?<![\d:.+/-])\d{1,2}\s?[/.-]\s?\d{1,2}(?![\d:])");
+    internal static bool HasUnclearDay(string value) => 
+        Regex.IsMatch(value, @"(?<![\d:.+/-]|\d{4}[\s/.-]+)\d{1,2}(\s*[/.,-]\s*|\s+)\d{1,2}(?![\d:])");
 
     /// <summary>Returns the name that was probably meant, or null when none is close.</summary>
     internal static string? Closest(string value, IEnumerable<string> names) {

@@ -9,10 +9,14 @@ internal static class CheckpointLog {
     // Clocks differ between the computers that forward events and the one that saves the checkpoint.
     private static readonly TimeSpan ClockTolerance = TimeSpan.FromMinutes(10);
 
+    // Each read takes one event. Without a limit, a computer that stops answering would hold a scheduled run forever.
+    private const int ReadTimeoutMilliseconds = 30_000;
+
     /// <summary>Returns the oldest or newest event of a log with its bookmark, or null when the log is empty.</summary>
     internal static EventObject? ReadEdge(string? machineName, string logName, bool oldest, CancellationToken cancellationToken) =>
         EventLogEngine.ReadChannel(new EventLogChannelQuery(logName) {
             MachineName = machineName,
+            RemoteReadTimeoutMilliseconds = ReadTimeoutMilliseconds,
             Oldest = oldest,
             MaxEvents = 1,
             ReadMode = EventReadMode.Metadata,
@@ -53,7 +57,8 @@ internal static class CheckpointLog {
                     return;
                 }
                 boundary = EventCheckpointBoundary.Find(
-                    new EventLogChannelQuery(logName) { MachineName = machineName }, position, cancellationToken);
+                    new EventLogChannelQuery(logName) { MachineName = machineName, RemoteReadTimeoutMilliseconds = ReadTimeoutMilliseconds },
+                    position, cancellationToken);
             }
         }
         if (boundary == null) {

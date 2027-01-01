@@ -67,6 +67,13 @@ public sealed class TestCliCommandLine {
     [InlineData("5-6-2026 10:00", false)]
     [InlineData("05/06", false)]
     [InlineData("05.06.26", false)]
+    [InlineData("05  /  06/2026", false)]
+    [InlineData("05 06 2026", false)]
+    [InlineData("05,06,2026", false)]
+    [InlineData("10:00 05 06 2026", false)]
+    [InlineData("2026 06 05", true)]
+    [InlineData("2026 / 06 / 05", true)]
+    [InlineData("Jun 5 2026 10:00", true)]
     public void DatesMeanTheSameDayForEverybody(string value, bool isAccepted) =>
         Assert.Equal(isAccepted, CliValues.TryParseTime(value, out _));
 
