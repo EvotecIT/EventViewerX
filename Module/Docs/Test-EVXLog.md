@@ -89,7 +89,7 @@ Target computers. Omit for the local computer.
 ```yaml
 Type: String[]
 Parameter Sets: __AllParameterSets
-Aliases: ComputerName, Cn, ServerName
+Aliases: ComputerName, ServerName
 Possible values:
 
 Required: False

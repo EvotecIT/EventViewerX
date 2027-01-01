@@ -98,7 +98,7 @@ Target computers. Omit for the local computer. Logs from Get-EVXLog bring their 
 ```yaml
 Type: String[]
 Parameter Sets: __AllParameterSets
-Aliases: ComputerName, Cn, ServerName
+Aliases: ComputerName, ServerName
 Possible values:
 
 Required: False

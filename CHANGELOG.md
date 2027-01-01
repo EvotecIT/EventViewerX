@@ -48,7 +48,7 @@
 - `Get-EVXEvent -RecordIdFile` refuses a saved log with events of several computers, such as a saved `ForwardedEvents`. Before, it skipped events of a computer with lower record IDs.
 - `evx` with a checkpoint, scheduled reports and the Group Policy history notice a log that was replaced even when its record numbers have passed the saved position. Before, the events up to there were skipped. An existing checkpoint still works.
 - Events of your own definition have `TimeCreated` in `Get-EVXEvent` and `Watch-EVXEvent`, and the CSV file of `Show-EVXEvent -Definition` starts with the time.
-- `Get-EVXEvent -ProviderName` accepts `-FilterXPath`, and `-MachineName` has the alias `Cn`, as in `Get-WinEvent`.
+- `Get-EVXEvent -ProviderName` accepts `-FilterXPath`, and has the alias `-Cn` for `-MachineName`, as `Get-WinEvent` does.
 - Text in `StartTime` and `EndTime` of `-FilterHashtable` is read in the date format of the current culture, as in `Get-WinEvent`. Before, `05/06/2026` was always 6 May. Text in another format is refused.
 - `Get-EVXEvent` reads the events of providers from the pipeline, such as those of `Get-EVXProvider` and `Get-WinEvent -ListProvider`. A `-FilterHashtable` with only `Path` works with the name of this computer in `-ComputerName`.
 - `evx` refuses a date such as `05/06/2026`, which is a day in May or in June depending on the reader. Before, it was read as 6 May, also by `evx store prune --before`. Write `2026-06-05`.
@@ -87,7 +87,6 @@
 - `AuthenticationHealth` is two to three times faster on a busy domain controller, because Windows leaves out the sign-ins and tickets that are not weak. NTLMv1 sign-ins and filters on the encryption of Kerberos tickets benefit as well.
 - Several tables in `Get-EVXEvent -FilterHashtable` with `-MaxEvents`, and several filters for `ForwardedEvents`, return an event once. Before, an event that fit two of them came twice and could displace others.
 - A checkpoint for several files keeps its positions when a file is missing or damaged, works with a filter of 22 event IDs, and accepts a filter from `New-EVXFilter -NamedDataFilter`.
-- Filters on a field of forwarded events find a number however it is written, such as `2147958018` for `0x80073d02`, as Windows does for other logs.
 - `Clear-EVXLog -BackupPath` clears nothing when the path is empty, or when the pipeline names more than one log.
 - Removing a computer by its short name from a subscription is refused when the name fits computers of several domains. Before, all of them were removed.
 - `New-EVXCollectorSubscription -Force` no longer overwrites the definition file it reads.

@@ -29,7 +29,7 @@ public sealed class CmdletSetEVXLog : AsyncPSCmdlet {
 
     /// <summary>Target computers. Omit for the local computer.</summary>
     [Parameter(ValueFromPipelineByPropertyName = true)]
-    [Alias("ComputerName", "Cn", "ServerName")]
+    [Alias("ComputerName", "ServerName")]
     [ValidateNotNullOrEmpty]
     public string[] MachineName { get; set; } = Array.Empty<string>();
 
