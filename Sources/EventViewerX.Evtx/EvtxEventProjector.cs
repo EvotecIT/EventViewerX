@@ -78,11 +78,11 @@ internal sealed class EvtxEventProjector {
     }
 
     internal void AddAttribute(string name, string value) =>
-        AddAttribute(new Attribute(name, value, 0, 0));
+        AddAttribute(new Attribute(name, value, 0, 0, EvtxValueType.String));
 
     /// <summary>Adds an attribute whose escaped value was written from this position on.</summary>
-    internal void AddAttribute(string name, int start) =>
-        AddAttribute(new Attribute(name, null, start, _xml.Length - start));
+    internal void AddAttribute(string name, int start, byte type) =>
+        AddAttribute(new Attribute(name, null, start, _xml.Length - start, type));
 
     private void AddAttribute(in Attribute attribute) {
         if (_isStopped) {
@@ -99,8 +99,11 @@ internal sealed class EvtxEventProjector {
         }
     }
 
-    /// <summary>Returns whether the value of an element is stored as a whole number, which text can show as decimal or hex.</summary>
-    internal bool IsWholeNumber(int element) => EvtxValueType.IsWholeNumber(_elements[element].ValueType);
+    /// <summary>Gets the type in which the value of an element is stored, or null when it is text or has several parts.</summary>
+    internal byte GetValueType(int element) => _elements[element].ValueType;
+
+    /// <summary>Returns whether this is the System element of the event.</summary>
+    internal bool IsSystem(int element) => element > 0 && _elements[element].Name == "System";
 
     /// <summary>Marks the end of a start tag.</summary>
     internal void BeginContent() => _textStart = _xml.Length;
@@ -321,11 +324,16 @@ internal sealed class EvtxEventProjector {
     private string ReadAttribute(int element, string name) => FindAttribute(element, name) ?? string.Empty;
 
     /// <summary>Gets an attribute value, or null when the element does not have it.</summary>
-    internal string? FindAttribute(int element, string name) {
+    internal string? FindAttribute(int element, string name) => FindAttribute(element, name, out _);
+
+    /// <summary>Gets an attribute value and the type in which it is stored, or null when the element does not have it.</summary>
+    internal string? FindAttribute(int element, string name, out byte type) {
+        type = EvtxValueType.Null;
         if (element >= 0) {
             for (int index = _elements[element].FirstAttribute; index < _elements[element].EndAttribute; index++) {
                 ref readonly Attribute attribute = ref _attributes[index];
                 if (attribute.Name == name) {
+                    type = attribute.ValueType;
                     return attribute.Value ?? ToText(attribute.Start, attribute.Length);
                 }
             }
@@ -437,17 +445,19 @@ internal sealed class EvtxEventProjector {
     }
 
     private readonly struct Attribute {
-        internal Attribute(string name, string? value, int start, int length) {
+        internal Attribute(string name, string? value, int start, int length, byte valueType) {
             Name = name;
             Value = value;
             Start = start;
             Length = length;
+            ValueType = valueType;
         }
 
         internal string Name { get; }
         internal string? Value { get; }
         internal int Start { get; }
         internal int Length { get; }
+        internal byte ValueType { get; }
     }
 
     private readonly struct TextRange {

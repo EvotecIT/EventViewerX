@@ -48,6 +48,13 @@ Describe 'scheduled report commands' {
         ($Problem | Format-List * -Force | Out-String) | Should -Not -BeLike '*Pester-test-value*'
     }
 
+    It 'does not preview the removal of a report that does not exist' {
+        $Output = Unregister-EVXReport -Name 'no such report' -WhatIf -ErrorAction SilentlyContinue -ErrorVariable Problem
+
+        $Output | Should -BeNullOrEmpty
+        "$($Problem[0])" | Should -Match "no scheduled report named 'no such report'|as administrator"
+    }
+
     It 'reports a missing report as an error with <_>' -ForEach 'Get-EVXReport', 'Invoke-EVXReport', 'Unregister-EVXReport' {
         & $_ -Name 'no such report' -ErrorAction SilentlyContinue -ErrorVariable Problem
         "$($Problem[0])" | Should -Match "no scheduled report named 'no such report'|as administrator"

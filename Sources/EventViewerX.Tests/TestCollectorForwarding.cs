@@ -397,6 +397,14 @@ public class TestCollectorForwarding {
     }
 
     [Fact]
+    public void ComputerCannotJoinASubscriptionThatDoesNotExist() {
+        EventForwardingPlan Plan() => CollectorSubscriptionManager.PlanSourceChange("nope", new[] { "DC01" }, null, static _ => null,
+            static (_, _) => throw new InvalidOperationException("Failed to open subscription. Error = 0x6ba. The RPC server is unavailable."), static _ => "S-1-5-21-1-2-3-1001", default);
+
+        Assert.Contains("There is no subscription named 'nope'", Assert.ThrowsAny<Exception>(() => Plan()).Message);
+    }
+
+    [Fact]
     public void ShortNameNeverRemovesComputersOfSeveralDomains() {
         static string Listing(params string[] computers) => new CollectorSubscriptionDefinition {
             SubscriptionId = "Lab", SubscriptionType = CollectorSubscriptionType.CollectorInitiated, Sources = computers.Select(static computer => new CollectorSubscriptionSource(computer)).ToArray(),

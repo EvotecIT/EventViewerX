@@ -28,6 +28,24 @@ Describe 'Get-EVXEvent checkpoint compatibility' {
         $AfterNext[0].RecordId | Should -BeGreaterThan $Next[0].RecordId
     }
 
+    It 'does not skip events of a saved log of several computers<Case>' -TestCases @(
+        @{ Case = ''; Reader = @{} }
+        @{ Case = ' in the portable reader'; Reader = @{ PortableEvtx = $true } }
+    ) {
+        # The record IDs are 1000, 50, 50 of another computer, and 1001.
+        $Fixture = Join-Path $PSScriptRoot '..\..\Tests\Logs\ForwardedEvents-ArrivalOrder.evtx'
+        $CheckpointPath = Join-Path $TestDrive "arrival$($Reader.Count).json"
+        $Splat = @{ Path = $Fixture; RecordIdFile = $CheckpointPath; ReadMode = 'Metadata' } + $Reader
+
+        { Get-EVXEvent @Splat -MaxEvents 1 -ErrorAction Stop } | Should -Throw '*events of several computers*'
+        Test-Path -LiteralPath $CheckpointPath | Should -BeFalse
+
+        # Version 5.1.0 saved this position. The two events after it were skipped.
+        @{ Daily = 1000 } | ConvertTo-Json | Set-Content -LiteralPath $CheckpointPath -Encoding UTF8
+        { Get-EVXEvent @Splat -RecordIdKey Daily -ErrorAction Stop } | Should -Throw '*events of several computers*'
+        (Get-Content -LiteralPath $CheckpointPath -Raw | ConvertFrom-Json).Daily | Should -Be 1000
+    }
+
     It 'continues a job when the name of another job starts the same way' {
         $Fixture = Join-Path $PSScriptRoot '..\..\Tests\Logs\NamedFilterExamples.evtx'
         $CheckpointPath = Join-Path $TestDrive 'two-jobs.json'

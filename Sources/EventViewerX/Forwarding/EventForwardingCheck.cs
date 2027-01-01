@@ -69,7 +69,7 @@ public static class EventForwardingCheck {
                 "Set-EVXCollectorSubscription -InitializeCollector"));
         }
 
-        XDocument definition = CollectorSubscriptionManager.ReadXml(name, CollectorSubscriptionManager.RunCollectorUtility, cancellationToken);
+        XDocument definition = CollectorSubscriptionManager.ReadXml(name, cancellationToken);
         CollectorSubscriptionRuntimeStatus runtime = CollectorSubscriptionManager.GetCollectorSubscriptionRuntimeStatus(name, cancellationToken);
         string[] logs = LogsOf(definition);
         IReadOnlyList<EventForwardingComputer> known = EventForwardingComputer.Read(new EventForwardingSourceHost(null).ReadRecord());

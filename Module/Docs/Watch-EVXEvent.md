@@ -325,7 +325,7 @@ Computers to watch. Without it this computer is watched.
 ```yaml
 Type: List`1
 Parameter Sets: TypedFilter, Channel, Provider, Hashtable, Xml, Type, Preset, Definition
-Aliases: ComputerName, ServerName
+Aliases: ComputerName, Cn, ServerName
 Possible values:
 
 Required: False

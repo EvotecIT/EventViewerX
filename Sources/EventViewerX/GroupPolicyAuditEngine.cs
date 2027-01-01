@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using EventViewerX.Native;
 
 namespace EventViewerX;
 
@@ -56,7 +57,7 @@ public static class GroupPolicyAuditEngine {
             FallbackMessageCulture = snapshot.FallbackMessageCulture,
             ContinueOnRemoteFailure = snapshot.ContinueOnRemoteFailure,
             StrictBookmark = snapshot.StrictCheckpoint,
-            BookmarkXmlResolver = (target, container) => ResolveCheckpoint(checkpoints, target, container),
+            BookmarkXmlResolver = (target, container) => ResolveCheckpoint(snapshot, checkpoints, target, container, cancellationToken),
             CandidateObserver = source => (bufferedProgress ?? executionInfo)
                 .RecordCheckpoint(source, snapshot.Oldest),
             ResultPredicate = IsGroupPolicyAuditEvent
@@ -288,14 +289,49 @@ public static class GroupPolicyAuditEngine {
     }
 
     private static string? ResolveCheckpoint(
+        GroupPolicyAuditQuery query,
         IReadOnlyDictionary<string, GroupPolicyAuditCheckpoint> checkpoints,
         string? target,
-        string container) {
+        string container,
+        CancellationToken cancellationToken) {
 
         string key = GroupPolicyAuditCheckpoint.CreateSourceKey(target, container);
-        return checkpoints.TryGetValue(key, out GroupPolicyAuditCheckpoint? checkpoint)
-            ? checkpoint.BookmarkXml
+        if (!checkpoints.TryGetValue(key, out GroupPolicyAuditCheckpoint? checkpoint)) {
+            return null;
+        }
+        if (HasSameEvent(query, checkpoint, target, container, cancellationToken)) {
+            return checkpoint.BookmarkXml;
+        }
+        return query.StrictCheckpoint
+            ? throw new InvalidDataException(
+                $"'{container}' has another event at the position of the saved checkpoint, so it was cleared or replaced. " +
+                "Remove this checkpoint to read it from the start.")
             : null;
+    }
+
+    /// <summary>False when another event has the position of a checkpoint. Reading reports a position without an event.</summary>
+    private static bool HasSameEvent(
+        GroupPolicyAuditQuery query, GroupPolicyAuditCheckpoint checkpoint, string? target, string container, CancellationToken cancellationToken) {
+
+        EventObject? found;
+        try {
+            long position = EventBookmarkXml.GetRecordId(checkpoint.BookmarkXml);
+            found = query.Paths is { Count: > 0 }
+                ? EventCheckpointBoundary.Find(new EventLogFileQuery(container), position, cancellationToken)
+                : EventCheckpointBoundary.Find(new EventLogChannelQuery(container) {
+                    MachineName = target,
+                    Credential = query.Credential,
+                    Authentication = query.Authentication,
+                    RemoteConnectionTimeoutMilliseconds = query.RemoteConnectionTimeoutMilliseconds,
+                    RemoteReadTimeoutMilliseconds = query.RemoteReadTimeoutMilliseconds
+                }, position, cancellationToken);
+        } catch (Exception exception) when (EventLogRemoteQueryFailureClassifier.TryClassify(target, exception, out _)) {
+            // Reading the computer fails the same way and reports it.
+            return true;
+        }
+        return found == null ||
+            (checkpoint.RecordId == null || found.RecordId == checkpoint.RecordId) &&
+            (checkpoint.TimeCreatedUtc == default || found.TimeCreated.ToUniversalTime() == checkpoint.TimeCreatedUtc.ToUniversalTime());
     }
 
     private static bool IsGroupPolicyAuditEvent(CustomEventRecord record) {

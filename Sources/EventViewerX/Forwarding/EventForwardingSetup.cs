@@ -55,7 +55,7 @@ internal static class EventForwardingSetup {
     /// <param name="cancellationToken">Cancels the inspection.</param>
     public static string GetPolicyValue(string subscriptionName, string? collectorHostName = null, CancellationToken cancellationToken = default) {
         (string transport, int port) = CollectorSubscriptionManager.TransportOf(
-            CollectorSubscriptionManager.ReadXml(subscriptionName, CollectorSubscriptionManager.RunCollectorUtility, cancellationToken));
+            CollectorSubscriptionManager.ReadXml(subscriptionName, cancellationToken));
         return CollectorSourcePolicy.BuildSubscriptionManagerValue(
             string.IsNullOrWhiteSpace(collectorHostName) ? CollectorSubscriptionManager.GetCollectorHostName(subscriptionName) : collectorHostName!, transport, port);
     }

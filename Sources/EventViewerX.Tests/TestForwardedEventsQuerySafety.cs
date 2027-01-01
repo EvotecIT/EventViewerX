@@ -38,16 +38,19 @@ public sealed class TestForwardedEventsQuerySafety {
     }
 
     [Fact]
-    public void ManagedWindowIsInclusive() {
+    public void ManagedWindowIsInclusiveInWholeMilliseconds() {
         DateTime start = new(2026, 8, 18, 10, 0, 0, DateTimeKind.Utc);
         DateTime end = start.AddHours(1);
         EventObject atStart = Create(start);
         EventObject atEnd = Create(end);
         EventObject before = Create(start.AddTicks(-1));
-        EventObject after = Create(end.AddTicks(1));
+        // Windows ignores what is below a millisecond in both times.
+        EventObject sameMillisecond = Create(end.AddTicks(1));
+        EventObject after = Create(end.AddMilliseconds(1));
 
         Assert.True(ForwardedEventsQuerySafety.ShouldInclude(atStart, start, end));
         Assert.True(ForwardedEventsQuerySafety.ShouldInclude(atEnd, start, end));
+        Assert.True(ForwardedEventsQuerySafety.ShouldInclude(sameMillisecond, start, end));
         Assert.False(ForwardedEventsQuerySafety.ShouldInclude(before, start, end));
         Assert.False(ForwardedEventsQuerySafety.ShouldInclude(after, start, end));
     }
@@ -164,11 +167,12 @@ public sealed class TestForwardedEventsQuerySafety {
     }
 
     [Theory]
-    [InlineData("0x80073d02", "2147958018", true)]
-    [InlineData("2147958018", "0x80073D02", true)]
-    [InlineData("0x10", "10", false)]
+    // ForwardedEvents stores the fields as text, and Windows then compares text.
+    [InlineData("0x80073d02", "2147958018", false)]
+    [InlineData("0x80073d02", "0x80073D02", true)]
+    [InlineData("0x0", "0", false)]
     [InlineData("0xText", "0xtext", true)]
-    public void ManagedFilterComparesNumbersLikeWindows(string recorded, string wanted, bool matches) =>
+    public void ManagedFilterComparesFieldsLikeWindows(string recorded, string wanted, bool matches) =>
         Assert.Equal(matches, ManagedEventFilter.CreatePredicate(new EventFilter {
             NamedData = new Dictionary<string, IReadOnlyList<string>> { ["errorCode"] = new[] { wanted } }
         })!(WithData($"<Data Name=\"errorCode\">{recorded}</Data>")));
@@ -251,46 +255,12 @@ public sealed class TestForwardedEventsQuerySafety {
         new SyntheticEventRecord(DateTime.UtcNow, $"<Event><EventData>{data}</EventData></Event>"), "collector", EventReadMode.StructuredData);
 
     [Fact]
-    public void BoundedCheckpointProbeDistinguishesAMissFromAnExhaustiveSearch() {
-        EventCheckpointBoundaryProbeResult limited = EventCheckpointBoundaryProbe.Find(
-            new[] { Create(DateTime.UtcNow, 500), Create(DateTime.UtcNow, 400), Create(DateTime.UtcNow, 300) },
-            checkpoint: 100,
-            maximumEvents: 2);
-        EventCheckpointBoundaryProbeResult exhausted = EventCheckpointBoundaryProbe.Find(
-            new[] { Create(DateTime.UtcNow, 500) },
-            checkpoint: 100,
-            maximumEvents: 2);
-        EventCheckpointBoundaryProbeResult reset = EventCheckpointBoundaryProbe.Find(
-            new[] { Create(DateTime.UtcNow, 50), Create(DateTime.UtcNow, 40), Create(DateTime.UtcNow, 30) },
-            checkpoint: 100,
-            maximumEvents: 2);
-        EventCheckpointBoundaryProbeResult found = EventCheckpointBoundaryProbe.Find(
-            new[] { Create(DateTime.UtcNow, 500), Create(DateTime.UtcNow, 100) },
-            checkpoint: 100,
-            maximumEvents: 2);
-
-        Assert.Equal(EventCheckpointBoundaryProbeState.LimitReached, limited.State);
-        Assert.Null(limited.BoundaryEvent);
-        Assert.Equal(EventCheckpointBoundaryProbeState.ExhaustedWithoutMatch, exhausted.State);
-        Assert.Null(exhausted.BoundaryEvent);
-        Assert.Equal(EventCheckpointBoundaryProbeState.ExhaustedWithoutMatch, reset.State);
-        Assert.Null(reset.BoundaryEvent);
-        Assert.Equal(EventCheckpointBoundaryProbeState.Found, found.State);
-        Assert.Equal(100, found.BoundaryEvent!.RecordId);
-    }
-
-    [Fact]
     public void ForwardedCheckpointFollowsTheArrivalOfAnEventInsteadOfItsRecordId() {
-        // Three computers with their own record IDs, newest arrival first.
-        EventObject[] newestFirst = { Forwarded(12, 30), Forwarded(900_000, 20), Forwarded(20, 10) };
+        EventObject item = Forwarded(900_000, 20);
 
-        EventCheckpointBoundaryProbeResult found = EventCheckpointBoundaryProbe.Find(newestFirst, checkpoint: 20, maximumEvents: 10);
-        EventCheckpointBoundaryProbeResult removed = EventCheckpointBoundaryProbe.Find(newestFirst, checkpoint: 900_000, maximumEvents: 10);
-
-        Assert.Equal(900_000, found.BoundaryEvent!.RecordId);
-        Assert.Equal(EventCheckpointBoundaryProbeState.ExhaustedWithoutMatch, removed.State);
-        Assert.True(EventCheckpointBoundaryIdentity.IsArrival(EventCheckpointBoundaryIdentity.CreateForPosition(found.BoundaryEvent)));
-        Assert.False(EventCheckpointBoundaryIdentity.IsArrival(EventCheckpointBoundaryIdentity.Create(found.BoundaryEvent)));
+        Assert.Equal(20, EventCheckpointBoundaryIdentity.GetPosition(item));
+        Assert.True(EventCheckpointBoundaryIdentity.IsArrival(EventCheckpointBoundaryIdentity.CreateForPosition(item)));
+        Assert.False(EventCheckpointBoundaryIdentity.IsArrival(EventCheckpointBoundaryIdentity.Create(item)));
     }
 
     private static EventObject Forwarded(long recordId, long arrival) => new(

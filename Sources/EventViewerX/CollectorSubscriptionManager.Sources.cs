@@ -64,6 +64,8 @@ public static partial class CollectorSubscriptionManager {
 
         string name = subscriptionName.Trim();
         return EventForwardingPlan.Create(() => {
+            // Windows only says that the collector service can't be reached when it isn't running.
+            if (snapshotResolver(name) == null) { throw NoSubscription(name); }
             XDocument document = ReadXml(name, wecUtilRunner, cancellationToken);
             bool accounts = IsSourceInitiated(document);
             (string Name, SecurityIdentifier? Sid)[] Resolve(IEnumerable<string>? computers) => (computers ?? Array.Empty<string>())
@@ -171,7 +173,11 @@ public static partial class CollectorSubscriptionManager {
             .ToArray();
     }
 
-    internal static XDocument ReadXml(string name, Func<IReadOnlyList<string>, CancellationToken, string> wecUtilRunner, CancellationToken cancellationToken) {
+    /// <summary>Returns the definition of a subscription of this computer, and says so when there is none.</summary>
+    internal static XDocument ReadXml(string name, CancellationToken cancellationToken) =>
+        ReadXml(Require(name).SubscriptionName, RunWecUtil, cancellationToken);
+
+    private static XDocument ReadXml(string name, Func<IReadOnlyList<string>, CancellationToken, string> wecUtilRunner, CancellationToken cancellationToken) {
         string xml = wecUtilRunner(new[] { "gs", name.Trim(), "/f:xml" }, cancellationToken);
         return XDocument.Parse(xml.Substring(Math.Max(0, xml.IndexOf('<'))));
     }

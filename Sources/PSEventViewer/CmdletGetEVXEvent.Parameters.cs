@@ -79,11 +79,12 @@ public sealed partial class CmdletGetEVXEvent {
     public XmlDocument? FilterXml { get; set; }
 
     /// <summary>
-    /// A native Windows Event Log XPath expression applied to every LogName or Path.
+    /// A native Windows Event Log XPath expression applied to every LogName, Path, or log of ProviderName.
     /// This cannot be combined with the high-level filter parameters.
     /// </summary>
     [Parameter(Mandatory = false, ParameterSetName = "Channel")]
     [Parameter(Mandatory = false, ParameterSetName = "Path")]
+    [Parameter(Mandatory = false, ParameterSetName = "Provider")]
     public string? FilterXPath { get; set; }
 
     /// <summary>Filter from New-EVXFilter.</summary>
@@ -117,7 +118,8 @@ public sealed partial class CmdletGetEVXEvent {
     public EventLogAuthentication Authentication { get; set; }
 
     /// <summary>
-    /// Native bookmark XML used as the seek origin. A bookmark targets one source or one
+    /// Native bookmark XML used as the seek origin. Returns the events after the bookmarked one, oldest first. With -Oldest:$false it goes back to the events before it.
+    /// A bookmark targets one source or one
     /// structured QueryList session and cannot be fanned out across several independent sources.
     /// </summary>
     [Parameter(Mandatory = false, ParameterSetName = "Channel")]

@@ -144,13 +144,19 @@ public sealed class ScheduledReportManager {
     public void Unregister(string name) {
         ScheduledReportPlanValidator.RequireName(name);
         _requireSafe(null);
-        bool hasTask = _scheduler.Get(name) != null;
-        if (!hasTask && !_store.HasFolder(name)) { throw ScheduledReportStore.NotFound(name); }
+        RequireExisting(name);
         using IDisposable changing = _store.LockSetup();
         if (_store.HasFolder(name)) {
             using (_store.Lock(name)) { }
         }
         _store.Delete(name, () => _scheduler.Delete(name));
+    }
+
+    /// <summary>Fails when there is nothing to remove. A damaged report and a task that lost its setup count as one.</summary>
+    internal void RequireExisting(string name) {
+        ScheduledReportPlanValidator.RequireName(name);
+        RequireWindows();
+        if (!_store.HasFolder(name) && _scheduler.Get(name) == null) { throw ScheduledReportStore.NotFound(name); }
     }
 
     private async Task<ScheduledReportRunResult> TestAsync(ScheduledReportPlan plan, string module, CancellationToken cancellationToken) {

@@ -137,7 +137,7 @@ public sealed class EventLogSubscription : IDisposable {
                     subscription.Dispose();
                     throw new Win32Exception(
                         error,
-                        $"Failed to subscribe to Windows event channel '{_query.LogName}'. {new Win32Exception(error).Message}");
+                        $"Failed to subscribe to Windows event channel '{_query.LogName}'. {WindowsEventQueryDiagnostics.DescribeError(error)}");
                 },
                 _query.RemoteConnectionTimeoutMilliseconds,
                 cancellationToken,

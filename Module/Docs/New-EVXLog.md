@@ -65,7 +65,7 @@ an existing log.
 ```yaml
 Type: String[]
 Parameter Sets: __AllParameterSets
-Aliases: ComputerName, ServerName
+Aliases: ComputerName, Cn, ServerName
 Possible values:
 
 Required: False

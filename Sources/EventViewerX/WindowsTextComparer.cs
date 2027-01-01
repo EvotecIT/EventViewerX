@@ -24,9 +24,18 @@ internal sealed class WindowsTextComparer : IEqualityComparer<string> {
         return unchecked((int)hash);
     }
 
-    /// <summary>Returns the text with a to z in place of A to Z.</summary>
-    internal static string ToLower(string value) {
-        for (int index = 0; index < value.Length; index++) {
+    /// <summary>Compares two texts of the same length character by character.</summary>
+    internal static int Compare(string x, string y) {
+        for (int index = 0; index < x.Length; index++) {
+            int order = Fold(x[index]).CompareTo(Fold(y[index]));
+            if (order != 0) { return order; }
+        }
+        return 0;
+    }
+
+    /// <summary>Returns the text with a to z in place of A to Z, from a position on.</summary>
+    internal static string ToLower(string value, int start = 0) {
+        for (int index = start; index < value.Length; index++) {
             if (value[index] is >= 'A' and <= 'Z') {
                 char[] characters = value.ToCharArray();
                 for (; index < characters.Length; index++) {

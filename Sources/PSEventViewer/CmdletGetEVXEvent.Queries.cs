@@ -174,20 +174,7 @@ public sealed partial class CmdletGetEVXEvent {
             if (!TrackCheckpointProgress(record.SourceEvent)) {
                 continue;
             }
-            PSObject output = new(record);
-            foreach (KeyValuePair<string, object?> value in record.Values.OrderBy(static item => item.Key, StringComparer.OrdinalIgnoreCase)) {
-                if (output.Properties[value.Key] == null) {
-                    output.Properties.Add(new PSNoteProperty(value.Key, value.Value));
-                }
-            }
-            if (ExpandData.IsPresent) {
-                foreach (KeyValuePair<string, string> value in record.SourceEvent.Data.OrderBy(static item => item.Key, StringComparer.OrdinalIgnoreCase)) {
-                    if (output.Properties[value.Key] == null) {
-                        output.Properties.Add(new PSNoteProperty(value.Key, value.Value));
-                    }
-                }
-            }
-            WriteObjectWithBackpressure(output);
+            WriteObjectWithBackpressure(CmdletWatchEVXEvent.Expand(record, record.SourceEvent, ExpandData.IsPresent));
             _eventsOutput++;
             // With ExecutionInfo the engine looks for one more event, to know whether the limit left any out.
             if (OutputLimitReached && ExecutionInfo == null) {

@@ -58,6 +58,7 @@ public sealed partial class CmdletGetEVXEvent {
                     suppress: null,
                     FilterXPath);
             case "Provider":
+                ValidateRawXPathCombination(FilterXPath, CreateCommandFilter());
                 return CreateProviderBatch(
                     CreateCommandFilter(),
                     suppress: null);
@@ -159,11 +160,10 @@ public sealed partial class CmdletGetEVXEvent {
                 binding.ProviderOnly);
         if (usesFiles &&
             !usesRemoteCapableSource &&
-            (MyInvocation.BoundParameters.ContainsKey(
-                 nameof(MachineName)) ||
+            (MachineName?.Any(static machine => !EventLogTarget.IsLocalMachine(machine)) == true ||
              Credential != null)) {
             throw new PSArgumentException(
-                "MachineName and Credential cannot be used with a file-only FilterHashtable query. Offline event-log files are always read locally.");
+                "Saved files are read by this computer with your own account, so a FilterHashtable that has only Path accepts no Credential and no other computer in MachineName. Use a network path such as \\\\SRV01\\Logs\\Security.evtx.");
         }
 
         _findsLogs |= bindings.Any(static binding => binding.ProviderOnly);
@@ -194,8 +194,7 @@ public sealed partial class CmdletGetEVXEvent {
                     rawXPath: null,
                     allowManagedProviderFilter:
                         bindings.Length == 1,
-                    allowRemoteBatchContext:
-                        usesRemoteCapableSource));
+                    allowRemoteBatchContext: true));
             }
         }
         // A pattern in one filter decides for all of them, and so do files that are spread over several filters.

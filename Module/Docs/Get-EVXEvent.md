@@ -41,7 +41,7 @@ Get-EVXEvent -Definition <Object> [-Path <string[]>] [-PortableEvtx] [-PortableE
 
 ### Provider
 ```powershell
-Get-EVXEvent [[-EventId] <int[]>] -ProviderName <string[]> [-EventRecordId <long[]>] [-RecordIdFile <string>] [-RecordIdKey <string>] [-MachineName <List[string]>] [-Keywords <long[]>] [-Level <Level[]>] [-StartTime <DateTime>] [-EndTime <DateTime>] [-TimePeriod <TimePeriod>] [-UserId <string[]>] [-MessageRegex <regex>] [-MaxConcurrency <int>] [-MaxEvents <long>] [-MaxEventsScanned <long>] [-ReadMode <EventReadMode>] [-MessageCulture <cultureinfo>] [-SessionTimeoutMs <int>] [-BufferCapacity <int>] [-ExpandData] [-Oldest] [-NamedDataFilter <hashtable>] [-NamedDataExcludeFilter <hashtable>] [-DisableParallel] [-Explain] [-ExecutionInfo <ref>] [-RemoteMessageText] [-MessageFile <string>] [-FallbackMessageCulture <cultureinfo>] [-Filter <Object>] [-Credential <pscredential>] [-Authentication <EventLogAuthentication>] [-BookmarkXml <string>] [-BookmarkOffset <long>] [-IgnoreStaleBookmark] [-ContinueOnError] [-Force] [-IncludeBookmark] [<CommonParameters>]
+Get-EVXEvent [[-EventId] <int[]>] -ProviderName <string[]> [-EventRecordId <long[]>] [-RecordIdFile <string>] [-RecordIdKey <string>] [-MachineName <List[string]>] [-Keywords <long[]>] [-Level <Level[]>] [-StartTime <DateTime>] [-EndTime <DateTime>] [-TimePeriod <TimePeriod>] [-UserId <string[]>] [-MessageRegex <regex>] [-MaxConcurrency <int>] [-MaxEvents <long>] [-MaxEventsScanned <long>] [-ReadMode <EventReadMode>] [-MessageCulture <cultureinfo>] [-SessionTimeoutMs <int>] [-BufferCapacity <int>] [-ExpandData] [-Oldest] [-NamedDataFilter <hashtable>] [-NamedDataExcludeFilter <hashtable>] [-DisableParallel] [-Explain] [-ExecutionInfo <ref>] [-RemoteMessageText] [-MessageFile <string>] [-FallbackMessageCulture <cultureinfo>] [-FilterXPath <string>] [-Filter <Object>] [-Credential <pscredential>] [-Authentication <EventLogAuthentication>] [-BookmarkXml <string>] [-BookmarkOffset <long>] [-IgnoreStaleBookmark] [-ContinueOnError] [-Force] [-IncludeBookmark] [<CommonParameters>]
 ```
 
 ### Hashtable
@@ -170,7 +170,8 @@ Accept wildcard characters: False
 ```
 
 ### -BookmarkXml
-Native bookmark XML used as the seek origin. A bookmark targets one source or one
+Native bookmark XML used as the seek origin. Returns the events after the bookmarked one, oldest first. With -Oldest:$false it goes back to the events before it.
+A bookmark targets one source or one
 structured QueryList session and cannot be fanned out across several independent sources.
 
 ```yaml
@@ -528,12 +529,12 @@ Accept wildcard characters: False
 ```
 
 ### -FilterXPath
-A native Windows Event Log XPath expression applied to every LogName or Path.
+A native Windows Event Log XPath expression applied to every LogName, Path, or log of ProviderName.
 This cannot be combined with the high-level filter parameters.
 
 ```yaml
 Type: String
-Parameter Sets: Channel, Path
+Parameter Sets: Channel, Path, Provider
 Aliases: None
 Possible values:
 
@@ -648,7 +649,7 @@ Computer names against which to run the query.
 ```yaml
 Type: List`1
 Parameter Sets: TypedFilter, Channel, Type, Preset, Definition, Provider, Hashtable, Xml
-Aliases: ComputerName, ServerName
+Aliases: ComputerName, Cn, ServerName
 Possible values:
 
 Required: False
@@ -788,7 +789,7 @@ Accept wildcard characters: False
 ```
 
 ### -Oldest
-Reads events from oldest to newest when querying files.
+Reads events from oldest to newest. This is the default with BookmarkXml or RecordIdFile, which continue after an earlier event.
 
 ```yaml
 Type: SwitchParameter
@@ -869,6 +870,7 @@ Accept wildcard characters: False
 
 ### -ProviderName
 Event provider name to filter results. With LogName or Path it narrows them; alone it reads every log the provider writes to.
+It also comes from objects in the pipeline, such as those of Get-EVXProvider and Get-WinEvent -ListProvider. Their events are merged by time.
 
 ```yaml
 Type: String[]
@@ -879,12 +881,13 @@ Possible values:
 Required: False
 Position: named
 Default value: None
-Accept pipeline input: False
+Accept pipeline input: True (ByPropertyName)
 Accept wildcard characters: False
 ```
 
 ### -ReadMode
 How much to read of each event. Less is faster. Metadata: ID, time, computer and level. Message: also the text. StructuredData: also the fields, without the text. StructuredDataAndMessage: both, the default for event types. Full: everything. Other queries use Message by default.
+Scripts written for Get-WinEvent that use .Properties[n].Value need -ReadMode Full, because Properties is empty by default. Better name the field: $_.Data['TargetUserName'] with the same -ReadMode Full, or $_.TargetUserName with -ExpandData added. A name doesn't depend on the order of the fields.
 
 ```yaml
 Type: EventReadMode
@@ -900,7 +903,8 @@ Accept wildcard characters: False
 ```
 
 ### -RecordIdFile
-Path to a file storing last processed record ID.
+File with the position reached in each log or saved file. The next run continues after it, from the oldest to the newest event.
+A saved log with events of several computers, such as ForwardedEvents, is refused, because its record IDs are not in order.
 
 ```yaml
 Type: String

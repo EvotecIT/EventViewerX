@@ -58,7 +58,7 @@ public sealed class CmdletGetEVXLog : AsyncPSCmdlet {
     /// Target machines to query.
     /// </summary>
     [Parameter(ParameterSetName = "Channel")]
-    [Alias("ComputerName", "ServerName")]
+    [Alias("ComputerName", "Cn", "ServerName")]
     public string[] MachineName { get; set; } = Array.Empty<string>();
 
     /// <summary>Credentials for remote channel enumeration.</summary>

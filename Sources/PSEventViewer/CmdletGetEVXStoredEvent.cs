@@ -62,7 +62,7 @@ public sealed class CmdletGetEVXStoredEvent : AsyncPSCmdlet {
     [Parameter]
     public string[]? SourceComputer { get; set; }
 
-    /// <summary>Original source channels.</summary>
+    /// <summary>Original source channels. * and ? stand for any text.</summary>
     [Parameter]
     public string[]? LogName { get; set; }
 

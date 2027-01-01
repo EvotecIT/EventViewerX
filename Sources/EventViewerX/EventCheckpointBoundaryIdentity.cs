@@ -16,6 +16,11 @@ public static class EventCheckpointBoundaryIdentity {
         if (eventObject == null) {
             throw new ArgumentNullException(nameof(eventObject));
         }
+        return Create(eventObject, eventObject.ContainerLog);
+    }
+
+    /// <summary>Uses the log that the caller read. A subscription with several conditions does not know it.</summary>
+    internal static string Create(EventObject eventObject, string containerLog) {
 
         string?[] identity = {
             eventObject.RecordId?.ToString(CultureInfo.InvariantCulture),
@@ -23,7 +28,7 @@ public static class EventCheckpointBoundaryIdentity {
             eventObject.Id.ToString(CultureInfo.InvariantCulture),
             eventObject.ProviderName,
             eventObject.ProviderId?.ToString("D"),
-            NormalizeSource(eventObject.ContainerLog),
+            NormalizeSource(containerLog),
             NormalizeSource(eventObject.MachineName),
             eventObject.ActivityId?.ToString("D"),
             eventObject.RelatedActivityId?.ToString("D"),

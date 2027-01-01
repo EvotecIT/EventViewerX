@@ -55,7 +55,7 @@ public sealed class CmdletGetEVXProvider : AsyncPSCmdlet {
 
     /// <summary>Remote computer name. Omit for the local computer.</summary>
     [Parameter(ParameterSetName = "Registered")]
-    [Alias("ComputerName", "ServerName")]
+    [Alias("ComputerName", "Cn", "ServerName")]
     public string? MachineName { get; set; }
 
     /// <summary>Credentials for a remote provider catalog.</summary>
@@ -162,7 +162,10 @@ public sealed class CmdletGetEVXProvider : AsyncPSCmdlet {
                     result.ProviderName));
                 continue;
             }
-            WriteObject(result.Provider);
+            // Get-EVXEvent takes this name from the pipeline, as Get-WinEvent does.
+            var provider = new PSObject(result.Provider);
+            provider.Properties.Add(new PSAliasProperty("ProviderName", nameof(EventProviderMetadataSnapshot.Name)));
+            WriteObject(provider);
         }
         ReportMissing(found);
         return Task.CompletedTask;

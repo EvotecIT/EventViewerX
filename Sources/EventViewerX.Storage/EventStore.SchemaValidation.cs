@@ -51,7 +51,8 @@ public sealed partial class EventStore {
             Column("record_id", "INTEGER", false),
             Column("bookmark_xml", "TEXT", false),
             Column("updated_utc", "TEXT", true),
-            Column("identity_key", "TEXT", true)),
+            Column("identity_key", "TEXT", true),
+            Column("boundary_identity", "TEXT", false)),
         Table("evx_findings",
             Column("finding_key", "TEXT", true, 1),
             Column("rule_id", "TEXT", true),
@@ -165,8 +166,8 @@ public sealed partial class EventStore {
         var actualByName = actualColumns.ToDictionary(static column => column.Name, StringComparer.OrdinalIgnoreCase);
         foreach (StoreColumnContract expected in table.Columns) {
             if (!actualByName.TryGetValue(expected.Name, out StoreColumnContract actual)) {
-                // Older stores and backups omit the derived lookup accelerator and the audit result. Initialization adds both.
-                if (table.TableName == "evx_checkpoints" && expected.Name == "identity_key"
+                // Older stores and backups omit these columns. Initialization adds them.
+                if (table.TableName == "evx_checkpoints" && expected.Name is "identity_key" or "boundary_identity"
                     || table.TableName == "evx_events" && expected.Name == "audit_succeeded") {
                     continue;
                 }

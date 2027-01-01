@@ -506,6 +506,30 @@ public sealed class TestGroupPolicyAudit {
     }
 
     [Fact]
+    public async Task CheckpointOfAReplacedLogIsRefusedOrReadFromTheStart() {
+        string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "Tests", "Logs", "NamedFilterExamples.evtx"));
+        EventObject saved = EventLogEngine.ReadFile(new EventLogFileQuery(path) {
+            ReadMode = EventReadMode.Metadata, IncludeBookmark = true, MaxEvents = 3
+        }).Last();
+        async Task ReadAsync(DateTime time, bool strict) {
+            await foreach (GroupPolicyAuditRecord _ in GroupPolicyAuditEngine.ReadAsync(new GroupPolicyAuditQuery {
+                Paths = new[] { path },
+                StrictCheckpoint = strict,
+                MaxCandidates = 10,
+                Checkpoints = new[] { new GroupPolicyAuditCheckpoint {
+                    QueryTarget = path, ContainerLogName = path, BookmarkXml = saved.BookmarkXml!, RecordId = saved.RecordId, TimeCreatedUtc = time
+                } }
+            })) { }
+        }
+
+        InvalidDataException refused = await Assert.ThrowsAsync<InvalidDataException>(() => ReadAsync(saved.TimeCreated.ToUniversalTime().AddDays(-1), strict: true));
+        Assert.Contains("cleared or replaced", refused.Message);
+        await ReadAsync(saved.TimeCreated.ToUniversalTime().AddDays(-1), strict: false);
+        // This event is no Group Policy change, so Windows can't continue after it. The log is the same one, though.
+        Assert.IsNotType<InvalidDataException>(await Record.ExceptionAsync(() => ReadAsync(saved.TimeCreated.ToUniversalTime(), strict: true)));
+    }
+
+    [Fact]
     public void SnapshotRejectsCheckpointCapturedWithOppositeOrdering() {
         var query = new GroupPolicyAuditQuery {
             Oldest = false,

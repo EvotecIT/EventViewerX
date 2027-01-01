@@ -165,7 +165,7 @@ internal sealed class EventForwardingWorkflow {
         return new EventForwardingPlan(target) { IsSilent = true };
     });
 
-    private XDocument Definition(string name) => CollectorSubscriptionManager.ReadXml(name, CollectorSubscriptionManager.RunCollectorUtility, _token);
+    private XDocument Definition(string name) => CollectorSubscriptionManager.ReadXml(name, _token);
 
     private IReadOnlyList<EventForwardingComputer> Known() => EventForwardingComputer.Read(_collector.ReadRecord());
 

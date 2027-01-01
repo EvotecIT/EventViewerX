@@ -174,13 +174,18 @@ public static partial class EventReportCsvRenderer {
             static column => column.Name,
             column => CreateUniqueHeader(displayNames[column.Name] + " Raw", usedHeaders),
             StringComparer.OrdinalIgnoreCase);
-        string[] headers = section.Columns.Select(column => displayNames[column.Name])
+        // Your own definition has only the fields it names. Without the time nobody knows when something happened.
+        bool addsTime = section.Kind == EventReportSectionKind.Custom && !section.Columns.Any(static column =>
+            column.Aliases.Append(column.Name).Contains(nameof(EventReportRow.TimeCreated), StringComparer.OrdinalIgnoreCase));
+        string[] time = addsTime ? new[] { CreateUniqueHeader("Time Created", usedHeaders) } : Array.Empty<string>();
+        string[] headers = time.Concat(section.Columns.Select(column => displayNames[column.Name]))
             .Concat(rawColumns.Select(column => rawHeaders[column.Name]))
             .ToArray();
         // One row at a time, so the file does not need a second copy of the report in memory.
         writer.WriteRows(headers, section.Rows.Select(row => {
             Dictionary<string, object?> projected = EventReportTableProjection.ProjectRow(section, row);
-            return section.Columns.Select(column => projected[column.Name])
+            return (addsTime ? new object?[] { row.TimeCreated } : Array.Empty<object?>())
+                .Concat(section.Columns.Select(column => projected[column.Name]))
                 .Concat(rawColumns.Select(column => row.Values.TryGetValue(column.Name, out object? raw) ? raw : null))
                 .ToArray();
         }));

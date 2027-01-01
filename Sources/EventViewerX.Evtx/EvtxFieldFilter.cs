@@ -1,5 +1,3 @@
-using System.Globalization;
-
 namespace EventViewerX.Evtx;
 
 /// <summary>
@@ -10,8 +8,9 @@ namespace EventViewerX.Evtx;
 /// </summary>
 internal sealed class EvtxFieldFilter {
     private const int MaximumNesting = 32;
-    // Larger numbers in text do not convert to a double exactly.
-    private const int MaximumNumberLength = 15;
+    private const int MaximumDigits = 18;
+    // Windows reads these values of every event as numbers, also where the log has them as text, as in ForwardedEvents.
+    private static readonly string[] SystemNumbers = { "EventID", "Version", "Level", "Task", "Opcode", "Keywords", "EventRecordID" };
     private readonly string _xpath;
     private int _position;
     private int _nesting;
@@ -95,7 +94,7 @@ internal sealed class EvtxFieldFilter {
         }
         string? comparison = ReadComparison();
         if (comparison == null) {
-            return new ValueCondition(name, isAttribute, predicate, null, null, null, null);
+            return new ValueCondition(name, isAttribute, predicate, null, string.Empty);
         }
         SkipSpace();
         if (_position < _xpath.Length && _xpath[_position] is '\'' or '"') {
@@ -108,12 +107,12 @@ internal sealed class EvtxFieldFilter {
             _position = end + 1;
             if (isAttribute && name == "SystemTime") {
                 // The matcher compares this attribute as a time, but not when the literal contains a quote.
-                return text.IndexOfAny(['\'', '"']) < 0 && TryReadTime(text, out DateTime time)
-                    ? new ValueCondition(name, isAttribute, predicate, comparison, null, null, time)
+                return text.IndexOfAny(['\'', '"']) < 0
+                    ? new ValueCondition(name, isAttribute, predicate, comparison, text)
                     : null;
             }
             return text.IndexOf("@SystemTime", StringComparison.Ordinal) < 0
-                ? new ValueCondition(name, isAttribute, predicate, comparison, text, null, null)
+                ? new ValueCondition(name, isAttribute, predicate, comparison, text)
                 : null;
         }
         int start = _position;
@@ -122,9 +121,12 @@ internal sealed class EvtxFieldFilter {
         }
         // A decimal point, a sign or an operator after the digits makes the caller fail at the next character.
         string digits = _xpath.Substring(start, _position - start);
-        return TryReadWholeNumber(digits, out decimal whole)
-            ? new ValueCondition(name, isAttribute, predicate, comparison, null, TryReadNumber(digits, out double number) ? number : double.NaN, null, whole)
-            : null;
+        if (digits.Length == 0) {
+            return null;
+        }
+        // Compared with a text, Windows uses the number without zeros in front.
+        digits = digits.TrimStart('0');
+        return new ValueCondition(name, isAttribute, predicate, comparison, digits.Length == 0 ? "0" : digits);
     }
 
     private string? ReadComparison() {
@@ -180,9 +182,9 @@ internal sealed class EvtxFieldFilter {
         }
     }
 
-    private static bool TryReadNumber(string text, out double number) {
+    private static bool TryReadDigits(string text, out long number) {
         number = 0;
-        if (text.Length is 0 or > MaximumNumberLength) {
+        if (text.Length is 0 or > MaximumDigits) {
             return false;
         }
         foreach (char character in text) {
@@ -193,35 +195,6 @@ internal sealed class EvtxFieldFilter {
         }
         return true;
     }
-
-    /// <summary>Reads a decimal or hexadecimal number of up to 64 bits.</summary>
-    private static bool TryReadWholeNumber(string text, out decimal number) {
-        if (text.StartsWith("0x", StringComparison.OrdinalIgnoreCase)) {
-            bool isHex = ulong.TryParse(text.Substring(2), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out ulong bits);
-            number = bits;
-            return isHex;
-        }
-        return decimal.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out number);
-    }
-
-    private static bool TryReadTime(string text, out DateTime time) {
-        if (SavedEventXmlProjector.TryReadUtcTime(text, out time)) {
-            return true;
-        }
-        const DateTimeStyles styles = DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal;
-        bool isTime = DateTimeOffset.TryParse(text, CultureInfo.InvariantCulture, styles, out DateTimeOffset value);
-        time = value.UtcDateTime;
-        return isTime;
-    }
-
-    private static bool Compare(int order, string comparison) => comparison switch {
-        "=" => order == 0,
-        "!=" => order != 0,
-        ">=" => order >= 0,
-        "<=" => order <= 0,
-        ">" => order > 0,
-        _ => order < 0
-    };
 
     private abstract class Condition {
         internal abstract bool? IsMatch(EvtxEventProjector source, int element);
@@ -289,35 +262,36 @@ internal sealed class EvtxFieldFilter {
         private readonly bool _isAttribute;
         private readonly Condition? _predicate;
         private readonly string? _comparison;
-        private readonly string? _text;
-        private readonly double? _number;
+        private readonly string _text;
+        private readonly bool _isSystemNumber;
+        private readonly long? _digits;
+        private readonly decimal? _number;
         private readonly DateTime? _time;
-        private readonly decimal? _whole;
 
-        internal ValueCondition(string name, bool isAttribute, Condition? predicate, string? comparison,
-            string? text, double? number, DateTime? time, decimal? whole = null) {
-
+        internal ValueCondition(string name, bool isAttribute, Condition? predicate, string? comparison, string text) {
             _name = name;
             _isAttribute = isAttribute;
             _predicate = predicate;
             _comparison = comparison;
             _text = text;
-            _number = number;
-            _time = time;
-            _whole = text == null ? whole : TryReadWholeNumber(text, out decimal value) ? value : null;
+            _isSystemNumber = !isAttribute && Array.IndexOf(SystemNumbers, name) >= 0;
+            _digits = TryReadDigits(text, out long digits) ? digits : null;
+            _number = WindowsQueryValue.TryReadNumber(text, out decimal number) ? number : null;
+            _time = WindowsQueryValue.TryReadTime(text, out DateTime time) ? time : null;
         }
 
         internal override bool? IsMatch(EvtxEventProjector source, int element) {
             if (_isAttribute) {
-                string? value = source.FindAttribute(element, _name);
-                return value == null ? false : IsValueMatch(value, isWholeNumber: false);
+                string? value = source.FindAttribute(element, _name, out byte type);
+                return value == null ? false : IsValueMatch(value, _name == "SystemTime" ? EvtxValueType.FileTime : type);
             }
             bool? result = false;
+            bool isSystemNumber = _isSystemNumber && source.IsSystem(element);
             for (int child = source.FindChild(element, _name); child >= 0;
                  child = source.FindChild(element, _name, child)) {
                 bool? matched = _predicate == null ? true : _predicate.IsMatch(source, child);
                 if (matched != false && _comparison != null) {
-                    bool? isValue = IsValueMatch(source.ReadValue(child), source.IsWholeNumber(child));
+                    bool? isValue = IsValueMatch(source.ReadValue(child), isSystemNumber ? EvtxValueType.UInt64 : source.GetValueType(child));
                     matched = isValue == false ? false : matched == null ? null : isValue;
                 }
                 if (matched == true) {
@@ -344,29 +318,47 @@ internal sealed class EvtxFieldFilter {
             }
         }
 
-        private bool? IsValueMatch(string value, bool isWholeNumber) {
+        private bool? IsValueMatch(string value, byte type) {
             if (_comparison == null) {
                 return true;
             }
-            if (_number is { } expected && !double.IsNaN(expected) && TryReadNumber(value, out double number)) {
-                return Compare(number.CompareTo(expected), _comparison);
-            }
-            // Windows compares a stored number as a number, so 16, '16' and '0x10' all find 0x10. Text stays text.
-            if (isWholeNumber && _whole.HasValue && TryReadWholeNumber(value, out decimal stored)) {
-                return Compare(stored.CompareTo(_whole.Value), _comparison);
-            }
-            if (_text != null) {
-                if (_comparison is not ("=" or "!=")) {
+            switch (type) {
+                case >= EvtxValueType.Int8 and <= EvtxValueType.UInt64 or EvtxValueType.SizeT or EvtxValueType.HexInt32 or EvtxValueType.HexInt64:
+                    if (_digits.HasValue && TryReadDigits(value, out long digits)) {
+                        return WindowsQueryValue.Matches(digits.CompareTo(_digits.Value), _comparison);
+                    }
+                    return IsNumberMatch(value);
+                case EvtxValueType.Bool:
+                    return _text is "true" or "false"
+                        ? WindowsQueryValue.Matches(ToNumber(value).CompareTo(ToNumber(_text)), _comparison)
+                        : _number == null ? false : WindowsQueryValue.Matches(ToNumber(value).CompareTo(_number == 0 ? 0 : 1), _comparison);
+                case EvtxValueType.FileTime or EvtxValueType.SystemTime:
+                    return _time == null ? false
+                        : SavedEventXmlProjector.TryReadUtcTime(value, out DateTime time) || WindowsQueryValue.TryReadTime(value, out time)
+                            ? WindowsQueryValue.Matches(WindowsQueryValue.CompareTime(time, _time.Value), _comparison)
+                            : null;
+                case EvtxValueType.Guid:
+                    return !Guid.TryParse(_text, out Guid expected) || _text.Length is not (36 or 38) ? false
+                        : Guid.TryParse(value, out Guid stored)
+                            ? WindowsQueryValue.Matches(WindowsQueryValue.CompareBytes(stored.ToByteArray(), expected.ToByteArray()), _comparison)
+                            : null;
+                case EvtxValueType.Sid:
+                    return WindowsQueryValue.ReadSid(_text) is not { } expectedSid ? false
+                        : WindowsQueryValue.ReadSid(value) is { } sid
+                            ? WindowsQueryValue.Matches(WindowsQueryValue.CompareBytes(sid, expectedSid), _comparison)
+                            : null;
+                case EvtxValueType.Real32 or EvtxValueType.Real64 or EvtxValueType.Binary when _comparison is not ("=" or "!="):
                     return null;
-                }
-                return WindowsTextComparer.Instance.Equals(value, _text) == (_comparison == "=");
+                default:
+                    return WindowsQueryValue.Matches(WindowsQueryValue.CompareText(value, _text), _comparison);
             }
-            if (_time.HasValue) {
-                return SavedEventXmlProjector.TryReadUtcTime(value, out DateTime time)
-                    ? Compare(time.Ticks.CompareTo(_time.Value.Ticks), _comparison)
-                    : null;
-            }
-            return null;
         }
+
+        private bool? IsNumberMatch(string value) => _number == null ? false
+            : WindowsQueryValue.TryReadStoredNumber(value, out decimal stored)
+                ? WindowsQueryValue.Matches(stored.CompareTo(_number.Value), _comparison!)
+                : null;
+
+        private static int ToNumber(string value) => value == "true" ? 1 : 0;
     }
 }

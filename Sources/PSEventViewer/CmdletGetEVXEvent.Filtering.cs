@@ -35,7 +35,7 @@ public sealed partial class CmdletGetEVXEvent {
             string[] conflicting = new[] {
                     nameof(EventId),
                     nameof(EventRecordId),
-                    ParameterSetName == "Provider" ? null : nameof(ProviderName),
+                    ParameterSetName == "Provider" || ProviderName == null ? null : nameof(ProviderName),
                     nameof(Keywords),
                     nameof(Level),
                     nameof(StartTime),
@@ -65,7 +65,8 @@ public sealed partial class CmdletGetEVXEvent {
         return new EventFilter {
             EventIds = EventId,
             RecordIds = EventRecordId,
-            ProviderNames = ProviderName,
+            // With FilterXPath, the names select the logs and the planner adds them to the expression.
+            ProviderNames = ParameterSetName == "Provider" && FilterXPath != null ? null : ProviderName,
             Levels = Level?.Select(static value => (byte)value).ToArray(),
             Keywords = Keywords,
             StartTime = resolvedStart,

@@ -272,6 +272,7 @@ internal static partial class Program {
                     Container = newest.Checkpoint.Container,
                     RecordId = newest.Source.RecordId,
                     BookmarkXml = newest.Source.BookmarkXml,
+                    BoundaryIdentity = CheckpointLog.CreateIdentity(newest.Source, newest.Checkpoint.LogName),
                     UpdatedAtUtc = DateTime.UtcNow
                 };
                 newest.Checkpoint.Current = await checkpointStore.AdvanceCheckpointAsync(
@@ -298,6 +299,7 @@ internal static partial class Program {
                         Container = newest.Checkpoint.Container,
                         RecordId = newest.Source.RecordId,
                         BookmarkXml = newest.Source.BookmarkXml,
+                        BoundaryIdentity = CheckpointLog.CreateIdentity(newest.Source, newest.Checkpoint.LogName),
                         ExpectedExists = expected != null,
                         ExpectedRecordId = expected?.RecordId,
                         ExpectedBookmarkXml = expected?.BookmarkXml,
@@ -325,6 +327,7 @@ internal static partial class Program {
                     Container = boundary.Container,
                     RecordId = boundary.RecordId,
                     BookmarkXml = boundary.BookmarkXml,
+                    BoundaryIdentity = boundary.BoundaryIdentity,
                     UpdatedAtUtc = DateTime.UtcNow
                 };
                 EventStoreCheckpoint? current = await checkpointStore.GetCheckpointAsync(
@@ -641,11 +644,13 @@ internal static partial class Program {
                             legacyContainer).ConfigureAwait(false);
                     }
                 }
-                checkpoints.Add(new WatchCheckpointContext(targetComputer, plan.CheckpointContainer, savedCheckpoint));
+                checkpoints.Add(new WatchCheckpointContext(targetComputer, plan.TargetLog, plan.CheckpointContainer, savedCheckpoint));
             }
             jsonLines?.Begin(continues: checkpoints.Exists(static checkpoint => checkpoint.Current != null));
             foreach ((WatchSource plan, WatchCheckpointContext checkpoint) in sourcePlans.Zip(checkpoints)) {
                 string? savedBookmark = checkpoint.Current?.BookmarkXml;
+                bool restarts = savedBookmark != null &&
+                    !await CheckpointLog.CanContinueAsync(machine, plan.TargetLog, checkpoint.Current!, newest: null, ignoreStaleBookmark, CancellationToken.None).ConfigureAwait(false);
                 IReadOnlyList<EventLogSubscriptionQuery> queries = EventSubscriptionPlanner.CreateQueries(new EventSubscriptionDefinition {
                     LogName = plan.TargetLog,
                     MachineName = machine,
@@ -654,8 +659,8 @@ internal static partial class Program {
                     ReadMode = EventReadMode.StructuredDataAndMessage,
                     Start = savedBookmark == null
                         ? EventLogSubscriptionStart.Future
-                        : EventLogSubscriptionStart.AfterBookmark,
-                    BookmarkXml = savedBookmark,
+                        : restarts ? EventLogSubscriptionStart.Oldest : EventLogSubscriptionStart.AfterBookmark,
+                    BookmarkXml = restarts ? null : savedBookmark,
                     StrictBookmark = !ignoreStaleBookmark
                 });
                 WatcherInfo watcher = WatcherManager.StartWatcher(

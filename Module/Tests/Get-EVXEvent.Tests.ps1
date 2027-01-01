@@ -887,6 +887,51 @@ Describe 'Get-EVXEvent - pipeline parity' {
         } | Should -Throw '*exactly one native query source*'
     }
 
+    It 'continues with the newer events after a bookmark' {
+        $Fixture = Join-Path $PSScriptRoot '..\..\Tests\Logs\NamedFilterExamples.evtx'
+        $Events = @(Get-EVXEvent -Path $Fixture -Oldest -MaxEvents 6 -ReadMode Metadata -IncludeBookmark)
+        $Splat = @{ Path = $Fixture; BookmarkXml = $Events[2].BookmarkXml; MaxEvents = 2; ReadMode = 'Metadata' }
+
+        (Get-EVXEvent @Splat).RecordId | Should -Be $Events[3, 4].RecordId
+        (Get-EVXEvent @Splat -Oldest).RecordId | Should -Be $Events[3, 4].RecordId
+        (Get-EVXEvent @Splat -Oldest:$false).RecordId | Should -Be $Events[1, 0].RecordId
+    }
+
+    It 'finds the same events as Get-WinEvent for an expression and a provider' {
+        $Splat = @{ ProviderName = 'Service Control Manager'; FilterXPath = '*[System[EventID=7040 or EventID=7045]]'; MaxEvents = 20 }
+        $Expected = @(Get-WinEvent @Splat -ErrorAction SilentlyContinue)
+        if ($Expected.Count -eq 0) {
+            Set-ItResult -Skipped -Because 'The System event log has no such event.'
+            return
+        }
+
+        (Get-EVXEvent @Splat -ReadMode Metadata).RecordId | Should -Be $Expected.RecordId
+        (Get-EVXEvent @Splat -Cn $env:COMPUTERNAME -ReadMode Metadata).RecordId | Should -Be $Expected.RecordId
+        { Get-EVXEvent @Splat -RecordIdFile (Join-Path $TestDrive 'xpath.json') -ErrorAction Stop } | Should -Throw '*FilterXPath cannot be combined with RecordIdFile*'
+    }
+
+    It 'shows the time of events of a custom definition' {
+        $Fixture = Join-Path $PSScriptRoot '..\..\Tests\Logs\NamedFilterExamples.evtx'
+        $Any = @(Get-EVXEvent -Path $Fixture -ReadMode Metadata)
+        $DefinitionPath = Join-Path $TestDrive 'time-definition.json'
+        @{
+            Name    = 'Changes'
+            Sources = @(@{ LogName = $Any[0].LogName; EventIds = @($Any.Id | Select-Object -Unique -First 10) })
+            Fields  = @(@{ Name = 'Server'; Source = 'Metadata'; SourceName = 'SourceComputer' })
+        } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $DefinitionPath -Encoding UTF8
+        $CsvPath = Join-Path $TestDrive 'definition.csv'
+
+        $Found = @(Get-EVXEvent -Path $Fixture -Definition $DefinitionPath -MaxEvents 3)
+        $null = Show-EVXEvent -Path $Fixture -Definition $DefinitionPath -MaxEvents 3 -CsvPath $CsvPath
+
+        $Found.Count | Should -Be 3
+        $Found.TimeCreated | Should -Be $Found.SourceEvent.TimeCreated
+        $Rows = @(Import-Csv -LiteralPath $CsvPath)
+        $Rows.Count | Should -Be 3
+        $Rows[0].PSObject.Properties.Name[0] | Should -Be 'Time Created'
+        [datetime] $Rows[0].'Time Created' | Should -Not -BeNullOrEmpty
+    }
+
     It 'converts a direct FilterXml string to XmlDocument' {
         $Query = @'
 <QueryList>
@@ -1060,5 +1105,93 @@ Describe 'Get-EVXEvent - bookmark projection' {
 
         $Resumed | Should -HaveCount 1
         $Resumed[0].RecordId | Should -Be $Latest.RecordId
+    }
+}
+
+Describe 'Get-EVXEvent - commands written for Get-WinEvent' -Skip:([Environment]::OSVersion.Platform -ne 'Win32NT') {
+    BeforeAll {
+        $Log = Join-Path (Split-Path (Split-Path $PSScriptRoot)) 'Tests\Logs\Active Directory Web Services.evtx'
+        $Culture = [Threading.Thread]::CurrentThread.CurrentCulture
+    }
+    AfterEach { [Threading.Thread]::CurrentThread.CurrentCulture = $Culture }
+
+    It 'reads <Key> = <Text> as Get-WinEvent does in <Name>' -TestCases @(
+        foreach ($Name in 'pl-PL', 'en-US') {
+            foreach ($Key in 'StartTime', 'EndTime') {
+                foreach ($Text in '05/06/2019', '2019-06-05', '30.05.2019', '05/30/2019', '2019-06-05T10:00:00+05:00', '2019-06-05T10:00:00Z', '20190605') {
+                    @{ Name = $Name; Key = $Key; Text = $Text }
+                }
+            }
+        }
+    ) {
+        [Threading.Thread]::CurrentThread.CurrentCulture = $Name
+        $Filter = @{ Path = $Log; $Key = $Text }
+        $Expected = @(Get-WinEvent -FilterHashtable $Filter -ErrorAction SilentlyContinue -ErrorVariable Refused 2>$null)
+        if ($Refused) {
+            { Get-EVXEvent -FilterHashtable $Filter -ReadMode Metadata -ErrorAction Stop } | Should -Throw "*$Key*$Name*'$Text'*"
+        } else {
+            $Expected.Count | Should -BeGreaterThan 0
+            $Actual = @(Get-EVXEvent -FilterHashtable $Filter -ReadMode Metadata)
+            ($Actual.RecordId -join ',') -ceq ($Expected.RecordId -join ',') | Should -BeTrue -Because "$($Expected.Count) events are expected, and $($Actual.Count) came"
+        }
+    }
+
+    It 'refuses the number 5 as a time, which used to mean the year 1' {
+        { Get-EVXEvent -FilterHashtable @{ Path = $Log; StartTime = 5 } -MaxEvents 1 -ErrorAction Stop } | Should -Throw "*StartTime*'5'*"
+    }
+
+    It 'reads the events of providers from the pipeline: <Name>' -TestCases @(
+        @{ Name = 'Get-WinEvent -ListProvider'; Source = { Get-WinEvent -ListProvider 'Service Control Manager', 'Microsoft-Windows-Kernel-General' } }
+        @{ Name = 'Get-EVXProvider'; Source = { Get-EVXProvider 'Service Control Manager', 'Microsoft-Windows-Kernel-General' } }
+        @{ Name = 'objects with ProviderName'; Source = { 'Service Control Manager', 'Microsoft-Windows-Kernel-General' | ForEach-Object { [pscustomobject] @{ ProviderName = $_ } } } }
+        @{ Name = 'an object that also has LogName'; Source = { [pscustomobject] @{ ProviderName = 'Service Control Manager'; LogName = 'Application' } }; OnlyLog = 'Application' }
+    ) {
+        # Events that are written in between must not matter.
+        $Before = (Get-WinEvent -LogName System -MaxEvents 1).TimeCreated
+        # Get-WinEvent itself reads only the last of several providers from the pipeline, but all of an argument.
+        $Arguments = if ($OnlyLog) { @{ LogName = $OnlyLog } } else { @{ ProviderName = 'Service Control Manager', 'Microsoft-Windows-Kernel-General' } }
+        $Expected = @(Get-WinEvent @Arguments -MaxEvents 400 | Where-Object TimeCreated -LE $Before | Select-Object -First 300)
+        $Actual = @(& $Source | Get-EVXEvent -MaxEvents 400 -ReadMode Metadata | Where-Object TimeCreated -LE $Before | Select-Object -First 300)
+
+        $Actual.Count | Should -BeGreaterThan 0
+        # Events of the same time can have either order.
+        ($Actual | ForEach-Object { "$($_.LogName) $($_.RecordId)" } | Sort-Object) -join "`n" |
+            Should -Be (($Expected | ForEach-Object { "$($_.LogName) $($_.RecordId)" } | Sort-Object) -join "`n")
+    }
+
+    It 'keeps reading the log of a piped event, also with a filter object' {
+        $Filter = New-EVXFilter -EventId 7040
+        $Event = Get-EVXEvent -ProviderName 'Microsoft-Windows-Kernel-General' -MaxEvents 1
+        $Event | Should -Not -BeNullOrEmpty
+
+        $Found = @($Event | Get-EVXEvent -Filter $Filter -MaxEvents 3 -ReadMode Metadata)
+
+        $Found.Count | Should -BeGreaterThan 0
+        $Found.ProviderName | Sort-Object -Unique | Should -Be 'Service Control Manager'
+    }
+
+    It 'says which provider from the pipeline does not exist' {
+        { [pscustomobject] @{ ProviderName = 'Contoso-None' } | Get-EVXEvent -MaxEvents 1 -ErrorAction Stop } | Should -Throw '*provider*Contoso-None*'
+    }
+
+    It 'reads a file of a hashtable with -ComputerName <Computer>' -TestCases @(@{ Computer = 'localhost' }, @{ Computer = $env:COMPUTERNAME }) {
+        $Filter = @{ Path = $Log; Id = 1004 }
+        $Expected = @(Get-WinEvent -ComputerName $Computer -FilterHashtable $Filter)
+        $Actual = @(Get-EVXEvent -ComputerName $Computer -FilterHashtable $Filter -ReadMode Metadata)
+
+        $Actual.RecordId -join ',' | Should -Be ($Expected.RecordId -join ',')
+    }
+
+    It 'does not read a local file in place of one on another computer' {
+        { Get-EVXEvent -ComputerName 'srv01.contoso.invalid' -FilterHashtable @{ Path = $Log } -MaxEvents 1 -ErrorAction Stop } | Should -Throw '*network path*'
+    }
+
+    It 'has the values of Properties in the order of Get-WinEvent with -ReadMode Full' {
+        $File = Join-Path (Split-Path $Log) 'NamedFilterExamples.evtx'
+        $Expected = (Get-WinEvent -Path $File -MaxEvents 1).Properties
+        $Actual = (Get-EVXEvent -Path $File -MaxEvents 1 -ReadMode Full).Properties
+
+        $Actual.Count | Should -BeGreaterThan 0
+        "$($Actual.Value)" | Should -Be "$($Expected.Value)"
     }
 }

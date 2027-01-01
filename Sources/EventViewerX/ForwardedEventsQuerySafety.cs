@@ -92,8 +92,8 @@ internal static class ForwardedEventsQuerySafety {
             return false;
         }
         DateTime timeUtc = eventObject.TimeCreated.ToUniversalTime();
-        return (!startTimeUtc.HasValue || timeUtc >= startTimeUtc.Value) &&
-               (!endTimeUtc.HasValue || timeUtc <= endTimeUtc.Value);
+        return (!startTimeUtc.HasValue || WindowsQueryValue.CompareTime(timeUtc, startTimeUtc.Value) >= 0) &&
+               (!endTimeUtc.HasValue || WindowsQueryValue.CompareTime(timeUtc, endTimeUtc.Value) <= 0);
     }
 
     private static DateTime? ToUtc(DateTime? value) {

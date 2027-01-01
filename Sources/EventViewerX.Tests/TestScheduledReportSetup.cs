@@ -133,6 +133,8 @@ public sealed class TestScheduledReportSetup : IDisposable {
         manager.Unregister("AD changes");
         Assert.Empty(manager.GetNames());
         Assert.Throws<FileNotFoundException>(() => manager.Unregister("AD changes"));
+        // -WhatIf asks this before it says what would be removed.
+        Assert.Throws<FileNotFoundException>(() => manager.RequireExisting("AD changes"));
     }
 
     [Fact]

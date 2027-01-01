@@ -215,7 +215,7 @@ public sealed class TestEventDefinitionAndReporting {
             EventReportCsvRenderer.Save(typed, typedCsv);
             EventReportCsvRenderer.Save(custom, customCsv);
             Assert.NotEmpty(File.ReadAllText(typedCsv));
-            Assert.StartsWith("User,Computer", File.ReadAllText(customCsv), StringComparison.Ordinal);
+            Assert.StartsWith("Time Created,User,Computer", File.ReadAllText(customCsv), StringComparison.Ordinal);
         } finally {
             File.Delete(typedCsv);
             File.Delete(typedCsv + ".metadata.json");
@@ -335,7 +335,7 @@ public sealed class TestEventDefinitionAndReporting {
             }
             Assert.Equal(csv, EventReportCsvRenderer.Save(report, csv));
             string csvText = File.ReadAllText(csv);
-            Assert.StartsWith("User,Computer", csvText, StringComparison.Ordinal);
+            Assert.StartsWith("Time Created,User,Computer", csvText, StringComparison.Ordinal);
             Assert.DoesNotContain("Event ID", csvText, StringComparison.Ordinal);
         } finally {
             File.Delete(workbook);
@@ -503,7 +503,7 @@ public sealed class TestEventDefinitionAndReporting {
                     return TableColumns(XDocument.Load(stream), spreadsheet);
                 }).ToArray();
 
-            Assert.StartsWith("Value,Value Second Value", csvText, StringComparison.Ordinal);
+            Assert.StartsWith("Time Created,Value,Value Second Value", csvText, StringComparison.Ordinal);
             Assert.Contains("one,two", csvText, StringComparison.Ordinal);
             Assert.Contains("Value Second Value", html, StringComparison.Ordinal);
             Assert.Contains("one", html, StringComparison.Ordinal);
@@ -742,7 +742,7 @@ public sealed class TestEventDefinitionAndReporting {
             EventReportCsvRenderer.Save(report, path);
             string header = File.ReadLines(path).First();
 
-            Assert.Equal(3, header.Split(',').Length);
+            Assert.Equal(4, header.Split(',').Length);
             Assert.Contains("Status Raw", header, StringComparison.Ordinal);
             Assert.Contains("Status Raw (2)", header, StringComparison.Ordinal);
         } finally {

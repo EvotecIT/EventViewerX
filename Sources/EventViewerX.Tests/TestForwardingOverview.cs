@@ -58,6 +58,21 @@ public class TestForwardingOverview {
     }
 
     [Fact]
+    public void MissingLogExplainsOnlyTheSubscriptionThatWantsIt() {
+        const string other = "<QueryList><Query Id=\"0\"><Select Path=\"System\">*</Select><Select Path=\"MissingLog\">*</Select></Query></QueryList>";
+        EventForwardingSourceStatus source = Source(Collector);
+        source.MissingLogs = new[] { "MissingLog" };
+        EventForwardingHistoryEntry first = Entry(EventForwardingHistory.SubscribedPartly, 2, "Changes", other);
+
+        Assert.Equal(EventForwardingState.Working, Assert.Single(Evaluate(source, first, Entry(EventForwardingHistory.Subscribed, 1, "Logons", Query))).State);
+
+        EventForwardingOverviewResult row = Assert.Single(Evaluate(source, first, Entry(EventForwardingHistory.SubscribedPartly, 1, "Logons", Query)));
+        Assert.Equal(EventForwardingState.Problem, row.State);
+        // The time of the second subscription.
+        Assert.Contains("11:59", row.Problem);
+    }
+
+    [Fact]
     public void ErrorOfAnEarlierAddressNoLongerCounts() {
         EventForwardingSourceStatus source = Source(Collector);
         source.Addresses = new[] { new Uri($"https://{Collector}:5986/wsman/SubscriptionManager/WEC") };

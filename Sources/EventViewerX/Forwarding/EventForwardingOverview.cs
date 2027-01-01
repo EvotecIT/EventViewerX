@@ -144,8 +144,9 @@ public static class EventForwardingOverview {
                 return With(source.Addresses.Count > 1 ? EventForwardingState.Unknown : EventForwardingState.Problem, EventForwardingHistory.Describe(invalid),
                     $"Check the SubscriptionManager entries in the event forwarding policy of {computer}.");
             }
-            // A missing log explains a partial subscription. Without one, some events don't arrive and Windows doesn't say which.
-            EventForwardingHistoryEntry? partly = missing.Length > 0 ? null : active.FirstOrDefault(static item => item.Id == EventForwardingHistory.SubscribedPartly);
+            // A missing log explains a partial subscription to it. Otherwise some events don't arrive and Windows doesn't say which.
+            EventForwardingHistoryEntry? partly = active.FirstOrDefault(item => item.Id == EventForwardingHistory.SubscribedPartly &&
+                (item.Query == null || !EventForwardingCheck.LogsOfQuery(item.Query).Intersect(missing, StringComparer.OrdinalIgnoreCase).Any()));
             if (partly != null) {
                 // Windows does not note which collector the subscription belongs to either.
                 return With(source.Addresses.Count > 1 ? EventForwardingState.Unknown : EventForwardingState.Problem, EventForwardingHistory.Describe(partly), $"Run Test-EVXCollector on {collector}, and check that the logs of the subscription can be read on {computer}.");

@@ -219,7 +219,7 @@ Computers to read. Without it and Collector, all domain controllers are read whe
 ```yaml
 Type: String[]
 Parameter Sets: TypeDaily, TypeWeekly, PresetDaily, PresetWeekly
-Aliases: ComputerName, ServerName
+Aliases: ComputerName, Cn, ServerName
 Possible values:
 
 Required: False

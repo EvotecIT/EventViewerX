@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using DBAClientX;
 using EventViewerX.Reporting;
 
@@ -264,7 +265,7 @@ observation_identity, received_time_utc, processed_time_utc, inserted_utc, audit
         AddIn(where, parameters, "event_id", "eventId", query.EventIds);
         AddIn(where, parameters, "record_id", "recordId", query.RecordIds);
         AddSqliteNoCaseIn(where, parameters, "source_computer", "sourceComputer", query.SourceComputers);
-        AddSqliteNoCaseIn(where, parameters, "source_log", "sourceLog", query.SourceLogs);
+        AddSourceLogs(where, parameters, query.SourceLogs);
         AddSqliteNoCaseIn(where, parameters, "provider", "provider", query.Providers);
         if (includePredicateNative && query.Predicate != null) {
             EventFilter? native = EventPredicatePlanner.Plan(query.Predicate).NativeFilter;
@@ -607,6 +608,27 @@ observation_identity, received_time_utc, processed_time_utc, inserted_utc, audit
         AddIn(where, parameters, column, prefix, values, caseInsensitive: true);
     }
 
+    /// <summary>A log can have * and ? in its name here, as everywhere else that reads logs. Names without them use the index.</summary>
+    private void AddSourceLogs(ICollection<string> where, IDictionary<string, object?> parameters, IReadOnlyList<string>? values) {
+        if (values == null || !values.Any(IsPattern)) {
+            AddSqliteNoCaseIn(where, parameters, "source_log", "sourceLog", values);
+            return;
+        }
+        if (!CanUseSqliteNoCase(values)) {
+            return;
+        }
+        const string Parameter = "$sourceLogPattern";
+        parameters[Parameter] = EventJson.Serialize(values.Select(static value => value
+            .Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_").Replace('*', '%').Replace('?', '_')).ToArray(), JsonOptions);
+        where.Add($"EXISTS (SELECT 1 FROM json_each({Parameter}) WHERE source_log LIKE value ESCAPE '\\')");
+    }
+
+    private static bool IsPattern(string value) => value.IndexOfAny(new[] { '*', '?' }) >= 0;
+
+    private static bool MatchesLog(IReadOnlyList<string>? expected, string actual) =>
+        MatchesText(expected, actual) || expected!.Where(IsPattern).Any(pattern => Regex.IsMatch(
+            actual, "^" + Regex.Escape(pattern).Replace("\\*", ".*").Replace("\\?", ".") + "$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Singleline));
+
     private static bool CanUseSqliteNoCase(IReadOnlyList<string>? values) =>
         values == null || values.All(static value => value.All(static character => character <= 0x7F));
 
@@ -622,7 +644,7 @@ observation_identity, received_time_utc, processed_time_utc, inserted_utc, audit
         EventReportRow row) =>
         MatchesText(definitionNames, row.Type) &&
         MatchesText(query.SourceComputers, row.SourceComputer) &&
-        MatchesText(query.SourceLogs, row.SourceLog) &&
+        MatchesLog(query.SourceLogs, row.SourceLog) &&
         MatchesText(query.Providers, row.Provider);
 
     private static bool MatchesText(IReadOnlyList<string>? expected, string actual) =>

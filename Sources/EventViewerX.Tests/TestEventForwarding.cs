@@ -393,6 +393,64 @@ public sealed class TestEventForwarding {
     }
 
     [Theory]
+    // The log was replaced and has passed the saved position again.
+    [InlineData("other event", false)]
+    // Earlier versions saved only the position and the time of saving.
+    [InlineData("saved before the event was written", false)]
+    [InlineData("saved after the event was written", true)]
+    [InlineData("same event", true)]
+    // An earlier version moved the position and did not know the description.
+    [InlineData("description of another position", true)]
+    public async Task ALogThatWasReplacedIsNotContinued(string position, bool continues) {
+        const string log = "Application";
+        string folder = Directory.CreateTempSubdirectory("evx-forward-").FullName;
+        try {
+            string path = Path.Combine(folder, "positions.db");
+            var store = new EventViewerX.Storage.EventStore(path);
+            EventObject[] newest = EventLogEngine.ReadChannel(new EventLogChannelQuery(log) {
+                ReadMode = EventReadMode.Metadata, IncludeBookmark = true, MaxEvents = 5
+            }).ToArray();
+            EventObject saved = newest[4];
+            string identity = EventViewerX.Cli.CheckpointLog.CreateIdentity(saved, log)!;
+            using var server = new LoopbackHttpServer(static _ => (200, "{}"));
+            using var forwarder = new EventForwarder(new SplunkForwardTarget(server.Address, "token", allowUnencrypted: true), Fast);
+            EventViewerX.Cli.LogForwarder Create(bool acceptGap) => new(
+                log, null, new EventFilter(), EventReadMode.StructuredData, store, "test", acceptGap);
+            await store.AdvanceCheckpointAsync(new EventViewerX.Storage.EventStoreCheckpoint {
+                Consumer = "test", Computer = Create(false).Computer, Container = Create(false).Container,
+                RecordId = saved.RecordId, BookmarkXml = saved.BookmarkXml,
+                BoundaryIdentity = position switch {
+                    "same event" => identity,
+                    "other event" => saved.RecordId + ":" + EventViewerX.Cli.CheckpointLog.CreateIdentity(newest[3], log)!.Split(':')[1],
+                    "description of another position" => "1:0000",
+                    _ => null
+                }
+            }, null);
+            if (position == "saved before the event was written") {
+                new DBAClientX.SQLite().ExecuteNonQuery(path, "UPDATE evx_checkpoints SET updated_utc = '2001-01-01T00:00:00.0000000Z';");
+            }
+
+            if (continues) {
+                await Create(acceptGap: false).ForwardAsync(forwarder, maximumEvents: 1, CancellationToken.None);
+                JsonElement sent = Assert.Single(server.Requests.SelectMany(static request => ReadLines(request.Body)));
+                Assert.Equal(saved.RecordId + 1, sent.GetProperty("event").GetProperty("recordId").GetInt64());
+                return;
+            }
+            InvalidDataException refused = await Assert.ThrowsAsync<InvalidDataException>(
+                () => Create(acceptGap: false).ForwardAsync(forwarder, maximumEvents: 1, CancellationToken.None));
+            Assert.Contains("cleared or replaced", refused.Message);
+            Assert.Contains("--ignore-stale-bookmark", refused.Message);
+            Assert.Empty(server.Requests);
+
+            await Create(acceptGap: true).ForwardAsync(forwarder, maximumEvents: 1, CancellationToken.None);
+            JsonElement first = Assert.Single(server.Requests.SelectMany(static request => ReadLines(request.Body)));
+            Assert.True(first.GetProperty("event").GetProperty("recordId").GetInt64() < saved.RecordId);
+        } finally {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [Theory]
     [InlineData("Application", "application")]
     // The first one is also the name that is used now.
     [InlineData("APPLICATION", "Application")]

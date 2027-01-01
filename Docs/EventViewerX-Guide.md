@@ -85,13 +85,17 @@ EventObject last = EventLogEngine.ReadChannel(
 
 var resumedQuery = new EventLogChannelQuery("System") {
     ReadMode = EventReadMode.Metadata,
-    BookmarkXml = last.BookmarkXml
+    BookmarkXml = last.BookmarkXml,
+    Oldest = true
 };
 
 foreach (EventObject item in EventLogEngine.ReadChannel(resumedQuery)) {
-    // Starts after the bookmarked event by default.
+    // Starts after the bookmarked event by default, with the newer events.
 }
 ```
+
+`Oldest = true` continues with the events that came after the bookmark. Without
+it, the query goes back from the bookmark to older events.
 
 Persist `BookmarkXml`, not the framework bookmark object. Set
 `BookmarkOffset = 0` when the bookmarked event should be included again.

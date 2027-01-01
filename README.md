@@ -87,7 +87,7 @@ Get-EVXEvent -Path .\Security.evtx -EventId 4624, 4625 -MaxEvents 100
 ```
 
 Two defaults differ from `Get-WinEvent`. A plain query returns the message but not the fields, which is faster: add
-`-ReadMode Full` when a script uses `Data` or `Properties`. Event types always read their fields. And messages are in English
+`-ReadMode Full` when a script uses `.Data` or `.Properties[n].Value`. Event types always read their fields. And messages are in English
 when Windows has them, whatever language you use: `-MessageCulture de-DE` changes that.
 
 `Get-EVXEvent` also accepts the `-FilterHashtable`, `-FilterXPath` and `-FilterXml` queries that you use with

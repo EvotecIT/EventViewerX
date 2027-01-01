@@ -95,6 +95,20 @@ Describe 'PSEventViewer v4 command surface' {
         (Get-Alias Write-EVXEntry).ResolvedCommandName | Should -Be 'Write-EVXEvent'
     }
 
+    It 'takes no computer from an unrelated CN property in the pipeline' {
+        $Found = foreach ($Command in Get-Command -Module PSEventViewer -CommandType Cmdlet) {
+            foreach ($Parameter in $Command.Parameters.Values) {
+                if ($Parameter.Aliases -contains 'Cn' -and $Parameter.Attributes.ValueFromPipelineByPropertyName -contains $true) {
+                    $Command.Name
+                }
+            }
+        }
+
+        # Directory objects have a CN property, and Remove-EVXLog doesn't ask before it removes a log.
+        $Found | Should -BeNullOrEmpty
+        (Get-Command Get-EVXEvent).Parameters['MachineName'].Aliases | Should -Contain 'Cn'
+    }
+
     It 'does not re-export superseded duplicate workflows' {
         foreach ($Name in @(
                 'ConvertTo-EVXProviderDefinition'

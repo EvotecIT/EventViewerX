@@ -5,7 +5,7 @@ using EventViewerX.Storage;
 namespace EventViewerX.Cli;
 
 internal static partial class Program {
-    private static async Task<CollectionCheckpointContext?>
+    internal static async Task<CollectionCheckpointContext?>
         PrepareCollectionCheckpointAsync(
             EventReportRequest request,
             CliArguments options,
@@ -52,28 +52,20 @@ internal static partial class Program {
             container,
             cancellationToken).ConfigureAwait(false);
         EventLogRecordRange range = ReadRecordRange(target, container, cancellationToken);
-        ValidateAvailableRange(
-            saved,
-            range.OldestRecordId,
-            range.NewestRecordId);
+        if (saved != null) {
+            CheckpointLog.Validate(target, container, saved, range.Newest, cancellationToken);
+        }
 
         if (saved != null) {
             request.StartTime = null;
             request.TimePeriod = null;
-            string? bookmarkXml = saved.BookmarkXml;
-            if (string.IsNullOrWhiteSpace(bookmarkXml) &&
-                saved.RecordId.HasValue) {
-                bookmarkXml = ReadCheckpointBookmark(
-                    target,
-                    container,
-                    saved.RecordId.Value,
-                    cancellationToken);
-            }
-            if (!string.IsNullOrWhiteSpace(bookmarkXml)) {
-                string resolvedBookmarkXml = bookmarkXml!;
+            if (CheckpointLog.GetPosition(saved) is long position) {
+                string resolvedBookmarkXml = string.IsNullOrWhiteSpace(saved.BookmarkXml)
+                    ? EventBookmarkXml.Create(container, position)
+                    : saved.BookmarkXml!;
                 request.BookmarkXmlResolver =
                     (_, _) => resolvedBookmarkXml;
-                // The range was checked above, so a position without later events only means that nothing is new.
+                // The log was checked above, so a position without later events only means that nothing is new.
                 request.StrictBookmark = false;
             }
         } else if (!request.StartTime.HasValue && !request.TimePeriod.HasValue) {
@@ -89,7 +81,8 @@ internal static partial class Program {
                 Computer = computer,
                 Container = container,
                 RecordId = range.NewestRecordId,
-                BookmarkXml = range.NewestBookmarkXml
+                BookmarkXml = range.Newest?.BookmarkXml,
+                BoundaryIdentity = range.Newest == null ? null : CheckpointLog.CreateIdentity(range.Newest, container)
             },
             saved,
             target,
@@ -101,12 +94,12 @@ internal static partial class Program {
         string logName,
         CancellationToken cancellationToken = default) {
 
-        EventObject? oldest = ReadBoundaryEvent(
+        EventObject? oldest = CheckpointLog.ReadEdge(
             machineName,
             logName,
             oldest: true,
             cancellationToken);
-        EventObject? newest = ReadBoundaryEvent(
+        EventObject? newest = CheckpointLog.ReadEdge(
             machineName,
             logName,
             oldest: false,
@@ -115,8 +108,8 @@ internal static partial class Program {
             throw new InvalidDataException(
                 $"The retained record range for '{logName}' on '{NormalizeCheckpointComputer(machineName)}' changed while it was inspected; retry collection before advancing the checkpoint.");
         }
-        long? oldestPosition = oldest == null ? null : EventCheckpointBoundaryIdentity.GetPosition(oldest);
-        long? newestPosition = newest == null ? null : EventCheckpointBoundaryIdentity.GetPosition(newest);
+        long? oldestPosition = oldest == null ? null : EventCheckpointBoundary.GetPosition(oldest);
+        long? newestPosition = newest == null ? null : EventCheckpointBoundary.GetPosition(newest);
         if (oldest != null &&
             (!oldestPosition.HasValue || !newestPosition.HasValue ||
              oldestPosition.Value < 0 ||
@@ -128,60 +121,7 @@ internal static partial class Program {
         return new EventLogRecordRange(
             oldestPosition,
             newestPosition,
-            newest?.BookmarkXml);
-    }
-
-    /// <summary>Uses the position in the bookmark. Before 5.1.1 the record ID was the one of the source computer.</summary>
-    private static void ValidateAvailableRange(EventStoreCheckpoint? saved, long? oldest, long? newest) {
-        if (saved == null) { return; }
-        new EventStoreCheckpoint {
-            RecordId = string.IsNullOrWhiteSpace(saved.BookmarkXml) ? saved.RecordId : EventBookmarkXml.GetRecordId(saved.BookmarkXml!)
-        }.ValidateAvailableRange(oldest, newest);
-    }
-
-    private static EventObject? ReadBoundaryEvent(
-        string? machineName,
-        string logName,
-        bool oldest,
-        CancellationToken cancellationToken = default) {
-
-        EventObject? boundary = EventLogEngine.ReadChannel(
-            new EventLogChannelQuery(logName) {
-                MachineName = machineName,
-                XPath = "*",
-                Oldest = oldest,
-                MaxEvents = 1,
-                ReadMode = EventReadMode.Metadata,
-                IncludeBookmark = true,
-                RemoteConnectionTimeoutMilliseconds = 5000,
-                RemoteReadTimeoutMilliseconds = 5000
-            }, cancellationToken).FirstOrDefault();
-        return boundary;
-    }
-
-    private static string ReadCheckpointBookmark(
-        string? machineName,
-        string logName,
-        long recordId,
-        CancellationToken cancellationToken = default) {
-
-        EventObject? boundary = EventLogEngine.ReadChannel(
-            new EventLogChannelQuery(logName) {
-                MachineName = machineName,
-                XPath = $"*[System[EventRecordID={recordId}]]",
-                Oldest = true,
-                MaxEvents = 1,
-                ReadMode = EventReadMode.Metadata,
-                IncludeBookmark = true,
-                RemoteConnectionTimeoutMilliseconds = 5000,
-                RemoteReadTimeoutMilliseconds = 5000
-            }, cancellationToken).FirstOrDefault();
-        if (boundary?.RecordId != recordId ||
-            string.IsNullOrWhiteSpace(boundary.BookmarkXml)) {
-            throw new InvalidDataException(
-                $"Checkpoint {recordId} for '{logName}' on '{NormalizeCheckpointComputer(machineName)}' cannot be converted to a native bookmark; no events or checkpoint were committed.");
-        }
-        return boundary.BookmarkXml!;
+            newest);
     }
 
     private static string NormalizeCheckpointComputer(string? machineName) =>
@@ -189,7 +129,7 @@ internal static partial class Program {
             ? EventLogTarget.LocalMachineName
             : machineName!.Trim().TrimEnd('.');
 
-    private static async Task WriteCheckpointedStoreAsync(
+    internal static async Task WriteCheckpointedStoreAsync(
         EventReport report,
         CollectionCheckpointContext context,
         CancellationToken cancellationToken = default) {
@@ -200,16 +140,21 @@ internal static partial class Program {
             context.MachineName,
             context.NextCheckpoint.Container,
             cancellationToken);
-        ValidateAvailableRange(
-            context.SavedCheckpoint,
-            currentRange.OldestRecordId,
-            currentRange.NewestRecordId);
+        if (context.SavedCheckpoint != null) {
+            CheckpointLog.Validate(
+                context.MachineName, context.NextCheckpoint.Container, context.SavedCheckpoint, currentRange.Newest, cancellationToken);
+        }
         if (context.CapturedRange.NewestRecordId.HasValue &&
             (!currentRange.NewestRecordId.HasValue ||
              currentRange.NewestRecordId.Value <
              context.CapturedRange.NewestRecordId.Value)) {
             throw new InvalidDataException(
                 "The collector channel was cleared or replaced while collection was running; no events or checkpoint were committed.");
+        }
+        // The first run has no saved event, and a log can also be replaced while it is read.
+        if (currentRange.Newest != null) {
+            CheckpointLog.Validate(
+                context.MachineName, context.NextCheckpoint.Container, context.NextCheckpoint, currentRange.Newest, cancellationToken);
         }
         if (context.CapturedRange.OldestRecordId.HasValue &&
             currentRange.OldestRecordId.HasValue &&
@@ -250,7 +195,7 @@ internal static partial class Program {
             $"Stored {result.Inserted} new rows; skipped {result.Duplicates} duplicates and committed checkpoint '{context.NextCheckpoint.Consumer}' at record {context.NextCheckpoint.RecordId?.ToString() ?? "<empty>"} in {Path.GetFullPath(context.Store.Path)}.");
     }
 
-    private sealed class CollectionCheckpointContext {
+    internal sealed class CollectionCheckpointContext {
         internal CollectionCheckpointContext(
             EventStore store,
             EventStoreCheckpoint nextCheckpoint,
@@ -272,19 +217,19 @@ internal static partial class Program {
         internal EventLogRecordRange CapturedRange { get; }
     }
 
-    private readonly struct EventLogRecordRange {
+    internal readonly struct EventLogRecordRange {
         internal EventLogRecordRange(
             long? oldestRecordId,
             long? newestRecordId,
-            string? newestBookmarkXml) {
+            EventObject? newest) {
 
             OldestRecordId = oldestRecordId;
             NewestRecordId = newestRecordId;
-            NewestBookmarkXml = newestBookmarkXml;
+            Newest = newest;
         }
 
         internal long? OldestRecordId { get; }
         internal long? NewestRecordId { get; }
-        internal string? NewestBookmarkXml { get; }
+        internal EventObject? Newest { get; }
     }
 }

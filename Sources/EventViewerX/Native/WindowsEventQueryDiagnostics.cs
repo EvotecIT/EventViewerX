@@ -79,9 +79,16 @@ internal static class WindowsEventQueryDiagnostics {
                 eventQuery.MachineName,
                 new Win32Exception(
                     status,
-                    $"The log '{source}' can't be read: {new Win32Exception(status).Message}")));
+                    $"The log '{source}' can't be read: {DescribeError(status)}")));
         }
         return failures;
+    }
+
+    /// <summary>Returns the text of Windows as a sentence, and what is needed when access is denied. .NET Framework leaves out the period.</summary>
+    internal static string DescribeError(int error) {
+        string text = new Win32Exception(error).Message.Trim();
+        if (text.Length > 0 && !char.IsPunctuation(text[text.Length - 1])) { text += "."; }
+        return error == 5 ? text + " An elevated session or membership in the Event Log Readers group is needed." : text;
     }
 
     private static string[] ReadStringArray(

@@ -163,7 +163,7 @@ Remote computer name. Omit for the local computer.
 ```yaml
 Type: String
 Parameter Sets: Registered
-Aliases: ComputerName, ServerName
+Aliases: ComputerName, Cn, ServerName
 Possible values:
 
 Required: False

@@ -403,7 +403,11 @@ events. Later runs resume after the last successfully inspected
 `ForwardedEvents` record, regardless of how long the scheduled task was
 offline. EventViewerX probes the oldest and newest retained collector records
 before and after each query and refuses to advance when a channel clear,
-replacement, or retention gap makes completeness unknowable.
+replacement, or retention gap makes completeness unknowable. It also compares
+the event at the checkpoint with the saved one, so a log that was replaced is
+noticed after it has passed the old number too. A checkpoint saved by version
+5.1.0 or earlier has only the time it was saved: it is refused when the event
+at its position is newer than that.
 
 Treat the checkpoint name, collector spelling, collector channel, and event-type
 selection as one stable collection identity. Use a new checkpoint name when

@@ -20,6 +20,7 @@ public sealed partial class CmdletGetEVXEvent {
     /// </summary>
     protected override Task BeginProcessingAsync() {
         _eventsOutput = 0;
+        _hasProviderNameArgument = MyInvocation.BoundParameters.ContainsKey(nameof(ProviderName));
         if (PortableEvtx.IsPresent && !string.IsNullOrWhiteSpace(PortableEvtxExecutable)) {
             throw new PSArgumentException(
                 "PortableEvtx and PortableEvtxExecutable are mutually exclusive. Select one portable EVTX engine.");
@@ -393,6 +394,7 @@ public sealed partial class CmdletGetEVXEvent {
 
     private bool? _usesDerivedCheckpointKeys;
     private readonly HashSet<string> _uncheckedCheckpointKeys = new(EventCheckpointKeyComparer.Instance);
+    private readonly Dictionary<string, string> _checkpointFiles = new(EventCheckpointKeyComparer.Instance);
 
     private bool TrackCheckpointProgress(EventObject eventObject) {
         if (!UsesCheckpoint || EventCheckpointBoundaryIdentity.GetPosition(eventObject) is not long recordId) {
@@ -404,7 +406,11 @@ public sealed partial class CmdletGetEVXEvent {
         if (hasCheckpoint && recordId <= previousRecordId) {
             return false;
         }
-        if (!_highestRecordIds.TryGetValue(checkpointKey, out long highestRecordId) || recordId > highestRecordId) {
+        bool isFirst = !_highestRecordIds.TryGetValue(checkpointKey, out long highestRecordId);
+        if (isFirst && !_checkpointFiles.ContainsKey(checkpointKey) && FindCheckpointFile(eventObject) is string path) {
+            _checkpointFiles[checkpointKey] = path;
+        }
+        if (isFirst || recordId > highestRecordId) {
             _highestRecordIds[checkpointKey] = recordId;
             _highestCheckpointEvents[checkpointKey] = eventObject;
         }
@@ -535,32 +541,26 @@ public sealed partial class CmdletGetEVXEvent {
                 continue;
             }
             EventObject? boundaryEvent;
+            bool unordered = false;
             try {
-                boundaryEvent = checkpoint > 0
-                    ? EventLogEngine.ReadFile(
-                        new EventLogFileQuery(path) {
-                            XPath = EventFilterCompiler.BuildXPath(
-                                new EventFilter {
-                                    RecordIds = new[] {
-                                        checkpoint
-                                    }
-                                }),
-                             MaxEvents = 1,
-                             SavedEventReader = _resolvedSavedEventReader,
-                             SavedEventDiagnosticHandler = _resolvedSavedEventReader != null
-                                 ? WriteSavedEventDiagnostic
-                                 : null,
-                             ReadMode =
-                                EventReadMode.Metadata
-                        },
-                        cancellationToken).FirstOrDefault()
-                    : null;
+                boundaryEvent = checkpoint > 0 ? FindLastUpTo(path, checkpoint, WriteSavedEventDiagnostic, cancellationToken) : null;
+                _checkpointBoundaries.TryGetValue(checkpointKey, out string? saved);
+                if (boundaryEvent != null && !IsSavedEvent(boundaryEvent, checkpoint, saved)) {
+                    if (ReadFileForCheckpoint(path, new EventFilter { RecordIds = new[] { checkpoint } }, maxEvents: 0, WriteSavedEventDiagnostic, cancellationToken)
+                        .Any(item => IsSavedEvent(item, checkpoint, saved))) {
+                        unordered = true;
+                    }
+                    boundaryEvent = null;
+                }
             } catch (Exception exception) when (exception is not (OperationCanceledException or PipelineStoppedException)) {
                 // Reading the file reports the same problem. Its position stays as it is, even if the file can be read by then,
                 // because nobody knows yet whether it is still the same file.
                 _uncheckedCheckpointKeys.Add(checkpointKey);
                 WriteVerbose($"The saved position in '{path}' could not be checked. {exception.Message}");
                 continue;
+            }
+            if (unordered) {
+                throw new PSInvalidOperationException(DescribeUnorderedFile(path));
             }
             EvaluateCheckpointBoundary(
                 checkpointKey,
@@ -584,57 +584,34 @@ public sealed partial class CmdletGetEVXEvent {
                     bool forwarded = ForwardedEventsQuerySafety.IsForwardedLog(log);
                     EventObject? boundaryEvent = null;
                     if (checkpoint > 0) {
-                        long forwardedProbeLimit = MaxEventsScanned > 0 ? MaxEventsScanned : 100_000;
-                        long queryLimit = forwarded && forwardedProbeLimit < long.MaxValue
-                            ? forwardedProbeLimit + 1
-                            : forwarded ? forwardedProbeLimit : 1;
-                        IEnumerable<EventObject> boundaryEvents = EventLogEngine.ReadChannel(
-                            new EventLogChannelQuery(log) {
-                                MachineName = machine,
-                                Credential =
-                                    Credential?
-                                        .GetNetworkCredential(),
-                                Authentication =
-                                    Authentication,
-                                XPath = forwarded
-                                    ? "*"
-                                    : EventFilterCompiler.BuildXPath(
-                                        new EventFilter { RecordIds = new[] { checkpoint } }),
-                                Oldest = !forwarded,
-                                MaxEvents = queryLimit,
-                                RemoteConnectionTimeoutMilliseconds =
-                                    EffectiveRemoteConnectionTimeoutMilliseconds,
-                                RemoteReadTimeoutMilliseconds =
-                                    EffectiveRemoteReadTimeoutMilliseconds,
-                                BufferCapacity =
-                                    BufferCapacity > 0
-                                        ? BufferCapacity
-                                        : 64,
-                                IncludeBookmark = forwarded,
-                                ReadMode =
-                                    EventReadMode.Metadata
-                            },
-                            cancellationToken);
-                        if (forwarded && !(_checkpointBoundaries.TryGetValue(checkpointKey, out string? saved) &&
-                                           EventCheckpointBoundaryIdentity.IsArrival(saved))) {
-                            UpgradeForwardedCheckpoint(checkpointKey, checkpoint, saved, boundaryEvents);
+                        var query = new EventLogChannelQuery(log) {
+                            MachineName = machine,
+                            Credential = Credential?.GetNetworkCredential(),
+                            Authentication = Authentication,
+                            RemoteConnectionTimeoutMilliseconds = EffectiveRemoteConnectionTimeoutMilliseconds,
+                            RemoteReadTimeoutMilliseconds = EffectiveRemoteReadTimeoutMilliseconds,
+                            BufferCapacity = BufferCapacity > 0 ? BufferCapacity : 64,
+                            IncludeBookmark = true,
+                            ReadMode = EventReadMode.Metadata
+                        };
+                        _checkpointBoundaries.TryGetValue(checkpointKey, out string? saved);
+                        if (forwarded && !EventCheckpointBoundaryIdentity.IsArrival(saved)) {
+                            query.MaxEvents = MaxEventsScanned > 0 ? MaxEventsScanned : 100_000;
+                            UpgradeForwardedCheckpoint(checkpointKey, checkpoint, saved, EventLogEngine.ReadChannel(query, cancellationToken));
                             continue;
                         }
                         if (forwarded) {
-                            EventCheckpointBoundaryProbeResult probe = EventCheckpointBoundaryProbe.Find(
-                                boundaryEvents,
-                                checkpoint,
-                                forwardedProbeLimit);
-                            if (probe.State == EventCheckpointBoundaryProbeState.LimitReached) {
-                                WriteVerbose(
-                                    $"Checkpoint boundary {checkpoint} for '{checkpointKey}' was not found within " +
-                                    $"the bounded {forwardedProbeLimit:N0}-record ForwardedEvents probe. " +
-                                    "Preserving the checkpoint because the probe was inconclusive.");
-                                continue;
-                            }
-                            boundaryEvent = probe.BoundaryEvent;
+                            boundaryEvent = EventCheckpointBoundary.Find(query, checkpoint, cancellationToken);
                         } else {
-                            boundaryEvent = boundaryEvents.FirstOrDefault();
+                            query.XPath = EventFilterCompiler.BuildXPath(new EventFilter { RecordIds = new[] { checkpoint } });
+                            query.Oldest = true;
+                            query.MaxEvents = 1;
+                            boundaryEvent = EventLogEngine.ReadChannel(query, cancellationToken).FirstOrDefault();
+                            if (boundaryEvent != null && EventCheckpointBoundary.GetPosition(boundaryEvent) is long position && position != checkpoint) {
+                                throw new PSInvalidOperationException(
+                                    $"'{log}' holds events of several computers, and their record IDs are not in the order in which they arrived. " +
+                                    "-RecordIdFile can't continue it without skipping or repeating events. Read it without -RecordIdFile.");
+                            }
                         }
                     }
                     EvaluateCheckpointBoundary(
@@ -650,6 +627,55 @@ public sealed partial class CmdletGetEVXEvent {
                         $"Replaying this source without the saved lower bound to avoid event loss. {ex.GetType().Name}: {ex.Message}");
                 }
             }
+        }
+    }
+
+    /// <summary>Returns the last event of a file whose record ID is not above the saved one. In a file of one log this is the saved event.</summary>
+    private EventObject? FindLastUpTo(string path, long recordId, Action<SavedEventReadDiagnostic>? diagnosticHandler, CancellationToken cancellationToken) =>
+        ReadFileForCheckpoint(
+            path, recordId == long.MaxValue ? new EventFilter() : new EventFilter { MaximumRecordIdExclusive = recordId + 1 },
+            maxEvents: 1, diagnosticHandler, cancellationToken).FirstOrDefault();
+
+    private IEnumerable<EventObject> ReadFileForCheckpoint(
+        string path, EventFilter filter, long maxEvents, Action<SavedEventReadDiagnostic>? diagnosticHandler, CancellationToken cancellationToken) =>
+        EventLogEngine.ReadFile(new EventLogFileQuery(path) {
+            XPath = EventFilterCompiler.BuildXPath(filter),
+            MaxEvents = maxEvents,
+            SavedEventReader = _resolvedSavedEventReader,
+            SavedEventDiagnosticHandler = _resolvedSavedEventReader != null ? diagnosticHandler : null,
+            ReadMode = EventReadMode.Metadata
+        }, cancellationToken);
+
+    private static bool IsSavedEvent(EventObject item, long recordId, string? identity) =>
+        item.RecordId == recordId &&
+        (identity == null || string.Equals(identity, EventCheckpointBoundaryIdentity.CreateForPosition(item), StringComparison.Ordinal));
+
+    private static string DescribeUnorderedFile(string path) =>
+        $"'{path}' has events of several computers or logs, as a saved ForwardedEvents log does. Their record IDs are not in the order of the file, " +
+        "so -RecordIdFile can't continue it without skipping events. Read the file without -RecordIdFile, or read the collector itself with -Collector.";
+
+    private string? FindCheckpointFile(EventObject item) {
+        CheckpointSource[] files = GetCheckpointSources().Where(static source => source.IsFile).ToArray();
+        return files.Where(source => string.Equals(source.Name, item.ContainerLog, StringComparison.OrdinalIgnoreCase))
+            .Select(static source => source.Name).FirstOrDefault() ?? (files.Length == 1 ? files[0].Name : null);
+    }
+
+    /// <summary>
+    /// Returns what is wrong with the position that would be saved for a file, or null. Later events of the file must all have
+    /// higher record IDs, because the next run finds them by that.
+    /// </summary>
+    private string? FindFileProblem(string checkpointKey) {
+        if (!_checkpointFiles.TryGetValue(checkpointKey, out string? path) ||
+            !_highestCheckpointEvents.TryGetValue(checkpointKey, out EventObject? highest) || highest.RecordId is not long recordId) {
+            return null;
+        }
+        try {
+            EventObject? last = FindLastUpTo(path, recordId, diagnosticHandler: null, CancelToken);
+            return last != null && IsSavedEvent(last, recordId, EventCheckpointBoundaryIdentity.CreateForPosition(highest))
+                ? null
+                : DescribeUnorderedFile(path);
+        } catch (Exception exception) when (exception is not (OperationCanceledException or PipelineStoppedException)) {
+            return $"The position in '{path}' was not saved, because the file could not be checked. {exception.Message}";
         }
     }
 
@@ -711,14 +737,33 @@ public sealed partial class CmdletGetEVXEvent {
 
     private bool UsesCheckpoint => !string.IsNullOrWhiteSpace(RecordIdFile);
 
-    private bool EffectiveOldest => Oldest.IsPresent || UsesCheckpoint;
+    /// <summary>A bookmark continues with the newer events, unless <c>-Oldest:$false</c> asks for the older ones.</summary>
+    private bool EffectiveOldest => Oldest.IsPresent || UsesCheckpoint ||
+        !string.IsNullOrWhiteSpace(BookmarkXml) && !MyInvocation.BoundParameters.ContainsKey(nameof(Oldest));
 
     /// <summary>
     /// Saves the highest contiguously processed record ID to <see cref="RecordIdFile"/> when processing completes.
     /// </summary>
-    protected override Task EndProcessingAsync() {
+    protected override async Task EndProcessingAsync() {
+        await ReadPipedProvidersAsync();
+        SaveCheckpoints();
+    }
+
+    private void SaveCheckpoints() {
         if (Explain.IsPresent) {
-            return Task.CompletedTask;
+            return;
+        }
+        var problems = new List<string>();
+        if (UsesCheckpoint) {
+            foreach (string key in _highestRecordIds.Keys.ToArray()) {
+                if (!_uncheckedCheckpointKeys.Contains(key) && FindFileProblem(key) is string problem) {
+                    problems.Add(problem);
+                    // What was saved before stays as it is.
+                    _highestRecordIds.Remove(key);
+                    _resetCheckpointKeys.Remove(key);
+                    _checkpointBoundaryMigrations.Remove(key);
+                }
+            }
         }
         if (!string.IsNullOrEmpty(RecordIdFile) &&
             (_highestRecordIds.Count > 0 || _resetCheckpointKeys.Count > 0 || _checkpointBoundaryMigrations.Count > 0)) {
@@ -764,7 +809,9 @@ public sealed partial class CmdletGetEVXEvent {
                 static entry => entry.Value,
                 EventCheckpointKeyComparer.Instance);
         }
-        return Task.CompletedTask;
+        if (problems.Count > 0) {
+            throw new PSInvalidOperationException(string.Join(" ", problems));
+        }
     }
 
     private Guid GetInitialCheckpointGeneration(string checkpointKey)

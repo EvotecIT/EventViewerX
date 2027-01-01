@@ -88,6 +88,33 @@ public sealed class TestEventLogSubscription {
             $"Expected one completed delivery, but observed {subscription.EventsDelivered}.");
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void CheckpointOfALiveEventIsFoundAgainInTheLog(bool hasSeveralConditions) {
+        EventObject current = EventLogEngine.ReadChannel(new EventLogChannelQuery("System") { ReadMode = EventReadMode.Metadata, MaxEvents = 1 }).Single();
+        string xpath = $"*[System[EventRecordID={current.RecordId}]]";
+        using var delivered = new ManualResetEventSlim();
+        EventObject? live = null;
+        using var subscription = new EventLogSubscription(new EventLogSubscriptionQuery("System") {
+            XPath = hasSeveralConditions
+                ? $"<QueryList><Query Id=\"0\" Path=\"System\"><Select Path=\"System\">{xpath}</Select><Select Path=\"System\">*[System[EventID=64999]]</Select></Query></QueryList>"
+                : xpath,
+            Start = EventLogSubscriptionStart.Oldest,
+            ReadMode = EventReadMode.Full
+        }, eventObject => {
+            live = eventObject;
+            delivered.Set();
+        });
+        Assert.True(delivered.Wait(TimeSpan.FromSeconds(10)));
+
+        string? saved = EventViewerX.Cli.CheckpointLog.CreateIdentity(live!, "System");
+        EventObject? found = EventCheckpointBoundary.Find(new EventLogChannelQuery("System"), current.RecordId!.Value, CancellationToken.None);
+
+        Assert.NotNull(saved);
+        Assert.Equal(saved, EventViewerX.Cli.CheckpointLog.CreateIdentity(found!, "System"));
+    }
+
     [Fact]
     public void OldestSubscriptionAcceptsStructuredNamedDataSuppression() {
         if (!OperatingSystem.IsWindows()) return;

@@ -34,7 +34,7 @@ public sealed class EventStoreQuery {
     public IReadOnlyList<long>? RecordIds { get; set; }
     /// <summary>Original source computers.</summary>
     public IReadOnlyList<string>? SourceComputers { get; set; }
-    /// <summary>Original source channels.</summary>
+    /// <summary>Original source channels. * and ? stand for any text.</summary>
     public IReadOnlyList<string>? SourceLogs { get; set; }
     /// <summary>Provider names.</summary>
     public IReadOnlyList<string>? Providers { get; set; }

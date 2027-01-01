@@ -198,8 +198,6 @@ internal static class EvtxValueType {
     internal const byte HexInt64 = 0x15;
     internal const byte BinXml = 0x21;
     internal const byte ArrayFlag = 0x80;
-
-    internal static bool IsWholeNumber(byte type) => type is >= Int8 and <= UInt64 or SizeT or HexInt32 or HexInt64;
 }
 
 /// <summary>Bytes that do not follow the documented encoding. The record is skipped and reported.</summary>

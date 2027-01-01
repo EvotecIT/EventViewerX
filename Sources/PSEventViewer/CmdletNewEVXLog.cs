@@ -47,7 +47,7 @@ public sealed class CmdletNewEVXLog : AsyncPSCmdlet {
     /// Target computers. Omit for the local computer. You need access to the registry and the Event Log service of each one, even for
     /// an existing log.
     /// </summary>
-    [Alias("ComputerName", "ServerName")]
+    [Alias("ComputerName", "Cn", "ServerName")]
     [Parameter]
     [ValidateNotNullOrEmpty]
     public string[] MachineName { get; set; } = Array.Empty<string>();

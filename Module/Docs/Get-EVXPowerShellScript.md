@@ -160,7 +160,7 @@ This cannot be combined with EventLogPath.
 ```yaml
 Type: String[]
 Parameter Sets: Script, Execution
-Aliases: ComputerName
+Aliases: ComputerName, Cn
 Possible values:
 
 Required: False

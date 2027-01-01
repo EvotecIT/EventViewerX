@@ -65,7 +65,7 @@ public sealed class CmdletRegisterEVXReport : ScheduledReportCmdlet {
     public EventMonitoringPreset[] Preset { get; set; } = Array.Empty<EventMonitoringPreset>();
 
     /// <summary>Computers to read. Without it and Collector, all domain controllers are read when an event type comes from them, and otherwise this computer.</summary>
-    [Alias("ComputerName", "ServerName")]
+    [Alias("ComputerName", "Cn", "ServerName")]
     [Parameter]
     [ValidateNotNullOrEmpty]
     public string[]? MachineName { get; set; }
