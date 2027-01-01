@@ -29,8 +29,39 @@ public static class EventFilterPartitioner {
             throw new ArgumentNullException(nameof(filter));
         }
         filter = WithoutDuplicates(filter);
-        Dimension[] dimensions = GetDimensions(filter);
-        int fixedExpressions = CountFixedExpressions(filter, dimensions, reservedExpressions);
+        NamedDataGroup[] namedDataGroups =
+            CreateNamedDataGroups(filter.NamedData);
+        var dimensions = new[] {
+            new Dimension(
+                FilterDimension.EventIds,
+                filter.EventIds?.Count ?? 0),
+            new Dimension(
+                FilterDimension.RecordIds,
+                filter.RecordIds?.Count ?? 0),
+            new Dimension(
+                FilterDimension.ProviderNames,
+                filter.ProviderNames?.Count ?? 0),
+            new Dimension(
+                FilterDimension.Levels,
+                filter.Levels?.Count ?? 0),
+            new Dimension(
+                FilterDimension.UserIds,
+                filter.UserIds?.Count ?? 0),
+            new Dimension(
+                FilterDimension.Data,
+                filter.Data?.Count ?? 0),
+            new Dimension(
+                FilterDimension.NamedData,
+                namedDataGroups)
+        }.Where(static dimension => dimension.Count > 0)
+            .ToArray();
+        int splittableExpressions =
+            dimensions.Sum(static dimension =>
+                dimension.ExpressionCount);
+        int fixedExpressions =
+            EventFilterCompiler.CountExpressions(filter) -
+            splittableExpressions +
+            reservedExpressions;
         int available =
             EventFilterCompiler.MaximumXPathExpressions -
             fixedExpressions;
@@ -62,46 +93,6 @@ public static class EventFilterPartitioner {
             }
         }
         return partitions;
-    }
-
-    /// <summary>Tells whether the filter can be split with this much room left in every part.</summary>
-    internal static bool Fits(EventFilter filter, int reservedExpressions) {
-        filter = WithoutDuplicates(filter);
-        Dimension[] dimensions = GetDimensions(filter);
-        return CountFixedExpressions(filter, dimensions, reservedExpressions) + dimensions.Sum(static dimension => dimension.MinimumCapacity) <=
-               EventFilterCompiler.MaximumXPathExpressions;
-    }
-
-    private static int CountFixedExpressions(EventFilter filter, Dimension[] dimensions, int reservedExpressions) =>
-        EventFilterCompiler.CountExpressions(filter) - dimensions.Sum(static dimension => dimension.ExpressionCount) + reservedExpressions;
-
-    private static Dimension[] GetDimensions(EventFilter filter) {
-        NamedDataGroup[] namedDataGroups =
-            CreateNamedDataGroups(filter.NamedData);
-        return new[] {
-            new Dimension(
-                FilterDimension.EventIds,
-                filter.EventIds?.Count ?? 0),
-            new Dimension(
-                FilterDimension.RecordIds,
-                filter.RecordIds?.Count ?? 0),
-            new Dimension(
-                FilterDimension.ProviderNames,
-                filter.ProviderNames?.Count ?? 0),
-            new Dimension(
-                FilterDimension.Levels,
-                filter.Levels?.Count ?? 0),
-            new Dimension(
-                FilterDimension.UserIds,
-                filter.UserIds?.Count ?? 0),
-            new Dimension(
-                FilterDimension.Data,
-                filter.Data?.Count ?? 0),
-            new Dimension(
-                FilterDimension.NamedData,
-                namedDataGroups)
-        }.Where(static dimension => dimension.Count > 0)
-            .ToArray();
     }
 
     /// <summary>

@@ -147,6 +147,8 @@ public static class EventLogBatchConsolidator {
             bool ownLimit = query.MaxEvents > 0 && (batchLimit <= 0 || query.MaxEvents < batchLimit);
             EventLogChannelQuery? same = ownLimit ? null : merged.Find(item =>
                 string.Equals(QueryProfile.From(item).MachineName, profile.MachineName, StringComparison.OrdinalIgnoreCase) &&
+                // Reading refuses a filter other than "*" here, so such a query has to get that far.
+                string.Equals(item.XPath, query.XPath, StringComparison.Ordinal) &&
                 item.ManagedMaxEventsScanned == query.ManagedMaxEventsScanned &&
                 ReferenceEquals(item.ManagedScanLimitReached, query.ManagedScanLimitReached) &&
                 QueryProfile.From(item).HasSameOptions(profile));
@@ -157,6 +159,7 @@ public static class EventLogBatchConsolidator {
             Func<EventObject, bool> first = WithTimes(same);
             Func<EventObject, bool> second = WithTimes(query);
             same.ManagedPredicate = item => first(item) || second(item);
+            same.MaxConcurrency = Math.Min(same.MaxConcurrency, query.MaxConcurrency);
             same.ManagedStartTimeUtc = same.ManagedStartTimeUtc < query.ManagedStartTimeUtc ? same.ManagedStartTimeUtc
                 : same.ManagedStartTimeUtc == null ? null : query.ManagedStartTimeUtc;
             same.ManagedEndTimeUtc = same.ManagedEndTimeUtc > query.ManagedEndTimeUtc ? same.ManagedEndTimeUtc

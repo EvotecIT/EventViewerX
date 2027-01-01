@@ -414,7 +414,8 @@ public class TestCollectorForwarding {
         // An entry that is written exactly like that is the one meant. It couldn't be removed otherwise.
         var exact = new FakeCollector(Listing("SRV01", "SRV01.a.example", "SRV01.b.example"));
         exact.Change(remove: "SRV01", sid: string.Empty).Apply();
-        Assert.Equal(2, Assert.Single(exact.Updates).Split(new[] { "SRV01." }, StringSplitOptions.None).Length - 1);
+        Assert.Equal(new[] { "SRV01.a.example", "SRV01.b.example" }, XDocument.Parse(Assert.Single(exact.Updates)).Descendants()
+            .Where(static item => item.Name.LocalName == "Address").Select(static item => item.Value));
 
         var one = new FakeCollector(Listing("SRV01.a.example", "SRV02.a.example"));
         one.Change(remove: "SRV01", sid: string.Empty).Apply();
