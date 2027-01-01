@@ -52,7 +52,7 @@ public sealed class GroupPolicyDirectoryAudit : EventRuleBase {
     public string ObjectClass = string.Empty;
     /// <summary>Changed LDAP attribute.</summary>
     public string AttributeName = string.Empty;
-    /// <summary>Raw changed value.</summary>
+    /// <summary>Value that was added or deleted, as OperationType says. Windows records a replaced value as two events, one for the old and one for the new value.</summary>
     public string AttributeValue = string.Empty;
     /// <summary>Raw directory operation resource value.</summary>
     public string OperationType = string.Empty;

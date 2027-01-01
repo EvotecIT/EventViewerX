@@ -19,7 +19,7 @@ containing 201,672 readable events on a 32-logical-processor Windows host with
 startup rather than large-log throughput. Results describe those fixtures and
 that host.
 
-### Query throughput
+## Query throughput
 
 The scale matrix reads fixed 1,000, 10,000, and 100,000-event windows. It
 compares equivalent public jobs, although the returned object schemas are not
@@ -41,7 +41,7 @@ the gap because Windows provider work becomes a larger part of the total cost.
 | Large-Scale-100000-StructuredDataAndMessage | Core-7.6.4 | Scan | 1.00x (14.44s) | 3.00x (43.27s) | 0.73x (10.56s) | 3.37x (48.65s) | Fastest: EventViewerX |
 <!-- event-log-scale-benchmark:end -->
 
-### Query options
+## Query options
 
 Each row reads the same 5,000 events of a local System log with `Get-EVXEvent`
 and changes one option. The time is the median of seven rounds in rotated order
@@ -79,7 +79,7 @@ below about 10% as noise.
 measures the same options on your own log, or on a remote computer with
 `-MachineName`.
 
-### Remote queries
+## Remote queries
 
 Remote measurements include connection, session, and network cost. The suite
 pins one record boundary and requires every engine to return the same ordered
@@ -93,7 +93,7 @@ scale table for reproducible throughput comparisons.
 | Remote-AD0-Security-Latest-1000-Metadata | EventCount=1000, LogName=Security, MachineName=AD0 | Core-7.6.4 | Query | 1.00x (377ms) | 0.93x (350ms) | 19.42x (7.32s) | Fastest: EventViewerX |
 <!-- event-log-remote-benchmark:end -->
 
-### Process startup
+## Process startup
 
 Cold-start measurements launch a fresh process for every sample. They answer
 the Task Scheduler and event-triggered automation question separately from
@@ -109,7 +109,7 @@ new PowerShell process that reads only a few events is faster with
 | Smoke-Command-Cold-StructuredDataAndMessage | Core-7.6.4 | Scan | 1.00x (115ms) | 1.01x (116ms) | 5.15x (590ms) | 5.14x (590ms) | Fastest: EventViewerXCli, EventViewerXCliPortable (tie) |
 <!-- event-log-cold-start-benchmark:end -->
 
-### Report generation
+## Report generation
 
 Reporting measurements include the typed query and the requested renderer.
 `All` creates the interactive HTML report, Excel workbook, and compact email

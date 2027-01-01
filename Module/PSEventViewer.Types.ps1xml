@@ -606,6 +606,7 @@
               <Name>When</Name>
               <Name>UserAffected</Name>
               <Name>Who</Name>
+              <Name>Succeeded</Name>
               <Name>Action</Name>
               <Name>Computer</Name>
             </ReferencedProperties>
@@ -844,6 +845,7 @@
               <Name>When</Name>
               <Name>ClientAddress</Name>
               <Name>ErrorCode</Name>
+              <Name>Succeeded</Name>
               <Name>CallerSid</Name>
               <Name>ServiceAccount</Name>
               <Name>Computer</Name>
@@ -1911,9 +1913,10 @@
               <Name>TypeName</Name>
               <Name>When</Name>
               <Name>AccountName</Name>
+              <Name>ServiceName</Name>
               <Name>IpAddress</Name>
+              <Name>StatusText</Name>
               <Name>FailureCode</Name>
-              <Name>Action</Name>
               <Name>Computer</Name>
             </ReferencedProperties>
           </PropertySet>
@@ -1954,6 +1957,7 @@
               <Name>TypeName</Name>
               <Name>When</Name>
               <Name>AccountName</Name>
+              <Name>FollowUpFailed</Name>
               <Name>Target</Name>
               <Name>Computer</Name>
             </ReferencedProperties>
@@ -2152,6 +2156,7 @@
               <Name>TypeName</Name>
               <Name>When</Name>
               <Name>Error</Name>
+              <Name>Succeeded</Name>
               <Name>Command</Name>
               <Name>Database</Name>
               <Name>Device</Name>
@@ -2732,6 +2737,7 @@
               <Name>When</Name>
               <Name>FailureKind</Name>
               <Name>ErrorCode</Name>
+              <Name>DirectoryObject</Name>
               <Name>DomainController</Name>
               <Name>Error</Name>
               <Name>Computer</Name>
@@ -2797,6 +2803,7 @@
               <Name>TypeName</Name>
               <Name>When</Name>
               <Name>DriverName</Name>
+              <Name>Control</Name>
               <Name>Action</Name>
               <Name>Computer</Name>
             </ReferencedProperties>

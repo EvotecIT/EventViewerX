@@ -17,6 +17,22 @@ public sealed class TestEventTypeDataConditions {
     }
 
     [Fact]
+    public void WindowsLeavesOutKerberosRequestsThatSucceeded() {
+        string filter = Assert.Single(Filters(EventMonitoringPresetCatalog.Get(EventMonitoringPreset.AccountLockouts).Types));
+        EventTypeDataConditions.Part[] parts = EventTypeDataConditions.Split(new EventTypeQuery(new[] { EventType.KerberosTicketFailure }),
+            EventTypeCatalog.GetSources(new[] { EventType.KerberosTicketFailure }).Single()).ToArray();
+
+        Assert.Contains("Data[@Name='Status']!='0x0'", filter);
+        // 4772 has no field named Status, so a condition on it would lose the event.
+        Assert.Equal(new[] { 4768, 4769 }, Assert.Single(parts, static part => part.ExpressionCount > 0).EventIds);
+    }
+
+    [Fact]
+    public void SuccessfulKerberosRequestsAreReadWhenAnotherTypeNeedsThem() =>
+        Assert.DoesNotContain(Filters(new[] { EventType.KerberosTicketFailure, EventType.KerberosTGTRequest, EventType.KerberosServiceTicket }),
+            static xpath => xpath.Contains("Status"));
+
+    [Fact]
     public void TypeThatNeedsEverySignInKeepsThemAll() {
         string[] both = Filters(new[] { EventType.ADUserLogonNTLMv1, EventType.ADUserLogon });
 

@@ -46,6 +46,24 @@ public class TestEventQueryPlanner {
         Assert.Contains("ProviderNames and FilterXPath", exception.Message, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("Service Control Manager", false)]
+    [InlineData(" service control manager ", true)]
+    public void AFilterCannotAskForOtherProvidersThanTheQuery(string filtered, bool accepted) {
+        var definition = new EventQueryDefinition {
+            ProviderNames = new[] { accepted ? "Service Control Manager" : "EventLog" },
+            Filter = new EventFilter { ProviderNames = new[] { filtered }, EventIds = new[] { 7040 } }
+        };
+
+        Exception? exception = Record.Exception(() => EventQueryPlanner.CreateBatch(definition));
+
+        if (accepted) {
+            Assert.Null(exception);
+        } else {
+            Assert.Contains("Filter.ProviderNames", Assert.IsType<ArgumentException>(exception).Message, StringComparison.Ordinal);
+        }
+    }
+
     [Fact]
     public void BuildsOfflineFileBatchWithSharedOptions() {
         string path = Path.GetTempFileName();

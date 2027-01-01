@@ -8,9 +8,9 @@ public enum EventMonitoringPreset {
     ScheduledTaskActivity,
     /// <summary>Windows Firewall rule lifecycle events 4946 through 4948.</summary>
     FirewallRuleActivity,
-    /// <summary>Microsoft Defender events 1116, 1117, and 5007, and protection that was turned off.</summary>
+    /// <summary>Microsoft Defender events 1006, 1007, 1116, 1117, and 5007, and protection that was turned off.</summary>
     DefenderSecurity,
-    /// <summary>Account lockouts and unlocks with the failed sign-ins (4625) and Kerberos failures (4771) around them.</summary>
+    /// <summary>Account lockouts and unlocks with the failed sign-ins (4625) and failed Kerberos sign-ins (4768, 4771) around them.</summary>
     AccountLockouts,
     /// <summary>Who restarted a computer and why, when it started and stopped, crashes, and the updates installed before.</summary>
     RestartHistory,
@@ -81,7 +81,7 @@ public static class EventMonitoringPresetCatalog {
         EventMonitoringPreset.AccountLockouts => new EventMonitoringPresetDefinition(
             preset,
             new[] { EventType.ADUserLockouts, EventType.ADUserUnlocked, EventType.ADUserLogonFailed, EventType.KerberosTicketFailure },
-            predicate: null),
+            Rules.Kerberos.KerberosTicketFailure.IsNotServiceTicket()),
         EventMonitoringPreset.RestartHistory => Combined(preset, EventType.RestartRequested, EventType.OSStartup, EventType.OSShutdown,
             EventType.OSUncleanShutdown, EventType.OSCrash, EventType.OSBugCheck, EventType.WindowsUpdateInstalled),
         EventMonitoringPreset.NtlmRetirement => Combined(preset, EventType.NtlmUsage, EventType.NtlmDomainUsage, EventType.NtlmRestriction),

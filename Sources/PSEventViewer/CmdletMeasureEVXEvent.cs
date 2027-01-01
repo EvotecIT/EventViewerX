@@ -33,6 +33,7 @@ public sealed class CmdletMeasureEVXEvent : AsyncPSCmdlet {
     private object? _firstInput;
     private bool _hasFirstInput;
     private EventAggregationAccumulator? _accumulator;
+    private EventAggregationDefinition? _definition;
 
     /// <summary>Events to count, or one report. Only a report can say whether all sources were read.</summary>
     [Parameter(Mandatory = true, ValueFromPipeline = true, ParameterSetName = "Input")]
@@ -139,9 +140,7 @@ public sealed class CmdletMeasureEVXEvent : AsyncPSCmdlet {
             }
             _accumulator ??= CreatePipelineAccumulator(_firstInput!);
             if (_accumulator.CanAcceptRows) {
-                _accumulator.Add(value is EventReportRow row
-                    ? row
-                    : EventReportEngine.CreateRow(value));
+                _accumulator.Add(CreateRow(value, _definition!));
             }
         }
         return Task.CompletedTask;
@@ -191,9 +190,7 @@ public sealed class CmdletMeasureEVXEvent : AsyncPSCmdlet {
                     definition,
                     EventAggregationInputCompleteness.Unknown);
                 if (_hasFirstInput) {
-                    _accumulator.Add(_firstInput is EventReportRow row
-                        ? row
-                        : EventReportEngine.CreateRow(_firstInput!));
+                    _accumulator.Add(CreateRow(_firstInput!, definition));
                 }
             }
             result = _accumulator.Complete();
@@ -202,13 +199,24 @@ public sealed class CmdletMeasureEVXEvent : AsyncPSCmdlet {
     }
 
     private EventAggregationAccumulator CreatePipelineAccumulator(object first) {
+        _definition = CreateDefinition();
         EventAggregationAccumulator accumulator = EventAggregationEngine.CreateAccumulator(
-            CreateDefinition(),
+            _definition,
             EventAggregationInputCompleteness.Unknown);
-        accumulator.Add(first is EventReportRow row
-            ? row
-            : EventReportEngine.CreateRow(first));
+        accumulator.Add(CreateRow(first, _definition));
         return accumulator;
+    }
+
+    /// <summary>Refuses an event that was read without a field to count. Its empty value would make the result wrong.</summary>
+    private static EventReportRow CreateRow(object value, EventAggregationDefinition definition) {
+        if (value is EventReportRow row) {
+            return row;
+        }
+        if (PowerShellEventInput.Source(value) is EventObject source && EventAggregationReadMode.FindProblem(
+                definition, source.ReadMode, generic: value is EventObject, (value as CustomEventRecord)?.Definition) is string problem) {
+            throw new PSArgumentException(problem + " Set -ReadMode of the command that reads the events.", nameof(InputObject));
+        }
+        return EventReportEngine.CreateRow(value);
     }
 
     private EventAggregationDefinition CreateDefinition() => new() {

@@ -353,7 +353,7 @@ public sealed partial class CmdletGetEVXEvent {
     /// <summary>
     /// Executes the event query based on provided parameters.
     /// </summary>
-    private void ValidateRecordOptions() {
+    private void ValidateRecordOptions(EventPredicate? predicate) {
         if ((UsesBuiltInTypeQuery || UsesCustomDefinitionQuery) &&
             Collector != null &&
             MachineName != null) {
@@ -361,6 +361,14 @@ public sealed partial class CmdletGetEVXEvent {
                 "-Collector and -MachineName cannot be used together. Use -Collector for ForwardedEvents or -MachineName for direct source queries.");
         }
         RequireReadMode(ReadMode, ExpandData, MessageRegex != null, UsesBuiltInTypeQuery || UsesCustomDefinitionQuery);
+        RequireMessage(ReadMode, predicate, UsesCustomDefinitionQuery ? ResolveEventDefinition() : null);
+    }
+
+    /// <summary>Refuses a condition on the message when the read mode leaves it out.</summary>
+    internal static void RequireMessage(EventReadMode mode, EventPredicate? predicate, EventDefinition? definition) {
+        if (EventReadModeValidation.FindUnreadMessageField(predicate, mode, definition) is string field) {
+            throw new PSArgumentException($"The condition on '{field}' needs the message, so -ReadMode must be StructuredDataAndMessage or Full.");
+        }
     }
 
     /// <summary>Refuses a read mode that leaves out what the other parameters need.</summary>
@@ -697,6 +705,9 @@ public sealed partial class CmdletGetEVXEvent {
     }
 
     private bool OutputLimitReached => MaxEvents > 0 && _eventsOutput >= MaxEvents;
+
+    /// <summary>What MaxEvents leaves for this input. Files from the pipeline share one limit.</summary>
+    private long RemainingEvents => MaxEvents > 0 ? MaxEvents - _eventsOutput : MaxEvents;
 
     private bool UsesCheckpoint => !string.IsNullOrWhiteSpace(RecordIdFile);
 

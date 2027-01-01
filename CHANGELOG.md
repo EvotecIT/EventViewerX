@@ -46,6 +46,12 @@
 - Saved message files keep the texts of events that share a number and version, such as those of the software protection service. Before, one text was shown for all of them. Save the texts again to get the others.
 - NAS port types 23 to 36 have their registered names, so 25 is `IAPP` and 26 is `FTTP`. `WirelessCDPD` and `WirelessIDEN` are obsolete, because no number has these names.
 - A Kerberos ticket renewal (4770) with the usual options no longer counts as `UnusualTicketOptions`, and `PreAuthType` reads values such as `0x10`.
+- `KerberosTicketFailure` includes ticket requests that failed (4768 and 4769 with an error), says which step failed and names the error. Before, it only had failures before a ticket was issued, such as wrong passwords (4771), because Windows no longer writes the other event that it looked for (4772). Windows leaves out the requests that succeeded, so this stays fast on a domain controller. The preset `AccountLockouts` and the detection rule for repeated Kerberos failures see failed sign-ins (4768) too, and leave out failed requests for a service.
+- `ADGroupPolicyLinks` no longer says that policies were linked or unlinked. Windows records all links before a change and all links after it, so `Action` says which of the two lists an event has, and `GroupPolicyNames` has the identifiers of the policies instead of empty texts. `ADGroupPolicyChanges` fills in `OperationType`.
+- More types have all the events that they describe: `ActiveDirectoryAccountLifecycle` has lockouts and unlocks, `GroupPolicyActivity` has computers that couldn't apply Group Policy, `GroupPolicyFailed`, `ServiceFailure`, `ScheduledTaskFailed` and `LapsFailure` have more causes, `LapsPasswordUpdated` has passwords changed after use when a later action failed, Defender threats include the older events 1006 and 1007, and SQL Server backups and restores include files and differential restores. `ADGroupCreateDelete` has application groups.
+- `ScheduledTaskFailed` shows `NonzeroExitCode` when a program only returned a code other than 0, which doesn't have to be a failure. `ErrorCode` is left for codes that Windows uses for errors.
+- New fields say what an event really means: `Succeeded` for a password that somebody tried to change or reset, `Change` for members and excluded accounts of a group, `Control` for a capture driver that was started or stopped, `Dependency` for a service that needs another one. In `LapsFailure`, a failed Entra discovery (10025) has the reason `EntraNotFound`, not `EntraSignInFailed`. `OSUncleanShutdown` names a failed sleep on very old versions of Windows, and `NetworkMonitorDriverLoaded` no longer takes other services for a capture driver.
+- `Get-EVXRequirement` names the audit policies for application groups, for `ADGroupEnumeration` and for failed service tickets.
 - `ADGroupPolicyChanges` no longer includes changes of containers that don't belong to a policy, and `ADUserRightsAssignment` lists each user right on its own.
 - `OSCrash` reads the time of a crash on another computer from its UTC value. Without one, `ActionTimestampUtc` is empty instead of a time in the wrong time zone, and `When` is the time of the event. A restart in the report no longer goes down after it came up.
 - `evx watch` with `--checkpoint-store` adds to the `--jsonl` file when it continues, instead of emptying it. The saved position moves only after the lines are in the file, and never past an event that the full queue refused.
@@ -76,6 +82,15 @@
 - LDAP sign-ins from an IPv6 address without a port show the whole address, and startups, shutdowns, crashes and client Group Policy events show local time as the others do.
 - `Write-EVXEvent` refuses a text with a null character, which Windows would cut, and `-CreateSource` registers no source for an event that is refused. Your own payload types record only public values, under unique names.
 - `evx report` checks the CSV name before it writes anything. `evx query --store` and `evx collector install --type` refuse options that they ignored before.
+- `Watch-EVXEvent -ProviderName` refuses a `-Filter` that names other providers, as `Get-EVXEvent` does. Before, it ignored the providers of the filter.
+- A condition on the message of typed events or of your own definitions is refused when the read mode leaves the message out, in the cmdlets, `evx` and the library. Before, every message was empty, so the condition matched all events or none. Use `StructuredDataAndMessage`, which is the default.
+- `Measure-EVXEvent` and `evx measure` refuse to count a field that the read mode left out. Before, they counted 0 or 1 and called the result complete. `evx measure` also says when no event has a field of `--measure`.
+- A report of saved files reads a file once when it is named twice. Before, its events were counted twice.
+- `Get-EVXEvent -ExecutionInfo` says in `ResultLimitReached` when `-MaxEvents` left out events of types or definitions. It looks for one more event to know, which can take longer when few events match.
+- Statistics and event reports of saved files accept any number of event IDs. Before, more than 22 failed.
+- `evx query` writes each event as soon as it is read when the output goes to a file or another program, without `--stream`. Output and exit codes are the same, but a query that fails later can already have written events.
+- `evx measure` reads only the log's own properties, such as the event ID, provider and time, when it counts nothing else, which is faster.
+- The help of `-BufferCapacity` says that it only applies to reading other computers.
 
 ## 5.1.0
 

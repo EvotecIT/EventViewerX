@@ -1,3 +1,5 @@
+using System.Text.RegularExpressions;
+
 namespace EventViewerX.Rules.Windows;
 
 /// <summary>
@@ -14,7 +16,10 @@ public class NetworkMonitorDriverLoaded : EventRuleBase {
     /// <inheritdoc />
     public override EventType Type => EventType.NetworkMonitorDriverLoaded;
 
-    private static readonly string[] _driverNames = ["npcap", "npf", "netmon"];
+    // The service is named by its display name, and WinPcap and Network Monitor 3 have one without the name of the driver.
+    private static readonly Regex DriverPattern = new(
+        "(?<![A-Za-z0-9])(?:npcap|npf|netmon|nm3)(?![A-Za-z0-9])|^(?:NetGroup Packet Filter Driver|Microsoft Network Monitor 3 Driver)$",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     /// <summary>Checks for netmon/Npcap service installation or control events.</summary>
     /// <param name="eventObject">Event to evaluate.</param>
@@ -27,7 +32,7 @@ public class NetworkMonitorDriverLoaded : EventRuleBase {
                 service = eventObject.GetDataValueOrEmpty("param1");
             }
             string evidence = service.Length > 0 ? service : eventObject.Message;
-            return _driverNames.Any(name => evidence.IndexOf(name, StringComparison.OrdinalIgnoreCase) >= 0);
+            return DriverPattern.IsMatch(evidence);
         }
 
         return false;
@@ -39,6 +44,8 @@ public class NetworkMonitorDriverLoaded : EventRuleBase {
     public string DriverName;
     /// <summary>Whether the driver service was installed or received a control request.</summary>
     public string Action;
+    /// <summary>What the service was asked to do, such as start or stop, in the language of the computer. Empty for an installation.</summary>
+    public string Control;
     /// <summary>Event timestamp.</summary>
     public DateTime When;
 
@@ -50,9 +57,9 @@ public class NetworkMonitorDriverLoaded : EventRuleBase {
         DriverName = Value("ServiceName", "param1");
         Action = SourceEvent.Id == 7045 ? "Driver service installed" : "Driver service control request";
         if (DriverName.Length == 0) {
-            DriverName = _driverNames.FirstOrDefault(name => SourceEvent.Message
-                .IndexOf(name, StringComparison.OrdinalIgnoreCase) >= 0) ?? string.Empty;
+            DriverName = DriverPattern.Match(SourceEvent.Message).Value;
         }
+        Control = SourceEvent.Id == 7035 ? Value("param2") : string.Empty;
         When = SourceEvent.TimeCreated;
     }
 }

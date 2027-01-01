@@ -15,11 +15,11 @@ EventType.ADGroupChange	The settings or the type of a group were changed.
 EventType.ADGroupChangeDetailed	Which attribute of a group was changed, with the old and new value.
 EventType.ADGroupCreateDelete	A group was created or deleted.
 EventType.ADGroupEnumeration	A program listed the members of a local group, or the local groups of a user.
-EventType.ADGroupMembershipChange	A member was added to or removed from a group.
+EventType.ADGroupMembershipChange	A member was added to or removed from a group, or from the accounts that an application group excludes.
 EventType.ADGroupPolicyChanges	A Group Policy object was created, changed or deleted.
 EventType.ADGroupPolicyChangesDetailed	Which attribute of a Group Policy object was changed, with the old and new value.
 EventType.ADGroupPolicyEdits	The settings of a Group Policy object were edited.
-EventType.ADGroupPolicyLinks	A Group Policy object was linked to or unlinked from a domain, site or organizational unit.
+EventType.ADGroupPolicyLinks	The Group Policy links of a domain, site or organizational unit were changed. One event has all links before the change, and another all links after it.
 EventType.ADLdapBindingDetails	Which client and account signed in to LDAP without signing or encryption.
 EventType.ADLdapBindingSummary	How many LDAP sign-ins had no signing or encryption in the last 24 hours.
 EventType.ADOrganizationalUnitChangeDetailed	An organizational unit was created, changed, moved or deleted.
@@ -34,7 +34,7 @@ EventType.ADUserLogonFailed	An account failed to sign in, with the reason and th
 EventType.ADUserLogonNTLMv1	An account signed in with the old NTLMv1 protocol.
 EventType.ADUserPrivilegeUse	An account with administrative rights signed in.
 EventType.ADUserRightsAssignment	A user right, such as signing in as a service, was given or taken away.
-EventType.ADUserStatus	A user account was enabled, disabled or deleted, or its password was changed or reset.
+EventType.ADUserStatus	A user account was enabled, disabled or deleted, or somebody tried to change or reset its password.
 EventType.ADUserUnlocked	A user account was unlocked.
 EventType.ActiveDirectoryAccountLifecycle	Accounts and groups that were created, changed, locked out, unlocked or deleted.
 EventType.ActiveDirectoryAuthentication	Successful and failed sign-ins with NTLM and Kerberos.
@@ -42,7 +42,7 @@ EventType.ActiveDirectoryChanges	Everything that changed in the directory: accou
 EventType.ApplicationCrash	A program crashed.
 EventType.ApplicationHang	A program stopped responding and was closed.
 EventType.AuditPolicyChange	The audit policy of a computer was changed.
-EventType.AuthenticationHealth	Weak sign-ins: NTLMv1, weak Kerberos encryption and LDAP without signing.
+EventType.AuthenticationHealth	Sign-ins with NTLMv1, Kerberos tickets with their encryption, and LDAP without signing. The preset with this name leaves out Kerberos tickets with strong encryption.
 EventType.AuthenticationPolicyFailure	A sign-in was refused by an authentication policy or because the account is a protected user.
 EventType.BitLockerKeyChange	A BitLocker key was created, removed or backed up.
 EventType.BitLockerSuspended	BitLocker protection of a volume was suspended.
@@ -109,8 +109,8 @@ EventType.KerberosCertificateMappingProblem	A certificate was used to sign in bu
 EventType.KerberosKdcRc4Audit	An account or service still depends on the weak RC4 encryption, or was refused because of it.
 EventType.KerberosPolicyChange	The Kerberos policy of the domain was changed.
 EventType.KerberosServiceTicket	An account asked for access to a service with Kerberos, or renewed it.
-EventType.KerberosTGTRequest	An account signed in with Kerberos.
-EventType.KerberosTicketFailure	A Kerberos sign-in failed, for example because of a wrong password.
+EventType.KerberosTGTRequest	An account asked to sign in with Kerberos, with the result.
+EventType.KerberosTicketFailure	A Kerberos sign-in or a request for a service ticket failed, for example because of a wrong password.
 EventType.LapsFailure	Windows LAPS couldn't change or save a password, or blocked somebody else from changing it.
 EventType.LapsPasswordUpdated	Windows LAPS changed a managed password.
 EventType.LdapChannelBindingFailed	An LDAPS client failed channel binding, or would fail once it is required.
@@ -123,7 +123,7 @@ EventType.ManagedServiceAccountPasswordRead	Somebody read the password of a grou
 EventType.MemoryExhausted	Windows ran low on virtual memory and named the programs that used most of it.
 EventType.NetlogonWeakConnection	A computer or trust used, or was refused, a weak Netlogon connection.
 EventType.NetworkAccessAuthenticationPolicy	A Network Policy Server (NPS) granted or denied access to a user.
-EventType.NetworkMonitorDriverLoaded	The service of a packet capture driver was installed or started. This doesn't prove that the driver ran.
+EventType.NetworkMonitorDriverLoaded	The service of a packet capture driver was installed, or was asked to start or stop. This doesn't prove that the driver ran.
 EventType.NetworkPromiscuousMode	Network adapter entered promiscuous mode.
 EventType.NetworkSecurity	Network access, firewall rules, SMB1 clients and packet capture drivers.
 EventType.NtlmCredentialValidation	A computer checked a user name and password with NTLM.
@@ -137,7 +137,7 @@ EventType.OSShutdown	Windows shut down.
 EventType.OSStartup	Windows started, from the System log.
 EventType.OSStartupSecurity	Windows started, from the Security log.
 EventType.OSTimeChange	The system time was changed.
-EventType.OSUncleanShutdown	The computer restarted without shutting down first, for example after a power loss.
+EventType.OSUncleanShutdown	The computer restarted without shutting down first, for example after a power loss. Very old versions of Windows also report a failed sleep this way.
 EventType.ObjectDeletion	An audited object, such as a file or registry key, was deleted.
 EventType.OperatingSystemLifecycle	When Windows started, shut down, crashed or changed its time.
 EventType.ProcessCreation	A process was created.
@@ -151,7 +151,7 @@ EventType.ScheduledTaskCreated	A scheduled task was created.
 EventType.ScheduledTaskDeleted	A scheduled task was deleted.
 EventType.ScheduledTaskDisabled	A scheduled task was disabled.
 EventType.ScheduledTaskEnabled	A scheduled task was enabled.
-EventType.ScheduledTaskFailed	A scheduled task didn't start, or one of its actions failed.
+EventType.ScheduledTaskFailed	A scheduled task didn't start, one of its actions failed, or its program ended with a code other than 0, which some programs also use for success.
 EventType.ScheduledTaskUpdated	A scheduled task was updated.
 EventType.ServiceFailure	A service didn't start, stopped unexpectedly or took too long.
 EventType.ServiceInstalled	A service or driver was installed.
@@ -165,12 +165,12 @@ EventType.SqlBackup	SQL Server finished a backup, or it failed.
 EventType.SqlDatabaseCreated	SQL Server database created.
 EventType.SqlDatabaseProblem	A SQL Server database is damaged, full, offline or slow to grow, or a check of it finished.
 EventType.SqlLoginFailed	Somebody couldn't sign in to SQL Server.
-EventType.SqlRestore	A SQL Server database or log was restored.
+EventType.SqlRestore	A SQL Server database, file or log was restored.
 EventType.StartupDegradation	A program, driver, service or device made Windows start more slowly.
 EventType.StorageReset	The NVMe storage driver had to reset a drive.
 EventType.SyncCompleted	A synchronization of Entra Connect finished.
 EventType.SysvolReplicationState	DFS Replication stopped, recovered, waits for a partner or finished. SYSVOL uses it on domain controllers.
-EventType.TemporaryProfileUsed	A person was signed in with a temporary profile, so changes are lost at sign-out.
+EventType.TemporaryProfileUsed	A person was signed in with a temporary profile, so changes are lost at sign-out, or Windows set a profile aside that it couldn't load.
 EventType.TrustChanged	A trust, or a name that a forest trust routes, was added, changed or removed.
 EventType.WindowsSecurityChanges	Changes that affect the security of a computer: audit policy, firewall, Defender, BitLocker, devices, tasks and cleared logs.
 EventType.WindowsUpdateFailure	Windows couldn't install an update.
@@ -182,7 +182,7 @@ Rules.ActiveDirectory.ADComputerChangeDetailed.Action	Short description of the c
 Rules.ActiveDirectory.ADComputerChangeDetailed.Computer	Machine where the change occurred.
 Rules.ActiveDirectory.ADComputerChangeDetailed.ComputerObject	Distinguished name of the computer object.
 Rules.ActiveDirectory.ADComputerChangeDetailed.FieldChanged	Attribute modified.
-Rules.ActiveDirectory.ADComputerChangeDetailed.FieldValue	Value after modification.
+Rules.ActiveDirectory.ADComputerChangeDetailed.FieldValue	Value that was added or deleted, as OperationType says, or the new distinguished name after a move. Windows records a replaced value as two events, one for the old and one for the new value.
 Rules.ActiveDirectory.ADComputerChangeDetailed.ObjectClass	LDAP object class.
 Rules.ActiveDirectory.ADComputerChangeDetailed.OperationType	Translated operation type.
 Rules.ActiveDirectory.ADComputerChangeDetailed.When	Time of the change.
@@ -230,7 +230,7 @@ Rules.ActiveDirectory.ADGroupChange.Who	Account that performed the change.
 Rules.ActiveDirectory.ADGroupChangeDetailed.Action	Action description from the event record.
 Rules.ActiveDirectory.ADGroupChangeDetailed.Computer	Domain controller where the change was captured.
 Rules.ActiveDirectory.ADGroupChangeDetailed.FieldChanged	LDAP attribute that was changed.
-Rules.ActiveDirectory.ADGroupChangeDetailed.FieldValue	New value written to the attribute.
+Rules.ActiveDirectory.ADGroupChangeDetailed.FieldValue	Value that was added or deleted, as OperationType says, or the new distinguished name after a move. Windows records a replaced value as two events, one for the old and one for the new value.
 Rules.ActiveDirectory.ADGroupChangeDetailed.Group	Distinguished name of the group affected.
 Rules.ActiveDirectory.ADGroupChangeDetailed.ObjectClass	LDAP object class (should be group).
 Rules.ActiveDirectory.ADGroupChangeDetailed.OperationType	Operation type translated to human-readable text.
@@ -250,24 +250,25 @@ Rules.ActiveDirectory.ADGroupEnumeration.UserAffected	User whose groups were lis
 Rules.ActiveDirectory.ADGroupEnumeration.When	Time when enumeration happened.
 Rules.ActiveDirectory.ADGroupEnumeration.Who	Account performing the enumeration.
 Rules.ActiveDirectory.ADGroupMembershipChange.Action	Action describing whether a member was added or removed.
+Rules.ActiveDirectory.ADGroupMembershipChange.Change	MemberAdded, MemberRemoved, NonMemberAdded or NonMemberRemoved. A non-member is an account that an application group excludes.
 Rules.ActiveDirectory.ADGroupMembershipChange.Computer	Domain controller where the membership change was recorded.
 Rules.ActiveDirectory.ADGroupMembershipChange.GroupName	Name of the group being modified.
 Rules.ActiveDirectory.ADGroupMembershipChange.GroupSid	SID of the group, which is the same for built-in groups in every language.
-Rules.ActiveDirectory.ADGroupMembershipChange.MemberName	Member account added or removed.
+Rules.ActiveDirectory.ADGroupMembershipChange.MemberName	Account that was added or removed, as Change says.
 Rules.ActiveDirectory.ADGroupMembershipChange.When	Time at which the change occurred.
 Rules.ActiveDirectory.ADGroupMembershipChange.Who	Account that executed the change.
 Rules.ActiveDirectory.ADGroupPolicyChanges.Action	Description of the action.
 Rules.ActiveDirectory.ADGroupPolicyChanges.AttributeLDAPDisplayName	LDAP display name of the attribute.
-Rules.ActiveDirectory.ADGroupPolicyChanges.AttributeValue	Value of the attribute.
+Rules.ActiveDirectory.ADGroupPolicyChanges.AttributeValue	Value that was added or deleted, as OperationType says. Windows records a replaced value as two events, one for the old and one for the new value.
 Rules.ActiveDirectory.ADGroupPolicyChanges.Computer	Computer where the change occurred.
 Rules.ActiveDirectory.ADGroupPolicyChanges.GpoName	Distinguished name of the GPO.
 Rules.ActiveDirectory.ADGroupPolicyChanges.ObjectClass	Class of the object modified.
-Rules.ActiveDirectory.ADGroupPolicyChanges.OperationType	Operation type value.
+Rules.ActiveDirectory.ADGroupPolicyChanges.OperationType	Whether the value was added or deleted, or the object created or deleted.
 Rules.ActiveDirectory.ADGroupPolicyChanges.When	Timestamp of the event.
 Rules.ActiveDirectory.ADGroupPolicyChanges.Who	User performing the action.
 Rules.ActiveDirectory.ADGroupPolicyChangesDetailed.Action	Short description of the change.
 Rules.ActiveDirectory.ADGroupPolicyChangesDetailed.AttributeLDAPDisplayName	LDAP display name of the changed attribute.
-Rules.ActiveDirectory.ADGroupPolicyChangesDetailed.AttributeValue	New value written to the attribute, or the new distinguished name of a policy that was moved.
+Rules.ActiveDirectory.ADGroupPolicyChangesDetailed.AttributeValue	Value that was added or deleted, as OperationType says, or the new distinguished name after a move. Windows records a replaced value as two events, one for the old and one for the new value.
 Rules.ActiveDirectory.ADGroupPolicyChangesDetailed.Computer	Domain controller that emitted the event.
 Rules.ActiveDirectory.ADGroupPolicyChangesDetailed.GpoName	Distinguished name of the affected GPO.
 Rules.ActiveDirectory.ADGroupPolicyChangesDetailed.ObjectClass	LDAP object class (expected groupPolicyContainer).
@@ -278,17 +279,17 @@ Rules.ActiveDirectory.ADGroupPolicyEdits.Action	Description of the action.
 Rules.ActiveDirectory.ADGroupPolicyEdits.AttributeLDAPDisplayName	LDAP display name of the attribute.
 Rules.ActiveDirectory.ADGroupPolicyEdits.Computer	Computer where the edit occurred.
 Rules.ActiveDirectory.ADGroupPolicyEdits.GroupPolicy	Resolved group policy information for the edited object (when available).
-Rules.ActiveDirectory.ADGroupPolicyEdits.GroupPolicyDisplayName	Display name of the GPO.
+Rules.ActiveDirectory.ADGroupPolicyEdits.GroupPolicyDisplayName	Distinguished name of the policy. The event doesn't hold its display name.
 Rules.ActiveDirectory.ADGroupPolicyEdits.ObjectClass	Class of the object modified.
 Rules.ActiveDirectory.ADGroupPolicyEdits.OperationType	Operation type value.
 Rules.ActiveDirectory.ADGroupPolicyEdits.When	Time the edit occurred.
 Rules.ActiveDirectory.ADGroupPolicyEdits.Who	User performing the edit.
-Rules.ActiveDirectory.ADGroupPolicyLinks.Action	Description of the operation (linked/unlinked). Windows records a change as two events with the same OpCorrelationID: the complete old list as unlinked and the complete new list as linked.
+Rules.ActiveDirectory.ADGroupPolicyLinks.Action	Which list the event holds: the links before or after the change. Compare the two events with the same OpCorrelationID to see which links were added, removed or changed.
 Rules.ActiveDirectory.ADGroupPolicyLinks.Computer	Computer where the change occurred.
 Rules.ActiveDirectory.ADGroupPolicyLinks.DomainName	Domain affected.
-Rules.ActiveDirectory.ADGroupPolicyLinks.GroupPolicyLink	Parsed links added in the event.
-Rules.ActiveDirectory.ADGroupPolicyLinks.GroupPolicyNames	Display names of the GPOs that were linked or unlinked.
-Rules.ActiveDirectory.ADGroupPolicyLinks.GroupPolicyUnlink	Parsed links removed in the event.
+Rules.ActiveDirectory.ADGroupPolicyLinks.GroupPolicyLink	All links after the change, not only new ones.
+Rules.ActiveDirectory.ADGroupPolicyLinks.GroupPolicyNames	Identifiers of the policies in the list. The event doesn't hold their names.
+Rules.ActiveDirectory.ADGroupPolicyLinks.GroupPolicyUnlink	All links before the change. A link that is still there afterwards is included too.
 Rules.ActiveDirectory.ADGroupPolicyLinks.LinkedTo	Distinguished name of the linked object.
 Rules.ActiveDirectory.ADGroupPolicyLinks.LinkedToType	Type of object linked to.
 Rules.ActiveDirectory.ADGroupPolicyLinks.OpCorrelationID	Identifier that Windows gives to all events of one change.
@@ -313,7 +314,7 @@ Rules.ActiveDirectory.ADLdapBindingSummary.When	Timestamp of the event.
 Rules.ActiveDirectory.ADOrganizationalUnitChangeDetailed.Action	Short description of the OU change.
 Rules.ActiveDirectory.ADOrganizationalUnitChangeDetailed.Computer	Domain controller where the OU event originated.
 Rules.ActiveDirectory.ADOrganizationalUnitChangeDetailed.FieldChanged	Attribute that was modified.
-Rules.ActiveDirectory.ADOrganizationalUnitChangeDetailed.FieldValue	Value written to the attribute.
+Rules.ActiveDirectory.ADOrganizationalUnitChangeDetailed.FieldValue	Value that was added or deleted, as OperationType says, or the new distinguished name after a move. Windows records a replaced value as two events, one for the old and one for the new value.
 Rules.ActiveDirectory.ADOrganizationalUnitChangeDetailed.OperationType	Translated action description.
 Rules.ActiveDirectory.ADOrganizationalUnitChangeDetailed.OrganizationalUnit	Distinguished name of the OU affected.
 Rules.ActiveDirectory.ADOrganizationalUnitChangeDetailed.When	Timestamp of the change.
@@ -321,7 +322,7 @@ Rules.ActiveDirectory.ADOrganizationalUnitChangeDetailed.Who	Account that perfor
 Rules.ActiveDirectory.ADOtherChangeDetailed.Action	Short description of the object change.
 Rules.ActiveDirectory.ADOtherChangeDetailed.Computer	Domain controller where the change was recorded.
 Rules.ActiveDirectory.ADOtherChangeDetailed.FieldChanged	Attribute modified on the object.
-Rules.ActiveDirectory.ADOtherChangeDetailed.FieldValue	Value written to the attribute.
+Rules.ActiveDirectory.ADOtherChangeDetailed.FieldValue	Value that was added or deleted, as OperationType says, or the new distinguished name after a move. Windows records a replaced value as two events, one for the old and one for the new value.
 Rules.ActiveDirectory.ADOtherChangeDetailed.ObjectClass	LDAP object class for the changed object.
 Rules.ActiveDirectory.ADOtherChangeDetailed.OperationType	Operation type translated to human-friendly text.
 Rules.ActiveDirectory.ADOtherChangeDetailed.User	Distinguished name of the changed object.
@@ -340,7 +341,7 @@ Rules.ActiveDirectory.ADReplicationProblem.TombstoneLifetimeDays	Days after whic
 Rules.ActiveDirectory.ADUserChangeDetailed.Action	Description of the action.
 Rules.ActiveDirectory.ADUserChangeDetailed.Computer	Computer where the change occurred.
 Rules.ActiveDirectory.ADUserChangeDetailed.FieldChanged	Name of the field that was changed.
-Rules.ActiveDirectory.ADUserChangeDetailed.FieldValue	New value of the changed field.
+Rules.ActiveDirectory.ADUserChangeDetailed.FieldValue	Value that was added or deleted, as OperationType says, or the new distinguished name after a move. Windows records a replaced value as two events, one for the old and one for the new value.
 Rules.ActiveDirectory.ADUserChangeDetailed.ObjectClass	Class of the changed object.
 Rules.ActiveDirectory.ADUserChangeDetailed.OperationType	Operation type description.
 Rules.ActiveDirectory.ADUserChangeDetailed.User	Affected user object.
@@ -439,6 +440,7 @@ Rules.ActiveDirectory.ADUserRightsAssignment.When	Time of the change.
 Rules.ActiveDirectory.ADUserRightsAssignment.Who	User performing the action.
 Rules.ActiveDirectory.ADUserStatus.Action	Short description of the action.
 Rules.ActiveDirectory.ADUserStatus.Computer	Computer where the status change occurred.
+Rules.ActiveDirectory.ADUserStatus.Succeeded	Whether it worked. Windows also records passwords that couldn't be changed or reset. Empty when the event doesn't say.
 Rules.ActiveDirectory.ADUserStatus.UserAffected	Account affected by the action.
 Rules.ActiveDirectory.ADUserStatus.When	Time of the status change.
 Rules.ActiveDirectory.ADUserStatus.Who	User performing the change.
@@ -477,14 +479,14 @@ Rules.ActiveDirectory.GpoDeleted.When	Time the GPO was deleted.
 Rules.ActiveDirectory.GpoDeleted.Who	User that deleted the GPO.
 Rules.ActiveDirectory.GpoModified.Action	Description of the action.
 Rules.ActiveDirectory.GpoModified.AttributeLDAPDisplayName	LDAP display name of the changed attribute.
-Rules.ActiveDirectory.GpoModified.AttributeValue	New value of the attribute.
+Rules.ActiveDirectory.GpoModified.AttributeValue	Value that was added or deleted, as OperationType says. Windows records a replaced value as two events, one for the old and one for the new value.
 Rules.ActiveDirectory.GpoModified.Computer	Computer where the modification occurred.
 Rules.ActiveDirectory.GpoModified.GpoName	Distinguished name of the modified GPO.
 Rules.ActiveDirectory.GpoModified.When	Time of the modification.
 Rules.ActiveDirectory.GpoModified.Who	User responsible for the modification.
 Rules.ActiveDirectory.GroupPolicyDirectoryAudit.ApplicationCorrelationId	Application correlation identifier.
 Rules.ActiveDirectory.GroupPolicyDirectoryAudit.AttributeName	Changed LDAP attribute.
-Rules.ActiveDirectory.GroupPolicyDirectoryAudit.AttributeValue	Raw changed value.
+Rules.ActiveDirectory.GroupPolicyDirectoryAudit.AttributeValue	Value that was added or deleted, as OperationType says. Windows records a replaced value as two events, one for the old and one for the new value.
 Rules.ActiveDirectory.GroupPolicyDirectoryAudit.NewObjectDistinguishedName	New distinguished name for a move.
 Rules.ActiveDirectory.GroupPolicyDirectoryAudit.ObjectClass	Affected LDAP object class.
 Rules.ActiveDirectory.GroupPolicyDirectoryAudit.ObjectDistinguishedName	Affected object distinguished name.
@@ -850,10 +852,13 @@ Rules.Kerberos.KerberosTGTRequest.When	Time the event was created.
 Rules.Kerberos.KerberosTicketFailure.AccountName	Account associated with the failed ticket request.
 Rules.Kerberos.KerberosTicketFailure.Action	Action reported in the event (e.g., failure reason).
 Rules.Kerberos.KerberosTicketFailure.Computer	Domain controller processing the ticket.
-Rules.Kerberos.KerberosTicketFailure.EncryptionType	Encryption type requested/used. Windows doesn't record one in 4771 and 4772, so it is usually empty.
+Rules.Kerberos.KerberosTicketFailure.EncryptionType	Encryption type requested/used. Windows often has none to record for a failure.
+Rules.Kerberos.KerberosTicketFailure.FailedStep	What failed: SignInTicket, PreAuthentication or ServiceTicket.
 Rules.Kerberos.KerberosTicketFailure.FailureCode	Status or failure code returned by the KDC.
 Rules.Kerberos.KerberosTicketFailure.IpAddress	Source IP address.
 Rules.Kerberos.KerberosTicketFailure.IpPort	Source port.
+Rules.Kerberos.KerberosTicketFailure.ServiceName	Service that the ticket was for.
+Rules.Kerberos.KerberosTicketFailure.StatusText	Name of the failure code with the raw value retained.
 Rules.Kerberos.KerberosTicketFailure.WeakEncryptionAlgorithm	True when a weak encryption algorithm was involved.
 Rules.Kerberos.KerberosTicketFailure.When	Time the event was created.
 Rules.Laps.LapsFailure.AccountName	Managed account, when the event names it.
@@ -862,6 +867,7 @@ Rules.Laps.LapsFailure.DomainController	Domain controller, when the event names 
 Rules.Laps.LapsFailure.ErrorCode	Error code.
 Rules.Laps.LapsFailure.Reason	Why it failed, as one stable word.
 Rules.Laps.LapsPasswordUpdated.AccountName	Managed account.
+Rules.Laps.LapsPasswordUpdated.FollowUpFailed	True when the password was changed after use, but signing the account out, restarting or another configured action failed. Windows doesn't try it again.
 Rules.Laps.LapsPasswordUpdated.Target	ActiveDirectory, Entra, LocalAccount, RecoveryAccount or AfterUse.
 Rules.Logging.LogsClearedOther.Action	Action description from the event.
 Rules.Logging.LogsClearedOther.BackupPath	Backup path (if automatic backup occurred).
@@ -950,7 +956,7 @@ Rules.SQL.SqlBackup.Command	Command that failed.
 Rules.SQL.SqlBackup.Database	Database, when the event names it.
 Rules.SQL.SqlBackup.Device	Where the backup was written.
 Rules.SQL.SqlBackup.Error	Operating system error behind a failure.
-Rules.SQL.SqlBackup.Kind	Database, Log or Differential. A failed backup names its command instead.
+Rules.SQL.SqlBackup.Kind	Database, Log, File, Differential or FileDifferential. A failed backup names its command instead.
 Rules.SQL.SqlBackup.Succeeded	Whether the backup finished.
 Rules.SQL.SqlDatabaseCreated.Computer	Server where the database was created.
 Rules.SQL.SqlDatabaseCreated.DatabaseName	Name of the database that was created.
@@ -967,7 +973,7 @@ Rules.SQL.SqlLoginFailed.Detail	Explanation by SQL Server.
 Rules.SQL.SqlLoginFailed.Reason	Refused, UntrustedDomain, Disabled, LockedOut, PasswordExpired, PasswordMustChange or HandshakeFailed.
 Rules.SQL.SqlRestore.Database	Database that was restored.
 Rules.SQL.SqlRestore.Device	Where it was read from.
-Rules.SQL.SqlRestore.Kind	Database or Log.
+Rules.SQL.SqlRestore.Kind	Database, Log, File, Differential or FileDifferential.
 Rules.SQL.SqlServerEvent.Instance	SQL Server instance. The default instance is MSSQLSERVER.
 Rules.Windows.ApplicationCrash.ApplicationName	Faulting executable name.
 Rules.Windows.ApplicationCrash.ApplicationPath	Faulting executable path.
@@ -1088,10 +1094,11 @@ Rules.Windows.FirewallRuleLifecycle.RuleId	Stable firewall rule identifier.
 Rules.Windows.FirewallRuleLifecycle.RuleName	Firewall rule display name.
 Rules.Windows.FirewallRuleLifecycle.When	Event timestamp.
 Rules.Windows.FirewallRuleLifecycle.Who	Account that changed the rule.
+Rules.Windows.GroupPolicyFailed.DirectoryObject	Directory object that couldn't be found.
 Rules.Windows.GroupPolicyFailed.DomainController	Domain controller that was used.
 Rules.Windows.GroupPolicyFailed.Error	Error text in the language of the computer.
 Rules.Windows.GroupPolicyFailed.ErrorCode	Error code.
-Rules.Windows.GroupPolicyFailed.FailureKind	What failed: SignIn, PolicyQuery, UserName, NoDomainController, ComputerName, PolicyFile or Network.
+Rules.Windows.GroupPolicyFailed.FailureKind	What failed: SignIn, PolicyQuery, UserName, NoDomainController, ComputerName, PolicyFile, PolicyList, OrganizationalUnit, TooManyPolicies, RegistrySettings, ComputerAccount, DirectoryObject, Forest, InternalError or Network.
 Rules.Windows.GroupPolicyFailed.FilePath	File that couldn't be read.
 Rules.Windows.GroupPolicyFailed.Policy	Directory path of the policy.
 Rules.Windows.HardwareError.Component	PCI Express, Processor Core or Memory, as identified by the event schema.
@@ -1109,6 +1116,7 @@ Rules.Windows.MemoryExhausted.LargestProcessBytes	Memory that it used.
 Rules.Windows.MemoryExhausted.LargestProcessId	Its process ID.
 Rules.Windows.NetworkMonitorDriverLoaded.Action	Whether the driver service was installed or received a control request.
 Rules.Windows.NetworkMonitorDriverLoaded.Computer	Machine where the driver service activity occurred.
+Rules.Windows.NetworkMonitorDriverLoaded.Control	What the service was asked to do, such as start or stop, in the language of the computer. Empty for an installation.
 Rules.Windows.NetworkMonitorDriverLoaded.DriverName	Detected driver/service name (npcap/npf/netmon).
 Rules.Windows.NetworkMonitorDriverLoaded.When	Event timestamp.
 Rules.Windows.NetworkPromiscuousMode.Adapter	Adapter name.
@@ -1166,7 +1174,7 @@ Rules.Windows.OSTimeChange.ObjectAffected	Machine affected by the change.
 Rules.Windows.OSTimeChange.PreviousTime	Previous system time.
 Rules.Windows.OSTimeChange.When	Timestamp of the event.
 Rules.Windows.OSTimeChange.Who	User who changed the time.
-Rules.Windows.OSUncleanShutdown.Action	Action description (dirty reboot).
+Rules.Windows.OSUncleanShutdown.Action	System Dirty Reboot, or Sleep Transition Failed for the first two versions of the event, which old versions of Windows write.
 Rules.Windows.OSUncleanShutdown.ActionDetails	Detail string from the event payload.
 Rules.Windows.OSUncleanShutdown.ActionTimestampIso	ISO-8601 representation of the UTC timestamp.
 Rules.Windows.OSUncleanShutdown.ActionTimestampUtc	Timestamp in UTC parsed from the payload when present.
@@ -1214,7 +1222,7 @@ Rules.Windows.ScheduledTaskDeleted.TaskName	Name of the task.
 Rules.Windows.ScheduledTaskDeleted.When	Time the event occurred.
 Rules.Windows.ScheduledTaskDeleted.Who	User that deleted the task.
 Rules.Windows.ScheduledTaskFailed.ActionName	Program that the task runs.
-Rules.Windows.ScheduledTaskFailed.FailureKind	StartFailed, ActionFailed, ActionLaunchFailed or ErrorCode, when the program ran and returned a code other than 0.
+Rules.Windows.ScheduledTaskFailed.FailureKind	StartFailed, ExecutionFailed, ShuttingDown, ServiceBusy, QueueFull, TooManyRunning, ActionFailed or ActionLaunchFailed. When the program ended by itself: ErrorCode for a code that Windows uses for errors, which start with 0x8 or 0xC, and NonzeroExitCode for any other, which doesn't have to be a failure. For example, robocopy returns 1 when it copied files.
 Rules.Windows.ScheduledTaskFailed.ResultCode	Error code, or the code that the program returned.
 Rules.Windows.ScheduledTaskFailed.RunAs	Account of the task, when the event names it.
 Rules.Windows.ScheduledTaskFailed.TaskName	Path of the task.
@@ -1223,12 +1231,13 @@ Rules.Windows.ScheduledTaskStateChange.TaskName	Task path and name.
 Rules.Windows.ScheduledTaskStateChange.When	Event timestamp.
 Rules.Windows.ScheduledTaskStateChange.Who	Account that changed the task.
 Rules.Windows.ScheduledTaskUpdated.TaskContent	Updated task XML.
+Rules.Windows.ServiceFailure.Dependency	Service or group that this service needs and that didn't start or isn't installed.
 Rules.Windows.ServiceFailure.Error	Provider error or message-resource token, when present.
 Rules.Windows.ServiceFailure.FailureCount	SCM unexpected-termination count, when present.
-Rules.Windows.ServiceFailure.FailureKind	StartFailure, StartTimeout, StartHung, SignInFailure, NotResponding, TerminationError, RecoveryFailure or UnexpectedTermination.
+Rules.Windows.ServiceFailure.FailureKind	StartFailure, DependencyFailed, DependencyMissing, StartTimeout, StartSlow, StartHung, SignInFailure, NotResponding, TerminationError, RecoveryFailure or UnexpectedTermination.
 Rules.Windows.ServiceFailure.RecoveryAction	Recovery action announced by SCM; this does not prove the action completed.
 Rules.Windows.ServiceFailure.RecoveryDelayMilliseconds	Delay before the recovery action announced by event 7031.
-Rules.Windows.ServiceFailure.ServiceAccount	Account of the service that couldn't sign in, for event 7038.
+Rules.Windows.ServiceFailure.ServiceAccount	Account of the service that couldn't sign in, for events 7038 and 7041.
 Rules.Windows.ServiceFailure.ServiceName	Service display name supplied by SCM; this need not be the internal service name.
 Rules.Windows.ServiceFailure.TimeoutMilliseconds	Timeout of events 7009 and 7011.
 Rules.Windows.ServiceInstalled.ImagePath	Program or driver that it runs.

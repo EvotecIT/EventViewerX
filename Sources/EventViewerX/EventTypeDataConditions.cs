@@ -17,8 +17,9 @@ internal static class EventTypeDataConditions {
                     !own.ProviderNames.ToHashSet(StringComparer.OrdinalIgnoreCase).SetEquals(source.ProviderNames)) {
                     continue;
                 }
-                Requirement requirement = ForType(type, query.Predicate);
+                Requirement fromFilter = query.Predicate == null ? Requirement.None : FromPredicate(type, query.Predicate);
                 foreach (int id in own.EventIds) {
+                    Requirement requirement = Both(ForType(type, id), fromFilter);
                     wanted[id] = wanted.TryGetValue(id, out Requirement? existing) ? Either(existing, requirement) : requirement;
                 }
             }
@@ -74,12 +75,13 @@ internal static class EventTypeDataConditions {
         return result;
     }
 
-    private static Requirement ForType(EventType type, EventPredicate? predicate) {
-        Requirement fromFilter = predicate == null ? Requirement.None : FromPredicate(type, predicate);
-        return type == EventType.ADUserLogonNTLMv1
-            ? Both(Requirement.OneOf("LmPackageName", "NTLM V1"), fromFilter)
-            : fromFilter;
-    }
+    private static Requirement ForType(EventType type, int eventId) => type switch {
+        EventType.ADUserLogonNTLMv1 => Requirement.OneOf("LmPackageName", "NTLM V1"),
+        // A domain controller writes these for every ticket, and nearly all of them succeed.
+        EventType.KerberosTicketFailure when Rules.Kerberos.KerberosTicketFailure.NeedsStatus(eventId) =>
+            new Requirement(new[] { new Condition("Data[@Name='Status']!='0x0'", 2) }),
+        _ => Requirement.None
+    };
 
     private static Requirement FromPredicate(EventType type, EventPredicate predicate) {
         switch (predicate.Kind) {

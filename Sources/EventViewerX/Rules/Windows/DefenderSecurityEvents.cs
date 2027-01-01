@@ -9,8 +9,13 @@ public abstract class DefenderSecurityEvent : EventRuleBase {
         Computer = SourceEvent.ComputerName;
         ThreatName = Value("Threat Name", "ThreatName");
         ThreatId = Value("Threat ID", "ThreatID");
-        Path = Value("Path", "Resources");
+        Path = Value("Path", "Path Found", "Resources");
         User = Value("User", "Detection User");
+        // 1006 and 1007 keep the domain apart.
+        string domain = Value("Domain");
+        if (User.Length > 0 && domain.Length > 0 && User.IndexOf('\\') < 0) {
+            User = domain + "\\" + User;
+        }
         Configuration = Value("Configuration", "Feature Name");
         OldValue = Value("Old Value", "OldValue");
         NewValue = Value("New Value", "NewValue");
@@ -52,25 +57,25 @@ public abstract class DefenderSecurityEvent : EventRuleBase {
 
 }
 
-/// <summary>Microsoft Defender detected malware or potentially unwanted software (1116).</summary>
+/// <summary>Microsoft Defender detected malware or potentially unwanted software (1006, 1116).</summary>
 public sealed class DefenderThreatDetected : DefenderSecurityEvent {
     /// <inheritdoc />
-    public override List<int> EventIds => new() { 1116 };
+    public override List<int> EventIds => new() { 1006, 1116 };
     /// <inheritdoc />
     public override EventType Type => EventType.DefenderThreatDetected;
     /// <summary>Creates the typed projection.</summary>
     public DefenderThreatDetected(EventObject eventObject) : base(eventObject, nameof(DefenderThreatDetected)) { }
 }
 
-/// <summary>Microsoft Defender took action on a detected threat (1117).</summary>
+/// <summary>Microsoft Defender took action on a detected threat (1007, 1117).</summary>
 public sealed class DefenderThreatAction : DefenderSecurityEvent {
     /// <inheritdoc />
-    public override List<int> EventIds => new() { 1117 };
+    public override List<int> EventIds => new() { 1007, 1117 };
     /// <inheritdoc />
     public override EventType Type => EventType.DefenderThreatAction;
     /// <summary>Creates the typed projection.</summary>
     public DefenderThreatAction(EventObject eventObject) : base(eventObject, nameof(DefenderThreatAction)) {
-        ActionTaken = Value("Action Name", "ActionName");
+        ActionTaken = Value("Action Name", "ActionName", "Cleaning Action");
     }
     /// <summary>What Defender did with the threat, such as Quarantine or Remove.</summary>
     public string ActionTaken;

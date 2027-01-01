@@ -149,6 +149,17 @@ public sealed class EventReportRequest {
     /// <summary>Report title.</summary>
     public string? Title { get; set; }
 
+    /// <summary>Returns a request that names each file once, so that its events are not counted again.</summary>
+    internal EventReportRequest WithDistinctPaths() {
+        string[]? distinct = Paths?.Distinct(FileSystemPathIdentity.Comparer).ToArray();
+        if (distinct == null || distinct.Length == Paths!.Count) {
+            return this;
+        }
+        var copy = (EventReportRequest)MemberwiseClone();
+        copy.Paths = distinct;
+        return copy;
+    }
+
     internal void Validate() {
         bool hasTypes = Types != null && Types.Count > 0;
         bool hasLog = !string.IsNullOrWhiteSpace(LogName) || LogNames is { Count: > 0 };

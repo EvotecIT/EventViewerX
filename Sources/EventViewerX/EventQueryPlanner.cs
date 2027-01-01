@@ -45,6 +45,13 @@ public static class EventQueryPlanner {
                 nameof(definition));
         }
 
+        if (HasValues(definition.ProviderNames) && definition.Filter?.ProviderNames is { Count: > 0 } filtered &&
+            !new HashSet<string>(definition.ProviderNames!.Select(static name => name.Trim()), StringComparer.OrdinalIgnoreCase).SetEquals(filtered.Select(static name => name.Trim()))) {
+            throw new ArgumentException(
+                "ProviderNames already selects the providers, so Filter.ProviderNames must be empty or name the same ones.",
+                nameof(definition));
+        }
+
         EventLogBatchQuery batch;
         if (HasValues(definition.LogNames)) {
             batch = CreateChannelBatch(definition, options, cancellationToken);

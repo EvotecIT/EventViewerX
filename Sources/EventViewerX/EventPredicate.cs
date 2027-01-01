@@ -115,9 +115,12 @@ public sealed partial class EventPredicate {
     }
 
     /// <summary>Returns whether a comparison in this tree reads the field.</summary>
-    internal bool ReadsField(string field) => Kind == EventPredicateKind.Comparison
-        ? string.Equals(Field, field, StringComparison.OrdinalIgnoreCase)
-        : Children.Any(child => child.ReadsField(field));
+    internal bool ReadsField(string field) => GetFields().Contains(field, StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Returns the field of every comparison in this tree.</summary>
+    internal IEnumerable<string> GetFields() => Kind == EventPredicateKind.Comparison
+        ? new[] { Field! }
+        : Children.SelectMany(static child => child.GetFields());
 
     private static EventPredicate CreateGroup(
         EventPredicateKind kind,

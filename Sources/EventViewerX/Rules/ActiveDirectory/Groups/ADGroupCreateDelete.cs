@@ -1,23 +1,17 @@
 namespace EventViewerX.Rules.ActiveDirectory;
 
 /// <summary>
-/// Active Directory Group Create Delete
-/// 4727:
-/// 4730:
-/// 4731:
-/// 4734:
-/// 4744:
-/// 4748:
-/// 4749:
-/// 4753: 
-/// 4754: 
-/// 4758: 
-/// 4759: 
-/// 4763: 
+/// A group was created or deleted
+/// 4727, 4731, 4754: A security group was created
+/// 4730, 4734, 4758: A security group was deleted
+/// 4744, 4749, 4759: A distribution group was created
+/// 4748, 4753, 4763: A distribution group was deleted
+/// 4783, 4789: A basic application group was created or deleted
+/// 4790, 4792: An LDAP query group was created or deleted
 /// </summary>
 public class ADGroupCreateDelete : EventRuleBase {
     /// <inheritdoc />
-    public override List<int> EventIds => new() { 4727, 4730, 4731, 4734, 4744, 4748, 4749, 4753, 4754, 4758, 4759, 4763 };
+    public override List<int> EventIds => new() { 4727, 4730, 4731, 4734, 4744, 4748, 4749, 4753, 4754, 4758, 4759, 4763, 4783, 4789, 4790, 4792 };
 
     /// <inheritdoc />
     public override string LogName => "Security";

@@ -20,6 +20,8 @@ public static partial class EventTypeCatalog {
             [EventType.ActiveDirectoryAccountLifecycle] = new[] {
                 EventType.ADUserCreateChange,
                 EventType.ADUserStatus,
+                EventType.ADUserLockouts,
+                EventType.ADUserUnlocked,
                 EventType.ADUserChangeDetailed,
                 EventType.ADGroupMembershipChange,
                 EventType.ADGroupChange,
@@ -50,7 +52,8 @@ public static partial class EventTypeCatalog {
                 EventType.GpoDeleted,
                 EventType.GpoModified,
                 EventType.ClientGroupPoliciesApplication,
-                EventType.ClientGroupPoliciesSystem
+                EventType.ClientGroupPoliciesSystem,
+                EventType.GroupPolicyFailed
             },
             [EventType.KerberosActivity] = new[] {
                 EventType.KerberosTGTRequest,

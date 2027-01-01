@@ -47,6 +47,7 @@ public sealed partial class CmdletWatchEVXEvent {
         EventPredicate? predicate = PowerShellEventPredicateAdapter.Resolve(where, nameof(Where), fields);
         _predicate = _predicate != null && predicate != null ? EventPredicate.AllOf(_predicate, predicate) : _predicate ?? predicate;
         if (_predicate != null) { _predicate = fields.Normalize(_predicate); }
+        CmdletGetEVXEvent.RequireMessage(ReadMode, _predicate, _definition);
     }
 
     private async IAsyncEnumerable<(object Record, EventObject Source)> ReadAsync(

@@ -49,7 +49,7 @@ public class ADUserChangeDetailed : EventRuleBase {
     public string FieldChanged; // 'Field Changed'
 
     /// <summary>
-    /// New value of the changed field.
+    /// Value that was added or deleted, as OperationType says, or the new distinguished name after a move. Windows records a replaced value as two events, one for the old and one for the new value.
     /// </summary>
     public string FieldValue; // 'Field Value'
     /// <inheritdoc />

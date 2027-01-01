@@ -56,6 +56,33 @@ Describe 'Resolved event query plans and execution diagnostics' {
         $info.SourceFailures | Should -Be 0
     }
 
+    It 'says whether MaxEvents left out typed events' -ForEach @(
+        @{ Source = 'Type' }
+        @{ Source = 'Definition' }
+    ) {
+        $path = Join-Path $PSScriptRoot '..\..\Tests\Logs/NamedFilterExamples.evtx'
+        $query = if ($Source -eq 'Type') { @{ Type = 'ServiceStartTypeChanged' } } else {
+            $definitionPath = Join-Path $TestDrive 'services.json'
+            @{
+                Name = 'Services'; Sources = @(@{ LogName = 'System'; EventIds = @(7040); ProviderNames = @('Service Control Manager') })
+                Fields = @(@{ Name = 'ServiceName'; Source = 'Data'; SourceName = 'param1' })
+            } | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $definitionPath -Encoding UTF8
+            @{ Definition = $definitionPath }
+        }
+        foreach ($case in @{ Limit = 2; Left = $true }, @{ Limit = 184; Left = $false }) {
+            $info = $null
+            $checkpoint = Join-Path $TestDrive "$Source$($case.Limit).json"
+            $events = @(Get-EVXEvent @query -Path $path -MaxEvents $case.Limit -Oldest -RecordIdFile $checkpoint -ExecutionInfo ([ref] $info))
+            $events | Should -HaveCount $case.Limit
+            $info.ResultLimitReached | Should -Be $case.Left
+            # The event that was only looked at is the first one of the next run.
+            $next = @(Get-EVXEvent @query -Path $path -MaxEvents 1 -Oldest -RecordIdFile $checkpoint)
+            if ($case.Left) { $next[0].SourceEvent.RecordId | Should -BeGreaterThan $events[-1].SourceEvent.RecordId } else { $next | Should -HaveCount 0 }
+            $all = @(Get-EVXEvent @query -Path $path -MaxEvents 3 -Oldest)
+            if ($case.Left) { $next[0].SourceEvent.RecordId | Should -Be $all[2].SourceEvent.RecordId }
+        }
+    }
+
     It 'reports the accepted event when a downstream command stops early' {
         $info = $null
         $path = Join-Path $PSScriptRoot '..\..\Tests\Logs/NamedFilterExamples.evtx'

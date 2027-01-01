@@ -31,7 +31,7 @@ public class ADGroupPolicyChangesDetailed : EventRuleBase {
     /// <summary>LDAP display name of the changed attribute.</summary>
     public string AttributeLDAPDisplayName;
 
-    /// <summary>New value written to the attribute, or the new distinguished name of a policy that was moved.</summary>
+    /// <summary>Value that was added or deleted, as OperationType says, or the new distinguished name after a move. Windows records a replaced value as two events, one for the old and one for the new value.</summary>
     public string AttributeValue;
 
     /// <inheritdoc />

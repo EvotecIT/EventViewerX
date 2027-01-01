@@ -20,7 +20,10 @@ public static class EventRequirementCatalog {
             [EventType.ADGroupMembershipChange] = GroupManagement(),
             [EventType.ADGroupChange] = GroupManagement(),
             [EventType.ADGroupCreateDelete] = GroupManagement(),
-            [EventType.ADGroupEnumeration] = new[] { Audit("user-account-management", "Audit User Account Management", EventAuditOutcome.Success, "Target computer", "audit-user-account-management") },
+            [EventType.ADGroupEnumeration] = new[] {
+                Audit("user-account-management", "Audit User Account Management", EventAuditOutcome.Success, "Target computer", "audit-user-account-management"),
+                Audit("security-group-management", "Audit Security Group Management", EventAuditOutcome.Success, "Target computer", "audit-security-group-management")
+            },
             [EventType.ADComputerCreateChange] = new[] { Audit("computer-account-management", "Audit Computer Account Management", EventAuditOutcome.Success, "Domain controllers", "audit-computer-account-management") },
             [EventType.ADComputerDeleted] = new[] { Audit("computer-account-management", "Audit Computer Account Management", EventAuditOutcome.Success, "Domain controllers", "audit-computer-account-management") },
             [EventType.KerberosTGTRequest] = new[] {
@@ -30,7 +33,8 @@ public static class EventRequirementCatalog {
                 Audit("kerberos-service-ticket", "Audit Kerberos Service Ticket Operations", EventAuditOutcome.Success | EventAuditOutcome.Failure, "Domain controllers", "audit-kerberos-service-ticket-operations", EventRequirementVolume.VeryHigh)
             },
             [EventType.KerberosTicketFailure] = new[] {
-                Audit("kerberos-authentication-failure", "Audit Kerberos Authentication Service", EventAuditOutcome.Failure, "Domain controllers", "audit-kerberos-authentication-service")
+                Audit("kerberos-authentication-failure", "Audit Kerberos Authentication Service", EventAuditOutcome.Failure, "Domain controllers", "audit-kerberos-authentication-service"),
+                Audit("kerberos-service-ticket", "Audit Kerberos Service Ticket Operations", EventAuditOutcome.Failure, "Domain controllers", "audit-kerberos-service-ticket-operations")
             },
             [EventType.KerberosPolicyChange] = new[] {
                 Audit("authentication-policy-change", "Audit Authentication Policy Change", EventAuditOutcome.Success, "Domain controllers", "audit-authentication-policy-change")
@@ -309,7 +313,8 @@ public static class EventRequirementCatalog {
 
     private static EventPrerequisite[] GroupManagement() => new[] {
         Audit("security-group-management", "Audit Security Group Management", EventAuditOutcome.Success, "Target computer", "audit-security-group-management"),
-        Audit("distribution-group-management", "Audit Distribution Group Management", EventAuditOutcome.Success, "Target computer", "audit-distribution-group-management")
+        Audit("distribution-group-management", "Audit Distribution Group Management", EventAuditOutcome.Success, "Target computer", "audit-distribution-group-management"),
+        Audit("application-group-management", "Audit Application Group Management", EventAuditOutcome.Success, "Target computer", "audit-application-group-management")
     };
 
     private static EventPrerequisite[] Smb1Auditing() => new[] {
@@ -393,6 +398,7 @@ public static class EventRequirementCatalog {
         "computer-account-management" => new Guid("0CCE9236-69AE-11D9-BED3-505054503030"),
         "security-group-management" => new Guid("0CCE9237-69AE-11D9-BED3-505054503030"),
         "distribution-group-management" => new Guid("0CCE9238-69AE-11D9-BED3-505054503030"),
+        "application-group-management" => new Guid("0CCE9239-69AE-11D9-BED3-505054503030"),
         "directory-service-changes" => new Guid("0CCE923C-69AE-11D9-BED3-505054503030"),
         "kerberos-service-ticket" => new Guid("0CCE9240-69AE-11D9-BED3-505054503030"),
         "kerberos-authentication" or "kerberos-authentication-failure" => new Guid("0CCE9242-69AE-11D9-BED3-505054503030"),

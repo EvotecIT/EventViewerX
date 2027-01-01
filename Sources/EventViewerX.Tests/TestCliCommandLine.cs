@@ -313,6 +313,33 @@ public sealed class TestCliCommandLine {
         Assert.DoesNotContain("'Level'", error, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("param1", "Metadata", "None")]
+    [InlineData("Message", "StructuredData", "None")]
+    [InlineData("Message", "StructuredData", "Transport")]
+    public async Task MeasureRefusesAReadModeWithoutTheFieldAndReadsItByDefault(string field, string mode, string duplicates) {
+        string[] arguments = ["measure", "--path", Path.Combine(Logs, "NamedFilterExamples.evtx"),
+            "--measure", $"DistinctCount:{field}:Values", "--duplicates", duplicates, "--json"];
+
+        (int refused, string output, string error) = await TestCliDiagnostics.RunAsync([.. arguments, "--read-mode", mode]);
+        (int accepted, string counted, _) = await TestCliDiagnostics.RunAsync(arguments);
+
+        Assert.Equal(1, refused);
+        Assert.Empty(output);
+        Assert.Contains($"'{field}'", error, StringComparison.Ordinal);
+        Assert.Equal(0, accepted);
+        Assert.Contains($"\"Values\":{(field == "Message" ? 14 : 10)}", counted, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task MeasureSaysThatNoEventHasTheMeasuredField() {
+        (int exitCode, _, string error) = await TestCliDiagnostics.RunAsync(
+            ["measure", "--path", Path.Combine(Logs, "NamedFilterExamples.evtx"), "--measure", "DistinctCount:parm1"]);
+
+        Assert.Equal(0, exitCode);
+        Assert.Contains("--measure field 'parm1'", error, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void WatchedEventHasTheFieldsOfAQueriedEventAndTheNestedOnes() {
         EventObject source = EventLogEngine.ReadFile(new EventLogFileQuery(Path.Combine(Logs, "NamedFilterExamples.evtx")) { MaxEvents = 1 }).Single();

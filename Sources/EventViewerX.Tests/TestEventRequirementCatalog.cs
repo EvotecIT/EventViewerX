@@ -67,16 +67,14 @@ public sealed class TestEventRequirementCatalog {
     }
 
     [Fact]
-    public void GroupEnumerationDeclaresUserAccountManagementAuditing() {
+    public void GroupEnumerationDeclaresTheAuditingOfUsersAndOfGroups() {
         EventTypeRequirement requirement = EventRequirementCatalog.GetRequirement(
             EventType.ADGroupEnumeration);
 
-        EventPrerequisite audit = Assert.Single(
-            requirement.Prerequisites,
-            static item => item.Kind == EventRequirementKind.AuditPolicy);
-        Assert.Equal("audit:user-account-management", audit.Key);
-        Assert.Equal(EventAuditOutcome.Success, audit.AuditOutcomes);
-        Assert.Equal("Target computer", audit.AppliesTo);
+        EventPrerequisite[] audits = requirement.Prerequisites.Where(static item => item.Kind == EventRequirementKind.AuditPolicy).ToArray();
+        // 4798 belongs to the first subcategory and 4799 to the second.
+        Assert.Equal(new[] { "audit:security-group-management", "audit:user-account-management" }, audits.Select(static item => item.Key).OrderBy(static key => key, StringComparer.Ordinal));
+        Assert.All(audits, static audit => Assert.Equal((EventAuditOutcome.Success, "Target computer"), (audit.AuditOutcomes, audit.AppliesTo)));
         Assert.DoesNotContain(
             requirement.Prerequisites,
             static item => item.Kind == EventRequirementKind.TargetRole);
@@ -106,7 +104,7 @@ public sealed class TestEventRequirementCatalog {
     [InlineData(EventType.ADGroupMembershipChange)]
     [InlineData(EventType.ADGroupChange)]
     [InlineData(EventType.ADGroupCreateDelete)]
-    public void GroupManagementCoversSecurityAndDistributionGroups(EventType type) {
+    public void GroupManagementCoversEveryKindOfGroup(EventType type) {
         EventTypeRequirement requirement = EventRequirementCatalog.GetRequirement(type);
 
         Assert.Contains(requirement.Prerequisites, static item =>
@@ -115,6 +113,9 @@ public sealed class TestEventRequirementCatalog {
         Assert.Contains(requirement.Prerequisites, static item =>
             item.Key == "audit:distribution-group-management" &&
             item.AuditOutcomes == EventAuditOutcome.Success);
+        Assert.Contains(requirement.Prerequisites, static item =>
+            item.Key == "audit:application-group-management" &&
+            item.AuditSubcategoryGuid == new Guid("0CCE9239-69AE-11D9-BED3-505054503030"));
         Assert.All(
             requirement.Prerequisites.Where(static item => item.Kind == EventRequirementKind.AuditPolicy),
             static item => Assert.Equal("Target computer", item.AppliesTo));

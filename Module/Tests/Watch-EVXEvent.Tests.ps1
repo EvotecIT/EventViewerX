@@ -89,6 +89,21 @@ Describe 'Watch-EVXEvent' {
         { Watch-EVXEvent -Type OSCrash -ReadMode Metadata @Extra -MaxEvents 1 -ErrorAction Stop } | Should -Throw $Expected
     }
 
+    It 'refuses a filter for other providers than -ProviderName' {
+        $Filter = New-EVXFilter -ProviderName EventLog -EventId 7040
+        { Watch-EVXEvent -ProviderName 'Service Control Manager' -Filter $Filter -MaxEvents 1 -TimeOut 00:00:05 -ErrorAction Stop } |
+            Should -Throw '*Filter.ProviderNames*'
+    }
+
+    It 'refuses a condition on a message that is not read' {
+        $Saved = Join-Path $PSScriptRoot '..\..\Tests\Logs\NamedFilterExamples.evtx'
+        { Get-EVXEvent -Path $Saved -Type ServiceStartTypeChanged -Where { $_.Message -eq '' } -ReadMode StructuredData -ErrorAction Stop } |
+            Should -Throw '*-ReadMode must be StructuredDataAndMessage*'
+        { Watch-EVXEvent -Type ServiceStartTypeChanged -Where { $_.Message -eq '' } -ReadMode StructuredData -MaxEvents 1 -ErrorAction Stop } |
+            Should -Throw '*-ReadMode must be StructuredDataAndMessage*'
+        @(Get-EVXEvent -Path $Saved -Type ServiceStartTypeChanged -Where { $_.Message -eq '' }) | Should -HaveCount 0
+    }
+
     It 'refuses a read mode without the fields of typed events' {
         { Watch-EVXEvent -Type OSCrash -ReadMode Message -MaxEvents 1 -ErrorAction Stop } | Should -Throw '*Typed events need their fields*'
         $Saved = Join-Path $PSScriptRoot '..\..\Tests\Logs\NamedFilterExamples.evtx'

@@ -39,6 +39,29 @@ Describe 'evx query streaming contracts' {
         (Get-Content -LiteralPath $StreamSummary -Raw | ConvertFrom-Json).IsComplete | Should -BeFalse
     }
 
+    It 'writes redirected events before the whole log is read' {
+        # The reader gives one event and then takes long to end.
+        $Xml = (Get-EVXEvent -Path $script:StreamingFixturePath -Oldest -MaxEvents 1 -ReadMode RawXml).XMLData
+        Set-Content -LiteralPath (Join-Path $TestDrive 'event.xml') -Value $Xml
+        $Reader = Join-Path $TestDrive 'reader.cmd'
+        Set-Content -LiteralPath $Reader -Value '@echo off', 'type "%~dp0event.xml"', 'ping -n 30 127.0.0.1 >nul'
+        $Start = [Diagnostics.ProcessStartInfo]::new($script:StreamingCliPath,
+            "query --path `"$script:StreamingFixturePath`" --oldest --portable-evtx-executable `"$Reader`"")
+        $Start.UseShellExecute = $false
+        $Start.CreateNoWindow = $true
+        $Start.RedirectStandardOutput = $true
+        $Process = [Diagnostics.Process]::Start($Start)
+        try {
+            $Line = $Process.StandardOutput.ReadLineAsync()
+            $Line.Wait(15000) | Should -BeTrue
+            $Process.HasExited | Should -BeFalse
+            ($Line.Result | ConvertFrom-Json).EventId | Should -Be 7040
+        } finally {
+            $null = & taskkill.exe /PID $Process.Id /T /F 2>&1
+            $Process.Dispose()
+        }
+    }
+
     It 'rejects reverse streaming with an executable before opening input or the executable' {
         $ReaderOptions = @('--portable-evtx-executable', 'missing-reader.exe')
         $SummaryPath = Join-Path $TestDrive 'rejected-summary.json'

@@ -124,7 +124,7 @@ internal static partial class CliCommands {
             .. Reading(),
             .. In(Output,
                 Json, Browse, Title,
-                Switch("stream", "Write each event as JSON as soon as it is read, without keeping it."),
+                Switch("stream", "Write each event as JSON as soon as it is read, also in a terminal. Files and other programs get them this way already."),
                 File("write-store", "Add the events to this event store."),
                 Text("checkpoint", "NAME", "Continue after the last run with this name. Needs --write-store and one --collector."),
                 SummaryFile,

@@ -1,10 +1,9 @@
 namespace EventViewerX.Rules.ActiveDirectory;
 
 /// <summary>
-/// A user account was enabled, disabled, unlocked, password changed, password reset, or deleted.
+/// A user account was enabled, disabled or deleted, or somebody tried to change or reset its password.
 /// <para>4722: A user account was enabled (this includes computer accounts)</para>
 /// <para>4725: A user account was disabled (this includes computer accounts)</para>
-/// <para>4767: A user account was unlocked</para>
 /// <para>4723: An attempt was made to change an account's password</para>
 /// <para>4724: An attempt was made to reset an account's password</para>
 /// <para>4726: A user account was deleted</para>
@@ -49,6 +48,11 @@ public class ADUserStatus : EventRuleBase {
     /// </summary>
     public string UserAffected;
 
+    /// <summary>
+    /// Whether it worked. Windows also records passwords that couldn't be changed or reset. Empty when the event doesn't say.
+    /// </summary>
+    public bool? Succeeded;
+
     /// <summary>Initialises a user status change wrapper from an event record.</summary>
     public ADUserStatus(EventObject eventObject) : base(eventObject) {
         SourceEvent = eventObject;
@@ -61,6 +65,8 @@ public class ADUserStatus : EventRuleBase {
 
         Who = SourceEvent.GetSubjectAccountOrEmpty();
         When = SourceEvent.TimeCreated;
+        long keywords = SourceEvent.Keywords ?? 0;
+        Succeeded = (keywords & (long)Keywords.AuditFailure) != 0 ? false : (keywords & (long)Keywords.AuditSuccess) != 0 ? true : null;
     }
 }
 

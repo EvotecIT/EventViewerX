@@ -65,7 +65,7 @@ internal static partial class Program {
                     : EventPredicatePlanner.Plan(predicate);
             return WriteJson(plan);
         }
-        if (options.Has("stream")) {
+        if (options.Has("stream") || StreamsByDefault(options)) {
             EventReportSummary summary = await EventReportEngine.StreamRowsAsync(request, (row, section, rowToken) => {
                 rowToken.ThrowIfCancellationRequested();
                 Console.WriteLine(JsonSerializer.Serialize(EventReportJsonProjection.Project(row, section), JsonOptions));
@@ -83,4 +83,9 @@ internal static partial class Program {
         }
         return WriteRows(ApplyOccurrenceGrouping(report, options), options, token);
     }
+
+    /// <summary>JSON lines need no other event, so they are written at once unless an option needs all of them.</summary>
+    private static bool StreamsByDefault(CliArguments options) =>
+        !ShowsViews(options) && options.Get("write-store") == null && options.Get("checkpoint") == null &&
+        options.GetEnum("duplicates", EventDuplicateMode.None) == EventDuplicateMode.None;
 }

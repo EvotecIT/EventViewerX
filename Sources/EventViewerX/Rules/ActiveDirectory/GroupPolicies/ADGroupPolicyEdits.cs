@@ -19,7 +19,7 @@ public class ADGroupPolicyEdits : EventRuleBase {
     public string Who;
     /// <summary>Time the edit occurred.</summary>
     public DateTime When;
-    /// <summary>Display name of the GPO.</summary>
+    /// <summary>Distinguished name of the policy. The event doesn't hold its display name.</summary>
     public string GroupPolicyDisplayName;
     /// <summary>LDAP display name of the attribute.</summary>
     public string AttributeLDAPDisplayName;
@@ -27,7 +27,7 @@ public class ADGroupPolicyEdits : EventRuleBase {
     /// <summary>Resolved group policy information for the edited object (when available).</summary>
     public GroupPolicy GroupPolicy { get; set; } = new GroupPolicy();
     /// <inheritdoc />
-    public override List<int> EventIds => new() { 5136, 5137, 5141 };
+    public override List<int> EventIds => new() { 5136 };
     /// <inheritdoc />
     public override string LogName => "Security";
     /// <inheritdoc />

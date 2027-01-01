@@ -268,7 +268,7 @@ public static partial class EventDefinitionEngine {
         DateTime? end) {
 
         var files = new List<EventLogFileQuery>();
-        foreach (string path in query.Paths!) {
+        foreach (string path in query.Paths!.Distinct(FileSystemPathIdentity.Comparer)) {
             string fullPath = Path.GetFullPath(path);
             foreach (EventDefinitionSource source in query.Definition.Sources) {
                 foreach ((string xpath, _) in CreateSourceFilters(
@@ -483,6 +483,7 @@ public static partial class EventDefinitionEngine {
         if (query.Definition.Fields.Any(static field => field.Source == EventFieldSource.Data)) {
             EventReadModeValidation.EnsureFields(query.ReadMode, nameof(query));
         }
+        EventReadModeValidation.EnsureMessage(query.Predicate, query.ReadMode, query.Definition, nameof(query));
         if (query.MaxEvents < 0) {
             throw new ArgumentOutOfRangeException(nameof(query), "Maximum events must be non-negative.");
         }

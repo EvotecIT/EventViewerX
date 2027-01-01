@@ -187,7 +187,7 @@ Accept wildcard characters: False
 ```
 
 ### -BufferCapacity
-How many events may wait in memory between the readers and the pipeline. Zero uses the default.
+How many events may wait in memory for each other computer that is read, up to 4096. Zero uses the default of 64. It has no effect on logs of this computer and on saved files.
 
 ```yaml
 Type: Int32
