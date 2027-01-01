@@ -614,3 +614,42 @@ Describe 'Get-EVXEvent checkpoint compatibility' {
             Should -Be ([EventViewerX.EventCheckpointBoundaryIdentity]::Create($Metadata.PSObject.BaseObject))
     }
 }
+
+Describe 'Get-EVXEvent checkpoint used by two runs' {
+    BeforeAll {
+        $File = Convert-Path (Join-Path $PSScriptRoot '..\..\Tests\Logs\NamedFilterExamples.evtx')
+        $ModulePath = Convert-Path (Join-Path $PSScriptRoot '..\PSEventViewer.psd1')
+    }
+
+    It 'refuses the second run with the same key until the first one has ended' {
+        $Checkpoint = Join-Path $TestDrive 'two-runs.json'
+        $script:Refused = $null
+        $script:Other = 0
+        $First = @(Get-EVXEvent -Path $File -RecordIdFile $Checkpoint -RecordIdKey job -MaxEvents 3 | ForEach-Object {
+                if (-not $script:Refused) {
+                    try { Get-EVXEvent -Path $File -RecordIdFile $Checkpoint -RecordIdKey ' JOB ' -ErrorAction Stop } catch { $script:Refused = "$_" }
+                    $script:Other = @(Get-EVXEvent -Path $File -RecordIdFile $Checkpoint -RecordIdKey other -MaxEvents 2).Count
+                }
+                $_
+            })
+
+        $First.Count | Should -Be 3
+        $script:Refused | Should -BeLike '*Another run*two-runs.json*'
+        $script:Other | Should -Be 2
+        (Get-EVXEvent -Path $File -RecordIdFile $Checkpoint -RecordIdKey job -MaxEvents 1).RecordId | Should -BeGreaterThan $First[-1].RecordId
+    }
+
+    It 'can be used again after a run that was cut short or killed' {
+        $Checkpoint = Join-Path $TestDrive 'killed.json'
+        Get-EVXEvent -Path $File -RecordIdFile $Checkpoint -RecordIdKey job | Select-Object -First 1 | Should -Not -BeNullOrEmpty
+        @(Get-EVXEvent -Path $File -RecordIdFile $Checkpoint -RecordIdKey job -MaxEvents 1).Count | Should -Be 1
+
+        $Shell = (Get-Process -Id $PID).Path
+        $Code = "Import-Module '$ModulePath' -WarningAction Ignore; Get-EVXEvent -Path '$File' -RecordIdFile '$Checkpoint' -RecordIdKey job | ForEach-Object { 'reading'; [Console]::Out.Flush(); Stop-Process -Id `$PID -Force }"
+        & $Shell -NoProfile -NonInteractive -ExecutionPolicy Bypass -EncodedCommand ([Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($Code))) 2>$null | Out-Null
+        $LASTEXITCODE | Should -Not -Be 0
+
+        @(Get-EVXEvent -Path $File -RecordIdFile $Checkpoint -RecordIdKey job -MaxEvents 1).Count | Should -Be 1
+        Get-ChildItem $TestDrive -Filter '*.run' | Should -BeNullOrEmpty
+    }
+}

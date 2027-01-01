@@ -40,22 +40,40 @@ public sealed partial class CmdletGetEVXEvent {
         var internalLoggerPowerShell = new InternalLoggerPowerShell(internalLogger, this.WriteVerbose, this.WriteWarning, this.WriteDebug, this.WriteError, this.WriteProgress, this.WriteInformation);
         SetEventViewerLogger(internalLogger);
         ValidateCheckpointFile();
-        if (!string.IsNullOrWhiteSpace(RecordIdFile)) {
-            EventCheckpointSnapshot checkpointSnapshot = EventCheckpointStore.Load(RecordIdFile!);
-            // The store already combined keys that differ only in case or in spaces around their parts.
-            _recordMap = checkpointSnapshot.Records.ToDictionary(
-                static entry => entry.Key.Trim(),
-                static entry => entry.Value,
-                EventCheckpointKeyComparer.Instance);
-            foreach (KeyValuePair<string, EventCheckpointValue> checkpoint in checkpointSnapshot.Checkpoints) {
-                string key = checkpoint.Key.Trim();
-                _checkpointGenerations[key] = checkpoint.Value.GenerationId;
-                if (!string.IsNullOrWhiteSpace(checkpoint.Value.BoundaryIdentity)) {
-                    _checkpointBoundaries[key] = checkpoint.Value.BoundaryIdentity!;
-                }
-            }
-        }
         return Task.CompletedTask;
+    }
+
+    /// <summary>Loads the saved positions of a key. No other run can use the key until this one has saved its own.</summary>
+    private void LoadCheckpoints(string recordIdKey) {
+        if (_checkpointReservations.ContainsKey(recordIdKey)) {
+            return;
+        }
+        // An explanation reads and saves nothing.
+        _checkpointReservations.Add(recordIdKey, Explain.IsPresent ? null : EventCheckpointStore.Reserve(RecordIdFile!, recordIdKey));
+        EventCheckpointSnapshot checkpointSnapshot = EventCheckpointStore.Load(RecordIdFile!);
+        // Files from the pipeline can each have a key. What is known about the earlier ones stays.
+        string[] earlier = _checkpointReservations.Keys.Where(key => !EventCheckpointKeyComparer.Instance.Equals(key, recordIdKey)).ToArray();
+        // The store already combined keys that differ only in case or in spaces around their parts.
+        foreach (KeyValuePair<string, EventCheckpointValue> checkpoint in checkpointSnapshot.Checkpoints) {
+            string key = checkpoint.Key.Trim();
+            if (earlier.Any(known => EventCheckpointKeyComparer.Instance.Equals(key, known) || EventCheckpointKeyComparer.IsDerived(key, known))) {
+                continue;
+            }
+            _checkpointGenerations[key] = checkpoint.Value.GenerationId;
+            if (checkpoint.Value.RecordId is long recordId) { _recordMap[key] = recordId; } else { _recordMap.Remove(key); }
+            if (string.IsNullOrWhiteSpace(checkpoint.Value.BoundaryIdentity)) { _checkpointBoundaries.Remove(key); } else { _checkpointBoundaries[key] = checkpoint.Value.BoundaryIdentity!; }
+        }
+    }
+
+    private void ReleaseCheckpoints() {
+        foreach (IDisposable? reservation in _checkpointReservations.Values) { reservation?.Dispose(); }
+        _checkpointReservations.Clear();
+    }
+
+    /// <summary>Lets other runs use the checkpoints, also when this one failed or was stopped.</summary>
+    public override void Dispose() {
+        base.Dispose();
+        ReleaseCheckpoints();
     }
 
     private void RequirePortablePath() {
@@ -94,6 +112,7 @@ public sealed partial class CmdletGetEVXEvent {
         _recordIdKey = !string.IsNullOrWhiteSpace(RecordIdKey)
             ? RecordIdKey!.Trim()
             : BuildDefaultCheckpointKey(typedPredicate);
+        LoadCheckpoints(_recordIdKey);
         if (!string.IsNullOrWhiteSpace(RecordIdKey) || _typedFilter != null ||
             typedPredicate != null && (UsesBuiltInTypeQuery || UsesCustomDefinitionQuery)) {
             return;
@@ -293,7 +312,7 @@ public sealed partial class CmdletGetEVXEvent {
             var entries = dictionary.Keys
                 .Cast<object>()
                 .Select(key => new {
-                    Key = ConvertNamedDataValue(key),
+                    Key = EventFilterValueConverter.ToInvariantString(key is PSObject wrapped ? wrapped.BaseObject : key),
                     Value = dictionary[key]
                 })
                 .OrderBy(
@@ -747,6 +766,7 @@ public sealed partial class CmdletGetEVXEvent {
     protected override async Task EndProcessingAsync() {
         await ReadPipedProvidersAsync();
         SaveCheckpoints();
+        ReleaseCheckpoints();
     }
 
     private void SaveCheckpoints() {

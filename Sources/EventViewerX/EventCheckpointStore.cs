@@ -3,6 +3,9 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using System.Threading;
 
@@ -90,7 +93,7 @@ internal sealed class EventCheckpointKeyComparer : IEqualityComparer<string> {
 
     internal static bool IsNormalized(string key) => string.Equals(key, Normalize(key), StringComparison.Ordinal);
 
-    private static string? Normalize(string? key) => key == null || key.IndexOf('|') < 0
+    internal static string? Normalize(string? key) => key == null || key.IndexOf('|') < 0
         ? key?.Trim()
         : string.Join("|", key.Split('|').Select(static part => part.Trim()));
 
@@ -155,6 +158,7 @@ public sealed class EventCheckpointUpdate {
 /// </remarks>
 public static class EventCheckpointStore {
     private const int StateVersion = 1;
+    private const int SharingViolation = 32;
     private static readonly TimeSpan DefaultLockTimeout = TimeSpan.FromSeconds(30);
 
     /// <summary>Loads a checkpoint snapshot.</summary>
@@ -268,6 +272,41 @@ public static class EventCheckpointStore {
             WriteState(checkpointPath, values);
             return new EventCheckpointSnapshot(checkpointPath, values);
         }
+    }
+
+    /// <summary>
+    /// Reserves a key for one run, from loading its checkpoint until saving it. Two runs at the same time would both start at
+    /// the same position and return the same events. Other keys of the file can be used meanwhile.
+    /// </summary>
+    /// <returns>The reservation. The system also ends it when the process is stopped or crashes.</returns>
+    /// <exception cref="InvalidOperationException">Another run has the key.</exception>
+    internal static IDisposable Reserve(string path, string key) {
+        string checkpointPath = NormalizePath(path);
+        EnsureParentDirectory(checkpointPath);
+        string reservation = GetReservationPath(checkpointPath, key);
+        // Another system keeps the file, because deleting it there could remove the one of a run that just started.
+        bool isWindows = RuntimeInformation.IsOSPlatform(OSPlatform.Windows);
+        for (int attempt = 0; ; attempt++) {
+            try {
+                return new FileStream(reservation, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None, bufferSize: 1,
+                    isWindows ? FileOptions.DeleteOnClose : FileOptions.None);
+            } catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) {
+                // A run that is just ending has its file marked as deleted for a moment, which looks like missing rights.
+                if (attempt < 10) {
+                    Thread.Sleep(50);
+                    continue;
+                }
+                if (isWindows && (exception.HResult & 0xFFFF) != SharingViolation) { throw; }
+                throw new InvalidOperationException(
+                    $"Another run of this query still uses the checkpoint file '{checkpointPath}'. Start it again when that run has finished, or use another file or key.", exception);
+            }
+        }
+    }
+
+    internal static string GetReservationPath(string checkpointPath, string key) {
+        using SHA256 sha256 = SHA256.Create();
+        byte[] hash = sha256.ComputeHash(Encoding.UTF8.GetBytes(EventCheckpointKeyComparer.Normalize(key)!.ToUpperInvariant()));
+        return NormalizePath(checkpointPath) + "." + BitConverter.ToString(hash, 0, 8).Replace("-", string.Empty) + ".run";
     }
 
     private static EventCheckpointSnapshot LoadUnlocked(string checkpointPath) {
