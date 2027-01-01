@@ -257,14 +257,16 @@ These forms are different:
 | --- | --- |
 | `-ListLog`, `-ListProvider` | `Get-EVXLog` and `Get-EVXProvider` |
 | `-Credential` with `-Path`, or for this computer | Refused. Files and local logs are read with your own account. |
-| `-ComputerName` with a hashtable that has only `Path` | Refused, because files are always read locally. |
+| `-ComputerName` of another computer with a hashtable that has only `Path` | Refused, because files are always read by this computer. Use a network path such as `\\SRV01\Logs\Security.evtx`. The name of this computer works. |
+| Of several providers from the pipeline, only the last is read | All are read and merged by time. |
 | Several log names from the pipeline are merged by time | They are read one after another. Use `-LogName` with all names to merge them. |
-| Objects with `ProviderName` from the pipeline | Use `-ProviderName`. |
 | An error when no event matches | No output and no error. |
 | An error for each provider name that doesn't exist | The names that exist are read. An error comes only when none does. |
 | `-MaxEvents 0` is refused | `0` means no limit. |
-| A date as text in `-FilterHashtable` follows the language of Windows | Text is read as month/day/year. Use a `DateTime`, or text such as `2026-12-30`. |
-| Events have `ToXml()`, `Properties` and `Bookmark` | Use `XMLData` and `Properties` with `-ReadMode StructuredData` or `Full`, and `BookmarkXml` with `-IncludeBookmark`. |
+| Text in `StartTime` or `EndTime` of `-FilterHashtable` that isn't a date gives an error, and events of any time still come | The query is refused. |
+| A UTC `DateTime` in `-FilterHashtable` is taken for local time, and its fraction of a second is dropped | The exact time is used. Text is read the same way in both: in the date format of the current culture, so prefer `2026-12-30`. |
+| `.Properties[n].Value` | Empty by default. Add `-ReadMode Full` and it has the same values in the same order. Better name the field: `$_.Data['TargetUserName']` with `-ReadMode Full`, or `$_.TargetUserName` with `-ExpandData` added. |
+| `ToXml()` and `Bookmark` | `XMLData` with `-ReadMode Full`, and `BookmarkXml` with `-IncludeBookmark`. |
 
 PSEventViewer additionally provides reusable `EventFilter` objects,
 `-NamedDataFilter`,

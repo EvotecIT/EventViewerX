@@ -35,7 +35,7 @@ public sealed partial class CmdletGetEVXEvent {
             string[] conflicting = new[] {
                     nameof(EventId),
                     nameof(EventRecordId),
-                    ParameterSetName == "Provider" ? null : nameof(ProviderName),
+                    ParameterSetName == "Provider" || ProviderName == null ? null : nameof(ProviderName),
                     nameof(Keywords),
                     nameof(Level),
                     nameof(StartTime),

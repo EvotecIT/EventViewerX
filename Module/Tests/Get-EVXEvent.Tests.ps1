@@ -1107,3 +1107,91 @@ Describe 'Get-EVXEvent - bookmark projection' {
         $Resumed[0].RecordId | Should -Be $Latest.RecordId
     }
 }
+
+Describe 'Get-EVXEvent - commands written for Get-WinEvent' -Skip:([Environment]::OSVersion.Platform -ne 'Win32NT') {
+    BeforeAll {
+        $Log = Join-Path (Split-Path (Split-Path $PSScriptRoot)) 'Tests\Logs\Active Directory Web Services.evtx'
+        $Culture = [Threading.Thread]::CurrentThread.CurrentCulture
+    }
+    AfterEach { [Threading.Thread]::CurrentThread.CurrentCulture = $Culture }
+
+    It 'reads <Key> = <Text> as Get-WinEvent does in <Name>' -TestCases @(
+        foreach ($Name in 'pl-PL', 'en-US') {
+            foreach ($Key in 'StartTime', 'EndTime') {
+                foreach ($Text in '05/06/2019', '2019-06-05', '30.05.2019', '05/30/2019', '2019-06-05T10:00:00+05:00', '2019-06-05T10:00:00Z', '20190605') {
+                    @{ Name = $Name; Key = $Key; Text = $Text }
+                }
+            }
+        }
+    ) {
+        [Threading.Thread]::CurrentThread.CurrentCulture = $Name
+        $Filter = @{ Path = $Log; $Key = $Text }
+        $Expected = @(Get-WinEvent -FilterHashtable $Filter -ErrorAction SilentlyContinue -ErrorVariable Refused 2>$null)
+        if ($Refused) {
+            { Get-EVXEvent -FilterHashtable $Filter -ReadMode Metadata -ErrorAction Stop } | Should -Throw "*$Key*$Name*'$Text'*"
+        } else {
+            $Expected.Count | Should -BeGreaterThan 0
+            $Actual = @(Get-EVXEvent -FilterHashtable $Filter -ReadMode Metadata)
+            ($Actual.RecordId -join ',') -ceq ($Expected.RecordId -join ',') | Should -BeTrue -Because "$($Expected.Count) events are expected, and $($Actual.Count) came"
+        }
+    }
+
+    It 'refuses the number 5 as a time, which used to mean the year 1' {
+        { Get-EVXEvent -FilterHashtable @{ Path = $Log; StartTime = 5 } -MaxEvents 1 -ErrorAction Stop } | Should -Throw "*StartTime*'5'*"
+    }
+
+    It 'reads the events of providers from the pipeline: <Name>' -TestCases @(
+        @{ Name = 'Get-WinEvent -ListProvider'; Source = { Get-WinEvent -ListProvider 'Service Control Manager', 'Microsoft-Windows-Kernel-General' } }
+        @{ Name = 'Get-EVXProvider'; Source = { Get-EVXProvider 'Service Control Manager', 'Microsoft-Windows-Kernel-General' } }
+        @{ Name = 'objects with ProviderName'; Source = { 'Service Control Manager', 'Microsoft-Windows-Kernel-General' | ForEach-Object { [pscustomobject] @{ ProviderName = $_ } } } }
+        @{ Name = 'an object that also has LogName'; Source = { [pscustomobject] @{ ProviderName = 'Service Control Manager'; LogName = 'Application' } }; OnlyLog = 'Application' }
+    ) {
+        # Events that are written in between must not matter.
+        $Before = (Get-WinEvent -LogName System -MaxEvents 1).TimeCreated
+        # Get-WinEvent itself reads only the last of several providers from the pipeline, but all of an argument.
+        $Arguments = if ($OnlyLog) { @{ LogName = $OnlyLog } } else { @{ ProviderName = 'Service Control Manager', 'Microsoft-Windows-Kernel-General' } }
+        $Expected = @(Get-WinEvent @Arguments -MaxEvents 400 | Where-Object TimeCreated -LE $Before | Select-Object -First 300)
+        $Actual = @(& $Source | Get-EVXEvent -MaxEvents 400 -ReadMode Metadata | Where-Object TimeCreated -LE $Before | Select-Object -First 300)
+
+        $Actual.Count | Should -BeGreaterThan 0
+        # Events of the same time can have either order.
+        ($Actual | ForEach-Object { "$($_.LogName) $($_.RecordId)" } | Sort-Object) -join "`n" |
+            Should -Be (($Expected | ForEach-Object { "$($_.LogName) $($_.RecordId)" } | Sort-Object) -join "`n")
+    }
+
+    It 'keeps reading the log of a piped event, also with a filter object' {
+        $Filter = New-EVXFilter -EventId 7040
+        $Event = Get-EVXEvent -ProviderName 'Microsoft-Windows-Kernel-General' -MaxEvents 1
+        $Event | Should -Not -BeNullOrEmpty
+
+        $Found = @($Event | Get-EVXEvent -Filter $Filter -MaxEvents 3 -ReadMode Metadata)
+
+        $Found.Count | Should -BeGreaterThan 0
+        $Found.ProviderName | Sort-Object -Unique | Should -Be 'Service Control Manager'
+    }
+
+    It 'says which provider from the pipeline does not exist' {
+        { [pscustomobject] @{ ProviderName = 'Contoso-None' } | Get-EVXEvent -MaxEvents 1 -ErrorAction Stop } | Should -Throw '*provider*Contoso-None*'
+    }
+
+    It 'reads a file of a hashtable with -ComputerName <Computer>' -TestCases @(@{ Computer = 'localhost' }, @{ Computer = $env:COMPUTERNAME }) {
+        $Filter = @{ Path = $Log; Id = 1004 }
+        $Expected = @(Get-WinEvent -ComputerName $Computer -FilterHashtable $Filter)
+        $Actual = @(Get-EVXEvent -ComputerName $Computer -FilterHashtable $Filter -ReadMode Metadata)
+
+        $Actual.RecordId -join ',' | Should -Be ($Expected.RecordId -join ',')
+    }
+
+    It 'does not read a local file in place of one on another computer' {
+        { Get-EVXEvent -ComputerName 'srv01.contoso.invalid' -FilterHashtable @{ Path = $Log } -MaxEvents 1 -ErrorAction Stop } | Should -Throw '*network path*'
+    }
+
+    It 'has the values of Properties in the order of Get-WinEvent with -ReadMode Full' {
+        $File = Join-Path (Split-Path $Log) 'NamedFilterExamples.evtx'
+        $Expected = (Get-WinEvent -Path $File -MaxEvents 1).Properties
+        $Actual = (Get-EVXEvent -Path $File -MaxEvents 1 -ReadMode Full).Properties
+
+        $Actual.Count | Should -BeGreaterThan 0
+        "$($Actual.Value)" | Should -Be "$($Expected.Value)"
+    }
+}

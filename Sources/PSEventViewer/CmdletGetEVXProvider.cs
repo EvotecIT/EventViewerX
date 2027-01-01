@@ -162,7 +162,10 @@ public sealed class CmdletGetEVXProvider : AsyncPSCmdlet {
                     result.ProviderName));
                 continue;
             }
-            WriteObject(result.Provider);
+            // Get-EVXEvent takes this name from the pipeline, as Get-WinEvent does.
+            var provider = new PSObject(result.Provider);
+            provider.Properties.Add(new PSAliasProperty("ProviderName", nameof(EventProviderMetadataSnapshot.Name)));
+            WriteObject(provider);
         }
         ReportMissing(found);
         return Task.CompletedTask;

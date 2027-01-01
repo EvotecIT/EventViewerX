@@ -20,6 +20,7 @@ public sealed partial class CmdletGetEVXEvent {
     /// </summary>
     protected override Task BeginProcessingAsync() {
         _eventsOutput = 0;
+        _hasProviderNameArgument = MyInvocation.BoundParameters.ContainsKey(nameof(ProviderName));
         if (PortableEvtx.IsPresent && !string.IsNullOrWhiteSpace(PortableEvtxExecutable)) {
             throw new PSArgumentException(
                 "PortableEvtx and PortableEvtxExecutable are mutually exclusive. Select one portable EVTX engine.");
@@ -743,9 +744,14 @@ public sealed partial class CmdletGetEVXEvent {
     /// <summary>
     /// Saves the highest contiguously processed record ID to <see cref="RecordIdFile"/> when processing completes.
     /// </summary>
-    protected override Task EndProcessingAsync() {
+    protected override async Task EndProcessingAsync() {
+        await ReadPipedProvidersAsync();
+        SaveCheckpoints();
+    }
+
+    private void SaveCheckpoints() {
         if (Explain.IsPresent) {
-            return Task.CompletedTask;
+            return;
         }
         var problems = new List<string>();
         if (UsesCheckpoint) {
@@ -806,7 +812,6 @@ public sealed partial class CmdletGetEVXEvent {
         if (problems.Count > 0) {
             throw new PSInvalidOperationException(string.Join(" ", problems));
         }
-        return Task.CompletedTask;
     }
 
     private Guid GetInitialCheckpointGeneration(string checkpointKey)

@@ -150,7 +150,7 @@ public static class EventQueryPlanner {
                 cancellationToken)
             .ToArray();
         if (providers.Length == 0) {
-            throw new ArgumentException("The provider patterns did not match any registered providers.", nameof(definition));
+            throw new ArgumentException($"No registered event provider matches {string.Join(", ", definition.ProviderNames!)}.", nameof(definition));
         }
         string[] channels = EventLogCatalog.ResolveProviderChannels(
                 catalog,

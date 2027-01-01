@@ -49,6 +49,9 @@
 - `evx` with a checkpoint, scheduled reports and the Group Policy history notice a log that was replaced even when its record numbers have passed the saved position. Before, the events up to there were skipped. An existing checkpoint still works.
 - Events of your own definition have `TimeCreated` in `Get-EVXEvent` and `Watch-EVXEvent`, and the CSV file of `Show-EVXEvent -Definition` starts with the time.
 - `Get-EVXEvent -ProviderName` accepts `-FilterXPath`, and `-MachineName` has the alias `Cn`, as in `Get-WinEvent`.
+- Text in `StartTime` and `EndTime` of `-FilterHashtable` is read in the date format of the current culture, as in `Get-WinEvent`. Before, `05/06/2026` was always 6 May. Text in another format is refused.
+- `Get-EVXEvent` reads the events of providers from the pipeline, such as those of `Get-EVXProvider` and `Get-WinEvent -ListProvider`. A `-FilterHashtable` with only `Path` works with the name of this computer in `-ComputerName`.
+- `evx` refuses a date such as `05/06/2026`, which is a day in May or in June depending on the reader. Before, it was read as 6 May, also by `evx store prune --before`. Write `2026-06-05`.
 - `evx query --store --log` and `Get-EVXStoredEvent -LogName` accept `*` and `?`. Before, they found nothing and didn't say so.
 - `Get-EVXForwarding` no longer shows a computer as working when one subscription lacks events and only another one wants a missing log.
 - `Add-EVXCollectorSource` and `Remove-EVXCollectorSource` say when there is no subscription with that name, and `Unregister-EVXReport -WhatIf` says when there is no such report.

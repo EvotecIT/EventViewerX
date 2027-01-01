@@ -81,8 +81,8 @@ internal static class PowerShellEventFilterAdapter {
             ProviderNames = ReadNormalizedStrings(source, "ProviderName"),
             Keywords = ReadValues<long>(source, "Keywords"),
             Levels = ReadValues<byte>(source, "Level"),
-            StartTime = ReadNullable<DateTime>(source, "StartTime"),
-            EndTime = ReadNullable<DateTime>(source, "EndTime"),
+            StartTime = ReadTime(source, "StartTime"),
+            EndTime = ReadTime(source, "EndTime"),
             UserIds = ReadNormalizedStrings(source, "UserID"),
             Data = ReadLiteralStrings(source, "Data"),
             NamedData = namedData.Count == 0 ? null : namedData
@@ -184,9 +184,10 @@ internal static class PowerShellEventFilterAdapter {
             .ToArray();
     }
 
-    private static T? ReadNullable<T>(
+    /// <summary>Reads text as Get-WinEvent does: in the date format of the current culture, and in no other.</summary>
+    private static DateTime? ReadTime(
         Hashtable source,
-        string key) where T : struct {
+        string key) {
 
         if (!TryGetValue(source, key, out object? raw) || raw == null) {
             return null;
@@ -196,7 +197,17 @@ internal static class PowerShellEventFilterAdapter {
             throw new PSArgumentException(
                 $"FilterHashtable key '{key}' accepts one value.");
         }
-        return ConvertValue<T>(values[0], key);
+        switch (values[0]) {
+            case DateTime time:
+                return time;
+            case DateTimeOffset time:
+                return time.LocalDateTime;
+        }
+        string text = Convert.ToString(values[0], CultureInfo.CurrentCulture) ?? string.Empty;
+        return DateTime.TryParse(text, CultureInfo.CurrentCulture, DateTimeStyles.None, out DateTime parsed)
+            ? parsed
+            : throw new PSArgumentException(
+                $"FilterHashtable key '{key}' accepts a DateTime, or text in the date format of the current culture ({CultureInfo.CurrentCulture.Name}) such as {DateTime.Today:d} or {DateTime.Today:yyyy-MM-dd}, not '{text}'.");
     }
 
     private static string[] ReadNormalizedStrings(

@@ -112,6 +112,7 @@ public sealed partial class CmdletGetEVXEvent : AsyncPSCmdlet {
         ValueFromPipeline = true,
         ValueFromPipelineByPropertyName = true,
         ParameterSetName = "Channel")]
+    [LogNameInput]
     [ArgumentCompleter(typeof(LogNameCompleter))]
     public string[] LogName { get; set; } = Array.Empty<string>();
 
@@ -227,11 +228,12 @@ public sealed partial class CmdletGetEVXEvent : AsyncPSCmdlet {
 
     /// <summary>
     /// Event provider name to filter results. With LogName or Path it narrows them; alone it reads every log the provider writes to.
+    /// It also comes from objects in the pipeline, such as those of Get-EVXProvider and Get-WinEvent -ListProvider. Their events are merged by time.
     /// </summary>
     [Alias("Source", "Provider")]
     [Parameter(Mandatory = false, ParameterSetName = "Channel")]
     [Parameter(Mandatory = false, ParameterSetName = "Path")]
-    [Parameter(Mandatory = true, ParameterSetName = "Provider")]
+    [Parameter(Mandatory = true, ValueFromPipelineByPropertyName = true, ParameterSetName = "Provider")]
     [ArgumentCompleter(typeof(ProviderNameCompleter))]
     public string[]? ProviderName { get; set; }
 
@@ -383,6 +385,7 @@ public sealed partial class CmdletGetEVXEvent : AsyncPSCmdlet {
 
     /// <summary>
     /// How much to read of each event. Less is faster. Metadata: ID, time, computer and level. Message: also the text. StructuredData: also the fields, without the text. StructuredDataAndMessage: both, the default for event types. Full: everything. Other queries use Message by default.
+    /// Scripts written for Get-WinEvent that use .Properties[n].Value need -ReadMode Full, because Properties is empty by default. Better name the field: $_.Data['TargetUserName'] with the same -ReadMode Full, or $_.TargetUserName with -ExpandData added. A name doesn't depend on the order of the fields.
     /// </summary>
     [Parameter(Mandatory = false, ParameterSetName = "Channel")]
     [Parameter(Mandatory = false, ParameterSetName = "Type")]
@@ -564,7 +567,30 @@ public sealed partial class CmdletGetEVXEvent : AsyncPSCmdlet {
     /// <summary>
     /// Initializes logging and helper classes before processing.
     /// </summary>
-    protected override async Task ProcessRecordAsync() {
+    protected override Task ProcessRecordAsync() {
+        if (ParameterSetName != "Provider" || !MyInvocation.ExpectingInput) {
+            // An object with a log or a file selects that, whichever provider it also names.
+            if (MyInvocation.ExpectingInput && !_hasProviderNameArgument) { ProviderName = null; }
+            return ReadRecordAsync();
+        }
+        _pipedProviders.AddRange(ProviderName!);
+        return Task.CompletedTask;
+    }
+
+    private readonly List<string> _pipedProviders = new();
+    private bool _hasProviderNameArgument;
+
+    /// <summary>Reads the providers of all objects from the pipeline together, so that MaxEvents returns the newest events of all of them.</summary>
+    private Task ReadPipedProvidersAsync() {
+        if (_pipedProviders.Count == 0) { return Task.CompletedTask; }
+        if (ParameterSetName != "Provider") {
+            throw new PSArgumentException("The pipeline has objects with ProviderName and others with LogName, Path or a filter. Read them with separate commands.");
+        }
+        ProviderName = _pipedProviders.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        return ReadRecordAsync();
+    }
+
+    private async Task ReadRecordAsync() {
         if (OutputLimitReached) {
             return;
         }
@@ -701,7 +727,7 @@ public sealed partial class CmdletGetEVXEvent : AsyncPSCmdlet {
             nameof(BookmarkXml),
             nameof(BookmarkOffset),
             nameof(IgnoreStaleBookmark)
-        }.Where(MyInvocation.BoundParameters.ContainsKey).ToArray();
+        }.Where(name => MyInvocation.BoundParameters.ContainsKey(name) && (name != nameof(ProviderName) || ProviderName != null)).ToArray();
         if (unsupported.Length > 0) {
             throw new PSArgumentException(
                 "A typed Filter with Path cannot be combined with native-only options: " +

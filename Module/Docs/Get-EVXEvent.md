@@ -870,6 +870,7 @@ Accept wildcard characters: False
 
 ### -ProviderName
 Event provider name to filter results. With LogName or Path it narrows them; alone it reads every log the provider writes to.
+It also comes from objects in the pipeline, such as those of Get-EVXProvider and Get-WinEvent -ListProvider. Their events are merged by time.
 
 ```yaml
 Type: String[]
@@ -880,12 +881,13 @@ Possible values:
 Required: False
 Position: named
 Default value: None
-Accept pipeline input: False
+Accept pipeline input: True (ByPropertyName)
 Accept wildcard characters: False
 ```
 
 ### -ReadMode
 How much to read of each event. Less is faster. Metadata: ID, time, computer and level. Message: also the text. StructuredData: also the fields, without the text. StructuredDataAndMessage: both, the default for event types. Full: everything. Other queries use Message by default.
+Scripts written for Get-WinEvent that use .Properties[n].Value need -ReadMode Full, because Properties is empty by default. Better name the field: $_.Data['TargetUserName'] with the same -ReadMode Full, or $_.TargetUserName with -ExpandData added. A name doesn't depend on the order of the fields.
 
 ```yaml
 Type: EventReadMode

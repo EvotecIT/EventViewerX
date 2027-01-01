@@ -5297,7 +5297,8 @@ Events keep their order.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ReadMode</maml:name>
           <maml:description>
-            <maml:para>How much to read of each event. Less is faster. Metadata: ID, time, computer and level. Message: also the text. StructuredData: also the fields, without the text. StructuredDataAndMessage: both, the default for event types. Full: everything. Other queries use Message by default.</maml:para>
+            <maml:para>How much to read of each event. Less is faster. Metadata: ID, time, computer and level. Message: also the text. StructuredData: also the fields, without the text. StructuredDataAndMessage: both, the default for event types. Full: everything. Other queries use Message by default.&#xD;
+Scripts written for Get-WinEvent that use .Properties[n].Value need -ReadMode Full, because Properties is empty by default. Better name the field: $_.Data['TargetUserName'] with the same -ReadMode Full, or $_.TargetUserName with -ExpandData added. A name doesn't depend on the order of the fields.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">EventReadMode</command:parameterValue>
           <command:parameterValueGroup>
@@ -5833,10 +5834,11 @@ Events keep their order.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="Source,Provider">
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="True (ByPropertyName)" position="named" aliases="Source,Provider">
           <maml:name>ProviderName</maml:name>
           <maml:description>
-            <maml:para>Event provider name to filter results. With LogName or Path it narrows them; alone it reads every log the provider writes to.</maml:para>
+            <maml:para>Event provider name to filter results. With LogName or Path it narrows them; alone it reads every log the provider writes to.&#xD;
+It also comes from objects in the pipeline, such as those of Get-EVXProvider and Get-WinEvent -ListProvider. Their events are merged by time.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
           <dev:type>
@@ -5848,7 +5850,8 @@ Events keep their order.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ReadMode</maml:name>
           <maml:description>
-            <maml:para>How much to read of each event. Less is faster. Metadata: ID, time, computer and level. Message: also the text. StructuredData: also the fields, without the text. StructuredDataAndMessage: both, the default for event types. Full: everything. Other queries use Message by default.</maml:para>
+            <maml:para>How much to read of each event. Less is faster. Metadata: ID, time, computer and level. Message: also the text. StructuredData: also the fields, without the text. StructuredDataAndMessage: both, the default for event types. Full: everything. Other queries use Message by default.&#xD;
+Scripts written for Get-WinEvent that use .Properties[n].Value need -ReadMode Full, because Properties is empty by default. Better name the field: $_.Data['TargetUserName'] with the same -ReadMode Full, or $_.TargetUserName with -ExpandData added. A name doesn't depend on the order of the fields.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">EventReadMode</command:parameterValue>
           <command:parameterValueGroup>
@@ -6376,10 +6379,11 @@ Events keep their order.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="Source,Provider">
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="True (ByPropertyName)" position="named" aliases="Source,Provider">
           <maml:name>ProviderName</maml:name>
           <maml:description>
-            <maml:para>Event provider name to filter results. With LogName or Path it narrows them; alone it reads every log the provider writes to.</maml:para>
+            <maml:para>Event provider name to filter results. With LogName or Path it narrows them; alone it reads every log the provider writes to.&#xD;
+It also comes from objects in the pipeline, such as those of Get-EVXProvider and Get-WinEvent -ListProvider. Their events are merged by time.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
           <dev:type>
@@ -6391,7 +6395,8 @@ Events keep their order.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ReadMode</maml:name>
           <maml:description>
-            <maml:para>How much to read of each event. Less is faster. Metadata: ID, time, computer and level. Message: also the text. StructuredData: also the fields, without the text. StructuredDataAndMessage: both, the default for event types. Full: everything. Other queries use Message by default.</maml:para>
+            <maml:para>How much to read of each event. Less is faster. Metadata: ID, time, computer and level. Message: also the text. StructuredData: also the fields, without the text. StructuredDataAndMessage: both, the default for event types. Full: everything. Other queries use Message by default.&#xD;
+Scripts written for Get-WinEvent that use .Properties[n].Value need -ReadMode Full, because Properties is empty by default. Better name the field: $_.Data['TargetUserName'] with the same -ReadMode Full, or $_.TargetUserName with -ExpandData added. A name doesn't depend on the order of the fields.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">EventReadMode</command:parameterValue>
           <command:parameterValueGroup>
@@ -6866,7 +6871,8 @@ Events keep their order.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ReadMode</maml:name>
           <maml:description>
-            <maml:para>How much to read of each event. Less is faster. Metadata: ID, time, computer and level. Message: also the text. StructuredData: also the fields, without the text. StructuredDataAndMessage: both, the default for event types. Full: everything. Other queries use Message by default.</maml:para>
+            <maml:para>How much to read of each event. Less is faster. Metadata: ID, time, computer and level. Message: also the text. StructuredData: also the fields, without the text. StructuredDataAndMessage: both, the default for event types. Full: everything. Other queries use Message by default.&#xD;
+Scripts written for Get-WinEvent that use .Properties[n].Value need -ReadMode Full, because Properties is empty by default. Better name the field: $_.Data['TargetUserName'] with the same -ReadMode Full, or $_.TargetUserName with -ExpandData added. A name doesn't depend on the order of the fields.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">EventReadMode</command:parameterValue>
           <command:parameterValueGroup>
@@ -7576,7 +7582,8 @@ Events keep their order.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ReadMode</maml:name>
           <maml:description>
-            <maml:para>How much to read of each event. Less is faster. Metadata: ID, time, computer and level. Message: also the text. StructuredData: also the fields, without the text. StructuredDataAndMessage: both, the default for event types. Full: everything. Other queries use Message by default.</maml:para>
+            <maml:para>How much to read of each event. Less is faster. Metadata: ID, time, computer and level. Message: also the text. StructuredData: also the fields, without the text. StructuredDataAndMessage: both, the default for event types. Full: everything. Other queries use Message by default.&#xD;
+Scripts written for Get-WinEvent that use .Properties[n].Value need -ReadMode Full, because Properties is empty by default. Better name the field: $_.Data['TargetUserName'] with the same -ReadMode Full, or $_.TargetUserName with -ExpandData added. A name doesn't depend on the order of the fields.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">EventReadMode</command:parameterValue>
           <command:parameterValueGroup>
@@ -8055,7 +8062,8 @@ Events keep their order.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ReadMode</maml:name>
           <maml:description>
-            <maml:para>How much to read of each event. Less is faster. Metadata: ID, time, computer and level. Message: also the text. StructuredData: also the fields, without the text. StructuredDataAndMessage: both, the default for event types. Full: everything. Other queries use Message by default.</maml:para>
+            <maml:para>How much to read of each event. Less is faster. Metadata: ID, time, computer and level. Message: also the text. StructuredData: also the fields, without the text. StructuredDataAndMessage: both, the default for event types. Full: everything. Other queries use Message by default.&#xD;
+Scripts written for Get-WinEvent that use .Properties[n].Value need -ReadMode Full, because Properties is empty by default. Better name the field: $_.Data['TargetUserName'] with the same -ReadMode Full, or $_.TargetUserName with -ExpandData added. A name doesn't depend on the order of the fields.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">EventReadMode</command:parameterValue>
           <command:parameterValueGroup>
@@ -8591,10 +8599,11 @@ Events keep their order.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="Source,Provider">
+        <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByPropertyName)" position="named" aliases="Source,Provider">
           <maml:name>ProviderName</maml:name>
           <maml:description>
-            <maml:para>Event provider name to filter results. With LogName or Path it narrows them; alone it reads every log the provider writes to.</maml:para>
+            <maml:para>Event provider name to filter results. With LogName or Path it narrows them; alone it reads every log the provider writes to.&#xD;
+It also comes from objects in the pipeline, such as those of Get-EVXProvider and Get-WinEvent -ListProvider. Their events are merged by time.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">String[]</command:parameterValue>
           <dev:type>
@@ -8606,7 +8615,8 @@ Events keep their order.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ReadMode</maml:name>
           <maml:description>
-            <maml:para>How much to read of each event. Less is faster. Metadata: ID, time, computer and level. Message: also the text. StructuredData: also the fields, without the text. StructuredDataAndMessage: both, the default for event types. Full: everything. Other queries use Message by default.</maml:para>
+            <maml:para>How much to read of each event. Less is faster. Metadata: ID, time, computer and level. Message: also the text. StructuredData: also the fields, without the text. StructuredDataAndMessage: both, the default for event types. Full: everything. Other queries use Message by default.&#xD;
+Scripts written for Get-WinEvent that use .Properties[n].Value need -ReadMode Full, because Properties is empty by default. Better name the field: $_.Data['TargetUserName'] with the same -ReadMode Full, or $_.TargetUserName with -ExpandData added. A name doesn't depend on the order of the fields.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">EventReadMode</command:parameterValue>
           <command:parameterValueGroup>
@@ -9065,7 +9075,8 @@ Events keep their order.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ReadMode</maml:name>
           <maml:description>
-            <maml:para>How much to read of each event. Less is faster. Metadata: ID, time, computer and level. Message: also the text. StructuredData: also the fields, without the text. StructuredDataAndMessage: both, the default for event types. Full: everything. Other queries use Message by default.</maml:para>
+            <maml:para>How much to read of each event. Less is faster. Metadata: ID, time, computer and level. Message: also the text. StructuredData: also the fields, without the text. StructuredDataAndMessage: both, the default for event types. Full: everything. Other queries use Message by default.&#xD;
+Scripts written for Get-WinEvent that use .Properties[n].Value need -ReadMode Full, because Properties is empty by default. Better name the field: $_.Data['TargetUserName'] with the same -ReadMode Full, or $_.TargetUserName with -ExpandData added. A name doesn't depend on the order of the fields.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">EventReadMode</command:parameterValue>
           <command:parameterValueGroup>
@@ -9429,7 +9440,8 @@ Events keep their order.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ReadMode</maml:name>
           <maml:description>
-            <maml:para>How much to read of each event. Less is faster. Metadata: ID, time, computer and level. Message: also the text. StructuredData: also the fields, without the text. StructuredDataAndMessage: both, the default for event types. Full: everything. Other queries use Message by default.</maml:para>
+            <maml:para>How much to read of each event. Less is faster. Metadata: ID, time, computer and level. Message: also the text. StructuredData: also the fields, without the text. StructuredDataAndMessage: both, the default for event types. Full: everything. Other queries use Message by default.&#xD;
+Scripts written for Get-WinEvent that use .Properties[n].Value need -ReadMode Full, because Properties is empty by default. Better name the field: $_.Data['TargetUserName'] with the same -ReadMode Full, or $_.TargetUserName with -ExpandData added. A name doesn't depend on the order of the fields.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">EventReadMode</command:parameterValue>
           <command:parameterValueGroup>
@@ -10096,10 +10108,11 @@ Events keep their order.</maml:para>
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="Source,Provider">
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="True (ByPropertyName)" position="named" aliases="Source,Provider">
         <maml:name>ProviderName</maml:name>
         <maml:description>
-          <maml:para>Event provider name to filter results. With LogName or Path it narrows them; alone it reads every log the provider writes to.</maml:para>
+          <maml:para>Event provider name to filter results. With LogName or Path it narrows them; alone it reads every log the provider writes to.&#xD;
+It also comes from objects in the pipeline, such as those of Get-EVXProvider and Get-WinEvent -ListProvider. Their events are merged by time.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
         <dev:type>
@@ -10111,7 +10124,8 @@ Events keep their order.</maml:para>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>ReadMode</maml:name>
         <maml:description>
-          <maml:para>How much to read of each event. Less is faster. Metadata: ID, time, computer and level. Message: also the text. StructuredData: also the fields, without the text. StructuredDataAndMessage: both, the default for event types. Full: everything. Other queries use Message by default.</maml:para>
+          <maml:para>How much to read of each event. Less is faster. Metadata: ID, time, computer and level. Message: also the text. StructuredData: also the fields, without the text. StructuredDataAndMessage: both, the default for event types. Full: everything. Other queries use Message by default.&#xD;
+Scripts written for Get-WinEvent that use .Properties[n].Value need -ReadMode Full, because Properties is empty by default. Better name the field: $_.Data['TargetUserName'] with the same -ReadMode Full, or $_.TargetUserName with -ExpandData added. A name doesn't depend on the order of the fields.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">EventReadMode</command:parameterValue>
         <command:parameterValueGroup>
