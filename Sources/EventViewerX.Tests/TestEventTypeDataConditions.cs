@@ -53,6 +53,20 @@ public sealed class TestEventTypeDataConditions {
         Assert.DoesNotContain("TicketEncryptionType", filter);
     }
 
+    [Fact]
+    public void ConditionThatNeedsTooManyPartsIsLeftToTheFilterAfterReading() {
+        EventTypeDataConditions.Part part = Assert.Single(EventTypeDataConditions.Split(
+            new EventTypeQuery(new[] { EventType.KerberosTGTRequest }) {
+                Predicate = EventPredicate.Compare("EncryptionType", EventPredicateOperator.In, Enumerable.Range(1, 9).Cast<object>().ToArray())
+            },
+            EventTypeCatalog.GetSourcesForInspection(new[] { EventType.KerberosTGTRequest }).Single()));
+        var filter = new EventFilter { EventIds = part.EventIds, RecordIds = Enumerable.Range(1, 8193).Select(static id => (long)id).ToArray() };
+
+        IReadOnlyList<string> filters = EventTypeDataConditions.BuildXPaths(new[] { part }, _ => filter, reservedExpressions: 1);
+
+        Assert.All(filters, static xpath => Assert.DoesNotContain("TicketEncryptionType", xpath));
+    }
+
     private static string[] Filters(IReadOnlyList<EventType> types, EventPredicate? predicate = null) {
         var query = new EventTypeQuery(types) { Predicate = predicate };
         return EventTypeCatalog.GetSourcesForInspection(types)

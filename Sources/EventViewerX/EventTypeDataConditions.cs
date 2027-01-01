@@ -45,11 +45,15 @@ internal static class EventTypeDataConditions {
             if (createFilter(part) is not { } filter) { continue; }
             IReadOnlyList<EventFilter> partitions = EventFilterPartitioner.Partition(filter, reservedExpressions);
             // The events are checked again after reading, so a condition that doesn't fit, or needs another read of the log, is left out.
-            bool conditional = part.ExpressionCount > 0 && EventFilterPartitioner.Fits(filter, reservedExpressions + part.ExpressionCount);
-            if (conditional) {
-                IReadOnlyList<EventFilter> smaller = EventFilterPartitioner.Partition(filter, reservedExpressions + part.ExpressionCount);
-                conditional = smaller.Count <= partitions.Count;
-                if (conditional) { partitions = smaller; }
+            bool conditional = false;
+            if (part.ExpressionCount > 0) {
+                try {
+                    IReadOnlyList<EventFilter> smaller = EventFilterPartitioner.Partition(filter, reservedExpressions + part.ExpressionCount);
+                    conditional = smaller.Count <= partitions.Count;
+                    if (conditional) { partitions = smaller; }
+                } catch (ArgumentException) {
+                    // No room for the condition, or far too many parts with it.
+                }
             }
             foreach (EventFilter partition in partitions) {
                 string xpath = EventFilterCompiler.BuildXPath(partition);
