@@ -25,6 +25,10 @@ public class KerberosTicketFailure : EventRuleBase
     /// <summary>Whether only the status tells that an event of this number is a failure.</summary>
     internal static bool NeedsStatus(int eventId) => eventId is 4768 or 4769;
 
+    /// <summary>Leaves out requests for a service. They fail for everyday reasons, such as an expired ticket, and never because of a password.</summary>
+    internal static EventPredicate IsNotServiceTicket() =>
+        EventPredicate.Not(EventPredicate.Compare(nameof(FailedStep), EventPredicateOperator.Equal, "ServiceTicket"));
+
     /// <summary>Domain controller processing the ticket.</summary>
     public string Computer;
     /// <summary>Action reported in the event (e.g., failure reason).</summary>

@@ -20,6 +20,17 @@ public sealed class TestEventTypeMeaning {
     public void KerberosRequestsAreFailuresOnlyWithAnError(int eventId, string status, bool expected) =>
         Assert.Equal(expected, Project(EventType.KerberosTicketFailure, Audit, eventId, ("Status", status)) != null);
 
+    [Theory]
+    [InlineData(4768, true)]
+    [InlineData(4771, true)]
+    [InlineData(4769, false)]
+    public void OnlyFailedKerberosSignInsBelongToLockouts(int eventId, bool expected) {
+        EventTypeRecord failure = Project(EventType.KerberosTicketFailure, Audit, eventId,
+            ("Status", "0x20"), ("TargetUserName", "alex"), ("TargetDomainName", "CONTOSO"))!;
+
+        Assert.Equal(expected, EventPredicateEvaluator.Matches(EventMonitoringPresetCatalog.Get(EventMonitoringPreset.AccountLockouts).Predicate!, failure));
+    }
+
     [Fact]
     public void AGroupPolicyLinkEventShowsACompleteListAndNotWhatChanged() {
         string both = Link(First) + Link(Second);

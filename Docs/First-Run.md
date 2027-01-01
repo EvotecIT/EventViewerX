@@ -166,7 +166,7 @@ can be selected explicitly with `--mail-profile-store FILE`. No EventViewerX
 mail-profile JSON format is used.
 
 For a PowerShell pipeline, `Show-EVXEvent -EmailPackage` returns the same
-transport-neutral body. The [PowerShell guide](PowerShell-Guide.md#create-html-excel-and-email-output)
+transport-neutral body. [Create HTML, Excel and email output](PowerShell-Guide.md#create-html-excel-and-email-output)
 shows how to hand it to Mailozaurr's profile send service.
 
 To send through a profile every day, put the `evx report` command into a
