@@ -9,8 +9,9 @@ namespace EventViewerX.Evtx;
 internal sealed class EvtxFieldFilter {
     private const int MaximumNesting = 32;
     private const int MaximumDigits = 18;
-    // Windows reads these values of every event as numbers, also where the log has them as text, as in ForwardedEvents.
-    private static readonly string[] SystemNumbers = { "EventID", "Version", "Level", "Task", "Opcode", "Keywords", "EventRecordID" };
+    // Windows reads these values of every event as numbers, also where the log has them as text, as in ForwardedEvents. It compares
+    // Version, Task and Opcode as text there, so '0x3100' doesn't find task 12544.
+    private static readonly string[] SystemNumbers = { "EventID", "Level", "Keywords", "EventRecordID" };
     private readonly string _xpath;
     private int _position;
     private int _nesting;
@@ -70,27 +71,50 @@ internal sealed class EvtxFieldFilter {
             return inner != null && TryRead(')') ? inner : null;
         }
         if (!isEvent) {
-            return TryRead('*') && TryRead('[') && ReadOr(isEvent: true) is { } filter && TryRead(']') ? filter : null;
+            return (TryRead('*') || TryReadKeyword("Event")) && TryReadPredicate(out Condition? filter) ? filter : null;
         }
+        return ReadStep(isPath: false);
+    }
+
+    /// <summary>
+    /// Reads the condition in brackets and the next step of a path behind a name. "System/Task=1" is the same as "System[Task=1]".
+    /// </summary>
+    private bool TryReadPredicate(out Condition? predicate) {
+        predicate = null;
+        if (TryRead('[')) {
+            if (++_nesting > MaximumNesting || (predicate = ReadOr(isEvent: true)) == null || !TryRead(']')) {
+                return false;
+            }
+            _nesting--;
+        }
+        if (!TryRead('/')) {
+            return true;
+        }
+        if (++_nesting > MaximumNesting || ReadStep(isPath: true) is not { } next) {
+            return false;
+        }
+        _nesting--;
+        predicate = predicate == null ? next : new ListCondition(new[] { predicate, next }, isAnd: true);
+        return true;
+    }
+
+    private Condition? ReadStep(bool isPath) {
         bool isAttribute = TryRead('@');
         string? name = ReadName();
         if (name == null || (isAttribute && name == "xmlns")) {
             return null;
         }
-        if (!isAttribute && name == "not" && TryRead('(')) {
+        if (!isAttribute && !isPath && name == "not" && TryRead('(')) {
             if (++_nesting > MaximumNesting) {
                 return null;
             }
-            Condition? inner = ReadOr(isEvent);
+            Condition? inner = ReadOr(isEvent: true);
             _nesting--;
             return inner != null && TryRead(')') ? new NotCondition(inner) : null;
         }
         Condition? predicate = null;
-        if (!isAttribute && TryRead('[')) {
-            if (++_nesting > MaximumNesting || (predicate = ReadOr(isEvent: true)) == null || !TryRead(']')) {
-                return null;
-            }
-            _nesting--;
+        if (!isAttribute && !TryReadPredicate(out predicate)) {
+            return null;
         }
         string? comparison = ReadComparison();
         if (comparison == null) {

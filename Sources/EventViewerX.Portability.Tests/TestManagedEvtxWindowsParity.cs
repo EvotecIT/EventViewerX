@@ -49,6 +49,12 @@ public sealed class TestManagedEvtxWindowsParity {
             "'2026-01-01T00:00:00Z'", "'2019-01-01T00:00:00.000Z'"]);
         Add("ForwardedEvents-Literal-Sanitized.evtx", "System[EventID?]", ["=", "!="], ["'0x1211'", "'4625'", "4625"]);
         Add("ForwardedEvents-Literal-Sanitized.evtx", "EventData[Data[@Name='SubjectLogonId']?]", all, ["'0'", "'0x0'", "0", "'0X0'", "'0x1'"]);
+        // These events keep their numbers as text. Windows compares only some of them as numbers.
+        Add("ForwardedEvents-Literal-Sanitized.evtx", "System[Task?]", all, ["'0x3100'", "'12544'", "12544", "'012544'", "9000"]);
+        Add("ForwardedEvents-Literal-Sanitized.evtx", "System[Opcode?]", ["=", "!="], ["'0x0'", "'0'", "0", "'00'"]);
+        Add("ForwardedEvents-Literal-Sanitized.evtx", "System[Version?]", ["=", "!="], ["'0x0'", "'0'", "0", "'00'"]);
+        Add("ForwardedEvents-Literal-Sanitized.evtx", "System[Level?]", ["=", "!="], ["'0x0'", "'0'", "0"]);
+        Add("ForwardedEvents-Literal-Sanitized.evtx", "System/Task?", ["=", ">"], ["'0x3100'", "12544", "9000"]);
         return conditions;
     }
 
