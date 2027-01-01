@@ -81,6 +81,7 @@ internal sealed class EvtxXPathMatcher {
         // Quoted values come first, so text that looks like a comparison or a function stays text.
         private static readonly Regex LiteralNameOrTimeComparison = new(
             "(?<quote>['\"])(?<value>[^'\"]+)\\k<quote>\\s*(?<reversed>!=|>=|<=|>|<|=)\\s*@SystemTime(?![\\w.:-])|" +
+            "(?<number>(?<![\\w.:-])(?:EventID|Version|Level|Task|Opcode|EventRecordID|@ProcessID|@ThreadID|@Qualifiers)\\s*(?:!=|>=|<=|>|<|=)\\s*)(?<quote>['\"])(?<value>[^'\"]*)\\k<quote>|" +
             "'[^']*'|\"[^\"]*\"|(?<name>(?<![\\w.:-])(?:local-)?name\\s*\\([^()'\"]*\\))|@SystemTime\\s*(?<operator>!=|>=|<=|>|<|=)\\s*(?<quote>['\"])(?<value>[^'\"]+)\\k<quote>",
             RegexOptions.CultureInvariant);
         private static readonly EventXPathContext Context = new();
@@ -91,6 +92,12 @@ internal sealed class EvtxXPathMatcher {
                     if (match.Groups["name"].Success) {
                         // The names of elements keep their case in the document, and the text they are compared with does not.
                         return $"translate({match.Value}, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz')";
+                    }
+                    if (match.Groups["number"].Success) {
+                        // The document has these values as decimal text, so '0x10' has to become 16. The names are also free for other data.
+                        return WindowsQueryValue.TryReadNumber(match.Groups["value"].Value, out decimal number) && match.Groups["value"].Length > 0
+                            ? match.Groups["number"].Value + number.ToString(CultureInfo.InvariantCulture)
+                            : WindowsTextComparer.ToLower(match.Value, match.Groups["number"].Length);
                     }
                     if (!match.Groups["quote"].Success) {
                         return WindowsTextComparer.ToLower(match.Value);
@@ -164,21 +171,9 @@ internal sealed class EvtxXPathMatcher {
             string actualText = values.Current?.Value.ToUpperInvariant() ?? string.Empty;
             string expectedText = Convert.ToString(args[1], CultureInfo.InvariantCulture) ?? string.Empty;
             string comparison = Convert.ToString(args[2], CultureInfo.InvariantCulture) ?? string.Empty;
-            const DateTimeStyles styles = DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal;
-            if (!DateTimeOffset.TryParse(actualText, CultureInfo.InvariantCulture, styles, out DateTimeOffset actual) ||
-                !DateTimeOffset.TryParse(expectedText, CultureInfo.InvariantCulture, styles, out DateTimeOffset expected)) {
-                return false;
-            }
-            int result = actual.UtcDateTime.Ticks.CompareTo(expected.UtcDateTime.Ticks);
-            return comparison switch {
-                ">=" => result >= 0,
-                "<=" => result <= 0,
-                ">" => result > 0,
-                "<" => result < 0,
-                "=" => result == 0,
-                "!=" => result != 0,
-                _ => false
-            };
+            return WindowsQueryValue.TryReadTime(actualText, out DateTime actual) &&
+                WindowsQueryValue.TryReadTime(expectedText, out DateTime expected) &&
+                WindowsQueryValue.Matches(WindowsQueryValue.CompareTime(actual, expected), comparison);
         }
     }
 }

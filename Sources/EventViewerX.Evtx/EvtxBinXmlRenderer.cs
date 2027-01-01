@@ -348,7 +348,9 @@ internal sealed class EvtxBinXmlRenderer {
             foreach (EvtxBinXmlNode node in attribute.Value) {
                 RenderText(node, values, arraySlot, arrayItem, isAttribute: true);
             }
-            _projector.AddAttribute(attribute.Name, start);
+            byte type = attribute.Value.Count != 1 || !attribute.Value[0].IsSubstitution ? EvtxValueType.String
+                : attribute.Value[0].Slot == arraySlot ? arrayItem.Type : GetValue(values, attribute.Value[0].Slot).Type;
+            _projector.AddAttribute(attribute.Name, start, type);
             _output.Append('"');
             CheckOutputLength();
         }

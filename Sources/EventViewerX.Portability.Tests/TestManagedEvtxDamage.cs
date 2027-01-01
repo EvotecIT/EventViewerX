@@ -213,8 +213,8 @@ public sealed class TestManagedEvtxDamage {
     }
 
     [Fact]
-    public void ExactRecordIdFilterComparesNumbersLikeXPath() {
-        // Both numbers are the same double, which is how XPath 1.0 compares them.
+    public void ExactRecordIdFilterDoesNotRoundNumbers() {
+        // Both numbers are the same double, which is how XPath 1.0 would compare them.
         var file = new SyntheticEvtx();
         file.AddRecord(record => record.Fragment().TemplateInstance(definition => definition.Element("Event", root => root
             .Element("System", system => system
@@ -222,7 +222,11 @@ public sealed class TestManagedEvtxDamage {
                 .Element("EventRecordID", id => id.Text("9007199254740993"))
                 .Element("TimeCreated", null, [("SystemTime", time => time.Text("2026-01-02T03:04:05Z"))])))));
 
-        Assert.Single(TemporaryEvtx.Read(file.ToArray(), xpath: "*[System[EventRecordID=9007199254740992]]"));
+        foreach ((string number, int expected) in new[] { ("9007199254740992", 0), ("9007199254740993", 1) }) {
+            string xpath = $"*[System[EventRecordID={number}]]";
+            Assert.Equal(expected, TemporaryEvtx.Read(file.ToArray(), xpath: xpath).Length);
+            if (OperatingSystem.IsWindows()) { Assert.Equal(expected, WindowsRecords(file.ToArray(), xpath).Length); }
+        }
     }
 
     [Theory]
