@@ -97,12 +97,13 @@ internal static class EvtxQueryExecutor {
                     cancellationToken);
             } else {
                 // One Windows filter holds 22 conditions, so a large one becomes several that are read together.
-                if (!File.Exists(validatedRequest.FilePath)) {
-                    throw new FileNotFoundException($"Event log file '{validatedRequest.FilePath}' was not found.", validatedRequest.FilePath);
+                string path = validatedRequest.FilePath.Trim();
+                if (!File.Exists(path)) {
+                    throw new FileNotFoundException($"Event log file '{path}' was not found.", path);
                 }
                 events = EventLogBatchEngine.Read(
                     EventLogQueryFactory.ForFiles(
-                        new[] { validatedRequest.FilePath },
+                        new[] { path },
                         filter,
                         new EventLogQueryOptions {
                             MaxEvents = readLimit,

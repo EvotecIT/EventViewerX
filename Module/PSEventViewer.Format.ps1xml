@@ -1594,6 +1594,9 @@
             <Label>Who</Label>
           </TableColumnHeader>
           <TableColumnHeader>
+            <Label>Succeeded</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
             <Label>Action</Label>
           </TableColumnHeader>
           <TableColumnHeader>
@@ -1611,6 +1614,9 @@
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>Who</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>Succeeded</PropertyName>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>Action</PropertyName>
@@ -2153,6 +2159,9 @@
             <Label>ErrorCode</Label>
           </TableColumnHeader>
           <TableColumnHeader>
+            <Label>Succeeded</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
             <Label>CallerSid</Label>
           </TableColumnHeader>
           <TableColumnHeader>
@@ -2173,6 +2182,9 @@
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>ErrorCode</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>Succeeded</PropertyName>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>CallerSid</PropertyName>
@@ -5197,6 +5209,9 @@
             <Label>Error</Label>
           </TableColumnHeader>
           <TableColumnHeader>
+            <Label>Succeeded</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
             <Label>Command</Label>
           </TableColumnHeader>
           <TableColumnHeader>
@@ -5217,6 +5232,9 @@
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>Error</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>Succeeded</PropertyName>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>Command</PropertyName>

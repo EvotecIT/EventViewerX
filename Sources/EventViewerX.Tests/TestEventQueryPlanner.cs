@@ -48,7 +48,7 @@ public class TestEventQueryPlanner {
 
     [Theory]
     [InlineData("Service Control Manager", false)]
-    [InlineData("service control manager", true)]
+    [InlineData(" service control manager ", true)]
     public void AFilterCannotAskForOtherProvidersThanTheQuery(string filtered, bool accepted) {
         var definition = new EventQueryDefinition {
             ProviderNames = new[] { accepted ? "Service Control Manager" : "EventLog" },

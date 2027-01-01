@@ -79,6 +79,8 @@ internal sealed class EventViewColumns {
             Take(available.Where(name => !IsRepeated(name, available) && name is not ("OldValue" or "OperationType" or "TaskContent") && !name.EndsWith("Utc", StringComparison.Ordinal) &&
                     !name.EndsWith("Id", StringComparison.Ordinal) && !name.EndsWith("Guid", StringComparison.OrdinalIgnoreCase)).OrderBy(static name => name, StringComparer.OrdinalIgnoreCase).ToArray(), 4, 50, false);
         }
+        // Last, so that it never replaces a column that says what happened.
+        Take(new[] { "Succeeded" }, 1, 65, true);
         if (signIn) {
             EventViewColumn? account = chosen.FirstOrDefault(static column => column.Name == "ObjectAffected");
             if (account != null) { account.Heading = "Account"; }

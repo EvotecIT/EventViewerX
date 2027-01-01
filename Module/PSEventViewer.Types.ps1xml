@@ -606,6 +606,7 @@
               <Name>When</Name>
               <Name>UserAffected</Name>
               <Name>Who</Name>
+              <Name>Succeeded</Name>
               <Name>Action</Name>
               <Name>Computer</Name>
             </ReferencedProperties>
@@ -844,6 +845,7 @@
               <Name>When</Name>
               <Name>ClientAddress</Name>
               <Name>ErrorCode</Name>
+              <Name>Succeeded</Name>
               <Name>CallerSid</Name>
               <Name>ServiceAccount</Name>
               <Name>Computer</Name>
@@ -2154,6 +2156,7 @@
               <Name>TypeName</Name>
               <Name>When</Name>
               <Name>Error</Name>
+              <Name>Succeeded</Name>
               <Name>Command</Name>
               <Name>Database</Name>
               <Name>Device</Name>

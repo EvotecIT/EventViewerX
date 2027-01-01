@@ -21,7 +21,7 @@ public class OSUncleanShutdown : EventRuleBase {
 
     /// <summary>Machine that logged the unclean shutdown.</summary>
     public string Computer;
-    /// <summary>System Dirty Reboot, or Sleep Transition Failed on Windows Vista and Windows Server 2008, which record only that.</summary>
+    /// <summary>System Dirty Reboot, or Sleep Transition Failed for the first two versions of the event, which old versions of Windows write.</summary>
     public string Action;
     /// <summary>Object affected by the action (typically the host).</summary>
     public string ObjectAffected;

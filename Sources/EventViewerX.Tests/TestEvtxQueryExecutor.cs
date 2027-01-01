@@ -35,7 +35,7 @@ public class TestEvtxQueryExecutor {
         var found = new List<long?>();
 
         bool ok = EvtxQueryExecutor.TryForEachEvent(
-            new EvtxQueryRequest { FilePath = path, EventIds = ids, MaxEvents = maximum, OldestFirst = oldest, ReadMode = EventReadMode.Metadata },
+            new EvtxQueryRequest { FilePath = $" {path} ", EventIds = ids, MaxEvents = maximum, OldestFirst = oldest, ReadMode = EventReadMode.Metadata },
             item => { found.Add(item.RecordId); return true; }, out EvtxQueryFailure? failure);
 
         Assert.True(ok, failure?.Message);

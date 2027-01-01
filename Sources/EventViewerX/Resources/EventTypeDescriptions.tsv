@@ -1174,7 +1174,7 @@ Rules.Windows.OSTimeChange.ObjectAffected	Machine affected by the change.
 Rules.Windows.OSTimeChange.PreviousTime	Previous system time.
 Rules.Windows.OSTimeChange.When	Timestamp of the event.
 Rules.Windows.OSTimeChange.Who	User who changed the time.
-Rules.Windows.OSUncleanShutdown.Action	System Dirty Reboot, or Sleep Transition Failed on Windows Vista and Windows Server 2008, which record only that.
+Rules.Windows.OSUncleanShutdown.Action	System Dirty Reboot, or Sleep Transition Failed for the first two versions of the event, which old versions of Windows write.
 Rules.Windows.OSUncleanShutdown.ActionDetails	Detail string from the event payload.
 Rules.Windows.OSUncleanShutdown.ActionTimestampIso	ISO-8601 representation of the UTC timestamp.
 Rules.Windows.OSUncleanShutdown.ActionTimestampUtc	Timestamp in UTC parsed from the payload when present.
