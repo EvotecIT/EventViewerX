@@ -384,6 +384,7 @@ public sealed partial class CmdletGetEVXEvent {
     }
 
     private bool? _usesDerivedCheckpointKeys;
+    private readonly HashSet<string> _uncheckedCheckpointKeys = new(EventCheckpointKeyComparer.Instance);
 
     private bool TrackCheckpointProgress(EventObject eventObject) {
         if (!UsesCheckpoint || EventCheckpointBoundaryIdentity.GetPosition(eventObject) is not long recordId) {
@@ -482,11 +483,16 @@ public sealed partial class CmdletGetEVXEvent {
                ParameterSetName == "TypedFilter" ||
                GetCheckpointSourceCount() > 1 || _requestedFiles > 1 ||
                // A folder or pattern can hold fewer files than last time. The positions of the others still count.
-               _recordMap.Keys.Any(key => key.StartsWith(_recordIdKey + "|", StringComparison.OrdinalIgnoreCase)) ||
+               _recordMap.Keys.Any(IsDerivedCheckpointKey) ||
                GetEffectiveCheckpointMachines().Count > 1 ||
                (ParameterSetName == "Channel" &&
                 MyInvocation.ExpectingInput);
     }
+
+    // Another job can be called "Daily|Other". Only the source and the log after the name make it a position of this job.
+    private bool IsDerivedCheckpointKey(string key) =>
+        key.StartsWith(_recordIdKey + "|", StringComparison.OrdinalIgnoreCase) &&
+        key.Substring(_recordIdKey.Length + 1).Split('|').Length == 2;
 
     private static HashSet<string> GetCheckpointSourceNames(string? machineName) {
         var sourceNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -542,7 +548,9 @@ public sealed partial class CmdletGetEVXEvent {
                         cancellationToken).FirstOrDefault()
                     : null;
             } catch (Exception exception) when (exception is not (OperationCanceledException or PipelineStoppedException)) {
-                // Reading the file reports the same problem, and its position stays for the time it can be read again.
+                // Reading the file reports the same problem. Its position stays as it is, even if the file can be read by then,
+                // because nobody knows yet whether it is still the same file.
+                _uncheckedCheckpointKeys.Add(checkpointKey);
                 WriteVerbose($"The saved position in '{path}' could not be checked. {exception.Message}");
                 continue;
             }
@@ -716,7 +724,7 @@ public sealed partial class CmdletGetEVXEvent {
                         : null));
             }
             foreach (KeyValuePair<string, long> checkpoint in _highestRecordIds) {
-                if (_resetCheckpointKeys.Contains(checkpoint.Key)) {
+                if (_resetCheckpointKeys.Contains(checkpoint.Key) || _uncheckedCheckpointKeys.Contains(checkpoint.Key)) {
                     continue;
                 }
                 updates.Add(new EventCheckpointUpdate(

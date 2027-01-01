@@ -41,7 +41,16 @@ public sealed class TestEventTypeDataConditions {
         string[] filters = Filters(new[] { EventType.KerberosTGTRequest, EventType.KerberosServiceTicket, EventType.ADUserLogonNTLMv1 }, types);
 
         Assert.NotEmpty(filters);
-        Assert.All(filters, static xpath => Assert.InRange(xpath.Split('=').Length - 1, 1, EventFilterCompiler.MaximumXPathExpressions * 2));
+        Assert.All(filters, static xpath => Assert.InRange(xpath.Split('=').Length - 1, 1, EventFilterCompiler.MaximumXPathExpressions));
+    }
+
+    [Fact]
+    public void ConditionThatDoesNotFitIsLeftToTheFilterAfterReading() {
+        EventPredicate types = EventPredicate.Compare("EncryptionType", EventPredicateOperator.In, Enumerable.Range(1, 23).Cast<object>().ToArray());
+
+        string filter = Assert.Single(Filters(new[] { EventType.KerberosTGTRequest }, types));
+
+        Assert.DoesNotContain("TicketEncryptionType", filter);
     }
 
     private static string[] Filters(IReadOnlyList<EventType> types, EventPredicate? predicate = null) {

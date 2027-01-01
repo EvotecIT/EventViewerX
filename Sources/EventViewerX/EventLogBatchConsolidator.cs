@@ -32,7 +32,7 @@ public static class EventLogBatchConsolidator {
             .ToArray();
         if (forwarded.Length > 0) {
             EventLogBatchQuery forwardedBatch =
-                EventLogBatchQuery.ForChannels(MergeForwarded(forwarded));
+                EventLogBatchQuery.ForChannels(MergeForwarded(forwarded, query.MaxEvents));
             CopyControls(query, forwardedBatch);
             var remainderParts = new List<EventLogBatchQuery>();
             EventLogChannelQuery[] otherChannels = query.ChannelQueries
@@ -139,11 +139,13 @@ public static class EventLogBatchConsolidator {
     }
 
     /// <summary>Reads ForwardedEvents once per collector, so an event that several filters accept is returned once.</summary>
-    private static IReadOnlyList<EventLogChannelQuery> MergeForwarded(IReadOnlyList<EventLogChannelQuery> queries) {
+    private static IReadOnlyList<EventLogChannelQuery> MergeForwarded(IReadOnlyList<EventLogChannelQuery> queries, long batchLimit) {
         var merged = new List<EventLogChannelQuery>();
         foreach (EventLogChannelQuery query in queries) {
             QueryProfile profile = QueryProfile.From(query);
-            EventLogChannelQuery? same = merged.Find(item =>
+            // A limit of its own has to stay with its query, unless the whole batch stops there anyway.
+            bool ownLimit = query.MaxEvents > 0 && (batchLimit <= 0 || query.MaxEvents < batchLimit);
+            EventLogChannelQuery? same = ownLimit ? null : merged.Find(item =>
                 string.Equals(QueryProfile.From(item).MachineName, profile.MachineName, StringComparison.OrdinalIgnoreCase) &&
                 item.ManagedMaxEventsScanned == query.ManagedMaxEventsScanned &&
                 ReferenceEquals(item.ManagedScanLimitReached, query.ManagedScanLimitReached) &&

@@ -29,7 +29,7 @@ internal static class CrashSmoke {
 
             OSCrash crash = records.OfType<OSCrash>().Single();
             DateTime shutdown = new DateTime(2026, 11, 5, 10, 6, 28, DateTimeKind.Local).ToUniversalTime();
-            if (crash.ActionTimestampUtc != shutdown || crash.When != shutdown) {
+            if (crash.ActionTimestampUtc != shutdown || crash.When != shutdown.ToLocalTime()) {
                 throw new InvalidOperationException("The crash projection lost the shutdown timestamp.");
             }
             OSBugCheck bugcheck = records.OfType<OSBugCheck>().Single();

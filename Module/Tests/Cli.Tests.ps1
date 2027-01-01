@@ -1056,6 +1056,14 @@ detection:
         Test-Path -LiteralPath $Html | Should -BeFalse
     }
 
+    It 'writes one CSV file for several event types when their data is left out' {
+        $Csv = Join-Path $TestDrive 'left-out.csv'
+        $null = & $script:CliPath report --path $script:FixturePath --type 'OSStartup,OSCrash' --privacy omit --csv $Csv
+
+        $LASTEXITCODE | Should -Be 0
+        Test-Path -LiteralPath $Csv | Should -BeTrue
+    }
+
     It 'rejects live-only controls for stored queries before opening history' {
         $StorePath = Join-Path $TestDrive 'stored-live-options-rejected.db'
         $PreviousErrorActionPreference = $ErrorActionPreference

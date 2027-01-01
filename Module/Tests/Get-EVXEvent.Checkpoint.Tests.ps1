@@ -28,6 +28,16 @@ Describe 'Get-EVXEvent checkpoint compatibility' {
         $AfterNext[0].RecordId | Should -BeGreaterThan $Next[0].RecordId
     }
 
+    It 'continues a job when the name of another job starts the same way' {
+        $Fixture = Join-Path $PSScriptRoot '..\..\Tests\Logs\NamedFilterExamples.evtx'
+        $CheckpointPath = Join-Path $TestDrive 'two-jobs.json'
+        $Splat = @{ Path = $Fixture; RecordIdFile = $CheckpointPath; ReadMode = 'Metadata'; MaxEvents = 1 }
+        $First = @(Get-EVXEvent @Splat -RecordIdKey 'Daily')
+        $null = Get-EVXEvent @Splat -RecordIdKey 'Daily|Other'
+
+        @(Get-EVXEvent @Splat -RecordIdKey 'Daily')[0].RecordId | Should -BeGreaterThan $First[0].RecordId
+    }
+
     It 'continues a source that a reset left with spaces in its other saved key' {
         $Fixture = (Resolve-Path (Join-Path $PSScriptRoot '..\..\Tests\Logs\NamedFilterExamples.evtx')).ProviderPath
         $Second = Join-Path $TestDrive 'second.evtx'

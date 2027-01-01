@@ -140,6 +140,19 @@ public sealed class TestForwardedEventsQuerySafety {
     }
 
     [Theory]
+    [InlineData(0, 2)]
+    [InlineData(5, 2)]
+    [InlineData(1, 1)]
+    public void ForwardedQueriesWithTheirOwnLimitStaySeparate(long batchLimit, int expected) {
+        EventLogBatchQuery batch = EventLogBatchQuery.ForChannels(new[] { 1, 2 }.Select(static id => new EventLogChannelQuery("ForwardedEvents") {
+            MaxEvents = 1, ManagedPredicate = item => item.Id == id
+        }).ToArray());
+        batch.MaxEvents = batchLimit;
+
+        Assert.Equal(expected, EventLogBatchConsolidator.Consolidate(batch).ChannelQueries.Count);
+    }
+
+    [Theory]
     [InlineData("0x80073d02", "2147958018", true)]
     [InlineData("2147958018", "0x80073D02", true)]
     [InlineData("0x10", "10", false)]
