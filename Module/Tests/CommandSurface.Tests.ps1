@@ -340,4 +340,14 @@ level: high
         $EventIds | Should -Contain 4769
         $EventIds | Should -Contain 2889
     }
+
+    It 'keeps every command when the module is imported again with -Force' {
+        $ModulePath = Convert-Path (Join-Path $PSScriptRoot '..\PSEventViewer.psd1')
+        $Code = "`$WarningPreference = 'SilentlyContinue'; 1..2 | ForEach-Object { Import-Module '$ModulePath' -Force; (Get-Module PSEventViewer).ExportedCommands.Count }; (Get-Command Find-WinEvent).Definition"
+        $Result = @(& (Get-Process -Id $PID).Path -NoProfile -NonInteractive -ExecutionPolicy Bypass -EncodedCommand ([Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($Code))))
+
+        [int] $Result[0] | Should -BeGreaterThan 0
+        $Result[1] | Should -Be $Result[0]
+        $Result[2] | Should -Be 'Get-EVXEvent'
+    }
 }

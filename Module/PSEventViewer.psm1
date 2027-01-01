@@ -217,7 +217,7 @@ $FoundErrors = @(
             try {
                 if ($PSEdition -eq 'Core') {
                     $CompiledModule = $CoreAssemblyContext.LoadModule([string] $BinaryModule)
-                    Import-Module -Assembly $CompiledModule -Force -ErrorAction Stop
+                    $Imported = Import-Module -Assembly $CompiledModule -Force -PassThru -ErrorAction Stop
                 } else {
                     Import-Module -Name $BinaryModule -Force -ErrorAction Stop
                 }
@@ -232,7 +232,7 @@ $FoundErrors = @(
                 if ($Framework -and $PSEdition -eq 'Core') {
                     $CompiledModule = $CoreAssemblyContext.LoadModule(
                         (Join-Path $BinaryRoot $BinaryModule))
-                    Import-Module -Assembly $CompiledModule -Force -ErrorAction Stop
+                    $Imported = Import-Module -Assembly $CompiledModule -Force -PassThru -ErrorAction Stop
                 }
                 if ($FrameworkNet -and $PSEdition -ne 'Core') {
                     Import-Module -Name "$PSScriptRoot\Lib\$FrameworkNet\$BinaryModule" -Force -ErrorAction Stop
@@ -320,6 +320,15 @@ if ($PSEdition -eq 'Core') {
             }
         }
     }
+}
+
+# PowerShell 7 adds the cmdlets of an assembly to this module only when it imports the assembly for the first time.
+# Import-Module -Force would leave the module without commands: https://github.com/PowerShell/PowerShell/issues/20710
+$ThisModule = $ExecutionContext.SessionState.Module
+if ($PSEdition -eq 'Core' -and $Imported -and $ThisModule.ExportedCmdlets.Count -eq 0) {
+    $AddCmdlet = [System.Management.Automation.PSModuleInfo].GetMethod('AddExportedCmdlet', [System.Reflection.BindingFlags] 'Instance, NonPublic')
+    foreach ($Cmdlet in $Imported.ExportedCmdlets.Values) { $AddCmdlet.Invoke($ThisModule, @(, $Cmdlet)) | Out-Null }
+    foreach ($Name in $Imported.ExportedAliases.Keys) { Set-Alias -Name $Name -Value $Imported.ExportedAliases[$Name].Definition }
 }
 
 Export-ModuleMember -Function '*' -Alias '*' -Cmdlet '*'
