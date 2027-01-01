@@ -1,7 +1,10 @@
 namespace EventViewerX.Rules.ActiveDirectory;
 
 /// <summary>
-/// Represents and processes event data related to Group Policy links.
+/// The Group Policy links of a domain, organizational unit or site were changed.
+/// Windows records the complete list of links before the change and the complete list after it, as two events with the
+/// same OpCorrelationID. One event alone doesn't say which link is new or gone. The first link has no event for the list
+/// before, and the last one to be removed none for the list after.
 /// </summary>
 /// <remarks>
 /// Below is an example of the underlying XML structure for these events:
@@ -53,8 +56,8 @@ public class ADGroupPolicyLinks : EventRuleBase {
     /// <summary>Computer where the change occurred.</summary>
     public string Computer;
     /// <summary>
-    /// Description of the operation (linked/unlinked). Windows records a change as two events with the same OpCorrelationID:
-    /// the complete old list as unlinked and the complete new list as linked.
+    /// Which list the event holds: the links before or after the change. Compare the two events with the same
+    /// OpCorrelationID to see which links were added, removed or changed.
     /// </summary>
     public string Action { get; set; } = string.Empty;
     /// <summary>Type of operation.</summary>
@@ -73,18 +76,18 @@ public class ADGroupPolicyLinks : EventRuleBase {
     public string OpCorrelationID;
     // public string AttributeLDAPDisplayName;
     // public string AttributeValue;
-    /// <summary>Display names of the GPOs that were linked or unlinked.</summary>
+    /// <summary>Identifiers of the policies in the list. The event doesn't hold their names.</summary>
     public List<string> GroupPolicyNames { get; set; } = new();
-    /// <summary>Parsed links added in the event.</summary>
+    /// <summary>All links after the change, not only new ones.</summary>
     public List<GroupPolicyLinks> GroupPolicyLink { get; set; } = new();
-    /// <summary>Parsed links removed in the event.</summary>
+    /// <summary>All links before the change. A link that is still there afterwards is included too.</summary>
     public List<GroupPolicyLinks> GroupPolicyUnlink { get; set; } = new();
 
     /// <summary>
     /// Initializes a new instance of the ADGroupPolicyLinks class using a specified event object.
     /// </summary>
     /// <inheritdoc />
-    public override List<int> EventIds => new() { 5136, 5137, 5141 };
+    public override List<int> EventIds => new() { 5136 };
     /// <inheritdoc />
     public override string LogName => "Security";
     /// <inheritdoc />
@@ -122,14 +125,13 @@ public class ADGroupPolicyLinks : EventRuleBase {
         var attributeValue = SourceEvent.GetValueFromDataDictionary("AttributeValue");
         var gpoLinks = ExtractGpoLinks(attributeValue);
         if (OperationType.IndexOf("Value Added", StringComparison.Ordinal) >= 0) {
-            Action = "Group Policies were linked";
+            Action = "Group Policy links after the change";
             GroupPolicyLink = gpoLinks;
-            GroupPolicyNames = gpoLinks.Select(x => x.DisplayName).ToList();
         } else if (OperationType.IndexOf("Value Deleted", StringComparison.Ordinal) >= 0) {
-            Action = "Group Policies were unlinked";
+            Action = "Group Policy links before the change";
             GroupPolicyUnlink = gpoLinks;
-            GroupPolicyNames = gpoLinks.Select(x => x.DisplayName).ToList();
         }
+        GroupPolicyNames = gpoLinks.Select(static link => link.Guid.Length > 0 ? "{" + link.Guid + "}" : link.DistinguishedName).ToList();
     }
 
     /// <summary>

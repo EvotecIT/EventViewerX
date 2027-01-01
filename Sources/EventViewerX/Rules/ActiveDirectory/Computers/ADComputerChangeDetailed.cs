@@ -21,7 +21,7 @@ public class ADComputerChangeDetailed : EventRuleBase {
     public string ComputerObject; // 'Computer Object'
     /// <summary>Attribute modified.</summary>
     public string FieldChanged;
-    /// <summary>Value after modification.</summary>
+    /// <summary>Value that was added or deleted, as OperationType says, or the new distinguished name after a move. Windows records a replaced value as two events, one for the old and one for the new value.</summary>
     public string FieldValue;
 
     //public string ClientDNSName;

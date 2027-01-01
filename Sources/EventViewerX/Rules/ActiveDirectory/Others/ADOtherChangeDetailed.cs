@@ -37,7 +37,7 @@ namespace EventViewerX.Rules.ActiveDirectory {
         /// <summary>Attribute modified on the object.</summary>
         public string FieldChanged; // 'Field Changed'
 
-        /// <summary>Value written to the attribute.</summary>
+        /// <summary>Value that was added or deleted, as OperationType says, or the new distinguished name after a move. Windows records a replaced value as two events, one for the old and one for the new value.</summary>
         public string FieldValue; // 'Field Value'
     /// <inheritdoc />
     public override List<int> EventIds => new() { 5136, 5137, 5139, 5141 };

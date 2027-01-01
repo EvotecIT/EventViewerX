@@ -15,7 +15,7 @@ public class GpoModified : EventRuleBase {
     public string GpoName;
     /// <summary>LDAP display name of the changed attribute.</summary>
     public string AttributeLDAPDisplayName;
-    /// <summary>New value of the attribute.</summary>
+    /// <summary>Value that was added or deleted, as OperationType says. Windows records a replaced value as two events, one for the old and one for the new value.</summary>
     public string AttributeValue;
     /// <summary>User responsible for the modification.</summary>
     public string Who;

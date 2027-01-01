@@ -1,7 +1,7 @@
 namespace EventViewerX.Rules.Windows;
 
 /// <summary>
-/// Operating system rebooted without clean shutdown
+/// Operating system rebooted without clean shutdown, or didn't come back from sleep
 /// Event ID 41
 /// </summary>
 public class OSUncleanShutdown : EventRuleBase {
@@ -21,7 +21,7 @@ public class OSUncleanShutdown : EventRuleBase {
 
     /// <summary>Machine that logged the unclean shutdown.</summary>
     public string Computer;
-    /// <summary>Action description (dirty reboot).</summary>
+    /// <summary>System Dirty Reboot, or Sleep Transition Failed on Windows Vista and Windows Server 2008, which record only that.</summary>
     public string Action;
     /// <summary>Object affected by the action (typically the host).</summary>
     public string ObjectAffected;
@@ -39,7 +39,7 @@ public class OSUncleanShutdown : EventRuleBase {
         SourceEvent = eventObject;
         TypeName = "OSUncleanShutdown";
         Computer = SourceEvent.ComputerName;
-        Action = "System Dirty Reboot";
+        Action = SourceEvent.Version is 0 or 1 ? "Sleep Transition Failed" : "System Dirty Reboot";
         ObjectAffected = SourceEvent.MachineName;
         ActionDetails = SourceEvent.MessageSubject;
         ActionTimestampUtc = RuleHelpers.ReadOsTimestamp(SourceEvent);

@@ -4608,13 +4608,16 @@
             <Label>AccountName</Label>
           </TableColumnHeader>
           <TableColumnHeader>
+            <Label>ServiceName</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
             <Label>IpAddress</Label>
           </TableColumnHeader>
           <TableColumnHeader>
-            <Label>FailureCode</Label>
+            <Label>StatusText</Label>
           </TableColumnHeader>
           <TableColumnHeader>
-            <Label>Action</Label>
+            <Label>FailureCode</Label>
           </TableColumnHeader>
           <TableColumnHeader>
             <Label>Computer</Label>
@@ -4630,13 +4633,16 @@
                 <ScriptBlock>[PSEventViewer.ResultText]::Account($_.AccountName)</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
+                <PropertyName>ServiceName</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
                 <PropertyName>IpAddress</PropertyName>
               </TableColumnItem>
               <TableColumnItem>
-                <PropertyName>FailureCode</PropertyName>
+                <PropertyName>StatusText</PropertyName>
               </TableColumnItem>
               <TableColumnItem>
-                <PropertyName>Action</PropertyName>
+                <PropertyName>FailureCode</PropertyName>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>Computer</PropertyName>
@@ -4708,6 +4714,9 @@
             <Label>AccountName</Label>
           </TableColumnHeader>
           <TableColumnHeader>
+            <Label>FollowUpFailed</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
             <Label>Target</Label>
           </TableColumnHeader>
           <TableColumnHeader>
@@ -4722,6 +4731,9 @@
               </TableColumnItem>
               <TableColumnItem>
                 <ScriptBlock>[PSEventViewer.ResultText]::Account($_.AccountName)</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>FollowUpFailed</PropertyName>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>Target</PropertyName>
@@ -6529,6 +6541,9 @@
             <Label>ErrorCode</Label>
           </TableColumnHeader>
           <TableColumnHeader>
+            <Label>DirectoryObject</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
             <Label>DomainController</Label>
           </TableColumnHeader>
           <TableColumnHeader>
@@ -6549,6 +6564,9 @@
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>ErrorCode</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>DirectoryObject</PropertyName>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>DomainController</PropertyName>
@@ -6685,6 +6703,9 @@
             <Label>DriverName</Label>
           </TableColumnHeader>
           <TableColumnHeader>
+            <Label>Control</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
             <Label>Action</Label>
           </TableColumnHeader>
           <TableColumnHeader>
@@ -6699,6 +6720,9 @@
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>DriverName</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>Control</PropertyName>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>Action</PropertyName>

@@ -5,7 +5,7 @@ namespace EventViewerX.Rules.ActiveDirectory;
 /// </summary>
 /// <remarks>
 /// This rule focuses on high-level fields (DN, attribute, actor) for GPO/container objects; detailed change deltas are handled by
-/// <see cref="ADGroupPolicyChangesDetailed"/>. The <see cref="OperationType"/> value is left as emitted by the provider.
+/// <see cref="ADGroupPolicyChangesDetailed"/>.
 /// </remarks>
 public class ADGroupPolicyChanges : EventRuleBase {
     /// <summary>Computer where the change occurred.</summary>
@@ -14,7 +14,7 @@ public class ADGroupPolicyChanges : EventRuleBase {
     public string Action;
     /// <summary>Class of the object modified.</summary>
     public string ObjectClass;
-    /// <summary>Operation type value.</summary>
+    /// <summary>Whether the value was added or deleted, or the object created or deleted.</summary>
     public string OperationType { get; set; } = string.Empty;
     /// <summary>User performing the action.</summary>
     public string Who;
@@ -24,7 +24,7 @@ public class ADGroupPolicyChanges : EventRuleBase {
     public string GpoName;
     /// <summary>LDAP display name of the attribute.</summary>
     public string AttributeLDAPDisplayName;
-    /// <summary>Value of the attribute.</summary>
+    /// <summary>Value that was added or deleted, as OperationType says. Windows records a replaced value as two events, one for the old and one for the new value.</summary>
     public string AttributeValue;
     /// <inheritdoc />
     public override List<int> EventIds => new() { 5136, 5137, 5141 };
@@ -52,7 +52,7 @@ public class ADGroupPolicyChanges : EventRuleBase {
         Computer = SourceEvent.ComputerName;
         Action = SourceEvent.MessageSubject;
         ObjectClass = SourceEvent.GetValueFromDataDictionary("ObjectClass");
-        // OperationType = ConvertFromOperationType(SourceEvent.Data["OperationType"]);
+        OperationType = ConvertFromOperationType(SourceEvent.GetDataValueOrEmpty("OperationType"));
         Who = SourceEvent.GetSubjectAccountOrEmpty();
         When = SourceEvent.TimeCreated;
         GpoName = SourceEvent.GetValueFromDataDictionary("ObjectDN");

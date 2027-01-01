@@ -10,7 +10,7 @@ namespace EventViewerX {
         /// <summary>Which attribute of a computer account was changed, with the old and new value.</summary>
         ADComputerChangeDetailed,
 
-        /// <summary>A member was added to or removed from a group.</summary>
+        /// <summary>A member was added to or removed from a group, or from the accounts that an application group excludes.</summary>
         ADGroupMembershipChange,
       
         /// <summary>A program listed the members of a local group, or the local groups of a user.</summary>
@@ -31,7 +31,7 @@ namespace EventViewerX {
         /// <summary>The settings of a Group Policy object were edited.</summary>
         ADGroupPolicyEdits,
       
-        /// <summary>A Group Policy object was linked to or unlinked from a domain, site or organizational unit.</summary>
+        /// <summary>The Group Policy links of a domain, site or organizational unit were changed. One event has all links before the change, and another all links after it.</summary>
         ADGroupPolicyLinks,
 
         /// <summary>Which attribute of a Group Policy object was changed, with the old and new value.</summary>
@@ -55,7 +55,7 @@ namespace EventViewerX {
         /// <summary>A user account was created or changed.</summary>
         ADUserCreateChange,
       
-        /// <summary>A user account was enabled, disabled or deleted, or its password was changed or reset.</summary>
+        /// <summary>A user account was enabled, disabled or deleted, or somebody tried to change or reset its password.</summary>
         ADUserStatus,
       
         /// <summary>Which attribute of a user account was changed, with the old and new value.</summary>
@@ -82,13 +82,13 @@ namespace EventViewerX {
         /// <summary>A user right, such as signing in as a service, was given or taken away.</summary>
         ADUserRightsAssignment,
       
-        /// <summary>An account signed in with Kerberos.</summary>
+        /// <summary>An account asked to sign in with Kerberos, with the result.</summary>
         KerberosTGTRequest,
 
         /// <summary>An account asked for access to a service with Kerberos, or renewed it.</summary>
         KerberosServiceTicket,
       
-        /// <summary>A Kerberos sign-in failed, for example because of a wrong password.</summary>
+        /// <summary>A Kerberos sign-in or a request for a service ticket failed, for example because of a wrong password.</summary>
         KerberosTicketFailure,
       
         /// <summary>The Kerberos policy of the domain was changed.</summary>
@@ -161,7 +161,7 @@ namespace EventViewerX {
         /// <summary>Windows shut down.</summary>
         OSShutdown,
 
-        /// <summary>The computer restarted without shutting down first, for example after a power loss.</summary>
+        /// <summary>The computer restarted without shutting down first, for example after a power loss. Very old versions of Windows also report a failed sleep this way.</summary>
         OSUncleanShutdown,
 
         /// <summary>Windows started, from the Security log.</summary>
@@ -242,7 +242,7 @@ namespace EventViewerX {
         /// <summary>Whether a connector of Entra Connect filters objects.</summary>
         AADSyncFilterStatus,
 
-        /// <summary>The service of a packet capture driver was installed or started. This doesn't prove that the driver ran (events 6, 7035, 7045).</summary>
+        /// <summary>The service of a packet capture driver was installed, or was asked to start or stop. This doesn't prove that the driver ran (7035, 7045).</summary>
         NetworkMonitorDriverLoaded,
 
         /// <summary>
@@ -290,9 +290,9 @@ namespace EventViewerX {
         FirewallRuleAdded,
         /// <summary>A Windows Firewall rule was deleted (4948).</summary>
         FirewallRuleDeleted,
-        /// <summary>Microsoft Defender detected a threat (1116).</summary>
+        /// <summary>Microsoft Defender detected a threat (1006, 1116).</summary>
         DefenderThreatDetected,
-        /// <summary>Microsoft Defender took action on a threat (1117).</summary>
+        /// <summary>Microsoft Defender took action on a threat (1007, 1117).</summary>
         DefenderThreatAction,
         /// <summary>A setting of Microsoft Defender was changed (5007).</summary>
         DefenderConfigurationChanged,
@@ -302,7 +302,7 @@ namespace EventViewerX {
         FirewallRuleActivity,
         /// <summary>Threats that Microsoft Defender found, what it did, and changes to its protection.</summary>
         DefenderSecurity,
-        /// <summary>Weak sign-ins: NTLMv1, weak Kerberos encryption and LDAP without signing.</summary>
+        /// <summary>Sign-ins with NTLMv1, Kerberos tickets with their encryption, and LDAP without signing. The preset with this name leaves out Kerberos tickets with strong encryption.</summary>
         AuthenticationHealth,
         /// <summary>A Group Policy object, its links, inheritance or WMI filter was changed in the directory.</summary>
         GroupPolicyDirectoryAudit,
@@ -348,9 +348,9 @@ namespace EventViewerX {
         RemoteDesktopConnection,
         /// <summary>A remote desktop client gave a wrong user name or password. (140)</summary>
         RemoteDesktopSignInFailed,
-        /// <summary>A scheduled task didn't start, or one of its actions failed. (101, 103, 202, 203)</summary>
+        /// <summary>A scheduled task didn't start, one of its actions failed, or its program ended with a code other than 0, which some programs also use for success. (101, 103, 126, 127, 130, 131, 133, 151, 201, 202, 203)</summary>
         ScheduledTaskFailed,
-        /// <summary>Windows couldn't apply Group Policy. (1006, 1030, 1053, 1054, 1055, 1058, 1129)</summary>
+        /// <summary>Windows couldn't apply Group Policy. (1006, 1030, 1053, 1054, 1055, 1058, 1079, 1080, 1088, 1096, 1097, 1101, 1110, 1125, 1127, 1129)</summary>
         GroupPolicyFailed,
         /// <summary>A part of Microsoft Defender was switched off, or tamper protection handled a change. (5001, 5010, 5012, 5013)</summary>
         DefenderProtectionChanged,
@@ -358,7 +358,7 @@ namespace EventViewerX {
         DefenderRuleTriggered,
         /// <summary>Windows ran low on virtual memory and named the programs that used most of it. (2004)</summary>
         MemoryExhausted,
-        /// <summary>A person was signed in with a temporary profile, so changes are lost at sign-out. (1511, 1515, 1518)</summary>
+        /// <summary>A person was signed in with a temporary profile, so changes are lost at sign-out, or Windows set a profile aside that it couldn't load. (1511, 1515, 1518)</summary>
         TemporaryProfileUsed,
         /// <summary>Windows installed an update. (19)</summary>
         WindowsUpdateInstalled,
@@ -404,9 +404,9 @@ namespace EventViewerX {
         CertificateTemplateChanged,
         /// <summary>A certification authority couldn't start or publish its revocation list. (58, 65, 66, 74, 75, 100, 130)</summary>
         CertificateAuthorityProblem,
-        /// <summary>Windows LAPS changed a managed password. (10018, 10020, 10029, 10039, 10044)</summary>
+        /// <summary>Windows LAPS changed a managed password. (10018, 10020, 10029, 10039, 10044, 10045)</summary>
         LapsPasswordUpdated,
-        /// <summary>Windows LAPS couldn't change or save a password, or blocked somebody else from changing it. (10005, 10006, 10011, 10012, 10013, 10017, 10019, 10025, 10026, 10027, 10028, 10031, 10032, 10034, 10035, 10036, 10037, 10038, 10040, 10043, 10056, 10057, 10059, 10065, 10066, 10067, 10072)</summary>
+        /// <summary>Windows LAPS couldn't change or save a password, or blocked somebody else from changing it. (10005, 10006, 10011, 10012, 10013, 10017, 10019, 10025, 10026, 10027, 10028, 10031, 10032, 10033, 10034, 10035, 10036, 10037, 10038, 10040, 10043, 10048, 10056, 10057, 10059, 10060, 10061, 10062, 10063, 10064, 10065, 10066, 10067, 10072)</summary>
         LapsFailure,
         /// <summary>A domain controller checked an NTLM sign-in for a server or another domain. (4030, 4031, 4032, 4033)</summary>
         NtlmDomainUsage,
@@ -444,9 +444,9 @@ namespace EventViewerX {
         ClusterStorageProblem,
         /// <summary>A clustered role moved to another node. (1641)</summary>
         ClusterRoleMoved,
-        /// <summary>SQL Server finished a backup, or it failed. (18264, 18265, 18270, 3041, 18204, 18210)</summary>
+        /// <summary>SQL Server finished a backup, or it failed. (18264, 18265, 18266, 18270, 18276, 3041, 18204, 18210)</summary>
         SqlBackup,
-        /// <summary>A SQL Server database or log was restored. (18267, 18268)</summary>
+        /// <summary>A SQL Server database, file or log was restored. (18267, 18268, 18269, 18271, 18277)</summary>
         SqlRestore,
         /// <summary>A SQL Server database is damaged, full, offline or slow to grow, or a check of it finished. (823, 824, 825, 832, 1101, 1105, 3414, 5144, 5145, 8957, 9001, 9002)</summary>
         SqlDatabaseProblem,
