@@ -1,4 +1,3 @@
-using System.Net.Mail;
 
 namespace EventViewerX.Reporting.Scheduling;
 
@@ -7,11 +6,13 @@ internal sealed class ScheduledReportRunner {
     private readonly ScheduledReportStore _store;
     private readonly IScheduledReportLogs _logs;
     private readonly Func<DateTime> _utcNow;
+    private readonly Func<string> _findMailozaurr;
 
-    internal ScheduledReportRunner(ScheduledReportStore store, IScheduledReportLogs logs, Func<DateTime>? utcNow = null) {
+    internal ScheduledReportRunner(ScheduledReportStore store, IScheduledReportLogs logs, Func<DateTime>? utcNow = null, Func<string>? findMailozaurr = null) {
         _store = store;
         _logs = logs;
         _utcNow = utcNow ?? (static () => DateTime.UtcNow);
+        _findMailozaurr = findMailozaurr ?? ScheduledReportMailozaurr.FindModule;
     }
 
     /// <summary>Runs a report. Problems are in the result. Only a missing or unsafe setup and a second run at the same time throw.</summary>
@@ -200,22 +201,24 @@ internal sealed class ScheduledReportRunner {
                 Notes = notes,
                 NoEventsText = DescribeNoEvents()
             }).ConfigureAwait(false);
-            string? password = _setup.ProtectedPassword == null ? null : MachineSecret.Unprotect(_setup.ProtectedPassword);
-            IReadOnlyList<SmtpFailedRecipientException> refused;
+            string? secret = _setup.ProtectedPassword == null ? null : MachineSecret.Unprotect(_setup.ProtectedPassword);
+            IReadOnlyList<ScheduledReportRefusal> refused;
             try {
-                refused = await ScheduledReportMailer.SendAsync(mail, part.Recipients, password, content, attachments, cancellationToken).ConfigureAwait(false);
-            } catch (ScheduledReportException exception) when (part.IsBehind && exception.InnerException is SmtpFailedRecipientException again) {
+                refused = mail.Mailozaurr == null
+                    ? await ScheduledReportMailer.SendAsync(mail, part.Recipients, secret, content, attachments, cancellationToken).ConfigureAwait(false)
+                    : await ScheduledReportMailozaurr.SendAsync(_owner._findMailozaurr(), mail, part.Recipients, secret!, content, attachments, cancellationToken).ConfigureAwait(false);
+            } catch (ScheduledReportException exception) when (part.IsBehind && exception.Refused.Count > 0) {
                 // The other addresses have their email, so the report didn't fail.
-                refused = new[] { again };
+                refused = exception.Refused;
             }
-            _result.MailedTo = _result.MailedTo.Concat(part.Recipients.Except(refused.Select(ScheduledReportMailer.GetAddress), StringComparer.OrdinalIgnoreCase)).ToArray();
-            string[] problems = refused.Select(item => $"{ScheduledReportMailer.GetAddress(item)}: {item.Message}" + (_result.Test ? string.Empty
-                : ScheduledReportMailer.IsTemporary(item) ? " The next report tries again and includes what this address missed."
+            _result.MailedTo = _result.MailedTo.Concat(part.Recipients.Except(refused.Select(static item => item.Address), StringComparer.OrdinalIgnoreCase)).ToArray();
+            string[] problems = refused.Select(item => $"{item.Address}: {item.Message}" + (_result.Test ? string.Empty
+                : item.IsTemporary ? " The next report tries again and includes what this address missed."
                 : " This address won't get this report. Correct it, or register the report without it.")).ToArray();
             _result.Refused = _result.Refused.Concat(problems).ToArray();
             _notes.AddRange(problems.Select(static item => "The mail server refused " + item));
             if (_result.Test) { return; }
-            string[] waiting = refused.Where(ScheduledReportMailer.IsTemporary).Select(ScheduledReportMailer.GetAddress).ToArray();
+            string[] waiting = refused.Where(static item => item.IsTemporary).Select(static item => item.Address).ToArray();
             if (part.IsBehind && waiting.Length > 0) { return; }
             foreach (string refusedForNow in waiting) { _positions.KeepBehind(refusedForNow); }
             Advance(part);

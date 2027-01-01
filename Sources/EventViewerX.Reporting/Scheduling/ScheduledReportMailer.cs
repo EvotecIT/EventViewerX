@@ -9,12 +9,12 @@ namespace EventViewerX.Reporting.Scheduling;
 
 /// <summary>Sends the email of a scheduled report with what Windows has, so that nothing else has to be installed.</summary>
 internal static class ScheduledReportMailer {
-    internal const string OtherServers = "For Microsoft 365 with modern authentication or another way to send, create the email with Show-EVXEvent -EmailPackage and send it with Mailozaurr.";
+    internal const string OtherServers = "For Microsoft 365 with modern authentication or another way to send, use -Mailozaurr.";
     internal const long MaximumAttachmentBytes = 10 * 1024 * 1024;
     private static readonly TimeSpan Timeout = TimeSpan.FromMinutes(3);
 
     /// <summary>Sends the email and returns the addresses that the server refused while it accepted others.</summary>
-    internal static async Task<IReadOnlyList<SmtpFailedRecipientException>> SendAsync(
+    internal static async Task<IReadOnlyList<ScheduledReportRefusal>> SendAsync(
         ScheduledReportMailDelivery mail, IReadOnlyList<string> recipients, string? password, EventEmailPackage content, IEnumerable<string> attachments, CancellationToken cancellationToken) {
         if (password != null && !mail.Tls) { throw new InvalidOperationException("A password is never sent without encryption."); }
         // A send that hasn't started can't be cancelled below.
@@ -33,15 +33,17 @@ internal static class ScheduledReportMailer {
             using (timeout.Token.Register(client.SendAsyncCancel)) {
                 await client.SendMailAsync(message).ConfigureAwait(false);
             }
-            return Array.Empty<SmtpFailedRecipientException>();
+            return Array.Empty<ScheduledReportRefusal>();
         } catch (SmtpFailedRecipientsException exception) when (exception.InnerExceptions.Length < recipients.Count) {
-            return exception.InnerExceptions;
+            return exception.InnerExceptions.Select(ToRefusal).ToArray();
         } catch (SmtpFailedRecipientException exception) when (exception is not SmtpFailedRecipientsException && recipients.Count > 1) {
-            return new[] { exception };
+            return new[] { ToRefusal(exception) };
         } catch (Exception) when (cancellationToken.IsCancellationRequested) {
             throw new OperationCanceledException(cancellationToken);
         } catch (Exception exception) when (exception is SmtpException or OperationCanceledException or AuthenticationException or IOException) {
-            throw new ScheduledReportException("The email wasn't sent. " + Explain(mail, exception), exception);
+            throw new ScheduledReportException("The email wasn't sent. " + Explain(mail, exception), exception) {
+                Refused = exception is SmtpFailedRecipientException refused ? new[] { ToRefusal(refused) } : Array.Empty<ScheduledReportRefusal>()
+            };
 #if NETFRAMEWORK
         } finally {
             ServicePointManager.SecurityProtocol = protocols;
@@ -49,10 +51,10 @@ internal static class ScheduledReportMailer {
         }
     }
 
-    internal static string GetAddress(SmtpFailedRecipientException refused) => refused.FailedRecipient?.Trim('<', '>') ?? string.Empty;
+    private static ScheduledReportRefusal ToRefusal(SmtpFailedRecipientException refused) =>
+        new(GetAddress(refused), refused.Message, isTemporary: (int)refused.StatusCode is >= 400 and < 500);
 
-    /// <summary>Whether the server may accept the address later, for example when the mailbox is busy or the sender is new to it.</summary>
-    internal static bool IsTemporary(SmtpFailedRecipientException refused) => (int)refused.StatusCode is >= 400 and < 500;
+    private static string GetAddress(SmtpFailedRecipientException refused) => refused.FailedRecipient?.Trim('<', '>') ?? string.Empty;
 
     private static MailMessage CreateMessage(ScheduledReportMailDelivery mail, IEnumerable<string> recipients, EventEmailPackage content, IEnumerable<string> attachments) {
         var message = new MailMessage {
@@ -116,4 +118,7 @@ internal static class ScheduledReportMailer {
 /// <summary>A problem that is already explained to the administrator.</summary>
 internal sealed class ScheduledReportException : Exception {
     internal ScheduledReportException(string message, Exception? innerException = null) : base(message, innerException) { }
+
+    /// <summary>The addresses that were refused, when that is the reason.</summary>
+    internal IReadOnlyList<ScheduledReportRefusal> Refused { get; set; } = Array.Empty<ScheduledReportRefusal>();
 }

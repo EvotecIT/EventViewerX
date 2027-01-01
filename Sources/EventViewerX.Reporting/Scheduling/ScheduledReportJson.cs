@@ -12,6 +12,9 @@ namespace EventViewerX.Reporting.Scheduling;
 [JsonSerializable(typeof(ScheduledReportPlan))]
 [JsonSerializable(typeof(ScheduledReportRunResult))]
 [JsonSerializable(typeof(ScheduledReportProgress))]
+[JsonSerializable(typeof(ScheduledReportMailSetting[]))]
+[JsonSerializable(typeof(MailozaurrJob))]
+[JsonSerializable(typeof(MailozaurrAnswer))]
 internal partial class ScheduledReportJsonContext : JsonSerializerContext { }
 
 /// <summary>How far each delivery of a report has come. All of it is in one file, so it is saved completely or not at all.</summary>

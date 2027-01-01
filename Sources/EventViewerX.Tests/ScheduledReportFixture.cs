@@ -13,10 +13,27 @@ internal sealed class ScheduledReportFixture : IDisposable {
     internal ScheduledReportFixture() {
         Folder = Directory.CreateTempSubdirectory("evx-scheduled-").FullName;
         Store = new ScheduledReportStore(Path.Combine(Folder, "setup"), new OpenGuard());
-        Runner = new ScheduledReportRunner(Store, Logs, () => Now);
+        Runner = new ScheduledReportRunner(Store, Logs, () => Now, () => ScheduledReportMailozaurr.FindModule(new[] { Path.Combine(Folder, "modules") }));
+        Directory.CreateDirectory(Mailozaurr);
+        File.WriteAllText(Path.Combine(Mailozaurr, "Mailozaurr.psd1"), "@{ RootModule = 'Mailozaurr.psm1'; ModuleVersion = '4.0.0'; FunctionsToExport = 'Send-EmailMessage' }");
+        File.WriteAllText(Path.Combine(Mailozaurr, "Mailozaurr.psm1"), """
+            function Send-EmailMessage {
+                [CmdletBinding(SupportsShouldProcess)]
+                param($From, [string[]] $To, $Content, [string[]] $Attachment, [switch] $Graph, [int] $Port, [string[]] $Server, [pscredential] $Credential, [string] $Region)
+                'Text of another command'
+                [Console]::Out.WriteLine('Text on the console')
+                @{
+                    From = $From; To = $To -join ','; Subject = $Content.Subject; Html = $Content.Html; Attachment = $Attachment -join ','; Graph = "$Graph"; Port = $Port; Server = $Server -join ','
+                    User = $Credential.UserName; Password = if ($Credential) { $Credential.GetNetworkCredential().Password }; Region = $Region
+                } | ConvertTo-Json | Set-Content -LiteralPath "$PSScriptRoot\sent.json" -Encoding UTF8
+                $Refused = if ($Region -like 'refuse *') { $Region.Substring(7) }
+                [pscustomobject] @{ Status = $Region -eq 'fail' -eq $false; Error = if ($Region -eq 'fail') { "The mailbox isn't licensed." }; RejectedRecipients = @($Refused); IsTransient = [bool] $Refused }
+            }
+            """);
     }
 
     internal string Folder { get; }
+    internal string Mailozaurr => Path.Combine(Folder, "modules", "Mailozaurr", "4.0.0");
     internal string Saved => Path.Combine(Folder, "saved");
     internal DateTime Now { get; set; } = Start;
     internal FakeLogs Logs { get; } = new();
@@ -35,8 +52,8 @@ internal sealed class ScheduledReportFixture : IDisposable {
         }
     };
 
-    internal void Setup(ScheduledReportPlan plan, byte[]? logo = null) {
-        Store.WriteNew(new ScheduledReportSetup(plan, null, logo));
+    internal void Setup(ScheduledReportPlan plan, byte[]? logo = null, string? secret = null) {
+        Store.WriteNew(new ScheduledReportSetup(plan, secret == null ? null : MachineSecret.Protect(secret), logo));
         Store.ActivateNew(plan.Name, static () => { });
     }
 

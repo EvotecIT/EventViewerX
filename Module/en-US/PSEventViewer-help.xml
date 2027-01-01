@@ -23467,6 +23467,18 @@ overwrite older events.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Mailozaurr</maml:name>
+          <maml:description>
+            <maml:para>Sends the email with the module Mailozaurr instead of SmtpServer, for example through Microsoft 365, Gmail, SendGrid or a server that needs port 465. The table has the parameters of Send-EmailMessage that say how to send, such as @{ Graph = $true; Credential = $credential }. A command in braces runs for each report. The values are stored encrypted for this computer.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Hashtable</command:parameterValue>
+          <dev:type>
+            <maml:name>Hashtable</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>MailTo</maml:name>
           <maml:description>
@@ -23927,6 +23939,18 @@ overwrite older events.</maml:para>
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
             <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Mailozaurr</maml:name>
+          <maml:description>
+            <maml:para>Sends the email with the module Mailozaurr instead of SmtpServer, for example through Microsoft 365, Gmail, SendGrid or a server that needs port 465. The table has the parameters of Send-EmailMessage that say how to send, such as @{ Graph = $true; Credential = $credential }. A command in braces runs for each report. The values are stored encrypted for this computer.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Hashtable</command:parameterValue>
+          <dev:type>
+            <maml:name>Hashtable</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -24416,6 +24440,18 @@ overwrite older events.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Mailozaurr</maml:name>
+          <maml:description>
+            <maml:para>Sends the email with the module Mailozaurr instead of SmtpServer, for example through Microsoft 365, Gmail, SendGrid or a server that needs port 465. The table has the parameters of Send-EmailMessage that say how to send, such as @{ Graph = $true; Credential = $credential }. A command in braces runs for each report. The values are stored encrypted for this computer.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Hashtable</command:parameterValue>
+          <dev:type>
+            <maml:name>Hashtable</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>MailTo</maml:name>
           <maml:description>
@@ -24713,6 +24749,18 @@ overwrite older events.</maml:para>
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
             <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Mailozaurr</maml:name>
+          <maml:description>
+            <maml:para>Sends the email with the module Mailozaurr instead of SmtpServer, for example through Microsoft 365, Gmail, SendGrid or a server that needs port 465. The table has the parameters of Send-EmailMessage that say how to send, such as @{ Graph = $true; Credential = $credential }. A command in braces runs for each report. The values are stored encrypted for this computer.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Hashtable</command:parameterValue>
+          <dev:type>
+            <maml:name>Hashtable</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -25047,6 +25095,18 @@ overwrite older events.</maml:para>
         <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
         <dev:type>
           <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Mailozaurr</maml:name>
+        <maml:description>
+          <maml:para>Sends the email with the module Mailozaurr instead of SmtpServer, for example through Microsoft 365, Gmail, SendGrid or a server that needs port 465. The table has the parameters of Send-EmailMessage that say how to send, such as @{ Graph = $true; Credential = $credential }. A command in braces runs for each report. The values are stored encrypted for this computer.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">Hashtable</command:parameterValue>
+        <dev:type>
+          <maml:name>Hashtable</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -25451,6 +25511,21 @@ overwrite older events.</maml:para>
         <dev:code>Register-EVXReport -Name 'Failed logons' -Type ADUserLogonFailed -Daily 06:00 -MailTo admins@contoso.com -MailFrom evx@contoso.com -SmtpServer mail.contoso.com -SaveTo D:\Reports -KeepDays 90 -ReportUrl https://reports.contoso.com/events -RunAs 'CONTOSO\evx$'</dev:code>
         <dev:remarks>
           <maml:para>A web server shows D:\Reports at that address. The email has a button that opens the report, and reports older than 90 days are deleted.</maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>Send with Microsoft 365 and an app registration</maml:title>
+        <dev:code>$graph = ConvertTo-GraphCredential -ClientId $clientId -DirectoryId $tenantId -ClientSecretSecureString $secret&#xD;
+            Register-EVXReport -Name 'AD changes' -Type ActiveDirectoryChanges -Daily 06:00 -MailTo admins@contoso.com -MailFrom evx@contoso.com -Mailozaurr @{ Graph = $true; Credential = $graph }</dev:code>
+        <dev:remarks>
+          <maml:para>Mailozaurr has to be installed for the whole computer: Install-Module Mailozaurr -Scope AllUsers. The app registration needs the permission Mail.Send.</maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>Get a new access token for every report</maml:title>
+        <dev:code>Register-EVXReport -Name 'AD changes' -Type ActiveDirectoryChanges -Daily 06:00 -MailTo admins@contoso.com -MailFrom evx@contoso.com -Mailozaurr @{ Graph = $true; Credential = { ConvertTo-GraphCredential -ManagedIdentity } }</dev:code>
+        <dev:remarks>
+          <maml:para>A command in braces runs each time the report is sent, as the account of the report.</maml:para>
         </dev:remarks>
       </command:example>
       <command:example>

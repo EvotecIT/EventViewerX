@@ -101,7 +101,8 @@ public static partial class EventReportEngine {
                 Predicate = request.Predicate?.Clone(),
                 MinimumRecordIdExclusiveResolver =
                     request.MinimumRecordIdExclusiveResolver,
-                BookmarkXmlResolver = request.BookmarkXmlResolver
+                BookmarkXmlResolver = request.BookmarkXmlResolver,
+                StrictBookmark = request.StrictBookmark
             };
             await foreach (CustomEventRecord record in EventDefinitionEngine.ReadAsync(query, info, cancellationToken)) {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -211,7 +212,8 @@ public static partial class EventReportEngine {
                     FallbackMessageCulture = request.FallbackMessageCulture,
                     BookmarkXml = request.BookmarkXmlResolver?.Invoke(
                         fullPath,
-                        fullPath)
+                        fullPath),
+                    StrictBookmark = request.StrictBookmark
                 });
             }).ToArray();
             EventLogBatchQuery fileBatch = EventLogBatchQuery.ForFiles(files);
@@ -272,7 +274,8 @@ public static partial class EventReportEngine {
                         MessageCulture = request.MessageCulture,
                         MessageFile = request.MessageFile,
                         FallbackMessageCulture = request.FallbackMessageCulture,
-                        BookmarkXml = request.BookmarkXmlResolver?.Invoke(target, group[0])
+                        BookmarkXml = request.BookmarkXmlResolver?.Invoke(target, group[0]),
+                        StrictBookmark = request.StrictBookmark
                     }));
             }
         }

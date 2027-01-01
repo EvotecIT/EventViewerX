@@ -18,12 +18,14 @@ internal static class ScheduledReportModule {
     }
 
     internal static void RequireSafe(string moduleFolder) {
+        string name = string.Equals(Path.GetFileName(Path.GetDirectoryName(moduleFolder)), ScheduledReportMailozaurr.ModuleName, StringComparison.OrdinalIgnoreCase)
+            ? ScheduledReportMailozaurr.ModuleName : ModuleName;
         string path = GetImportPath(moduleFolder);
         string folder = path.EndsWith(Manifest, StringComparison.OrdinalIgnoreCase) ? Path.GetDirectoryName(path)! : path;
         if (AdministratorOnlyAccess.FindTreeWeakness(folder) is { } weakness) {
             throw new UnauthorizedAccessException(
-                $"The report would run with high rights, but the module isn't protected: {weakness} " +
-                $"Run PowerShell as administrator, install it for the whole computer with 'Install-Module {ModuleName} -Scope AllUsers', start a new PowerShell window and register the report there.");
+                $"The report would run with high rights, but the module {name} isn't protected: {weakness} " +
+                $"Run PowerShell as administrator, install it for the whole computer with 'Install-Module {name} -Scope AllUsers', start a new PowerShell window and register the report there.");
         }
     }
 }

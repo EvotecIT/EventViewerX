@@ -1167,6 +1167,21 @@ public sealed class TestEventDefinitionAndReporting {
     }
 
     [Fact]
+    public async Task AReportAfterTheNewestEventIsEmptyWhenThePositionWasAlreadyChecked() {
+        string fixture = Path.GetFullPath(Path.Combine(
+            AppContext.BaseDirectory, "..", "..", "..", "..", "..", "Tests", "Logs", "NamedFilterExamples.evtx"));
+        EventObject newest = EventLogEngine.ReadFile(new EventLogFileQuery(fixture) { MaxEvents = 1, ReadMode = EventReadMode.Metadata, IncludeBookmark = true }).Single();
+        EventReportRequest request = EventReportRequest.ForFiles(fixture);
+        request.Oldest = true;
+        request.BookmarkXmlResolver = (_, _) => newest.BookmarkXml;
+        await Assert.ThrowsAnyAsync<Exception>(() => EventReportEngine.QueryAsync(request));
+
+        request.StrictBookmark = false;
+
+        Assert.Empty((await EventReportEngine.QueryAsync(request)).Rows);
+    }
+
+    [Fact]
     public void CollectorQueriesSeekFromBookmarkBeforeManagedCandidateLimits() {
         const string bookmark =
             "<BookmarkList><Bookmark Channel='ForwardedEvents' RecordId='42' IsCurrent='true' /></BookmarkList>";

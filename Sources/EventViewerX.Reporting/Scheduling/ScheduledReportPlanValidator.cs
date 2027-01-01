@@ -88,12 +88,17 @@ internal static class ScheduledReportPlanValidator {
         if (mail.To == null || mail.To.Count == 0) { throw new ArgumentException("Name at least one address that gets the email."); }
         foreach (string address in mail.To) { RequireAddress(address); }
         RequireAddress(mail.From);
+        ValidateFormats(mail.Attach, "attach");
+        if (mail.Mailozaurr != null) {
+            if (!string.IsNullOrEmpty(mail.Server) || mail.UserName != null) { throw new ArgumentException("Use either a mail server or Mailozaurr. The settings for Mailozaurr can name a server, a port and a credential."); }
+            if (!hasPassword) { throw new ArgumentException("The settings for Mailozaurr are missing."); }
+            return;
+        }
         if (Uri.CheckHostName(mail.Server ?? string.Empty) == UriHostNameType.Unknown) { throw new ArgumentException($"'{Printable(mail.Server)}' isn't the name of a mail server."); }
         if (mail.Port is < 1 or > 65535) { throw new ArgumentException("The port of the mail server has to be between 1 and 65535."); }
         if (mail.Port == 465) { throw new ArgumentException("Port 465 isn't supported, because it expects TLS from the first byte. Use port 587 or 25 of the same server. " + ScheduledReportMailer.OtherServers); }
         if (hasPassword != !string.IsNullOrEmpty(mail.UserName)) { throw new ArgumentException("The mail server needs a user name and a password, or neither."); }
         if (hasPassword && !mail.Tls) { throw new ArgumentException("A password is never sent without encryption. Leave out -NoTls, or the credential."); }
-        ValidateFormats(mail.Attach, "attach");
     }
 
     private static void ValidateFormats(IReadOnlyList<ScheduledReportFormat> formats, string verb) {

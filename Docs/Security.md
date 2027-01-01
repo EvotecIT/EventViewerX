@@ -56,7 +56,10 @@ service account. Its setup is in `%ProgramData%\EventViewerX\ScheduledReports`,
 which only administrators can change; the account of a report can read its own
 setup. Before each run the report checks the owner and the rights of that folder.
 Registering checks the module folder in the same way. The mail password is
-encrypted for the computer and is sent only over TLS. Saved reports get the
+encrypted for the computer and is sent only over TLS. The settings for
+Mailozaurr are encrypted in the same way, and the module has to be in a folder
+that only administrators can change. A command in these settings runs as the
+account of the report. Saved reports get the
 rights of the folder they are saved in.
 
 ## Local storage, encryption, and backup

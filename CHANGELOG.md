@@ -3,6 +3,7 @@
 ## 5.1.1
 
 - `Register-EVXReport` sends an event report by email every day or every week, saves it in a folder, or both. It sends a test first and schedules the report only when that worked. Each report has the events since the previous one, also after the computer was off, and names computers it couldn't read and logs that lost events. The test also warns when a log is too small to keep its events until the next report. `Get-EVXReport`, `Invoke-EVXReport` and `Unregister-EVXReport` list, run and remove reports. [Scheduled reports](Docs/Scheduled-Reports.md) has the details.
+- `Register-EVXReport -Mailozaurr` sends the email through Microsoft 365, Gmail, SendGrid or any other way that the module Mailozaurr supports. The module is only needed when this parameter is used, and the settings are stored encrypted.
 - In the library, `EventReportEmailRenderer` can add an introduction, a logo, a button for the full report and notes to an email. `ScheduledReportManager` has what the new commands do.
 - `NetworkSecurity`, `InfrastructureHealth` and `EntraConnectHealth` can be queried. Before, they failed because each included a type that Windows records no event for.
 - Event types and your own definitions that read several logs no longer stop when one of them is missing on this computer or can't be read. The error names that log, and you get the events of the others. A server that can't be reached now counts as unread for each of its logs in a report, and `Get-EVXEvent` shows one error for it.

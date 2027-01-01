@@ -94,8 +94,47 @@ The connection is encrypted with STARTTLS. For a server that doesn't offer it, a
 this computer, only administrators and the account of the report can read the
 file, and it is never sent without encryption.
 
-Port 465 and modern authentication for Microsoft 365 aren't supported here. Send
-those with [Mailozaurr](First-Run.md#send-the-report-with-mailozaurr).
+### Microsoft 365, Gmail and others
+
+For anything else, [Mailozaurr](https://github.com/EvotecIT/Mailozaurr) sends the
+email. It isn't installed with EventViewerX. The account of the report needs it, so
+install it for the whole computer as administrator:
+
+```powershell
+Install-Module Mailozaurr -Scope AllUsers
+```
+
+Then use `-Mailozaurr` instead of `-SmtpServer`. The table says how to send, with
+the parameters of `Send-EmailMessage`. For Microsoft 365 with an app registration
+that has the permission `Mail.Send`:
+
+```powershell
+$secret = Read-Host 'Client secret' -AsSecureString
+$graph = ConvertTo-GraphCredential -ClientId $clientId -DirectoryId $tenantId -ClientSecretSecureString $secret
+
+Register-EVXReport -Name 'AD changes' -Type ActiveDirectoryChanges -Daily 06:00 `
+    -MailTo admins@contoso.com -MailFrom evx@contoso.com `
+    -Mailozaurr @{ Graph = $true; Credential = $graph }
+```
+
+| To send through | Table |
+| --- | --- |
+| A server with a password and port 465 | `@{ Server = 'mail.contoso.com'; Port = 465; SecureSocketOptions = 'SslOnConnect'; Credential = $credential }` |
+| SendGrid | `@{ SendGrid = $true; Credential = (ConvertTo-SendGridCredential -ApiKeySecureString $key) }` |
+| Microsoft 365 with a managed identity | `@{ Graph = $true; Credential = { ConvertTo-GraphCredential -ManagedIdentity } }` |
+| Microsoft 365 with a certificate | `@{ Graph = $true; Credential = { ConvertTo-GraphCertificateCredential ... } }` |
+
+An access token is valid for about an hour. Write the command that gets it in
+braces, as in the last two rows, and every report gets a new one. The command runs as
+the account of the report, so that account must be able to read the certificate.
+
+All values are encrypted for this computer and kept as safe as the password of a
+mail server. `Register-EVXReport` sends a test first, so you see at once whether
+the settings work. The address in `-MailFrom` has to be a mailbox that the app
+registration or the server lets you send from.
+
+If a mail server refuses one address, Mailozaurr sends the email to none of them.
+The next report then has the events for all of them.
 
 ## Open the report from the email
 

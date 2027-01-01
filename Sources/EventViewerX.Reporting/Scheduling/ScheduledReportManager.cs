@@ -35,7 +35,8 @@ public sealed class ScheduledReportManager {
     public static void Validate(ScheduledReportPlan plan, ScheduledReportRegistration options) {
         if (plan == null) { throw new ArgumentNullException(nameof(plan)); }
         if (options == null) { throw new ArgumentNullException(nameof(options)); }
-        ScheduledReportPlanValidator.Validate(plan, !string.IsNullOrEmpty(options.MailPassword));
+        ScheduledReportPlanValidator.Validate(plan, options.Secret != null);
+        if (options.MailSettings is { } settings) { ScheduledReportMailSetting.Validate(settings); }
         if (options.Logo is { } logo) {
             if (plan.Deliveries.Mail == null) { throw new ArgumentException("The logo is shown in the email, so the report needs an address to send it to."); }
             if (logo.Length > EmailLogo.MaximumBytes) { throw new ArgumentException("The logo is larger than 1 MB. Use a smaller image, because every email carries it."); }
@@ -48,9 +49,11 @@ public sealed class ScheduledReportManager {
     /// user could change. Returns null when it can.
     /// </summary>
     /// <param name="moduleFolder">Folder of the module that the scheduled task loads.</param>
-    public string? FindObstacle(string moduleFolder) {
+    /// <param name="plan">Setup of the report.</param>
+    public string? FindObstacle(string moduleFolder, ScheduledReportPlan plan) {
+        if (plan == null) { throw new ArgumentNullException(nameof(plan)); }
         try {
-            _requireSafe(moduleFolder);
+            RequireModules(moduleFolder, plan);
             return null;
         } catch (Exception exception) when (exception is UnauthorizedAccessException or IOException or PlatformNotSupportedException) {
             return exception.Message;
@@ -67,7 +70,7 @@ public sealed class ScheduledReportManager {
     /// <returns>The report and how its test ended. A failed test isn't an exception.</returns>
     public async Task<ScheduledReportRegistrationResult> RegisterAsync(ScheduledReportPlan plan, ScheduledReportRegistration options, CancellationToken cancellationToken = default) {
         Validate(plan, options);
-        _requireSafe(options.ModuleFolder);
+        RequireModules(options.ModuleFolder, plan);
         string name = plan.Name;
         using IDisposable changing = _store.LockSetup();
         if (_store.Exists(name)) {
@@ -77,7 +80,7 @@ public sealed class ScheduledReportManager {
         if (plan.Deliveries.Mail is { } mail) { mail.HasLogo = options.Logo != null; }
         string module = ScheduledReportModule.GetImportPath(options.ModuleFolder);
         try {
-            _store.WriteNew(new ScheduledReportSetup(plan, string.IsNullOrEmpty(options.MailPassword) ? null : MachineSecret.Protect(options.MailPassword!), options.Logo));
+            _store.WriteNew(new ScheduledReportSetup(plan, options.Secret == null ? null : MachineSecret.Protect(options.Secret), options.Logo));
             ScheduledReportRunResult? test = options.SkipTest ? null : await TestAsync(plan, module, cancellationToken).ConfigureAwait(false);
             bool schedule = test?.Succeeded != false;
             if (schedule) {
@@ -204,6 +207,11 @@ public sealed class ScheduledReportManager {
         return info;
     }
 
+    private void RequireModules(string moduleFolder, ScheduledReportPlan plan) {
+        _requireSafe(moduleFolder);
+        if (plan.Deliveries?.Mail?.Mailozaurr != null) { _requireSafe(ScheduledReportMailozaurr.FindModule()); }
+    }
+
     private static void RequireSafe(string? moduleFolder) {
         RequireWindows();
         if (!CollectorSubscriptionManager.IsAdministrator()) { throw new UnauthorizedAccessException("Run PowerShell as administrator to register or remove scheduled reports."); }
@@ -222,6 +230,11 @@ public sealed class ScheduledReportRegistration {
 
     /// <summary>Password for the mail server. It is encrypted and stored apart from the setup.</summary>
     public string? MailPassword { get; set; }
+
+    /// <summary>Parameters for Mailozaurr. They are encrypted and stored apart from the setup.</summary>
+    internal IReadOnlyList<ScheduledReportMailSetting>? MailSettings { get; set; }
+
+    internal string? Secret => MailSettings != null ? ScheduledReportMailSetting.Write(MailSettings) : string.IsNullOrEmpty(MailPassword) ? null : MailPassword;
 
     /// <summary>PNG, JPG or GIF image for the top of the email.</summary>
     public byte[]? Logo { get; set; }

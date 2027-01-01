@@ -1,3 +1,4 @@
+using System.Collections;
 using System.IO;
 
 namespace PSEventViewer;
@@ -21,6 +22,17 @@ namespace PSEventViewer;
 ///   <summary>Open the saved report from the email</summary>
 ///   <code>Register-EVXReport -Name 'Failed logons' -Type ADUserLogonFailed -Daily 06:00 -MailTo admins@contoso.com -MailFrom evx@contoso.com -SmtpServer mail.contoso.com -SaveTo D:\Reports -KeepDays 90 -ReportUrl https://reports.contoso.com/events -RunAs 'CONTOSO\evx$'</code>
 ///   <para>A web server shows D:\Reports at that address. The email has a button that opens the report, and reports older than 90 days are deleted.</para>
+/// </example>
+/// <example>
+///   <summary>Send with Microsoft 365 and an app registration</summary>
+///   <code>$graph = ConvertTo-GraphCredential -ClientId $clientId -DirectoryId $tenantId -ClientSecretSecureString $secret
+/// Register-EVXReport -Name 'AD changes' -Type ActiveDirectoryChanges -Daily 06:00 -MailTo admins@contoso.com -MailFrom evx@contoso.com -Mailozaurr @{ Graph = $true; Credential = $graph }</code>
+///   <para>Mailozaurr has to be installed for the whole computer: Install-Module Mailozaurr -Scope AllUsers. The app registration needs the permission Mail.Send.</para>
+/// </example>
+/// <example>
+///   <summary>Get a new access token for every report</summary>
+///   <code>Register-EVXReport -Name 'AD changes' -Type ActiveDirectoryChanges -Daily 06:00 -MailTo admins@contoso.com -MailFrom evx@contoso.com -Mailozaurr @{ Graph = $true; Credential = { ConvertTo-GraphCredential -ManagedIdentity } }</code>
+///   <para>A command in braces runs each time the report is sent, as the account of the report.</para>
 /// </example>
 /// <example>
 ///   <summary>See what would be set up</summary>
@@ -108,6 +120,11 @@ public sealed class CmdletRegisterEVXReport : ScheduledReportCmdlet {
     [Credential]
     public PSCredential? MailCredential { get; set; }
 
+    /// <summary>Sends the email with the module Mailozaurr instead of SmtpServer, for example through Microsoft 365, Gmail, SendGrid or a server that needs port 465. The table has the parameters of Send-EmailMessage that say how to send, such as <c>@{ Graph = $true; Credential = $credential }</c>. A command in braces runs for each report. The values are stored encrypted for this computer.</summary>
+    [Parameter]
+    [ValidateNotNull]
+    public Hashtable? Mailozaurr { get; set; }
+
     /// <summary>Folder in which each report is saved as a new file. The files hold account names and events, so decide who can read the folder.</summary>
     [Parameter]
     [FileSystemPath]
@@ -164,6 +181,7 @@ public sealed class CmdletRegisterEVXReport : ScheduledReportCmdlet {
             options = new ScheduledReportRegistration {
                 ModuleFolder = FindModuleFolder(),
                 MailPassword = MailCredential?.GetNetworkCredential().Password,
+                MailSettings = Mailozaurr == null ? null : ReadSettings(Mailozaurr),
                 Logo = Logo == null ? null : File.ReadAllBytes(Logo),
                 SkipTest = NoTest
             };
@@ -173,7 +191,7 @@ public sealed class CmdletRegisterEVXReport : ScheduledReportCmdlet {
             return;
         }
         if (!ShouldProcess($"Report '{plan.Name}'", Describe(plan))) {
-            if (Manager.FindObstacle(options.ModuleFolder) is { } obstacle) { WriteWarning(obstacle); }
+            if (Manager.FindObstacle(options.ModuleFolder, plan) is { } obstacle) { WriteWarning(obstacle); }
             return;
         }
         try {
@@ -202,9 +220,12 @@ public sealed class CmdletRegisterEVXReport : ScheduledReportCmdlet {
 
     private ScheduledReportPlan CreatePlan() {
         if (MachineName != null && Collector != null) { throw new PSArgumentException("Use MachineName or Collector, not both."); }
-        RequireWith(nameof(MailTo), MailTo != null, nameof(MailFrom), nameof(SmtpServer), nameof(SmtpPort), nameof(NoTls), nameof(MailCredential), nameof(Attach), nameof(Intro), nameof(Logo), nameof(ReportUrl));
+        RequireWith(nameof(MailTo), MailTo != null, nameof(MailFrom), nameof(SmtpServer), nameof(SmtpPort), nameof(NoTls), nameof(MailCredential), nameof(Mailozaurr), nameof(Attach), nameof(Intro), nameof(Logo), nameof(ReportUrl));
         RequireWith(nameof(SaveTo), SaveTo != null, nameof(Format), nameof(KeepDays), nameof(ReportUrl));
-        if (MailTo != null && (MailFrom == null || SmtpServer == null)) { throw new PSArgumentException("An email also needs MailFrom, the address of the sender, and SmtpServer, the mail server."); }
+        if (MailTo != null && (MailFrom == null || SmtpServer == null && Mailozaurr == null)) { throw new PSArgumentException("An email also needs MailFrom, the address of the sender, and SmtpServer, the mail server. To send another way, use Mailozaurr instead of SmtpServer."); }
+        if (Mailozaurr != null && new[] { nameof(SmtpServer), nameof(SmtpPort), nameof(NoTls), nameof(MailCredential) }.FirstOrDefault(MyInvocation.BoundParameters.ContainsKey) is { } direct) {
+            throw new PSArgumentException($"{direct} isn't used together with Mailozaurr. Write the server, the port and the credential into its table, such as @{{ Server = 'mail.contoso.com'; Port = 465; Credential = $credential }}.");
+        }
         // PowerShell reads a plain number such as 6 as a tiny part of the first day of the calendar.
         DateTime time = Weekly.Length > 0 ? At : Daily;
         if (time.Year < 2000) { throw new PSArgumentException("Write the time with a colon, such as 06:00."); }
@@ -224,7 +245,8 @@ public sealed class CmdletRegisterEVXReport : ScheduledReportCmdlet {
                 Mail = MailTo == null ? null : new ScheduledReportMailDelivery {
                     To = EventForwardingCmdlet.Trim(MailTo),
                     From = MailFrom!.Trim(),
-                    Server = SmtpServer!.Trim(),
+                    Server = SmtpServer?.Trim() ?? string.Empty,
+                    Mailozaurr = Mailozaurr?.Keys.Cast<object>().Select(static key => key.ToString()!).OrderBy(static key => key, StringComparer.OrdinalIgnoreCase).ToArray(),
                     Port = SmtpPort,
                     Tls = !NoTls,
                     UserName = MailCredential?.UserName,
@@ -233,6 +255,25 @@ public sealed class CmdletRegisterEVXReport : ScheduledReportCmdlet {
                 }
             },
             RunAs = RunAs
+        };
+    }
+
+    private static ScheduledReportMailSetting[] ReadSettings(Hashtable table) =>
+        table.Cast<DictionaryEntry>().Select(static entry => ReadSetting(entry.Key.ToString()!, entry.Value is PSObject { BaseObject: not PSCustomObject } wrapped ? wrapped.BaseObject : entry.Value)).ToArray();
+
+    private static ScheduledReportMailSetting ReadSetting(string name, object? value) {
+        string Plain(object? item) => (item is PSObject wrapped ? wrapped.BaseObject : item) is string or Enum or IConvertible and not bool
+            ? LanguagePrimitives.ConvertTo<string>(item)
+            : throw new PSArgumentException($"The value of {name} in the settings for Mailozaurr can't be saved. Use text, numbers, $true, a list of texts, a credential, a secure string or a command in braces.");
+        static string Reveal(System.Security.SecureString secret) => new System.Net.NetworkCredential(string.Empty, secret).Password;
+        return value switch {
+            PSCredential credential => new() { Name = name, Kind = ScheduledReportMailSettingKind.Credential, Text = credential.UserName, Secret = Reveal(credential.Password) },
+            System.Security.SecureString secret => new() { Name = name, Kind = ScheduledReportMailSettingKind.SecureText, Secret = Reveal(secret) },
+            ScriptBlock script => new() { Name = name, Kind = ScheduledReportMailSettingKind.Script, Text = script.ToString() },
+            SwitchParameter flag => new() { Name = name, Kind = ScheduledReportMailSettingKind.Switch, Text = flag.IsPresent.ToString() },
+            bool flag => new() { Name = name, Kind = ScheduledReportMailSettingKind.Switch, Text = flag.ToString() },
+            Array or ArrayList => new() { Name = name, Kind = ScheduledReportMailSettingKind.List, Items = ((IEnumerable)value).Cast<object?>().Select(Plain).ToArray() },
+            _ => new() { Name = name, Kind = ScheduledReportMailSettingKind.Text, Text = Plain(value) }
         };
     }
 

@@ -141,7 +141,7 @@ public sealed class ScheduledReportFolderDelivery {
     public string? Url { get; set; }
 }
 
-/// <summary>Sends a summary of each report through a mail server.</summary>
+/// <summary>Sends a summary of each report through a mail server, or with the PowerShell module Mailozaurr.</summary>
 public sealed class ScheduledReportMailDelivery {
     /// <summary>Addresses that get the email.</summary>
     public IReadOnlyList<string> To { get; set; } = Array.Empty<string>();
@@ -149,7 +149,7 @@ public sealed class ScheduledReportMailDelivery {
     /// <summary>Address of the sender.</summary>
     public string From { get; set; } = string.Empty;
 
-    /// <summary>Name of the mail server.</summary>
+    /// <summary>Name of the mail server. Empty when Mailozaurr sends the email.</summary>
     public string Server { get; set; } = string.Empty;
 
     /// <summary>Port of the mail server.</summary>
@@ -160,6 +160,11 @@ public sealed class ScheduledReportMailDelivery {
 
     /// <summary>User name for the mail server. The password is stored separately and encrypted.</summary>
     public string? UserName { get; set; }
+
+    /// <summary>
+    /// Names of the parameters with which Mailozaurr sends the email instead. Their values are stored separately and encrypted.
+    /// </summary>
+    public IReadOnlyList<string>? Mailozaurr { get; set; }
 
     /// <summary>File types to attach.</summary>
     public IReadOnlyList<ScheduledReportFormat> Attach { get; set; } = Array.Empty<ScheduledReportFormat>();

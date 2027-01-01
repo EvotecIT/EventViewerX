@@ -11,22 +11,22 @@ Creates an event report every day or every week, and sends it by email, saves it
 ## SYNTAX
 ### TypeDaily (Default)
 ```powershell
-Register-EVXReport [-Name] <string> [-Type] <EventType[]> -Daily <datetime> [-MachineName <string[]>] [-Collector <string[]>] [-MailTo <string[]>] [-MailFrom <string>] [-SmtpServer <string>] [-SmtpPort <int>] [-NoTls] [-MailCredential <pscredential>] [-SaveTo <string>] [-Format <ScheduledReportFormat[]>] [-KeepDays <int>] [-ReportUrl <string>] [-Attach <ScheduledReportFormat[]>] [-Title <string>] [-Intro <string>] [-Logo <string>] [-RunAs <string>] [-NoTest] [-WhatIf] [-Confirm] [<CommonParameters>]
+Register-EVXReport [-Name] <string> [-Type] <EventType[]> -Daily <datetime> [-MachineName <string[]>] [-Collector <string[]>] [-MailTo <string[]>] [-MailFrom <string>] [-SmtpServer <string>] [-SmtpPort <int>] [-NoTls] [-MailCredential <pscredential>] [-Mailozaurr <hashtable>] [-SaveTo <string>] [-Format <ScheduledReportFormat[]>] [-KeepDays <int>] [-ReportUrl <string>] [-Attach <ScheduledReportFormat[]>] [-Title <string>] [-Intro <string>] [-Logo <string>] [-RunAs <string>] [-NoTest] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### TypeWeekly
 ```powershell
-Register-EVXReport [-Name] <string> [-Type] <EventType[]> -Weekly <DayOfWeek[]> [-MachineName <string[]>] [-Collector <string[]>] [-At <datetime>] [-MailTo <string[]>] [-MailFrom <string>] [-SmtpServer <string>] [-SmtpPort <int>] [-NoTls] [-MailCredential <pscredential>] [-SaveTo <string>] [-Format <ScheduledReportFormat[]>] [-KeepDays <int>] [-ReportUrl <string>] [-Attach <ScheduledReportFormat[]>] [-Title <string>] [-Intro <string>] [-Logo <string>] [-RunAs <string>] [-NoTest] [-WhatIf] [-Confirm] [<CommonParameters>]
+Register-EVXReport [-Name] <string> [-Type] <EventType[]> -Weekly <DayOfWeek[]> [-MachineName <string[]>] [-Collector <string[]>] [-At <datetime>] [-MailTo <string[]>] [-MailFrom <string>] [-SmtpServer <string>] [-SmtpPort <int>] [-NoTls] [-MailCredential <pscredential>] [-Mailozaurr <hashtable>] [-SaveTo <string>] [-Format <ScheduledReportFormat[]>] [-KeepDays <int>] [-ReportUrl <string>] [-Attach <ScheduledReportFormat[]>] [-Title <string>] [-Intro <string>] [-Logo <string>] [-RunAs <string>] [-NoTest] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### PresetDaily
 ```powershell
-Register-EVXReport [-Name] <string> -Preset <EventMonitoringPreset[]> -Daily <datetime> [-MachineName <string[]>] [-Collector <string[]>] [-MailTo <string[]>] [-MailFrom <string>] [-SmtpServer <string>] [-SmtpPort <int>] [-NoTls] [-MailCredential <pscredential>] [-SaveTo <string>] [-Format <ScheduledReportFormat[]>] [-KeepDays <int>] [-ReportUrl <string>] [-Attach <ScheduledReportFormat[]>] [-Title <string>] [-Intro <string>] [-Logo <string>] [-RunAs <string>] [-NoTest] [-WhatIf] [-Confirm] [<CommonParameters>]
+Register-EVXReport [-Name] <string> -Preset <EventMonitoringPreset[]> -Daily <datetime> [-MachineName <string[]>] [-Collector <string[]>] [-MailTo <string[]>] [-MailFrom <string>] [-SmtpServer <string>] [-SmtpPort <int>] [-NoTls] [-MailCredential <pscredential>] [-Mailozaurr <hashtable>] [-SaveTo <string>] [-Format <ScheduledReportFormat[]>] [-KeepDays <int>] [-ReportUrl <string>] [-Attach <ScheduledReportFormat[]>] [-Title <string>] [-Intro <string>] [-Logo <string>] [-RunAs <string>] [-NoTest] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### PresetWeekly
 ```powershell
-Register-EVXReport [-Name] <string> -Preset <EventMonitoringPreset[]> -Weekly <DayOfWeek[]> [-MachineName <string[]>] [-Collector <string[]>] [-At <datetime>] [-MailTo <string[]>] [-MailFrom <string>] [-SmtpServer <string>] [-SmtpPort <int>] [-NoTls] [-MailCredential <pscredential>] [-SaveTo <string>] [-Format <ScheduledReportFormat[]>] [-KeepDays <int>] [-ReportUrl <string>] [-Attach <ScheduledReportFormat[]>] [-Title <string>] [-Intro <string>] [-Logo <string>] [-RunAs <string>] [-NoTest] [-WhatIf] [-Confirm] [<CommonParameters>]
+Register-EVXReport [-Name] <string> -Preset <EventMonitoringPreset[]> -Weekly <DayOfWeek[]> [-MachineName <string[]>] [-Collector <string[]>] [-At <datetime>] [-MailTo <string[]>] [-MailFrom <string>] [-SmtpServer <string>] [-SmtpPort <int>] [-NoTls] [-MailCredential <pscredential>] [-Mailozaurr <hashtable>] [-SaveTo <string>] [-Format <ScheduledReportFormat[]>] [-KeepDays <int>] [-ReportUrl <string>] [-Attach <ScheduledReportFormat[]>] [-Title <string>] [-Intro <string>] [-Logo <string>] [-RunAs <string>] [-NoTest] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -62,6 +62,21 @@ Register-EVXReport -Name 'Failed logons' -Type ADUserLogonFailed -Daily 06:00 -M
 A web server shows D:\Reports at that address. The email has a button that opens the report, and reports older than 90 days are deleted.
 
 ### EXAMPLE 4
+```powershell
+$graph = ConvertTo-GraphCredential -ClientId $clientId -DirectoryId $tenantId -ClientSecretSecureString $secret
+Register-EVXReport -Name 'AD changes' -Type ActiveDirectoryChanges -Daily 06:00 -MailTo admins@contoso.com -MailFrom evx@contoso.com -Mailozaurr @{ Graph = $true; Credential = $graph }
+```
+
+Mailozaurr has to be installed for the whole computer: Install-Module Mailozaurr -Scope AllUsers. The app registration needs the permission Mail.Send.
+
+### EXAMPLE 5
+```powershell
+Register-EVXReport -Name 'AD changes' -Type ActiveDirectoryChanges -Daily 06:00 -MailTo admins@contoso.com -MailFrom evx@contoso.com -Mailozaurr @{ Graph = $true; Credential = { ConvertTo-GraphCredential -ManagedIdentity } }
+```
+
+A command in braces runs each time the report is sent, as the account of the report.
+
+### EXAMPLE 6
 ```powershell
 Register-EVXReport -Name 'AD changes' -Type ActiveDirectoryChanges -Daily 06:00 -SaveTo D:\Reports -WhatIf
 ```
@@ -235,6 +250,22 @@ Address of the sender.
 
 ```yaml
 Type: String
+Parameter Sets: TypeDaily, TypeWeekly, PresetDaily, PresetWeekly
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Mailozaurr
+Sends the email with the module Mailozaurr instead of SmtpServer, for example through Microsoft 365, Gmail, SendGrid or a server that needs port 465. The table has the parameters of Send-EmailMessage that say how to send, such as @{ Graph = $true; Credential = $credential }. A command in braces runs for each report. The values are stored encrypted for this computer.
+
+```yaml
+Type: Hashtable
 Parameter Sets: TypeDaily, TypeWeekly, PresetDaily, PresetWeekly
 Aliases: None
 Possible values:
