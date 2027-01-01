@@ -53,6 +53,7 @@ internal sealed class EventObservationFields : IReadOnlyDictionary<string, objec
     // Security events hold the account in SubjectUserName, and ProcessId and Type mean something else in every event.
     private static readonly Dictionary<string, (string Name, string? Common)> EventDataFields = new(StringComparer.OrdinalIgnoreCase) {
         [EventDataPrefix + "User"] = ("User", "Who"),
+        [EventDataPrefix + "UserName"] = ("UserName", EventDataPrefix + "User"),
         [EventDataPrefix + "SourceIp"] = ("SourceIp", "IpAddress"),
         [EventDataPrefix + "ProcessId"] = ("ProcessId", null),
         [EventDataPrefix + "Type"] = ("Type", null)
@@ -139,7 +140,9 @@ internal sealed class EventObservationFields : IReadOnlyDictionary<string, objec
                 return true;
             }
             value = null;
-            return commonName != null && TryGetValue(commonName, out value);
+            if (commonName == null) { return false; }
+            // Your own definition can have a column with this name that the event itself doesn't have.
+            return commonName.StartsWith(EventDataPrefix, StringComparison.Ordinal) && TryGetValue(dataName, out value) || TryGetValue(commonName, out value);
         }
         _all ??= _observation.RecreateTypedFields();
         if (_all != null) {

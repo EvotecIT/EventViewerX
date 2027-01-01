@@ -118,7 +118,13 @@ public class EventTypeRecord {
             return OperationTypeLookup[s];
         }
 
-        return "Unknown Operation";
+        // Only a changed attribute has an operation of its own. The other events are the operation.
+        return SourceEvent.Id switch {
+            DirectoryObjectCreatedEventId => "Object Created",
+            DirectoryObjectMovedEventId => "Object Moved",
+            DirectoryObjectDeletedEventId => "Object Deleted",
+            _ => "Unknown Operation"
+        };
     }
 
     // Windows writes the message text in the language of the machine that reads it, so rules go by event ID.
@@ -142,7 +148,8 @@ public class EventTypeRecord {
     private static readonly Dictionary<string, string> AccountValueLookup = new(StringComparer.Ordinal) {
         { "%%1792", "<value changed, but not displayed>" },
         { "%%1793", "<value not set>" },
-        { "%%1794", "<never>" }
+        { "%%1794", "<never>" },
+        { "%%1797", "All" }
     };
 
     /// <summary>Replaces the %%1793-style codes of account events with the text Windows shows for them.</summary>

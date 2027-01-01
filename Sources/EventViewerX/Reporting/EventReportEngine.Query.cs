@@ -234,9 +234,7 @@ public static partial class EventReportEngine {
             bool fileResultLimitReached = request.MaxEvents > 0 && fileScanned > request.MaxEvents;
             return (fileScanned, fileCoverage, fileResultLimitReached);
         }
-        string?[] targets = request.MachineNames == null || request.MachineNames.Count == 0
-            ? new string?[] { null }
-            : request.MachineNames.ToArray();
+        string?[] targets = EventDefinitionEngine.NormalizeTargets(request.MachineNames);
         var failures = new List<EventLogQueryFailure>();
         var sources = new List<(string? Target, string LogName)>();
         var batches = new List<EventLogBatchQuery>();

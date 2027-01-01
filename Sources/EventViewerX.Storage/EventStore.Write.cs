@@ -413,8 +413,13 @@ public sealed partial class EventStore {
                 .Select(item =>
                     NormalizeSqliteNoCaseIdentity(item.Key) +
                     "\u001f" +
-                    EventJson.Serialize(item.Value, JsonOptions)));
+                    NormalizeLineEnds(EventJson.Serialize(item.Value, JsonOptions))));
     }
+
+    // Windows gives the fields of an event with other line ends than a saved file has. It is still the same event.
+    private static string NormalizeLineEnds(string json) => json.IndexOf("\\r", StringComparison.Ordinal) < 0
+        ? json
+        : System.Text.RegularExpressions.Regex.Replace(json, @"\G((?:[^\\]|\\[^r])*)\\r(?:\\n)?", "$1\\n");
 
     private static string CreateSemanticIdentity(IReadOnlyDictionary<string, JsonElement> values) {
         return string.Join(
@@ -425,7 +430,7 @@ public sealed partial class EventStore {
                 .Select(static item =>
                     NormalizeSqliteNoCaseIdentity(item.Key) +
                     "\u001f" +
-                    item.Value.GetRawText()));
+                    NormalizeLineEnds(item.Value.GetRawText())));
     }
 
     private static EventTransportKind GetTransportKind(

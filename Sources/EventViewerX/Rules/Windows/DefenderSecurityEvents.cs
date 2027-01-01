@@ -69,7 +69,11 @@ public sealed class DefenderThreatAction : DefenderSecurityEvent {
     /// <inheritdoc />
     public override EventType Type => EventType.DefenderThreatAction;
     /// <summary>Creates the typed projection.</summary>
-    public DefenderThreatAction(EventObject eventObject) : base(eventObject, nameof(DefenderThreatAction)) { }
+    public DefenderThreatAction(EventObject eventObject) : base(eventObject, nameof(DefenderThreatAction)) {
+        ActionTaken = Value("Action Name", "ActionName");
+    }
+    /// <summary>What Defender did with the threat, such as Quarantine or Remove.</summary>
+    public string ActionTaken;
 }
 
 /// <summary>Microsoft Defender configuration changed (5007).</summary>

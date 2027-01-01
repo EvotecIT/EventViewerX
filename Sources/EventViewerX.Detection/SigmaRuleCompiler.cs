@@ -329,6 +329,7 @@ public static class SigmaRuleCompiler {
                     documentIndex));
                 return;
             }
+            definition.Validate();
             rules.Add(new CompiledBaseRule(documentIndex, sourceId, name, definition, selectors.Contract));
         } catch (SigmaConditionException exception) {
             diagnostics.Add(Error(exception.Code, exception.Message, documentIndex));
@@ -421,6 +422,8 @@ public static class SigmaRuleCompiler {
                     documentIndex));
                 return;
             }
+            // Whatever the engine refuses skips this rule only, and not the others.
+            definition.Validate();
             correlations.Add(new CompiledCorrelation(definition, related));
         } catch (SigmaConditionException exception) {
             diagnostics.Add(Error(exception.Code, exception.Message, documentIndex));
@@ -735,13 +738,8 @@ public static class SigmaRuleCompiler {
         return MapCorrelationField(field);
     }
 
-    private static string? MapCorrelationField(string? field) {
-        if (string.IsNullOrWhiteSpace(field)) {
-            return null;
-        }
-        return SigmaSelectionCompiler.MapField(
-            string.Equals(field!.Trim(), "UserName", StringComparison.OrdinalIgnoreCase) ? "User" : field);
-    }
+    private static string? MapCorrelationField(string? field) =>
+        string.IsNullOrWhiteSpace(field) ? null : SigmaSelectionCompiler.MapField(field!);
 
     private static YamlMapping Mapping(YamlMapping parent, string key) {
         if (!TryGet(parent, key, out YamlNode? node) || node is not YamlMapping mapping) {

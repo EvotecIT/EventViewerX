@@ -2389,6 +2389,7 @@
               <Name>When</Name>
               <Name>PolicyName</Name>
               <Name>Who</Name>
+              <Name>ErrorCode</Name>
               <Name>Error</Name>
               <Name>Action</Name>
               <Name>Computer</Name>
@@ -2411,6 +2412,7 @@
               <Name>When</Name>
               <Name>PolicyName</Name>
               <Name>Who</Name>
+              <Name>ErrorCode</Name>
               <Name>Error</Name>
               <Name>Action</Name>
               <Name>Computer</Name>
@@ -2498,6 +2500,7 @@
               <Name>When</Name>
               <Name>ThreatName</Name>
               <Name>Path</Name>
+              <Name>ActionTaken</Name>
               <Name>NewValue</Name>
               <Name>Computer</Name>
             </ReferencedProperties>

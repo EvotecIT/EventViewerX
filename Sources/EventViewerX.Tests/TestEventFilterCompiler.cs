@@ -27,6 +27,13 @@ public sealed class TestEventFilterCompiler {
     }
 
     [Fact]
+    public void AKeywordInTheHighestBitIsWrittenAsWindowsExpectsIt() {
+        string xpath = EventFilterCompiler.BuildXPath(new EventFilter { Keywords = new[] { unchecked((long)0x8000000000000040) } });
+
+        Assert.Contains("band(Keywords,9223372036854775872)", xpath, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void TypedFilterBuildsTheExpectedNativeDimensions() {
         var filter = new EventFilter {
             EventIds = new[] { 4624, 4625 },
