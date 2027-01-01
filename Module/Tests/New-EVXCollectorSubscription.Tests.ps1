@@ -27,6 +27,16 @@ Describe 'New-EVXCollectorSubscription' {
         $Definition.QueryXml | Should -BeLike '*Microsoft-Windows-Security-Auditing*'
     }
 
+    It 'keeps the definition file it reads' {
+        $File = Join-Path $TestDrive 'definition.json'
+        '{"Name":"Failed","Sources":[{"LogName":"Security","EventIds":[4625]}]}' | Set-Content -LiteralPath $File
+        $Before = Get-Content -LiteralPath $File -Raw
+
+        { New-EVXCollectorSubscription -Name Failed -SourceComputer SRV01 -Definition $File -OutputPath $File -Force -ErrorAction Stop } | Should -Throw '*-Definition*'
+
+        Get-Content -LiteralPath $File -Raw | Should -Be $Before
+    }
+
     It 'writes nothing with -WhatIf' {
         $OutputPath = Join-Path $TestDrive 'preview.xml'
 

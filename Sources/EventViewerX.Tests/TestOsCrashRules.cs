@@ -28,7 +28,7 @@ public sealed class TestOsCrashRules {
 
         Assert.True(crash.CanHandle(source));
         Assert.Equal(expected, crash.ActionTimestampUtc);
-        Assert.Equal(expected ?? source.TimeCreated, crash.When);
+        Assert.Equal(expected?.ToLocalTime() ?? source.TimeCreated, crash.When);
     }
 
     [Theory]

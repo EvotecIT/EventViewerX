@@ -1,4 +1,16 @@
-﻿Describe 'Get-EVXEvent - Basic Test (EVTX sample)' {
+﻿Describe 'Get-EVXEvent - several hashtables' {
+    It 'returns an event once, and the newest of all filters together' {
+        $Fixture = Join-Path $PSScriptRoot '..\..\Tests\Logs\NamedFilterExamples.evtx'
+        $Newest = @(Get-EVXEvent -Path $Fixture -ReadMode Metadata -MaxEvents 5)
+        $Ids = @($Newest.Id | Select-Object -Unique)
+
+        $Together = @(Get-EVXEvent -FilterHashtable @{ Path = $Fixture; Id = $Ids }, @{ Path = $Fixture; Id = $Ids[0] } -ReadMode Metadata -MaxEvents 5)
+
+        $Together.RecordId | Should -Be $Newest.RecordId
+    }
+}
+
+Describe 'Get-EVXEvent - Basic Test (EVTX sample)' {
     $FilePath = [System.IO.Path]::Combine((Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..\..\Tests')).Path, 'Logs', 'Active Directory Web Services.evtx')
 
     $Events = Get-EVXEvent -Path $FilePath -MaxEvents 3

@@ -32,7 +32,7 @@ public static class EventLogBatchConsolidator {
             .ToArray();
         if (forwarded.Length > 0) {
             EventLogBatchQuery forwardedBatch =
-                EventLogBatchQuery.ForChannels(forwarded);
+                EventLogBatchQuery.ForChannels(MergeForwarded(forwarded));
             CopyControls(query, forwardedBatch);
             var remainderParts = new List<EventLogBatchQuery>();
             EventLogChannelQuery[] otherChannels = query.ChannelQueries
@@ -136,6 +136,36 @@ public static class EventLogBatchConsolidator {
         result.ContinueOnError = query.ContinueOnError;
         result.FailureHandler = query.FailureHandler;
         return result;
+    }
+
+    /// <summary>Reads ForwardedEvents once per collector, so an event that several filters accept is returned once.</summary>
+    private static IReadOnlyList<EventLogChannelQuery> MergeForwarded(IReadOnlyList<EventLogChannelQuery> queries) {
+        var merged = new List<EventLogChannelQuery>();
+        foreach (EventLogChannelQuery query in queries) {
+            QueryProfile profile = QueryProfile.From(query);
+            EventLogChannelQuery? same = merged.Find(item =>
+                string.Equals(QueryProfile.From(item).MachineName, profile.MachineName, StringComparison.OrdinalIgnoreCase) &&
+                item.ManagedMaxEventsScanned == query.ManagedMaxEventsScanned &&
+                ReferenceEquals(item.ManagedScanLimitReached, query.ManagedScanLimitReached) &&
+                QueryProfile.From(item).HasSameOptions(profile));
+            if (same == null) {
+                merged.Add(query);
+                continue;
+            }
+            Func<EventObject, bool> first = WithTimes(same);
+            Func<EventObject, bool> second = WithTimes(query);
+            same.ManagedPredicate = item => first(item) || second(item);
+            same.ManagedStartTimeUtc = same.ManagedStartTimeUtc < query.ManagedStartTimeUtc ? same.ManagedStartTimeUtc
+                : same.ManagedStartTimeUtc == null ? null : query.ManagedStartTimeUtc;
+            same.ManagedEndTimeUtc = same.ManagedEndTimeUtc > query.ManagedEndTimeUtc ? same.ManagedEndTimeUtc
+                : same.ManagedEndTimeUtc == null ? null : query.ManagedEndTimeUtc;
+        }
+        return merged;
+    }
+
+    private static Func<EventObject, bool> WithTimes(EventLogChannelQuery query) {
+        (Func<EventObject, bool>? matches, DateTime? start, DateTime? end) = (query.ManagedPredicate, query.ManagedStartTimeUtc, query.ManagedEndTimeUtc);
+        return item => (start == null && end == null || ForwardedEventsQuerySafety.ShouldInclude(item, start, end)) && (matches == null || matches(item));
     }
 
     private static string GetParserBackedPathIdentity(string path) {
@@ -532,11 +562,20 @@ public static class EventLogBatchConsolidator {
         internal void ValidateCompatible(
             QueryProfile other) {
 
-            if (Oldest != other.Oldest ||
+            if (ManagedStartTimeUtc != other.ManagedStartTimeUtc ||
+                ManagedEndTimeUtc != other.ManagedEndTimeUtc ||
+                !HasSameOptions(other)) {
+                throw new ArgumentException(
+                    $"Batch queries targeting '{MachineName ?? Environment.MachineName}' cannot be consolidated because their read/session options differ.");
+            }
+        }
+
+        internal bool HasSameOptions(
+            QueryProfile other) {
+
+            return !(Oldest != other.Oldest ||
                 ReadMode != other.ReadMode ||
                 MaxEvents != other.MaxEvents ||
-                ManagedStartTimeUtc != other.ManagedStartTimeUtc ||
-                ManagedEndTimeUtc != other.ManagedEndTimeUtc ||
                 IncludeBookmark != other.IncludeBookmark ||
                 MachineName != null && (ReadMode is EventReadMode.Message or EventReadMode.StructuredDataAndMessage or EventReadMode.Full) &&
                 RemoteMessageText != other.RemoteMessageText ||
@@ -564,10 +603,7 @@ public static class EventLogBatchConsolidator {
                     other.BookmarkXml,
                     StringComparison.Ordinal) ||
                 BookmarkOffset != other.BookmarkOffset ||
-                StrictBookmark != other.StrictBookmark) {
-                throw new ArgumentException(
-                    $"Batch queries targeting '{MachineName ?? Environment.MachineName}' cannot be consolidated because their read/session options differ.");
-            }
+                StrictBookmark != other.StrictBookmark);
         }
 
         private static string? NormalizeMachine(

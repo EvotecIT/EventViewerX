@@ -46,6 +46,6 @@ public class OSStartupSecurity : EventRuleBase {
         ObjectAffected = SourceEvent.MachineName;
         ActionDetails = SourceEvent.MessageSubject;
         ActionTimestampUtc = RuleHelpers.ReadOsTimestamp(SourceEvent);
-        When = ActionTimestampUtc ?? SourceEvent.TimeCreated;
+        When = ActionTimestampUtc?.ToLocalTime() ?? SourceEvent.TimeCreated;
     }
 }

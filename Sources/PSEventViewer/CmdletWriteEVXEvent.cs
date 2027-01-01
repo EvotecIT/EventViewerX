@@ -285,6 +285,7 @@ public sealed class CmdletWriteEVXEvent : PSCmdlet, IDisposable {
                 Id,
                 EventLogEntryType,
                 Category);
+            ClassicEventWriter.GetInsertionStrings(Message, AdditionalFields);
             _classicWriter ??= ClassicEventWriter.Open(
                 ProviderName,
                 LogName,

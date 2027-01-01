@@ -46,7 +46,7 @@ public class OSCrash : EventRuleBase {
         ActionDetails = SourceEvent.MessageSubject;
         ActionTimestampUtc = RuleHelpers.ReadLastRunning(SourceEvent);
 
-        When = ActionTimestampUtc ?? SourceEvent.TimeCreated;
+        When = ActionTimestampUtc?.ToLocalTime() ?? SourceEvent.TimeCreated;
 
         if (string.IsNullOrWhiteSpace(Action)) {
             Action = "Unexpected system shutdown";

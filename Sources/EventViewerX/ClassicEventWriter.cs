@@ -174,6 +174,27 @@ public sealed class ClassicEventWriter : IDisposable {
         }
     }
 
+    /// <summary>Returns the texts of an event, and refuses those that Windows can't record as they are.</summary>
+    internal static string[] GetInsertionStrings(string message, IReadOnlyList<string>? replacementStrings) {
+        string[] texts = new[] { message }
+            .Concat(replacementStrings ?? Array.Empty<string>())
+            .Select(static text => text ?? string.Empty)
+            .ToArray();
+        if (texts.Length > MaximumStringCount) {
+            throw new ArgumentException(
+                $"An event can have up to {MaximumStringCount} insertion strings, including the message.",
+                nameof(replacementStrings));
+        }
+        if (texts.Any(static text => text.Length > MaximumStringLength)) {
+            throw new ArgumentException(
+                $"The message and each insertion string can have up to {MaximumStringLength} characters.");
+        }
+        if (texts.Any(static text => text.IndexOf('\0') >= 0)) {
+            throw new ArgumentException("The message and the insertion strings can't contain a null character, because Windows would cut the text there.");
+        }
+        return texts;
+    }
+
     private void WriteCore(
         string message,
         int eventId,
@@ -182,19 +203,7 @@ public sealed class ClassicEventWriter : IDisposable {
         IReadOnlyList<string>? replacementStrings,
         byte[]? rawData) {
 
-        string[] insertionStrings = new[] { message }
-            .Concat(replacementStrings ?? Array.Empty<string>())
-            .Select(static text => text ?? string.Empty)
-            .ToArray();
-        if (insertionStrings.Length > MaximumStringCount) {
-            throw new ArgumentException(
-                $"An event can have up to {MaximumStringCount} insertion strings, including the message.",
-                nameof(replacementStrings));
-        }
-        if (insertionStrings.Any(static text => text.Length > MaximumStringLength)) {
-            throw new ArgumentException(
-                $"The message and each insertion string can have up to {MaximumStringLength} characters.");
-        }
+        string[] insertionStrings = GetInsertionStrings(message, replacementStrings);
         _source ??= OpenSource();
         ClassicEventNativeMethods.Report(
             _source,

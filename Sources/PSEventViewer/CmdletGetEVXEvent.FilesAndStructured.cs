@@ -62,7 +62,8 @@ public sealed partial class CmdletGetEVXEvent {
         IReadOnlyList<EventFilter> filterChunks =
             expandSelectProviders
                 ? Array.Empty<EventFilter>()
-                : EventFilterPartitioner.Partition(filter);
+                // The saved position of a checkpoint needs one more condition. The portable reader has no limit.
+                : EventFilterPartitioner.Partition(filter, UsesCheckpoint && _resolvedSavedEventReader == null ? 1 : 0);
         if (expandSelectProviders ||
             expandSuppressProviders ||
             namedDataSuppressions.Count > 0 ||
@@ -141,7 +142,10 @@ public sealed partial class CmdletGetEVXEvent {
                 path,
                 sourceIsFile: true);
             string xpath = string.IsNullOrWhiteSpace(rawXPath)
-                ? EventFilterCompiler.BuildXPath(sourceFilter)
+                ? _resolvedSavedEventReader == null
+                    ? EventFilterCompiler.BuildXPath(sourceFilter)
+                    : EventFilterCompiler.AddMinimumRecordId(
+                        EventFilterCompiler.BuildXPath(filter), sourceFilter.MinimumRecordIdExclusive)
                 : rawXPath!;
             files.Add(CreateFileQuery(path, xpath));
         }

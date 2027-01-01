@@ -7,6 +7,24 @@ namespace EventViewerX.Reporting;
 
 /// <summary>Writes homogeneous typed CSV files and deterministic multi-schema ZIP bundles.</summary>
 public static partial class EventReportCsvRenderer {
+    /// <summary>Fails when a report with that many sections can't be saved there. Returns whether the file is a bundle.</summary>
+    internal static bool ValidatePath(string path, int sections = 1) {
+        if (string.IsNullOrWhiteSpace(path)) {
+            throw new ArgumentException("Output path cannot be empty.", nameof(path));
+        }
+        string extension = Path.GetExtension(path);
+        bool bundle = string.Equals(extension, ".zip", StringComparison.OrdinalIgnoreCase);
+        if (!bundle && !string.Equals(extension, ".csv", StringComparison.OrdinalIgnoreCase)) {
+            throw new ArgumentException("CsvPath must end in .csv for one schema or .zip for a report bundle.", nameof(path));
+        }
+        if (sections > 1 && !bundle) {
+            throw new ArgumentException(
+                "Reports with multiple typed schemas require a .zip CsvPath. Each definition is written to its own CSV file.",
+                nameof(path));
+        }
+        return bundle;
+    }
+
     /// <summary>
     /// Saves one homogeneous section as CSV, or saves multiple typed sections as a ZIP bundle.
     /// A multi-section report requires a .zip destination so unrelated schemas never share one table.
@@ -20,21 +38,9 @@ public static partial class EventReportCsvRenderer {
         if (report == null) {
             throw new ArgumentNullException(nameof(report));
         }
-        if (string.IsNullOrWhiteSpace(path)) {
-            throw new ArgumentException("Output path cannot be empty.", nameof(path));
-        }
+        bool bundle = ValidatePath(path, report.Sections.Count);
         options ??= new EventReportCsvOptions();
         string fullPath = Path.GetFullPath(path);
-        string extension = Path.GetExtension(fullPath);
-        bool bundle = string.Equals(extension, ".zip", StringComparison.OrdinalIgnoreCase);
-        if (!bundle && !string.Equals(extension, ".csv", StringComparison.OrdinalIgnoreCase)) {
-            throw new ArgumentException("CsvPath must end in .csv for one schema or .zip for a report bundle.", nameof(path));
-        }
-        if (report.Sections.Count > 1 && !bundle) {
-            throw new ArgumentException(
-                "Reports with multiple typed schemas require a .zip CsvPath. Each definition is written to its own CSV file.",
-                nameof(path));
-        }
         string? directory = Path.GetDirectoryName(fullPath);
         if (!string.IsNullOrWhiteSpace(directory)) {
             Directory.CreateDirectory(directory!);

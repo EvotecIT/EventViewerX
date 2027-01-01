@@ -46,6 +46,7 @@ internal static partial class Program {
         if (options.Get("bundle") is string bundle && File.Exists(Path.GetFullPath(bundle))) {
             throw new ArgumentException("The evidence bundle already exists; choose a new destination.");
         }
+        if (options.Get("csv") is string csv) { EventReportCsvRenderer.ValidatePath(csv); }
     }
 
     private static void SaveEvidenceBundle(EventReport report, string path, CliArguments options,
