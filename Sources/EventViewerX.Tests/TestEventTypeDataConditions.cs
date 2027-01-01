@@ -64,6 +64,7 @@ public sealed class TestEventTypeDataConditions {
 
         IReadOnlyList<string> filters = EventTypeDataConditions.BuildXPaths(new[] { part }, _ => filter, reservedExpressions: 1);
 
+        Assert.NotEmpty(filters);
         Assert.All(filters, static xpath => Assert.DoesNotContain("TicketEncryptionType", xpath));
     }
 

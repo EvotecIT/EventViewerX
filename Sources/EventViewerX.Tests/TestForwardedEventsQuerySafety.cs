@@ -144,7 +144,7 @@ public sealed class TestForwardedEventsQuerySafety {
         static EventLogChannelQuery Query(int concurrency, string xpath = "*") => new("ForwardedEvents") { MaxConcurrency = concurrency, XPath = xpath };
 
         IReadOnlyList<EventLogChannelQuery> queries = EventLogBatchConsolidator.Consolidate(EventLogBatchQuery.ForChannels(
-            new[] { Query(8), Query(1), Query(8, "*[System[EventID=4624]]") })).ChannelQueries;
+            new[] { Query(8), Query(1, ""), Query(8, "*[System[EventID=4624]]") })).ChannelQueries;
 
         Assert.Equal(new[] { "*", "*[System[EventID=4624]]" }, queries.Select(static query => query.XPath));
         Assert.Equal(1, queries[0].MaxConcurrency);
