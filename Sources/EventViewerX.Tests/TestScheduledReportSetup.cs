@@ -99,6 +99,9 @@ public sealed class TestScheduledReportSetup : IDisposable {
         scheduler.Run = () => {
             refused.Add(Record.Exception(() => manager.RegisterAsync(_fixture.Plan(), options).GetAwaiter().GetResult()));
             refused.Add(Record.Exception(() => manager.Unregister("AD changes")));
+            ScheduledReportPlan other = _fixture.Plan();
+            other.Name = "Other report";
+            refused.Add(Record.Exception(() => manager.RegisterAsync(other, options).GetAwaiter().GetResult()));
             test();
         };
 
