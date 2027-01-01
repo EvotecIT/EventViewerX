@@ -133,7 +133,9 @@ public static partial class CollectorSubscriptionManager {
     });
 
     private static CollectorSubscriptionSnapshot Require(string name) => GetCollectorSubscriptionSnapshot(name.Trim())
-        ?? throw new ArgumentException($"There is no subscription named '{name.Trim()}' on this computer.", nameof(name));
+        ?? throw NoSubscription(name);
+
+    private static ArgumentException NoSubscription(string name) => new($"There is no subscription named '{name.Trim()}' on this computer.");
 
     /// <summary>
     /// Plans how this computer stops being a collector. The plan is empty while it has subscriptions, and when it was a
