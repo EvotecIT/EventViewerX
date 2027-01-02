@@ -314,7 +314,7 @@ public static partial class EventDefinitionEngine {
 
         var baseFilter = new EventFilter {
             EventIds = source.EventIds.ToArray(),
-            ProviderNames = source.ProviderNames.ToArray(),
+            ProviderNames = EventSelection.NullWhenEmpty(source.ProviderNames),
             RecordIds = query.RecordIds?.ToArray(),
             StartTime = start,
             EndTime = end,
@@ -508,8 +508,11 @@ public static partial class EventDefinitionEngine {
         if (!Enum.IsDefined(typeof(EventLogAuthentication), query.Authentication)) {
             throw new ArgumentOutOfRangeException(nameof(query), "The remote authentication value is not supported.");
         }
+        EventSelection.Ensure(query.Paths, nameof(query.Paths), nameof(query));
+        EventSelection.Ensure(query.MachineNames, nameof(query.MachineNames), nameof(query));
+        EventSelection.Ensure(query.RecordIds, nameof(query.RecordIds), nameof(query));
         string?[] targets = NormalizeTargets(query.MachineNames);
-        bool hasPaths = query.Paths != null && query.Paths.Count > 0;
+        bool hasPaths = query.Paths != null;
         if (hasPaths && query.Paths!.Any(static path => string.IsNullOrWhiteSpace(path))) {
             throw new ArgumentException("Offline paths cannot contain empty values.", nameof(query));
         }

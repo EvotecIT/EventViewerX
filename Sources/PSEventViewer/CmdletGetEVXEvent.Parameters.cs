@@ -59,12 +59,14 @@ public sealed partial class CmdletGetEVXEvent {
     /// <summary>
     /// One or more Get-WinEvent compatible hashtables containing LogName, Path, ProviderName, or combinations of them plus event predicates.
     /// Arbitrary keys target named EventData fields. SuppressHashFilter adds native exclusions.
+    /// A key without a value is refused. Numbers are whole numbers such as 4, or hexadecimal text such as '0x4'.
     /// </summary>
     [Parameter(
         Mandatory = true,
         Position = 0,
         ValueFromPipeline = true,
         ParameterSetName = "Hashtable")]
+    [Selection]
     public Hashtable[]? FilterHashtable { get; set; }
 
     /// <summary>
@@ -85,6 +87,7 @@ public sealed partial class CmdletGetEVXEvent {
     [Parameter(Mandatory = false, ParameterSetName = "Channel")]
     [Parameter(Mandatory = false, ParameterSetName = "Path")]
     [Parameter(Mandatory = false, ParameterSetName = "Provider")]
+    [Selection]
     public string? FilterXPath { get; set; }
 
     /// <summary>Filter from New-EVXFilter.</summary>
@@ -92,6 +95,7 @@ public sealed partial class CmdletGetEVXEvent {
     [Parameter(Mandatory = false, ParameterSetName = "Path")]
     [Parameter(Mandatory = false, ParameterSetName = "Provider")]
     [Parameter(Mandatory = true, ParameterSetName = "TypedFilter")]
+    [Selection]
     public object? Filter { get; set; }
 
     /// <summary>Credentials used for remote channel or structured queries.</summary>

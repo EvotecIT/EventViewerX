@@ -18,8 +18,8 @@ public static class EventDefinitionCompiler {
         }
         string xpath = EventFilterCompiler.BuildXPath(new EventFilter {
             EventIds = eventIds.Distinct().OrderBy(static id => id).ToArray(),
-            ProviderNames = (providerNames ?? Array.Empty<string>()).Distinct(StringComparer.OrdinalIgnoreCase)
-                .OrderBy(static provider => provider, StringComparer.OrdinalIgnoreCase).ToArray()
+            ProviderNames = EventSelection.NullWhenEmpty(providerNames?.Distinct(StringComparer.OrdinalIgnoreCase)
+                .OrderBy(static provider => provider, StringComparer.OrdinalIgnoreCase))
         });
         return collector ? EventFilterCompiler.AddOriginalChannelPredicate(xpath, logName) : xpath;
     }
@@ -49,8 +49,8 @@ public static class EventDefinitionCompiler {
         foreach (var source in sources) {
             IReadOnlyList<EventFilter> partitions = EventFilterPartitioner.Partition(new EventFilter {
                 EventIds = source.EventIds.Distinct().OrderBy(static eventId => eventId).ToArray(),
-                ProviderNames = source.ProviderNames.Distinct(StringComparer.OrdinalIgnoreCase)
-                    .OrderBy(static provider => provider, StringComparer.OrdinalIgnoreCase).ToArray()
+                ProviderNames = EventSelection.NullWhenEmpty(source.ProviderNames.Distinct(StringComparer.OrdinalIgnoreCase)
+                    .OrderBy(static provider => provider, StringComparer.OrdinalIgnoreCase))
             });
             root.Add(new XElement("Query",
                 new XAttribute("Id", id++),

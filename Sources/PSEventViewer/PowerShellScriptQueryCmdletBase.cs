@@ -18,6 +18,7 @@ public abstract class PowerShellScriptQueryCmdletBase : AsyncPSCmdlet {
     /// </summary>
     [Alias("ComputerName", "Cn")]
     [Parameter]
+    [Selection(LeaveOutTo = "use this computer")]
     public string?[]? MachineName { get; set; }
 
     /// <summary>
@@ -31,15 +32,18 @@ public abstract class PowerShellScriptQueryCmdletBase : AsyncPSCmdlet {
     /// <summary>Only reads events logged after this date.</summary>
     [Alias("DateFrom")]
     [Parameter]
+    [Selection]
     public DateTime? StartTime { get; set; }
 
     /// <summary>Only reads events logged before this date.</summary>
     [Alias("DateTo")]
     [Parameter]
+    [Selection]
     public DateTime? EndTime { get; set; }
 
     /// <summary>Reusable relative time window. This cannot be combined with StartTime or EndTime.</summary>
     [Parameter]
+    [Selection]
     public TimePeriod? TimePeriod { get; set; }
 
     /// <summary>Maximum native records to scan per computer. Zero scans the complete query.</summary>

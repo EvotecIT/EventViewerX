@@ -40,6 +40,7 @@ public sealed class CmdletGetEVXLog : AsyncPSCmdlet {
     /// </summary>
     [Parameter(Position = 0, ParameterSetName = "Channel")]
     [ArgumentCompleter(typeof(LogNameCompleter))]
+    [Selection]
     public string[] LogName { get; set; } = new[] { "*" };
 
     /// <summary>
@@ -52,6 +53,7 @@ public sealed class CmdletGetEVXLog : AsyncPSCmdlet {
         ParameterSetName = "Path")]
     [Alias("FilePath", "PSPath")]
     [FileSystemPath(AcceptsPatterns = true)]
+    [Selection]
     public string[] Path { get; set; } = Array.Empty<string>();
 
     /// <summary>
@@ -59,6 +61,7 @@ public sealed class CmdletGetEVXLog : AsyncPSCmdlet {
     /// </summary>
     [Parameter(ParameterSetName = "Channel")]
     [Alias("ComputerName", "Cn", "ServerName")]
+    [Selection(LeaveOutTo = "use this computer")]
     public string[] MachineName { get; set; } = Array.Empty<string>();
 
     /// <summary>Credentials for remote channel enumeration.</summary>

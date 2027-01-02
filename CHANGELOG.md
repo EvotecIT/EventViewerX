@@ -51,6 +51,14 @@
 - `Get-EVXEvent -ProviderName` accepts `-FilterXPath`, and has the alias `-Cn` for `-MachineName`, as `Get-WinEvent` does.
 - Text in `StartTime` and `EndTime` of `-FilterHashtable` is read in the date format of the current culture, as in `Get-WinEvent`. Before, `05/06/2026` was always 6 May. Text in another format is refused.
 - `Get-EVXEvent` reads the events of providers from the pipeline, such as those of `Get-EVXProvider` and `Get-WinEvent -ListProvider`. A `-FilterHashtable` with only `Path` works with the name of this computer in `-ComputerName`.
+- An empty value no longer means "everything". `@{ Id = @() }` in `-FilterHashtable` returned every event of the log; now every key without a value is refused with its name, and so is an empty or null `-EventId`, `-ProviderName`, `-MachineName` and the other parameters that select events, in all commands. A list of computers that came back empty no longer reads this computer. To leave a condition out, leave out the key or parameter. Empty exclusions still exclude nothing.
+- In the library, an empty list in `EventFilter`, `EventReportRequest`, `EventStoreQuery` and the other queries is refused too. Null leaves the condition out, as before.
+- Numbers in filters must be whole. Before, `7040.4` and `'70,40'` found event 7040. Hexadecimal text such as `'0x1B80'` works.
+- A second `Get-EVXEvent -RecordIdFile` with the same file and key is refused while the first one runs. Before, both returned the same events. After a crash the file can be used at once.
+- The first `evx query --checkpoint` run says when the log no longer goes back to `--since`, also when it overwrote events during the run, and returns exit code 2 with `--require-complete`. Before, it saved its position without a word.
+- The first scheduled report says when a log doesn't go back to the start of its period. Before, a report for a whole week could look complete with four days of events.
+- The portable reader compares `Task`, `Opcode` and `Version` of forwarded events as they are stored, as Windows does, and understands conditions such as `*[System/Task=12544]`.
+- A date such as `05/06/2026` in `-Where`, in a condition in JSON or in your own event definition is refused, as in `evx`. Write `2026-06-05`.
 - `evx` refuses a date such as `05/06/2026`, which is a day in May or in June depending on the reader. Before, it was read as 6 May, also by `evx store prune --before`. Write `2026-06-05`.
 - `evx query --store --log` and `Get-EVXStoredEvent -LogName` accept `*` and `?`. Before, they found nothing and didn't say so.
 - `Get-EVXForwarding` no longer shows a computer as working when one subscription lacks events and only another one wants a missing log.

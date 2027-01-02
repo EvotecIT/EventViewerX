@@ -34,22 +34,27 @@ public sealed class CmdletInstallEVXCollector : EventForwardingCmdlet {
 
     /// <summary>Event types to collect.</summary>
     [Parameter(Mandatory = true, Position = 1, ParameterSetName = "Type")]
+    [Selection]
     public EventType[] Type { get; set; } = Array.Empty<EventType>();
 
     /// <summary>Logs to collect.</summary>
     [Parameter(Mandatory = true, ParameterSetName = "Log")]
     [ArgumentCompleter(typeof(LogNameCompleter))]
+    [Selection]
     public string[] LogName { get; set; } = Array.Empty<string>();
 
     /// <summary>Event IDs to collect from LogName. Without them, all events are collected.</summary>
     [Alias("Id")]
     [Parameter(ParameterSetName = "Log")]
     [ValidateRange(0, 65535)]
+    [WholeNumbers]
+    [Selection]
     public int[]? EventId { get; set; }
 
     /// <summary>Computers that send their events.</summary>
     [Alias("ComputerName")]
     [Parameter]
+    [Selection]
     public string[] SourceComputer { get; set; } = Array.Empty<string>();
 
     /// <summary>Groups of computers that may send events. Their computers are set up with a group policy.</summary>

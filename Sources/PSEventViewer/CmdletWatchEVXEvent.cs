@@ -50,12 +50,15 @@ public sealed partial class CmdletWatchEVXEvent : AsyncPSCmdlet {
     /// <summary>Logs to watch. Wildcards select several.</summary>
     [Parameter(Mandatory = true, Position = 0, ParameterSetName = "Channel")]
     [ArgumentCompleter(typeof(LogNameCompleter))]
+    [Selection]
     public string[] LogName { get; set; } = Array.Empty<string>();
 
     /// <summary>Event identifiers to watch.</summary>
     [Alias("Id")]
     [Parameter(Position = 1, ParameterSetName = "Channel")]
     [Parameter(Position = 1, ParameterSetName = "Provider")]
+    [WholeNumbers]
+    [Selection]
     public int[]? EventId { get; set; }
 
     /// <summary>Event providers to watch, in every log they write to or only in those of LogName. Wildcards select several.</summary>
@@ -63,45 +66,56 @@ public sealed partial class CmdletWatchEVXEvent : AsyncPSCmdlet {
     [Parameter(ParameterSetName = "Channel")]
     [Parameter(Mandatory = true, ParameterSetName = "Provider")]
     [ArgumentCompleter(typeof(ProviderNameCompleter))]
+    [Selection]
     public string[]? ProviderName { get; set; }
 
     /// <summary>Event keywords to watch.</summary>
     [Parameter(ParameterSetName = "Channel")]
     [Parameter(ParameterSetName = "Provider")]
+    [WholeNumbers]
+    [Selection]
     public long[]? Keywords { get; set; }
 
     /// <summary>Event levels to watch, such as Error and Warning.</summary>
     [Parameter(ParameterSetName = "Channel")]
     [Parameter(ParameterSetName = "Provider")]
+    [WholeNumbers(AcceptsNames = true)]
+    [Selection]
     public EventViewerX.Level[]? Level { get; set; }
 
     /// <summary>User identifiers to watch.</summary>
     [Parameter(ParameterSetName = "Channel")]
     [Parameter(ParameterSetName = "Provider")]
+    [Selection]
     public string[]? UserId { get; set; }
 
     /// <summary>Values that named EventData fields must have.</summary>
     [Parameter(ParameterSetName = "Channel")]
     [Parameter(ParameterSetName = "Provider")]
+    [Selection]
     public Hashtable? NamedDataFilter { get; set; }
 
     /// <summary>Values that named EventData fields must not have.</summary>
     [Parameter(ParameterSetName = "Channel")]
     [Parameter(ParameterSetName = "Provider")]
+    [Selection(AllowEmpty = true, LeaveOutTo = "exclude nothing")]
     public Hashtable? NamedDataExcludeFilter { get; set; }
 
     /// <summary>A Windows Event Log XPath expression for every LogName. It can't be combined with the other filters.</summary>
     [Parameter(ParameterSetName = "Channel")]
+    [Selection]
     public string? FilterXPath { get; set; }
 
     /// <summary>A filter from New-EVXFilter.</summary>
     [Parameter(ParameterSetName = "Channel")]
     [Parameter(ParameterSetName = "Provider")]
     [Parameter(Mandatory = true, ParameterSetName = "TypedFilter")]
+    [Selection]
     public object? Filter { get; set; }
 
     /// <summary>Hashtables as Get-WinEvent takes them, with LogName or ProviderName and values to match.</summary>
     [Parameter(Mandatory = true, Position = 0, ParameterSetName = "Hashtable")]
+    [Selection]
     public Hashtable[]? FilterHashtable { get; set; }
 
     /// <summary>A complete Windows Event Log QueryList document.</summary>
@@ -111,15 +125,18 @@ public sealed partial class CmdletWatchEVXEvent : AsyncPSCmdlet {
     /// <summary>Built-in event types to watch. Each type knows its logs and event identifiers.</summary>
     [Alias("NamedEvent", "NamedEvents")]
     [Parameter(Mandatory = true, Position = 0, ParameterSetName = "Type")]
+    [Selection]
     public EventType[] Type { get; set; } = Array.Empty<EventType>();
 
     /// <summary>Built-in preset that combines event types with a filter.</summary>
     [Parameter(Mandatory = true, Position = 0, ParameterSetName = "Preset")]
+    [Selection]
     public EventMonitoringPreset? Preset { get; set; }
 
     /// <summary>Custom EventViewerX definition or the path of its JSON file.</summary>
     [Parameter(Mandatory = true, ParameterSetName = "Definition")]
     [FileSystemPath(ExistingFileOnly = true)]
+    [Selection]
     public object? Definition { get; set; }
 
     /// <summary>An EventPredicate, its JSON, or the path of its JSON file.</summary>
@@ -127,11 +144,13 @@ public sealed partial class CmdletWatchEVXEvent : AsyncPSCmdlet {
     [Parameter(ParameterSetName = "Preset")]
     [Parameter(ParameterSetName = "Definition")]
     [FileSystemPath(ExistingFileOnly = true)]
+    [Selection]
     public object? Where { get; set; }
 
     /// <summary>Computers to watch. Without it this computer is watched.</summary>
     [Alias("ComputerName", "Cn", "ServerName")]
     [Parameter]
+    [Selection(LeaveOutTo = "use this computer")]
     public List<string?>? MachineName { get; set; }
 
     /// <summary>Windows Event Collector computers whose ForwardedEvents log holds the events of other computers.</summary>
@@ -139,6 +158,7 @@ public sealed partial class CmdletWatchEVXEvent : AsyncPSCmdlet {
     [Parameter(ParameterSetName = "Preset")]
     [Parameter(ParameterSetName = "Definition")]
     [Parameter(ParameterSetName = "TypedFilter")]
+    [Selection(LeaveOutTo = "use this computer")]
     public List<string?>? Collector { get; set; }
 
     /// <summary>Also shows the events since this time that are already in the logs.</summary>
@@ -149,6 +169,7 @@ public sealed partial class CmdletWatchEVXEvent : AsyncPSCmdlet {
     [Parameter(ParameterSetName = "Preset")]
     [Parameter(ParameterSetName = "Definition")]
     [Parameter(ParameterSetName = "TypedFilter")]
+    [Selection]
     public DateTime? StartTime { get; set; }
 
     /// <summary>Also shows the events since the start of this period that are already in the logs.</summary>
@@ -158,6 +179,7 @@ public sealed partial class CmdletWatchEVXEvent : AsyncPSCmdlet {
     [Parameter(ParameterSetName = "Preset")]
     [Parameter(ParameterSetName = "Definition")]
     [Parameter(ParameterSetName = "TypedFilter")]
+    [Selection]
     public TimePeriod? TimePeriod { get; set; }
 
     /// <summary>Shows only events whose message matches this regular expression.</summary>

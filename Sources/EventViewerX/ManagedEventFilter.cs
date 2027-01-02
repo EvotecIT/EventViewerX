@@ -37,6 +37,7 @@ internal sealed class ManagedEventFilter {
     internal static Func<EventObject, bool>? CreatePredicate(
         EventFilter? filter) {
 
+        EventSelection.Ensure(filter, nameof(filter));
         if (filter == null || !filter.HasAny) {
             return null;
         }

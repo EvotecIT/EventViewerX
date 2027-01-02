@@ -42,7 +42,10 @@ internal sealed class ScheduledReportStart {
     /// <summary>Whether events were lost since the saved position, because the log was cleared or overwrote them.</summary>
     internal bool HasGap { get; set; }
 
-    internal bool IsSameAs(ScheduledReportStart other) => After == other.After && SinceUtc == other.SinceUtc && HasGap == other.HasGap;
+    /// <summary>Whether the log may have lost events since <see cref="SinceUtc"/>, because it doesn't go back that far.</summary>
+    internal bool IsShort { get; set; }
+
+    internal bool IsSameAs(ScheduledReportStart other) => After == other.After && SinceUtc == other.SinceUtc && HasGap == other.HasGap && IsShort == other.IsShort;
 }
 
 /// <summary>
@@ -125,7 +128,10 @@ internal sealed class ScheduledReportPositions {
 
     /// <summary>Starts at a time, for a log that has no position.</summary>
     internal static ScheduledReportStart StartAt(ScheduledReportLog log, DateTime sinceUtc, Func<DateTime, LogPoint?> findSince) {
-        var start = new ScheduledReportStart { SinceUtc = sinceUtc };
+        var start = new ScheduledReportStart {
+            SinceUtc = sinceUtc,
+            IsShort = EventLogReach.MayLackEventsSince(log.Oldest?.Position, log.Oldest?.TimeUtc, sinceUtc)
+        };
         if (log.Newest != null) {
             long after = findSince(sinceUtc) is { } first ? first.Position - 1 : log.Newest.Position;
             start.After = after < log.Oldest!.Position ? null : after;
@@ -139,9 +145,9 @@ internal sealed class ScheduledReportPositions {
         if (saved.WaitingSinceUtc is { } waiting) { return StartAt(log, waiting, findSince); }
         var start = new ScheduledReportStart();
         if (saved.Position is not long position) {
-            // The log was empty, so everything in it is new. The first event of a log has position 1.
-            start.HasGap = log.Oldest is { Position: > 1 };
-        } else if (log.Newest == null || log.Newest.Position < position || log.Oldest!.Position > position + 1) {
+            // The log was empty, so everything in it is new.
+            start.HasGap = EventLogReach.LacksEventsAfter(null, log.Oldest?.Position);
+        } else if (log.Newest == null || log.Newest.Position < position || EventLogReach.LacksEventsAfter(position, log.Oldest!.Position)) {
             start.HasGap = true;
         } else if (log.Oldest.Position <= position) {
             LogPoint? current = log.Newest.Position == position ? log.Newest : find(position);

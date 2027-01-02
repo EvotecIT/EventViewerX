@@ -16,6 +16,7 @@ namespace PSEventViewer;
 public sealed class CmdletGetEVXKerberosImpact : AsyncPSCmdlet {
     /// <summary>EventStore SQLite database path.</summary>
     [Parameter(Mandatory = true, Position = 0, ParameterSetName = "Store")]
+    [Selection(LeaveOutTo = "read the logs")]
     public string? FromStore { get; set; }
 
     /// <summary>Events from Get-EVXEvent -Type KerberosKdcRc4Audit, or a report that contains them.</summary>
@@ -27,10 +28,12 @@ public sealed class CmdletGetEVXKerberosImpact : AsyncPSCmdlet {
 
     /// <summary>Inclusive lower event-time boundary for stored history.</summary>
     [Parameter(ParameterSetName = "Store")]
+    [Selection]
     public DateTime? StartTime { get; set; }
 
     /// <summary>Inclusive upper event-time boundary for stored history.</summary>
     [Parameter(ParameterSetName = "Store")]
+    [Selection]
     public DateTime? EndTime { get; set; }
 
     /// <summary>Maximum stored rows examined; zero selects every match.</summary>

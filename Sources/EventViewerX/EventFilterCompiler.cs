@@ -38,6 +38,7 @@ public static class EventFilterCompiler {
 
     /// <summary>Builds a native Windows Event Log XPath expression.</summary>
     public static string BuildXPath(EventFilter? filter) {
+        EventSelection.Ensure(filter, nameof(filter));
         if (filter == null || !filter.HasAny) {
             return "*";
         }
@@ -109,9 +110,7 @@ public static class EventFilterCompiler {
             logNames,
             filePaths: false,
             select,
-            suppress?.HasAny == true
-                ? new[] { suppress }
-                : Array.Empty<EventFilter>());
+            NormalizeSuppression(suppress));
     }
 
     /// <summary>
@@ -244,9 +243,7 @@ public static class EventFilterCompiler {
             paths,
             filePaths: true,
             select,
-            suppress?.HasAny == true
-                ? new[] { suppress }
-                : Array.Empty<EventFilter>());
+            NormalizeSuppression(suppress));
     }
 
     /// <summary>
@@ -369,15 +366,22 @@ public static class EventFilterCompiler {
         return normalizedSources;
     }
 
+    private static IReadOnlyList<EventFilter> NormalizeSuppression(EventFilter? suppress) {
+        EventSelection.Ensure(suppress, nameof(suppress));
+        return suppress?.HasAny == true ? new[] { suppress } : Array.Empty<EventFilter>();
+    }
+
     private static IReadOnlyList<EventFilter> NormalizeSuppressions(
         IEnumerable<EventFilter> suppressions) {
 
         if (suppressions == null) {
             throw new ArgumentNullException(nameof(suppressions));
         }
-        EventFilter[] normalized = suppressions
-            .Where(static filter => filter != null && filter.HasAny)
-            .ToArray();
+        EventFilter[] given = suppressions.Where(static filter => filter != null).ToArray();
+        foreach (EventFilter filter in given) {
+            EventSelection.Ensure(filter, nameof(suppressions));
+        }
+        EventFilter[] normalized = given.Where(static filter => filter.HasAny).ToArray();
         if (normalized.Any(HasExcludedNamedData)) {
             throw new ArgumentException(
                 "A suppression filter cannot itself contain ExcludedNamedData. Put excluded named values on the select filter so they can be translated into a positive Suppress clause.",

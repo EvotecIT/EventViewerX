@@ -6,7 +6,10 @@ Describe 'Start-EVXWatcher - Parameter validation' {
         $command.ParameterSets.Name | Should -Contain 'All'
         $command.Parameters.Keys | Should -Contain 'WhatIf'
         $command.Parameters.Keys | Should -Contain 'PassThru'
-        { Stop-EVXWatcher -ErrorAction Stop } | Should -Throw
+        # Calling it without a value would wait for input in an interactive session.
+        foreach ($set in (Get-Command Stop-EVXWatcher).ParameterSets) {
+            @($set.Parameters | Where-Object IsMandatory).Count | Should -BeGreaterThan 0 -Because $set.Name
+        }
         {
             Stop-EVXWatcher -Id ([Guid]::NewGuid()) -All -ErrorAction Stop
         } | Should -Throw

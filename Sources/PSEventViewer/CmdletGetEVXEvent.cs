@@ -91,6 +91,7 @@ public sealed partial class CmdletGetEVXEvent : AsyncPSCmdlet {
     private Dictionary<string, long> _recordMap = new(EventCheckpointKeyComparer.Instance);
     private readonly Dictionary<string, Guid> _checkpointGenerations = new(EventCheckpointKeyComparer.Instance);
     private readonly Dictionary<string, string> _checkpointBoundaries = new(EventCheckpointKeyComparer.Instance);
+    private readonly Dictionary<string, IDisposable?> _checkpointReservations = new(EventCheckpointKeyComparer.Instance);
     private readonly Dictionary<string, string> _checkpointBoundaryMigrations = new(EventCheckpointKeyComparer.Instance);
     private IReadOnlyList<CheckpointSource>? _checkpointSources;
     private readonly Dictionary<string, long> _highestRecordIds = new(EventCheckpointKeyComparer.Instance);
@@ -114,6 +115,7 @@ public sealed partial class CmdletGetEVXEvent : AsyncPSCmdlet {
         ParameterSetName = "Channel")]
     [LogNameInput]
     [ArgumentCompleter(typeof(LogNameCompleter))]
+    [Selection]
     public string[] LogName { get; set; } = Array.Empty<string>();
 
     /// <summary>
@@ -128,6 +130,7 @@ public sealed partial class CmdletGetEVXEvent : AsyncPSCmdlet {
     [Parameter(Mandatory = false, ValueFromPipelineByPropertyName = true, ParameterSetName = "Preset")]
     [Parameter(Mandatory = false, ValueFromPipelineByPropertyName = true, ParameterSetName = "Definition")]
     [FileSystemPath(AcceptsPatterns = true)]
+    [Selection]
     public string[] Path { get; set; } = Array.Empty<string>();
 
     /// <summary>
@@ -151,12 +154,14 @@ public sealed partial class CmdletGetEVXEvent : AsyncPSCmdlet {
     public string? PortableEvtxExecutable { get; set; }
 
     /// <summary>
-    /// Event identifiers used to filter results.
+    /// Event identifiers used to filter results, as whole numbers or as hexadecimal text such as '0x1B80'.
     /// </summary>
     [Alias("Id")]
     [Parameter(Mandatory = false, Position = 1, ParameterSetName = "Channel")]
     [Parameter(Mandatory = false, ParameterSetName = "Path")]
     [Parameter(Mandatory = false, Position = 1, ParameterSetName = "Provider")]
+    [WholeNumbers]
+    [Selection]
     public int[]? EventId { get; set; }
 
     /// <summary>
@@ -170,11 +175,14 @@ public sealed partial class CmdletGetEVXEvent : AsyncPSCmdlet {
     [Parameter(Mandatory = false, ParameterSetName = "TypedFilter")]
     [Parameter(Mandatory = false, ParameterSetName = "Path")]
     [Parameter(Mandatory = false, ParameterSetName = "Provider")]
+    [WholeNumbers]
+    [Selection]
     public long[]? EventRecordId { get; set; }
 
     /// <summary>
     /// File with the position reached in each log or saved file. The next run continues after it, from the oldest to the newest event.
     /// A saved log with events of several computers, such as ForwardedEvents, is refused, because its record IDs are not in order.
+    /// While one run uses the file with a key, another run with the same key is refused.
     /// </summary>
     [Parameter(Mandatory = false, ParameterSetName = "Channel")]
     [Parameter(Mandatory = false, ParameterSetName = "Type")]
@@ -214,6 +222,7 @@ public sealed partial class CmdletGetEVXEvent : AsyncPSCmdlet {
     [Parameter(Mandatory = false, ParameterSetName = "Hashtable")]
     [Parameter(Mandatory = false, ParameterSetName = "Xml")]
     [Parameter(Mandatory = false, ParameterSetName = "Provider")]
+    [Selection(LeaveOutTo = "use this computer")]
     public List<string?>? MachineName { get; set; }
 
     /// <summary>
@@ -224,6 +233,7 @@ public sealed partial class CmdletGetEVXEvent : AsyncPSCmdlet {
     [Parameter(Mandatory = false, ParameterSetName = "Preset")]
     [Parameter(Mandatory = false, ParameterSetName = "Definition")]
     [Parameter(Mandatory = false, ParameterSetName = "TypedFilter")]
+    [Selection(LeaveOutTo = "use this computer")]
     public List<string?>? Collector { get; set; }
 
     /// <summary>
@@ -235,6 +245,7 @@ public sealed partial class CmdletGetEVXEvent : AsyncPSCmdlet {
     [Parameter(Mandatory = false, ParameterSetName = "Path")]
     [Parameter(Mandatory = true, ValueFromPipelineByPropertyName = true, ParameterSetName = "Provider")]
     [ArgumentCompleter(typeof(ProviderNameCompleter))]
+    [Selection]
     public string[]? ProviderName { get; set; }
 
     /// <summary>
@@ -243,6 +254,8 @@ public sealed partial class CmdletGetEVXEvent : AsyncPSCmdlet {
     [Parameter(Mandatory = false, ParameterSetName = "Channel")]
     [Parameter(Mandatory = false, ParameterSetName = "Path")]
     [Parameter(Mandatory = false, ParameterSetName = "Provider")]
+    [WholeNumbers]
+    [Selection]
     public long[]? Keywords { get; set; }
 
     /// <summary>
@@ -251,6 +264,8 @@ public sealed partial class CmdletGetEVXEvent : AsyncPSCmdlet {
     [Parameter(Mandatory = false, ParameterSetName = "Channel")]
     [Parameter(Mandatory = false, ParameterSetName = "Path")]
     [Parameter(Mandatory = false, ParameterSetName = "Provider")]
+    [WholeNumbers(AcceptsNames = true)]
+    [Selection]
     public EventViewerX.Level[]? Level { get; set; }
 
     /// <summary>
@@ -264,6 +279,7 @@ public sealed partial class CmdletGetEVXEvent : AsyncPSCmdlet {
     [Parameter(Mandatory = false, ParameterSetName = "Channel")]
     [Parameter(Mandatory = false, ParameterSetName = "Path")]
     [Parameter(Mandatory = false, ParameterSetName = "Provider")]
+    [Selection]
     public DateTime? StartTime { get; set; }
 
     /// <summary>
@@ -277,6 +293,7 @@ public sealed partial class CmdletGetEVXEvent : AsyncPSCmdlet {
     [Parameter(Mandatory = false, ParameterSetName = "Channel")]
     [Parameter(Mandatory = false, ParameterSetName = "Path")]
     [Parameter(Mandatory = false, ParameterSetName = "Provider")]
+    [Selection]
     public DateTime? EndTime { get; set; }
 
     /// <summary>
@@ -289,6 +306,7 @@ public sealed partial class CmdletGetEVXEvent : AsyncPSCmdlet {
     [Parameter(Mandatory = false, ParameterSetName = "TypedFilter")]
     [Parameter(Mandatory = false, ParameterSetName = "Path")]
     [Parameter(Mandatory = false, ParameterSetName = "Provider")]
+    [Selection]
     public TimePeriod? TimePeriod { get; set; }
 
     /// <summary>
@@ -297,6 +315,7 @@ public sealed partial class CmdletGetEVXEvent : AsyncPSCmdlet {
     [Parameter(Mandatory = false, ParameterSetName = "Channel")]
     [Parameter(Mandatory = false, ParameterSetName = "Path")]
     [Parameter(Mandatory = false, ParameterSetName = "Provider")]
+    [Selection]
     public string[]? UserId { get; set; }
 
     /// <summary>
@@ -492,6 +511,7 @@ public sealed partial class CmdletGetEVXEvent : AsyncPSCmdlet {
     [Parameter(Mandatory = false, ParameterSetName = "Channel")]
     [Parameter(Mandatory = false, ParameterSetName = "Hashtable")]
     [Parameter(Mandatory = false, ParameterSetName = "Provider")]
+    [Selection]
     public Hashtable? NamedDataFilter { get; set; }
 
     /// <summary>
@@ -501,6 +521,7 @@ public sealed partial class CmdletGetEVXEvent : AsyncPSCmdlet {
     [Parameter(Mandatory = false, ParameterSetName = "Channel")]
     [Parameter(Mandatory = false, ParameterSetName = "Hashtable")]
     [Parameter(Mandatory = false, ParameterSetName = "Provider")]
+    [Selection(AllowEmpty = true, LeaveOutTo = "exclude nothing")]
     public Hashtable? NamedDataExcludeFilter { get; set; }
 
     /// <summary>
@@ -522,10 +543,12 @@ public sealed partial class CmdletGetEVXEvent : AsyncPSCmdlet {
     /// </summary>
     [Alias("NamedEvent", "NamedEvents")]
     [Parameter(Mandatory = true, Position = 0, ParameterSetName = "Type")]
+    [Selection]
     public EventType[] Type { get; set; } = Array.Empty<EventType>();
 
     /// <summary>Ready question that combines event types and a filter, such as AuthenticationHealth.</summary>
     [Parameter(Mandatory = true, Position = 0, ParameterSetName = "Preset")]
+    [Selection]
     public EventMonitoringPreset? Preset { get; set; }
 
     /// <summary>
@@ -543,6 +566,7 @@ public sealed partial class CmdletGetEVXEvent : AsyncPSCmdlet {
     /// <summary>Custom EventViewerX definition instance or JSON file path.</summary>
     [Parameter(Mandatory = true, ParameterSetName = "Definition")]
     [FileSystemPath(ExistingFileOnly = true)]
+    [Selection]
     public object? Definition { get; set; }
 
     /// <summary>Condition on the fields of the event type: a script block, a condition from New-EVXFilter, JSON text or a JSON file.</summary>
@@ -550,6 +574,7 @@ public sealed partial class CmdletGetEVXEvent : AsyncPSCmdlet {
     [Parameter(ParameterSetName = "Preset")]
     [Parameter(ParameterSetName = "Definition")]
     [FileSystemPath(ExistingFileOnly = true)]
+    [Selection]
     public object? Where { get; set; }
 
     /// <summary>Returns resolved sources, native filters, managed stages, and limits without reading events.</summary>
@@ -568,6 +593,14 @@ public sealed partial class CmdletGetEVXEvent : AsyncPSCmdlet {
     /// Initializes logging and helper classes before processing.
     /// </summary>
     protected override Task ProcessRecordAsync() {
+        if (MyInvocation.ExpectingInput) {
+            // Providers are read together at the end, so they can't be combined with what is read at once.
+            bool isProvider = ParameterSetName == "Provider";
+            _pipesProviders ??= isProvider;
+            if (_pipesProviders != isProvider) {
+                throw new PSArgumentException("The pipeline has objects with ProviderName and others with LogName, Path or a filter. Read them with separate commands.");
+            }
+        }
         if (ParameterSetName != "Provider" || !MyInvocation.ExpectingInput) {
             // An object with a log or a file selects that, whichever provider it also names.
             if (MyInvocation.ExpectingInput && !_hasProviderNameArgument) { ProviderName = null; }
@@ -579,13 +612,11 @@ public sealed partial class CmdletGetEVXEvent : AsyncPSCmdlet {
 
     private readonly List<string> _pipedProviders = new();
     private bool _hasProviderNameArgument;
+    private bool? _pipesProviders;
 
     /// <summary>Reads the providers of all objects from the pipeline together, so that MaxEvents returns the newest events of all of them.</summary>
     private Task ReadPipedProvidersAsync() {
         if (_pipedProviders.Count == 0) { return Task.CompletedTask; }
-        if (ParameterSetName != "Provider") {
-            throw new PSArgumentException("The pipeline has objects with ProviderName and others with LogName, Path or a filter. Read them with separate commands.");
-        }
         ProviderName = _pipedProviders.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
         return ReadRecordAsync();
     }

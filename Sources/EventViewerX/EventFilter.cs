@@ -3,6 +3,10 @@ namespace EventViewerX;
 /// <summary>
 /// Typed Windows Event Log filter shared by library, PowerShell, CLI, and service hosts.
 /// </summary>
+/// <remarks>
+/// Null leaves a condition out. An empty list to include selects nothing, so queries refuse it with an <see cref="ArgumentException"/>
+/// instead of returning every event. An empty list to exclude leaves out nothing.
+/// </remarks>
 public sealed class EventFilter {
     /// <summary>Event identifiers to include.</summary>
     public IReadOnlyList<int>? EventIds { get; set; }
@@ -37,10 +41,10 @@ public sealed class EventFilter {
     /// <summary>Unnamed EventData values to include.</summary>
     public IReadOnlyList<string>? Data { get; set; }
 
-    /// <summary>Named EventData values to include.</summary>
+    /// <summary>Named EventData values to include. A field with an empty list matches every event that has the field.</summary>
     public IReadOnlyDictionary<string, IReadOnlyList<string>>? NamedData { get; set; }
 
-    /// <summary>Named EventData values to exclude.</summary>
+    /// <summary>Named EventData values to exclude. A field with an empty list excludes every event that has the field.</summary>
     public IReadOnlyDictionary<string, IReadOnlyList<string>>? ExcludedNamedData { get; set; }
 
     /// <summary>Event identifiers to exclude.</summary>

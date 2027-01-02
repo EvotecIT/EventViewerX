@@ -101,7 +101,10 @@ Reset-EVXEventCheckpoint `
 
 Do not share one checkpoint path between unrelated queries or concurrent jobs.
 The store uses locking and atomic updates, but one state file still represents
-one logical polling workflow.
+one logical polling workflow. While a run uses a checkpoint, a second run with the
+same file and key stops with *Another run of this query still uses the checkpoint
+file*. Windows ends the lock with the process, also after a crash, so there is
+nothing to delete.
 
 ## A watcher loses events or grows work
 

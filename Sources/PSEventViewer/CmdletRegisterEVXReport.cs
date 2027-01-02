@@ -67,12 +67,12 @@ public sealed class CmdletRegisterEVXReport : ScheduledReportCmdlet {
     /// <summary>Computers to read. Without it and Collector, all domain controllers are read when an event type comes from them, and otherwise this computer.</summary>
     [Alias("ComputerName", "Cn", "ServerName")]
     [Parameter]
-    [ValidateNotNullOrEmpty]
+    [Selection(LeaveOutTo = "use the usual computers")]
     public string[]? MachineName { get; set; }
 
     /// <summary>Windows Event Collectors to read from. The events come from their Forwarded Events log.</summary>
     [Parameter]
-    [ValidateNotNullOrEmpty]
+    [Selection(LeaveOutTo = "use the usual computers")]
     public string[]? Collector { get; set; }
 
     /// <summary>Creates the report every day at this time, such as 06:00.</summary>

@@ -383,7 +383,7 @@ Accept wildcard characters: False
 ```
 
 ### -EventId
-Event identifiers used to filter results.
+Event identifiers used to filter results, as whole numbers or as hexadecimal text such as '0x1B80'.
 
 ```yaml
 Type: Int32[]
@@ -497,6 +497,7 @@ Accept wildcard characters: False
 ### -FilterHashtable
 One or more Get-WinEvent compatible hashtables containing LogName, Path, ProviderName, or combinations of them plus event predicates.
 Arbitrary keys target named EventData fields. SuppressHashFilter adds native exclusions.
+A key without a value is refused. Numbers are whole numbers such as 4, or hexadecimal text such as '0x4'.
 
 ```yaml
 Type: Hashtable[]
@@ -905,6 +906,7 @@ Accept wildcard characters: False
 ### -RecordIdFile
 File with the position reached in each log or saved file. The next run continues after it, from the oldest to the newest event.
 A saved log with events of several computers, such as ForwardedEvents, is refused, because its record IDs are not in order.
+While one run uses the file with a key, another run with the same key is refused.
 
 ```yaml
 Type: String

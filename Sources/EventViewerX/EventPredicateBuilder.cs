@@ -255,7 +255,11 @@ public sealed class EventPredicateBuilder {
             elementType != null) {
             valueType = elementType;
         }
+        bool isDate = (Nullable.GetUnderlyingType(valueType) ?? valueType) is { } type && (type == typeof(DateTime) || type == typeof(DateTimeOffset));
         for (int index = 0; index < predicate.Values.Count; index++) {
+            if (isDate && predicate.Values[index] is string date && EventDateText.HasUnclearDay(date)) {
+                throw new ArgumentException(EventDateText.Describe($"Field '{field.Name}'", date), nameof(predicate));
+            }
             if (!EventPredicateEvaluator.TryConvertExpected(
                     predicate.Values[index],
                     valueType,

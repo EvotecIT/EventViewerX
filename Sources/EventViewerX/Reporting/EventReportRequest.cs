@@ -161,6 +161,15 @@ public sealed class EventReportRequest {
     }
 
     internal void Validate() {
+        EventSelection.Ensure(Types, nameof(Types), nameof(Types));
+        EventSelection.Ensure(LogNames, nameof(LogNames), nameof(LogNames));
+        EventSelection.Ensure(Paths, nameof(Paths), nameof(Paths));
+        EventSelection.Ensure(EventIds, nameof(EventIds), nameof(EventIds));
+        EventSelection.Ensure(RecordIds, nameof(RecordIds), nameof(RecordIds));
+        EventSelection.Ensure(ProviderNames, nameof(ProviderNames), nameof(ProviderNames));
+        EventSelection.Ensure(Levels, nameof(Levels), nameof(Levels));
+        EventSelection.Ensure(MachineNames, nameof(MachineNames), nameof(MachineNames));
+        EventSelection.Ensure(Collectors, nameof(Collectors), nameof(Collectors));
         bool hasTypes = Types != null && Types.Count > 0;
         bool hasLog = !string.IsNullOrWhiteSpace(LogName) || LogNames is { Count: > 0 };
         bool hasPaths = Paths != null && Paths.Count > 0;

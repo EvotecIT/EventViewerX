@@ -47,7 +47,7 @@ internal static partial class Program {
     internal static string DescribeSource(string logName, IReadOnlyList<int> eventIds, IReadOnlyList<string> providers, bool isCollector) =>
         string.Join('\n', EventFilterPartitioner.Partition(new EventFilter {
             EventIds = eventIds.Distinct().Order().ToArray(),
-            ProviderNames = providers
+            ProviderNames = EventSelection.NullWhenEmpty(providers)
         }).Select(part => EventDefinitionCompiler.BuildSourceXPath(logName, part.EventIds!, part.ProviderNames, isCollector)));
 
     private static WatchSource[] CreateTypedWatchSources(
@@ -72,7 +72,7 @@ internal static partial class Program {
             return new WatchSource(
                 targetLog,
                 isCollector ? source.LogName : null,
-                new EventFilter { EventIds = source.EventIds, ProviderNames = source.Providers },
+                new EventFilter { EventIds = source.EventIds, ProviderNames = EventSelection.NullWhenEmpty(source.Providers) },
                 CreateWatchCheckpointContainer(targetLog, preset == null ? xpath : preset + "\n" + xpath),
                 legacyContainers);
         }).ToArray();

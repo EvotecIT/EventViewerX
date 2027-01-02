@@ -50,14 +50,17 @@ public sealed partial class CmdletInvokeEVXDetection : AsyncPSCmdlet {
 
     /// <summary>Optional EventStore database used as the historical source instead of pipeline input.</summary>
     [Parameter]
+    [Selection(LeaveOutTo = "read the logs")]
     public string? FromStore { get; set; }
 
     /// <summary>UTC or local lower boundary for findings. Rules that count or connect events still use the earlier ones.</summary>
     [Parameter]
+    [Selection]
     public DateTime? StartTime { get; set; }
 
     /// <summary>UTC or local upper boundary for the events.</summary>
     [Parameter]
+    [Selection]
     public DateTime? EndTime { get; set; }
 
     /// <summary>Your own rules. Without Rule and Pack, the built-in packs are used. Empty lists alone are an error unless IncludeBuiltIn is set.</summary>

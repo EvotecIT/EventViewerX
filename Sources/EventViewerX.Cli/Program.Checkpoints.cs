@@ -72,6 +72,7 @@ internal static partial class Program {
             throw new ArgumentException(
                 "The first --checkpoint run requires --since or --start to declare the intentional initial backfill window.");
         }
+        (DateTime? start, _) = EventTimeRange.Resolve(request.StartTime, null, request.TimePeriod);
         request.Oldest = true;
 
         return new CollectionCheckpointContext(
@@ -86,7 +87,8 @@ internal static partial class Program {
             },
             saved,
             target,
-            range);
+            range,
+            start?.ToUniversalTime());
     }
 
     private static EventLogRecordRange ReadRecordRange(
@@ -120,6 +122,7 @@ internal static partial class Program {
         }
         return new EventLogRecordRange(
             oldestPosition,
+            oldest?.TimeCreated.ToUniversalTime(),
             newestPosition,
             newest);
     }
@@ -129,7 +132,11 @@ internal static partial class Program {
             ? EventLogTarget.LocalMachineName
             : machineName!.Trim().TrimEnd('.');
 
-    internal static async Task WriteCheckpointedStoreAsync(
+    /// <summary>
+    /// Stores the events together with the checkpoint. The returned report says when events may be missing, which a later
+    /// run can't find out anymore.
+    /// </summary>
+    internal static async Task<EventReport> WriteCheckpointedStoreAsync(
         EventReport report,
         CollectionCheckpointContext context,
         CancellationToken cancellationToken = default) {
@@ -184,6 +191,9 @@ internal static partial class Program {
                 "; no events or checkpoint were committed.");
         }
 
+        if (DescribeGap(context, currentRange) is string gap) {
+            report = report.WithDiagnostic(EventCompletenessDiagnostic.Compose(report.CompletenessDiagnostic, gap)!);
+        }
         EventStoreWriteResult result = await context.Store
             .WriteAsync(
                 report,
@@ -193,6 +203,24 @@ internal static partial class Program {
             .ConfigureAwait(false);
         Console.Error.WriteLine(
             $"Stored {result.Inserted} new rows; skipped {result.Duplicates} duplicates and committed checkpoint '{context.NextCheckpoint.Consumer}' at record {context.NextCheckpoint.RecordId?.ToString() ?? "<empty>"} in {Path.GetFullPath(context.Store.Path)}.");
+        return report;
+    }
+
+    /// <summary>
+    /// Finds events that the log lost before this run could read them. The range is the one after reading, so it also shows
+    /// what was overwritten meanwhile. Repeating the run would not bring those events back, so it isn't refused.
+    /// </summary>
+    internal static string? DescribeGap(CollectionCheckpointContext context, EventLogRecordRange range) {
+        string container = context.NextCheckpoint.Container, computer = context.NextCheckpoint.Computer;
+        if (context.SavedCheckpoint == null) {
+            return context.StartUtc is { } start && EventLogReach.MayLackEventsSince(range.OldestRecordId, range.OldestTimeUtc, start)
+                ? EventLogReach.Describe(container, computer, range.OldestTimeUtc!.Value, start)
+                : null;
+        }
+        // A saved position was checked already.
+        return CheckpointLog.GetPosition(context.SavedCheckpoint) == null && EventLogReach.LacksEventsAfter(null, range.OldestRecordId)
+            ? $"The log {container} on {computer} was empty at the last run, and its oldest event is now number {range.OldestRecordId}, so earlier events may be missing."
+            : null;
     }
 
     internal sealed class CollectionCheckpointContext {
@@ -201,13 +229,15 @@ internal static partial class Program {
             EventStoreCheckpoint nextCheckpoint,
             EventStoreCheckpoint? savedCheckpoint,
             string? machineName,
-            EventLogRecordRange capturedRange) {
+            EventLogRecordRange capturedRange,
+            DateTime? startUtc) {
 
             Store = store;
             NextCheckpoint = nextCheckpoint;
             SavedCheckpoint = savedCheckpoint;
             MachineName = machineName;
             CapturedRange = capturedRange;
+            StartUtc = startUtc;
         }
 
         internal EventStore Store { get; }
@@ -215,20 +245,26 @@ internal static partial class Program {
         internal EventStoreCheckpoint? SavedCheckpoint { get; }
         internal string? MachineName { get; }
         internal EventLogRecordRange CapturedRange { get; }
+
+        /// <summary>Time from which the first run wants events. Later runs continue at the checkpoint.</summary>
+        internal DateTime? StartUtc { get; }
     }
 
     internal readonly struct EventLogRecordRange {
         internal EventLogRecordRange(
             long? oldestRecordId,
+            DateTime? oldestTimeUtc,
             long? newestRecordId,
             EventObject? newest) {
 
             OldestRecordId = oldestRecordId;
+            OldestTimeUtc = oldestTimeUtc;
             NewestRecordId = newestRecordId;
             Newest = newest;
         }
 
         internal long? OldestRecordId { get; }
+        internal DateTime? OldestTimeUtc { get; }
         internal long? NewestRecordId { get; }
         internal EventObject? Newest { get; }
     }

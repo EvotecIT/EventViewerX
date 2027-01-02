@@ -138,6 +138,20 @@ public sealed partial class EventPredicate {
         return group;
     }
 
+    // The type of other fields is only known with an event type or a definition.
+    private static void ValidateEventTime(EventPredicate predicate) {
+        if (!string.Equals(predicate.Field, nameof(EventObject.TimeCreated), StringComparison.OrdinalIgnoreCase) ||
+            predicate.Operator is not (EventPredicateOperator.Equal or EventPredicateOperator.NotEqual or
+                EventPredicateOperator.In or EventPredicateOperator.NotIn or
+                EventPredicateOperator.GreaterThan or EventPredicateOperator.GreaterThanOrEqual or
+                EventPredicateOperator.LessThan or EventPredicateOperator.LessThanOrEqual)) {
+            return;
+        }
+        if (predicate.Values.FirstOrDefault(static value => value != null && EventDateText.HasUnclearDay(value)) is string unclear) {
+            throw new InvalidDataException(EventDateText.Describe($"Field '{predicate.Field}'", unclear));
+        }
+    }
+
     private static void ValidateNode(
         EventPredicate predicate,
         string path,
@@ -193,6 +207,7 @@ public sealed partial class EventPredicate {
                 throw new InvalidDataException($"{path}.Values cannot contain text longer than 4096 characters.");
             }
             ValidatePattern(predicate, path);
+            ValidateEventTime(predicate);
             return;
         }
 

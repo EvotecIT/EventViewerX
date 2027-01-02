@@ -10,6 +10,7 @@ public static class EventSubscriptionPlanner {
         if (definition == null) {
             throw new ArgumentNullException(nameof(definition));
         }
+        EventSelection.Ensure(definition.Filter, nameof(definition));
         string logName = definition.LogName?.Trim() ?? string.Empty;
         if (logName.Length == 0) {
             throw new ArgumentException("LogName cannot be empty.", nameof(definition));

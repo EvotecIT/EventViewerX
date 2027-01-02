@@ -50,6 +50,35 @@ public sealed class TestScheduledReportRuns : IDisposable {
         if (expected == null) { Assert.Empty(result.Notes); } else { Assert.Contains(expected, Assert.Single(result.Notes)); }
     }
 
+    /// <summary>Monday to Friday has pauses of up to three days, but the first report covers a whole week.</summary>
+    [Theory]
+    [InlineData(500, 4, true)]
+    [InlineData(500, 8, false)]
+    // The log is new, or nothing happened before.
+    [InlineData(1, 4, false)]
+    public async Task TheFirstReportSaysWhenTheLogDoesNotCoverItsWholePeriod(long oldestId, int oldestDays, bool isGap) {
+        ScheduledReportPlan plan = _fixture.Plan();
+        plan.Trigger.Days = new[] { DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday };
+        _fixture.Setup(plan);
+        Event(oldestId, -oldestDays);
+        Event(oldestId + 1, -1);
+
+        ScheduledReportRunResult result = await RunAsync(0);
+
+        Assert.True(result.Succeeded);
+        string report = File.ReadAllText(Assert.Single(result.SavedFiles));
+        if (isGap) {
+            Assert.Contains("may be missing", Assert.Single(result.Notes));
+            Assert.Contains("may be missing", report);
+        } else {
+            Assert.Empty(result.Notes);
+            Assert.DoesNotContain("may be missing", report);
+        }
+        // Later reports continue at a position, so they don't repeat it.
+        Event(oldestId + 2, 0.5);
+        Assert.Empty((await RunAsync(1)).Notes);
+    }
+
     [Fact]
     public async Task AnEventThatArrivesWhileTheLogIsReadIsInTheNextReport() {
         _fixture.Setup(_fixture.Plan());
@@ -121,7 +150,7 @@ public sealed class TestScheduledReportRuns : IDisposable {
         ScheduledReportRunResult result = await RunAsync(5);
 
         Assert.Equal(new[] { firstId, firstId + 1 }, _fixture.LastReport);
-        if (isGap) { Assert.Contains("some events may be missing", Assert.Single(result.Notes)); } else { Assert.Empty(result.Notes); }
+        if (isGap) { Assert.Contains("may be missing", Assert.Single(result.Notes)); } else { Assert.Empty(result.Notes); }
     }
 
     [Theory]

@@ -76,7 +76,7 @@ internal static partial class Program {
         EventReport report = await EventReportEngine.QueryAsync(request, token).ConfigureAwait(false);
         token.ThrowIfCancellationRequested();
         if (checkpoint != null) {
-            await WriteCheckpointedStoreAsync(report, checkpoint, token)
+            report = await WriteCheckpointedStoreAsync(report, checkpoint, token)
                 .ConfigureAwait(false);
         } else {
             await WriteStoreIfRequestedAsync(report, options, token).ConfigureAwait(false);

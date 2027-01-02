@@ -39,6 +39,7 @@ public sealed class CmdletExportEVXProviderMessage : AsyncPSCmdlet {
     /// <summary>Computers that have the providers. Omit for this computer.</summary>
     [Parameter]
     [Alias("ComputerName", "Cn", "ServerName")]
+    [Selection(LeaveOutTo = "use this computer")]
     public string[] MachineName { get; set; } = Array.Empty<string>();
 
     /// <summary>Credentials for the event log service of the computers.</summary>

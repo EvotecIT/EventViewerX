@@ -56,6 +56,19 @@ public sealed class TestCliCommandLine {
     }
 
     [Theory]
+    [InlineData("05/06/2026T08:00:00Z", "such as 2026-01-31T08:00:00Z")]
+    [InlineData("2026-06-05T08:00:00", "explicit UTC offset")]
+    public async Task AnUnclearCaptureTimeIsRefusedBeforeAnythingIsCreated(string time, string expected) {
+        string folder = Path.Combine(Path.GetTempPath(), "evx-never-" + Guid.NewGuid().ToString("N"));
+
+        (int exitCode, _, string error) = await TestCliDiagnostics.RunAsync(["investigation", "create", "--directory", folder, "--log", Path.Combine(Logs, "NamedFilterExamples.evtx"), "--captured-at", time]);
+
+        Assert.Equal(1, exitCode);
+        Assert.Contains(expected, error);
+        Assert.False(Directory.Exists(folder));
+    }
+
+    [Theory]
     [InlineData("2026-06-05", true)]
     [InlineData("2026/06/05", true)]
     [InlineData("2026-06-05T10:00:00Z", true)]

@@ -43,6 +43,11 @@ public static class EventPredicatePlanner {
             ref nativeApplied);
         if (nativeApplied) {
             managed = snapshot;
+            // Values that exclude each other leave an empty list. Nothing matches then, and the complete predicate says so.
+            native.EventIds = EventSelection.NullWhenEmpty(native.EventIds);
+            native.RecordIds = EventSelection.NullWhenEmpty(native.RecordIds);
+            native.ProviderNames = EventSelection.NullWhenEmpty(native.ProviderNames);
+            native.Levels = EventSelection.NullWhenEmpty(native.Levels);
             if (!native.HasAny) {
                 steps.RemoveAll(static step => step.Stage == EventPredicatePlanStage.Native);
                 steps.Add(new EventPredicatePlanStep(

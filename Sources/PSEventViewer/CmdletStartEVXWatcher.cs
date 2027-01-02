@@ -45,6 +45,7 @@ namespace PSEventViewer {
         /// Optional computer to monitor. The local computer is used by default.
         /// </summary>
         [Parameter]
+        [Selection(LeaveOutTo = "use this computer")]
         public string? MachineName { get; set; }
 
         /// <summary>
@@ -55,6 +56,7 @@ namespace PSEventViewer {
         [Parameter(Mandatory = true, Position = 0, ParameterSetName = "Filter")]
         [Parameter(Mandatory = true, Position = 0, ParameterSetName = "FilterXPath")]
         [ArgumentCompleter(typeof(LogNameCompleter))]
+        [Selection]
         public string LogName { get; set; } = null!;
 
         /// <summary>
@@ -62,6 +64,8 @@ namespace PSEventViewer {
         /// </summary>
         [Parameter(Mandatory = true, Position = 1, ParameterSetName = "EventId")]
         [ValidateRange(0, ushort.MaxValue)]
+        [WholeNumbers]
+        [Selection]
         public int[] EventId { get; set; } = Array.Empty<int>();
 
         /// <summary>
@@ -69,16 +73,19 @@ namespace PSEventViewer {
         /// </summary>
         [Alias("NamedEvent", "NamedEvents")]
         [Parameter(Mandatory = true, Position = 1, ParameterSetName = "Type")]
+        [Selection]
         public EventType[] Type { get; set; } = Array.Empty<EventType>();
 
         /// <summary>Custom EventViewerX definition instance or JSON file path.</summary>
         [Parameter(Mandatory = true, Position = 1, ParameterSetName = "Definition")]
         [FileSystemPath(ExistingFileOnly = true)]
+        [Selection]
         public object? Definition { get; set; }
 
         /// <summary>Windows Event Collector computer whose ForwardedEvents channel should be monitored.</summary>
         [Parameter(ParameterSetName = "Type")]
         [Parameter(ParameterSetName = "Definition")]
+        [Selection(LeaveOutTo = "use this computer")]
         public string? Collector { get; set; }
 
         /// <summary>
@@ -89,6 +96,7 @@ namespace PSEventViewer {
             Mandatory = true,
             Position = 1,
             ParameterSetName = "FilterHashtable")]
+        [Selection]
         public Hashtable? FilterHashtable { get; set; }
 
         /// <summary>Filter from New-EVXFilter.</summary>
@@ -96,6 +104,7 @@ namespace PSEventViewer {
             Mandatory = true,
             Position = 1,
             ParameterSetName = "Filter")]
+        [Selection]
         public EventFilter? Filter { get; set; }
 
         /// <summary>Native Windows Event Log XPath applied by the subscription.</summary>
@@ -103,6 +112,7 @@ namespace PSEventViewer {
             Mandatory = true,
             Position = 1,
             ParameterSetName = "FilterXPath")]
+        [Selection]
         public string? FilterXPath { get; set; }
 
         /// <summary>
@@ -458,7 +468,7 @@ namespace PSEventViewer {
                             MachineName = targetMachine,
                             Credential = Credential?.GetNetworkCredential(),
                             Authentication = Authentication,
-                            Filter = new EventFilter { EventIds = source.EventIds, ProviderNames = source.Providers },
+                            Filter = new EventFilter { EventIds = source.EventIds, ProviderNames = EventSelection.NullWhenEmpty(source.Providers) },
                             OriginalLogName = collector ? source.LogName : null,
                             Start = Start,
                             BookmarkXml = BookmarkXml,
