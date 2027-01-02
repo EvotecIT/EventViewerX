@@ -296,12 +296,16 @@ public static class EventCheckpointStore {
                     Thread.Sleep(50);
                     continue;
                 }
-                if (isWindows && (exception.HResult & 0xFFFF) != SharingViolation) { throw; }
+                if (!IsHeldByAnotherRun(exception, isWindows)) { throw; }
                 throw new InvalidOperationException(
                     $"Another run of this query still uses the checkpoint file '{checkpointPath}'. Start it again when that run has finished, or use another file or key.", exception);
             }
         }
     }
+
+    // Linux reports 11 and macOS 35 for a file that another process has locked. Missing rights are another problem.
+    private static bool IsHeldByAnotherRun(Exception exception, bool isWindows) => exception is IOException &&
+        (exception.HResult & 0xFFFF) is int code && (isWindows ? code == SharingViolation : code is 11 or 35);
 
     internal static string GetReservationPath(string checkpointPath, string key) {
         using SHA256 sha256 = SHA256.Create();

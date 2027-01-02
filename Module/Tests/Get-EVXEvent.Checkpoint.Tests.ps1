@@ -645,8 +645,11 @@ Describe 'Get-EVXEvent checkpoint used by two runs' {
         @(Get-EVXEvent -Path $File -RecordIdFile $Checkpoint -RecordIdKey job -MaxEvents 1).Count | Should -Be 1
 
         $Shell = (Get-Process -Id $PID).Path
-        $Code = "Import-Module '$ModulePath' -WarningAction Ignore; Get-EVXEvent -Path '$File' -RecordIdFile '$Checkpoint' -RecordIdKey job | ForEach-Object { 'reading'; [Console]::Out.Flush(); Stop-Process -Id `$PID -Force }"
-        & $Shell -NoProfile -NonInteractive -ExecutionPolicy Bypass -EncodedCommand ([Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($Code))) 2>$null | Out-Null
+        $Code = "Import-Module '$ModulePath' -WarningAction Ignore; Get-EVXEvent -Path '$File' -RecordIdFile '$Checkpoint' -RecordIdKey job | ForEach-Object { [Console]::Out.WriteLine('reading'); [Console]::Out.Flush(); Stop-Process -Id `$PID -Force }"
+        $Script = Join-Path $TestDrive 'killed.ps1'
+        Set-Content -LiteralPath $Script -Value $Code -Encoding UTF8
+        # The word shows that the run had the checkpoint when it was killed.
+        & $Shell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $Script | Should -Contain 'reading'
         $LASTEXITCODE | Should -Not -Be 0
 
         @(Get-EVXEvent -Path $File -RecordIdFile $Checkpoint -RecordIdKey job -MaxEvents 1).Count | Should -Be 1

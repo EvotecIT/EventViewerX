@@ -328,7 +328,7 @@ $ThisModule = $ExecutionContext.SessionState.Module
 if ($PSEdition -eq 'Core' -and $Imported -and $ThisModule.ExportedCmdlets.Count -eq 0) {
     $AddCmdlet = [System.Management.Automation.PSModuleInfo].GetMethod('AddExportedCmdlet', [System.Reflection.BindingFlags] 'Instance, NonPublic')
     foreach ($Cmdlet in $Imported.ExportedCmdlets.Values) { $AddCmdlet.Invoke($ThisModule, @(, $Cmdlet)) | Out-Null }
-    foreach ($Name in $Imported.ExportedAliases.Keys) { Set-Alias -Name $Name -Value $Imported.ExportedAliases[$Name].Definition }
+    foreach ($Alias in $Imported.ExportedAliases.Values) { $ExecutionContext.SessionState.InvokeProvider.Item.Set("Alias:$($Alias.Name)", $Alias.Definition) | Out-Null }
 }
 
 Export-ModuleMember -Function '*' -Alias '*' -Cmdlet '*'
